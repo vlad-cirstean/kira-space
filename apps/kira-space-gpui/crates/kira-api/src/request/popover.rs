@@ -4,9 +4,11 @@ use gpui::SharedString;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::Width;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{Press, focus_for, pressable};
+use kira_ui::controls::{data_of, hint_of};
 use kira_ui::controls::{hint, inked};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -443,7 +445,7 @@ pub(crate) trait VarPopover: RequestView {
             );
 
         let mut popover = point_popover("request-variables", at)
-            .width(480.0)
+            .width(f32::from(Width::W120.px()))
             .align_end(true)
             .flush(true)
             .body_focus(first_fix.is_some())
@@ -492,17 +494,18 @@ pub(crate) trait VarPopover: RequestView {
             .min_h(px(36.0))
             .pad_x(Space::S5)
             .child(
-                div()
-                    .w(px(144.0))
-                    .font_data()
-                    .flex_none()
-                    .truncate()
-                    .text_color(if row.variable.is_none() {
-                        colours::WARN.hsla()
+                inked(
+                    if row.variable.is_none() {
+                        colours::WARN
                     } else {
-                        colours::FG.hsla()
-                    })
-                    .child(text(name.clone())),
+                        colours::FG
+                    },
+                    name.clone(),
+                )
+                .wide(Width::W36)
+                .font_data()
+                .flex_none()
+                .truncate(),
             );
         match &row.variable {
             None => {
@@ -529,12 +532,13 @@ pub(crate) trait VarPopover: RequestView {
                         (environment_id.to_owned(), collection_id.to_owned());
                     line = line
                         .child(
-                            div().flex_1().min_w_0().font_data().child(
+                            data_of(
                                 form_input("request-var-fix-input", &input)
                                     .size(InputSize::Kira)
                                     .label(aria)
                                     .disabled(!can),
-                            ),
+                            )
+                            .flex_1(),
                         )
                         .child(
                             action_button("request-var-fix-add")
@@ -572,10 +576,11 @@ pub(crate) trait VarPopover: RequestView {
             }
             Some(variable) if variable.is_secret => {
                 line = line.child(
-                    div().flex_1().font_data().child(
+                    data_of(
                         mark("request-var-masked", div().child(text(MASK)))
                             .data("slot", "masked-value"),
-                    ),
+                    )
+                    .flex_1(),
                 );
             }
             Some(variable) => {
@@ -650,15 +655,12 @@ pub(crate) trait VarPopover: RequestView {
                     .into_any_element(),
             };
             line = line.child(
-                div()
+                hint_of(source)
                     .id(gpui::SharedString::from(format!(
                         "request-var-source-{name}"
                     )))
                     .flex_none()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .delayed_tooltip(tooltip_of(tooltip_card(tip)))
-                    .child(source),
+                    .delayed_tooltip(tooltip_of(tooltip_card(tip))),
             );
         }
         mark(format!("request-var-{name}"), line)

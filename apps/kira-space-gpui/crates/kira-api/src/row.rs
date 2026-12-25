@@ -12,6 +12,8 @@ use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::{DISABLED_ALPHA, sized};
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::{drop_line, row_editor};
@@ -20,13 +22,14 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use kira_ui::style::faded;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
 
 use crate::panel::CollectionsPanel;
 
-const METHOD_W: f32 = 56.0;
+const METHOD_W: Width = Width::W14;
 
 /// What a row drag carries; the panel holds the rest.
 pub(crate) struct DraggedRows;
@@ -81,13 +84,11 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
     let chip = |testid: &'static str, label: String| {
         mark(
             testid,
-            div()
+            sized(TextSize::Sm, label)
                 .flex_none()
-                .w(px(METHOD_W))
+                .wide(METHOD_W)
                 .text_center()
-                .text_scale(kira_ui::style::TextSize::Sm)
-                .truncate()
-                .child(text(label)),
+                .truncate(),
         )
         .into_any_element()
     };
@@ -200,7 +201,7 @@ pub(crate) fn render(
             drop.update(cx, |panel, cx| panel.drop_rows(cx)).ok();
         });
 
-    let alpha = if view.dragged { 0.5 } else { 1.0 };
+    let alpha = if view.dragged { DISABLED_ALPHA } else { 1.0 };
     let mut marked = mark("collection-row", faded(el, alpha))
         .roving(focus)
         .depth(row.depth)

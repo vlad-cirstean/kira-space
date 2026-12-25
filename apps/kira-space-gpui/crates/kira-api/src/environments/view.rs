@@ -5,6 +5,8 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::{Tone as UiTone, toned, toned_icon};
+use kira_ui::layout::row;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
@@ -526,7 +528,7 @@ impl EnvironmentsView {
         }
         bar = bar.child(spacer());
         match &self.adding {
-            Some(field) => bar = bar.child(div().w(px(192.0)).child(field.clone())),
+            Some(field) => bar = bar.child(div().wide(Width::W48).child(field.clone())),
             None => {
                 let at = view.clone();
                 bar = bar.child(
@@ -740,18 +742,15 @@ impl EnvironmentsView {
             .child(mark("matrix-footer-counts", text(counts)));
         let missing = matrix.missing();
         if missing > 0 {
+            let words = count(
+                workbench::ENVIRONMENTS_VARIABLES_FOOTER_MISSING_STATUS,
+                missing,
+            );
             footer = footer.child(mark(
                 "matrix-footer-missing",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .text_color(colours::WARN.hsla())
-                    .child(kira_ui::icon("warning").sized(IconSize::Xs))
-                    .child(text(count(
-                        workbench::ENVIRONMENTS_VARIABLES_FOOTER_MISSING_STATUS,
-                        missing,
-                    ))),
+                row(Space::S2)
+                    .child(toned_icon(UiTone::Warn, "warning", IconSize::Xs))
+                    .child(toned(UiTone::Warn, words)),
             ));
         }
         if !self.narrow {

@@ -4,6 +4,7 @@ use kira_ui::Space;
 use kira_ui::controls::{hint, inked, muted};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
+use kira_ui::layout::data_line;
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -358,10 +359,8 @@ impl GrpcView {
                 column = column.child(inked(colours::FG_SUBTLE, t(cx, none, &[])));
             }
             column.children(rows.into_iter().map(|(name, value)| {
-                div()
-                    .flex()
-                    .gap_by(Space::S5)
-                    .font_data()
+                data_line(Space::S5)
+                    .items_start()
                     .child(muted(name).flex_none())
                     .child(div().flex_1().min_w_0().child(text(value)))
             }))
