@@ -17,12 +17,10 @@ use kira_git_state::review_request::ReviewRequest;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button, muted_sm};
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::adewire::FilesWindowArgs;
 use kira_wire::bridge::ADE_TASK_SERVICE_OPEN_FILES_WINDOW;
 
@@ -142,9 +140,7 @@ impl Actions {
             mark(
                 "ade-review-posted",
                 kira_ui::row(Space::S2)
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, message, &[])))
+                    .child(muted_sm(t(cx, message, &[])))
                     .child(
                         action_button("ade-review-posted-open")
                             .variant(ButtonVariant::Link)

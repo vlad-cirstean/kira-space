@@ -49,7 +49,7 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
@@ -1497,17 +1497,14 @@ impl RepoGraphView {
                     cx.notify();
                 })),
         );
-        mark(
-            "failure-banner",
-            div()
-                .flex()
-                .gap_by(Space::S4)
-                .pad(Space::S4)
-                .bg(colours::BG_ELEVATED.hsla())
-                .child(body)
-                .child(actions),
-        )
-        .into_any_element()
+        alert(AlertVariant::Error)
+            .testid("failure-banner")
+            .region(t(cx, git::FAILURE_BANNER_ARIA, &[]))
+            .strip(true)
+            .no_icon()
+            .action(actions)
+            .child(body)
+            .into_any_element()
     }
 
     /// Loads the next page, or all with Alt held; Cancel stays while one runs.

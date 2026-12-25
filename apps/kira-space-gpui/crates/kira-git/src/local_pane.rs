@@ -17,6 +17,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
 use kira_ui::controls::Tone;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, alert, badge, focus_for, pressable};
 use kira_ui::mark::{mark, text};
@@ -24,8 +25,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
@@ -266,14 +266,11 @@ impl RepoGraphView {
         .child(node)
         .child(mark(
             "uncommitted-strip-label",
-            div()
+            muted_sm(label)
                 .id("uncommitted-strip-text")
                 .min_w_0()
                 .truncate()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .delayed_tooltip(tooltip(paths, None))
-                .child(text(label)),
+                .delayed_tooltip(tooltip(paths, None)),
         ));
         Some(
             mark("uncommitted-strip", strip)

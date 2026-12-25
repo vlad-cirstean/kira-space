@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::{t, toggle_items};
@@ -322,7 +322,7 @@ impl ReviewWindow {
         let mut list = ruled(Side::Right, Space::S0, None)
             .id("config-sync-list")
             .flex_none()
-            .w(px(kira_ui::scale::REVIEW_LIST_W))
+            .w(kira_ui::scale::Width::W96.px())
             .min_h_0()
             .overflow_y_scroll();
         for module in modules {
