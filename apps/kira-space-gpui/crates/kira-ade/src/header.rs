@@ -10,7 +10,7 @@ use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, tool_button};
 use kira_ui::mark;
 use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::row;
@@ -193,16 +193,10 @@ impl PlanView {
         let view = cx.entity();
         let task_id = card.task_id.clone();
         let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
-        action_button("ade-panel-more")
-            .icon("ellipsis")
-            .name(label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(label))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
-            })
+        tool_button("ade-panel-more", "ellipsis", label).on_press(move |window, cx| {
+            let at = window.mouse_position();
+            view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
+        })
     }
 }
 
