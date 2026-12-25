@@ -475,9 +475,26 @@ impl TerminalView {
     }
 
     fn paste(&self, cx: &mut Context<Self>) {
-        let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) else {
-            return;
-        };
+        if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
+            self.send_paste(&text, cx);
+        }
+    }
+
+    /// Whether text can be handed to the shell without running any of it.
+    pub fn takes_paste(&self, cx: &App) -> bool {
+        !self.readonly && self.mode(cx).contains(TermMode::BRACKETED_PASTE)
+    }
+
+    /// Puts `text` at the prompt without Enter; `false` when the shell takes no bracketed paste.
+    pub fn insert(&self, text: &str, cx: &mut Context<Self>) -> bool {
+        let takes = self.takes_paste(cx);
+        if takes {
+            self.send_paste(text, cx);
+        }
+        takes
+    }
+
+    fn send_paste(&self, text: &str, cx: &mut Context<Self>) {
         let clean: String = text.chars().filter(|&c| !is_pasted_control(c)).collect();
         let lines = clean.replace("\r\n", "\r").replace('\n', "\r");
         let bytes = if self.mode(cx).contains(TermMode::BRACKETED_PASTE) {

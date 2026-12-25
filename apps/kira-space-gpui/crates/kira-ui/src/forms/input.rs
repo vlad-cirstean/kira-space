@@ -304,12 +304,6 @@ macro_rules! look_methods {
         }
 
         #[must_use]
-        pub(crate) fn suggests(mut self) -> Self {
-            self.look.suggests = true;
-            self
-        }
-
-        #[must_use]
         pub fn readonly(mut self, readonly: bool) -> Self {
             self.look.readonly = readonly;
             self
@@ -319,6 +313,17 @@ macro_rules! look_methods {
         #[must_use]
         pub fn label(mut self, label: impl Into<SharedString>) -> Self {
             self.label = Some(label.into());
+            self
+        }
+    };
+}
+
+/// The box of a field that offers completions, read by assistive technology as a combo box.
+macro_rules! suggests_method {
+    () => {
+        #[must_use]
+        pub(crate) fn suggests(mut self) -> Self {
+            self.look.suggests = true;
             self
         }
     };
@@ -392,6 +397,7 @@ macro_rules! prefix_method {
 
 impl FormInput {
     look_methods!();
+    suggests_method!();
 
     prefix_method!();
 }
@@ -442,6 +448,7 @@ pub fn form_textarea(
 
 impl FormTextarea {
     look_methods!();
+    suggests_method!();
 
     /// The box takes the height its column leaves.
     #[must_use]
