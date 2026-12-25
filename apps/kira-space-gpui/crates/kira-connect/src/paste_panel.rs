@@ -2,9 +2,9 @@
 //! a password is drawn only when asked for.
 
 use kira_ui::Space;
-use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::scale::SHORT_MAX_H;
+use kira_ui::controls::{data_text, hint as hint_line, muted, muted_label, muted_sm};
+use kira_ui::scale::PASTE_BOX_H;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -24,7 +24,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 
@@ -217,7 +217,7 @@ impl PastePanel {
         div()
             .flex()
             .flex_col()
-            .h(px(SHORT_MAX_H))
+            .h(px(PASTE_BOX_H))
             .capture_action(cx.listener(|this, _: &PasteAction, _, _| this.pasted = true))
             .child(input)
             .into_any_element()
@@ -269,13 +269,10 @@ impl PastePanel {
                 );
             } else {
                 row = row
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(text(shown(field, chosen, self.show_password).to_owned())),
-                    )
-                    .child(muted(written(chosen.label(), cx)));
+                    .child(div().flex_1().min_w_0().child(data_text(
+                        shown(field, chosen, self.show_password).to_owned(),
+                    )))
+                    .child(muted_sm(written(chosen.label(), cx)));
             }
             if chosen.guessed {
                 row = row.child(
@@ -310,11 +307,12 @@ impl PastePanel {
                 studio::PROJECT_CREDENTIAL_PASTE_ALSO_FOUND_HINT,
                 &[("fields", also.join(", ").into())],
             );
-            out.push(mark("paste-credentials-also-found", muted(hint)).into_any_element());
+            out.push(mark("paste-credentials-also-found", hint_line(hint)).into_any_element());
         }
         if !read.notes.is_empty() || read.unrecognised > 0 {
             let mut notes = div()
                 .text_color(colours::FG_MUTED.hsla())
+                .text_scale(TextSize::Sm)
                 .flex()
                 .flex_col()
                 .children(read.notes.iter().map(|note| {
@@ -362,13 +360,13 @@ impl Render for PastePanel {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap_by(Space::S2)
+            .gap_by(Space::S4)
             .child(
                 div()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(text(heading))
+                    .child(muted_label(heading))
                     .child(eye),
             )
             .child(self.input_box(cx));

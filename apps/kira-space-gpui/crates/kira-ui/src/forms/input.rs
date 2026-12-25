@@ -9,7 +9,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, FocusHandle, Focusable as _, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
 use gpui_base::{Button, NumberInput};
 use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -22,6 +22,7 @@ use crate::controls::{
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
+use crate::scale::BODY_LINE;
 use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{EDITOR_LINE, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
@@ -86,6 +87,8 @@ pub struct BoxLook {
     pub grouped: bool,
     /// The control of an input group: the group draws the border.
     pub bare: bool,
+    /// The control of a box that draws the edge and the padding itself.
+    pub unboxed: bool,
     /// An input group keeps its fill while disabled or read-only; a plain box does not.
     pub keeps_fill: bool,
 }
@@ -159,6 +162,9 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     } else {
         el
     };
+    if look.unboxed {
+        return el.px_0().h(px(EDITOR_LINE));
+    }
     // A fluid box starts one row tall and grows with its text.
     if multiline && look.size == InputSize::Fluid {
         let line = look.text_size().size() * GROW_LINE;
@@ -509,6 +515,15 @@ impl FormInput {
     suggests_method!();
 
     prefix_method!();
+
+    /// Drawn as a part of the box around it, such as the control a tags input holds.
+    #[must_use]
+    pub fn unboxed(mut self) -> Self {
+        self.look.appearance = InputAppearance::Inline;
+        self.look.bare = true;
+        self.look.unboxed = true;
+        self
+    }
 }
 
 impl RenderOnce for FormInput {
@@ -635,11 +650,13 @@ impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let prefixed_field = self.prefix.is_some();
         let fill = self.look.fill;
-        let line = if self.look.size == InputSize::Fluid {
-            self.look.text_size().size() * GROW_LINE
+        // The web's textarea takes the body's line, a growing one its own.
+        let leading = if self.look.size == InputSize::Fluid {
+            GROW_LINE
         } else {
-            px(EDITOR_LINE)
+            BODY_LINE
         };
+        let line = self.look.text_size().size() * leading;
         let value = self.state.read(cx).value();
         let cover = (self.concealed && !value.is_empty()).then(|| dots(&value));
         let named = self.example.clone();
@@ -652,7 +669,7 @@ impl RenderOnce for FormTextarea {
             .readonly(self.look.readonly)
             .when(fill, |el| el.h_full());
         let editor = if cover.is_some() || example.is_some() {
-            covered(editor, cover.clone(), example)
+            covered(editor, cover.clone(), example, line)
         } else {
             editor.into_any_element()
         };
@@ -679,6 +696,7 @@ fn covered(
     editor: impl IntoElement,
     cover: Option<SharedString>,
     example: Option<SharedString>,
+    line: Pixels,
 ) -> AnyElement {
     let sheet = |words: &SharedString| {
         let lines = words
@@ -689,7 +707,7 @@ fn covered(
             .inset_0()
             .overflow_hidden()
             .px(px(TEXTAREA_INSET))
-            .line_height(px(EDITOR_LINE))
+            .line_height(line)
             .children(lines.collect::<Vec<_>>())
     };
     div()

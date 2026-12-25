@@ -92,10 +92,14 @@ fn filled_box(
         .whitespace_nowrap()
         .overflow_hidden();
     match band {
-        Some((_, hover)) if selected => row
-            .bg(hover.hsla())
-            .border_1()
-            .border_color(colours::FG.hsla()),
+        // The edge lies over the row, so selecting it moves nothing.
+        Some((_, hover)) if selected => row.bg(hover.hsla()).child(
+            div()
+                .absolute()
+                .inset_0()
+                .framed()
+                .border_color(colours::FG.hsla()),
+        ),
         Some((rest, hover)) => row.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
         None if selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
