@@ -30,6 +30,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_ui::icon::engine_icon;
 use kira_ui::overlay::{TextPrompt, text_prompt};
 use kira_wire::Json;
 use kira_wire::RowValues;
@@ -404,6 +405,16 @@ pub(crate) fn view_head(
         let (rest, _) = band(&r.color)?;
         Some((r.color.clone(), hue(&r.color)?, rest))
     });
+    let brand = record.and_then(|r| engine_icon(&r.kind));
+    head = head.children(brand.map(|mark| {
+        div()
+            .flex()
+            .flex_none()
+            .size(px(16.0))
+            .items_center()
+            .justify_center()
+            .child(mark.size(13.0))
+    }));
     let slot = |colour: gpui::Hsla| {
         div()
             .flex()
