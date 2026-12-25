@@ -1,14 +1,15 @@
 //! "Schema (DDL)": pasted DDL for one connection, staged until Save.
 
 use kira_ui::Space;
-use kira_ui::controls::muted;
+use kira_ui::controls::{hint_of, muted};
 use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    AnyElement, Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div,
 };
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
@@ -32,6 +33,9 @@ use kira_wire::model::ConnectionDdl;
 use super::language::ConsoleLanguage;
 use super::view::{Held, editor_language, hold};
 use crate::view::{counted, say, say_with};
+
+/// Commands the paste hint names.
+const DDL_SOURCES: [&str; 3] = ["pg_dump --schema-only", "SHOW CREATE TABLE", ".schema"];
 
 /// The summary waits this long: a parse of a large document is no per-keystroke work.
 const SUMMARY_DELAY: Duration = Duration::from_millis(250);
@@ -208,12 +212,14 @@ impl SchemaDialog {
                 div().child(text(SharedString::from(error.clone()))),
             )
             .into_any_element(),
-            None => text(say_with(
-                studio::PROJECT_CONNECTION_SCOPE_HINT,
-                &[("connectionName", Arg::from(self.name.as_str()))],
-                cx,
-            ))
-            .into_any_element(),
+            None => {
+                let words = say_with(
+                    studio::PROJECT_CONNECTION_SCOPE_HINT,
+                    &[("connectionName", Arg::from(self.name.as_str()))],
+                    cx,
+                );
+                described(words, &[&self.name]).into_any_element()
+            }
         };
         let view = cx.entity().downgrade();
         let save = action_button("schema-save")
@@ -231,6 +237,16 @@ impl SchemaDialog {
             .data("slot", "dialog-footer")
             .into_any_element()]
     }
+}
+
+/// `words` as the web's field description, with each of `data` in the data font.
+fn described(words: String, data: &[&str]) -> Div {
+    let mut ranges: Vec<_> = data
+        .iter()
+        .filter_map(|part| words.find(part).map(|at| at..at + part.len()))
+        .collect();
+    ranges.sort_by_key(|range| range.start);
+    hint_of(text(words).data_ranges(ranges))
 }
 
 /// How many tables and columns the draft declares; `None` leaves the paste hint.
@@ -281,18 +297,23 @@ impl Render for SchemaDialog {
             )
             .into()
         };
-        let hint = self.summary.clone().unwrap_or_else(|| {
-            say_with(
-                studio::PROJECT_SCHEMA_DIALOG_PASTE_HINT_HINT,
-                &[
-                    ("pgDump", Arg::from("pg_dump --schema-only")),
-                    ("showCreate", Arg::from("SHOW CREATE TABLE")),
-                    ("sqliteSchema", Arg::from(".schema")),
-                ],
-                cx,
-            )
-            .into()
-        });
+        // A summary takes the alert's colour, the paste hint a field description's.
+        let hint = match self.summary.clone() {
+            Some(summary) => text(summary).into_any_element(),
+            None => {
+                let [pg_dump, show_create, schema] = DDL_SOURCES;
+                let words = say_with(
+                    studio::PROJECT_SCHEMA_DIALOG_PASTE_HINT_HINT,
+                    &[
+                        ("pgDump", Arg::from(pg_dump)),
+                        ("showCreate", Arg::from(show_create)),
+                        ("sqliteSchema", Arg::from(schema)),
+                    ],
+                    cx,
+                );
+                described(words, &DDL_SOURCES).into_any_element()
+            }
+        };
         let view = cx.entity().downgrade();
         let [footer] = self.footer(cx);
         dialog("schema-dialog", title, say(common::ACTION_CLOSE_LABEL, cx))
@@ -305,7 +326,7 @@ impl Render for SchemaDialog {
                 view.update(cx, |view, cx| view.close(window, cx)).ok();
             })
             .on_discard(discard_and_close(self.host.clone()))
-            .body(
+            .description(
                 mark(
                     "field-description",
                     muted(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx)),
@@ -318,12 +339,12 @@ impl Render for SchemaDialog {
                     .min_h_0()
                     .overflow_hidden()
                     .radius()
-                    .bg(kira_ui::tokens::colours::BG.hsla())
+                    .bg(colours::BG.hsla())
                     .child(self.editor.clone()),
             )
             .body(mark(
                 "schema-parse-summary",
-                alert(AlertVariant::Info).child(text(hint)),
+                alert(AlertVariant::Info).child(hint),
             ))
             .footer(footer)
     }
