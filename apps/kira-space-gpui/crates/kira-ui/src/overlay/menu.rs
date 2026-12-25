@@ -1072,16 +1072,25 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
 pub struct ContextMenu {
     menu: Menu,
     at: Point<Pixels>,
+    align_end: bool,
 }
 
 pub fn context_menu(at: Point<Pixels>, items: Vec<MenuEntry>) -> ContextMenu {
     ContextMenu {
         menu: menu("context-menu", items),
         at,
+        align_end: false,
     }
 }
 
 impl ContextMenu {
+    /// The menu's right edge is at the point, as a dropdown aligned to its trigger's end.
+    #[must_use]
+    pub fn align_end(mut self, on: bool) -> Self {
+        self.align_end = on;
+        self
+    }
+
     /// A menu a spec reads by its own test id instead of `context-menu`.
     #[must_use]
     pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
@@ -1124,13 +1133,16 @@ impl RenderOnce for ContextMenu {
                 })
                 .child(
                     // Flips about the point where it does not fit, as the web's menu does.
-                    anchored().position(self.at).child(
-                        // A press on the menu is not a press on the backdrop.
-                        div()
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
-                            .child(self.menu),
-                    ),
+                    anchored()
+                        .position(self.at)
+                        .when(self.align_end, |el| el.anchor(Anchor::TopRight))
+                        .child(
+                            // A press on the menu is not a press on the backdrop.
+                            div()
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                                .child(self.menu),
+                        ),
                 ),
         )
         .priority(numbers::Z_MENU as usize)

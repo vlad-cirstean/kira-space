@@ -420,9 +420,16 @@ impl EnvironmentsView {
                 let revealed = self.revealed.get(&key).filter(|_| visible);
                 let value = match revealed {
                     Some(value) => mono(value.to_owned()).flex_1().into_any_element(),
-                    None => mark("matrix-masked", mono(MASK.to_owned()))
-                        .data("slot", "masked-value")
-                        .into_any_element(),
+                    // The mask never cuts short, as the web's does not.
+                    None => mark(
+                        "matrix-masked",
+                        div()
+                            .whitespace_nowrap()
+                            .font_family(DATA_FONT)
+                            .child(text(MASK)),
+                    )
+                    .data("slot", "masked-value")
+                    .into_any_element(),
                 };
                 let (view, eye_key) = (cx.entity(), key);
                 let mut content =

@@ -1,5 +1,5 @@
 {
-  "base": "77d3aae4e9071b73b563ca43ea71a844cf052256",
+  "base": "c26d86ba649d6a8b3a04daefca7d8f7280d6c095",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -67,7 +67,6 @@
     "repo-script-picker.spec.ts › with no normal scripts the picker says so": 1,
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
-    "studio/api-agent-access.spec.ts › contract: the matrix marks the variables agents may use": 1,
     "studio/api-ui-consistency.spec.ts › the environment select opens an app-drawn menu carrying each environment’s colour, and its closed height matches the controls beside it (P18 D19)": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
     "studio/mcp-prepare.spec.ts › prepared curl opens in a new request tab, parsed and unsent": 1,

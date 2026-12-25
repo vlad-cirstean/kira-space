@@ -1,17 +1,18 @@
 //! The widgets every request view draws the same way: its head, its bars, its menus and its frame.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, Div, FontWeight, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, px,
+    ParentElement as _, Point, SharedString, Styled as _, WeakEntity, Window, canvas, div, px,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
-use kira_core::view::overlays::{open_menu, open_named_menu};
+use kira_core::view::overlays::{open_menu, open_named_menu, open_named_menu_ending};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::environments::{
@@ -208,13 +209,24 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     |e| e.name.clone(),
                 )
         };
-        picker_trigger("api-environment-select", div().child(text(shown)))
+        // The menu opens under the trigger, ending where it ends.
+        let under = Rc::new(Cell::new(Point::default()));
+        let (drawn, view) = (under.clone(), cx.weak_entity());
+        let trigger = picker_trigger("api-environment-select", div().child(text(shown)))
             .data("value", binding)
-            .on_press(Self::opens_menu(
-                cx.weak_entity(),
-                Self::environment_menu,
-                Some("api-environment-menu"),
-            ))
+            .on_press(move |window, cx| {
+                let Ok(items) = view.update(cx, |view, cx| view.environment_menu(cx)) else {
+                    return;
+                };
+                open_named_menu_ending(window, under.get(), "api-environment-menu", items, cx);
+            });
+        let bounds = canvas(move |b, _, _| drawn.set(b.bottom_right()), |_, (), _, _| {})
+            .absolute()
+            .size_full();
+        div()
+            .relative()
+            .child(trigger)
+            .child(bounds)
             .into_any_element()
     }
 
