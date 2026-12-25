@@ -1,5 +1,5 @@
 {
-  "base": "d5f36f7608db5fa843cfd63a9fac0f50efbd339f",
+  "base": "71a8599f887786906a2cef1ffdae5b95d7de0533",
   "metrics": {
     "ade-agent-port.spec.ts › Import lists the items with states, secrets as dots, and sends the picked ones once": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
@@ -122,9 +122,6 @@
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
     "settings-capture.spec.ts › the recorder turns a keydown into an accelerator and reset restores the default": 1,
-    "shortcut-hints.spec.ts › contract: shortcut hints, Mac UA › HTTP request controls and the active tab close button show their chords": 1,
-    "shortcut-hints.spec.ts › contract: shortcut hints, Mac UA › automations, ADE and git: the module chord shows on each New control": 1,
-    "shortcut-hints.spec.ts › contract: shortcut hints, Mac UA › dialog header X and commit buttons show Esc, Shift+Esc and the commit chord": 1,
     "single-select-toggles.spec.ts › RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a re-click changes nothing": 1,
     "studio/api-agent-access.spec.ts › contract: the matrix marks the variables agents may use": 1,
     "studio/api-cross-window-sync.spec.ts › a tree change removes an open request item, and Save falls back to Save as (D14 orphan)": 1,

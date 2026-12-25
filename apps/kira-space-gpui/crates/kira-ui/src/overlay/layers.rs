@@ -4,6 +4,7 @@
 //! leaves the ones above open. Each layer remembers the element focused when it opened and gives it
 //! back on close.
 
+use crate::overlay::tooltip::QuietFocus;
 use gpui::{App, FocusHandle, Window};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -27,7 +28,13 @@ impl FocusReturn {
         fallback: impl FnOnce(&mut Window, &mut App),
     ) {
         match self.0.filter(|handle| handle.is_rendered(window)) {
-            Some(handle) => window.focus(&handle, cx),
+            Some(handle) => {
+                // Focus handed back after a pointer's work shows no card, as on the web.
+                if !window.last_input_was_keyboard() {
+                    cx.set_global(QuietFocus(Some(handle.clone())));
+                }
+                window.focus(&handle, cx);
+            }
             None => fallback(window, cx),
         }
     }
