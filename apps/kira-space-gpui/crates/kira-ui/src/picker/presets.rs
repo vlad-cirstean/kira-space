@@ -2,10 +2,11 @@
 
 use std::rc::Rc;
 
-use gpui::SharedString;
+use gpui::{Div, ParentElement as _, SharedString, Styled as _, div, px};
 
 use super::combobox::{Combobox, ComboboxLabels, combobox};
 use super::rank::{PickerGroup, PickerOption};
+use crate::scale::{INLINE_PICKER_H, INLINE_PICKER_MAX_W};
 
 #[derive(Clone, Debug)]
 pub struct ProjectItem {
@@ -36,6 +37,15 @@ pub fn project_picker(
     labels: ComboboxLabels,
 ) -> Combobox {
     combobox(testid, options, labels)
+}
+
+/// A picker drawn open in a page rather than from a trigger, as the web's `inline` one.
+pub fn inline_picker(picker: Combobox) -> Div {
+    div()
+        .w_full()
+        .max_w(px(INLINE_PICKER_MAX_W))
+        .h(px(INLINE_PICKER_H))
+        .child(picker)
 }
 
 #[derive(Clone, Debug)]

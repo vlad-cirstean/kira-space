@@ -13,7 +13,7 @@ use kira_ui::{
     controls::{BadgeVariant, badge, empty_state},
     icon::icon,
     mark::{mark, text},
-    picker::{ProjectItem, project_options, project_picker},
+    picker::{ProjectItem, inline_picker, project_options, project_picker},
     tokens::{colours, lengths},
 };
 use kira_wire::gitclient::GitStatus;
@@ -113,12 +113,7 @@ impl RepoGraphView {
             .on_select(move |path, _, cx| {
                 session.update(cx, |session, cx| session.switch_to(path, cx));
             });
-        div()
-            .w_full()
-            .max_w_96()
-            .h_40()
-            .child(picker)
-            .into_any_element()
+        inline_picker(picker).into_any_element()
     }
 
     pub(crate) fn empty_repository(&self, branch: &str, cx: &Context<Self>) -> AnyElement {

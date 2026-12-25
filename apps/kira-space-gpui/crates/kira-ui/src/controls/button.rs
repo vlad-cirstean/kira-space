@@ -558,9 +558,13 @@ impl RenderOnce for ActionButton {
         el = el.children(self.content);
         if let Some(tone) = self.dot {
             let dot = status_dot(tone, false, None);
-            el = el
-                .relative()
-                .child(div().absolute().top_0p5().right_0p5().child(dot));
+            el = el.relative().child(
+                div()
+                    .absolute()
+                    .top(px(lengths::S_1))
+                    .right(px(lengths::S_1))
+                    .child(dot),
+            );
         }
         let aria = self
             .shortcut
