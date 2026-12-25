@@ -2,8 +2,8 @@
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
-      "old": "00fe1b1a50cbc082fc675b8ff89d2172ea52b1e4",
-      "new": "93f8e4644392447b1f884236e007cb46a3a24bd7",
+      "old": "73fe9ad09275e075127701e6bc9730ec22be3a23",
+      "new": "83faf9e8dd2823b2433870b9a2fa932d8ac65b3b",
       "reason": "keyboard steps for the converted ADE rows: Enter opens, Shift+F10 opens the menu"
     },
     {
