@@ -1,4 +1,4 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, look, part, test } from '../ui/fixtures';
 import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';

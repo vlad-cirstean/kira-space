@@ -11,6 +11,102 @@
       "old": "062ae6597247ba5a324021c57fa234e5fa3ed145",
       "new": "16ccec0fd5c88f9253bab715d0c7c80280c31774",
       "reason": "UI specs read copied constants from the support file, held to their Rust twins"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency-git.spec.ts",
+      "old": "902a0e1570260799821179403b07bed4db3e6daa",
+      "new": "c89f3fbc154d3c6012181e860706e8f944199bac",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "7593150410f3f47402e47caef0b58718535856ee",
+      "new": "f17600bf00d6799faf33d69d57b74098b9cc89c1",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-wording.spec.ts",
+      "old": "26dc03259ae46a8d136ccd531bbe0a14746c137a",
+      "new": "50223015aa5229caf7adc5fc31b45470e4a8dc1f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "863ed2b00bc025f98856f22a61d653a6ef47ee98",
+      "new": "4ccafcf331313096e7655c1e5f2d821ec0237070",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "5239cfed6f6ed6340f05d8eb6417ef193f8cfea8",
+      "new": "9900c7258236e1746f17582913d2c300d4b1115e",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "dacc3571a3d331f44cc1110ec162c76c551ed5cc",
+      "new": "e97186e12945f07af0b8a478445bda8e5c70872a",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts",
+      "old": "2bcfffa6bdfcb5591d31e23348b909ddcce8e0a5",
+      "new": "f5ba9eb4cc0a09895647fe1f72f713505d9b8f1f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-disk.spec.ts",
+      "old": "0c09a0599c887abe2728b216e20883bc077e6b83",
+      "new": "b5eabffe50e870b599944f0a0442eee192ba4f0f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-edit.spec.ts",
+      "old": "c8e0af2c9f01131cb65dc37ad21baf2293ac95ac",
+      "new": "87fac198e861bf48b1a29447970c521df3e6516b",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/dockerFixture.ts",
+      "old": "8c65c08a800f22d22aaecc33030db12205effe92",
+      "new": "dd4b8f30ae8d5ae444630bebf16e445bd2acdad0",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "8db2ee5e17de1f611593f5f3fe5d5aaa7c8c462d",
+      "new": "c49b89cd03f9efca7e15eb6c68099b8a54632c34",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphBranchHistoryFixture.ts",
+      "old": "fee85060319dbf6043d8d89c221e0787f0b4dee5",
+      "new": "ed4fdecb16c4236acedcd32924badefcf5b98fbb",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphPagingFixture.ts",
+      "old": "08a1e0b11207981b7f7ea5ceb2a54ebe80925b71",
+      "new": "85c8e1438ef4f20f755432d256a62f716eeb66d4",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphStreamFixture.ts",
+      "old": "0c623ab5c8fac67c47e03203a1f48cb5241ff1e4",
+      "new": "56d94ad8fe1c92a13cb350547d58b31830e10790",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/dockerMock.ts",
+      "old": null,
+      "new": "672b827357c2406ddcdf4059e363177062eac1cf",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/packedChunk.ts",
+      "old": null,
+      "new": "3f5c074cf2c912523f92b92455b4a042d8e674be",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
     }
   ]
 }
