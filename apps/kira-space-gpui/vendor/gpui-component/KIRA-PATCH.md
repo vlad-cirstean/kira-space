@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twelve changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for thirteen changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -37,3 +37,8 @@ the selection.
 
 `src/diff/mod.rs`: `Diff::line_edge` paints a bar at the leading edge of a line's gutter, taking no
 room, for the reviewed rail.
+
+`src/diff/mod.rs`: `Diff::look` takes a `DiffLook` and draws as a code editor does: fixed line number
+columns (with room before the original one in a split diff), a narrow sign lane, no row padding, the
+changed line and word fills from the app over the code only, and a slash hatch where one side lacks a
+line. Without it the drawing is upstream's.
