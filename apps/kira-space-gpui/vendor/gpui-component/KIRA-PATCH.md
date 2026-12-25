@@ -44,4 +44,5 @@ sized once. A 5 MB diff holds about 1.9 million spans, at 120 bytes each upstrea
 `src/diff/mod.rs`: `Diff::look` takes a `DiffLook` and draws as a code editor does: fixed line number
 columns (with room before the original one in a split diff), a narrow sign lane, no row padding, the
 changed line and word fills from the app over the code only, and a slash hatch where one side lacks a
-line. Without it the drawing is upstream's. `DiffInlineUnit::Character` emphasizes runs on paired lines however little they share.
+line. Without it the drawing is upstream's. `DiffInlineUnit::Character` emphasizes runs on paired lines however little they share, and joins
+runs no more than 2 unchanged characters apart.

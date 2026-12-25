@@ -17,8 +17,9 @@ use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
 use gpui_component::select::{Select, SelectState};
 
-use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
+use crate::controls::{DISABLED_ALPHA, Press, chip, focus_for, pressable, tint};
 use crate::forms::framed;
+use crate::forms::input::frame;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
@@ -1016,15 +1017,10 @@ impl gpui::RenderOnce for TagsInput {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let chips = self.tags.iter().enumerate().map(|(index, tag)| {
             let remove = self.on_remove.clone();
-            let chip = div()
-                .flex()
-                .items_center()
+            let fill = tint(colours::FG, 0.1);
+            let entry = chip(Some(fill), colours::FG.hsla(), Some(colours::BORDER.hsla()))
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_3))
-                .radius_sm()
-                .border_1()
-                .border_color(colours::BORDER.hsla())
-                .bg(tint(colours::FG, 0.1))
                 .font_family(crate::controls::DATA_FONT)
                 .text_scale(TextSize::Sm)
                 .child(
@@ -1048,28 +1044,22 @@ impl gpui::RenderOnce for TagsInput {
                             button.on_press(move |w, c| remove(index, w, c))
                         }),
                 );
-            mark("tags-input-item", chip)
+            mark("tags-input-item", entry)
         });
-        let el = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .w_full()
-            .min_h(px(lengths::CONTROL_H_LG))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
-            .radius_sm()
-            .border_1()
-            .border_color(if self.invalid {
-                colours::ERROR.hsla()
-            } else {
-                colours::BORDER.hsla()
-            })
-            .bg(colours::BG_INPUT.hsla())
-            .text_scale(TextSize::Md)
-            .children(chips)
-            .child(div().flex_1().min_w(px(64.0)).child(self.input));
+        let el = frame(if self.invalid {
+            colours::ERROR.hsla()
+        } else {
+            colours::BORDER.hsla()
+        })
+        .flex_wrap()
+        .gap(px(lengths::S_2))
+        .min_h(px(lengths::CONTROL_H_LG))
+        .px(px(lengths::S_3))
+        .py(px(lengths::S_1))
+        .bg(colours::BG_INPUT.hsla())
+        .text_scale(TextSize::Md)
+        .children(chips)
+        .child(div().flex_1().min_w(px(64.0)).child(self.input));
         let el = if self.disabled {
             faded(el, DISABLED_ALPHA).into_any_element()
         } else {
@@ -1211,58 +1201,51 @@ where
         .appearance(false)
         .accessibility_label(label.clone())
         .disabled(disabled);
-    let el = div()
-        .flex()
-        .items_center()
-        .w_full()
-        .px(px(lengths::S_3))
-        .radius_sm()
-        .border_1()
-        .border_color(if invalid {
-            colours::ERROR.hsla()
-        } else {
-            colours::BORDER.hsla()
-        })
-        .bg(colours::BG_INPUT.hsla())
-        .text_scale(TextSize::Md)
-        .when(size == SelectSize::Kira, |el| el.control_height())
-        .when(size == SelectSize::KiraLg, |el| el.control_height_lg())
-        .child(select)
-        // A closed web `<select>` has its options in the tree; a spec reads them the same way.
-        .when(crate::mark::RECORDING, |el| {
-            let names = listed.options.iter().map(|name| (name, None, false));
-            let picks = listed
-                .picks
-                .iter()
-                .map(|p| (&p.label, Some(p.value.clone()), p.disabled));
-            el.children(
-                names
-                    .chain(picks)
-                    .enumerate()
-                    .map(|(at, (name, value, off))| {
-                        let id = listed.testids.get(at).filter(|id| !id.is_empty());
-                        mark(
-                            id.map_or_else(
-                                || SharedString::from(format!("{testid}-option-{at}")),
-                                Clone::clone,
-                            ),
-                            // Read by specs, never drawn: over the trigger it doubled the value.
-                            unpainted(div().absolute().child(text(name.clone()))),
-                        )
-                        .widget(Widget {
-                            role: Some(Role::ListBoxOption),
-                            label: Some(name.clone()),
-                            value,
-                            disabled: off,
-                            ..Widget::default()
-                        })
-                    }),
-            )
-            .children(listed.groups.iter().enumerate().map(|(at, name)| {
-                mark(format!("{testid}-group-{at}"), div().absolute())
-                    .role(Role::Group, name.clone())
-            }))
-        });
+    let el = frame(if invalid {
+        colours::ERROR.hsla()
+    } else {
+        colours::BORDER.hsla()
+    })
+    .px(px(lengths::S_3))
+    .bg(colours::BG_INPUT.hsla())
+    .text_scale(TextSize::Md)
+    .when(size == SelectSize::Kira, |el| el.control_height())
+    .when(size == SelectSize::KiraLg, |el| el.control_height_lg())
+    .child(select)
+    // A closed web `<select>` has its options in the tree; a spec reads them the same way.
+    .when(crate::mark::RECORDING, |el| {
+        let names = listed.options.iter().map(|name| (name, None, false));
+        let picks = listed
+            .picks
+            .iter()
+            .map(|p| (&p.label, Some(p.value.clone()), p.disabled));
+        el.children(
+            names
+                .chain(picks)
+                .enumerate()
+                .map(|(at, (name, value, off))| {
+                    let id = listed.testids.get(at).filter(|id| !id.is_empty());
+                    mark(
+                        id.map_or_else(
+                            || SharedString::from(format!("{testid}-option-{at}")),
+                            Clone::clone,
+                        ),
+                        // Read by specs, never drawn: over the trigger it doubled the value.
+                        unpainted(div().absolute().child(text(name.clone()))),
+                    )
+                    .widget(Widget {
+                        role: Some(Role::ListBoxOption),
+                        label: Some(name.clone()),
+                        value,
+                        disabled: off,
+                        ..Widget::default()
+                    })
+                }),
+        )
+        .children(listed.groups.iter().enumerate().map(|(at, name)| {
+            mark(format!("{testid}-group-{at}"), div().absolute()).role(Role::Group, name.clone())
+        }))
+    });
     let el = if disabled {
         faded(el, DISABLED_ALPHA).into_any_element()
     } else {

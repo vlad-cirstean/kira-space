@@ -102,6 +102,17 @@ const SEARCH_GLYPH: f32 = 16.0;
 /// The web's `--grow-lh`, the line of a field that starts one row tall.
 const GROW_LINE: f32 = 1.45;
 
+/// The hairline frame of a field, its content centred on the line.
+pub(crate) fn frame(border: gpui::Hsla) -> gpui::Div {
+    div()
+        .flex()
+        .items_center()
+        .w_full()
+        .radius_sm()
+        .border_1()
+        .border_color(border)
+}
+
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     let border = if look.invalid {
@@ -115,14 +126,8 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     } else {
         colours::BORDER.hsla()
     };
-    let el = div()
-        .flex()
-        .items_center()
-        .w_full()
+    let el = frame(border)
         .min_w_0()
-        .radius_sm()
-        .border_1()
-        .border_color(border)
         .px(px(lengths::S_4))
         .text_scale(look.text_size());
     let el = if look.data {

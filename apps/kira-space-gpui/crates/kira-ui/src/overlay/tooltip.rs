@@ -72,6 +72,22 @@ pub trait DelayedTooltip: StatefulInteractiveElement {
 
 impl<E: StatefulInteractiveElement> DelayedTooltip for E {}
 
+/// `child` in `body` under a hover card, its text also kept as `data-kira-tip`.
+pub fn tipped(
+    id: impl Into<ElementId>,
+    testid: &'static str,
+    tip: impl Into<SharedString>,
+    body: Div,
+    child: impl IntoElement,
+) -> AnyElement {
+    let tip = tip.into();
+    let body = body
+        .id(id)
+        .delayed_tooltip(tooltip_of(tooltip_card(tip.clone())))
+        .child(child);
+    mark(testid, body).data("kira-tip", tip).into_any_element()
+}
+
 /// The width the hint of a detailed card wraps at.
 const HINT_MAX_W: f32 = 280.0;
 

@@ -18,7 +18,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString, Stateful,
+    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -42,7 +42,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{InlineEdit, search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
+use kira_ui::overlay::tooltip::{tipped, tooltip_card, tooltip_of};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_wire::gitpreflight::WorktreeRemovePreflight;
@@ -629,7 +629,7 @@ impl RefsPopover {
                             let params = [("path", Arg::from(path.as_str()))];
                             let tip = t(cx, git::PICKER_CHECKED_OUT_IN_TOOLTIP, &params);
                             content.push(tipped(
-                                format!("checked-out-{}", row.refname),
+                                SharedString::from(format!("checked-out-{}", row.refname)),
                                 "branch-checked-out",
                                 tip,
                                 div().flex_none(),
@@ -728,7 +728,7 @@ impl RefsPopover {
                     ];
                     content.push(match annotation {
                         Some(annotation) => tipped(
-                            format!("subject-{}", row.refname),
+                            SharedString::from(format!("subject-{}", row.refname)),
                             "tag-subject",
                             annotation.subject.clone(),
                             muted_small().flex_1().min_w_0().truncate(),
@@ -739,7 +739,7 @@ impl RefsPopover {
                     // The peeled commit: an annotated tag's own id is the tag object's.
                     let commit = row.peeled_object_id.as_ref().unwrap_or(&row.object_id);
                     content.push(tipped(
-                        format!("commit-{}", row.refname),
+                        SharedString::from(format!("commit-{}", row.refname)),
                         "tag-commit",
                         commit.clone(),
                         muted_small().flex_none().font_family(DATA_FONT),
@@ -871,7 +871,7 @@ impl RefsPopover {
         if let Some(origin) = origin_label(entry, current) {
             let params = [("origin", Arg::from(origin))];
             content.push(tipped(
-                format!("origin-{key}"),
+                SharedString::from(format!("origin-{key}")),
                 "stash-origin",
                 t(cx, git::STASH_STASHED_FROM_TOOLTIP, &params),
                 div().flex_none(),
@@ -882,7 +882,7 @@ impl RefsPopover {
         }
         if is_auto_stash(entry) {
             content.push(tipped(
-                format!("auto-{key}"),
+                SharedString::from(format!("auto-{key}")),
                 "stash-auto",
                 t(cx, git::STASH_AUTO_HINT, &[]),
                 div().flex_none(),
@@ -890,7 +890,7 @@ impl RefsPopover {
             ));
         }
         content.push(tipped(
-            format!("message-{key}"),
+            SharedString::from(format!("message-{key}")),
             "stash-message",
             entry.message.clone(),
             div().flex_1().min_w_0().truncate(),
@@ -898,7 +898,7 @@ impl RefsPopover {
         ));
         if entry.included_untracked {
             content.push(tipped(
-                format!("untracked-{key}"),
+                SharedString::from(format!("untracked-{key}")),
                 "stash-untracked",
                 t(cx, git::STASH_UNTRACKED_HINT, &[]),
                 muted_small().flex_none().font_family(DATA_FONT),
@@ -947,15 +947,17 @@ impl RefsPopover {
     fn worktree_marks(&self, entry: &WorktreeEntry, cx: &App) -> Vec<AnyElement> {
         let say = |message| SharedString::from(t(cx, message, &[]));
         let mut marks = Vec::new();
-        let tip = |id: &str, tip: SharedString, child: AnyElement| {
-            div()
-                .id(gpui::ElementId::Name(format!("{id}-{}", entry.path).into()))
-                .flex_none()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_SUBTLE.hsla())
-                .delayed_tooltip(tooltip_of(tooltip_card(tip)))
-                .child(child)
-                .into_any_element()
+        let tip = |id: &'static str, tip: SharedString, child: AnyElement| {
+            tipped(
+                gpui::ElementId::Name(format!("{id}-{}", entry.path).into()),
+                id,
+                tip,
+                div()
+                    .flex_none()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_SUBTLE.hsla()),
+                child,
+            )
         };
         if entry.is_current {
             let dot = div()
@@ -1175,21 +1177,6 @@ fn muted_small() -> Div {
     div()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
-}
-
-/// `child` in `body` with a hover card, its text also kept as `data-kira-tip`.
-pub(crate) fn tipped(
-    id: String,
-    testid: &'static str,
-    tip: String,
-    body: Div,
-    child: impl IntoElement,
-) -> AnyElement {
-    let body: Stateful<Div> = body
-        .id(SharedString::from(id))
-        .delayed_tooltip(tooltip_of(tooltip_card(tip.clone())))
-        .child(child);
-    mark(testid, body).data("kira-tip", tip).into_any_element()
 }
 
 impl Render for RefsPopover {

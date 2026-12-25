@@ -150,4 +150,22 @@ describe('gpui style guard', () => {
     );
     expect(crateShare(view, sharedExports([ui, view]))).toEqual({ shared: 2, layout: 1, own: 2 });
   });
+
+  test('resolves a bare name by the imports of its file, not by a method of the same name', () => {
+    const ui = crate(
+      'kira-ui',
+      'ui',
+      'pub fn badge() -> impl IntoElement {}\npub fn row() -> Div {}\npub fn grow() -> Div {}',
+    );
+    const view = crate(
+      'kira-x',
+      'slice',
+      `use kira_ui::{badge, grow, row};
+       impl View { fn row(&self) {} fn badge(&self) {} }
+       fn a() { badge(); row().bg(c); h_flex().medium(); v_flex().gap_2(); grow(); }`,
+    );
+    expect(crateShare(view, sharedExports([ui, view]))).toEqual({ shared: 1, layout: 1, own: 2 });
+    const own = crate('kira-y', 'slice', 'fn badge() {}\nfn a() { badge(); }');
+    expect(crateShare(own, sharedExports([ui, own])).shared).toBe(0);
+  });
 });
