@@ -7,9 +7,9 @@
   up to `1b0a230189`.
 - F1 had not landed and is not reviewed.
 - Source reading only. No build, no test. Runtime effects below come from reading the code and the
-  gpui 0.3.0 source. The guard probes in finding 8 were run against `styleSites`.
+  gpui 0.3.0 source.
 
-Counts: 8 important, 12 nits. All important findings are in scope 1. Scope 2 has no important
+Open: 7 important, 11 nits. All important findings are in scope 1. Scope 2 has no important
 finding.
 
 Paths: `UI` is `apps/kira-space-gpui/crates/kira-ui/src`, `G` is `apps/kira-space-gpui/crates`.
@@ -115,30 +115,6 @@ style override. Extra layout goes on a wrapper".
 Failure: a screen passes `card(..).base(div().p(..).bg(..))`. The share report counts it as reuse,
 and cards drift apart again.
 
-### 8. Guard hole: yes, screen styling escapes `gpuiStyle.ts`
-
-`scripts/checks/gpuiStyle.ts`, `scripts/checks/gpuiShare.ts:135`. Each form below returned 0 sites in
-a probe; `px(240.)` returned 1.
-
-| Form that escapes | Seen in screen crates |
-| --- | --- |
-| `icon(..).size(13.)`, bare number to a setter | 83 sites |
-| Number inside an expression: `px(if a { 3. } else { 2. })`, `px(2.0 * T + 6.0)` | about 11, e.g. `G/kira-ade/src/plan/day.rs:54`, `plan/branches.rs:243`, `plan/card.rs:182`, `G/kira-data/src/stream/rows.rs:172` |
-| `.width(480.0)` on a component | `G/kira-ade/src/plan/family.rs:193`, `plan/sandbox.rs:224`, `G/kira-api/src/request/popover.rs:431`, `G/kira-git/src/toolbar.rs:134` |
-| Library presets: `rounded_sm()`, `border_2()`, `shadow_md()`, `text_xs()` | 23 to 35 sites |
-| `cx.theme().mono_font_family.clone()` as a font | 14 lines |
-| Local binding: `let w = 240.0; .. px(w)` | probe only |
-| Tuple constant | `G/kira-api/src/request/chrome.rs:37` `PANE_RANGE` |
-
-`gpuiShare.ts` counts a call to a shared component as shared without reading its chain, so
-`section_heading(..).bg(..).rounded(..)` counts as reuse.
-
-Failure: an M packet reaches "0 raw values" while the sizes above stay, or a writer moves a literal
-into a `let` and the count falls.
-
-Direction, before M starts: count any number literal inside a length call's arguments, list
-component length setters, ban the presets by name, and flag style setters chained on a shared call.
-
 ## Nits
 
 1. `UI/controls/surface.rs:169-211`: `detail_section` draws the section card by hand instead of
@@ -157,9 +133,6 @@ component length setters, ban the presets by name, and flag style setters chaine
    several crates have a local `column`. Rename before callers exist, e.g. `table_column`.
 7. `ColumnWidth::Fixed(Pixels)` and `KeyValueColumns` take raw numbers. Move to F1's width scale
    after the join.
-8. Plan section 6 names a `gpui-card` family. It was not added, and no commit says why.
-   `gpui-table-head` matches only helpers named `cell` or `head_cell` (baseline 3, plan counted 13
-   heads). It misses `G/kira-api/src/http/compare.rs:270`.
 9. An `icon_only` toggle group has no tooltip unless the caller adds one per item, so a mouse user
    sees a bare glyph.
 10. `query_state.rs:48-79`: pane loading marks through `.testid(..)`, failed and empty through a

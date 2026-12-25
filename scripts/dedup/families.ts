@@ -318,6 +318,24 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\btable::table\b|\btable\(\s*"/ },
   },
   {
+    id: 'gpui-table-head-fn',
+    // The same table, its head cells drawn by a local `head` closure.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\bhead\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-card',
+    // Hairline border, radius and padding on one `div` is a card; `card` owns that.
+    rs: {
+      body: /\bdiv\(\)(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.border_1\(\))(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.rounded(?:_\w+)?\()(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.p[trblxy]?(?:_\d\w*)?\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/surface\.rs$/,
+    },
+    lib: { rs: /\bcard\(/ },
+  },
+  {
     id: 'library-tooltip',
     // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
     rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },
