@@ -1,20 +1,23 @@
 //! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
 
 use crate::request::filter_input;
-use kira_ui::KiraStyle as _;
-use kira_ui::ScrollThumbs as _;
+use kira_core::view::dialog_host::framed;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::layout::row;
+use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::Dialog;
+use kira_ui::scale::Height;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, WeakEntity, Window,
+    div,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -41,7 +44,7 @@ use kira_ui::forms::{
     Choice, InputSize, SelectSize, form_input, form_select, form_textarea, search_field,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
@@ -144,7 +147,7 @@ impl Frame {
         cx: &mut Context<V>,
     ) -> kira_ui::overlay::Dialog {
         let frame = self.clone();
-        dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        framed(testid, title, cx)
             .top(self.top.get())
             .on_close(move |window, cx| frame.close(window, cx))
     }
@@ -979,33 +982,28 @@ impl Render for DynamicDialog {
             .map(|(name, sample)| {
                 let reference = format!("{{{{{name}}}}}");
                 let copied = reference.clone();
-                mark(
-                    "dynamic-values-fake-row",
-                    div()
-                        .id(*name)
-                        .flex()
-                        .justify_between()
-                        .gap_by(Space::S3)
-                        .pad_x(Space::S2)
-                        .cursor_pointer()
-                        .on_click(move |_, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-                        })
-                        .child(mark(
-                            "dynamic-values-reference",
-                            div().flex_none().child(text(reference)),
-                        ))
-                        .child(mark(
-                            "dynamic-values-sample",
-                            div()
-                                .min_w_0()
-                                .truncate()
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(sample.clone())),
-                        )),
-                )
-                .data("name", *name)
-                .role(gpui::Role::Button, copy.clone())
+                let body = row(Space::S3)
+                    .w_full()
+                    .justify_between()
+                    .child(mark(
+                        "dynamic-values-reference",
+                        div().flex_none().child(text(reference.clone())),
+                    ))
+                    .child(mark(
+                        "dynamic-values-sample",
+                        div()
+                            .min_w_0()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(clipped(sample.clone())),
+                    ));
+                list_row("dynamic-values-fake-row", format!("{copy} {reference}"))
+                    .focus_key(*name)
+                    .inset(Space::S2)
+                    .body(body)
+                    .data("name", *name)
+                    .on_press(move |_, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                    })
             })
             .collect();
         let title = t(cx, studio::API_DYNAMIC_VALUES_TITLE, &[]);
@@ -1025,15 +1023,6 @@ impl Render for DynamicDialog {
             let note = t(cx, common::STATE_NO_MATCHES_EMPTY, &[]);
             view = view.body(mark("dynamic-values-filter-empty", div().child(text(note))));
         }
-        view.body(
-            div()
-                .id("dynamic-values-rows")
-                .max_h(px(420.0))
-                .overflow_y_scroll()
-                .flex()
-                .flex_col()
-                .children(rows)
-                .thumbs(),
-        )
+        view.body(list_box("dynamic-values-rows", Height::ListLg).children(rows))
     }
 }
