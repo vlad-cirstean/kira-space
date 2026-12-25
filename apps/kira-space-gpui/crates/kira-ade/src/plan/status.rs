@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
@@ -101,6 +101,9 @@ impl PlanView {
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
             .flex()
             .flex_row()
+            .flex_none()
+            .w(px(80.0))
+            .overflow_hidden()
             .items_center()
             .gap_1()
             .when(!card.step.is_empty(), |cell| {
