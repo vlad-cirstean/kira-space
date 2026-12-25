@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
@@ -9,12 +10,12 @@ use kira_ui::icon::icon;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::FILES_SHARE;
 use kira_ui::scale::{IconSize, Space};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, FontWeight, IntoElement, ParentElement as _,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _,
+    Subscription, Window, prelude::FluentBuilder as _,
 };
 use kira_core::text::{t, toggle_items};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
@@ -29,7 +30,7 @@ use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::icon_switch;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
 
@@ -247,15 +248,9 @@ impl ReviewView {
         });
         let header = kira_ui::row(Space::S3)
             .flex_none()
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
-            .text_scale(TextSize::Sm)
+            .section_head()
             .child(icon("git-commit").sized(IconSize::Sm))
-            .child(div().font_weight(FontWeight::MEDIUM).child(text(t(
-                cx,
-                git::REVIEW_COMMITTED_TITLE,
-                &[],
-            ))))
+            .child(clipped_medium(t(cx, git::REVIEW_COMMITTED_TITLE, &[])).flex_none())
             .children(marked)
             .child(muted(counted).min_w_0().ml_auto());
         let failed = errors.into_iter().map(|(error, message)| {

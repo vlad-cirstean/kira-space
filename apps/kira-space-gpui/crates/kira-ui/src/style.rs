@@ -105,6 +105,14 @@ pub trait KiraStyle: Styled + Sized {
         self.border_color(colours::BORDER.hsla())
     }
 
+    /// The padding, gap and size of the row that heads a list section.
+    fn section_head(self) -> Self {
+        self.px(Space::S4.px())
+            .py(Space::S2.px())
+            .gap(Space::S3.px())
+            .text_scale(TextSize::Sm)
+    }
+
     /// The weight of a label or a title that leads its block.
     fn medium(self) -> Self {
         self.font_weight(FontWeight::MEDIUM)

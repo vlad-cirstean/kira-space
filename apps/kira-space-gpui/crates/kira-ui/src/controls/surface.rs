@@ -10,9 +10,9 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled,
-    Toggled, Window, div, px,
+    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Toggled, Window, div,
+    px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -926,7 +926,7 @@ impl RenderOnce for Disclosure {
             .w_full()
             .min_w_0()
             .cursor_default()
-            .text_scale(if self.meta || self.heading || self.section {
+            .text_scale(if self.meta || self.heading {
                 TextSize::Sm
             } else {
                 TextSize::Md
@@ -941,12 +941,7 @@ impl RenderOnce for Disclosure {
             .when(self.heading, |el| {
                 el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
-            .when(self.section, |el| {
-                el.px(px(lengths::S_4))
-                    .py(px(lengths::S_2))
-                    .gap(px(lengths::S_3))
-                    .font_weight(FontWeight::MEDIUM)
-            })
+            .when(self.section, |el| el.section_head().medium())
             .focus_ring()
             .child(
                 // The part a spec presses, as the web's collapsible names it.
