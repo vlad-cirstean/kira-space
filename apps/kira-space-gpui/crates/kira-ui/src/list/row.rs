@@ -88,6 +88,8 @@ pub struct ItemRow {
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     data: Vec<(SharedString, SharedString)>,
+    band: Option<(Colour, Colour)>,
+    button: bool,
 }
 
 /// One row of a list, one row height high. `title` is also its accessible name.
@@ -116,6 +118,8 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         on_press: None,
         focus_key: None,
         data: Vec::new(),
+        band: None,
+        button: false,
     }
 }
 
@@ -229,6 +233,20 @@ impl ItemRow {
         self
     }
 
+    /// The resting and hover fills of a row under a coloured parent.
+    #[must_use]
+    pub fn band(mut self, band: Option<(Colour, Colour)>) -> Self {
+        self.band = band;
+        self
+    }
+
+    /// A row that only presses, no member of a list box: it reads as a button.
+    #[must_use]
+    pub fn button(mut self) -> Self {
+        self.button = true;
+        self
+    }
+
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
@@ -281,6 +299,7 @@ impl RenderOnce for ItemRow {
         };
         let role = match state {
             Some(_) => Role::CheckBox,
+            None if self.button => Role::Button,
             None => Role::ListBoxOption,
         };
         let disabled = self.disabled;
@@ -290,6 +309,7 @@ impl RenderOnce for ItemRow {
             .or_else(|| look.is_none().then(|| Height::Row.px()));
         let grows = has_body && self.height.is_none();
         let fill = self.fill;
+        let (band, button) = (self.band, self.button);
         let line = pressable(key.clone(), &focus, disabled, press)
             .map(|el| match (look, state) {
                 (Some(_), _) => el,
@@ -300,7 +320,7 @@ impl RenderOnce for ItemRow {
                 (None, None) => el
                     .role(role)
                     .aria_label(self.title.clone())
-                    .aria_selected(selected),
+                    .when(!button, |el| el.aria_selected(selected)),
             })
             .when_some(self.expanded, |el, open| el.aria_expanded(open))
             .when_some(self.group, |el, name| el.group(name))
@@ -323,9 +343,17 @@ impl RenderOnce for ItemRow {
                     .when_some(look.ground, |el, fill| el.bg(fill))
                     .when_some(look.hover, |el, fill| el.hover(move |el| el.bg(fill)))
                     .when_some(look.focus, |el, fill| el.focus(move |el| el.bg(fill))),
-                None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
-                None if disabled => el.focus_ring(),
-                None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
+                None => match band {
+                    Some((rest, over)) => {
+                        let rest = if selected { over } else { rest };
+                        el.focus_ring()
+                            .bg(rest.hsla())
+                            .hover(move |el| el.bg(over.hsla()))
+                    }
+                    None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
+                    None if disabled => el.focus_ring(),
+                    None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
+                },
             })
             .children(self.before.into_iter().map(row_action))
             .children(state.map(|state| {

@@ -5,6 +5,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::clipped;
 use kira_ui::controls::close_button;
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{inked, muted};
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
@@ -441,7 +442,7 @@ impl GrpcView {
         }
         if self.core.state.import_paths.is_empty() {
             let none = t(cx, studio::GRPC_SCHEMA_NO_IMPORT_PATHS_EMPTY, &[]);
-            list = list.child(inked(subtle, none));
+            list = list.child(inline_state(InlineKind::Empty).child(text(none)));
         }
         let view = cx.weak_entity();
         let add = action_button("grpc-add-import-path")

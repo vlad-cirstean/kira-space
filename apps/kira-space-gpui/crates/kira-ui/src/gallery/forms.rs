@@ -506,6 +506,9 @@ impl FormsGallery {
                     form_checkbox("check-disabled", "Disabled")
                         .disabled(true)
                         .into_any_element(),
+                    form_checkbox("check-muted", "Muted")
+                        .field_label()
+                        .into_any_element(),
                     form_checkbox("check-invalid", "Invalid")
                         .invalid(true)
                         .into_any_element(),

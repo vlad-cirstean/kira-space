@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::connections::THROTTLED_TIMEOUT_S;
 use kira_studio::connections::mcp::{
     Enforcement, RowCheck, TIMEOUT_DEFAULT, TIMEOUT_MAX, access_summary, browsable, enforcement,
     explains, has_write_console, row_check, timeout_enforcement,
@@ -596,7 +597,7 @@ impl FileDialog {
             ))
             .child(note("connection-mcp-timeout-enforcement", enforced));
         let throttled = self.number_of(&["throttle_per_sec"]).unwrap_or(0.0) > 0.0
-            && (value == 0.0 || value >= 28.0);
+            && (value == 0.0 || value >= THROTTLED_TIMEOUT_S);
         if throttled {
             view = view.child(note(
                 "connection-mcp-timeout-throttle",

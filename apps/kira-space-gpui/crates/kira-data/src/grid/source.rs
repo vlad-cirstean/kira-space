@@ -66,6 +66,15 @@ pub(crate) struct PageSource {
     empty: SharedString,
 }
 
+pub(super) fn column_kind(class: TypeClass) -> ColumnKind {
+    match class {
+        TypeClass::Number => ColumnKind::Number,
+        TypeClass::Boolean => ColumnKind::Boolean,
+        TypeClass::Temporal => ColumnKind::Temporal,
+        _ => ColumnKind::Text,
+    }
+}
+
 impl PageSource {
     pub(crate) fn new(
         rows: Rc<RowIndex>,
@@ -265,12 +274,8 @@ impl RowSource for PageSource {
     }
 
     fn kind(&self, column: usize) -> ColumnKind {
-        match self.descriptor(column).map(|c| c.type_class) {
-            Some(TypeClass::Number) => ColumnKind::Number,
-            Some(TypeClass::Boolean) => ColumnKind::Boolean,
-            Some(TypeClass::Temporal) => ColumnKind::Temporal,
-            _ => ColumnKind::Text,
-        }
+        self.descriptor(column)
+            .map_or(ColumnKind::Text, |c| column_kind(c.type_class))
     }
 
     fn header(&self, column: usize) -> Header {

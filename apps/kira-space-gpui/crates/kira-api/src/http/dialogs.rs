@@ -2,7 +2,7 @@
 
 use crate::request::filter_input;
 use kira_core::dialogs::confirm::Tone as SubmitTone;
-use kira_core::view::dialog_host::{SubmitFooter, framed, submits};
+use kira_core::view::dialog_host::{framed, primary_button, submits};
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
@@ -488,7 +488,8 @@ impl Render for SaveDialog {
             .body(name);
         if self.places.is_empty() {
             let note = t(cx, studio::API_SAVE_REQUEST_NO_TARGET_BODY, &[]);
-            view = view.body(mark("save-request-no-target", div().child(text(note))));
+            let warn = alert(AlertVariant::Warn).child(div().child(text(note)));
+            view = view.body(mark("save-request-no-target", div().child(warn)));
         } else {
             let listed: Vec<SharedString> =
                 self.places.iter().map(|p| p.label.clone().into()).collect();
@@ -497,7 +498,7 @@ impl Render for SaveDialog {
                 "save-request-target",
                 &self.target,
                 target_label,
-                SelectSize::Kira,
+                SelectSize::KiraLg,
                 false,
                 false,
                 &listed,
@@ -506,14 +507,15 @@ impl Render for SaveDialog {
         view = error_alert("save-request-error", self.error.clone())
             .into_iter()
             .fold(view, Dialog::body);
-        let footer = SubmitFooter {
-            testid: "save-request-submit".into(),
-            label: t(cx, common::ACTION_SAVE_LABEL, &[]).into(),
-            tone: SubmitTone::Primary,
-            ready: !empty_name && !self.places.is_empty(),
-            pending: self.saving,
-        };
-        submits(footer.on(view, Self::submit, cx), Self::submit, cx)
+        let this = cx.weak_entity();
+        let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
+        let save = primary_button("save-request-submit", label, SubmitTone::Primary)
+            .disabled(self.places.is_empty())
+            .pending(self.saving)
+            .on_press(move |window, cx| {
+                this.update(cx, |this, cx| this.submit(window, cx)).ok();
+            });
+        submits(view.footer(save), Self::submit, cx)
     }
 }
 
@@ -591,6 +593,7 @@ struct ImportDialog {
     frame: Frame,
     tabs: Entity<TabsStore>,
     command: Entity<TextareaState>,
+    example: SharedString,
     /// The text the preview was last read from.
     previewed: String,
     preview: Debounce<Self>,
@@ -610,11 +613,8 @@ impl ImportDialog {
             studio::API_IMPORT_CURL_EXAMPLE,
             &[("json", "{\"id\": 1}".into())],
         );
-        let command = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1)
-                .placeholder(example)
-        });
+        let command =
+            cx.new(|cx| TextareaState::new(window, cx).auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1));
         let subscription = cx.subscribe(&command, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.preview.call(cx, |this, cx| {
@@ -629,6 +629,7 @@ impl ImportDialog {
             frame,
             tabs,
             command,
+            example: example.into(),
             previewed: seed,
             preview: Debounce::new(Duration::from_millis(PREVIEW_DELAY_MS)),
             _subscription: subscription,
@@ -661,6 +662,7 @@ impl Render for ImportDialog {
             .body(
                 form_textarea("import-curl-textarea", &self.command)
                     .label(label)
+                    .example(self.example.clone())
                     .font_data(),
             );
         match parsed {
@@ -685,14 +687,14 @@ impl Render for ImportDialog {
             }
             _ => {}
         }
-        let footer = SubmitFooter {
-            testid: "import-curl-submit".into(),
-            label: t(cx, common::IMPORT_LABEL, &[]).into(),
-            tone: SubmitTone::Primary,
-            ready: !blank && !failed,
-            pending: false,
-        };
-        submits(footer.on(view, Self::submit, cx), Self::submit, cx)
+        let this = cx.weak_entity();
+        let label = t(cx, common::IMPORT_LABEL, &[]);
+        let import = primary_button("import-curl-submit", label, SubmitTone::Primary)
+            .disabled(blank || failed)
+            .on_press(move |window, cx| {
+                this.update(cx, |this, cx| this.submit(window, cx)).ok();
+            });
+        submits(view.footer(import), Self::submit, cx)
     }
 }
 
@@ -939,17 +941,14 @@ impl Render for CopyDialog {
         view = error_alert("copy-as-curl-error", self.error.clone())
             .into_iter()
             .fold(view, Dialog::body);
-        let footer = SubmitFooter {
-            testid: "copy-as-curl-copy".into(),
-            label: t(cx, common::ACTION_COPY_LABEL, &[]).into(),
-            tone: SubmitTone::Primary,
-            ready: true,
-            pending: false,
-        };
-        let copy = move |_: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+        let label = t(cx, common::ACTION_COPY_LABEL, &[]);
+        let copy = move |cx: &mut App| {
             cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
         };
-        submits(footer.on(view, copy.clone(), cx), copy, cx)
+        let pressed = copy.clone();
+        let button = primary_button("copy-as-curl-copy", label, SubmitTone::Primary)
+            .on_press(move |_, cx| pressed(cx));
+        submits(view.footer(button), move |_, _, cx| copy(cx), cx)
     }
 }
 

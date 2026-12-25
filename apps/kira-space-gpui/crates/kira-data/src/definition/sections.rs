@@ -1,20 +1,9 @@
 //! The Structure pane: properties, columns, indexes, constraints and validation.
 
-use kira_ui::controls::inked;
-use kira_ui::layout::{Side, ruled_row};
-use kira_ui::scale::DEF_ICON_W;
-use kira_ui::scale::DEF_KEY_W;
-use kira_ui::scale::DEF_LONG_NAME_W;
-use kira_ui::scale::DEF_NAME_W;
-use kira_ui::scale::DEF_NULL_W;
-use kira_ui::scale::DEF_TYPE_W;
 use std::rc::Rc;
 
-use gpui::FocusHandle;
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, ClipboardItem, Context, Div, Pixels, Point, SharedString, Stateful, Window, div, px,
-};
+use gpui::{AnyElement, ClipboardItem, Context, Div, Pixels, Point, SharedString, Window, div, px};
 use kira_core::announce::announce;
 use kira_core::behaviour::query::matches_query;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -28,17 +17,19 @@ use kira_studio::tab_requests::{self, TabRequest};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::code_block;
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
+    Badge, BadgeVariant, ButtonSize, ButtonVariant, InlineKind, Tone, action_button, badge,
+    inline_state, note, toned_icon,
 };
-use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
-use kira_ui::list::{ListRow, roving};
-use kira_ui::mark::Mark;
+use kira_ui::forms::{SectionHeading, section_heading};
+use kira_ui::list::{ListRow, Roving, roving};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::style::FocusRing as _;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{
+    Cell, ColumnWidth, Table, TableColumn, TableRow, table, table_column, table_row,
+};
 use kira_ui::tokens::{Colour, colours};
-use kira_ui::{Height, Space, Width};
+use kira_ui::{IconSize, Space, Width};
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::Json;
@@ -46,84 +37,53 @@ use kira_wire::model::{ColumnMeta, DefinitionSection, IndexMeta};
 
 use super::{DefinitionView, Loaded};
 use crate::view::{say, say_with, type_text};
-use kira_core::view::tree_panel::row_height;
+use kira_core::view::tree_panel::density;
 
-/// The web table sizes its comment column by content, to 240 px at most; an empty one leaves the
-/// room to the default.
 const COMMENT: Width = Width::W60;
-const EMPTY_COMMENT: Width = Width::W30;
+const NULLABLE: Width = Width::W20;
 
-/// A column's box: full height, divided from the next.
-fn boxed() -> Div {
-    ruled_row(Side::Right, Space::S0, None)
-        .h_full()
-        .min_w_0()
-        .pad_x(Space::S4)
-        .truncate()
+fn section(label: SharedString, count: Option<usize>) -> (Div, SectionHeading) {
+    let heading = section_heading(label);
+    let heading = match count {
+        Some(count) => heading.count(count),
+        None => heading,
+    };
+    (column(Space::S3), heading)
 }
 
-fn cell(width: f32) -> Div {
-    boxed().flex_none().w(px(width))
+/// A column whose width follows its content.
+fn auto(title: impl Into<SharedString>) -> TableColumn {
+    table_column(title).width(ColumnWidth::Auto)
 }
 
-fn grow() -> Div {
-    boxed().flex_1()
-}
-
-/// A cell of data rather than copy.
-fn data_cell(cell: Div) -> Mark<Div> {
-    let cell = cell.font_data().text_color(colours::FG_MUTED.hsla());
-    mark("definition-data", cell).font_data()
-}
-
-fn line(cx: &gpui::App) -> Div {
-    row(Space::S0).h(row_height(cx))
-}
-
-/// A table row a spec and a screen reader find by its role.
-fn table_row(id: String, cx: &gpui::App) -> Stateful<Div> {
-    line(cx).id(SharedString::from(id)).role(gpui::Role::Row)
-}
-
-fn head_row(labels: Vec<(Option<f32>, SharedString)>, cx: &gpui::App) -> Div {
-    let row = line(cx)
-        .bg(colours::BG_ELEVATED.hsla())
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla());
-    let last = labels.len() - 1;
-    labels
-        .into_iter()
-        .enumerate()
-        .fold(row, |row, (at, (width, label))| {
-            let slot = width.map_or_else(grow, cell);
-            let slot = slot.when(at == last, |el| el.border_r_0());
-            row.child(slot.child(text(label)))
-        })
-}
-
-fn section(label: SharedString, count: Option<usize>) -> (Div, Div) {
-    let label = SharedString::from(label.to_uppercase());
-    let mut heading = row(Space::S3)
-        .pad_x(Space::S3)
-        .tall(Height::ControlSm)
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(label));
-    if let Some(count) = count {
-        heading = heading.child(div().ml_auto().child(text(count.to_string())));
-    }
-    (column(Space::S0), heading.mb(Space::S3.px()))
-}
-
-/// A headed section whose body opens with the column names of its table.
-fn table_section(
-    title: SharedString,
-    count: usize,
-    columns: Vec<(Option<f32>, SharedString)>,
+/// A definition table at the settings' row height; its rows are `definition-row`.
+fn rows_table(
+    testid: impl Into<SharedString>,
+    columns: impl IntoIterator<Item = TableColumn>,
+    rows: impl IntoIterator<Item = TableRow>,
     cx: &gpui::App,
-) -> Div {
-    let (body, heading) = section(title, Some(count));
-    body.child(heading).child(head_row(columns, cx))
+) -> Table {
+    table(testid, columns).density(density(cx)).rows(rows)
+}
+
+fn definition_row(
+    name: impl Into<SharedString>,
+    cells: impl IntoIterator<Item = Cell>,
+) -> TableRow {
+    table_row(cells).testid("definition-row").name(name)
+}
+
+/// A value that came from data.
+fn value_cell(value: impl Into<SharedString>) -> Cell {
+    Cell::data(value).testid("definition-data")
+}
+
+fn muted_cell(value: impl Into<SharedString>) -> Cell {
+    value_cell(value).ink(colours::FG_MUTED)
+}
+
+fn badge_cell(chip: Badge, label: SharedString) -> Cell {
+    Cell::element(chip.label(label.clone())).measured(label, Space::S2.px() * 2.0)
 }
 
 fn framed(testid: &'static str, body: Div) -> AnyElement {
@@ -131,13 +91,14 @@ fn framed(testid: &'static str, body: Div) -> AnyElement {
 }
 
 /// `PK` or `FK`, coloured; keys are never labelled by colour alone.
-fn key_text(primary: bool, cx: &gpui::App) -> AnyElement {
-    let (colour, label) = if primary {
-        (colours::WARN, studio::DEFINITION_PRIMARY_KEY_LABEL)
+fn key_cell(primary: bool, cx: &gpui::App) -> Cell {
+    let (tone, label) = if primary {
+        (Tone::Warn, studio::DEFINITION_PRIMARY_KEY_LABEL)
     } else {
-        (colours::INFO, studio::DEFINITION_FOREIGN_KEY_LABEL)
+        (Tone::Info, studio::DEFINITION_FOREIGN_KEY_LABEL)
     };
-    inked(colour, say(label, cx)).into_any_element()
+    let label = say(label, cx);
+    Cell::element(note(tone, label.clone())).measured(label, px(0.0))
 }
 
 fn type_colour(glyph: &str) -> Colour {
@@ -233,53 +194,24 @@ impl DefinitionView {
                 inline_state(InlineKind::Empty)
                     .child(text(say(studio::DEFINITION_PROPERTIES_EMPTY, cx))),
             );
-        }
-        for row in &section_of.rows {
-            let line = table_row(
-                format!("definition-property:{}:{}", section_of.title, row.name),
-                cx,
-            )
-            .child(data_cell(cell(DEF_NAME_W).child(text(row.name.clone()))))
-            .child(data_cell(grow().child(text(row.value.clone()))))
-            .child(
-                grow()
-                    .border_r_0()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(row.detail.clone().unwrap_or_default())),
-            );
-            body = body.child(mark("definition-row", line).role(gpui::Role::Row, row.name.clone()));
+        } else {
+            let rows = section_of.rows.iter().map(|row| {
+                definition_row(
+                    row.name.clone(),
+                    [
+                        muted_cell(row.name.clone()),
+                        value_cell(row.value.clone()),
+                        Cell::text(row.detail.clone().unwrap_or_default()).ink(colours::FG_SUBTLE),
+                    ],
+                )
+            });
+            let testid = format!("definition-properties-table:{}", section_of.title);
+            let columns = [auto(""), auto(""), auto("")];
+            body = body.child(rows_table(testid, columns, rows, cx).headless());
         }
         mark("definition-properties", body)
             .data("title", section_of.title.clone())
             .into_any_element()
-    }
-
-    /// A column's row as a keyboard stop: a press chooses it, and it opens the column's menu.
-    fn column_stop(
-        &self,
-        name: &str,
-        stop: FocusHandle,
-        row: impl IntoElement,
-        cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
-        let (view, pressed) = (cx.entity(), name.to_owned());
-        let press: Press = Rc::new(move |_, cx| {
-            let pressed = pressed.clone();
-            view.update(cx, |view, cx| {
-                view.selected_column = Some(pressed);
-                cx.notify();
-            });
-        });
-        let (view, asked) = (cx.entity(), name.to_owned());
-        let open: MenuAt = Rc::new(move |at, window, cx| {
-            let asked = asked.clone();
-            view.update(cx, |view, cx| view.column_menu(asked, at, window, cx));
-        });
-        let id = SharedString::from(format!("definition-column-stop:{name}"));
-        pressable(id, &stop, false, Some(press))
-            .row_menu(&stop, open)
-            .focus_ring()
-            .child(row)
     }
 
     fn columns(
@@ -289,26 +221,28 @@ impl DefinitionView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (body, heading) = section(say(studio::COMMON_COLUMNS_LABEL, cx), Some(columns.len()));
-        let commented = columns
+        let headed = [
+            table_column("").width(ColumnWidth::Content),
+            auto(say(common::FIELD_NAME_LABEL, cx)),
+            table_column(say(common::FIELD_KEY_LABEL, cx)).width(ColumnWidth::Content),
+            auto(say(common::FIELD_TYPE_LABEL, cx)),
+            table_column(say(studio::DEFINITION_NULLABLE_LABEL, cx))
+                .width(ColumnWidth::Fixed(NULLABLE.px())),
+            auto(say(common::STATE_DEFAULT_OPTION, cx)),
+            auto(say(common::COMMENT_LABEL, cx)).max_width(COMMENT.px()),
+        ];
+        let rows: Vec<TableRow> = columns
             .iter()
-            .any(|c| c.comment.as_ref().is_some_and(|text| !text.is_empty()));
-        let comment_w = f32::from(if commented {
-            COMMENT.px()
-        } else {
-            EMPTY_COMMENT.px()
-        });
-        let mut body = body.child(heading).child(head_row(
-            vec![
-                (Some(DEF_ICON_W), "".into()),
-                (Some(DEF_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(DEF_KEY_W), say(common::FIELD_KEY_LABEL, cx)),
-                (Some(DEF_TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
-                (Some(DEF_NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
-                (None, say(common::STATE_DEFAULT_OPTION, cx)),
-                (Some(comment_w), say(common::COMMENT_LABEL, cx)),
-            ],
-            cx,
-        ));
+            .map(|column| self.column_row(column, foreign, cx))
+            .collect();
+        let columns = rows_table("definition-columns-table", headed, rows, cx)
+            .dividers()
+            .keys(self.column_roving(columns, cx));
+        framed("definition-columns", body.child(heading).child(columns))
+    }
+
+    /// Arrows move the stop through the columns and choose the one they reach.
+    fn column_roving(&self, columns: &[&ColumnMeta], cx: &mut Context<Self>) -> Roving {
         let names: Rc<Vec<String>> = Rc::new(columns.iter().map(|c| c.name.clone()).collect());
         let listed: Vec<ListRow> = columns
             .iter()
@@ -324,146 +258,152 @@ impl DefinitionView {
                 cx.notify();
             });
         };
-        let keys = roving(listed, &self.column_keys)
+        roving(listed, &self.column_keys)
             .on_move(pick.clone())
-            .on_select(pick);
-        for column in columns {
-            let glyph = column_type_icon(&column.data_type);
-            let selected = self.selected_column.as_deref() == Some(column.name.as_str());
-            let key = if column.is_primary_key {
-                Some(key_text(true, cx))
-            } else {
-                foreign
-                    .contains(&column.name.as_str())
-                    .then(|| key_text(false, cx))
-            };
-            let mut kind =
-                row(Space::S2).child(inked(type_colour(glyph), column.data_type.clone()));
-            if let Some(meaning) = type_text(&column.data_type, cx) {
-                kind = kind.child(
-                    div()
-                        .id(SharedString::from(format!("type-info:{}", column.name)))
-                        .delayed_tooltip(tooltip_of(tooltip_card(meaning)))
-                        .child(icon("info").ink(colours::FG_SUBTLE.hsla())),
-                );
-            }
-            let nullable = if column.nullable {
-                studio::COMMON_NULL_VALUE_LABEL
-            } else {
-                studio::DEFINITION_NOT_NULL_LABEL
-            };
-            let name = column.name.clone();
-            let mut row = table_row(format!("definition-column:{name}"), cx)
-                .aria_selected(selected)
-                .child(
-                    cell(DEF_ICON_W)
-                        .text_color(type_colour(glyph).hsla())
-                        .child(icon(glyph)),
-                )
-                .child(mark(
-                    "definition-column-name",
-                    cell(DEF_NAME_W).child(text(name.clone())),
-                ))
-                .child(cell(DEF_KEY_W).children(key))
-                .child(data_cell(cell(DEF_TYPE_W).child(kind)))
-                .child(data_cell(cell(DEF_NULL_W).child(text(say(nullable, cx)))))
-                .child(data_cell(
-                    grow().child(text(column.default_expr.clone().unwrap_or_default())),
-                ))
-                .child(
-                    cell(comment_w)
-                        .border_r_0()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(column.comment.clone().unwrap_or_default())),
-                );
-            if selected {
-                row = row.bg(colours::SELECT.hsla());
-            }
-            let stop = keys.stop(&name, cx);
-            let row = mark("definition-row", row)
-                .focus(&stop)
-                .role(gpui::Role::Row, name.clone())
-                .selected(selected);
-            body = body.child(self.column_stop(&name, stop, row, cx));
+            .on_select(pick)
+    }
+
+    fn column_row(
+        &self,
+        column: &ColumnMeta,
+        foreign: &[&str],
+        cx: &mut Context<Self>,
+    ) -> TableRow {
+        let glyph = column_type_icon(&column.data_type);
+        let key = if column.is_primary_key {
+            key_cell(true, cx)
+        } else if foreign.contains(&column.name.as_str()) {
+            key_cell(false, cx)
+        } else {
+            Cell::text("")
+        };
+        let mut kind = row(Space::S1).child(text(column.data_type.clone()));
+        let mut beside = px(0.0);
+        if let Some(meaning) = type_text(&column.data_type, cx) {
+            beside = Space::S1.px() + IconSize::Sm.px();
+            kind = kind.child(
+                toned_icon(Tone::Muted, "info", IconSize::Sm)
+                    .id(SharedString::from(format!("type-info:{}", column.name)))
+                    .delayed_tooltip(tooltip_of(tooltip_card(meaning))),
+            );
         }
-        let body = body.on_key_down(move |event, window, cx| keys.key_down(event, window, cx));
-        framed("definition-columns", body)
+        let nullable = if column.nullable {
+            studio::COMMON_NULL_VALUE_LABEL
+        } else {
+            studio::DEFINITION_NOT_NULL_LABEL
+        };
+        let cells = [
+            Cell::element(icon(glyph).sized(IconSize::Sm))
+                .ink(type_colour(glyph))
+                .measured("", IconSize::Sm.px()),
+            Cell::text(column.name.clone()).testid("definition-column-name"),
+            key,
+            Cell::element(kind)
+                .testid("definition-data")
+                .data_font()
+                .ink(type_colour(glyph))
+                .measured(column.data_type.clone(), beside),
+            muted_cell(say(nullable, cx)),
+            muted_cell(column.default_expr.clone().unwrap_or_default()),
+            Cell::text(column.comment.clone().unwrap_or_default()).ink(colours::FG_MUTED),
+        ];
+        let selected = self.selected_column.as_deref() == Some(column.name.as_str());
+        let (pressed, asked) = (column.name.clone(), column.name.clone());
+        let (press, menu) = (cx.entity(), cx.entity());
+        definition_row(column.name.clone(), cells)
+            .key(column.name.clone())
+            .selected(selected)
+            .on_press(move |_, cx| {
+                press.update(cx, |view, cx| {
+                    view.selected_column = Some(pressed.clone());
+                    cx.notify();
+                });
+            })
+            .on_context_menu(move |at, window, cx| {
+                menu.update(cx, |view, cx| {
+                    view.column_menu(asked.clone(), at, window, cx);
+                });
+                cx.stop_propagation();
+            })
     }
 
     fn indexes(&self, indexes: &[&IndexMeta], cx: &gpui::App) -> AnyElement {
-        let mut body = table_section(
+        let (body, heading) = section(
             say(studio::DEFINITION_INDEXES_HEADING_LABEL, cx),
-            indexes.len(),
-            vec![
-                (Some(DEF_LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(DEF_NULL_W), say(common::FIELD_KIND_LABEL, cx)),
-                (Some(DEF_NULL_W), say(studio::DEFINITION_METHOD_LABEL, cx)),
-                (None, say(studio::COMMON_COLUMNS_LABEL, cx)),
-            ],
-            cx,
+            Some(indexes.len()),
         );
-        for index in indexes {
+        let columns = [
+            auto(say(common::FIELD_NAME_LABEL, cx)),
+            auto(say(common::FIELD_KIND_LABEL, cx)),
+            auto(say(studio::DEFINITION_METHOD_LABEL, cx)),
+            auto(say(studio::COMMON_COLUMNS_LABEL, cx)),
+        ];
+        let rows = indexes.iter().map(|index| {
             let label = if index.primary {
                 Some(studio::DEFINITION_INDEX_PRIMARY_LABEL)
             } else {
                 index.unique.then_some(studio::DEFINITION_UNIQUE_LABEL)
             };
-            let chip = label.map(|label| {
-                badge(SharedString::from(format!(
-                    "definition-index-badge-{}",
-                    index.name
-                )))
-                .label(say(label, cx))
-            });
-            let line = table_row(format!("definition-index:{}", index.name), cx)
-                .child(cell(DEF_LONG_NAME_W).child(text(index.name.clone())))
-                .child(cell(DEF_NULL_W).children(chip))
-                .child(data_cell(
-                    cell(DEF_NULL_W).child(text(index.method.clone().unwrap_or_default())),
-                ))
-                .child(data_cell(
-                    grow()
-                        .border_r_0()
-                        .child(text(format!("({})", index.columns.join(", ")))),
-                ));
-            body =
-                body.child(mark("definition-row", line).role(gpui::Role::Row, index.name.clone()));
-        }
-        framed("definition-indexes", body)
+            let kind = label.map_or_else(
+                || Cell::text(""),
+                |label| {
+                    let id = format!("definition-index-badge-{}", index.name);
+                    badge_cell(badge(SharedString::from(id)), say(label, cx))
+                },
+            );
+            definition_row(
+                index.name.clone(),
+                [
+                    Cell::text(index.name.clone()),
+                    kind,
+                    value_cell(index.method.clone().unwrap_or_default()),
+                    muted_cell(format!("({})", index.columns.join(", "))),
+                ],
+            )
+        });
+        let table = rows_table("definition-indexes-table", columns, rows, cx).dividers();
+        framed("definition-indexes", body.child(heading).child(table))
     }
 
     fn constraints(&self, rows: &[ConstraintRow], cx: &mut Context<Self>) -> AnyElement {
-        let mut body = table_section(
+        let (body, heading) = section(
             say(studio::DEFINITION_CONSTRAINTS_HEADING_LABEL, cx),
-            rows.len(),
-            vec![
-                (Some(DEF_LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(DEF_NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
-                (None, say(studio::DEFINITION_DEFINITION_LABEL, cx)),
-                (Some(DEF_NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
-            ],
-            cx,
+            Some(rows.len()),
         );
-        for row in rows {
-            let id = format!("{}:{}", row.kind, row.name);
-            let kind = match row.kind.as_str() {
-                "primaryKey" => key_text(true, cx),
-                "foreignKey" | "referencedBy" => key_text(false, cx),
-                other => {
-                    let label = match other {
-                        "unique" => studio::DEFINITION_UNIQUE_LABEL,
-                        "check" => studio::DEFINITION_CONSTRAINT_TYPE_CHECK_LABEL,
-                        _ => studio::DEFINITION_CONSTRAINT_TYPE_EXCLUSION_LABEL,
-                    };
-                    badge(SharedString::from(format!(
-                        "definition-constraint-badge-{id}"
-                    )))
-                    .variant(BadgeVariant::Default)
-                    .label(say(label, cx))
-                    .into_any_element()
-                }
-            };
-            let table = row.referenced_path.clone().map(|target| {
+        let columns = [
+            auto(say(common::FIELD_NAME_LABEL, cx)),
+            auto(say(common::FIELD_TYPE_LABEL, cx)),
+            auto(say(studio::DEFINITION_DEFINITION_LABEL, cx)),
+            auto(say(studio::DEFINITION_TABLE_LABEL, cx)),
+        ];
+        let rows: Vec<TableRow> = rows
+            .iter()
+            .map(|row| self.constraint_row(row, cx))
+            .collect();
+        let table = rows_table("definition-constraints-table", columns, rows, cx).dividers();
+        framed("definition-constraints", body.child(heading).child(table))
+    }
+
+    fn constraint_row(&self, row: &ConstraintRow, cx: &mut Context<Self>) -> TableRow {
+        let id = format!("{}:{}", row.kind, row.name);
+        let kind = match row.kind.as_str() {
+            "primaryKey" => key_cell(true, cx),
+            "foreignKey" | "referencedBy" => key_cell(false, cx),
+            other => {
+                let label = match other {
+                    "unique" => studio::DEFINITION_UNIQUE_LABEL,
+                    "check" => studio::DEFINITION_CONSTRAINT_TYPE_CHECK_LABEL,
+                    _ => studio::DEFINITION_CONSTRAINT_TYPE_EXCLUSION_LABEL,
+                };
+                let chip = badge(SharedString::from(format!(
+                    "definition-constraint-badge-{id}"
+                )));
+                badge_cell(chip.variant(BadgeVariant::Default), say(label, cx))
+            }
+        };
+        let referenced = row.referenced_path.clone().map_or_else(
+            || Cell::text(""),
+            |target| {
                 let table = path::tail(&target).map_or_else(|| target.clone(), |(_, n)| n);
                 let tip = say_with(
                     studio::DEFINITION_CONSTRAINT_OPEN_REFERENCED_TOOLTIP,
@@ -471,23 +411,26 @@ impl DefinitionView {
                     cx,
                 );
                 let view = cx.entity();
-                action_button(SharedString::from(format!("definition-reference-{id}")))
-                    .label(table)
+                let link = action_button(SharedString::from(format!("definition-reference-{id}")))
+                    .label(table.clone())
                     .variant(ButtonVariant::Link)
                     .size(ButtonSize::Inline)
                     .tooltip(tooltip_card(tip))
                     .on_press(move |_, cx| {
                         view.update(cx, |view, cx| view.open_definition(target.clone(), cx));
-                    })
-            });
-            let line = table_row(format!("definition-constraint:{id}"), cx)
-                .child(cell(DEF_LONG_NAME_W).child(text(row.name.clone())))
-                .child(cell(DEF_NULL_W).child(kind))
-                .child(data_cell(grow().child(text(row.detail.clone()))))
-                .child(cell(DEF_NAME_W).border_r_0().children(table));
-            body = body.child(mark("definition-row", line).role(gpui::Role::Row, row.name.clone()));
-        }
-        framed("definition-constraints", body)
+                    });
+                Cell::element(link).measured(table, px(0.0))
+            },
+        );
+        definition_row(
+            row.name.clone(),
+            [
+                Cell::text(row.name.clone()),
+                kind,
+                muted_cell(row.detail.clone()),
+                referenced,
+            ],
+        )
     }
 
     fn open_definition(&mut self, path: String, cx: &mut Context<Self>) {
@@ -519,9 +462,7 @@ impl DefinitionView {
         });
         for (testid, value) in chips.into_iter().flatten() {
             if let Some(value) = value {
-                heading = heading.child(
-                    mark("definition-data", div().child(badge(testid).label(value))).font_data(),
-                );
+                heading = heading.action(badge(testid).data_font(true).label(value));
             }
         }
         let mut body = body.child(heading);
@@ -538,28 +479,31 @@ impl DefinitionView {
                 ))));
             }
             (Some(_), Some(fields)) => {
-                for field in fields {
-                    let chip = field.required.then(|| {
-                        badge(SharedString::from(format!(
-                            "definition-required-{}",
-                            field.name
-                        )))
-                        .label(say(common::REQUIRED_LABEL, cx))
-                    });
-                    let line = table_row(format!("definition-field:{}", field.name), cx)
-                        .child(data_cell(cell(DEF_NAME_W).child(text(field.name.clone()))))
-                        .child(data_cell(
-                            cell(DEF_TYPE_W).child(text(field.bson_type.unwrap_or_default())),
-                        ))
-                        .child(cell(DEF_NULL_W).children(chip))
-                        .child(
-                            grow()
-                                .border_r_0()
-                                .child(text(field.description.unwrap_or_default())),
-                        );
-                    body =
-                        body.child(mark("definition-row", line).role(gpui::Role::Row, field.name));
-                }
+                let rows: Vec<TableRow> = fields
+                    .into_iter()
+                    .map(|field| {
+                        let required = if field.required {
+                            let id = format!("definition-required-{}", field.name);
+                            let chip = badge(SharedString::from(id));
+                            badge_cell(chip, say(common::REQUIRED_LABEL, cx))
+                        } else {
+                            Cell::text("")
+                        };
+                        definition_row(
+                            field.name.clone(),
+                            [
+                                value_cell(field.name),
+                                value_cell(field.bson_type.unwrap_or_default()),
+                                required,
+                                Cell::text(field.description.unwrap_or_default())
+                                    .ink(colours::FG_MUTED),
+                            ],
+                        )
+                    })
+                    .collect();
+                let columns = [auto(""), auto(""), auto(""), auto("")];
+                let table = rows_table("definition-fields-table", columns, rows, cx).headless();
+                body = body.child(table);
             }
             (Some(raw), None) => {
                 body = body.child(code_block("definition-validator", raw));

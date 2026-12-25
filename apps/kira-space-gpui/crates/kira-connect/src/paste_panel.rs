@@ -4,29 +4,27 @@
 use kira_ui::Space;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::scale::{HAIRLINE, SHORT_MAX_H};
+use kira_ui::scale::SHORT_MAX_H;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
-    px, relative,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, Paste as PasteAction, Textarea, TextareaState};
+use gpui_component::input::{InputEvent, Paste as PasteAction, TextareaState};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::paste::{Candidate, Field, Label, Paste, Value, parse};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity,
+    action_button, alert, badge, key_value_list,
 };
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
-use kira_ui::style::TextSize;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 
@@ -210,97 +208,31 @@ impl PastePanel {
     }
 
     fn input_box(&self, cx: &mut Context<Self>) -> AnyElement {
-        let value = self.input.read(cx).value();
-        let focus = self.input.read(cx).presentation().focus_handle().clone();
-        let hidden = !self.show_text && !value.is_empty();
-        let bullets: Vec<String> = if hidden {
-            // The input still shapes its text under the cover. A no-op outside spec builds, which
-            // keep it out of every mark.
-            kira_ui::mark::painted(&value);
-            value
-                .split('\n')
-                .map(|line| "•".repeat(line.chars().count()))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        // Drawn here, not by the input: the mark over it must be the one that records the words.
-        let example = value
-            .is_empty()
-            .then(|| t(cx, studio::PROJECT_CREDENTIAL_PASTE_INPUT_EXAMPLE, &[]));
-        let marked_value: SharedString = if hidden {
-            bullets.join("\n").into()
-        } else {
-            value
-        };
-        let area = div()
-            .relative()
+        let input = form_textarea("paste-credentials-input", &self.input)
+            .label(t(cx, studio::PROJECT_CREDENTIAL_PASTE_HEADING_LABEL, &[]))
+            .font_data()
+            .fill()
+            .concealed(!self.show_text)
+            .example(t(cx, studio::PROJECT_CREDENTIAL_PASTE_INPUT_EXAMPLE, &[]));
+        div()
+            .flex()
+            .flex_col()
             .h(px(SHORT_MAX_H))
-            .border(px(HAIRLINE))
-            .radius_sm()
-            .border_color(colours::BORDER.hsla())
             .capture_action(cx.listener(|this, _: &PasteAction, _, _| this.pasted = true))
-            // The input is shorter than the box: a press anywhere in it still types there.
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, window, cx| {
-                    this.input.update(cx, |input, cx| input.focus(window, cx));
-                    window.prevent_default();
-                }),
-            )
-            .child(
-                Textarea::new(&self.input)
-                    .text_size(TextSize::Md.size())
-                    .appearance(false)
-                    .h(relative(1.0)),
-            )
-            .child(kira_ui::mark::field_text(&self.input))
-            .when_some(example, |el, example| {
-                let lines = example
-                    .split('\n')
-                    .map(|line| div().child(text(line.to_owned())));
-                el.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .overflow_hidden()
-                        .pad_x(Space::S3)
-                        .pad_y(Space::S2)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .children(lines.collect::<Vec<_>>()),
-                )
-            })
-            // Covers the typed text; it takes no click, so the input under it keeps the caret.
-            .when(hidden, |el| {
-                el.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .overflow_hidden()
-                        .pad_x(Space::S3)
-                        .pad_y(Space::S2)
-                        .bg(colours::BG_INPUT.hsla())
-                        .children(bullets.into_iter().map(|line| div().child(text(line)))),
-                )
-            });
-        mark("paste-credentials-input", area)
-            .text_input(marked_value)
-            .masked(hidden)
-            .focus(&focus)
+            .child(input)
             .into_any_element()
     }
 
     fn found(&self, cx: &mut Context<Self>) -> AnyElement {
-        let rows = self.rows();
-        let mut view = div().flex().flex_col().gap_by(Space::S2);
-        for (field, list) in rows {
+        let mut view = key_value_list(
+            KeyValueDensity::Default,
+            KeyValueColumns::Auto,
+            std::iter::empty::<(SharedString, SharedString)>(),
+        );
+        for (field, list) in self.rows() {
             let at = self.pick(field, list.len());
             let chosen = &list[at];
-            let mut row = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
-                .child(muted(t(cx, field_label(field), &[])).w(px(120.0)));
+            let mut row = div().flex().items_center().gap_by(Space::S2);
             if list.len() > 1 {
                 let items = list
                     .iter()
@@ -355,10 +287,10 @@ impl PastePanel {
             if field == Field::Password {
                 row = row.child(self.password_eye(cx));
             }
-            view = view.child(mark(
-                format!("paste-credentials-row-{}", field_id(field)),
-                row,
-            ));
+            view = view.element(
+                t(cx, field_label(field), &[]),
+                mark(format!("paste-credentials-row-{}", field_id(field)), row),
+            );
         }
         view.into_any_element()
     }

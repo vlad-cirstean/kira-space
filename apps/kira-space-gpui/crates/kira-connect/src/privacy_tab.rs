@@ -7,8 +7,10 @@ use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::close_button;
 use kira_ui::controls::colour_dot;
+use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::row;
 use kira_ui::ruled;
 use kira_ui::scale::{BODY_LINE, PICKER_GLYPH};
 use std::rc::Rc;
@@ -120,10 +122,7 @@ pub(crate) fn kind_button(
     cx: &mut Context<FileDialog>,
 ) -> AnyElement {
     let this = cx.entity().downgrade();
-    let face = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
+    let face = row(Space::S2)
         .child(text(label.clone()))
         // A select face matches the web's picker icon, a plain button keeps the button's glyph.
         .child(if select {
@@ -223,7 +222,7 @@ fn line(testid: &'static str, body: String) -> impl IntoElement {
 
 /// A value shown in the data font.
 fn data(body: impl Into<SharedString>) -> gpui::Div {
-    div().font_data().child(text(body))
+    data_text(body)
 }
 
 impl FileDialog {
@@ -304,10 +303,7 @@ impl FileDialog {
     pub(crate) fn privacy(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let rules = self.rules();
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S5)
+        let mut view = column(Space::S5)
             // Web's body leading: GPUI's default is looser and drops the review below the fold.
             .line_height(relative(BODY_LINE))
             .child(self.overview(&kind, rules.len(), cx));
@@ -408,7 +404,7 @@ impl FileDialog {
                 .collect::<Vec<_>>();
             view = view.child(mark(
                 "mask-rule-list",
-                div().id("mask-rules").flex().flex_col().children(rows),
+                column(Space::S0).id("mask-rules").children(rows),
             ));
         }
         if let Some(error) = self.pointer_error("/masks") {
@@ -424,11 +420,7 @@ impl FileDialog {
         let correlate = rule["correlate"].as_bool().unwrap_or(true);
         let disabled = self.form.undecodable;
         let table = rule["table"].as_str().unwrap_or_default();
-        let mut head = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S3)
-            .child(data(column.clone()).flex_1().min_w_0());
+        let mut head = row(Space::S3).child(data(column.clone()).flex_1().min_w_0());
         if !table.is_empty() && table != "*" {
             let why: SharedString = t(
                 cx,
@@ -560,10 +552,7 @@ impl FileDialog {
             &[],
         );
         let add = cx.listener(|this, _: &(), window, cx| this.add_typed_rule(window, cx));
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let row = row(Space::S4)
             .child(
                 form_input("mask-rule-add-column", &self.privacy.column)
                     .font_data()
@@ -647,7 +636,7 @@ impl FileDialog {
         } else {
             let ask = cx.listener(|this, _: &(), window, cx| this.ask_regenerate(window, cx));
             view = view.child(
-                div().flex().child(
+                row(Space::S0).items_stretch().child(
                     action_button("mask-regenerate-key")
                         .label(t(
                             cx,
@@ -749,7 +738,7 @@ impl FileDialog {
             .on_toggle(move |open, window, cx| toggle(&open, window, cx))
             .child(mark(
                 "connection-privacy-enforce-masking",
-                div().flex().flex_col().gap_by(Space::S2).children(lines),
+                column(Space::S2).children(lines),
             ));
         mark("connection-privacy-limits", div().child(notes)).into_any_element()
     }

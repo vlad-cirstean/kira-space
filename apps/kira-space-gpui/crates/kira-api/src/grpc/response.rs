@@ -1,10 +1,11 @@
 //! The response area: status line, messages, metadata and history of a call.
 
 use kira_ui::Space;
-use kira_ui::controls::{hint, inked, muted};
+use kira_ui::controls::{
+    InlineKind, KeyValueColumns, KeyValueDensity, hint, inked, inline_state, key_value_list, muted,
+};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
-use kira_ui::layout::data_line;
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -350,20 +351,21 @@ impl GrpcView {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
-            let mut column = div()
+            let column = div()
                 .flex()
                 .flex_col()
                 .gap_by(Space::S2)
                 .child(section_heading(t(cx, title, &[])).flush());
             if rows.is_empty() {
-                column = column.child(inked(colours::FG_SUBTLE, t(cx, none, &[])));
+                let none = inline_state(InlineKind::Empty).child(text(t(cx, none, &[])));
+                return column.child(none);
             }
-            column.children(rows.into_iter().map(|(name, value)| {
-                data_line(Space::S5)
-                    .items_start()
-                    .child(muted(name).flex_none())
-                    .child(div().flex_1().min_w_0().child(text(value)))
-            }))
+            column.child(
+                key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, rows)
+                    .data_keys()
+                    .data_values()
+                    .wrap_values(),
+            )
         };
         let column = div()
             .id("grpc-response-metadata-scroll")

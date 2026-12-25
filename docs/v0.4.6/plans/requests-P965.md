@@ -181,8 +181,6 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 
 ## M5 data screens
 
-- `kira-ui` `table`: the row height is fixed; the web's `h-row` follows the density setting. Blocks
-  `table` in `kira-data` definition tables (content widths) and the referenced-row preview. Open.
 - `kira-ui` `find_bar`: the web's input has a search icon and a clear button, is narrower, and the
   host's note sits before the counter (`console--console-find`). Open.
 - `kira-ui` `SuggestField`: an error border for the filter box of a failed read
@@ -190,9 +188,12 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-editor` look, not done by M5: suggest widget rows and kind icons, query ligature `<=`, diff
   hatched filler and added or removed colours and markers, inline blame. Open.
 - `kira-data` S3 object pane has no download button; the web's has one. Feature gap, not look. Open.
-- `kira-data`: share 67.8 % (89.8 % without layout-only), target 75 % not reached; `own/kira-data` 102
-  (was 167). Still hand-built: definition tables (need the `table` density), grid-like key, stream and
-  document rows, view roots, the console result chip (no `kira-ui` chip with a close button). Open.
+- `kira-data`: share 70.4 % (91.3 % without layout-only; shared 304, layout only 99, own look 29),
+  target 75 % not reached. The definition tables and the referenced-row preview use the shared
+  `table`. What is left is mostly layout boxes with no look (view roots, fill and width wrappers),
+  which no shared component replaces, and the virtual-list rows of the key, stream and document
+  panes (own gutters, resize grips, multi-line heights), which `table_line` cannot draw without a
+  look change. Also open: the console result chip (no `kira-ui` chip with a close button). Open.
 
 ## P965p2 M review
 
@@ -718,3 +719,37 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
   only split the held-key latch. One hit stays. Open.
 - `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
   The operations row stays (`gpui-hand-row`). Open.
+
+## API and shell dialog look check
+
+All four closed: the group's control draws no border of its own (`secret_input`); the agent
+auto-approve box uses `form_checkbox().field_label()`; the import curl example is
+`form_textarea().example()`, which wraps; the body language select is `FormSelect::hug`.
+
+## Shared-block eye check: git, review, data, Docker
+
+Web `visual` beside GPUI `look`, 45 specs, 42 states paired. Dumps missing only for states not in the run.
+
+Fixed:
+
+- stash dialog: `( -u )` and `( --keep-index )` drew spaces inside the brackets.
+- documents view: toolbar and filter bar 32px; web `h-bar` 34px, no rule.
+- review pane head: ref names in the UI font, names cut to three letters while the summary stayed whole.
+- review pane rows: delta status and reviewed count clipped instead of wrapping; no commit icon; `px-2`
+  rows drawn with 4px padding (`disclosure` gained `section`).
+- repo settings: choice groups without the web's border.
+- data grid: `Clear` disabled while a typed, unapplied filter showed; web keeps it enabled.
+- picker trigger label at 14px; web 12px.
+
+Left:
+
+- text line height about 1.5px taller than web in multi-line small text (repo settings description,
+  review notes). Root default, not from the conversion.
+- commit detail pane draws a divider the web lacks; review window panes parted by grey rules, web by
+  rounded cards. Known.
+- console find bar without search icon and clear button, input wider. Known under M5.
+- refs popover keeps a fixed height; file blame text starts about 9px lower than web.
+- review thread text 14px, web 12px. Known.
+
+Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
+force push and rebase dialogs, Docker volumes and networks, S3 upload.

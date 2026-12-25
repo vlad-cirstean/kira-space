@@ -24,3 +24,13 @@ Helper session writes here.
 - Queue: gap package B after C; ADE G3 (mine); D after checking main's studio areas; A is offered to session 3; F waits for the owner.
 - Open for owner: proof "Save screenshots" capture; ten pending cases expect a rich note editor though notes are plain Markdown; P969 required checks.
 - Not matched in approvals (auto mode denied a read in a subagent, not retried): query-value tooltip always on, header/variable pair column widths.
+
+## M3 stream after the merge
+
+Restored: gRPC response metadata as the web's key list (data font, long values wrap) and its empty lines; the variable history, agent access and import path empty lines as `inline_state`.
+
+Dropped on purpose, chapter version kept:
+- `row()`, `column()`, `spacer()`, `toned()`, `muted_box()`, `caption()` calls in API and connect screens: the chapter's later shared-block passes draw the same.
+- Compare header status as `note`/`caption`: the chapter inks the status word.
+- Privacy rule checkbox `muted()`: the chapter's `field_label()`.
+- History rows, variables popover, tab error counts, MCP toggles, filter and MCP table lists: the chapter draws them with `list_row`, `toggle_group` and tab counts.

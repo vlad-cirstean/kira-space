@@ -24,8 +24,10 @@ use crate::controls::{
 use crate::forms::framed;
 use crate::forms::input::frame;
 use crate::icon::icon;
+use crate::layout::column;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
+use crate::scale::{IconSize, Space};
 use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
@@ -263,13 +265,12 @@ impl gpui::RenderOnce for FormCheckbox {
         };
         let split = self.code.as_ref().and_then(|code| {
             let (before, after) = self.label.split_once(code.as_ref())?;
-            Some((before.trim_end(), code.clone(), after.trim_start()))
+            Some((before, code.clone(), after))
         });
         let label = match split {
             Some((before, code, after)) => label
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_4))
                 .child(text(SharedString::from(before.to_owned())))
                 .child(mark("checkbox-code", div().font_data().child(text(code))).font_data())
                 .child(text(SharedString::from(after.to_owned()))),
@@ -1284,15 +1285,42 @@ pub fn pick_select(
 pub struct FormSelect {
     body: AnyElement,
     fit: Option<Fit>,
+    /// Every option's words, to size the box by.
+    names: Vec<SharedString>,
+    hug: bool,
 }
 
 impl FormSelect {
     fit_method!();
+
+    /// As wide as its widest option, as a web `<select>` with no width is.
+    #[must_use]
+    pub fn hug(mut self) -> Self {
+        self.hug = true;
+        self
+    }
 }
 
 impl RenderOnce for FormSelect {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        fitted(self.fit, self.body)
+        if !self.hug {
+            return fitted(self.fit, self.body);
+        }
+        // Never seen: its lines give the column the widest option's width, chrome included.
+        let sizer = column(Space::S0)
+            .h_0()
+            .overflow_hidden()
+            .invisible()
+            .text_scale(TextSize::Md)
+            .pl(px(lengths::S_3 + lengths::S_1))
+            .pr(px(lengths::S_3 + lengths::S_1 + lengths::S_1) + IconSize::Md.px())
+            .children(
+                self.names
+                    .into_iter()
+                    .map(|name| div().whitespace_nowrap().child(name)),
+            );
+        let hugged = column(Space::S0).flex_none().child(self.body).child(sizer);
+        fitted(self.fit, hugged.into_any_element())
     }
 }
 
@@ -1382,8 +1410,12 @@ where
             .map(|p| p.value.clone()),
         ..Widget::default()
     });
+    let names = listed.options.iter().cloned();
+    let names = names.chain(listed.picks.iter().map(|pick| pick.label.clone()));
     FormSelect {
         body: marked.into_any_element(),
         fit: None,
+        names: names.collect(),
+        hug: false,
     }
 }

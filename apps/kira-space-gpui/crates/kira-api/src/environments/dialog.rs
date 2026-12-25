@@ -8,7 +8,8 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::{inked, toned};
+use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{badge, data_of, hint, inked, sized, toned};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::BODY_MAX_H;
 use std::collections::HashMap;
@@ -35,11 +36,12 @@ use kira_studio::environments::{config_form, file_form};
 use kira_ui::Fit;
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{
-    Field, ToggleItem, ToggleSize, field, form_checkbox, form_input, tags_input, toggle_group,
+    Field, ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_input,
+    tags_input, toggle_group,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 use kira_wire::bridge;
@@ -454,8 +456,8 @@ impl FileDialog {
         let row = div()
             .flex()
             .items_start()
-            .gap_by(Space::S3)
-            .pad(Space::S6)
+            .gap_by(Space::S4)
+            .pad(Space::S5)
             .child(
                 self.field(
                     name_label.clone(),
@@ -511,7 +513,8 @@ impl FileDialog {
             items,
             vec![chosen.into()],
         )
-        .size(ToggleSize::Default)
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
         .on_change(move |values, _, cx| {
             if let Some(value) = values.first() {
                 let value = value.to_string();
@@ -659,11 +662,13 @@ impl FileDialog {
                         view.update(cx, |this, cx| this.toggle_agent(index, on, cx));
                     }),
             )
-            .child(div().min_w_0().child(text(name.clone())));
+            .child(data_of(sized(TextSize::Md, name.clone())));
         if secret {
-            head = head.child(
-                inked(colours::FG_SUBTLE, t(cx, common::SECRET_LABEL, &[])).pad_x(Space::S2),
-            );
+            head = head.child(badge(format!("api-agent-secret-{name}")).child(text(t(
+                cx,
+                common::SECRET_LABEL,
+                &[],
+            ))));
         }
         let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
         if secret && agent {
@@ -742,6 +747,7 @@ impl FileDialog {
                 workbench::ENVIRONMENTS_AGENT_ACCESS_AUTO_APPROVE_READS_LABEL,
             ),
         )
+        .field_label()
         .checked(
             self.form.model["agentAutoApproveReads"]
                 .as_bool()
@@ -755,30 +761,36 @@ impl FileDialog {
         let review = div()
             .flex()
             .flex_col()
-            .gap_by(Space::S2)
-            .child(text(say(
-                cx,
-                workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
-            )))
-            .child(inked(
-                colours::FG_SUBTLE,
-                say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY),
-            ))
+            .gap_by(Space::S6)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(field_legend(say(
+                        cx,
+                        workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
+                    )))
+                    .child(hint(say(
+                        cx,
+                        workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY,
+                    ))),
+            )
             .child(self.review("read", cx))
             .child(self.review("write", cx));
         let rows = self.variables();
-        let mut list = div().flex().flex_col().gap_by(Space::S2);
+        let mut list = div().flex().flex_col().gap_by(Space::S4);
         for (index, row) in rows.iter().enumerate() {
             list = list.child(self.agent_row(index, row, window, cx));
         }
         let mut body = div()
             .flex()
             .flex_col()
-            .gap_by(Space::S3)
-            .child(inked(
-                colours::FG_SUBTLE,
-                say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY),
-            ))
+            .gap_by(Space::S5)
+            .pad(Space::S5)
+            .child(hint(say(
+                cx,
+                workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY,
+            )))
             .child(reads)
             .children(
                 self.error_for("/agentAutoApproveReads")
@@ -791,10 +803,14 @@ impl FileDialog {
             )
             .child(mark("api-agent-variables", list));
         if rows.is_empty() {
-            body = body.child(mark(
-                "api-agent-empty",
-                text(say(cx, workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY)),
-            ));
+            body = body.child(
+                inline_state(InlineKind::Empty)
+                    .marked("api-agent-empty")
+                    .child(text(say(
+                        cx,
+                        workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY,
+                    ))),
+            );
         }
         mark("api-section-agent", body).into_any_element()
     }

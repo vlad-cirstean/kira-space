@@ -6,16 +6,17 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Div, InteractiveElement, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
-    px,
+    AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
+    Window, div, px,
 };
 
 use crate::ScrollThumbs as _;
 use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable};
+use crate::list::Roving;
 use crate::mark::{Widget, mark, text};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
-use crate::tokens::{colours, lengths};
+use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{Colour, colours, lengths};
 
 /// The fill and quiet small text of a head row, for a list that draws its own head.
 pub fn column_heads() -> gpui::Div {
@@ -35,8 +36,11 @@ pub enum ColumnWidth {
     #[default]
     Grow,
     Fixed(Pixels),
-    /// As wide as its widest text cell or title; an element cell is not measured.
+    /// As wide as its widest text cell or title; an element cell counts only when measured.
     Content,
+    /// The web's automatic layout: at least its content, and a share of the room left by it. For
+    /// short cells that must not be cut; [`Self::Spread`] has no floor, for wrapping cells.
+    Auto,
     /// Shares what the other columns leave in proportion to its widest text cell or title, as an
     /// HTML table's own layout does. Over rows drawn elsewhere it is [`Self::Grow`].
     Spread,
@@ -72,7 +76,7 @@ impl TableColumn {
         self
     }
 
-    /// The column never grows past `max`.
+    /// The column never grows past `max`; an `Auto` column weighs no more than `max`.
     #[must_use]
     pub fn max_width(mut self, max: Pixels) -> Self {
         self.max = Some(max);
@@ -113,6 +117,9 @@ pub struct Cell {
     testid: Option<SharedString>,
     tone: Option<Tone>,
     medium: bool,
+    data_font: bool,
+    ink: Option<Colour>,
+    measured: Vec<(SharedString, Pixels)>,
     attrs: Vec<(&'static str, SharedString)>,
 }
 
@@ -123,6 +130,9 @@ impl Cell {
             testid: None,
             tone: None,
             medium: false,
+            data_font: false,
+            ink: None,
+            measured: Vec::new(),
             attrs: Vec::new(),
         }
     }
@@ -133,7 +143,7 @@ impl Cell {
 
     /// Text that came from data: it draws in the data font.
     pub fn data(content: impl Into<SharedString>) -> Self {
-        Self::of(CellContent::Data(content.into()))
+        Self::of(CellContent::Data(content.into())).data_font()
     }
 
     pub fn element(element: impl IntoElement) -> Self {
@@ -151,6 +161,28 @@ impl Cell {
     #[must_use]
     pub fn medium(mut self) -> Self {
         self.medium = true;
+        self
+    }
+
+    /// Draws an element cell in the data font too.
+    #[must_use]
+    pub fn data_font(mut self) -> Self {
+        self.data_font = true;
+        self
+    }
+
+    /// A text colour a status tone has no word for.
+    #[must_use]
+    pub fn ink(mut self, colour: Colour) -> Self {
+        self.ink = Some(colour);
+        self
+    }
+
+    /// What a measured column takes an element cell to be: `text` and `extra` beside it. Further
+    /// calls add to it, one for each string the element draws.
+    #[must_use]
+    pub fn measured(mut self, text: impl Into<SharedString>, extra: Pixels) -> Self {
+        self.measured.push((text.into(), extra));
         self
     }
 
@@ -177,6 +209,8 @@ pub struct TableRow {
     testid: Option<SharedString>,
     name: Option<SharedString>,
     data: Vec<(&'static str, SharedString)>,
+    /// The focus handle the table's `keys` hand this row.
+    stop: Option<FocusHandle>,
 }
 
 pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
@@ -189,6 +223,7 @@ pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
         testid: None,
         name: None,
         data: Vec::new(),
+        stop: None,
     }
 }
 
@@ -252,10 +287,12 @@ pub struct Table {
     rows: Vec<TableRow>,
     dividers: bool,
     fill: bool,
+    headless: bool,
+    density: Density,
     compact: bool,
     ruled: bool,
-    headless: bool,
     row_height: Option<Pixels>,
+    keys: Option<Roving>,
 }
 
 pub fn table(
@@ -268,10 +305,12 @@ pub fn table(
         rows: Vec::new(),
         dividers: false,
         fill: false,
+        headless: false,
+        density: Density::Comfortable,
         compact: false,
         ruled: false,
-        headless: false,
         row_height: None,
+        keys: None,
     }
 }
 
@@ -289,6 +328,20 @@ impl Table {
         self
     }
 
+    /// Rows alone, with no head row, as rows that continue a table above them.
+    #[must_use]
+    pub fn headless(mut self) -> Self {
+        self.headless = true;
+        self
+    }
+
+    /// Rows and head at the height of `density`.
+    #[must_use]
+    pub fn density(mut self, density: Density) -> Self {
+        self.density = density;
+        self
+    }
+
     /// Small figures in a tooltip or popover: no head fill, rows as tall as their text.
     #[must_use]
     pub fn compact(mut self) -> Self {
@@ -303,17 +356,18 @@ impl Table {
         self
     }
 
-    /// No head row: rows that continue the table above them.
-    #[must_use]
-    pub fn headless(mut self) -> Self {
-        self.headless = true;
-        self
-    }
-
     /// Rows and head of `height`, where the table shows a row density.
     #[must_use]
     pub fn row_height(mut self, height: Pixels) -> Self {
         self.row_height = Some(height);
+        self
+    }
+
+    /// Arrow, Home and End move the focus between rows, and one row is the Tab stop. `keys` lists
+    /// the rows by their `key`.
+    #[must_use]
+    pub fn keys(mut self, keys: Roving) -> Self {
+        self.keys = Some(keys);
         self
     }
 
@@ -351,6 +405,12 @@ fn text_width(content: &SharedString, data: bool, size: TextSize, window: &mut W
         .fold(px(0.0), Pixels::max)
 }
 
+impl ColumnWidth {
+    fn measured(self) -> bool {
+        matches!(self, Self::Content | Self::Auto | Self::Spread)
+    }
+}
+
 /// The widths of the content columns, in column order; the others keep their own.
 fn resolve(
     columns: &[TableColumn],
@@ -367,17 +427,22 @@ fn resolve(
         .iter()
         .enumerate()
         .map(|(at, column)| {
-            if !matches!(column.width, ColumnWidth::Content | ColumnWidth::Spread) {
+            if !column.width.measured() {
                 return column.width;
             }
             let mut widest = text_width(&column.title, false, head, window);
             for row in rows {
-                let width = match row.cells.get(at).map(|cell| &cell.content) {
-                    Some(CellContent::Text(value)) => {
-                        text_width(value, false, TextSize::Md, window)
-                    }
-                    Some(CellContent::Data(value)) => text_width(value, true, TextSize::Md, window),
-                    _ => continue,
+                let Some(cell) = row.cells.get(at) else {
+                    continue;
+                };
+                let mut measure = |value| text_width(value, cell.data_font, TextSize::Md, window);
+                let width = match &cell.content {
+                    _ if !cell.measured.is_empty() => cell
+                        .measured
+                        .iter()
+                        .fold(px(0.0), |sum, (value, extra)| sum + measure(value) + *extra),
+                    CellContent::Text(value) | CellContent::Data(value) => measure(value),
+                    CellContent::Element(_) => continue,
                 };
                 widest = widest.max(width);
             }
@@ -433,14 +498,27 @@ fn slots(
         .iter()
         .zip(widths)
         .enumerate()
-        .map(|(at, (column, width))| Slot {
-            width,
-            max: column.max,
-            end: column.end,
-            wrap: column.wrap,
-            divider: dividers && at + 1 < count,
-            gutter: column.gutter,
-            compact: false,
+        .map(|(at, (column, width))| {
+            let share = column.width == ColumnWidth::Auto;
+            // A shared column's cap bounds what its content weighs, not what it grows to, as
+            // the web's `max-w` on a table cell. Content past it is the one sure cut.
+            let (width, cut) = match (width, column.max) {
+                (ColumnWidth::Fixed(width), Some(max)) if share => {
+                    (ColumnWidth::Fixed(width.min(max)), width > max)
+                }
+                _ => (width, !share),
+            };
+            Slot {
+                width,
+                max: column.max.filter(|_| !share),
+                end: column.end,
+                wrap: column.wrap,
+                share,
+                cut,
+                divider: dividers && at + 1 < count,
+                gutter: column.gutter,
+                compact: false,
+            }
         })
         .collect()
 }
@@ -461,10 +539,12 @@ fn head_element(
         })
         .text_color(colours::FG_MUTED.hsla())
         .children(columns.into_iter().zip(slots).map(|(column, at)| {
-            let title = div()
-                .min_w_0()
-                .truncated(Truncate::End)
-                .child(text(column.title));
+            let title = div().min_w_0().child(text(column.title));
+            let title = if at.cut {
+                title.truncated(Truncate::End)
+            } else {
+                title.whitespace_nowrap().overflow_hidden()
+            };
             let at = Slot {
                 wrap: false,
                 gutter: false,
@@ -494,6 +574,11 @@ struct Slot {
     max: Option<Pixels>,
     end: bool,
     wrap: bool,
+    /// The measured width is the floor and the weight of the column's share.
+    share: bool,
+    /// Text that does not fit ends in an ellipsis. Without it the edge clips: an ellipsis is
+    /// shaped at every width the layout tries, and a shared column is tried below its text.
+    cut: bool,
     divider: bool,
     gutter: bool,
     compact: bool,
@@ -520,8 +605,13 @@ fn slot(slot: Slot) -> gpui::Div {
         .when_some(slot.max, |el, max| el.max_w(max))
         .when(slot.divider, |el| el.border_r_1().edge());
     match slot.width {
+        ColumnWidth::Fixed(width) if slot.share => {
+            let mut el = el.flex_basis(width);
+            el.style().flex_grow = Some(f32::from(width));
+            el
+        }
         ColumnWidth::Fixed(width) => el.flex_none().w(width),
-        ColumnWidth::Grow | ColumnWidth::Content | ColumnWidth::Spread => {
+        ColumnWidth::Grow | ColumnWidth::Content | ColumnWidth::Auto | ColumnWidth::Spread => {
             el.flex_1().flex_basis(px(0.0))
         }
         ColumnWidth::Weighted(weight) => {
@@ -562,29 +652,39 @@ fn band<E: Styled>(el: E, band: Band) -> E {
 }
 
 fn cell_element(cell: Cell, column: Slot) -> AnyElement {
+    let data_font = cell.data_font;
     let value = |content: SharedString| {
         let el = div().min_w_0().child(text(content));
         if column.wrap {
             el
-        } else {
+        } else if column.cut {
             el.truncated(Truncate::End)
+        } else {
+            el.whitespace_nowrap().overflow_hidden()
         }
     };
     let content = match cell.content {
-        CellContent::Text(content) => value(content).into_any_element(),
-        CellContent::Data(content) => value(content).font_family(DATA_FONT).into_any_element(),
+        CellContent::Text(content) | CellContent::Data(content) => {
+            value(content).into_any_element()
+        }
         CellContent::Element(element) => element,
     };
     let el = slot(column)
         .when(cell.medium, |el| el.medium())
         .when_some(cell.tone, |el, tone| el.text_color(tone.colour().hsla()))
+        .when_some(cell.ink, |el, ink| el.text_color(ink.hsla()))
+        .when(data_font, |el| el.font_family(DATA_FONT))
         .child(content);
     let testid = cell.testid.unwrap_or_else(|| "table-cell".into());
     let mut marked = mark(testid, el);
     for (name, value) in cell.attrs {
         marked = marked.data(name, value);
     }
-    marked.into_any_element()
+    if data_font {
+        marked.font_data().into_any_element()
+    } else {
+        marked.into_any_element()
+    }
 }
 
 fn row_element(
@@ -598,13 +698,14 @@ fn row_element(
 ) -> AnyElement {
     let selected = row.selected;
     let interactive = row.on_press.is_some() || row.on_menu.is_some();
-    let focus = interactive.then(|| focus_for(&id, window, cx));
+    let focus = interactive.then(|| row.stop.unwrap_or_else(|| focus_for(&id, window, cx)));
     let base = match &focus {
         Some(focus) => pressable(id, focus, false, row.on_press),
         None => div().id(id),
     };
     let line = row_fill(band(base, size), selected, interactive)
         .role(Role::Row)
+        .when(interactive, |el| el.aria_selected(selected))
         .when(ruled, |el| el.border_t_1().edge())
         .when(focus.is_some(), |el| el.focus_ring())
         .when_some(row.on_menu.zip(focus.clone()), |el, (open, focus)| {
@@ -643,21 +744,27 @@ impl RenderOnce for Table {
         let size = Band {
             grows: self.columns.iter().any(|column| column.wrap),
             fits: compact,
-            height: self.row_height.unwrap_or(px(lengths::ROW_HEIGHT)),
+            height: px(lengths::ROW_HEIGHT),
         };
         let mut slots = slots(&self.columns, widths, self.dividers);
         for slot in &mut slots {
             slot.compact = compact;
         }
         let testid = self.testid;
+        let density = self.density;
+        let size = Band {
+            height: self.row_height.unwrap_or(density.row_height()),
+            ..size
+        };
         let head = (!self.headless).then(|| head_element(self.columns, &slots, size, compact));
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
             .enumerate()
-            .map(|(index, row)| {
+            .map(|(index, mut row)| {
                 let key = row.key.clone().unwrap_or_else(|| index.to_string().into());
                 let id = SharedString::from(format!("{testid}-row-{key}"));
+                row.stop = self.keys.as_ref().map(|keys| keys.stop(&key, cx));
                 row_element(row, id, &slots, size, ruled, window, cx)
             })
             .collect();
@@ -680,6 +787,9 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .when(!compact, |el| el.text_scale(TextSize::Md))
+            .when_some(self.keys, |el, keys| {
+                el.on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
+            })
             .children(head)
             .child(body);
         mark(testid, el).data("slot", "table")

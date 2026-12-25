@@ -8,6 +8,7 @@ mod kbd;
 mod press;
 mod query;
 mod quiet;
+mod row_error;
 mod save_error;
 mod script_progress;
 mod spinner;
@@ -34,6 +35,7 @@ pub use quiet::{
     hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, muted_xs_of, note, sized,
     subtle, toned, toned_icon,
 };
+pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};

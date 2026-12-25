@@ -169,7 +169,7 @@ impl RenderOnce for PickerPopover {
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())
             .children(self.icon.map(|name| icon(name).size(13.0)))
-            .child(text(self.label));
+            .child(div().text_scale(TextSize::Md).child(text(self.label)));
         if let Some(detail) = self.detail {
             trigger = trigger.child(
                 div()

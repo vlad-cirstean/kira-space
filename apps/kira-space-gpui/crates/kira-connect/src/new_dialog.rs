@@ -1,19 +1,21 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::spacer;
 use std::rc::Rc;
 
 use crate::dialogs::{Layered, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div,
+    Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button, submits};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
@@ -109,7 +111,7 @@ impl NewDialog {
 
     /// Guards a double click: two creates in flight would write two files.
     fn create(&mut self, cx: &mut Context<Self>) {
-        if !self.details || !self.can_create(cx) {
+        if !self.details || !self.can_create(cx) || self.create.pending() {
             return;
         }
         let input = self.input(cx);
@@ -140,7 +142,7 @@ impl NewDialog {
         });
     }
 
-    fn engines(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
         let pick: Pick = Rc::new(move |kind, _, cx| {
             this.update(cx, |this, cx| {
@@ -150,12 +152,12 @@ impl NewDialog {
             })
             .ok();
         });
-        engine_grid(&self.search, self.kind, &pick, window, cx).into_any_element()
+        engine_grid(&self.search, self.kind, &pick, cx).into_any_element()
     }
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let mut view = div().flex().flex_col().gap_by(Space::S4).child(
+        let mut view = column(Space::S4).child(
             field(name_label.clone())
                 .child(form_input("new-connection-name", &self.name).label(name_label)),
         );
@@ -198,7 +200,7 @@ impl Layered for NewDialog {
 }
 
 impl Render for NewDialog {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = match by_kind(self.kind).filter(|_| self.details) {
             Some(engine) => t(
                 cx,
@@ -215,7 +217,7 @@ impl Render for NewDialog {
         let body = if self.details {
             self.details(cx)
         } else {
-            self.engines(window, cx)
+            self.engines(cx)
         };
         let mut view = framed("new-connection-dialog", title, cx)
             .close_testid("new-connection-close")
@@ -243,17 +245,19 @@ impl Render for NewDialog {
                         .size(ButtonSize::KiraLg)
                         .on_press(move |window, cx| back(&(), window, cx)),
                 )
-                .footer(div().flex_1())
+                .footer(spacer())
                 .footer(
-                    action_button("new-connection-create")
-                        .label(t(cx, common::ACTION_CREATE_LABEL, &[]))
-                        .variant(ButtonVariant::DialogPrimary)
-                        .size(ButtonSize::KiraLg)
-                        .disabled(!self.can_create(cx))
-                        .pending(self.create.pending())
-                        .on_press(move |window, cx| create(&(), window, cx)),
+                    primary_button(
+                        "new-connection-create",
+                        t(cx, common::ACTION_CREATE_LABEL, &[]),
+                        Tone::Primary,
+                    )
+                    .disabled(!self.can_create(cx))
+                    .pending(self.create.pending())
+                    .on_press(move |window, cx| create(&(), window, cx)),
                 );
         }
-        guarded(view, Self::close, cx)
+        let view = guarded(view, Self::close, cx);
+        submits(view, |this: &mut Self, _, cx| this.create(cx), cx)
     }
 }

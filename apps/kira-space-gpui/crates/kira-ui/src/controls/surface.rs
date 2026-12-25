@@ -5,12 +5,14 @@
 //! tokens and keep the mark values a spec reads.
 
 use crate::ScrollThumbs as _;
+use crate::scale::CARD_PAD_X;
 use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Toggled, Window, div,
+    px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -44,6 +46,9 @@ pub enum CardVariant {
     List,
     /// A bordered section with no fill, the web's `ApprovalBox`.
     Plain,
+    /// One choice of a radio set, the web's `RadioGroupCard`: a row, checked by `selected`, named
+    /// by `label`.
+    Radio,
 }
 
 impl CardVariant {
@@ -53,6 +58,7 @@ impl CardVariant {
             Self::Section => "section",
             Self::List => "list",
             Self::Plain => "plain",
+            Self::Radio => "radio",
         }
     }
 }
@@ -66,6 +72,7 @@ pub struct Card {
     tone: Option<Tone>,
     on_press: Option<Press>,
     key: Option<SharedString>,
+    label: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -78,6 +85,7 @@ pub fn card(variant: CardVariant) -> Card {
         tone: None,
         on_press: None,
         key: None,
+        label: None,
         children: Vec::new(),
     }
 }
@@ -119,6 +127,13 @@ impl Card {
         self
     }
 
+    /// The accessible name of a card to pick.
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
     /// Keys the press by `key` instead of the test id, for cards that repeat one.
     #[must_use]
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
@@ -132,9 +147,13 @@ parent!(Card);
 /// The fill and spacing of [`CardVariant::Inset`], less the radius.
 pub(super) fn inset<E: Styled>(el: E) -> E {
     el.gap(px(lengths::S_3))
-        .px(px(10.0))
+        .px(px(CARD_PAD_X))
         .py(px(lengths::S_4))
         .bg(colours::BG_INPUT.hsla())
+}
+
+fn edged<E: Styled>(el: E, edge: Hsla) -> E {
+    el.border_1().border_color(edge)
 }
 
 /// What a card looks like, apart from what presses it.
@@ -146,7 +165,30 @@ struct CardLook {
 }
 
 impl CardLook {
+    fn radio<E: Styled + FluentBuilder>(self, el: E) -> E {
+        let checked = self.selected == Some(true);
+        let edge = if checked {
+            colours::SELECT_EDGE
+        } else {
+            colours::BORDER
+        };
+        let el = el
+            .flex()
+            .items_center()
+            .min_w_0()
+            .radius()
+            .gap(px(lengths::S_3))
+            .px(px(CARD_PAD_X))
+            .py(px(lengths::S_4))
+            .medium()
+            .when(checked, |el| el.bg(colours::SELECT.hsla()));
+        edged(el, edge.hsla())
+    }
+
     fn dress<E: Styled + FluentBuilder>(self, el: E) -> E {
+        if self.variant == CardVariant::Radio {
+            return self.radio(el);
+        }
         let el = el.flex().flex_col().min_w_0();
         let el = if self.variant == CardVariant::Plain {
             el.radius_sm()
@@ -158,6 +200,7 @@ impl CardLook {
             CardVariant::Section => el.bg(colours::BG_ELEVATED.hsla()),
             CardVariant::List => el.p(px(lengths::S_2)).bg(colours::BG_ELEVATED.hsla()),
             CardVariant::Plain => el.gap(px(lengths::S_4)).p(px(lengths::S_5)),
+            CardVariant::Radio => el,
         };
         let el = match self.tone {
             Some(tone) => el.bg(tint(tone.colour(), TINT)),
@@ -174,7 +217,15 @@ impl CardLook {
         } else {
             self.selected.map(|_| gpui::transparent_black())
         };
-        el.when_some(edge, |el, edge| el.border_1().border_color(edge))
+        el.when_some(edge, edged)
+    }
+}
+
+fn toggled(selected: Option<bool>) -> Toggled {
+    if selected == Some(true) {
+        Toggled::True
+    } else {
+        Toggled::False
     }
 }
 
@@ -186,13 +237,32 @@ impl RenderOnce for Card {
             tone: self.tone,
             selected: self.selected,
         };
+        // The mark reads nothing off the erased element, so a radio card states itself.
+        let radio = (self.variant == CardVariant::Radio).then(|| Widget {
+            role: Some(Role::RadioButton),
+            label: self.label.clone(),
+            checked: Some(toggled(self.selected)),
+            ..Widget::default()
+        });
         let (el, focus) = match self.on_press {
             Some(press) => {
                 let key = self.key.unwrap_or_else(|| testid.clone());
                 let focus = focus_for(&key, window, cx);
-                let button = pressable(key, &focus, false, Some(press))
-                    .role(Role::Button)
-                    .focus_ring();
+                let button = pressable(key, &focus, false, Some(press)).focus_ring();
+                let button = if look.variant == CardVariant::Radio {
+                    button
+                        .role(Role::RadioButton)
+                        .aria_toggled(toggled(look.selected))
+                        .when(look.selected != Some(true), |el| {
+                            el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
+                        })
+                } else {
+                    button.role(Role::Button)
+                };
+                let button = match self.label {
+                    Some(label) => button.aria_label(label),
+                    None => button,
+                };
                 let button = look.dress(button).children(self.children);
                 (button.into_any_element(), Some(focus))
             }
@@ -204,6 +274,9 @@ impl RenderOnce for Card {
         let mut marked = mark(testid, el).variant(self.variant.name());
         if let Some(focus) = &focus {
             marked = marked.focus(focus);
+        }
+        if let Some(widget) = radio {
+            marked = marked.widget(widget);
         }
         if self.selected == Some(true) {
             marked = marked.flag("selected", true);
@@ -730,6 +803,7 @@ pub struct Disclosure {
     meta: bool,
     underlined: bool,
     heading: bool,
+    section: bool,
     open: bool,
     fill: bool,
     shrink: bool,
@@ -746,6 +820,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         meta: false,
         underlined: false,
         heading: false,
+        section: false,
         open: false,
         fill: false,
         shrink: false,
@@ -759,6 +834,14 @@ impl Disclosure {
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// The head of a list section: padded, small and medium weight, over a body that sets its
+    /// own spacing.
+    #[must_use]
+    pub fn section(mut self) -> Self {
+        self.section = true;
         self
     }
 
@@ -858,6 +941,7 @@ impl RenderOnce for Disclosure {
             .when(self.heading, |el| {
                 el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
+            .when(self.section, |el| el.section_head().medium())
             .focus_ring()
             .child(
                 // The part a spec presses, as the web's collapsible names it.
@@ -866,7 +950,11 @@ impl RenderOnce for Disclosure {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(lengths::S_2))
+                        .gap(px(if self.section {
+                            lengths::S_3
+                        } else {
+                            lengths::S_2
+                        }))
                         .when(self.underlined, |el| {
                             el.underline().text_decoration_color(colours::BORDER.hsla())
                         })
@@ -894,7 +982,7 @@ impl RenderOnce for Disclosure {
             .when_some(self.aside, |el, aside| {
                 el.child(div().flex_1().min_w_0().child(aside))
             });
-        let (fill, shrink) = (self.fill, self.shrink);
+        let (fill, shrink, section) = (self.fill, self.shrink, self.section);
         let body = SharedString::from(format!("{}-body", self.testid));
         // A header alone takes no body room.
         let has_body = open && !self.children.is_empty();
@@ -910,8 +998,7 @@ impl RenderOnce for Disclosure {
                     .flex_col()
                     .when(fill || shrink, |el| el.min_h_0())
                     .when(fill, |el| el.flex_1())
-                    .gap(px(lengths::S_4))
-                    .pt(px(lengths::S_2))
+                    .when(!section, |el| el.gap(px(lengths::S_4)).pt(px(lengths::S_2)))
                     .children(self.children);
                 if shrink {
                     el.child(content.id(body).overflow_y_scroll().thumbs())
@@ -1027,8 +1114,15 @@ impl RenderOnce for KeyValueRow {
 pub struct KeyValueList {
     density: KeyValueDensity,
     columns: KeyValueColumns,
-    rows: Vec<(SharedString, SharedString)>,
+    rows: Vec<(SharedString, KeyValue)>,
     data: Vec<bool>,
+    data_keys: bool,
+    wrap: bool,
+}
+
+enum KeyValue {
+    Text(SharedString),
+    Element(AnyElement),
 }
 
 pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
@@ -1036,23 +1130,48 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
     columns: KeyValueColumns,
     rows: impl IntoIterator<Item = (K, V)>,
 ) -> KeyValueList {
-    let rows: Vec<(SharedString, SharedString)> = rows
+    let rows: Vec<(SharedString, KeyValue)> = rows
         .into_iter()
-        .map(|(k, v)| (k.into(), v.into()))
+        .map(|(k, v)| (k.into(), KeyValue::Text(v.into())))
         .collect();
     KeyValueList {
         density,
         columns,
         data: vec![false; rows.len()],
         rows,
+        data_keys: false,
+        wrap: false,
     }
 }
 
 impl KeyValueList {
+    /// Adds a row whose value is an element rather than text.
+    #[must_use]
+    pub fn element(mut self, key: impl Into<SharedString>, value: impl IntoElement) -> Self {
+        self.rows
+            .push((key.into(), KeyValue::Element(value.into_any_element())));
+        self.data.push(false);
+        self
+    }
+
     /// Draws every value in the data font.
     #[must_use]
     pub fn data_values(mut self) -> Self {
         self.data.fill(true);
+        self
+    }
+
+    /// Draws the keys in the data font too, for names that came from data.
+    #[must_use]
+    pub fn data_keys(mut self) -> Self {
+        self.data_keys = true;
+        self
+    }
+
+    /// Long values break onto more lines instead of being cut.
+    #[must_use]
+    pub fn wrap_values(mut self) -> Self {
+        self.wrap = true;
         self
     }
 
@@ -1069,8 +1188,16 @@ impl KeyValueList {
 }
 
 /// The widest key as the `Auto` column sizes itself.
-fn widest_key(rows: &[(SharedString, SharedString)], size: TextSize, window: &mut Window) -> f32 {
-    let font = window.text_style().font();
+fn widest_key(
+    rows: &[(SharedString, KeyValue)],
+    size: TextSize,
+    data: bool,
+    window: &mut Window,
+) -> f32 {
+    let mut font = window.text_style().font();
+    if data {
+        font.family = super::tone::DATA_FONT.into();
+    }
     rows.iter()
         .flat_map(|(key, _)| key.split('\n'))
         .map(|key| {
@@ -1101,8 +1228,8 @@ impl RenderOnce for KeyValueList {
         let key_width = self
             .columns
             .width()
-            .unwrap_or_else(|| widest_key(&self.rows, size, window).ceil());
-        let data = self.data;
+            .unwrap_or_else(|| widest_key(&self.rows, size, self.data_keys, window).ceil());
+        let (data, data_keys, wrap) = (self.data, self.data_keys, self.wrap);
         let list = div()
             .flex()
             .flex_col()
@@ -1114,14 +1241,19 @@ impl RenderOnce for KeyValueList {
                     .flex_none()
                     .w(px(key_width))
                     .text_color(colours::FG_MUTED.hsla())
+                    .when(data_keys, |el| el.font_family(super::tone::DATA_FONT))
                     .child(text(key));
                 let value_cell = div()
                     .min_w_0()
                     .flex_1()
-                    .truncated(Truncate::End)
                     .text_color(colours::FG.hsla())
-                    .when(data, |el| el.font_family(super::tone::DATA_FONT))
-                    .child(text(value));
+                    .when(data, |el| el.font_family(super::tone::DATA_FONT));
+                let value_cell = match value {
+                    KeyValue::Text(value) => value_cell
+                        .when(!wrap, |el| el.truncated(Truncate::End))
+                        .child(text(value)),
+                    KeyValue::Element(value) => value_cell.child(value),
+                };
                 mark(
                     "key-value-row",
                     div()

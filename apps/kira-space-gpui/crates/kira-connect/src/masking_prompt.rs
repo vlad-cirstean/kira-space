@@ -5,11 +5,12 @@ use gpui::{
     AnyView, App, AppContext as _, Context, Empty, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
 };
+use kira_core::dialogs::confirm::Tone;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::chorded;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button};
 use kira_core::view::waiting::waiting_footer;
 use kira_core::windows::Windows;
 use kira_i18n::messages::catalog::studio;
@@ -17,7 +18,6 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::Connections;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{
@@ -100,12 +100,13 @@ impl Render for MaskingPrompt {
             view = view.footer(waiting_footer("masking-review-more", more, cx));
         }
         let view = view.footer(
-            action_button("masking-review-open")
-                .label(t(cx, studio::PROMPT_MASKING_REVIEW_LABEL, &[]))
-                .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .on_press(move |_, cx| review(&press_id, &press_dialogs, &*press_hide, cx)),
+            primary_button(
+                "masking-review-open",
+                t(cx, studio::PROMPT_MASKING_REVIEW_LABEL, &[]),
+                Tone::Primary,
+            )
+            .shortcut(chord(ShortcutId::FormSubmit, cx))
+            .on_press(move |_, cx| review(&press_id, &press_dialogs, &*press_hide, cx)),
         );
         chorded(div().absolute().inset_0(), move |approve, _, cx| {
             if approve {

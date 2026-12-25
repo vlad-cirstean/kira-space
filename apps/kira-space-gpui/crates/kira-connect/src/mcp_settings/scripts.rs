@@ -93,7 +93,7 @@ impl ScriptsPane {
 
     fn script(&self, script: &CustomScript, cx: &mut Context<Self>) -> AnyElement {
         let access = script.mcp.clone().unwrap_or_default();
-        let mut words = div().flex().flex_col().child(text(script.name.clone()));
+        let mut words = column(Space::S0).child(text(script.name.clone()));
         if access.enabled {
             let message = if access.run == "allow" {
                 studio::SETTINGS_DB_MCP_SCRIPTS_ALLOW_STATUS
@@ -166,7 +166,7 @@ impl Render for ScriptsPane {
             let rows: Vec<AnyElement> = scripts.iter().map(|s| self.script(s, cx)).collect();
             body = body.child(mark(
                 "db-mcp-scripts-list",
-                div().flex().flex_col().children(rows),
+                column(Space::S0).children(rows),
             ));
         }
         let failed = self.toggle.error().map(str::to_owned);

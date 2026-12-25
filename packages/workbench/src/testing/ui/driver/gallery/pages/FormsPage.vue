@@ -123,6 +123,10 @@ const tags = ref([...f.tags.items]);
         <Label class="flex items-center gap-2"
           ><Checkbox data-testid="check-disabled" disabled :model-value="false" />Disabled</Label
         >
+        <Field orientation="horizontal" class="w-auto">
+          <Checkbox id="check-muted" data-testid="check-muted" :model-value="false" />
+          <FieldLabel for="check-muted">Muted</FieldLabel>
+        </Field>
         <RadioGroup v-model="radio" data-testid="radio" class="w-40">
           <Label v-for="o in f.radio.options" :key="o" class="flex items-center gap-2"
             ><RadioGroupItem :value="o" :aria-label="o" />{{ o }}</Label

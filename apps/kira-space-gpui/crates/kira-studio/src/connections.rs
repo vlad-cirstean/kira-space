@@ -248,6 +248,15 @@ impl Connections {
     }
 }
 
+/// What the throttle field takes, operations a second; zero is no throttle.
+pub const THROTTLE_RANGE: (f64, f64) = (0.01, 1000.0);
+/// What the expensive query threshold takes, in rows.
+pub const EXPLAIN_THRESHOLD_RANGE: (f64, f64) = (1_000.0, 1_000_000_000.0);
+/// The longest wait a preconnect command may ask for, in seconds.
+pub const PRECONNECT_DELAY_MAX_S: f64 = 300.0;
+/// From this MCP timeout on, in seconds, the throttle's wait can use it up.
+pub const THROTTLED_TIMEOUT_S: f64 = 28.0;
+
 /// A local file path in `database`: no host, port, username or password.
 pub fn is_file_kind(kind: &str) -> bool {
     kind == "sqlite"
