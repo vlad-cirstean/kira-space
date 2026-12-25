@@ -1,10 +1,11 @@
 //! The status bar's blame readout for the cursor line. Several editors can exist at once, so a
 //! token marks the owner: a late teardown of the outgoing tab must not blank a later claim.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Entity, Global};
+use gpui::{App, Entity};
+
+use crate::per_window::PerWindow;
 
 /// `blame.line` sentinel for a line in no commit yet.
 pub const UNCOMMITTED_SHA: &str = "0000000000000000000000000000000000000000";
@@ -90,21 +91,9 @@ impl BlameStatus {
     }
 }
 
-#[derive(Default)]
-struct PerWindow(HashMap<String, Entity<BlameStatus>>);
-
-impl Global for PerWindow {}
-
 /// The readout of the window `window_key`.
 pub fn blame_status(window_key: &str, cx: &mut App) -> Entity<BlameStatus> {
-    if let Some(held) = cx.default_global::<PerWindow>().0.get(window_key) {
-        return held.clone();
-    }
-    let status = cx.new(|_| BlameStatus::default());
-    cx.global_mut::<PerWindow>()
-        .0
-        .insert(window_key.to_owned(), status.clone());
-    status
+    PerWindow::of(window_key, cx, |_| BlameStatus::default())
 }
 
 #[cfg(test)]
