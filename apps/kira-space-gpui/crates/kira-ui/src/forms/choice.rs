@@ -157,6 +157,24 @@ impl gpui::RenderOnce for FormCheckbox {
                 .text_color(colours::TOGGLE_MARK.hsla())
                 .child(icon(glyph).size(10.0).unmarked());
         }
+        // The web names the box itself; the label beside it only forwards the press.
+        let square = mark(self.testid.clone(), square)
+            .data("slot", "checkbox")
+            .flag("invalid", self.invalid)
+            .focus(&focus)
+            .widget(Widget {
+                disabled: self.disabled,
+                role: Some(Role::CheckBox),
+                label: Some(self.label.clone()),
+                checked: Some(if self.indeterminate {
+                    Toggled::Mixed
+                } else if self.checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                }),
+                ..Widget::default()
+            });
         let mut checkbox = div()
             .flex()
             .items_center()
@@ -166,6 +184,7 @@ impl gpui::RenderOnce for FormCheckbox {
         if !self.bare {
             let label = div()
                 .text_scale(TextSize::Md)
+                .line_height(px(lengths::T_MD))
                 .font_weight(FontWeight::MEDIUM);
             checkbox = checkbox.child(label.child(text(self.label.clone())));
         }
@@ -178,23 +197,7 @@ impl gpui::RenderOnce for FormCheckbox {
                 let dash = div().absolute().top_0().left_0().size_full();
                 el.relative().child(mark("checkbox-mixed-mark", dash))
             });
-        mark(self.testid, el)
-            .data("slot", "checkbox")
-            .flag("invalid", self.invalid)
-            .focus(&focus)
-            .widget(Widget {
-                disabled: self.disabled,
-                role: Some(Role::CheckBox),
-                label: Some(self.label),
-                checked: Some(if self.indeterminate {
-                    Toggled::Mixed
-                } else if self.checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                }),
-                ..Widget::default()
-            })
+        el
     }
 }
 
