@@ -545,14 +545,17 @@ impl ExecPane {
                 .into_iter()
                 .map(|d| muted(d.clone()).font_family("JetBrains Mono"));
             let testid = format!("settings-exec-tool-details-{}", tool.binary);
-            body = body.child(mark(
-                testid,
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(lengths::S_4))
-                    .children(parts),
-            ));
+            body = body.child(
+                mark(
+                    testid,
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(lengths::S_4))
+                        .children(parts),
+                )
+                .font_data(),
+            );
         }
         if !tool.builtin && tool.status.kind != "ok" {
             body = body.child(self.setup(tool, cx));

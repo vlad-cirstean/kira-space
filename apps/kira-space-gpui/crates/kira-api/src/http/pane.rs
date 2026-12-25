@@ -1,5 +1,6 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
+use kira_ui::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -50,7 +51,8 @@ impl HttpView {
                 .text_scale(kira_ui::style::TextSize::Sm)
                 .text_color(crate::row::method_colour(&self.core.state.method).hsla())
                 .child(text(self.core.state.method.clone())),
-        );
+        )
+        .font_data();
         let unresolved = self.unresolved_names();
         let unresolved =
             (!unresolved.is_empty()).then(|| (unresolved.len(), self.unresolved_hint(cx)));
@@ -264,7 +266,8 @@ impl HttpView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .data("value", method)
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu))
+            .data("class", "font-data")
+            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
             .into_any_element()
     }
 
@@ -297,6 +300,7 @@ impl HttpView {
                 .min_h_0()
                 .overflow_y_scroll()
                 .child(self.settings_pane(window, cx))
+                .thumbs()
                 .into_any_element(),
         };
         let mut pane = div().flex().flex_col().size_full().min_h_0();
@@ -319,6 +323,7 @@ impl HttpView {
             .flex_col()
             .overflow_y_scroll()
             .child(content.clone())
+            .thumbs()
             .into_any_element()
     }
 }

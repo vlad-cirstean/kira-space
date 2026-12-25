@@ -814,7 +814,7 @@ impl PlanView {
                     if rows.is_empty() {
                         return None;
                     }
-                    let block = div().flex().flex_col().p_1p5().border_1().rounded_sm();
+                    let block = div().flex().flex_col().p(px(6.)).border_1().rounded_sm();
                     Some(if tier == Tier::Main {
                         mark(
                             "ade-links-main",
@@ -1104,23 +1104,22 @@ impl PlanView {
             cx,
         );
         let facts = facts.child(div().flex_1()).children(origin);
-        body.child(
-            div()
-                .flex()
-                .gap_2()
-                .child(mark("ade-links-card-title", heading))
-                .children(status),
-        )
-        .children((!url.is_empty()).then(|| {
-            mark(
-                "ade-links-card-url",
-                div().truncate().text_color(muted).child(text(url)),
-            )
-        }))
-        .child(facts)
-        .children(found)
-        .children(kinds)
-        .child(self.card_actions(item, cx))
+        let mut title_mark = mark("ade-links-card-title", heading);
+        // The heading that opens a link says where it leads.
+        if !url.is_empty() {
+            title_mark = title_mark.data("href", url.clone());
+        }
+        body.child(div().flex().gap_2().child(title_mark).children(status))
+            .children((!url.is_empty()).then(|| {
+                mark(
+                    "ade-links-card-url",
+                    div().truncate().text_color(muted).child(text(url)),
+                )
+            }))
+            .child(facts)
+            .children(found)
+            .children(kinds)
+            .child(self.card_actions(item, cx))
     }
 
     fn card_actions(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {

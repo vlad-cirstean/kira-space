@@ -17,6 +17,96 @@
       "old": "2491a8ba7000c7234421a9230ed9be2850dafae8",
       "new": "b35a691886991e282674aeb45fd7e90d2d6166fb",
       "reason": "cancels the row above: wt3-relay.json records the same change"
+    },
+    {
+      "path": "apps/kira-space/tests/support/stepsText.ts",
+      "old": "1e51b73e8379313d292c993ca807d13071448f23",
+      "new": "2c9cfdbf655d31cf4666195cc33f2b35e6102c0d",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "483494ce6b76ca2e1a1d6f8c1af42f093db42129",
+      "new": "6ac65d8c7c492c2d41b28b595003c9240311a634",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "150cbd76a95c96b7c97b3b805d4091715bd3567e",
+      "new": "d77107f604cb806017620767df7ced4cff2010e3",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "6ac65d8c7c492c2d41b28b595003c9240311a634",
+      "new": "07bc9fea9aceadfce0c2f98ab3d14aa80c23bd8b",
+      "reason": "timeline mock steps typed as whole wire steps"
+    },
+    {
+      "path": "apps/kira-space/tests/support/taskLayout.ts",
+      "old": "176c9989e6a81bc9538039ebf6a852c8a09d469f",
+      "new": "3aa52d36b4b192f52f51e4fbff55b0b30648d17d",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-tabs.spec.ts",
+      "old": "90a9002d40422feafc09d325487b72153d4ef007",
+      "new": "1d957f1d915f8d5cb77e3cfde636ae2f1ef3448b",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "0bad3541b77f035507625ac8f4729b59bbb45924",
+      "new": "aafb04ad0517c3a55fdcd3793dcfb3631ea53fa2",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "d77107f604cb806017620767df7ced4cff2010e3",
+      "new": "e3c8b8758c1881129e0a7416b4f060444bd0be92",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-repos.spec.ts",
+      "old": "f19e8c2c72dd522a5ad28986ff933b4d39502891",
+      "new": "bd8bfcdf889a2d28735551b450f88e2884935b7a",
+      "reason": "repos: tab selection read as aria-selected, folder hide answered by its contract"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-automations.spec.ts",
+      "old": "5e13fdf726443c22bf0e175015cad449c8f79697",
+      "new": "b16f4f9d291bbb5e46d64974939b3c1e2d17d677",
+      "reason": "automations: the run state by data-run-state in both apps, whole outcome in the mock; link kind by aria-pressed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "77b489344809d5983b032866449f253846577007",
+      "new": "62fb4c5391317a24925fe0538ed3275f4880f641",
+      "reason": "automations: the run state by data-run-state in both apps, whole outcome in the mock; link kind by aria-pressed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-link-categories.spec.ts",
+      "old": "5ac1d5079117e9793f340990af8292dfdd9c88ca",
+      "new": "b9c81397b386394c59616aaaefe031a6b197aee5",
+      "reason": "link categories: whole mocked rows; the row indent rounded as one offset"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "f25388b23edf3746310bea6cd7a5847f8c7fa9d5",
+      "new": "03ec0390c349c749bb9846e45be8a8a20c666f81",
+      "reason": "links strip: no row focused is asserted row by row, the pseudo-class being web only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "d1b8ef2b7a9d585167b6d2e0ad34492570e4080c",
+      "new": "4c3f670ff6b098c8a529b89600fee0d30a4cda9b",
+      "reason": "workflow playbooks: focus read as the named textbox being focused, the focused class being Monaco's"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-terminal-lazy.spec.ts",
+      "old": "9ed38fbe306ac2f5f314acb72843704616d01559",
+      "new": "205d2a470bc75a1767c3863ba930535f8bbf8dcd",
+      "reason": "terminal lazy: the launch in the background and the session opened by its event, the old count racing the pane; whole data event"
     }
   ]
 }

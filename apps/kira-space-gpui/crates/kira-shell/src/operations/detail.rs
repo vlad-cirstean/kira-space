@@ -13,6 +13,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
+use kira_ui::ThumbsOf as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, TINT, action_button, tint};
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
@@ -601,7 +602,8 @@ impl Render for OpsPanel {
             let rows = list(self.list.clone(), move |at, _, cx| {
                 entity.update(cx, |this, cx| this.item(at, cx))
             })
-            .size_full();
+            .size_full()
+            .thumbs_of(&self.list);
             let label = t(cx, common::MODULE_OPERATIONS_LABEL, &[]);
             let rows = mark("ops-list", div().size_full().child(rows)).role(Role::List, label);
             div()

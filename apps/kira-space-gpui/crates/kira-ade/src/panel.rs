@@ -363,14 +363,19 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        div()
+        let bar = div()
             .flex()
             .items_center()
             .pl_3()
             .pr_2()
-            .bg(card.hue.bands().0.hsla())
             .child(div().flex_1().min_w_0().child(row))
-            .child(self.panel_actions(card, cx))
+            .child(self.panel_actions(card, cx));
+        mark(
+            "ade-panel-bar-band",
+            div()
+                .bg(card.hue.bands().0.hsla())
+                .child(mark("panel-bar", bar).data("slot", "panel-bar")),
+        )
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -525,6 +530,19 @@ impl PlanView {
                     ),
             )
             .children(title.map(|field| div().flex().text_scale(TextSize::Lg).child(field)));
+        // Empty notes take no padding: the tab row then sits right under the band.
+        let mut notes: Vec<AnyElement> = runs
+            .into_iter()
+            .map(IntoElement::into_any_element)
+            .collect();
+        notes.extend(self.unattached(&card.task_id, board.as_deref(), cx));
+        notes.extend(review.map(IntoElement::into_any_element));
+        notes.extend(
+            self.forward_bar(cx)
+                .into_iter()
+                .map(IntoElement::into_any_element),
+        );
+        notes.extend(self.action_error(&card.task_id));
         div()
             .flex()
             .flex_col()
@@ -535,19 +553,17 @@ impl PlanView {
                     head.on_mouse_down(MouseButton::Right, menu_on_right_click(&card.task_id, cx)),
                 ),
             ))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .px_3()
-                    .py_1()
-                    .children(runs)
-                    .children(self.unattached(&card.task_id, board.as_deref(), cx))
-                    .when_some(review, |el, note| el.child(note))
-                    .children(self.forward_bar(cx))
-                    .children(self.action_error(&card.task_id)),
-            )
+            .when(!notes.is_empty(), |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .px_3()
+                        .py_1()
+                        .children(notes),
+                )
+            })
     }
 
     pub(crate) fn action_error(&self, task_id: &str) -> Option<AnyElement> {

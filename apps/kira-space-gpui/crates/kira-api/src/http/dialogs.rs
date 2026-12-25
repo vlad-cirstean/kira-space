@@ -1,6 +1,7 @@
 //! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
 
 use crate::request::filter_input;
+use kira_ui::ScrollThumbs as _;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -961,7 +962,8 @@ impl Render for DynamicDialog {
                 .overflow_y_scroll()
                 .flex()
                 .flex_col()
-                .children(rows),
+                .children(rows)
+                .thumbs(),
         )
     }
 }

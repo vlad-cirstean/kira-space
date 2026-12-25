@@ -1,5 +1,6 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
+use kira_ui::ScrollThumbs as _;
 use std::collections::HashSet;
 
 use gpui::{
@@ -250,7 +251,8 @@ impl ConsoleView {
                 )
                 .children(shown.map(|editor| {
                     mark("explain-raw", div().h(px(256.0)).flex_none().child(editor))
-                }));
+                }))
+                .thumbs();
         mark("explain-result-view", div().size_full().child(body)).into_any_element()
     }
 }

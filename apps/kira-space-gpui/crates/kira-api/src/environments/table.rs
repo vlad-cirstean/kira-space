@@ -1,5 +1,6 @@
 //! The grid: a row per name, a column per file, and the menus of its rows and columns.
 
+use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -16,7 +17,7 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InlineEdit, form_input};
+use kira_ui::forms::{InlineEdit, form_input, form_radio};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, lengths};
@@ -768,24 +769,19 @@ impl EnvironmentsView {
                     let (id, activate) = (owner.id.clone(), view.clone());
                     let active = owner.is_active;
                     cell = cell.child(
-                        action_button(format!("matrix-activate-{}", owner.id))
-                            .icon(if active {
-                                "circle-filled"
-                            } else {
-                                "circle-large"
-                            })
-                            .label(t(
+                        form_radio(
+                            format!("matrix-activate-{}", owner.id),
+                            t(
                                 cx,
                                 workbench::ENVIRONMENTS_ACTIVE_ARIA,
                                 &[("name", owner.name.clone().into())],
-                            ))
-                            .pressed(active)
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::KiraIcon)
-                            .on_press(move |_, cx| {
-                                let id = id.clone();
-                                activate.update(cx, |this, cx| this.set_active(id, cx));
-                            }),
+                            ),
+                            active,
+                        )
+                        .on_press(move |_, cx| {
+                            let id = id.clone();
+                            activate.update(cx, |this, cx| this.set_active(id, cx));
+                        }),
                     );
                     let chip = div()
                         .truncate()
@@ -1149,7 +1145,8 @@ impl EnvironmentsView {
                         .w_full()
                         .min_w(px(width))
                         .children(rows),
-                ),
+                )
+                .thumbs_of(&self.scroll),
         )
         .scroll(&self.scroll)
         .into_any_element()

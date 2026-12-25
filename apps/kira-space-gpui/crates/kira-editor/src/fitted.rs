@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 use kira_ui::mark::mark;
 
-use crate::{Editor, EditorLanguage, EditorOptions};
+use crate::{Editor, EditorLanguage, EditorOptions, Tints};
 
 /// An editor row's height in the theme's code size.
 const ROW: f32 = 20.0;
@@ -45,6 +45,11 @@ impl FittedCode {
             editor: Editor::new(options, value.clone(), window, cx),
             value,
         }
+    }
+
+    pub fn set_tints(&self, tints: Tints, cx: &mut App) {
+        self.editor
+            .update(cx, |editor, cx| editor.set_tints(tints, cx));
     }
 
     pub fn element(&self, cx: &App) -> AnyElement {

@@ -13,19 +13,18 @@ use kira_ui::overlay::{point_popover, text_prompt};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_HISTORY_LIST, QUERIES_SERVICE_HISTORY_RECORD,
-    QUERIES_SERVICE_LIST, QUERIES_SERVICE_SAVE, QUERIES_SERVICE_TOUCH, QUERIES_SERVICE_UPDATE,
-    QueriesHistoryListArgs, QueriesHistoryRecordArgs, QueriesIdArgs, QueriesListArgs,
-    QueriesSaveArgs, QueriesUpdateArgs,
+    QUERIES_SERVICE_LIST, QUERIES_SERVICE_SAVE, QUERIES_SERVICE_TOUCH, QueriesHistoryListArgs,
+    QueriesHistoryRecordArgs, QueriesIdArgs, QueriesListArgs, QueriesSaveArgs,
 };
 use kira_wire::model::{FilterBody, FilterHistoryEntry, SavedQuery, SortSpec};
 
-use crate::saved_row::{Acts, saved_row};
+use crate::saved_row::{Acts, Guarded, saved_row, update_saved};
 use crate::view::say;
 
 /// What the name prompt is for.
 enum Naming {
     Current,
-    Saved(String),
+    Saved(Box<SavedQuery>),
 }
 
 /// A view whose applied query the popover keeps and sets.
@@ -89,6 +88,8 @@ pub(crate) struct History {
     saved: Vec<SavedQuery>,
     recent: Vec<FilterHistoryEntry>,
     naming: Option<(Naming, Entity<InputState>)>,
+    /// The overwrite question is open, so a press in it is not one outside the popover.
+    asking: bool,
 }
 
 fn summary(filter: Option<&str>, sort: Option<&SortSpec>) -> Option<String> {
@@ -200,14 +201,23 @@ fn written<H: HistoryHost, R: 'static, E: std::fmt::Display + 'static>(
     .detach();
 }
 
-fn pin<H: HistoryHost>(entry: &SavedQuery, cx: &mut Context<H>) {
-    let args = QueriesUpdateArgs {
-        id: entry.id.clone(),
-        pinned: Some(!entry.pinned),
-        ..QueriesUpdateArgs::default()
-    };
-    let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
-    written(call.wait(), cx);
+/// Renames or pins `entry` as it was shown, asking first when another window changed it.
+fn update<H: HistoryHost>(
+    entry: &SavedQuery,
+    name: Option<String>,
+    pinned: Option<bool>,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    update_saved(entry, name, pinned, window, cx, |view, outcome, cx| {
+        view.history_mut().asking = matches!(outcome, Guarded::Asking);
+        match outcome {
+            Guarded::Asking => return,
+            Guarded::Written | Guarded::Declined => {}
+            Guarded::Failed(error) => view.history_failed(error),
+        }
+        load(view, cx);
+    });
 }
 
 fn delete_saved<H: HistoryHost>(id: String, cx: &mut Context<H>) {
@@ -227,7 +237,7 @@ fn name_prompt<H: HistoryHost>(
     cx.notify();
 }
 
-fn submit_name<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
+fn submit_name<H: HistoryHost>(view: &mut H, window: &mut Window, cx: &mut Context<H>) {
     let Some((what, input)) = view.history_mut().naming.take() else {
         return;
     };
@@ -252,15 +262,7 @@ fn submit_name<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
             let call = client::call(QUERIES_SERVICE_SAVE, (args,), cx);
             written(call.wait(), cx);
         }
-        Naming::Saved(id) => {
-            let args = QueriesUpdateArgs {
-                id,
-                name: Some(name),
-                ..QueriesUpdateArgs::default()
-            };
-            let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
-            written(call.wait(), cx);
-        }
+        Naming::Saved(entry) => update(&entry, Some(name), None, window, cx),
     }
 }
 
@@ -286,8 +288,13 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
     let at = view.history().at?;
     let entity = cx.entity();
     let close = entity.clone();
-    let mut popover = point_popover("filter-history", at)
-        .on_close(move |_, cx| close.update(cx, |view, cx| close_history(view, cx)));
+    let mut popover = point_popover("filter-history", at).on_close(move |_, cx| {
+        close.update(cx, |view, cx| {
+            if !view.history().asking {
+                close_history(view, cx);
+            }
+        })
+    });
     popover = popover.child(text(say(studio::FILTER_HISTORY_SAVED_TITLE, cx)));
     if view.history().saved.is_empty() {
         let empty = say(studio::PROJECT_MENU_SAVED_FILTERS_EMPTY, cx);
@@ -296,9 +303,12 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
     for (index, entry) in view.history().saved.iter().enumerate() {
         let acts = Acts {
             apply: |view: &mut H, entry, window, cx| apply_saved(view, &entry, window, cx),
-            pin: |_, entry, _, cx| pin(&entry, cx),
+            pin: |_, entry, window, cx| {
+                update(&entry, None, Some(!entry.pinned), window, cx);
+            },
             rename: Some(|view, entry, window, cx| {
-                name_prompt(view, Naming::Saved(entry.id), entry.name, window, cx);
+                let name = entry.name.clone();
+                name_prompt(view, Naming::Saved(Box::new(entry)), name, window, cx);
             }),
             delete: |_, entry, _, cx| delete_saved(entry.id, cx),
         };
@@ -338,7 +348,7 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
             say(common::ACTION_SAVE_LABEL, cx),
             say(common::ACTION_CLOSE_LABEL, cx),
         )
-        .on_submit(move |_, cx| submit.update(cx, |view, cx| submit_name(view, cx)))
+        .on_submit(move |window, cx| submit.update(cx, |view, cx| submit_name(view, window, cx)))
         .on_close(move |_, cx| {
             cancel.update(cx, |view, cx| {
                 view.history_mut().naming = None;

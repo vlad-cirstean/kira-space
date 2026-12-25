@@ -347,7 +347,7 @@ impl PlanView {
             marked = marked.data("divergence", step.divergence.clone());
         }
         if current {
-            marked = marked.data("current", "true");
+            marked = marked.data("current", "step");
         }
         marked.into_any_element()
     }

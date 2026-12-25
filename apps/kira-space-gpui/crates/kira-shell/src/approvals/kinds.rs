@@ -1,5 +1,6 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use kira_ui::ScrollThumbs as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -22,17 +23,19 @@ use kira_core::view::approval::{boxed, detail_row};
 use kira_core::view::method::method_colour;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_core::windows::Windows;
-use kira_editor::{EditorLanguage, FittedCode};
+use kira_editor::{EditorLanguage, FittedCode, Tints};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_i18n::{Translator, format};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_studio::api::reference::spans;
 use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
 use kira_studio::sql::{SqlDialect, format_sql};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::forms::Tint;
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -119,6 +122,9 @@ struct KeptSource {
 struct KeptSite {
     field: String,
     index: usize,
+    /// UTF-16 offsets in the field as sent.
+    from: usize,
+    to: usize,
 }
 
 #[derive(Default, Deserialize)]
@@ -894,6 +900,63 @@ struct Source {
     kept: Vec<KeptUse>,
 }
 
+fn kept_tint(range: std::ops::Range<usize>) -> Tint {
+    let mut colour = colours::INFO.hsla();
+    colour.a = 0.2;
+    Tint {
+        range,
+        colour,
+        part: "editor-kept",
+    }
+}
+
+/// Marks the `{{plain.name}}` and `{{secret.name}}` references to `names`.
+fn name_marks(names: &[String]) -> Tints {
+    let names = names.to_vec();
+    Rc::new(move |text| {
+        let held = |token: &str| {
+            let inner = token.trim_start_matches('{').trim_end_matches('}').trim();
+            let name = inner
+                .strip_prefix("plain.")
+                .or_else(|| inner.strip_prefix("secret."));
+            let name = name.and_then(|n| n.split('|').next()).map(str::trim);
+            name.is_some_and(|n| names.iter().any(|held| held == n))
+        };
+        spans(text)
+            .into_iter()
+            .filter(|span| held(&text[span.range.clone()]))
+            .map(|span| kept_tint(span.range))
+            .collect()
+    })
+}
+
+/// Marks the placeholders of `statement` that bind kept variables; other text gets none.
+fn statement_marks(kept: &[KeptUse], statement: String) -> Tints {
+    let byte = |units: usize| {
+        let mut seen = 0;
+        statement
+            .char_indices()
+            .find(|(_, c)| {
+                let here = seen >= units;
+                seen += c.len_utf16();
+                here
+            })
+            .map_or(statement.len(), |(at, _)| at)
+    };
+    let ranges: Vec<_> = kept
+        .iter()
+        .flat_map(|u| &u.sites)
+        .filter(|s| s.field == "statement" && s.from < s.to)
+        .map(|s| byte(s.from)..byte(s.to))
+        .collect();
+    Rc::new(move |text| {
+        if text != statement {
+            return Vec::new();
+        }
+        ranges.iter().cloned().map(kept_tint).collect()
+    })
+}
+
 /// The statement as the agent sent it, or formatted, with the kept variables its placeholders bind.
 struct Statement {
     as_sent: FittedCode,
@@ -929,6 +992,8 @@ impl Statement {
             )
         };
         let formatted = formatted.map(&mut code);
+        let as_sent = code(statement.clone());
+        as_sent.set_tints(statement_marks(&kept, statement), cx);
         let params = params
             .into_iter()
             .enumerate()
@@ -939,7 +1004,7 @@ impl Statement {
             })
             .collect();
         Self {
-            as_sent: code(statement),
+            as_sent,
             // A statement that binds kept variables opens as sent.
             show_formatted: formatted.is_some() && kept.is_empty(),
             formatted,
@@ -1337,6 +1402,12 @@ impl RequestView {
     pub(super) fn new(request: Request, window: &mut Window, cx: &mut App) -> Self {
         let form = request.body.as_ref().and_then(|body| body.form.clone());
         let mut content_type = String::new();
+        let names: Vec<String> = request
+            .kept
+            .iter()
+            .flatten()
+            .map(|u| u.name.clone())
+            .collect();
         let body = request.body.map(|body| {
             content_type.clone_from(&body.content_type);
             if body.form.is_some() {
@@ -1346,14 +1417,18 @@ impl RequestView {
                 .then(|| beautify::indent_json(&body.text))
                 .flatten();
             match json {
-                Some(pretty) => Ok(FittedCode::new(
-                    "api-approval-body-text",
-                    EditorLanguage::Json,
-                    pretty,
-                    t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
-                    window,
-                    cx,
-                )),
+                Some(pretty) => {
+                    let code = FittedCode::new(
+                        "api-approval-body-text",
+                        EditorLanguage::Json,
+                        pretty,
+                        t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
+                        window,
+                        cx,
+                    );
+                    code.set_tints(name_marks(&names), cx);
+                    Ok(code)
+                }
                 None => Err(body.text),
             }
         });
@@ -2933,7 +3008,7 @@ impl Preview {
                 let natural = text_width(&line, window) + CHEVRON;
                 let shown = f64::from(width - 2.0 * CELL_PAD);
                 let line = div().pr(px(CHEVRON)).truncate().child(text(line));
-                out.child(mark("truncated-text", line).scroll_at(
+                out.child(mark("truncated-text", line).font_data().scroll_at(
                     0.0,
                     0.0,
                     f64::from(natural).max(shown),
@@ -3160,7 +3235,8 @@ impl Preview {
                     }
                 },
             ))
-            .child(body);
+            .child(body)
+            .thumbs();
         mark("db-mcp-preview-table", scroll).into_any_element()
     }
 
@@ -3211,7 +3287,8 @@ impl Preview {
             .max_h(px(320.0))
             .overflow_y_scroll()
             .font_family("JetBrains Mono")
-            .child(text(value));
+            .child(text(value))
+            .thumbs();
         let me = cx.weak_entity();
         Some(
             point_popover("db-mcp-preview-cell", at)

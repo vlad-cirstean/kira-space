@@ -8,6 +8,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::messages::catalog::workbench;
+use kira_ui::mark::mark;
 use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 
 use crate::FindQuery;
@@ -118,7 +119,8 @@ impl Render for FindPanel {
             .on_next(send(PanelEvent::Next))
             .on_previous(send(PanelEvent::Previous))
             .on_close(send(PanelEvent::Close));
-        div().key_context(CONTEXT).child(bar)
+        // Built only while open.
+        mark("find-widget", div().key_context(CONTEXT).child(bar)).data("visible", "true")
     }
 }
 

@@ -283,8 +283,7 @@ jobs:
           echo "ui-gpui shards: $RESULT"
           test "$RESULT" = success
 
-  # The specs that need a real window: Xvfb on lavapipe (software Vulkan). terminal.spec.ts is left
-  # out: its example is gone.
+  # The specs that need a real window: Xvfb on lavapipe (software Vulkan).
   gpui-window:
     name: gpui-window (Linux)
     runs-on: ubuntu-24.04
@@ -296,17 +295,24 @@ jobs:
         with:
           bindings: "false"
       - uses: ./.github/actions/rust
-      - run: sh scripts/ci-apt-install.sh openbox
+      - run: sh scripts/ci-apt-install.sh openbox vim less tmux
+      # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
           for crate in grid windows kira-testhost; do
             sh scripts/cargo.sh build --locked -p "$crate@0.0.0"
           done
+          # The backend embeds the built phone page.
+          bun run build:mobile
+          go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
       - run: >-
           bun test ./apps/kira-space-gpui/specs/grid-copy.spec.ts
           ./apps/kira-space-gpui/specs/parity.spec.ts
           ./apps/kira-space-gpui/specs/windows.spec.ts
+          ./apps/kira-space-gpui/specs/shell.spec.ts
+          ./apps/kira-space-gpui/specs/terminal.spec.ts
 
   # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
   app-macos:

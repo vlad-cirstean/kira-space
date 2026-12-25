@@ -22,7 +22,7 @@ const rows = computed(() =>
       v-for="o in rows"
       :key="`${o.createdMs}-${o.opId}`"
       class="flex flex-wrap items-center gap-x-2 text-kira-sm"
-      :data-state="o.state"
+      :data-run-state="o.state"
       data-testid="host-op"
     >
       <span class="font-medium">{{

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
-use kira_core::text::t;
+use kira_core::text::{observe_locale, t};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self};
@@ -154,6 +154,10 @@ impl GrpcView {
                 })
             },
         ];
+        subscriptions.push(observe_locale(cx, |this: &mut Self, cx| {
+            let spec = metadata_spec(&this.core.scope, cx);
+            this.metadata.update(cx, |table, cx| table.respec(spec, cx));
+        }));
         subscriptions.extend(Self::follow_subscriptions(&core, window, cx));
         // A closed tab's Describe is not left running.
         subscriptions.push(cx.on_release(|this: &mut Self, cx| {
@@ -275,8 +279,12 @@ impl RequestView for GrpcView {
 
     fn scope_changed(&mut self, cx: &mut Context<Self>) {
         let source = Rc::new(BodySource::new(&self.core.scope, cx));
-        self.message
-            .update(cx, |editor, cx| editor.set_completions(source, cx));
+        let tints = BodySource::tints(self.core.scope.clone());
+        self.message.update(cx, |editor, cx| {
+            editor.set_completions(source.clone(), cx);
+            editor.set_hover(source, cx);
+            editor.set_tints(tints, cx);
+        });
     }
 
     fn follow_more(&mut self, cx: &mut Context<Self>) {

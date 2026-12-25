@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_editor::{Editor, EditorOptions};
 use kira_i18n::messages::catalog::studio;
 use kira_i18n::{Arg, format};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
@@ -242,7 +243,7 @@ impl HttpView {
             let message = t(cx, studio::HTTP_RAW_HEADER_ORDER_DESCRIPTION, &[]);
             column = column.child(note("http-wire-order-note", AlertVariant::Info, message));
         }
-        mark("http-raw-pane", column).into_any_element()
+        mark("http-raw-pane", column.thumbs()).into_any_element()
     }
 }
 

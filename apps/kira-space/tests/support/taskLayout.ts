@@ -1,11 +1,19 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 // Task layout both surfaces assert: Main sections first, then Activity (notes, then task events).
+/** A locator of either driver: Playwright's, or the desktop's native one. */
+interface Box {
+  boundingBox(): Promise<{ y: number } | null>;
+}
+
 /** Each locator is visible, and they sit top to bottom in the given order. */
-export async function expectStackedInOrder(boxes: Locator[]): Promise<void> {
+export async function expectStackedInOrder<T extends Box>(
+  boxes: T[],
+  expectVisible: (box: T) => Promise<void>,
+): Promise<void> {
   const tops: number[] = [];
   for (const box of boxes) {
-    await expect(box).toBeVisible();
+    await expectVisible(box);
     tops.push((await box.boundingBox())?.y ?? -1);
   }
   expect(tops).toEqual([...tops].sort((a, b) => a - b));

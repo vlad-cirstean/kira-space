@@ -15,6 +15,7 @@ use kira_studio::definition::{self, ConstraintRow};
 use kira_studio::glossary::column_type_icon;
 use kira_studio::path;
 use kira_studio::tab_requests::{self, TabRequest};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
@@ -529,7 +530,8 @@ impl DefinitionView {
             .p_3()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .children(parts);
+            .children(parts)
+            .thumbs();
         mark("definition-body", body)
             .scroll(&self.scroll)
             .into_any_element()

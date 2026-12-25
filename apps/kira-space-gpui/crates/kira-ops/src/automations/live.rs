@@ -1,5 +1,6 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
+use kira_ui::ScrollThumbs as _;
 use std::time::Duration;
 
 use gpui::{
@@ -227,7 +228,7 @@ impl Render for LiveRuns {
                 body = body.child(self.row(run, now, cx));
             }
         }
-        section = section.child(body);
+        section = section.child(body.thumbs());
         mark("runs-section", section)
     }
 }

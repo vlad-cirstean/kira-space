@@ -11,11 +11,11 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
-use kira_core::view::overlays::open_menu;
+use kira_core::view::overlays::{open_menu, open_named_menu};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::environments::{
-    BINDING_ACTIVE, BINDING_OFF, active_environment, environment_name, environment_stem,
+    BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone,
@@ -113,25 +113,21 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         Some(mark(testid, div().child(body)).into_any_element())
     }
 
-    /// The display name of an environment binding that is a file stem.
-    fn environment_label(&self, stem: &str, cx: &App) -> String {
-        self.environments(cx)
-            .iter()
-            .find(|e| environment_stem(e) == stem)
-            .map_or_else(|| environment_name(stem).to_owned(), |e| e.name.clone())
-    }
-
     /// A press that opens `items` as a menu under the pointer.
     fn opens_menu(
         view: WeakEntity<Self>,
         items: fn(&Self, &mut Context<Self>) -> Vec<MenuItem>,
+        menu: Option<&'static str>,
     ) -> impl Fn(&mut Window, &mut App) + 'static {
         move |window, cx| {
             let at = window.mouse_position();
             let Some(items) = view.update(cx, |view, cx| items(view, cx)).ok() else {
                 return;
             };
-            open_menu(window, at, items, cx);
+            match menu {
+                Some(testid) => open_named_menu(window, at, testid, items, cx),
+                None => open_menu(window, at, items, cx),
+            }
         }
     }
 
@@ -166,17 +162,17 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
 
     fn environment_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let binding = self.binding(cx);
-        let shown = match binding.as_str() {
-            BINDING_OFF => t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-            BINDING_ACTIVE => {
-                let active = self.display_environment(cx);
-                if active.is_empty() {
-                    t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
-                } else {
-                    self.environment_label(&active, cx)
-                }
-            }
-            stem => self.environment_label(stem, cx),
+        let shown = if binding == BINDING_OFF {
+            t(cx, common::OFF_STATUS, &[])
+        } else {
+            let id = self.display_environment(cx);
+            self.environments(cx)
+                .iter()
+                .find(|e| e.id == id)
+                .map_or_else(
+                    || t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
+                    |e| e.name.clone(),
+                )
         };
         action_button("api-environment-select")
             .icon("server-environment")
@@ -184,7 +180,11 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .data("value", binding)
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::environment_menu))
+            .on_press(Self::opens_menu(
+                cx.weak_entity(),
+                Self::environment_menu,
+                Some("api-environment-menu"),
+            ))
             .into_any_element()
     }
 
@@ -211,20 +211,29 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             radio(
                 "api-environment-option-off",
                 BINDING_OFF,
-                &t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-                None,
+                &t(cx, common::OFF_STATUS, &[]),
+                Some("none".to_owned()),
             ),
             radio(
                 "api-environment-option-active",
                 BINDING_ACTIVE,
                 &active,
-                None,
+                Some(
+                    active_environment(self.environments(cx))
+                        .map_or_else(|| "none".to_owned(), |e| e.color.clone()),
+                ),
             ),
         ];
+        // An in-memory pick names the row; a pinned binding names the file stem.
+        let in_memory = is_private(self.tab_id()) && self.binding(cx) == BINDING_ACTIVE;
         rows.extend(self.environments(cx).iter().map(|e| {
             radio(
                 "api-environment-option",
-                &e.id,
+                if in_memory {
+                    &e.id
+                } else {
+                    environment_stem(e)
+                },
                 &e.name,
                 Some(e.color.clone()),
             )

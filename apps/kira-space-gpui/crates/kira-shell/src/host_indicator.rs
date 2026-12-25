@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
@@ -90,7 +91,8 @@ impl HostIndicator {
                     .flex_col()
                     .max_h(px(320.0))
                     .overflow_y_scroll()
-                    .children(rows),
+                    .children(rows)
+                    .thumbs(),
             )
             .child(
                 div()

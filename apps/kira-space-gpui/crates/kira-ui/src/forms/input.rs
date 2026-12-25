@@ -71,6 +71,8 @@ pub struct BoxLook {
     pub readonly: bool,
     /// A multi-line box takes the height its column leaves.
     pub fill: bool,
+    /// The web draws the whole control in `.font-data`.
+    pub data: bool,
 }
 
 impl BoxLook {
@@ -179,6 +181,11 @@ fn marked_box(
         .flag("invalid", look.invalid)
         .flag("readonly", look.readonly)
         .focus(&focus);
+    let marked = if look.data {
+        marked.font_data()
+    } else {
+        marked
+    };
     let marked = if masked { marked.masked(true) } else { marked };
     let marked = if multiline {
         marked
@@ -242,6 +249,13 @@ macro_rules! look_core {
         #[must_use]
         pub fn disabled(mut self, disabled: bool) -> Self {
             self.look.disabled = disabled;
+            self
+        }
+
+        /// Data text, which the web draws in `.font-data`.
+        #[must_use]
+        pub fn font_data(mut self) -> Self {
+            self.look.data = true;
             self
         }
     };

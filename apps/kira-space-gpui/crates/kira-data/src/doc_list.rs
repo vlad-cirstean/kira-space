@@ -1,6 +1,8 @@
 //! The list of documents: a head line each, and the tree of the open ones. The documents view and
 //! the console's document results host it.
 
+use kira_ui::ScrollThumbs as _;
+use kira_ui::ThumbsOf as _;
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -347,7 +349,7 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
             list_key(view, &rows, event, window, cx);
         }))
         .size_full()
-        .child(list);
+        .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
         .data("rowcount", count.to_string())
@@ -549,6 +551,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
             .px_2()
             .overflow_scroll()
             .child(text(doc.body.clone()))
+            .thumbs()
             .into_any_element(),
     };
     let body = div()
@@ -614,6 +617,7 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         }))
         .child(value);
     mark("document-tree-line", element)
+        .font_data()
         .data("path", node.path.clone())
         .data("depth", line.depth.to_string())
         .into_any_element()
@@ -634,5 +638,7 @@ fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(text(line).highlights(found));
-    mark("document-search-preview", element).into_any_element()
+    mark("document-search-preview", element)
+        .font_data()
+        .into_any_element()
 }

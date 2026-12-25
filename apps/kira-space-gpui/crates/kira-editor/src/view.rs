@@ -28,6 +28,8 @@ use crate::find::{FindQuery, Walk};
 use crate::find_panel::{self, FindHost as _, FindPanel, find_host, open_panel};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
+use kira_ui::forms::{Tint, tint_layer};
+
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
 
 /// How long typing rests before the document is linted again.
@@ -159,6 +161,9 @@ pub enum EditorEvent {
     Blur,
 }
 
+/// The ranges of a document to light, read again on every draw.
+pub type Tints = Rc<dyn Fn(&str) -> Vec<Tint>>;
+
 /// One document in a code editor.
 pub struct Editor {
     state: Entity<EditorState>,
@@ -178,6 +183,7 @@ pub struct Editor {
     walk: Walk,
     found: RangeDecorationCollection,
     blame: Option<SharedString>,
+    tints: Option<Tints>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -253,6 +259,7 @@ impl Editor {
                 walk: Walk::default(),
                 found,
                 blame: None,
+                tints: None,
                 _subscriptions: [changes, moves],
             }
         })
@@ -499,6 +506,11 @@ impl Editor {
         self.state.update(cx, |state, _| {
             state.lsp_mut().hover_provider = Some(Rc::new(Hoverer(source)));
         });
+    }
+
+    pub fn set_tints(&mut self, tints: Tints, cx: &mut Context<Self>) {
+        self.tints = Some(tints);
+        cx.notify();
     }
 
     /// Lints now with `source`, then after each pause in typing.
@@ -775,9 +787,20 @@ impl Render for Editor {
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
         let probe = kira_ui::mark::RECORDING.then(|| self.line_probe());
+        let tints = self
+            .tints
+            .as_ref()
+            .map(|of| of(&self.text))
+            .filter(|found| !found.is_empty())
+            .map(|found| tint_layer(self.state.clone(), found));
         let lines = mark(
             "editor-lines",
-            div().size_full().relative().child(input).children(probe),
+            div()
+                .size_full()
+                .relative()
+                .child(input)
+                .children(tints)
+                .children(probe),
         );
         // The web's read-only input element, for a spec.
         let native = (self.options.readonly && kira_ui::mark::RECORDING).then(|| {
@@ -794,7 +817,7 @@ impl Render for Editor {
                 .children(native),
         )
         .focus(&self.state.focus_handle(cx))
-        .role(Role::MultilineTextInput, "");
+        .role(Role::MultilineTextInput, self.options.label.clone());
         // The editing keys sit on the document alone, so none edits it from the find input.
         let document = div()
             .flex_1()

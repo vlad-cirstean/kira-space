@@ -2,6 +2,7 @@
 //! the files it changed.
 
 use kira_core::text::short_sha;
+use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 
 use gpui::{
@@ -580,7 +581,9 @@ impl CommitPane {
                 .border_b_1()
                 .border_color(colours::BORDER.hsla())
                 .child(head)
-                .child(mark("commit-meta-scroll", inner).scroll(&self.scroll))
+                .child(
+                    mark("commit-meta-scroll", inner.thumbs_of(&self.scroll)).scroll(&self.scroll),
+                )
                 .child(footer),
         )
         .into_any_element()

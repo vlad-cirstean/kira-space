@@ -12,6 +12,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -262,7 +263,7 @@ impl Render for RunView {
                 .flex_col()
                 .min_h_0()
                 .child(self.header(&run, cx))
-                .child(body),
+                .child(body.thumbs()),
         )
         .into_any_element()
     }

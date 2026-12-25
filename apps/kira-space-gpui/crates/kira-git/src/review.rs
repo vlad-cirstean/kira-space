@@ -9,6 +9,7 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::announce::announce;
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
@@ -31,6 +32,7 @@ use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
+use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
@@ -107,6 +109,9 @@ pub(crate) struct ReviewView {
     lock: Option<Lock>,
     pub(crate) working: Working,
     step_chords: Vec<Registration>,
+    /// The phase last announced, and the words a screen reader heard for it.
+    heard: Option<Phase>,
+    live: String,
     /// The committed file last seen selected, which moves the cursor when another is.
     seen: Option<String>,
     _subscriptions: Vec<Subscription>,
@@ -174,6 +179,8 @@ impl ReviewView {
             lock,
             working: Working::new(window, cx),
             step_chords: Vec::new(),
+            heard: None,
+            live: String::new(),
             seen: None,
             _subscriptions: subscriptions,
         };
@@ -307,7 +314,47 @@ impl ReviewView {
     }
 
     /// Brings the files and comments stores in line with what is under review.
+    /// One announcement per phase entered, so a screen reader hears "nothing to review".
+    fn announce_phase(&mut self, cx: &mut Context<Self>) {
+        let review = self.review.read(cx);
+        let phase = review.phase().clone();
+        if self.heard.as_ref() == Some(&phase) {
+            return;
+        }
+        let branch = review.branch().unwrap_or_default().to_owned();
+        let resolution = review.resolution();
+        let base = resolution.and_then(|r| r.base.clone()).unwrap_or_default();
+        let count = resolution
+            .filter(|r| r.range.kind == "ready")
+            .and_then(|r| r.range.commit_count);
+        let (message, error) = match &phase {
+            Phase::Ask => (Some(git::REVIEW_PHASE_ASK_ANNOUNCE), String::new()),
+            Phase::Unrelated => (Some(git::REVIEW_PHASE_UNRELATED_ANNOUNCE), String::new()),
+            Phase::Empty => (Some(git::REVIEW_PHASE_EMPTY_ANNOUNCE), String::new()),
+            Phase::Listing => (Some(git::REVIEW_PHASE_LISTING_ANNOUNCE), String::new()),
+            Phase::Error(error) => (Some(git::REVIEW_PHASE_ERROR_ERROR), error.clone()),
+            Phase::Idle | Phase::Resolving => (None, String::new()),
+        };
+        self.heard = Some(phase);
+        let Some(message) = message else {
+            return;
+        };
+        let summary = count.map_or_else(String::new, |count| {
+            let args = [("count", Arg::Count(count))];
+            t(cx, git::REVIEW_COMMITS_COUNT_LABEL, &args)
+        });
+        let args = [
+            ("branch", Arg::from(branch.as_str())),
+            ("base", Arg::from(base.as_str())),
+            ("summary", Arg::from(summary.as_str())),
+            ("error", Arg::from(error.as_str())),
+        ];
+        self.live = t(cx, message, &args);
+        announce(self.live.clone(), cx);
+    }
+
     fn reviewed(&mut self, cx: &mut Context<Self>) {
+        self.announce_phase(cx);
         let review = self.review.read(cx);
         let repo_id = self.repo_id(cx);
         let branch = review.branch().map(str::to_owned);
@@ -871,7 +918,9 @@ impl Render for ReviewView {
         let root = root.when(self.locked, |el| {
             el.key_context(Scope::View.key_context().unwrap_or_default())
         });
-        let mut root = root.child(self.header(cx));
+        let mut root = root
+            .child(mark("live-announcements", sr_only(self.live.clone())))
+            .child(self.header(cx));
         if let Some(note) = self.phase_note(cx) {
             root = root.child(note);
         }

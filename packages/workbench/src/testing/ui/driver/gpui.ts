@@ -94,6 +94,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
   ' ': 'space',
+  ContextMenu: 'menu',
 };
 
 /** A Playwright key chord as a GPUI one. */
