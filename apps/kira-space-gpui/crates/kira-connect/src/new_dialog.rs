@@ -1,14 +1,15 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::spacer;
 use std::rc::Rc;
 
 use crate::dialogs::{Layered, frame, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div,
+    Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -155,7 +156,7 @@ impl NewDialog {
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let mut view = div().flex().flex_col().gap_by(Space::S4).child(
+        let mut view = column(Space::S4).child(
             field(name_label.clone())
                 .child(form_input("new-connection-name", &self.name).label(name_label)),
         );
@@ -245,7 +246,7 @@ impl Render for NewDialog {
                         .size(ButtonSize::KiraLg)
                         .on_press(move |window, cx| back(&(), window, cx)),
                 )
-                .footer(div().flex_1())
+                .footer(spacer())
                 .footer(
                     action_button("new-connection-create")
                         .label(t(cx, common::ACTION_CREATE_LABEL, &[]))

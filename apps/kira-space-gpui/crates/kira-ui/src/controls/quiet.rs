@@ -1,6 +1,6 @@
 //! Text that stands back: muted words, hints and toned notes.
 
-use gpui::{Div, ParentElement as _, SharedString, Styled as _, div};
+use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div};
 
 use super::tone::Tone;
 use crate::icon::icon;
@@ -19,6 +19,16 @@ pub fn muted(body: impl Into<SharedString>) -> Div {
 /// Muted words one step smaller: the meta beside a value.
 pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
+}
+
+/// [`muted`] around an element: an icon or a live value that stands back.
+pub fn muted_box(child: impl IntoElement) -> Div {
+    div().text_color(colours::FG_MUTED.hsla()).child(child)
+}
+
+/// [`toned`] around an element.
+pub fn toned_box(tone: Tone, child: impl IntoElement) -> Div {
+    div().text_color(tone.colour().hsla()).child(child)
 }
 
 /// The small subtle line that explains what is above it.

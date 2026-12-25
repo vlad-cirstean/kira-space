@@ -15,11 +15,16 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::muted_box;
+use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
-use kira_ui::mark::text;
+use kira_ui::row;
+use kira_ui::scale::MIN_W_16;
+use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -250,14 +255,9 @@ impl HttpView {
         translator: &Translator,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let subtle = colours::FG_SUBTLE.hsla();
-        let muted = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
-        let mut meta = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
+        let mut meta = row(Space::S2)
+            .child(muted_box(at.clone()).min_w(px(MIN_W_16)))
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
@@ -271,12 +271,10 @@ impl HttpView {
             entry.environment.clone(),
         ] {
             if !value.is_empty() {
-                meta = meta.child(div().text_color(muted).child(text(value)));
+                meta = meta.child(kira_ui::controls::muted(value));
             }
         }
-        meta = meta
-            .child(div().flex_1())
-            .child(self.entry_delete(&entry.id, cx));
+        meta = meta.child(spacer()).child(self.entry_delete(&entry.id, cx));
         let mut row = div()
             .id(gpui::SharedString::from(format!("history-{}", entry.id)))
             .flex()
@@ -285,20 +283,9 @@ impl HttpView {
             .pr(Space::S3.px())
             .pad_y(Space::S2)
             .text_scale(TextSize::Sm);
-        let mut lines = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .gap_by(Space::S1)
-            .child(meta);
+        let mut lines = column(Space::S1).flex_1().min_w_0().child(meta);
         if show_url {
-            lines = lines.child(
-                div()
-                    .truncate()
-                    .text_color(subtle)
-                    .child(text(entry.url.clone())),
-            );
+            lines = lines.child(toned(Tone::Muted, entry.url.clone()).truncate());
         }
         row = row.child(self.row_check(entry, cx)).child(lines);
         self.entry_row(&entry.id, row, cx)

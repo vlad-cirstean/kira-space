@@ -2,9 +2,11 @@
 
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
+use kira_ui::row;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::spacer;
 use std::cell::Cell;
@@ -71,19 +73,11 @@ pub(crate) struct Frame {
 
 /// The web's bordered field trigger of a menu: the value, then a chevron.
 pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
-    let content = div()
-        .flex()
+    let content = row(Space::S3)
         .flex_1()
-        .items_center()
         .min_w_0()
-        .gap_by(Space::S3)
         .child(value.flex_1().min_w_0().truncate())
-        .child(
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon("chevron-down").sized(IconSize::Xs)),
-        );
+        .child(muted_box(icon("chevron-down").sized(IconSize::Xs)).flex_none());
     action_button(id)
         .content(content)
         .variant(ButtonVariant::Field)
@@ -260,14 +254,12 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             Some((hue(&name)?, rest, name))
         });
         let mut head = toolbar();
-        let mut glyph = div()
+        let mut glyph = muted_box(icon(glyph_name).sized(IconSize::Sm))
             .flex()
             .flex_none()
             .justify_center()
             .items_center()
-            .size(IconSize::Md.px())
-            .text_color(colours::FG_MUTED.hsla())
-            .child(icon(glyph_name).sized(IconSize::Sm));
+            .size(IconSize::Md.px());
         if let Some((colour, rest, _)) = &tint {
             head = head.band(rest.hsla());
             glyph = glyph.text_color(colour.hsla());

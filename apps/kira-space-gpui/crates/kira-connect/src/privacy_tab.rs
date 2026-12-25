@@ -4,8 +4,10 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::close_button;
+use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
@@ -114,10 +116,7 @@ pub(crate) fn kind_button(
     cx: &mut Context<FileDialog>,
 ) -> AnyElement {
     let this = cx.entity().downgrade();
-    let face = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
+    let face = row(Space::S2)
         .child(text(label.clone()))
         .child(icon("chevron-down"));
     let (variant, size) = if select {
@@ -210,7 +209,7 @@ fn line(testid: &'static str, body: String) -> impl IntoElement {
 
 /// A value shown in the data font.
 fn data(body: impl Into<SharedString>) -> gpui::Div {
-    div().font_data().child(text(body))
+    data_text(body)
 }
 
 impl FileDialog {
@@ -291,11 +290,7 @@ impl FileDialog {
     pub(crate) fn privacy(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let rules = self.rules();
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S5)
-            .child(self.overview(&kind, rules.len(), cx));
+        let mut view = column(Space::S5).child(self.overview(&kind, rules.len(), cx));
         let mut block = column(Space::S4).child(hint(t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_RULES_DESCRIPTION,
@@ -393,7 +388,7 @@ impl FileDialog {
                 .collect::<Vec<_>>();
             view = view.child(mark(
                 "mask-rule-list",
-                div().id("mask-rules").flex().flex_col().children(rows),
+                column(Space::S0).id("mask-rules").children(rows),
             ));
         }
         if let Some(error) = self.pointer_error("/masks") {
@@ -409,11 +404,7 @@ impl FileDialog {
         let correlate = rule["correlate"].as_bool().unwrap_or(true);
         let disabled = self.form.undecodable;
         let table = rule["table"].as_str().unwrap_or_default();
-        let mut head = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S3)
-            .child(data(column.clone()).flex_1().min_w_0());
+        let mut head = row(Space::S3).child(data(column.clone()).flex_1().min_w_0());
         if !table.is_empty() && table != "*" {
             let why: SharedString = t(
                 cx,
@@ -484,6 +475,7 @@ impl FileDialog {
             let this = cx.entity().downgrade();
             options = options.child(
                 form_checkbox("mask-rule-keep-hint", t(cx, label, &[]))
+                    .muted()
                     .checked(keep_hint)
                     .disabled(disabled)
                     .on_change(move |on, _, cx| {
@@ -501,6 +493,7 @@ impl FileDialog {
                     "mask-rule-correlate",
                     t(cx, studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TAG_LABEL, &[]),
                 )
+                .muted()
                 .checked(!number && correlate)
                 .disabled(number || disabled)
                 .on_change(move |on, _, cx| {
@@ -548,10 +541,7 @@ impl FileDialog {
             &[],
         );
         let add = cx.listener(|this, _: &(), window, cx| this.add_typed_rule(window, cx));
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let row = row(Space::S4)
             .child(
                 div().flex_1().child(
                     form_input("mask-rule-add-column", &self.privacy.column)
@@ -636,7 +626,7 @@ impl FileDialog {
         } else {
             let ask = cx.listener(|this, _: &(), _, cx| this.ask_regenerate(cx));
             view = view.child(
-                div().flex().child(
+                row(Space::S0).items_stretch().child(
                     action_button("mask-regenerate-key")
                         .label(t(
                             cx,
@@ -742,7 +732,7 @@ impl FileDialog {
             .on_toggle(move |open, window, cx| toggle(&open, window, cx))
             .child(mark(
                 "connection-privacy-enforce-masking",
-                div().flex().flex_col().gap_by(Space::S2).children(lines),
+                column(Space::S2).children(lines),
             ));
         mark("connection-privacy-limits", div().child(notes)).into_any_element()
     }

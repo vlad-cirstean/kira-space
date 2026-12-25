@@ -2,6 +2,10 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
+use kira_ui::scale::MAX_H_50;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -391,17 +395,14 @@ impl ProjectPanel {
             point_popover("error-popover", at)
                 .on_close(move |window, cx| dismiss(&(), window, cx))
                 .child(
-                    div()
-                        .max_h(px(200.0))
-                        .pad(Space::S2)
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(message)),
+                    toned(Tone::Error, message)
+                        .max_h(px(MAX_H_50))
+                        .pad(Space::S2),
                 )
                 .child(
-                    div()
-                        .flex()
+                    kira_ui::row(Space::S2)
+                        .items_stretch()
                         .justify_end()
-                        .gap_by(Space::S2)
                         .child(
                             action_button("error-popover-copy")
                                 .label(t(cx, common::ACTION_COPY_LABEL, &[]))
@@ -608,16 +609,14 @@ impl Render for ProjectPanel {
                 .fill(true)
                 .into_any_element()
         } else {
-            let mut column = div().flex().flex_col().size_full();
+            let mut column = column(Space::S0).size_full();
             column = column.children(self.search.field("tree-search", cx));
             column
                 .child(div().flex_1().min_h_0().child(self.tree(cx)))
                 .into_any_element()
         };
         let popover = self.popover(cx);
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = column(Space::S0)
             .size_full()
             .child(div().flex_1().min_h_0().child(body))
             .children(self.broken_files(cx));

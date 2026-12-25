@@ -4,6 +4,7 @@ use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::row;
 use std::rc::Rc;
 
 use gpui::{
@@ -133,11 +134,8 @@ impl Render for StatusView {
         );
         let hint = t(cx, workbench::ENVIRONMENTS_STATUS_ITEM_TOOLTIP, &[]);
         let view = cx.entity();
-        let mut content = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .child(kira_ui::icon("server-environment").sized(IconSize::Xs));
+        let mut content =
+            row(Space::S2).child(kira_ui::icon("server-environment").sized(IconSize::Xs));
         if !id.is_empty() {
             content = content.child(div().max_wide(Width::W40).truncate().child(text(name)));
         }

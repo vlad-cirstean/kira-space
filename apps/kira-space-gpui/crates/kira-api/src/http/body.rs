@@ -3,8 +3,15 @@
 use crate::request::RequestView as _;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::close_button;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::toolbar;
+use kira_ui::row;
+use kira_ui::spacer;
 use std::rc::Rc;
 
 use gpui::{
@@ -21,9 +28,8 @@ use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_studio::beautify;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Pick, ToggleVariant, pick_select};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
 
 use super::pane::tipped_segmented;
 use super::view::HttpView;
@@ -272,14 +278,7 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad_x(Space::S3)
-            .pad_y(Space::S2)
-            .child(group);
+        let mut bar = toolbar().child(group);
         if shown == "code" {
             bar = bar.child(pick_select(
                 "http-body-code-language",
@@ -304,13 +303,11 @@ impl HttpView {
         if let Some(caption) = self.content_type_caption(cx) {
             bar = bar.child(mark(
                 "http-body-content-type-caption",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(caption)),
+                toned(Tone::Muted, caption),
             ));
         }
         let content = match mode {
-            BodyMode::None => div().flex_1().into_any_element(),
+            BodyMode::None => spacer().into_any_element(),
             BodyMode::Formdata => self.scrolled("http-formdata-scroll", &self.tables.form_data),
             BodyMode::Urlencoded => {
                 self.scrolled("http-urlencoded-scroll", &self.tables.url_encoded)
@@ -322,19 +319,14 @@ impl HttpView {
                 .child(self.editors.body.clone())
                 .into_any_element(),
         };
-        div()
-            .flex()
-            .flex_col()
+        column(Space::S0)
             .size_full()
             .min_h_0()
             .child(bar)
             .children(self.editors.beautify_error.clone().map(|message| {
                 mark(
                     "http-body-beautify-error",
-                    div()
-                        .pad_x(Space::S3)
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(message)),
+                    toned(Tone::Error, message).pad_x(Space::S3),
                 )
             }))
             .child(content)
@@ -343,22 +335,17 @@ impl HttpView {
 
     fn binary_body(&self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.weak_entity();
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad(Space::S3)
-            .child(
-                action_button("http-binary-choose-file")
-                    .icon("folder-opened")
-                    .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| view.choose_binary_file(window, cx))
-                            .ok();
-                    }),
-            );
+        let mut row = row(Space::S3).pad(Space::S3).child(
+            action_button("http-binary-choose-file")
+                .icon("folder-opened")
+                .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .on_press(move |window, cx| {
+                    view.update(cx, |view, cx| view.choose_binary_file(window, cx))
+                        .ok();
+                }),
+        );
         if let Some(file) = &self.core.state.binary_file {
             let caption = file_caption(&file.name, file.size);
             let path = SharedString::from(file.path.clone());
@@ -366,11 +353,9 @@ impl HttpView {
             row = row
                 .child(mark(
                     "http-binary-file-caption",
-                    div()
+                    muted(caption)
                         .id("http-binary-caption")
-                        .text_color(colours::FG_MUTED.hsla())
-                        .delayed_tooltip(tooltip_of(tooltip_card(path)))
-                        .child(text(caption)),
+                        .delayed_tooltip(tooltip_of(tooltip_card(path))),
                 ))
                 .child(
                     close_button(

@@ -18,11 +18,12 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::row;
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 
 use super::actions;
@@ -197,7 +198,7 @@ impl Render for SecretsSection {
             ),
             None => (Vec::new(), None),
         };
-        let mut section = div().flex().flex_col().gap_by(Space::S2);
+        let mut section = column(Space::S2);
         if rows.is_empty() {
             return section.into_any_element();
         }
@@ -208,11 +209,14 @@ impl Render for SecretsSection {
                 workbench::ENVIRONMENTS_VARIABLES_UNUSED_SECRETS_TITLE,
                 &[],
             )))
-            .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                cx,
-                common::CONFIG_SECRETS_HINT,
-                &[("ref", "${secret:name}".into())],
-            ))));
+            .child(toned(
+                kira_ui::controls::Tone::Muted,
+                t(
+                    cx,
+                    common::CONFIG_SECRETS_HINT,
+                    &[("ref", "${secret:name}".into())],
+                ),
+            ));
         if let Some(storage) = storage.filter(|s| !s.available) {
             section = section.child(storage_off("api-secrets-storage-off", storage.reason, cx));
         }
@@ -226,10 +230,7 @@ impl Render for SecretsSection {
             } else {
                 common::UNSET_STATUS
             };
-            let mut row = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
+            let mut row = row(Space::S2)
                 .child(
                     div()
                         .flex_1()

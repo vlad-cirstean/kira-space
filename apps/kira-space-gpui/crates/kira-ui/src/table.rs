@@ -219,6 +219,7 @@ pub struct Table {
     rows: Vec<TableRow>,
     dividers: bool,
     fill: bool,
+    headless: bool,
 }
 
 pub fn table(
@@ -231,6 +232,7 @@ pub fn table(
         rows: Vec::new(),
         dividers: false,
         fill: false,
+        headless: false,
     }
 }
 
@@ -245,6 +247,13 @@ impl Table {
     #[must_use]
     pub fn dividers(mut self) -> Self {
         self.dividers = true;
+        self
+    }
+
+    /// Rows alone, for rows that continue a table above them.
+    #[must_use]
+    pub fn headless(mut self) -> Self {
+        self.headless = true;
         self
     }
 
@@ -499,7 +508,7 @@ impl RenderOnce for Table {
         let grows = self.columns.iter().any(|column| column.wrap);
         let slots = slots(&self.columns, widths, self.dividers);
         let testid = self.testid;
-        let head = head_element(self.columns, &slots);
+        let head = (!self.headless).then(|| head_element(self.columns, &slots));
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
@@ -529,7 +538,7 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .text_scale(TextSize::Md)
-            .child(head)
+            .children(head)
             .child(body);
         mark(testid, el).data("slot", "table")
     }

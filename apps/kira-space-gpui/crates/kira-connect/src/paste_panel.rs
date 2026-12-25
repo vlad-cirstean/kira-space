@@ -2,8 +2,11 @@
 //! a password is drawn only when asked for.
 
 use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
+use kira_ui::row;
 use kira_ui::scale::{HAIRLINE, SHORT_MAX_H};
 use std::rc::Rc;
 use std::time::Duration;
@@ -292,16 +295,12 @@ impl PastePanel {
 
     fn found(&self, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.rows();
-        let mut view = div().flex().flex_col().gap_by(Space::S2);
+        let mut view = column(Space::S2);
         for (field, list) in rows {
             let at = self.pick(field, list.len());
             let chosen = &list[at];
-            let mut row = div().flex().items_center().gap_by(Space::S2).child(
-                div()
-                    .w(px(120.0))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, field_label(field), &[]))),
-            );
+            let mut row =
+                row(Space::S2).child(muted(t(cx, field_label(field), &[])).w(Width::W30.px()));
             if list.len() > 1 {
                 let items = list
                     .iter()
@@ -344,11 +343,7 @@ impl PastePanel {
                             .min_w_0()
                             .child(text(shown(field, chosen, self.show_password).to_owned())),
                     )
-                    .child(
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(written(chosen.label(), cx))),
-                    );
+                    .child(muted(written(chosen.label(), cx)));
             }
             if chosen.guessed {
                 row = row.child(
@@ -432,14 +427,9 @@ impl Render for PastePanel {
         .variant(ButtonVariant::Ghost)
         .on_press(move |window, cx| toggle(&(), window, cx));
         let heading = t(cx, studio::PROJECT_CREDENTIAL_PASTE_HEADING_LABEL, &[]);
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let mut view = column(Space::S2)
             .child(
-                div()
-                    .flex()
-                    .items_center()
+                row(Space::S0)
                     .justify_between()
                     .child(text(heading))
                     .child(eye),
@@ -470,7 +460,7 @@ impl Render for PastePanel {
         }
         let apply = cx.listener(|this, _: &(), _, cx| this.submit(cx));
         let view = view.child(
-            div().flex().justify_end().child(
+            row(Space::S0).items_stretch().justify_end().child(
                 action_button("paste-credentials-apply")
                     .label(t(cx, common::ACTION_APPLY_LABEL, &[]))
                     .variant(ButtonVariant::DialogPrimary)

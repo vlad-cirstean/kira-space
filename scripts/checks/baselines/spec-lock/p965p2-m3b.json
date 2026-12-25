@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue",
+      "old": "495fc5db2fa364a403cbb903fbb769fdb3430967",
+      "new": "3f13ba161565d48e964be6606d3324d3b3f4a1bb",
+      "reason": "gallery twin of the muted checkbox"
+    }
+  ]
+}

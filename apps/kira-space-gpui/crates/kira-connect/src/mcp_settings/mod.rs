@@ -11,7 +11,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, ParentElement as _, Styled as _, div};
+use gpui::{App, AppContext as _, ParentElement as _, Styled as _};
 use kira_core::slices::SettingsPane;
 
 pub(crate) fn panes() -> Vec<SettingsPane> {
@@ -41,11 +41,8 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
 
 /// One exposure row: what it is at the left, its state and controls at the right.
 fn row(words: gpui::Div, controls: gpui::Div) -> gpui::Div {
-    div()
-        .flex()
-        .items_center()
+    kira_ui::row(Space::S2)
         .justify_between()
-        .gap_by(Space::S2)
         .pad_y(Space::S1)
         .child(words.flex_1().min_w_0())
         .child(controls.flex().flex_none().items_center().gap_by(Space::S2))
