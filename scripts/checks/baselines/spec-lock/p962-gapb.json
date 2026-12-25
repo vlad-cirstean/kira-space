@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts",
+      "old": "fe8adcc36f88b5a5a070bba8d3df7a7a9d6cfe0c",
+      "new": "cf9036c0b4c9e9519c307b8019c4b8e66a35b3e1",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts",
+      "old": "72eab2e9a5efcaa65b23aaa1849f24d667082eb6",
+      "new": "5dd910daef002a4c3abc7fa08a0980aea7a72e62",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "60726e46a123e0025783fbabe2f147391a175a58",
+      "new": "f06cf82af6e66a8e1d236e88350ebcdefb6c9572",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-copy.spec.ts",
+      "old": "f386bbd37443032e03cbef5aa6303d6be1913c23",
+      "new": "b475791036c432b6a2e8ac6d2d4d53f3e6f05ec5",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mockStream.ts",
+      "old": "9f9b84305c9e2f7c239044b74c6a40c23c9b38ad",
+      "new": "685bf1f2caa635f3426ebe89516c38ae7dd75d64",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tooltip.ts",
+      "old": "7ff541cb2b04931abcb02e60c5a32d20d04cc995",
+      "new": "0dc7290b7e4c6199ed6dbbce038b9a3007ec714e",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "091b2bf00dae4401eaa3e189066e214974e5bbba",
+      "new": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    }
+  ]
+}
