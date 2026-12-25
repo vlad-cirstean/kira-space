@@ -22,6 +22,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
@@ -106,6 +107,7 @@ pub(crate) struct DefinitionView {
     document: Option<String>,
     find: TextFind,
     selected_column: Option<String>,
+    column_keys: ListHandle,
     /// The structure's scroll position outlives a tab switch.
     scroll: ScrollHandle,
     tr: Translator,
@@ -160,6 +162,7 @@ impl DefinitionView {
             document: None,
             find,
             selected_column: None,
+            column_keys: ListHandle::new(),
             scroll: ScrollHandle::new(),
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,

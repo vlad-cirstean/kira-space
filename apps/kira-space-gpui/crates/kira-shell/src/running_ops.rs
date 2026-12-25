@@ -3,6 +3,7 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::forms::section_heading;
 use kira_ui::grow;
@@ -178,7 +179,7 @@ impl RunningOps {
             };
             let muted = |content: String| muted(content).truncate();
             let words = grow()
-                .child(div().truncate().child(text(row.label)))
+                .child(clipped(row.label))
                 .children((!row.detail.is_empty()).then(|| muted(row.detail)));
             let stop = row.stop.clone();
             let button = action_button("status-ops-stop")

@@ -18,13 +18,14 @@ use kira_core::mobile::MobileAccess;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_core::view::waiting::waiting_footer;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_APPROVE, MOBILE_ACCESS_SERVICE_DENY, MobileIdArgs, MobilePairingRequest,
 };
@@ -113,10 +114,10 @@ impl Render for PairingDialog {
         }
         let hide = self.hide.clone();
         let (approve, deny) = (request.request_id.clone(), request.request_id.clone());
-        let mut view = dialog(
+        let mut view = framed(
             "mobile-pairing-dialog",
             t(cx, space::MOBILE_PAIRING_DIALOG_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .top(self.top.get())
         .size(DialogSize::Sm)

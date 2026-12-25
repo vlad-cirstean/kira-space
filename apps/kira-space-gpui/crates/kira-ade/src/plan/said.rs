@@ -5,13 +5,16 @@ use kira_ade_state::task_sessions::{TaskSessionState, TaskSessions};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::colour_dot;
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, Tone, action_button, inked, toned_icon,
+};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::row;
 use kira_ui::scale::{Dot, Height, IconSize, Leading, SAID_H, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{mark, text};
 
 use super::PlanView;
 use super::model::Card;
@@ -100,7 +103,7 @@ fn tip(sessions: TaskSessions, cx: &App) -> String {
 
 /// `!` needs input, a dot working or unseen, a check open and idle, a ring with no agent.
 fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
-    let dot = |colour: gpui::Hsla| div().size(Dot::Md.px()).rounded_full().bg(colour);
+    let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
     let (name, drawn) = match state {
         TaskSessionState::Input => (
             "input",
@@ -113,27 +116,21 @@ fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
                 .child(text("!"))
                 .into_any_element(),
         ),
-        TaskSessionState::Running => ("working", dot(colours::OK.hsla()).into_any_element()),
+        TaskSessionState::Running => ("working", dot(colours::OK).into_any_element()),
         TaskSessionState::Unseen => (
             "unseen",
-            dot(colours::INFO.hsla())
+            dot(colours::INFO)
                 .framed()
                 .border_color(colours::INFO.hsla())
                 .into_any_element(),
         ),
         TaskSessionState::Open => (
             "check",
-            div()
-                .text_color(colours::OK.hsla())
-                .child(icon("check").sized(size))
-                .into_any_element(),
+            toned_icon(Tone::Ok, "check", size).into_any_element(),
         ),
         TaskSessionState::None => (
             "circle",
-            div()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(icon("circle-large-outline").sized(size))
-                .into_any_element(),
+            toned_icon(Tone::Muted, "circle-large-outline", size).into_any_element(),
         ),
     };
     mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
@@ -162,7 +159,7 @@ pub(crate) fn said_box(
         .line_height(Leading::L16.px())
         .min_h(px(SAID_H))
         .line_clamp(2)
-        .children(shown.map(|(words, colour)| div().text_color(colour.hsla()).child(text(words))));
+        .children(shown.map(|(words, colour)| inked(colour, words)));
     let marked = mark(testid, body).data("line-clamp", "2");
     if empty {
         marked.data("empty", "true")

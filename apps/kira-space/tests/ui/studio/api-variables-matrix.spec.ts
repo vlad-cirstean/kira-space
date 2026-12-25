@@ -8,6 +8,7 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
+import { expectMenuByKeys } from './support/menu';
 
 const KEY = 'api-variables-matrix';
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -204,11 +205,7 @@ test('a cell menu opens by key and gives the focus back', async ({ relaunch }) =
   const { window: page } = await open(relaunch, { staging: [PAGE_SIZE] });
   const cell = matrixCell(page, 'page_size', STAGING);
   await cell.focus();
-  await page.keyboard.press('Shift+F10');
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
-  await expect(cell).toBeFocused();
+  await expectMenuByKeys(page, cell);
 });
 
 test('rename renames the name in every file, then offers Find usages', async ({ relaunch }) => {

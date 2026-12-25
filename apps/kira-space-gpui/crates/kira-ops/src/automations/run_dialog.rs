@@ -11,18 +11,18 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, Window, div,
 };
-use gpui_component::input::{Enter, InputEvent, TextareaState};
-use kira_core::shortcuts::{ShortcutId, chord};
+use gpui_component::input::{InputEvent, TextareaState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, guarded};
+use kira_core::view::dialog_host::{DialogView, SubmitFooter, guarded, submits};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -46,19 +46,6 @@ const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 struct OneOff {
     state: Entity<TextareaState>,
     _subscription: Subscription,
-}
-
-/// Mod+Enter starts from whatever holds the focus.
-fn submit_on_chord(
-    dialog: WeakEntity<RunDialog>,
-) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + Clone + 'static {
-    move |event, _, cx| {
-        let key = &event.keystroke;
-        if key.modifiers.secondary(cx) && key.key == "enter" && !event.is_held {
-            cx.stop_propagation();
-            dialog.update(cx, |this, cx| this.start(cx)).ok();
-        }
-    }
 }
 
 pub(crate) struct RunDialog {
@@ -402,14 +389,11 @@ impl RunDialog {
                 cx,
             ));
         }
-        if let Some(error) = &self.preview_error {
-            out.push(
-                mark(
-                    "run-preview-error",
-                    alert(AlertVariant::Error).child(text(error.clone())),
-                )
-                .into_any_element(),
-            );
+        if self.preview_error.is_some() {
+            out.extend(failure_alert(
+                "run-preview-error",
+                self.preview_error.as_ref(),
+            ));
         } else if let Some(preview) = &preview {
             let agent = Automations::of(cx).read(cx).agent_label(cx);
             out.push(run_preview(preview, agent, cx));
@@ -437,7 +421,6 @@ impl Render for RunDialog {
         let smart = script.as_ref().is_some_and(|s| s.kind == "smart");
         let body = self.body(cx);
         let dirty = self.one_off.is_some() || self.params.read(cx).dirty();
-        let run = cx.weak_entity();
         let title = script_title(
             script.as_ref(),
             msg::DIALOG_RUN_TITLE,
@@ -453,35 +436,17 @@ impl Render for RunDialog {
                 d.body(div().child(text(t(cx, common::SMART_LABEL, &[]))))
             });
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
-        let submit = submit_on_chord(cx.weak_entity());
         for child in body {
-            let enter = cx.weak_entity();
-            surface = surface.body(
-                v_flex()
-                    .line_height(gpui::relative(BODY_LINE))
-                    .capture_action(move |action: &Enter, _, cx| {
-                        if action.secondary {
-                            cx.stop_propagation();
-                            enter.update(cx, |this, cx| this.start(cx)).ok();
-                        }
-                    })
-                    .on_key_down(submit.clone())
-                    .child(child),
-            );
+            surface = surface.body(v_flex().line_height(gpui::relative(BODY_LINE)).child(child));
         }
-        surface.footer(
-            div().on_key_down(submit).child(
-                action_button("run-start")
-                    .label(t(cx, common::ACTION_RUN_LABEL, &[]))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .shortcut(chord(ShortcutId::FormSubmit, cx))
-                    .disabled(!self.can_start(cx))
-                    .pending(self.starting)
-                    .on_press(move |_, cx| {
-                        run.update(cx, |this, cx| this.start(cx)).ok();
-                    }),
-            ),
-        )
+        let footer = SubmitFooter {
+            testid: "run-start".into(),
+            label: t(cx, common::ACTION_RUN_LABEL, &[]).into(),
+            tone: Tone::Primary,
+            ready: self.can_start(cx),
+            pending: self.starting,
+        };
+        let start = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.start(cx);
+        submits(footer.on(surface, start, cx), start, cx)
     }
 }

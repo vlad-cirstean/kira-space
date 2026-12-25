@@ -5,7 +5,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use std::rc::Rc;
 
-use crate::dialogs::{Layered, frame, guarded};
+use crate::dialogs::{Layered, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -13,12 +13,12 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::{field, form_input};
-use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::CONNECTIONS_SERVICE_CREATE;
 use kira_wire::connections::Input;
@@ -140,7 +140,7 @@ impl NewDialog {
         });
     }
 
-    fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn engines(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
         let pick: Pick = Rc::new(move |kind, _, cx| {
             this.update(cx, |this, cx| {
@@ -150,7 +150,7 @@ impl NewDialog {
             })
             .ok();
         });
-        engine_grid(&self.search, self.kind, &pick, cx).into_any_element()
+        engine_grid(&self.search, self.kind, &pick, window, cx).into_any_element()
     }
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -177,12 +177,10 @@ impl NewDialog {
                 )),
             );
         }
-        if let Some(error) = self.create.error() {
-            view = view.child(mark(
-                "new-connection-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        view = view.children(error_alert(
+            "new-connection-error",
+            self.create.error().map(str::to_owned),
+        ));
         view.into_any_element()
     }
 }
@@ -200,7 +198,7 @@ impl Layered for NewDialog {
 }
 
 impl Render for NewDialog {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = match by_kind(self.kind).filter(|_| self.details) {
             Some(engine) => t(
                 cx,
@@ -217,9 +215,9 @@ impl Render for NewDialog {
         let body = if self.details {
             self.details(cx)
         } else {
-            self.engines(cx)
+            self.engines(window, cx)
         };
-        let mut view = frame("new-connection-dialog", title, cx)
+        let mut view = framed("new-connection-dialog", title, cx)
             .close_testid("new-connection-close")
             .size(DialogSize::Xxl)
             .fixed_height(true)

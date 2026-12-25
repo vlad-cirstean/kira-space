@@ -8,7 +8,6 @@ mod agents;
 mod approvals;
 mod archived;
 mod automations;
-mod confirm;
 mod draft_editor;
 mod forward;
 mod header;

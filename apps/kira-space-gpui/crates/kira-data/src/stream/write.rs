@@ -13,11 +13,12 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_ui::Space;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::error_alert;
+use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{form_input, form_textarea, pair_wrapping};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{mark, text};
+use kira_ui::text;
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
@@ -232,9 +233,8 @@ impl StreamView {
                 form_textarea("stream-add-message-headers", &compose.headers)
                     .label(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)),
             ));
-        if let Some(error) = &compose.error {
-            let strip = alert(AlertVariant::Error).child(text(error.clone()));
-            popover = popover.child(mark("stream-add-message-error", strip));
+        for strip in error_alert("stream-add-message-error", compose.error.clone()) {
+            popover = popover.child(strip);
         }
         let buttons = div()
             .flex()

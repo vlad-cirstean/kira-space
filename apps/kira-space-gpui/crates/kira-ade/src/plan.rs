@@ -42,11 +42,11 @@ pub(crate) use shell::Tab;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
-use crate::confirm::Confirm;
 use crate::draft_editor::DraftPage as _;
 use crate::launch::HostsEditor;
 use crate::ops::Ops;
@@ -97,11 +97,14 @@ use kira_query::{
     key::Prefix,
     query::Query,
 };
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, Press, action_button, clipped, empty_state, inked, inked_medium,
+    pressable,
+};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{icon, mark};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
     Session, SessionsResult,
@@ -185,7 +188,6 @@ pub(crate) struct PlanView {
     adding: AsyncAction,
     card_add: Option<CardAdd>,
     card_repo: AsyncAction,
-    pub(crate) confirm: Confirm,
     pub(crate) ops: Ops,
     /// Tasks whose archive risk is being read.
     reading_risk: HashSet<String>,
@@ -227,7 +229,6 @@ pub(crate) struct PlanView {
     asked: u64,
     /// This window's dialog layers for the agent dialog and the confirm above it.
     asking_layer: LayerSlot,
-    pub(crate) confirm_layer: LayerSlot,
     layers: Option<Entity<LayerStack>>,
     /// Delivered prompts whose turn is still awaited.
     turns: Vec<flow::Waiting>,
@@ -261,6 +262,20 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
 }
 
 impl PlanView {
+    /// A tab stop for a row of the board, the same handle across frames.
+    pub(super) fn stop(&self, key: String, cx: &App) -> FocusHandle {
+        self.focus_mark(key, cx).tab_stop(true)
+    }
+
+    /// What a pressed row runs on this view.
+    pub(super) fn press_of(
+        cx: &mut Context<Self>,
+        run: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    ) -> Press {
+        let view = cx.entity();
+        Rc::new(move |_, cx| view.update(cx, |this, cx| run(this, cx)))
+    }
+
     fn hold_new_chord(&mut self, ade: bool, window: &Window, cx: &mut Context<Self>) {
         if !ade {
             self.new_chord = None;
@@ -392,7 +407,6 @@ impl PlanView {
             scroll: ScrollHandle::new(),
             drag: PlanDrag::default(),
             jump: jump::Jump::default(),
-            confirm: Confirm::default(),
             ops: Ops::default(),
             reading_risk: HashSet::new(),
             renaming: None,
@@ -410,7 +424,6 @@ impl PlanView {
             asking: None,
             asked: 0,
             asking_layer: LayerSlot::default(),
-            confirm_layer: LayerSlot::default(),
             layers,
             turns: Vec::new(),
             window: window.window_handle(),
@@ -540,7 +553,7 @@ impl PlanView {
         });
     }
 
-    /// Puts the open dialogs on the window's layer stack, the confirm above the agent dialog.
+    /// Puts the open dialogs on the window's layer stack, each above the one below.
     fn stack_dialogs(&self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(layers) = self.layers.clone() else {
             return;
@@ -548,8 +561,6 @@ impl PlanView {
         cx.defer_in(window, move |this, window, cx| {
             let asking = this.asking.is_some();
             this.asking_layer.sync(asking, &layers, window, cx);
-            let confirm = this.confirm.open();
-            this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
         });
@@ -900,31 +911,26 @@ impl PlanView {
     fn history_row(&self, item: &HistoryLine, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = item.task_id.clone();
         let glyph = if item.merged { "check" } else { "archive" };
-        let body = row(Space::S4)
-            .id(SharedString::from(format!("ade-history-{}", item.task_id)))
+        let focus = self.stop(format!("history:{task_id}"), cx);
+        let select = Self::press_of(cx, move |this, cx| this.select_task(&task_id, cx));
+        let id = SharedString::from(format!("ade-history-{}", item.task_id));
+        let body = pressable(id, &focus, false, Some(select))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_by(Space::S4)
             .pad_x(Space::S4)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(task_id.clone());
-                cx.notify();
-            }))
             .child(icon(glyph).sized(IconSize::Sm))
             .child(mark(
                 "ade-history-title",
-                div()
-                    .flex_1()
-                    .truncate()
-                    .text_color(colours::FG.hsla())
-                    .child(text(item.title.clone())),
+                inked(colours::FG, item.title.clone()).flex_1().truncate(),
             ))
-            .child(
-                div()
-                    .max_wide(Width::W28)
-                    .truncate()
-                    .child(text(item.meta.clone())),
-            );
-        mark("ade-history-row", body).data("task-id", item.task_id.clone())
+            .child(clipped(item.meta.clone()).max_wide(Width::W28));
+        mark("ade-history-row", body)
+            .focus(&focus)
+            .data("task-id", item.task_id.clone())
     }
 
     fn band(
@@ -952,15 +958,17 @@ impl PlanView {
                         ("count", Arg::Count(span.days as i64)),
                     ],
                 );
+                let focus = self.stop(format!("span:{}:{}", band.key, span.task_id), cx);
+                let select = Self::press_of(cx, move |this, cx| this.select_task(&task_id, cx));
+                let id = SharedString::from(format!("ade-span-row-{}", span.task_id));
                 let row = mark(
                     "ade-span-row",
-                    row(Space::S3)
-                        .id(SharedString::from(format!("ade-span-row-{}", span.task_id)))
+                    pressable(id, &focus, false, Some(select))
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_by(Space::S3)
                         .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.selected = Some(task_id.clone());
-                            cx.notify();
-                        }))
                         .h(row_height(cx))
                         .pad_x(Space::S4)
                         .round(Radius::Sm)
@@ -980,24 +988,20 @@ impl PlanView {
                         )
                         .child(mark(
                             "ade-span-title",
-                            div()
+                            inked_medium(colours::FG, span.title.clone())
                                 .flex_1()
                                 .min_w_0()
-                                .truncate()
-                                .medium()
-                                .text_color(colours::FG.hsla())
-                                .child(text(span.title.clone())),
+                                .truncate(),
                         ))
                         .child(
-                            div()
+                            clipped(note)
                                 .flex_none()
                                 .wide(Width::W28)
-                                .truncate()
-                                .text_scale(TextSize::Sm)
-                                .child(text(note)),
+                                .text_scale(TextSize::Sm),
                         )
                         .child(div().flex_none().w(Height::Control.px())),
                 )
+                .focus(&focus)
                 .data("task-id", span.task_id.clone())
                 .data("hue", span.hue.name());
                 if selected {
@@ -1089,26 +1093,14 @@ impl Render for PlanView {
         }
         if self.tab == Tab::Repos {
             let page = self.repos_page(window, cx);
-            return frame(
-                content
-                    .child(page)
-                    .children(self.confirm_dialog(cx))
-                    .into_any_element(),
-            )
-            .into_any_element();
+            return frame(content.child(page).into_any_element()).into_any_element();
         }
         if self.tab == Tab::Workflows {
             let page = self
                 .workflows_page
                 .get_or_insert_with(|| cx.new(|cx| WorkflowsPage::new(window, cx)))
                 .clone();
-            return frame(
-                content
-                    .child(page)
-                    .children(self.confirm_dialog(cx))
-                    .into_any_element(),
-            )
-            .into_any_element();
+            return frame(content.child(page).into_any_element()).into_any_element();
         }
         if self.tab == Tab::Agents {
             let page = self
@@ -1157,7 +1149,6 @@ impl Render for PlanView {
         };
         let content = content
             .children(self.agent_dialog(window, cx))
-            .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
             .children(agent_start::services_dialog(&self.gate, self, cx))
             .children(self.estimate_popover(cx))

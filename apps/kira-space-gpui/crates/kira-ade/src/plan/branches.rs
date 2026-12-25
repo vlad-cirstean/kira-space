@@ -2,7 +2,7 @@
 //! buttons that add a repo or a branch.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Press, Tone, error_alert, pressable, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
@@ -11,8 +11,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div,
+    Point, Role, SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
@@ -31,7 +30,7 @@ use kira_query::{
     key::{Key, Prefix},
     query::Query,
 };
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
 use kira_ui::tokens::colours;
@@ -158,10 +157,8 @@ impl PlanView {
                 let attach = Some((task_id.clone(), title.clone()));
                 view.update(cx, |this, cx| this.open_add(at, attach, window, cx));
             });
-        let error = self.panel.branches.adding_repo.error().map(|error| {
-            let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
-            mark("ade-task-error", body)
-        });
+        let adding = self.panel.branches.adding_repo.error();
+        let error = error_alert("ade-task-error", adding.map(ToString::to_string));
         kira_ui::column(Space::S0)
             .child(
                 add_repo
@@ -239,7 +236,8 @@ impl PlanView {
             .children(self.branch_sessions(row, cx))
             .child(branch_menu_button(row, &view, cx))
             .into_any_element();
-        let line = row::draw_panel(row, menu, &view, cx).into_any_element();
+        let focus = self.focus_mark(format!("panel-row:{}", row.id), cx);
+        let line = row::draw_panel(row, menu, focus, &view, cx).into_any_element();
         let indent = Space::S4.px() + Space::S5.px() * (row.depth + 1) as f32;
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
@@ -250,20 +248,20 @@ impl PlanView {
         let setup = self.panel.setups.get(&row.id).cloned();
         let request = row.pr.as_ref().map(|pr| {
             let url = pr.url.clone();
-            let link = div()
-                .id(SharedString::from(format!(
-                    "ade-task-branch-pr-link-{}",
-                    row.id
-                )))
+            let id = SharedString::from(format!("ade-task-branch-pr-link-{}", row.id));
+            let focus = self.stop(format!("pr-link:{}", row.id), cx);
+            let open: Press = Rc::new(move |_, cx| {
+                external::open_url(&url, cx);
+            });
+            let link = pressable(id, &focus, false, Some(open))
                 .min_w_0()
                 .truncate()
                 .cursor_pointer()
                 .text_color(colours::ACCENT.hsla())
-                .on_click(move |_, _, cx| {
-                    external::open_url(&url, cx);
-                })
                 .child(text(pr.title.clone()));
-            let link = mark("ade-task-branch-pr-link", link).role(Role::Link, pr.title.clone());
+            let link = mark("ade-task-branch-pr-link", link)
+                .role(Role::Link, pr.title.clone())
+                .focus(&focus);
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);
@@ -621,17 +619,14 @@ impl PlanView {
                         });
                     }
                 });
-            let error = div().child(alert(AlertVariant::Error).child(text(words)));
             let body = column(Space::S2)
                 .pad(Space::S2)
-                .child(mark("ade-branch-form-dirty-error", error))
+                .child(div().children(error_alert("ade-branch-form-dirty-error", Some(words))))
                 .child(discard);
             mark("ade-branch-form-dirty", body)
         });
-        let error = self.panel.branches.saving_repo.error().map(|error| {
-            let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
-            mark("ade-branch-form-error", body)
-        });
+        let saving = self.panel.branches.saving_repo.error();
+        let error = error_alert("ade-branch-form-error", saving.map(ToString::to_string));
         Some(
             point_popover(testid, form.at)
                 .flush(true)

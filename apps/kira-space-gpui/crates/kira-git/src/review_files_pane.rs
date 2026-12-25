@@ -15,16 +15,17 @@ use gpui::{
     Subscription, Window, prelude::FluentBuilder as _,
 };
 use kira_core::text::{t, toggle_items};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::review::Review;
 use kira_git_state::review_files::DiffMode;
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
-use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
+use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::icon_switch;
 use kira_ui::mark::{mark, text};
 use kira_wire::gitsession::ReviewFileStatus;
@@ -146,9 +147,15 @@ impl ReviewView {
                 git::REVIEW_FILES_LOAD_ERROR_ERROR,
                 &[("error", error.into())],
             );
-            return inline_state(InlineKind::Error)
-                .child(text(message))
-                .into_any_element();
+            return query_state(
+                QueryVariant::Inline,
+                QueryState::Failed {
+                    message: message.into(),
+                    retry: None,
+                },
+                cx,
+            )
+            .element();
         }
         let states: Vec<Attention> = store.files().iter().map(|e| attention(&e.review)).collect();
         let loading = store.loading();
@@ -243,7 +250,15 @@ impl ReviewView {
             .children(marked)
             .child(muted(counted).ml_auto());
         let failed = errors.into_iter().map(|(error, message)| {
-            inline_state(InlineKind::Error).child(text(t(cx, message, &[("error", error.into())])))
+            query_state(
+                QueryVariant::Inline,
+                QueryState::Failed {
+                    message: t(cx, message, &[("error", error.into())]).into(),
+                    retry: None,
+                },
+                cx,
+            )
+            .element()
         });
         let failed: Vec<_> = failed.collect();
         let tree = v_flex()
@@ -280,13 +295,10 @@ impl ReviewView {
             .children(committed)
             .children(empty)
             .children(working)
-            .children((loading && states.is_empty()).then(|| {
-                inline_state(InlineKind::Loading).child(text(t(
-                    cx,
-                    common::STATE_LOADING_LOADING,
-                    &[],
-                )))
-            }))
+            .children(
+                (loading && states.is_empty())
+                    .then(|| query_state(QueryVariant::Inline, QueryState::Loading, cx).element()),
+            )
             .into_any_element()
     }
 }

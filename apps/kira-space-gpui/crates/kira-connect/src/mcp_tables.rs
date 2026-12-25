@@ -1,22 +1,26 @@
 //! The MCP table allow list: no list allows every table, later ones included.
 
+use kira_ui::Fit;
+use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::hint;
+use kira_ui::list::{list_box, list_row};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Toggled,
+    Window, div,
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::Keep;
-use kira_query::key::Key;
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::connections::mcp::lists_tables;
 use kira_ui::forms::{form_checkbox, search_field};
@@ -26,12 +30,10 @@ use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
 
 use crate::file_dialog::FileDialog;
 use crate::file_form::note;
-use crate::paint::{mark, text};
-use crate::virtual_box::virtual_box;
+use crate::paint::mark;
 
 /// The most names the server lists.
 const SHOWN_MAX: usize = 5000;
-const LIST_HEIGHT: f32 = 192.0;
 
 #[derive(Clone)]
 struct TableRow {
@@ -161,14 +163,10 @@ impl FileDialog {
     }
 
     fn table_list(&mut self, enabled: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let offline = |cx: &App, message| {
-            vec![note("connection-mcp-tables-offline", t(cx, message, &[])).into_any_element()]
-        };
         let Some(id) = self.connection_id(cx) else {
-            return offline(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY,
-            );
+            let unsaved = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY;
+            let unsaved = note("connection-mcp-tables-offline", t(cx, unsaved, &[]));
+            return vec![unsaved.into_any_element()];
         };
         self.tables.listen(
             &id,
@@ -186,20 +184,20 @@ impl FileDialog {
         };
         let state = query.state(cx);
         let Some(listing) = state.data else {
-            if state.error.is_some() {
-                return offline(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_OFFLINE_BODY,
-                );
-            }
-            return vec![
-                hint(t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LOADING_LABEL,
-                    &[],
-                ))
-                .into_any_element(),
-            ];
+            let loading = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LOADING_LABEL;
+            let offline = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_OFFLINE_BODY;
+            let retry = |_: &mut Window, cx: &mut App| {
+                client::invalidate(&Prefix::method(DB_MCP_SERVICE_TABLES), cx);
+            };
+            let read = match state.error {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            let view = query_state(QueryVariant::Inline, read, cx)
+                .loading_label(t(cx, loading, &[]))
+                .error_label(t(cx, offline, &[]))
+                .error_testid("connection-mcp-tables-offline");
+            return vec![view.element()];
         };
         let truncated = listing.truncated;
         let derived = self.derived_tables(cx);
@@ -235,12 +233,15 @@ impl FileDialog {
                         .ok();
                 }),
             )
-            .child(div().flex_1().child(search_field(
-                "connection-mcp-tables-search",
-                &self.tables.search,
-                t(cx, common::ACTION_FILTER_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            )))
+            .child(
+                search_field(
+                    "connection-mcp-tables-search",
+                    &self.tables.search,
+                    t(cx, common::ACTION_FILTER_LABEL, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .fit(Fit::Grow),
+            )
             .child(note(
                 "connection-mcp-tables-count",
                 t(
@@ -341,51 +342,33 @@ impl FileDialog {
             move |at, _, _| {
                 let row = &derived.rows[at.index];
                 let checked = derived.chosen.contains(&row.name);
-                let this_name = this.clone();
                 let (this, name) = (this.clone(), row.name.clone());
-                let line = div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .pad_x(Space::S3)
-                    .size_full()
-                    .child(
-                        form_checkbox(
-                            format!("connection-mcp-table-{}", row.name),
-                            row.name.clone(),
-                        )
-                        .bare()
-                        .checked(checked)
-                        .disabled(!enabled)
-                        .on_change(move |on, _, cx| {
-                            let names = [name.clone()];
-                            this.update(cx, |this, cx| this.toggle_tables(&names, on, cx))
-                                .ok();
-                        }),
-                    )
-                    .child({
-                        let (this, name) = (this_name.clone(), row.name.clone());
-                        div()
-                            .id(("connection-mcp-table-name", at.index))
-                            .flex_1()
-                            .min_w_0()
-                            .on_click(move |_, _, cx| {
-                                if enabled {
-                                    let names = [name.clone()];
-                                    this.update(cx, |this, cx| {
-                                        this.toggle_tables(&names, !checked, cx);
-                                    })
-                                    .ok();
-                                }
-                            })
-                            .child(text(row.name.clone()))
+                let state = if checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                };
+                let line = list_row("connection-mcp-table-row", row.name.clone())
+                    .focus_key(format!("connection-mcp-table:{}", row.name))
+                    .fill()
+                    .inset(Space::S3)
+                    .disabled(!enabled)
+                    .check(state, move |on, _, cx| {
+                        let names = [name.clone()];
+                        this.update(cx, |this, cx| this.toggle_tables(&names, on, cx))
+                            .ok();
                     })
-                    .children(row.stale.then(|| hint(stale_label.clone())));
-                mark("connection-mcp-table-row", line)
-                    .data("ref", row.name.clone())
-                    .into_any_element()
+                    .data("ref", row.name.clone());
+                if row.stale {
+                    line.meta(hint(stale_label.clone()))
+                } else {
+                    line
+                }
+                .into_any_element()
             },
         );
-        virtual_box(list, count, height, LIST_HEIGHT).into_any_element()
+        list_box("connection-mcp-table-box", Height::ListSm)
+            .virtual_rows(list, count, height)
+            .into_any_element()
     }
 }

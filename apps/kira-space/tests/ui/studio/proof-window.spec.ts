@@ -12,6 +12,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';
 import { editorText } from './support/editorText';
+import { stepListByKeys } from './support/menu';
 import {
   bigTable,
   diffClipboardImage,
@@ -170,6 +171,8 @@ test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
     (await rows.all()).map(async (row) => (await row.boundingBox())?.height),
   );
   expect(heights[0]).toBeGreaterThan(heights[1] ?? 0);
+
+  await stepListByKeys(page, rows);
 });
 
 test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {

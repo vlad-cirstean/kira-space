@@ -1,4 +1,5 @@
 import { expect, part, type Relaunch, scroll, test, type UiPage } from './fixtures';
+import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -131,6 +132,40 @@ test('the back button returns to branch selection', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="review-no-branch"]')).toHaveCount(0);
   await page.locator('[data-testid="review-back-button"]').click();
   await expect(page.locator('[data-testid="review-no-branch"]')).toBeVisible();
+});
+
+test('keys alone expand and collapse a commit row', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  const row = reviewRow(page);
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a commit row menu copies the SHA and the message', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  await installClipboardSpy(page);
+  const row = reviewRow(page);
+  const copySha = page.locator('[data-testid="menu-item-copySha"]');
+  const copyMessage = page.locator('[data-testid="menu-item-copyMessage"]');
+
+  await row.click({ button: 'right' });
+  await expect(copySha).toContainText('Copy SHA');
+  await expect(copyMessage).toContainText('Copy commit message');
+  await copySha.click();
+  await expect.poll(() => lastClipboardWrite(page)).toBe(SHA_A);
+
+  await row.focus();
+  await page.keyboard.press('Shift+F10');
+  await copyMessage.click();
+  await expect.poll(() => lastClipboardWrite(page)).toBe(COMMIT_DETAIL.subject);
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('600 commits mount only the viewport rows; End scrolls to and focuses the last', async ({

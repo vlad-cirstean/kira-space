@@ -6,8 +6,9 @@ use kira_core::view::dialog_host::DialogView;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::controls::error_alert;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark::text;
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs};
@@ -164,11 +165,8 @@ impl Render for TargetDialog {
         {
             surface = surface.body(fields);
         }
-        if let Some(error) = &self.error {
-            surface = surface.body(mark(
-                "schedule-target-error",
-                alert(AlertVariant::Error).child(text(error.clone())),
-            ));
+        for strip in error_alert("schedule-target-error", self.error.clone()) {
+            surface = surface.body(strip);
         }
         surface.footer(
             action_button("schedule-target-save")

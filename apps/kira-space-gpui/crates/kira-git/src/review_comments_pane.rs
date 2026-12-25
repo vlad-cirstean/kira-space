@@ -7,6 +7,7 @@ use gpui::{
 use gpui_component::v_flex;
 use kira_core::announce::announce;
 use kira_core::text::{short_sha, t};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
@@ -98,20 +99,23 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
     };
     let note = |kind, message: String| inline_state(kind).child(text(message)).into_any_element();
     let body = if let Some(error) = failed {
-        note(
-            InlineKind::Error,
-            t(
-                cx,
-                git::REVIEW_COMMENTS_LOAD_ERROR_ERROR,
-                &[("error", error.into())],
-            ),
+        query_state(
+            QueryVariant::Inline,
+            QueryState::Failed {
+                message: t(
+                    cx,
+                    git::REVIEW_COMMENTS_LOAD_ERROR_ERROR,
+                    &[("error", error.into())],
+                )
+                .into(),
+                retry: None,
+            },
+            cx,
         )
+        .element()
     } else if comments.is_empty() {
         if loading {
-            note(
-                InlineKind::Loading,
-                t(cx, common::STATE_LOADING_LOADING, &[]),
-            )
+            query_state(QueryVariant::Inline, QueryState::Loading, cx).element()
         } else {
             note(
                 InlineKind::Empty,

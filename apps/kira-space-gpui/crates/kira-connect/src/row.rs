@@ -10,17 +10,21 @@ use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
 use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
+use kira_ui::controls::muted_sm;
+use kira_ui::controls::toned;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
-use kira_ui::mark::{mark, text};
+use kira_ui::list::drop_line;
+use kira_ui::mark::mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
-use kira_ui::{KiraStyle as _, TextSize};
 
 use crate::drag::{DraggedConnection, DropAt};
 use crate::panel::ProjectPanel;
@@ -136,16 +140,13 @@ fn error_chip(
                     .ok();
             })
             .child(icon("error").sized(IconSize::Sm))
-            .child(div().truncate().child(text(message.to_owned()))),
+            .child(clipped(message.to_owned())),
     )
     .into_any_element()
 }
 
 fn meta(value: &str) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value.to_owned()))
+    muted_sm(value.to_owned())
 }
 
 /// Every row watches the drag, so a child row takes the line away; only a connection shows one.
@@ -197,9 +198,8 @@ fn problem(cx: &App) -> impl IntoElement {
             .id("tree-connection-problem")
             .flex()
             .flex_none()
-            .text_color(colours::ERROR.hsla())
             .delayed_tooltip(tooltip(why.clone(), None))
-            .child(icon("error").sized(IconSize::Sm))
+            .child(icon("error").sized(IconSize::Sm).ink(colours::ERROR.hsla()))
             .child(sr_only(why)),
     )
 }
@@ -246,13 +246,7 @@ pub(crate) fn render(
     }
     el = drag_target(el, row, &name, under.draggable, panel);
     if let Some(after) = under.drop_after {
-        let line = div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .h(Space::S1.px())
-            .bg(colours::ACCENT.hsla());
-        let line = if after { line.bottom_0() } else { line.top_0() };
+        let line = drop_line(after, colours::ACCENT);
         el = el.child(mark("tree-drop-indicator", line));
     }
     if connection {
@@ -260,10 +254,9 @@ pub(crate) fn render(
         el = el.children(engine_icon(&under.engine));
     } else {
         el = el.child(
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon(node_icon(row)).sized(IconSize::Sm)),
+            icon(node_icon(row))
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla()),
         );
     }
     let query = if row.matched { query } else { "" };
@@ -299,13 +292,11 @@ pub(crate) fn render(
     } else if let Some(message) = connect_error {
         el = el.child(mark(
             "connection-error-detail",
-            div()
+            toned(Tone::Error, message.to_owned())
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_right()
-                .text_color(colours::ERROR.hsla())
-                .child(text(message.to_owned())),
+                .text_right(),
         ));
     } else if let Some(detail) = &row.detail {
         el = el.child(meta(detail).ml_auto().min_w_0().truncate());

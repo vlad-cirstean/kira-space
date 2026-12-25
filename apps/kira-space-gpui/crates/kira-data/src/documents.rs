@@ -6,6 +6,7 @@ mod projection;
 mod tools;
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::error_alert;
 use kira_ui::{Space, column};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -33,10 +34,10 @@ use kira_studio::tab_requests::TabRequests;
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state,
 };
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::model::{SortSpec, TabRecord};
 use serde_json::json;
@@ -581,10 +582,7 @@ impl Render for DocumentView {
             ),
             ("document-action-error", self.action_error.clone()),
         ] {
-            if let Some(message) = message {
-                let strip = alert(AlertVariant::Error).strip(true).child(text(message));
-                root = root.child(mark(testid, strip));
-            }
+            root = root.children(error_alert(testid, message).strip());
         }
         let body = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
             let panel = view::disconnected_panel(
