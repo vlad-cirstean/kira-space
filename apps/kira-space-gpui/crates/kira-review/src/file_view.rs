@@ -241,9 +241,8 @@ impl FileView {
         } else {
             !self.editing(cx)
         };
-        let wanted = matches!(self.phase, Phase::Shown)
-            && still
-            && SettingsStore::get(cx).appearance.inline_blame;
+        // The status bar shows it too, so the setting only hides the annotation.
+        let wanted = matches!(self.phase, Phase::Shown) && still;
         match (&self.blame_source, wanted) {
             (Some(source), true) if self.blame.is_none() => {
                 let (source, line) = (source.clone(), self.line);
@@ -258,9 +257,11 @@ impl FileView {
     }
 
     fn paint_blame(&mut self, cx: &mut Context<Self>) {
+        let inline = SettingsStore::get(cx).appearance.inline_blame;
         self.annotation = self
             .blame
             .as_ref()
+            .filter(|_| inline)
             .and_then(|(blame, _)| annotation(&self.translator, blame.read(cx).shown(), cx))
             .map(Into::into);
         if let Some(editor) = &self.editor {
@@ -287,6 +288,14 @@ impl FileView {
         };
         let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
         overlays::open_menu(window, at, items, cx);
+    }
+
+    /// The blame of the caret line, none while the buffer differs from what was blamed.
+    pub fn blame_line(&self, cx: &gpui::App) -> BlameLine {
+        self.blame
+            .as_ref()
+            .map(|(blame, _)| blame.read(cx).shown().clone())
+            .unwrap_or_default()
     }
 
     /// The caret line's blame as a status bar shows it.

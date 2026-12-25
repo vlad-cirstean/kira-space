@@ -12,6 +12,7 @@ use kira_core::tabs::kinds::{LOCAL_FILE, REPO_FILE, REPO_GRAPH};
 use kira_core::tabs::repo::Reveal as Caret;
 use kira_core::tabs::state::{LocalFileState, RepoFileState};
 use kira_core::tabs::store::{TabsEvent, TabsStore};
+use kira_core::work::blame::{BlameStatus, blame_status};
 use kira_git_state::client::GitWindow;
 use kira_git_state::session::GitSessions;
 use kira_review::blame::{BlameSource, GitBlame};
@@ -27,7 +28,11 @@ pub(crate) struct FileTab {
     kind: &'static str,
     /// The tab is the one its slot shows.
     shown: bool,
-    _subscriptions: [Subscription; 3],
+    /// The window's blame readout, its claim by this tab and what a click on it reveals.
+    status: Entity<BlameStatus>,
+    claim: u64,
+    reveal: Option<Reveal>,
+    _subscriptions: [Subscription; 4],
 }
 
 impl FileTab {
@@ -109,8 +114,10 @@ impl FileTab {
             (REPO_FILE, spec, io)
         };
         let id = tab.id.clone();
+        let status = blame_status(window_key, cx);
         Some(cx.new(|cx| {
             let view = cx.new(|cx| FileView::new(spec, io, window, cx));
+            let reveal = blame.as_ref().map(|(_, reveal)| reveal.clone());
             if let Some((blame, reveal)) = blame {
                 view.update(cx, |view, cx| {
                     view.set_blame_source(blame, Some(reveal), cx)
@@ -119,14 +126,28 @@ impl FileTab {
             let events = cx.subscribe(&view, Self::on_view);
             let reveals = cx.subscribe_in(&tabs, window, Self::on_tabs);
             let showing = cx.observe_in(&tabs, window, Self::follow_shown);
-            Self {
+            let blamed = cx.observe(&view, |this: &mut Self, _, cx| this.publish_blame(cx));
+            cx.on_release(|this: &mut Self, cx| {
+                let claim = this.claim;
+                this.status.update(cx, |status, cx| {
+                    status.release(claim);
+                    cx.notify();
+                });
+            })
+            .detach();
+            let mut tab = Self {
                 view,
                 tabs,
                 id,
                 kind,
                 shown: true,
-                _subscriptions: [events, reveals, showing],
-            }
+                status,
+                claim: 0,
+                reveal,
+                _subscriptions: [events, reveals, showing, blamed],
+            };
+            tab.claim_blame(cx);
+            tab
         }))
     }
 
@@ -143,8 +164,30 @@ impl FileTab {
             .is_some_and(|tab| tabs.active_id(&tabs.key_of(tab)) == Some(self.id.as_str()));
         if shown && !self.shown {
             self.view.update(cx, |view, cx| view.reread(window, cx));
+            self.claim_blame(cx);
         }
         self.shown = shown;
+    }
+
+    /// Takes the window's blame readout, as the tab its slot shows.
+    fn claim_blame(&mut self, cx: &mut Context<Self>) {
+        let reveal = self.reveal.clone();
+        self.claim = self.status.update(cx, |status, cx| {
+            cx.notify();
+            status.claim(reveal)
+        });
+        // A claim keeps the line of the owner before it.
+        self.publish_blame(cx);
+    }
+
+    fn publish_blame(&mut self, cx: &mut Context<Self>) {
+        let line = self.view.read(cx).blame_line(cx);
+        let claim = self.claim;
+        self.status.update(cx, |status, cx| {
+            if status.publish(claim, line) {
+                cx.notify();
+            }
+        });
     }
 
     fn on_view(&mut self, _: Entity<FileView>, event: &FileViewEvent, cx: &mut Context<Self>) {
