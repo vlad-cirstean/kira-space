@@ -1,5 +1,12 @@
 //! The tab's state, its toolbar, strips and footer.
 
+use kira_ui::IconSize;
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::close_button;
+use kira_ui::panel::toolbar;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::spacer;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -22,7 +29,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{InlineEdit, InputSize, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::environments::VariableEdit;
 
 use super::actions;
@@ -433,24 +440,18 @@ impl EnvironmentsView {
         let tint = shown
             .filter(|o| o.is_environment())
             .and_then(|o| band(&o.color));
-        let mut head = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4));
+        let mut head = toolbar();
         if let Some((rest, _)) = tint {
-            head = head.bg(rest.hsla());
+            head = head.band(rest.hsla());
         }
         head.child(
             div()
                 .flex()
                 .flex_none()
                 .justify_center()
-                .w(px(16.0))
+                .w(IconSize::Md.px())
                 .text_color(colours::FG_MUTED.hsla())
-                .child(kira_ui::icon("variable-group").size(13.0)),
+                .child(kira_ui::icon("variable-group").sized(IconSize::Sm)),
         )
         .child(
             mark(
@@ -477,24 +478,17 @@ impl EnvironmentsView {
             .map(|c| c.name.clone())
             .unwrap_or_default();
         let shown = matrix.shown(self.shown.as_deref());
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4))
-            .child(
-                div().w(px(224.0)).child(
-                    search_field(
-                        "variables-filter",
-                        &self.filter,
-                        t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
-                        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-                    )
-                    .size(InputSize::Kira),
-                ),
-            );
+        let mut bar = toolbar().child(
+            div().wide(Width::W56).child(
+                search_field(
+                    "variables-filter",
+                    &self.filter,
+                    t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .size(InputSize::Kira),
+            ),
+        );
         if collections.len() > 1 {
             let at = view.clone();
             bar = bar.child(
@@ -513,8 +507,8 @@ impl EnvironmentsView {
             let value = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_3))
-                .children(collection_owner.then(|| kira_ui::icon("library").size(13.0)))
+                .gap_by(Space::S3)
+                .children(collection_owner.then(|| kira_ui::icon("library").sized(IconSize::Sm)))
                 .child(text(name));
             bar = bar.child(picker_trigger("matrix-env-picker", value).on_press(
                 move |window, cx| {
@@ -523,7 +517,7 @@ impl EnvironmentsView {
                 },
             ));
         }
-        bar = bar.child(div().flex_1());
+        bar = bar.child(spacer());
         match &self.adding {
             Some(field) => bar = bar.child(div().w(px(192.0)).child(field.clone())),
             None => {
@@ -559,17 +553,12 @@ impl EnvironmentsView {
         let view = cx.entity();
         let dismiss = |id: &'static str, run: fn(&mut Self)| {
             let view = view.clone();
-            action_button(id)
-                .icon("close")
-                .label(t(cx, common::ACTION_DISMISS_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .on_press(move |_, cx| {
-                    view.update(cx, |this, cx| {
-                        run(this);
-                        cx.notify();
-                    });
-                })
+            close_button(id, t(cx, common::ACTION_DISMISS_LABEL, &[])).on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    run(this);
+                    cx.notify();
+                });
+            })
         };
         if let Some(error) = &self.error {
             return Some(
@@ -656,7 +645,7 @@ impl EnvironmentsView {
                 })
                 .size(ButtonSize::KiraLg)
         };
-        let mut actions_row = div().flex().gap(px(lengths::S_3));
+        let mut actions_row = div().flex().gap_by(Space::S3);
         if !matrix.owners().is_empty() {
             let at = view.clone();
             actions_row = actions_row.child(
@@ -737,10 +726,10 @@ impl EnvironmentsView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_5))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_3))
-            .border_t_1()
+            .gap_by(Space::S5)
+            .pad_x(Space::S5)
+            .pad_y(Space::S3)
+            .border_t(px(HAIRLINE))
             .edge()
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla())
@@ -752,9 +741,9 @@ impl EnvironmentsView {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .text_color(colours::WARN.hsla())
-                    .child(kira_ui::icon("warning").size(12.0))
+                    .child(kira_ui::icon("warning").sized(IconSize::Xs))
                     .child(text(count(
                         workbench::ENVIRONMENTS_VARIABLES_FOOTER_MISSING_STATUS,
                         missing,

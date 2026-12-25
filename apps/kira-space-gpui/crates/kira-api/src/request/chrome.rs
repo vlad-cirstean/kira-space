@@ -1,11 +1,18 @@
 //! The widgets every request view draws the same way: its head, its bars, its menus and its frame.
 
+use kira_ui::Height;
+use kira_ui::IconSize;
+use kira_ui::Space;
+use kira_ui::controls::tool_button;
+use kira_ui::panel::Toolbar;
+use kira_ui::panel::toolbar;
+use kira_ui::spacer;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, Div, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Point, SharedString, Styled as _, WeakEntity, Window, canvas, div, px,
+    ParentElement as _, Point, SharedString, Styled as _, WeakEntity, Window, canvas, div,
     relative,
 };
 use kira_core::commands::Commands;
@@ -20,7 +27,7 @@ use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{
-    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, Tone as UiTone,
+    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone,
     action_button, alert, badge, status_dot,
 };
 use kira_ui::forms::search_field;
@@ -29,7 +36,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
 
@@ -62,9 +69,6 @@ pub(crate) struct Frame {
     pub response: AnyElement,
 }
 
-const GLYPH_BOX: f32 = 16.0;
-const GLYPH: f32 = 13.0;
-
 /// The web's bordered field trigger of a menu: the value, then a chevron.
 pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
     let content = div()
@@ -72,13 +76,13 @@ pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
         .flex_1()
         .items_center()
         .min_w_0()
-        .gap(px(lengths::S_3))
+        .gap_by(Space::S3)
         .child(value.flex_1().min_w_0().truncate())
         .child(
             div()
                 .flex_none()
                 .text_color(colours::FG_MUTED.hsla())
-                .child(icon("chevron-down").size(12.0)),
+                .child(icon("chevron-down").sized(IconSize::Xs)),
         );
     action_button(id)
         .content(content)
@@ -92,41 +96,12 @@ pub(crate) fn chip_box() -> Div {
         .flex()
         .flex_none()
         .items_center()
-        .h(px(lengths::CONTROL_H_SM))
-        .px(px(lengths::S_2))
-        .rounded(px(lengths::RADIUS_SM))
+        .tall(Height::ControlSm)
+        .pad_x(Space::S2)
+        .radius_sm()
         .whitespace_nowrap()
         .text_scale(TextSize::Sm)
-        .font_family(DATA_FONT)
-}
-
-/// A row as high as a bar.
-pub(crate) fn plain_bar() -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .px(px(lengths::S_4))
-        .h(px(lengths::BAR_H))
-}
-
-/// The "x" that drops a chosen file or path.
-pub(crate) fn remove_button(id: impl Into<SharedString>) -> ActionButton {
-    action_button(id.into())
-        .icon("close")
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-}
-
-/// An icon button of a toolbar, named by its tooltip.
-pub(crate) fn tool_button(id: &'static str, icon: &'static str, label: String) -> ActionButton {
-    action_button(id)
-        .icon(icon)
-        .label(label.clone())
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label))
+        .font_data()
 }
 
 pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
@@ -298,17 +273,17 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             let (rest, _) = band(&name)?;
             Some((hue(&name)?, rest, name))
         });
-        let mut head = plain_bar();
+        let mut head = toolbar();
         let mut glyph = div()
             .flex()
             .flex_none()
             .justify_center()
             .items_center()
-            .size(px(GLYPH_BOX))
+            .size(IconSize::Md.px())
             .text_color(colours::FG_MUTED.hsla())
-            .child(icon(glyph_name).size(GLYPH));
+            .child(icon(glyph_name).sized(IconSize::Sm));
         if let Some((colour, rest, _)) = &tint {
-            head = head.bg(rest.hsla());
+            head = head.band(rest.hsla());
             glyph = glyph.text_color(colour.hsla());
         }
         head = head
@@ -358,7 +333,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             studio::API_COMMON_SAVE_TO_COLLECTION_TOOLTIP
         };
         let save_tip = t(cx, save_tip, &[]);
-        head = head.child(div().flex_1()).child(
+        head = head.child(spacer()).child(
             action_button(id("save"))
                 .icon("save")
                 .label(save_label)
@@ -447,7 +422,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     fn filter_box(&self, id: &'static str, cx: &App) -> AnyElement {
         div()
             .flex_none()
-            .p(px(lengths::S_2))
+            .pad(Space::S2)
             .child(search_field(
                 id,
                 &self.core().filter,
@@ -460,7 +435,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     /// Ends a pane bar with the variables switch and the environment picker.
     fn end_pane_bar(
         &self,
-        bar: Div,
+        bar: Toolbar,
         variables: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -480,7 +455,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .size_full(),
         );
         bar.child(button)
-            .child(div().flex_1())
+            .child(spacer())
             .child(self.environment_picker(cx))
             .into_any_element()
     }

@@ -1,10 +1,13 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
+use kira_ui::KiraStyle as _;
+use kira_ui::controls::tool_button;
+use kira_ui::panel::toolbar;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 
 use gpui::{
-    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -14,7 +17,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
@@ -22,7 +25,7 @@ use kira_ui::overlay::tooltip_card;
 use super::view::HttpView;
 use crate::request::{
     FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, chip_box,
-    picker_trigger, plain_bar, pressed, tool_button,
+    picker_trigger, pressed,
 };
 
 impl HttpView {
@@ -74,7 +77,7 @@ impl HttpView {
         );
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
-        let mut bar = plain_bar()
+        let mut bar = toolbar()
             .child(refresh)
             .child(stop)
             .child(self.method_picker(cx))
@@ -82,10 +85,7 @@ impl HttpView {
                 "url-field",
                 div().flex_1().min_w_0().child(mark(
                     "field-box",
-                    div()
-                        .w_full()
-                        .font_family(DATA_FONT)
-                        .child(self.url_field.clone()),
+                    div().w_full().font_data().child(self.url_field.clone()),
                 )),
             ));
         let settings = kira_core::settings::SettingsStore::get(cx).api;
@@ -143,11 +143,7 @@ impl HttpView {
         } else {
             t(cx, studio::HTTP_EDIT_RAW_UNAVAILABLE_TOOLTIP, &[])
         };
-        action_button("http-edit-raw")
-            .icon("code")
-            .name(title)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+        tool_button("http-edit-raw", "code", title)
             .disabled(!editable)
             .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ApiEditRaw, cx)))
             .on_press(press)
@@ -241,7 +237,7 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = plain_bar().child(toggle);
+        let mut bar = toolbar().child(toggle);
         if self.filterable() {
             let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
             bar = bar.children(self.field_buttons(ids, cx));
@@ -265,8 +261,8 @@ impl HttpView {
         let method = self.core.state.method.clone();
         let colour = crate::row::method_colour(&method).hsla();
         let value = div()
-            .font_family(DATA_FONT)
-            .font_weight(FontWeight::MEDIUM)
+            .font_data()
+            .medium()
             .text_color(colour)
             .child(text(method.clone()));
         picker_trigger("http-method-select", value)

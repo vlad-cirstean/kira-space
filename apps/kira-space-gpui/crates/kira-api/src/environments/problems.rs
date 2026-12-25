@@ -2,7 +2,7 @@
 
 use gpui::{
     Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
@@ -10,9 +10,11 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, ApiConfigFile, ApiConfigView};
 
 use super::data::follow;
@@ -84,14 +86,14 @@ impl Render for ConfigProblems {
             .flex()
             .flex_none()
             .flex_col()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_2));
+            .gap_by(Space::S2)
+            .pad(Space::S2);
         for file in broken {
-            let mut block = div().flex().flex_col().gap(px(lengths::S_1)).child(
+            let mut block = div().flex().flex_col().gap_by(Space::S1).child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .min_w_0()
                     .child(mark("api-config-problem-name", text(named(file))))
                     .child(mark(
@@ -128,11 +130,7 @@ impl Render for ConfigProblems {
                     ("name", named(file).into()),
                 ],
             );
-            let mut list = div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
-                .child(text(title));
+            let mut list = div().flex().flex_col().gap_by(Space::S1).child(text(title));
             list = list.child(text(t(
                 cx,
                 workbench::ENVIRONMENTS_CONFIG_SKIPPED_HINT,

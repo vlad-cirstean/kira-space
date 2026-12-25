@@ -13,11 +13,12 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
+use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
 use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -254,7 +255,7 @@ impl HttpView {
         let mut meta = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
             .child(
                 chip_box()
@@ -283,16 +284,16 @@ impl HttpView {
             .id(gpui::SharedString::from(format!("history-{}", entry.id)))
             .flex()
             .items_start()
-            .gap(px(lengths::S_2))
-            .pr(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .gap_by(Space::S2)
+            .pr(Space::S3.px())
+            .pad_y(Space::S2)
             .text_scale(TextSize::Sm);
         let mut lines = div()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .child(meta);
         if show_url {
             lines = lines.child(

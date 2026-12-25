@@ -16,20 +16,22 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
+use kira_ui::Height;
+use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{AlertVariant, DATA_FONT, alert, disclosure};
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
 
 use super::dialogs::{Frame, show};
 use super::response::pretty;
 use super::status::status_chip;
-
-const HEADER_ROW: f32 = 28.0;
 
 pub(super) fn open_compare(key: &str, ids: [String; 2], window: &mut Window, cx: &mut App) {
     show(
@@ -185,14 +187,14 @@ impl CompareDialog {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
                     .child(div().text_color(muted).child(at.clone()))
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap(px(lengths::S_2))
+                            .gap_by(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))
                             .child(div().text_color(muted).child(text(format::duration(
                                 &translator,
@@ -211,9 +213,9 @@ impl CompareDialog {
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(px(lengths::S_4))
-                .px(px(lengths::S_4))
-                .py(px(lengths::S_3))
+                .gap_by(Space::S4)
+                .pad_x(Space::S4)
+                .pad_y(Space::S3)
                 .child(side(
                     "http-diff-status-a",
                     &loaded.before.entry,
@@ -222,7 +224,7 @@ impl CompareDialog {
                 .child(
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("arrow-right").size(12.0)),
+                        .child(kira_ui::icon("arrow-right").sized(IconSize::Xs)),
                 )
                 .child(side(
                     "http-diff-status-b",
@@ -239,8 +241,8 @@ impl CompareDialog {
             div()
                 .flex_1()
                 .min_w_0()
-                .px(px(lengths::S_4))
-                .font_family(DATA_FONT)
+                .pad_x(Space::S4)
+                .font_data()
                 .child(text(value.to_owned()))
         };
         mark(
@@ -249,12 +251,12 @@ impl CompareDialog {
                 .flex()
                 .items_center()
                 .flex_none()
-                .min_h(px(HEADER_ROW))
+                .min_h(Height::Row.px())
                 .child(
                     div()
                         .flex_none()
                         .w(px(72.0))
-                        .px(px(lengths::S_4))
+                        .pad_x(Space::S4)
                         .text_scale(TextSize::Sm)
                         .text_color(colour)
                         .child(text(t(cx, status, &[]))),
@@ -262,9 +264,9 @@ impl CompareDialog {
                 .child(
                     div()
                         .flex_none()
-                        .w(px(160.0))
-                        .px(px(lengths::S_4))
-                        .font_family(DATA_FONT)
+                        .wide(Width::W40)
+                        .pad_x(Space::S4)
+                        .font_data()
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(row.name.clone())),
                 )
@@ -279,19 +281,19 @@ impl CompareDialog {
             div()
                 .flex_1()
                 .min_w_0()
-                .px(px(lengths::S_4))
+                .pad_x(Space::S4)
                 .child(text(t(cx, message, &[])))
         };
         div()
             .flex()
             .flex_none()
             .items_center()
-            .min_h(px(HEADER_ROW))
+            .min_h(Height::Row.px())
             .bg(colours::BG_ELEVATED.hsla())
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(div().flex_none().w(px(72.0)))
-            .child(div().flex_none().w(px(160.0)))
+            .child(div().flex_none().wide(Width::W40))
             .child(head(studio::HTTP_DIFF_BEFORE_LABEL))
             .child(head(studio::HTTP_DIFF_AFTER_LABEL))
             .into_any_element()
@@ -307,8 +309,8 @@ impl CompareDialog {
             .flex_col()
             .flex_none()
             .max_h(px(160.0))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .overflow_y_scroll()
             .child(Self::column_heads(cx))
             .children(

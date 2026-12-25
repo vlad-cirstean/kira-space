@@ -3,7 +3,7 @@
 use crate::request::RequestView as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -16,10 +16,12 @@ use kira_i18n::format::{self, join_sentences};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::error::error_text;
 use kira_studio::api::request::{HttpState, Settings};
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
 use kira_wire::model::ApiSettings;
 
@@ -211,16 +213,12 @@ impl HttpView {
                 .flex()
                 .items_center()
                 .justify_between()
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .child(text(label))
                 .child(inherit)
         };
-        let field = || div().flex().flex_col().gap(px(lengths::S_1));
-        let mut pane = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_3));
+        let field = || div().flex().flex_col().gap_by(Space::S1);
+        let mut pane = div().flex().flex_col().gap_by(Space::S3).pad(Space::S3);
 
         let items = HTTP_VERSIONS
             .iter()
@@ -420,7 +418,7 @@ impl HttpView {
         pane = pane.child(
             div()
                 .flex()
-                .gap(px(lengths::S_3))
+                .gap_by(Space::S3)
                 .child(
                     action_button("http-settings-clear-jar")
                         .label(t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_LABEL, &[]))

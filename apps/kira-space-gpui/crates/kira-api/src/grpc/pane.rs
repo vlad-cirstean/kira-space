@@ -9,17 +9,20 @@ use kira_core::text::t;
 use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
+use kira_ui::KiraStyle as _;
+use kira_ui::controls::tool_button;
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::panel::toolbar;
 use kira_ui::tokens::colours;
 
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
     FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
-    plain_bar, pressed, tool_button,
+    pressed,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -184,17 +187,13 @@ impl GrpcView {
             studio::GRPC_CALL_LABEL
         };
         call = call.tooltip(tooltip_card(t(cx, tip, &[])).shortcut(chord(ShortcutId::ViewRun, cx)));
-        plain_bar()
+        toolbar()
             .child(refresh)
             .child(stop)
-            .child(
-                div().flex_1().min_w_0().child(mark(
-                    "grpc-target-field",
-                    div()
-                        .font_family(DATA_FONT)
-                        .child(self.target_field.clone()),
-                )),
-            )
+            .child(div().flex_1().min_w_0().child(mark(
+                "grpc-target-field",
+                div().font_data().child(self.target_field.clone()),
+            )))
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
@@ -241,7 +240,7 @@ impl GrpcView {
                 .ok();
             },
         );
-        let mut bar = plain_bar().child(toggle);
+        let mut bar = toolbar().child(toggle);
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
             bar = bar.child(
