@@ -16,6 +16,7 @@ use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -591,12 +592,11 @@ impl SearchBox {
         }
         let mut at = 0;
         for section in sections {
+            let count = text(section.hits.len().to_string());
             list = list.child(
-                div()
-                    .px(px(lengths::S_4))
-                    .py(px(lengths::S_1))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(format!("{} {}", section.title, section.hits.len()))),
+                section_heading(section.title)
+                    .justify_between()
+                    .child(count),
             );
             for hit in section.hits {
                 list = list.child(self.option(at, hit, cx));

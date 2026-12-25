@@ -136,7 +136,6 @@
     "studio/ui-leftovers-docker-automations.spec.ts › tab strip: Alt+ArrowRight moves the focused tab one place": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,
-    "ui-leftovers.spec.ts › a review diff that fails to load shows an Alert with Retry, and Retry reloads": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1,
     "ui-leftovers.spec.ts › the review code event opens the review; a window keydown does not": 1
