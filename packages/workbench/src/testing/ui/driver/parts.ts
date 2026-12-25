@@ -192,6 +192,9 @@ const PARTS = {
   'editor-background': { web: '.monaco-editor-background', mark: 'editor-background' },
   'filter-label': { web: 'span', mark: 'filter-label' },
   'console-input': { web: 'textarea', mark: 'console-input' },
+  // A select, not a toggle group.
+  'select-control': { web: ':is(select)', attr: '[role="combobox"]' },
+  'swatch-none': { web: '.swatch-none', attr: '[data-class="swatch-none"]' },
 } as const satisfies Record<string, UiPart>;
 
 export type UiPartName = keyof typeof PARTS;

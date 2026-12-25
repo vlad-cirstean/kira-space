@@ -11,7 +11,8 @@ mod suggest;
 pub use choice::{
     Change, Choice, FormCheckbox, FormRadioGroup, FormSwitch, Listed, Pick, SelectSize, TagsInput,
     ToggleGroup, ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, form_radio,
-    form_radio_group, form_select, form_switch, tags_input, toggle_button, toggle_group,
+    form_radio_group, form_select, form_switch, pick_select, tags_input, toggle_button,
+    toggle_group,
 };
 pub use field::{Field, Orientation, field, field_legend, section_heading};
 pub use field_table::{FieldRow, FieldTable, FieldTableSpec, FieldsChanged};

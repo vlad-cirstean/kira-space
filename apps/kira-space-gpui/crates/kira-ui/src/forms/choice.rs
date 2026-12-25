@@ -1040,6 +1040,22 @@ impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
     }
 }
 
+/// [`form_select`] over [`Pick`]s at the app's own size, naming the picked row.
+pub fn pick_select(
+    testid: impl Into<SharedString>,
+    state: &Entity<SelectState<Vec<Pick>>>,
+    label: impl Into<SharedString>,
+    picks: &[Pick],
+    cx: &App,
+) -> AnyElement {
+    let listed = Listed {
+        picks,
+        picked: state.read(cx).selected_index(cx).map(|at| at.row),
+        ..Listed::default()
+    };
+    form_select(testid, state, label, SelectSize::Kira, false, false, listed).into_any_element()
+}
+
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here
 /// carries the token border, height and invalid state.
 pub fn form_select<'a, D>(

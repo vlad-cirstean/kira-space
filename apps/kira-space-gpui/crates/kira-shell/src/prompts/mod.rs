@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Render, Styled as _, Subscription, Window, div,
+    Render, Styled as _, Subscription, Window, deferred, div,
 };
 use kira_core::slices::{Contributions, PromptFactory, RoutedPrompt, SliceWindow};
 use kira_core::text::t;
@@ -25,7 +25,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, numbers};
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
@@ -34,6 +34,7 @@ pub(crate) use kira_core::view::chord::chorded;
 pub(crate) use typing::{Typing, toast};
 
 use crate::approvals::Approvals;
+use crate::config_sync;
 
 fn supported(kind: &Kind, cx: &App) -> bool {
     contributed(kind, cx).is_some()
@@ -69,6 +70,7 @@ pub(crate) struct PromptHost {
     typing: Typing,
     /// The approvals dialog and toast of this window.
     approvals: Entity<Approvals>,
+    shared_config: Entity<config_sync::ToastHost>,
     /// The open prompt's id and view.
     open: Option<(String, AnyView)>,
     /// Prompts waiting behind the open one.
@@ -91,11 +93,13 @@ impl PromptHost {
         let list = hydrate(PROMPTS_CHANGED, PROMPTS_SERVICE_LIST, [], cx);
         let typing = Typing::new(window, cx);
         let approvals = cx.new(|cx| Approvals::new(win, window, cx));
+        let shared_config = cx.new(|cx| config_sync::ToastHost::new(win, cx));
         let pushed = cx.weak_entity();
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         let corner = Corner::of(window, cx);
         let mut subscriptions = vec![
             cx.observe(&approvals, |_, _, cx| cx.notify()),
+            cx.observe(&shared_config, |_, _, cx| cx.notify()),
             cx.observe(&corner, |_, _, cx| cx.notify()),
             list.observe(cx),
             list.on_change(cx, |this, cx| this.prune(cx)),
@@ -112,6 +116,7 @@ impl PromptHost {
             revealed: None,
             typing,
             approvals,
+            shared_config,
             open: None,
             more: Rc::default(),
             layer: LayerSlot::default(),
@@ -279,7 +284,7 @@ impl Render for PromptHost {
                 this.layer.sync(shown, &layers, window, cx);
             });
         }
-        let deferred = self.deferred.clone();
+        let waiting = self.deferred.clone();
         // Fills the window: a dialog's scrim and the toasts are placed against it.
         let mut host = div().absolute().inset_0();
         if let Some((_, view)) = &self.open {
@@ -288,9 +293,18 @@ impl Render for PromptHost {
         let chips = approvals
             .toast
             .into_iter()
-            .chain(deferred.map(|(title, more)| self.toast(&title, more, cx)));
-        let chips: Vec<AnyElement> = chips.collect();
-        let toasts = Corner::block(&self.corner, CornerSlot::Prompts, chips, cx);
-        host.children(approvals.dialog).child(toasts)
+            .chain(waiting.map(|(title, more)| self.toast(&title, more, cx)));
+        let mut chips: Vec<AnyElement> = chips.collect();
+        chips.extend(self.shared_config.update(cx, |host, cx| host.chip(cx)));
+        let shown = !chips.is_empty();
+        let column = Corner::block(&self.corner, CornerSlot::Prompts, chips, cx);
+        // Above a dialog's scrim, as each chip stays its own surface.
+        let column = if shown {
+            mark("corner-stack", column).into_any_element()
+        } else {
+            column.into_any_element()
+        };
+        host.children(approvals.dialog)
+            .child(deferred(column).priority(numbers::Z_POPOVER as usize))
     }
 }

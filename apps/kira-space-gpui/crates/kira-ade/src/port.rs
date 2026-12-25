@@ -25,7 +25,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
     disclosure, empty_state,
 };
-use kira_ui::forms::{Listed, Pick, SelectSize, form_checkbox, form_select};
+use kira_ui::forms::{Pick, form_checkbox, pick_select};
 use kira_ui::log::op_log_code_block;
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
 use kira_ui::scroll::ThumbsOf as _;
@@ -565,18 +565,12 @@ impl PortDialog {
             .child(data_line(id.clone()).flex_1().truncate());
         if picked && let Some((state, _)) = self.selects.get(&id) {
             let picks = mode_picks(&item.modes, cx);
-            head = head.child(div().w(px(140.0)).child(form_select(
+            head = head.child(div().w(px(140.0)).child(pick_select(
                 format!("ade-port-mode-{id}"),
                 state,
                 t(cx, space::ADE_PORT_MODE_ARIA, &[]),
-                SelectSize::Kira,
-                false,
-                false,
-                Listed {
-                    picks: &picks,
-                    picked: state.read(cx).selected_index(cx).map(|at| at.row),
-                    ..Listed::default()
-                },
+                &picks,
+                cx,
             )));
         }
         let (variant, status) = match item.state.as_str() {

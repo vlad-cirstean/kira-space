@@ -1,13 +1,13 @@
-//! The main window's notice of a new commit: review it or dismiss it until the next one.
+//! The main window's notice of a new commit: review it or dismiss it until the next one. The
+//! corner column of prompts draws it.
 
 use gpui::{
-    Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, deferred, div, px,
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Styled as _, Subscription, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
-use kira_core::view::corner::{Corner, CornerSlot};
 use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -15,7 +15,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::{colours, lengths, numbers};
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{CONFIG_SYNC_SERVICE_DISMISS, ConfigSyncDismissArgs};
 
 use super::{ConfigSync, open_review};
@@ -24,24 +24,19 @@ pub(crate) struct ToastHost {
     /// `None` outside the main window, which alone shows the toast.
     shared: Option<Entity<ConfigSync>>,
     dismissing: AsyncAction,
-    corner: Entity<Corner>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ToastHost {
-    pub(crate) fn new(win: &SliceWindow, window: &Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
         let shared = (win.role(cx) == WindowRole::Main).then(|| ConfigSync::shared(cx));
-        let corner = Corner::of(window, cx);
-        let mut _subscriptions = vec![cx.observe(&corner, |_, _, cx| cx.notify())];
-        _subscriptions.extend(
-            shared
-                .iter()
-                .map(|shared| cx.observe(shared, |_, _, cx| cx.notify())),
-        );
+        let _subscriptions = shared
+            .iter()
+            .map(|shared| cx.observe(shared, |_, _, cx| cx.notify()))
+            .collect();
         Self {
             shared,
             dismissing: AsyncAction::default(),
-            corner,
             _subscriptions,
         }
     }
@@ -65,17 +60,14 @@ impl ToastHost {
     }
 }
 
-impl Render for ToastHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl ToastHost {
+    /// The chip, while there is a commit to tell about.
+    pub(crate) fn chip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let status = self
             .shared
             .as_ref()
             .and_then(|shared| shared.read(cx).status(cx))
-            .filter(|status| status.show_toast);
-        let Some(status) = status else {
-            let empty = Corner::block(&self.corner, CornerSlot::Shared, None, cx);
-            return empty.into_any_element();
-        };
+            .filter(|status| status.show_toast)?;
         let sha = status.fetched.clone();
         let count = t(
             cx,
@@ -121,11 +113,10 @@ impl Render for ToastHost {
             .child(words)
             .child(review)
             .child(dismiss);
-        let chip = mark("config-sync-toast", card)
-            .role(gpui::Role::Status, "")
-            .into_any_element();
-        deferred(Corner::block(&self.corner, CornerSlot::Shared, [chip], cx))
-            .priority(numbers::Z_POPOVER as usize)
-            .into_any_element()
+        Some(
+            mark("config-sync-toast", card)
+                .role(gpui::Role::Status, "")
+                .into_any_element(),
+        )
     }
 }

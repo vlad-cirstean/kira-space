@@ -6,16 +6,17 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, EventEmitter, FontWeight, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
+use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::text::picker_labels;
+use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::forms::{
-    ToggleItem, form_checkbox, form_input, secret_input, sync_placeholder, toggle_group,
+    Pick, ToggleItem, form_checkbox, form_input, pick_select, secret_input, sync_placeholder,
+    toggle_group,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{PickerOption, combobox, picker_popover};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scripts::Param;
 
@@ -24,6 +25,9 @@ struct Field {
     visible: bool,
     _subscription: Subscription,
 }
+
+/// A long choice list: its state and the subscription that reads the pick.
+type Select = (Entity<SelectState<Vec<Pick>>>, Subscription);
 
 /// A select with more choices than this is a list, not a toggle group.
 const TOGGLE_CHOICES: usize = 5;
@@ -38,6 +42,7 @@ pub(crate) struct ParamsForm {
     values: BTreeMap<String, Vec<String>>,
     initial: BTreeMap<String, Vec<String>>,
     fields: HashMap<String, Field>,
+    selects: HashMap<String, Select>,
 }
 
 impl EventEmitter<Changed> for ParamsForm {}
@@ -55,6 +60,7 @@ impl ParamsForm {
             initial: values.clone(),
             values,
             fields: HashMap::new(),
+            selects: HashMap::new(),
         }
     }
 
@@ -108,6 +114,41 @@ impl ParamsForm {
         &self.fields[&p.name]
     }
 
+    /// The state of a select past the toggle group's size, showing the held value.
+    fn select(
+        &mut self,
+        p: &Param,
+        picks: &[Pick],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<SelectState<Vec<Pick>>> {
+        if let Some((state, _)) = self.selects.get(&p.name) {
+            return state.clone();
+        }
+        let held = self.values.get(&p.name).and_then(|v| v.first());
+        let at = picks
+            .iter()
+            .position(|pick| Some(pick.value.as_ref()) == held.map(String::as_str))
+            .or_else(|| picks.iter().position(|pick| pick.value.is_empty()));
+        let state =
+            cx.new(|cx| SelectState::new(picks.to_vec(), at.map(IndexPath::new), window, cx));
+        let name = p.name.clone();
+        let subscription = cx.subscribe(
+            &state,
+            move |this, _, event: &SelectEvent<Vec<Pick>>, cx| {
+                let SelectEvent::Confirm(value) = event;
+                let value = value
+                    .as_ref()
+                    .filter(|v| !v.is_empty())
+                    .map(ToString::to_string);
+                this.set_value(&name, value.into_iter().collect(), cx);
+            },
+        );
+        self.selects
+            .insert(p.name.clone(), (state.clone(), subscription));
+        state
+    }
+
     fn param(
         &mut self,
         p: &Param,
@@ -150,38 +191,22 @@ impl ParamsForm {
             }
             "select" if p.options.len() > TOGGLE_CHOICES => {
                 let none: SharedString = t(cx, common::STATE_NONE_OPTION, &[]).into();
-                let options = std::rc::Rc::new(
-                    (!p.required)
-                        .then(|| PickerOption::new("", none.clone()))
-                        .into_iter()
-                        .chain(
-                            p.options
-                                .iter()
-                                .map(|o| PickerOption::new(o.clone(), o.clone())),
-                        )
-                        .collect::<Vec<_>>(),
-                );
-                let labels = picker_labels(cx);
-                let shown = current
-                    .first()
-                    .map_or_else(|| none.clone(), |v| v.clone().into());
-                let pick = cx.weak_entity();
-                let key = name.clone();
-                let list = format!("run-param-options-{name}");
-                let picker = picker_popover(input_id.clone(), shown, move |close, _, _| {
-                    let (close, pick, key) = (close.clone(), pick.clone(), key.clone());
-                    combobox(list.clone(), options.clone(), labels.clone())
-                        .on_select(move |value, window, cx| {
-                            close.close(window, cx);
-                            let value = (!value.is_empty()).then(|| value.to_owned());
-                            pick.update(cx, |this, cx| {
-                                this.set_value(&key, value.into_iter().collect(), cx);
-                            })
-                            .ok();
-                        })
-                        .into_any_element()
-                });
-                div().child(picker).into_any_element()
+                let picks: Vec<Pick> = (!p.required)
+                    .then(|| (SharedString::default(), none))
+                    .into_iter()
+                    .chain(
+                        p.options
+                            .iter()
+                            .map(|o| (o.clone().into(), o.clone().into())),
+                    )
+                    .map(|(value, label)| Pick {
+                        value,
+                        label,
+                        disabled: false,
+                    })
+                    .collect();
+                let state = self.select(p, &picks, window, cx);
+                pick_select(input_id, &state, p.name.clone(), &picks, cx).into_any_element()
             }
             "select" => {
                 let none = t(cx, common::STATE_NONE_OPTION, &[]);

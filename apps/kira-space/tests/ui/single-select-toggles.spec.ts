@@ -45,6 +45,17 @@ test('RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a 
       },
       { channel: IPC.customScriptsFile, response: file },
       { channel: IPC.customScriptsForm, response: read },
+      {
+        channel: IPC.scriptRunsResolveDir,
+        response: {
+          path: '/tmp/kira/automations/ship',
+          mode: 'kira',
+          base: '/tmp/kira',
+          blocker: '',
+          branch: '',
+          pending: false,
+        },
+      },
     ],
   });
   await modeTab(page, 'automations').click();

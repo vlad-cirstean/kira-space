@@ -199,8 +199,13 @@ fn marked_box(
         .variant(look.size.name())
         .data("appearance", look.appearance.name())
         .flag("invalid", look.invalid)
-        .flag("readonly", look.readonly)
         .focus(&focus);
+    // As the web's `readonly` attribute: present only when set.
+    let marked = if look.readonly {
+        marked.data("readonly", "true")
+    } else {
+        marked
+    };
     let marked = if look.data {
         marked.font_data()
     } else {

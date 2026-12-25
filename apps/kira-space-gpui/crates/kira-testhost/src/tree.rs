@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use gpui::{Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, Toggled, Window};
+use gpui::{
+    Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, TextAlign, Toggled, Window,
+};
 use harness::hook::{hex, round2};
 use kira_ui::mark::record::{self, Child, Node, TextNode};
 use serde_json::{Map, Value, json};
@@ -351,6 +353,11 @@ fn text_json(text: &TextNode) -> Value {
             "weight": round2(font.weight),
             "family": font.family.as_ref(),
         });
+    }
+    match text.align {
+        TextAlign::Left => {}
+        TextAlign::Center => out["align"] = "center".into(),
+        TextAlign::Right => out["align"] = "right".into(),
     }
     if let Some((x, w)) = text.ink {
         out["ink"] = json!({ "x": round2(x.into()), "w": round2(w.into()) });

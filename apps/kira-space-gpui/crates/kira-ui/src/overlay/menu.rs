@@ -620,10 +620,13 @@ impl RenderOnce for Menu {
             })
             .child(level(&ctx, &ctx.items, 0, max_height))
             .thumbs_of(&scrolls.level(0));
-        mark(self.testid, panel).focus(&focus).widget(Widget {
-            role: Some(Role::Menu),
-            ..Widget::default()
-        })
+        mark(self.testid, panel)
+            .data("slot", "dropdown-menu-content")
+            .focus(&focus)
+            .widget(Widget {
+                role: Some(Role::Menu),
+                ..Widget::default()
+            })
     }
 }
 

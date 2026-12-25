@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, BackgroundExecutor, Context, Entity, HeadlessAppContext,
-    Pixels, PlatformTextSystem, Render, Size, TestAppContext, TestDispatcher, Window,
+    OperatingSystem, Pixels, PlatformTextSystem, Render, Size, TestAppContext, TestDispatcher,
+    Window,
 };
 
 use crate::protocol::{Error, ErrorKind};
@@ -61,6 +62,17 @@ impl Cx {
         let dispatcher = TestDispatcher::new(0);
         let cx = TestAppContext::build_with_text_system(dispatcher, None, text_system);
         Ok(Self::Plain(cx))
+    }
+
+    /// Tells the app it runs on macOS.
+    pub(crate) fn report_mac(&mut self) -> Result<(), Error> {
+        let Self::Plain(cx) = self else {
+            return Err(Error::bad("a picture run cannot change the platform"));
+        };
+        let mut info = cx.update(|app| app.platform_info());
+        info.os = OperatingSystem::Mac;
+        cx.set_platform_info(info);
+        Ok(())
     }
 
     pub(crate) fn update<R>(&mut self, run: impl FnOnce(&mut App) -> R) -> R {
