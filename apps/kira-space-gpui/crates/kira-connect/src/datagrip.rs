@@ -215,7 +215,7 @@ impl DatagripImport {
             |this| &mut this.pick,
             |cx| client::call(FILES_SERVICE_CHOOSE_FOLDER, (args,), cx).wait(),
             |chosen, this, cx| {
-                if let Some(path) = chosen.path.filter(|p| !chosen.canceled && !p.is_empty()) {
+                if let Some(path) = kira_core::folder::picked(chosen) {
                     this.read(path, cx);
                 }
             },

@@ -206,6 +206,8 @@ pub struct DiffView {
     original: SharedString,
     modified: SharedString,
     language: EditorLanguage,
+    /// Digits of the higher line number of the two texts.
+    number_digits: u32,
     /// What the library draws as text no mark reads: signs, line numbers and lines.
     drawn: Vec<String>,
     /// `None` while both sides are empty, or are still being compared.
@@ -267,6 +269,7 @@ impl DiffView {
             original,
             modified,
             language,
+            number_digits: 0,
             drawn: Vec::new(),
             state: None,
             preparing: None,
@@ -322,6 +325,8 @@ impl DiffView {
     fn compare(&mut self, cx: &mut Context<Self>) {
         let (original, modified) = (self.original.clone(), self.modified.clone());
         let language = self.language;
+        let lines = original.lines().count().max(modified.lines().count()) + 1;
+        self.number_digits = lines.ilog10() + 1;
         // Only a build that records marks reads them.
         if kira_ui::mark::RECORDING {
             self.drawn = drawn(&original, &modified);
@@ -647,10 +652,8 @@ impl DiffView {
 
     /// The gutter, fills and filler of the web's diff editor.
     fn look(&self, window: &Window, cx: &Context<Self>) -> DiffLook {
-        let lines = |text: &str| text.lines().count() + 1;
-        let digits = lines(&self.original).max(lines(&self.modified)).ilog10() + 1;
         // Monaco's columns: five characters at least, a glyph margin one line high.
-        let room = f32::from(u8::try_from(digits.max(5)).unwrap_or(u8::MAX));
+        let room = f32::from(u8::try_from(self.number_digits.max(5)).unwrap_or(u8::MAX));
         let size = cx.theme().mono_font_size;
         DiffLook {
             number_width: crate::view::digit_width(window, cx) * room,

@@ -13,8 +13,8 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::forms::{
-    Pick, ToggleItem, form_checkbox, form_input, pick_select, secret_input, sync_placeholder,
-    toggle_group,
+    Listed, Pick, SelectSize, ToggleItem, form_checkbox, form_input, form_select, secret_input,
+    sync_placeholder, toggle_group,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -43,6 +43,7 @@ pub(crate) struct ParamsForm {
     initial: BTreeMap<String, Vec<String>>,
     fields: HashMap<String, Field>,
     selects: HashMap<String, Select>,
+    disabled: bool,
 }
 
 impl EventEmitter<Changed> for ParamsForm {}
@@ -61,6 +62,15 @@ impl ParamsForm {
             values,
             fields: HashMap::new(),
             selects: HashMap::new(),
+            disabled: false,
+        }
+    }
+
+    /// Shows the values with no way to change them.
+    pub(crate) fn set_disabled(&mut self, disabled: bool, cx: &mut Context<Self>) {
+        if self.disabled != disabled {
+            self.disabled = disabled;
+            cx.notify();
         }
     }
 
@@ -167,6 +177,7 @@ impl ParamsForm {
                 let key = name.clone();
                 let input = secret_input(input_id, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
                     .visible(visible)
+                    .disabled(self.disabled)
                     // Nothing can fetch a saved value.
                     .revealable(!saved || !current.is_empty())
                     .on_toggle(move |_, cx| {
@@ -187,7 +198,9 @@ impl ParamsForm {
             }
             "text" => {
                 let state = self.input(p, window, cx).state.clone();
-                form_input(input_id, &state).into_any_element()
+                form_input(input_id, &state)
+                    .disabled(self.disabled)
+                    .into_any_element()
             }
             "select" if p.options.len() > TOGGLE_CHOICES => {
                 let none: SharedString = t(cx, common::STATE_NONE_OPTION, &[]).into();
@@ -206,7 +219,14 @@ impl ParamsForm {
                     })
                     .collect();
                 let state = self.select(p, &picks, window, cx);
-                pick_select(input_id, &state, p.name.clone(), &picks, cx).into_any_element()
+                let listed = Listed {
+                    picks: &picks,
+                    picked: state.read(cx).selected_index(cx).map(|at| at.row),
+                    ..Listed::default()
+                };
+                let (label, size) = (p.name.clone(), SelectSize::Kira);
+                form_select(input_id, &state, label, size, false, self.disabled, listed)
+                    .into_any_element()
             }
             "select" => {
                 let none = t(cx, common::STATE_NONE_OPTION, &[]);
@@ -214,7 +234,7 @@ impl ParamsForm {
                     .then(String::new)
                     .into_iter()
                     .chain(p.options.iter().cloned());
-                let items = options
+                let items: Vec<ToggleItem> = options
                     .map(|o| ToggleItem {
                         label: if o.is_empty() {
                             none.clone().into()
@@ -228,11 +248,17 @@ impl ParamsForm {
                 let selected = current.first().cloned().unwrap_or_default();
                 let pick = cx.weak_entity();
                 let key = name.clone();
+                let off: Vec<SharedString> = items
+                    .iter()
+                    .filter(|_| self.disabled)
+                    .map(|item| item.value.clone())
+                    .collect();
                 let group = toggle_group(
                     format!("run-param-option-{name}"),
                     items,
                     vec![selected.into()],
                 )
+                .disabled_values(off)
                 .on_change(move |chosen: Vec<SharedString>, _, cx| {
                     // A press on the chosen one keeps it.
                     let Some(chosen) = chosen.first() else {
@@ -257,6 +283,7 @@ impl ParamsForm {
                     column = column.child(
                         form_checkbox(format!("run-param-option-{name}-{option}"), option.clone())
                             .checked(on)
+                            .disabled(self.disabled)
                             .on_change(move |checked, _, cx| {
                                 pick.update(cx, |this, cx| {
                                     let now = this.values.get(&key).cloned().unwrap_or_default();
