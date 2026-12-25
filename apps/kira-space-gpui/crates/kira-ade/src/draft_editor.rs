@@ -7,8 +7,11 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::text::t;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{SaveError, save_error};
+
+use crate::confirm::ask_discard;
 
 /// The view that owns a [`DraftEditor`].
 pub(crate) trait DraftPane: Sized + 'static {
@@ -17,6 +20,37 @@ pub(crate) trait DraftPane: Sized + 'static {
     /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
     /// it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>);
+}
+
+/// A page showing one [`DraftPane`] at a time, which asks before leaving unsaved text.
+pub(crate) trait DraftPage: Sized + 'static {
+    fn dirty(&self, cx: &App) -> bool;
+    /// What the question says would be lost.
+    fn discard_body(&self) -> Message;
+    fn drop_pane(&mut self);
+
+    /// Runs `then` at once, or once the user discards the unsaved text.
+    fn leave(
+        &mut self,
+        then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.dirty(cx) {
+            then(self, cx);
+            return;
+        }
+        let page = cx.weak_entity();
+        let body = self.discard_body();
+        ask_discard(window.window_handle().window_id(), body, cx, move |cx| {
+            page.update(cx, |this, cx| {
+                this.drop_pane();
+                then(this, cx);
+                cx.notify();
+            })
+            .ok();
+        });
+    }
 }
 
 pub(crate) struct DraftEditor {

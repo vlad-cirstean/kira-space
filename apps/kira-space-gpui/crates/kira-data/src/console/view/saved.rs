@@ -6,13 +6,13 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 use kira_core::view::tree_panel::row_height;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
-use kira_ui::overlay::{point_popover, text_prompt};
+use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
@@ -25,7 +25,7 @@ use super::ConsoleView;
 use super::schema::{Held, hold};
 use crate::paged::RowStop;
 use crate::saved_row::{Acts, Guarded, saved_row, update_saved};
-use crate::view::say;
+use crate::view::{save_prompt, say};
 
 /// What the name prompt is for.
 enum Naming {
@@ -308,24 +308,18 @@ impl ConsoleView {
             let submit = view.clone();
             let cancel = view.clone();
             let value = input.clone();
-            text_prompt(
-                say(title, cx),
-                input,
-                say(common::ACTION_CANCEL_LABEL, cx),
-                say(common::ACTION_SAVE_LABEL, cx),
-                say(common::ACTION_CLOSE_LABEL, cx),
-            )
-            .on_submit(move |window, cx| {
-                let name = value.read(cx).value().trim().to_string();
-                submit.update(cx, |view, cx| view.named(name, window, cx));
-            })
-            .on_close(move |window, cx| {
-                cancel.update(cx, |view, cx| {
-                    view.saved.naming = None;
-                    view.refocus(window, cx);
-                    cx.notify();
-                });
-            })
+            save_prompt(title, input, cx)
+                .on_submit(move |window, cx| {
+                    let name = value.read(cx).value().trim().to_string();
+                    submit.update(cx, |view, cx| view.named(name, window, cx));
+                })
+                .on_close(move |window, cx| {
+                    cancel.update(cx, |view, cx| {
+                        view.saved.naming = None;
+                        view.refocus(window, cx);
+                        cx.notify();
+                    });
+                })
         });
         let mut shown = vec![popover.into_any_element()];
         shown.extend(prompt.map(IntoElement::into_any_element));

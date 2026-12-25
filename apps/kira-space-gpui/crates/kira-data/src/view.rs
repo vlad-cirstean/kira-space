@@ -30,6 +30,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_ui::overlay::{TextPrompt, text_prompt};
 use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
@@ -498,6 +499,17 @@ pub(crate) fn stale_strip<V: 'static>(
         .child(body)
         .child(button);
     mark(testid, strip).into_any_element()
+}
+
+/// The prompt that asks what to save something as.
+pub(crate) fn save_prompt(title: Message, input: &Entity<InputState>, cx: &App) -> TextPrompt {
+    text_prompt(
+        say(title, cx),
+        input,
+        say(common::ACTION_CANCEL_LABEL, cx),
+        say(common::ACTION_SAVE_LABEL, cx),
+        say(common::ACTION_CLOSE_LABEL, cx),
+    )
 }
 
 pub(crate) fn say(message: Message, cx: &App) -> SharedString {

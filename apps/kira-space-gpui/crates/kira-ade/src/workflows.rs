@@ -14,8 +14,9 @@ use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
 use kira_editor::{Diagnostic, Diagnostics, EditorLanguage, EditorOptions, Severity};
 use kira_i18n::Arg;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
+use kira_query::client;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -31,8 +32,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
-use crate::confirm::ask_discard;
-use crate::draft_editor::{DraftEditor, DraftPane, form_scope};
+use crate::draft_editor::{DraftEditor, DraftPage, DraftPane, form_scope};
 
 fn reload_list(cx: &App) {
     client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_WORKFLOWS), cx);
@@ -91,11 +91,7 @@ impl PlaybookPane {
             file_name: file_name.clone(),
         };
         let query = Key::new(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, &(args,))
-            .map(|key| {
-                let query = Query::new(&key, Keep::Idle, cx);
-                let observed = query.observe(cx);
-                (query, observed)
-            })
+            .map(|key| Query::watched(&key, cx))
             .map_err(|error| kira_core::log::warn("ade", "playbook read", Some(&error)))
             .ok();
         let options = EditorOptions {
@@ -295,11 +291,7 @@ pub(crate) struct WorkflowsPage {
 impl WorkflowsPage {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = Key::new(bridge::ADE_TASK_SERVICE_WORKFLOWS, &[])
-            .map(|key| {
-                let query = Query::new(&key, Keep::Idle, cx);
-                let observed = query.observe(cx);
-                (query, observed)
-            })
+            .map(|key| Query::watched(&key, cx))
             .map_err(|error| kira_core::log::warn("ade", "workflows read", Some(&error)))
             .ok();
         let example = t(cx, space::ADE_WORKFLOWS_PAGE_IMPORT_PATH_EXAMPLE, &[]);
@@ -334,37 +326,6 @@ impl WorkflowsPage {
             .find(|e| e.file_name == self.selected)
             .or_else(|| entries.first())
             .cloned()
-    }
-
-    /// Runs `then` now, or once the user discards the unsaved text.
-    pub(crate) fn leave(
-        &mut self,
-        then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let dirty = self
-            .pane
-            .as_ref()
-            .is_some_and(|p| p.read(cx).doc.draft.dirty());
-        if !dirty {
-            then(self, cx);
-            return;
-        }
-        let page = cx.weak_entity();
-        ask_discard(
-            window.window_handle().window_id(),
-            space::ADE_WORKFLOW_DISCARD_CONFIRM_BODY,
-            cx,
-            move |cx| {
-                page.update(cx, |this, cx| {
-                    this.pane = None;
-                    then(this, cx);
-                    cx.notify();
-                })
-                .ok();
-            },
-        );
     }
 
     fn pick(&mut self, file_name: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -618,6 +579,22 @@ impl WorkflowsPage {
             .action(new)
             .body(body);
         mark("ade-wf-list", div().w(px(300.)).flex_none().child(pane))
+    }
+}
+
+impl DraftPage for WorkflowsPage {
+    fn dirty(&self, cx: &App) -> bool {
+        self.pane
+            .as_ref()
+            .is_some_and(|p| p.read(cx).doc.draft.dirty())
+    }
+
+    fn discard_body(&self) -> Message {
+        space::ADE_WORKFLOW_DISCARD_CONFIRM_BODY
+    }
+
+    fn drop_pane(&mut self) {
+        self.pane = None;
     }
 }
 

@@ -124,6 +124,15 @@ impl Panel {
     }
 }
 
+/// A part of the task panel under a muted heading.
+pub(crate) fn section(heading: String) -> gpui::Div {
+    div().pt_3().flex().flex_col().gap_1().child(
+        div()
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(heading)),
+    )
+}
+
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
     let args = UpdateTaskArgs { task_id, patch };
     let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
@@ -286,20 +295,9 @@ impl PlanView {
                     ),
                 )
             }));
-        let children = self.child_rows("ade-main-children", card, cx).map(|rows| {
-            let heading = t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[]);
-            div()
-                .pt_3()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(heading)),
-                )
-                .child(rows)
-        });
+        let children = self
+            .child_rows("ade-main-children", card, cx)
+            .map(|rows| section(t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[])).child(rows));
         let sessions = self.main_agents(&task.id, cx);
         let rail = self.step_rail(cx);
         mark(

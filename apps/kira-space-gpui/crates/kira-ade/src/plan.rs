@@ -43,6 +43,7 @@ use std::sync::Arc;
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
+use crate::draft_editor::DraftPage as _;
 use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
@@ -669,6 +670,19 @@ impl PlanView {
 
     pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Arc<Board>> {
         self.queries.as_ref()?.board.shared(cx)
+    }
+
+    /// The task a branch belongs to, empty while the board holds no such branch.
+    pub(crate) fn task_of(&self, branch_id: &str, cx: &Context<Self>) -> String {
+        self.board(cx)
+            .and_then(|board| {
+                board
+                    .branches
+                    .iter()
+                    .find(|b| b.id == branch_id)
+                    .map(|b| b.task_id.clone())
+            })
+            .unwrap_or_default()
     }
 
     /// The task, name and repo label of a branch row.

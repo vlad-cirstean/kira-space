@@ -269,16 +269,7 @@ impl PlanView {
         let choice = resolved_choice(&self.sessions(cx), first);
         let branch_id = spec.branch_id;
         let id = window.window_handle().window_id();
-        let task_id = self
-            .board(cx)
-            .and_then(|board| {
-                board
-                    .branches
-                    .iter()
-                    .find(|b| b.id == branch_id)
-                    .map(|b| b.task_id.clone())
-            })
-            .unwrap_or_default();
+        let task_id = self.task_of(&branch_id, cx);
         self.run_asking(window, cx, async move |this, cx| {
             let args = BeginMergeArgs {
                 branch_id: branch_id.clone(),

@@ -11,7 +11,7 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{next_button, press, stop_button, toggle_find, tool_button};
+use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
 use crate::pager;
 use crate::run_state::run_state;
 use crate::view::{counted, say, say_with};
@@ -166,17 +166,7 @@ impl StreamView {
             bar = bar.child(next);
         }
         bar = bar.children(self.write_buttons(cx));
-        let search = tool_button(
-            "stream-search-toggle",
-            "search",
-            say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
-        )
-        .pressed(self.find.open)
-        .tooltip(
-            tooltip_card(say(studio::COMMON_SEARCH_PAGE_LABEL, cx))
-                .shortcut(chord(ShortcutId::ViewFind, cx)),
-        )
-        .on_press(press(cx, toggle_find));
+        let search = search_toggle("stream-search-toggle", self.find.open, cx);
         let max = self.caps["maxPageSize"].as_i64();
         bar = bar
             .child(pager::separator())

@@ -31,13 +31,11 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
-use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -112,38 +110,7 @@ fn opens<V: 'static>(
 
 pub(crate) use mobile::follow_access;
 
-/// Asks in the window's confirm dialog before a destructive step.
-fn ask(
-    title: String,
-    message: String,
-    confirm_label: String,
-    window: &mut Window,
-    cx: &mut App,
-    yes: impl FnOnce(&mut App) + 'static,
-) {
-    let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-        return;
-    };
-    let question = Question {
-        title,
-        message,
-        confirm_label,
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
-    overlays.confirm.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    yes(cx);
-                }
-            },
-            cx,
-        );
-    });
-}
+pub(crate) use kira_core::view::confirm::ask_danger as ask;
 
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {

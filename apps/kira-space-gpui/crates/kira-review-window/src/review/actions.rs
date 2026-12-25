@@ -25,6 +25,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::adewire::FilesWindowArgs;
 use kira_wire::bridge::ADE_TASK_SERVICE_OPEN_FILES_WINDOW;
 
+use super::error_line;
 use super::submit::{Mode, Posted, Submit, blocked, short};
 
 /// How long "posted" stays.
@@ -273,15 +274,7 @@ impl Render for Actions {
             .items_center()
             .gap(px(lengths::S_2));
         if !self.error.is_empty() {
-            row = row.child(mark(
-                "ade-review-open-files-error",
-                div()
-                    .max_w(px(256.0))
-                    .truncate()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(self.error.clone())),
-            ));
+            row = row.child(mark("ade-review-open-files-error", error_line(&self.error)));
         }
         mark("ade-review-actions", row.child(files).children(review))
     }

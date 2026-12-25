@@ -112,21 +112,35 @@ pub fn ask_discard_saying(
     cx: &mut App,
     yes: impl FnOnce(&mut App) + 'static,
 ) {
+    let label = t(cx, common::ACTION_DISCARD_LABEL, &[]);
+    // The confirm dialog is mid-update when it answers.
+    ask_danger(title, message, label, window, cx, |cx| cx.defer(yes));
+}
+
+/// Asks in the window's confirm dialog before a destructive step; `yes` runs inside the dialog's
+/// own update.
+pub fn ask_danger(
+    title: String,
+    message: String,
+    confirm_label: String,
+    window: &Window,
+    cx: &mut App,
+    yes: impl FnOnce(&mut App) + 'static,
+) {
     let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
         return;
     };
     let question = Question {
         title,
         message,
-        confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
+        confirm_label,
         tone: Tone::Danger,
         secondary_label: String::new(),
         run: None,
     };
     let answer = move |choice: Choice, cx: &mut App| {
         if choice == Choice::Confirm {
-            // The confirm dialog is mid-update here.
-            cx.defer(yes);
+            yes(cx);
         }
     };
     overlays
