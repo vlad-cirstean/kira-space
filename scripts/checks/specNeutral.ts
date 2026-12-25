@@ -37,7 +37,10 @@ const BROWSER_MEMBERS = new Set([
  * driver is to serve them and they throw there until it does. Each other one is web by nature. */
 const PORTABLE_HELPERS = new Set([
   'appNow',
+  'classList',
   'debugShot',
+  'dividerDrawn',
+  'fileIcon',
   'isMacUserAgent',
   'lastClipboardWrite',
   'recordClipboard',

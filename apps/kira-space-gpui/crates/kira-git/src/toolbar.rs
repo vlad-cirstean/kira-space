@@ -148,7 +148,7 @@ impl RepoGraphView {
             .child(separator())
             .child(
                 action_button("refresh-button")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("refresh")
                     .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
                     .pending(loading == Loading::Refreshing)
@@ -521,7 +521,7 @@ impl RepoGraphView {
             .child(div().max_w(px(260.0)).truncate().child(text(line)))
             .child(
                 action_button("remote-cancel")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("debug-stop")
                     .name(name)
                     .disabled(stuck.is_some())

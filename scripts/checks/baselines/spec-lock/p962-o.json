@@ -287,6 +287,18 @@
       "old": "f227f6417acb60d120eaa335f116c1f271d8d7a9",
       "new": "1fa54873fa784e2e52add0c441e8b23b4dbb7b72",
       "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "4388aeae237955922749bf455223e89130206f8f",
+      "new": "e722bf3c75ed502f2a6c32e9fca2bf7132e2a699",
+      "reason": "repo-file-edit: Edit must show and save over the disk text when it changed after the first read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-files.spec.ts",
+      "old": "1444469c058433a0f4fb8c319707c142d41670a2",
+      "new": "f14448679121483d1acf783102a4553a0984d7ed",
+      "reason": "opened-files: new case for the files window's blame status item"
     }
   ]
 }

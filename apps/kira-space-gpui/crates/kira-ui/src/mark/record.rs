@@ -91,6 +91,8 @@ pub struct TextNode {
     pub runs: Vec<(std::ops::Range<usize>, Hsla, Option<f32>)>,
     /// Repeats part of a sibling's text, so that a mark over a range reads it; only that mark does.
     pub echo: bool,
+    /// What is drawn where `text` is not: capitals.
+    pub shown: Option<String>,
     /// What a text field shows. A spec reads it as the field's value, never as content.
     pub field: bool,
     pub font: Option<Font>,

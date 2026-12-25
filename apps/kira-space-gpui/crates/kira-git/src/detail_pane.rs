@@ -6,7 +6,7 @@ use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, EventEmitter,
+    AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, EventEmitter, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
@@ -266,7 +266,7 @@ impl CommitPane {
             head = head.child(
                 action_button("commit-meta-change-request-icon")
                     .icon("git-pull-request")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .name(name)
                     .tooltip(tip)
                     .on_press(move |_, cx| {
@@ -498,6 +498,7 @@ impl CommitPane {
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .font_family(cx.theme().mono_font_family.clone())
+                    .font_weight(FontWeight::NORMAL)
                     .child(text(short_sha(&commit.sha).to_owned())),
             )
             .name(copy_tip.clone())
@@ -529,8 +530,8 @@ impl CommitPane {
             .flex_none()
             .items_center()
             .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
             .child(toggle)
             .child(div().flex_1())
             .child(copy)
@@ -559,7 +560,7 @@ impl CommitPane {
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .px(px(lengths::S_4));
+            .px(px(lengths::S_5));
         if self.expanded {
             inner = inner.py(px(lengths::S_3));
             if !commit.body.trim().is_empty() {

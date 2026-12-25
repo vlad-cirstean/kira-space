@@ -70,6 +70,31 @@ pub enum RadioRow {
     Separator,
 }
 
+impl RadioRow {
+    /// An option whose id is its value, with no icon.
+    pub fn value(
+        value: impl Into<SharedString>,
+        test_id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        swatch: Option<SharedString>,
+        run: impl Fn(&mut App) + 'static,
+    ) -> Self {
+        let value = value.into();
+        Self::Option(Box::new(RadioOption {
+            entry: Entry {
+                id: value.clone(),
+                test_id: Some(test_id.into()),
+                label: label.into(),
+                swatch,
+                ..Entry::default()
+            },
+            value: Some(value),
+            rerun: false,
+            run: Rc::new(run),
+        }))
+    }
+}
+
 #[derive(Clone)]
 pub enum MenuItem {
     Item {

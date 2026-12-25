@@ -449,6 +449,9 @@ pub(super) fn run(args: Args) {
         until(&graph, cx, "loaded", loaded(rows)).await;
         sample::next_frame(window, cx).await?;
         emit(&subject, &case, "load_ms", ms(begun.elapsed()));
+        if args.idle {
+            return sample::idle(&subject, window, cx).await;
+        }
         sample::settle(cx).await?;
 
         let content = rows as f32 * f32::from(Density::Comfortable.row_height());

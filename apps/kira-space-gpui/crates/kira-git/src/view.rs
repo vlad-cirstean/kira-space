@@ -1354,7 +1354,7 @@ impl RepoGraphView {
         }
         actions = actions.child(
             action_button("failure-banner-dismiss")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("close")
                 .name(t(cx, common::ACTION_DISMISS_LABEL, &[]))
                 .on_press(press(cx, move |this, _, cx| {

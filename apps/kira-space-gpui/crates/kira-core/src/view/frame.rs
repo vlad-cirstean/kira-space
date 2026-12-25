@@ -12,6 +12,7 @@ use kira_ui::controls::empty_state;
 use kira_ui::mark::mark;
 use kira_ui::panel::{status_bar, workbench_frame};
 
+use super::blame_status::BlameStatusItem;
 use super::new_tab;
 use super::tab_views::TabViews;
 use super::tabs::TabStripView;
@@ -39,6 +40,8 @@ pub struct WorkbenchFrameView {
     title_bar: Option<AnyView>,
     bottom: Option<AnyView>,
     status: Vec<(StatusSide, AnyView)>,
+    /// The files window's only status item.
+    blame: Entity<BlameStatusItem>,
     /// Built at a module's first show, kept while the window lives.
     modules: HashMap<&'static str, ModuleViews>,
     tabs: TabViews,
@@ -82,6 +85,7 @@ impl WorkbenchFrameView {
             .iter()
             .map(|item| (item.side, (item.view)(&win, window, cx)))
             .collect();
+        let blame = cx.new(|cx| BlameStatusItem::new(&win.key, cx));
         Self {
             win,
             slices,
@@ -89,6 +93,7 @@ impl WorkbenchFrameView {
             title_bar,
             bottom,
             status,
+            blame,
             modules: HashMap::new(),
             tabs: TabViews::default(),
             drawn: None,
@@ -221,12 +226,16 @@ impl Render for WorkbenchFrameView {
         if let Some(bottom) = self.bottom.clone().filter(|_| bottom_shown) {
             frame = frame.bottom(bottom);
         }
-        // Neither the status bar's handle nor its items belong to the files window.
+        // Neither the status bar's handle nor its items belong to the files window: it shows the
+        // caret line's blame alone.
         let mut bar = status_bar(if files {
             "files-status-bar"
         } else {
             STATUS_BAR_ID
         });
+        if files {
+            bar = bar.left(self.blame.clone());
+        }
         for (side, view) in self.status.iter().filter(|_| !files) {
             bar = match side {
                 StatusSide::Left => bar.left(view.clone()),

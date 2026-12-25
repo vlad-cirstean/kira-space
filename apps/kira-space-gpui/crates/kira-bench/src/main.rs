@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: kira-bench grid [--rows N] [--cols N] | editor-small | editor-large | \
 diff-split | diff-unified | terminal | graph [--rows N] [--lanes repo|busy] | log [--rows N] | \
-start --backend PATH";
+start --backend PATH | growth; --idle counts the draws of an untouched view";
 
 fn main() -> ExitCode {
     let mut argv = std::env::args().skip(1);

@@ -20,6 +20,17 @@ const RUN = {
   startedAt: 1_000,
   finishedAt: null,
   params: [],
+  model: '',
+  sessionId: '',
+  provider: '',
+  prompt: '',
+  tools: { tools: [], allowedTools: [], mcpServers: [] },
+  resumedFrom: '',
+  resumable: false,
+  taskId: '',
+  taskTitle: '',
+  branchId: '',
+  branchLabel: '',
 };
 
 async function boot(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {

@@ -44,7 +44,6 @@ use crate::links::{self, Candidate, Span};
 use crate::palette::{self, Theme};
 use crate::screen::{self, Screen};
 
-const PAD: f32 = 4.0;
 /// A burst of layout changes sends one size.
 const RESIZE_DELAY: Duration = Duration::from_millis(100);
 /// A monospace cell in ems, for a font without the probed glyph.
@@ -289,11 +288,11 @@ impl TerminalView {
 
     /// Fits the model and the process to the area the canvas got.
     fn layout(&mut self, bounds: Bounds<Pixels>, cx: &mut Context<Self>) {
-        self.origin = bounds.origin + point(px(PAD), px(PAD));
+        self.origin = bounds.origin;
         self.height = bounds.size.height;
         let (cw, ch) = self.cell_size();
-        let columns = ((f32::from(bounds.size.width) - 2.0 * PAD) / f32::from(cw)) as usize;
-        let lines = ((f32::from(bounds.size.height) - 2.0 * PAD) / f32::from(ch)) as usize;
+        let columns = (f32::from(bounds.size.width) / f32::from(cw)) as usize;
+        let lines = (f32::from(bounds.size.height) / f32::from(ch)) as usize;
         let grid = (columns.max(2), lines.max(1));
         if self.screen.is_none() {
             self.grid = grid;
@@ -889,8 +888,8 @@ impl TerminalView {
                 }
                 let cells = div()
                     .absolute()
-                    .left(px(PAD))
-                    .top(px(PAD) + ch * i as f32)
+                    .left(px(0.))
+                    .top(ch * i as f32)
                     .w(cw * row.len() as f32)
                     .h(ch)
                     .whitespace_nowrap()
@@ -919,9 +918,9 @@ impl TerminalView {
         let (_, ch) = self.cell_size();
         // Two lines and the padding; links sit near the bottom, so flip above the pointer there.
         let tall = ch * 2.0 + px(10.);
-        let below = hover.at.y + px(PAD + 16.);
+        let below = hover.at.y + px(16.);
         let top = if below + tall > self.height {
-            (hover.at.y + px(PAD) - tall - px(8.)).max(px(0.))
+            (hover.at.y - tall - px(8.)).max(px(0.))
         } else {
             below
         };
@@ -946,7 +945,7 @@ impl TerminalView {
             .left_0()
             .right_0()
             .flex()
-            .child(div().w((hover.at.x + px(PAD)).max(px(0.))).min_w_0())
+            .child(div().w(hover.at.x.max(px(0.))).min_w_0())
             .child(mark("terminal-link-hint", panel));
         Some(row.into_any_element())
     }
@@ -1169,7 +1168,7 @@ impl Render for TerminalView {
                 let Some(frame) = frame else {
                     return;
                 };
-                let origin = bounds.origin + point(px(PAD), px(PAD));
+                let origin = bounds.origin;
                 let (cw, ch) = metrics.cell;
                 let cursor = frame.cursor.map(|(column, row)| {
                     let corner = origin + point(cw * column as f32, ch * row as f32);

@@ -113,7 +113,7 @@ pub struct DiffPane {
     go_to_file: Option<GoToFile>,
     state: State,
     shown: Option<DiffContent>,
-    /// Each read's turn, so a slow old answer never replaces a newer one.
+    /// Numbers the reads; only the newest one's answer counts.
     turn: u64,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
@@ -197,7 +197,11 @@ impl DiffPane {
             }
             match answer {
                 Ok(diff) => this.show(diff, window, cx),
-                Err(error) => this.state = State::Error(error_text(&error).into()),
+                Err(error) => {
+                    this.state = State::Error(error_text(&error).into());
+                    // The same diff read again must replace the error.
+                    this.shown = None;
+                }
             }
             cx.notify();
         });

@@ -13,7 +13,7 @@ use gpui_component::status_bar::StatusBar as NativeStatusBar;
 use super::split::{SplitPane, split_panes};
 use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::forms::{InputSize, form_input};
-use crate::mark::{mark, text};
+use crate::mark::{caps, mark, text};
 use crate::overlay::tooltip_card;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
@@ -55,17 +55,18 @@ impl RenderOnce for Panel {
         let head = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_2))
             .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4))
+            .px(px(lengths::S_3))
             .border_b_1()
             .edge()
             .child(
                 div()
                     .flex_1()
                     .truncated(Truncate::End)
-                    .text_scale(TextSize::Md)
-                    .child(mark(format!("{}-title", self.testid), text(self.title)).heading(2)),
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
             )
             .children(self.actions);
         let mut frame = div()
@@ -205,6 +206,8 @@ impl RenderOnce for StatusBar {
     }
 }
 
+const NAV_WIDTH: f32 = 176.0;
+
 /// One entry of the settings navigation.
 #[derive(Clone, Debug)]
 pub struct SettingsEntry {
@@ -259,10 +262,10 @@ impl RenderOnce for SettingsFrame {
             .min_h_0()
             .flex()
             .flex_col()
-            .w(px(lengths::ROW_HEIGHT * 8.0))
+            .w(px(NAV_WIDTH))
             .flex_none()
-            .border_r_1()
-            .edge()
+            .gap(px(1.))
+            .px(px(lengths::S_2))
             .py(px(lengths::S_3));
         for entry in &self.entries {
             let on = entry.id == self.selected;
@@ -280,11 +283,14 @@ impl RenderOnce for SettingsFrame {
                 // Enter and Space click a focused element.
                 .track_focus(&focus)
                 .focus_ring()
-                .flex_none()
                 .flex()
                 .items_center()
-                .h(px(lengths::ROW_HEIGHT))
-                .pl(px(lengths::S_5 + lengths::S_6 * entry.depth as f32))
+                .h(px(lengths::CONTROL_H_LG))
+                // A list longer than the dialog squeezes its rows before it scrolls.
+                .min_h(px(lengths::CONTROL_H))
+                .radius_sm()
+                .pl(px(lengths::S_4 * (entry.depth + 1) as f32))
+                .pr(px(lengths::S_4))
                 .text_scale(TextSize::Md)
                 .text_color(if on {
                     colours::FG.hsla()

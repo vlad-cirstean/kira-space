@@ -117,11 +117,13 @@ function scopeFiles(): Scope {
 const run = (cmd: string[], input?: string) => runCmd(cmd, ROOT, { input });
 
 const SCRIPT_FILES = { format: 'typescript,javascript,vue', ext: /\.(?:ts|mts|mjs|js|vue)$/ };
-const RUST_FILES = { format: 'rust', ext: /\.rs$/ };
+/** One whole `use` item, at any depth: import lists repeat by nature, everything else counts. */
+const RUST_USE = String.raw`(?m)^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?use[ \t]+[^;]*;`;
+const RUST_FILES = { format: 'rust', ext: /\.rs$/, skip: RUST_USE };
 
 async function jscpd(
   files: string[],
-  { format, ext }: { format: string; ext: RegExp },
+  { format, ext, skip }: { format: string; ext: RegExp; skip?: string },
 ): Promise<Instance[]> {
   const jsFiles = files.filter((f) => ext.test(f));
   if (jsFiles.length === 0) return [];
@@ -144,6 +146,7 @@ async function jscpd(
       dir,
       '--absolute',
       '--silent',
+      ...(skip ? ['--ignore-pattern', skip] : []),
       ...jsFiles,
     ]);
     const known = new Set(jsFiles);

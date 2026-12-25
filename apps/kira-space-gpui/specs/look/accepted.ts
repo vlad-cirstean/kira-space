@@ -84,6 +84,15 @@ export const ACCEPTED: Accepted[] = [
     prop: /^(text|x|w|text left|text right|text centre y)$/,
     reason: 'the web run forces the macOS glyphs; GPUI prints the chord names of the Linux host',
   },
+  {
+    testid:
+      /^(repo-review-host|branch-filter-group|branch-rows|branch-section|branch-tab-(branches|tags|stashes|worktrees)|tab-activate)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason:
+      'wrappers and tab hooks the web reaches by role; GPUI marks them, drawing nothing extra',
+  },
   // Agents.
   // API and variables.
   // Operations and special windows.

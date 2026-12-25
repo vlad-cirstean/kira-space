@@ -1,7 +1,10 @@
 //! The status bar's blame readout for the cursor line. Several editors can exist at once, so a
 //! token marks the owner: a late teardown of the outgoing tab must not blank a later claim.
 
+use std::collections::HashMap;
 use std::rc::Rc;
+
+use gpui::{App, AppContext as _, Entity, Global};
 
 /// `blame.line` sentinel for a line in no commit yet.
 pub const UNCOMMITTED_SHA: &str = "0000000000000000000000000000000000000000";
@@ -33,7 +36,8 @@ pub fn clamp_subject(summary: &str) -> String {
     }
 }
 
-type Reveal = Rc<dyn Fn(&str)>;
+/// Shows a commit, by id.
+pub type Reveal = Rc<dyn Fn(&str, &mut App)>;
 
 #[derive(Default)]
 pub struct BlameStatus {
@@ -54,10 +58,17 @@ impl BlameStatus {
         self.owner
     }
 
-    pub fn publish(&mut self, token: u64, status: BlameLine) {
-        if token == self.owner {
+    pub fn owns(&self, token: u64) -> bool {
+        token != 0 && token == self.owner
+    }
+
+    /// `false` when nothing changed: `token` is not the owner, or the line is the shown one.
+    pub fn publish(&mut self, token: u64, status: BlameLine) -> bool {
+        let changed = token == self.owner && self.status != status;
+        if changed {
             self.status = status;
         }
+        changed
     }
 
     /// No-op unless `token` still owns the readout.
@@ -74,11 +85,26 @@ impl BlameStatus {
         self.reveal.is_some()
     }
 
-    pub fn reveal(&self, sha: &str) {
-        if let Some(reveal) = &self.reveal {
-            reveal(sha);
-        }
+    pub fn reveal_handle(&self) -> Option<Reveal> {
+        self.reveal.clone()
     }
+}
+
+#[derive(Default)]
+struct PerWindow(HashMap<String, Entity<BlameStatus>>);
+
+impl Global for PerWindow {}
+
+/// The readout of the window `window_key`.
+pub fn blame_status(window_key: &str, cx: &mut App) -> Entity<BlameStatus> {
+    if let Some(held) = cx.default_global::<PerWindow>().0.get(window_key) {
+        return held.clone();
+    }
+    let status = cx.new(|_| BlameStatus::default());
+    cx.global_mut::<PerWindow>()
+        .0
+        .insert(window_key.to_owned(), status.clone());
+    status
 }
 
 #[cfg(test)]

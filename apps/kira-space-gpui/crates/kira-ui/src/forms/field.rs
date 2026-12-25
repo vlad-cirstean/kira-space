@@ -1,12 +1,12 @@
 //! The labelled field: label, control, description and errors.
 
 use gpui::{
-    AnyElement, App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window, div, px,
+    AnyElement, App, FontWeight, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Styled as _, Window, div, px,
 };
 
 use super::input::error_text;
-use crate::mark::{mark, text};
+use crate::mark::{caps, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -28,6 +28,27 @@ impl Orientation {
             Self::Responsive => "responsive",
         }
     }
+}
+
+fn heading_text(label: SharedString) -> gpui::Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
+        .child(caps(label))
+}
+
+/// The heading of a section of rows: small capitals on a row of its own.
+pub fn section_heading(label: impl Into<SharedString>) -> gpui::Div {
+    heading_text(label.into())
+        .flex()
+        .items_center()
+        .h(px(lengths::CONTROL_H_SM))
+        .px(px(lengths::S_3))
+}
+
+/// The legend over a set of fields.
+pub fn field_legend(label: impl Into<SharedString>) -> gpui::Div {
+    heading_text(label.into()).pt(px(lengths::S_2))
 }
 
 /// Width of the label column of a responsive field (`7.5rem` at the default size).
@@ -103,6 +124,7 @@ impl RenderOnce for Field {
                 .items_center()
                 .gap(px(lengths::S_1))
                 .text_color(colours::FG_MUTED.hsla())
+                .font_weight(FontWeight::MEDIUM)
                 .child(text(label))
                 .children(
                     self.required

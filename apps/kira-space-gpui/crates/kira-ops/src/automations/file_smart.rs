@@ -17,6 +17,7 @@ use kira_wire::harness::UserServer;
 
 use super::data::BUILTIN_TOOLS;
 use super::file_dialog::FileDialog;
+use super::file_params::remove_button;
 use super::form_parts::{column, error_line, field, hint, row};
 use super::run_model::{
     DEFAULT_BUDGET, allowed_tools, at, budget_error, flag_at, list_at, strings, text_at,
@@ -275,24 +276,23 @@ impl FileDialog {
         {
             let weak = cx.weak_entity();
             let held = pattern.clone();
-            let remove = action_button(format!("smart-bash-remove-{i}"))
-                .icon("close")
-                .label(t(
+            let remove = remove_button(
+                format!("smart-bash-remove-{i}"),
+                "close",
+                t(
                     cx,
                     msg::SMART_REMOVE_TOOLTIP,
                     &[("name", pattern.clone().into())],
-                ))
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::KiraIcon)
-                .on_press(move |_, cx| {
-                    weak.update(cx, |this, cx| {
-                        let mut next =
-                            strings(list_at(&this.form.model, &["smart", "bash_patterns"]));
-                        next.retain(|p| *p != held);
-                        this.set_smart("bash_patterns", json_strings(next), cx);
-                    })
-                    .ok();
-                });
+                ),
+            )
+            .on_press(move |_, cx| {
+                weak.update(cx, |this, cx| {
+                    let mut next = strings(list_at(&this.form.model, &["smart", "bash_patterns"]));
+                    next.retain(|p| *p != held);
+                    this.set_smart("bash_patterns", json_strings(next), cx);
+                })
+                .ok();
+            });
             out = out.child(mark(
                 "smart-bash-pattern",
                 row()
@@ -367,24 +367,23 @@ impl FileDialog {
             for name in chosen {
                 let (held, tool) = (server.to_owned(), name.clone());
                 let weak = cx.weak_entity();
-                let remove = action_button(format!("smart-mcp-remove-{server}-{name}"))
-                    .icon("close")
-                    .label(t(
+                let remove = remove_button(
+                    format!("smart-mcp-remove-{server}-{name}"),
+                    "close",
+                    t(
                         cx,
                         msg::SMART_REMOVE_TOOLTIP,
                         &[("name", name.clone().into())],
-                    ))
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::KiraIcon)
-                    .on_press(move |_, cx| {
-                        weak.update(cx, |this, cx| {
-                            let mut tools =
-                                this.server_choice(&held).map(|c| c.1).unwrap_or_default();
-                            tools.retain(|t| *t != tool);
-                            this.set_server(&held, Some((false, tools)), cx);
-                        })
-                        .ok();
-                    });
+                    ),
+                )
+                .on_press(move |_, cx| {
+                    weak.update(cx, |this, cx| {
+                        let mut tools = this.server_choice(&held).map(|c| c.1).unwrap_or_default();
+                        tools.retain(|t| *t != tool);
+                        this.set_server(&held, Some((false, tools)), cx);
+                    })
+                    .ok();
+                });
                 out = out.child(row().child(text(name.clone())).child(remove));
             }
             let typed = self.servers.typed.get(server).cloned().unwrap_or_default();

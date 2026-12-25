@@ -138,15 +138,13 @@ impl RepoGraphView {
         if self.sizes.0 != key {
             let RowMetrics { compact, tall, .. } = row_metrics(cx);
             let store = graph.store();
-            let sizes = (0..plan.len())
-                .map(|row| {
-                    let entry = plan.entry(row);
-                    let badged = entry.kind == RowKind::Commit
-                        && (!store.decorations(entry.store_row).is_empty()
-                            || requests.headed_at(&store.sha(entry.store_row)).is_some());
-                    size(px(0.0), px(if badged { tall } else { compact }))
-                })
-                .collect();
+            let mut sizes = vec![size(px(0.0), px(compact)); plan.len() as usize];
+            // Only the badged rows are looked up: a walk over every row blocks a long history.
+            let heads = requests.head_shas().filter_map(|sha| store.row_of_sha(sha));
+            let badged = store.decorated_rows().chain(heads);
+            for row in badged.filter_map(|row| plan.display_row_of(row)) {
+                sizes[row as usize].height = px(tall);
+            }
             self.sizes = (key, Rc::new(sizes));
         }
         self.sizes.1.clone()

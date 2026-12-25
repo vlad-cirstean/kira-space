@@ -316,7 +316,7 @@ impl SearchBox {
             let this = cx.entity().downgrade();
             row = row.child(
                 action_button(id)
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon(glyph)
                     .name(t(cx, label, &[]))
                     .pressed(on)
@@ -372,7 +372,7 @@ impl SearchBox {
         let this = cx.entity().downgrade();
         row.child(
             action_button("search-close-button")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("close")
                 .name(t(cx, common::ACTION_CLOSE_SEARCH_LABEL, &[]))
                 .on_press(move |_, cx| {

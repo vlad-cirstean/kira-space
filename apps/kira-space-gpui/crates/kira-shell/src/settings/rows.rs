@@ -15,6 +15,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::forms::{ToggleSize, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
@@ -360,7 +361,8 @@ impl NumberField {
 
 fn muted_div(value: String) -> gpui::Div {
     div()
-        .text_color(colours::FG_MUTED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
         .child(text(value))
 }
 

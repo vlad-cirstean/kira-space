@@ -75,8 +75,9 @@ pub enum RevealStart {
     Paging(async_channel::Receiver<Revealed>),
 }
 
-/// A store this large takes about 10 ms to lay out, so the work leaves the UI thread.
-const OFF_THREAD_ROWS: u32 = 50_000;
+/// Laying out this many rows with an appended page stays within a frame on the UI thread; past it
+/// the work leaves that thread.
+const OFF_THREAD_ROWS: u32 = 20_000;
 
 /// The rows the plan on screen was built from, while a newer plan is being built.
 struct Shown {
@@ -302,8 +303,9 @@ impl GraphView {
                             source: page.chunk.source,
                         };
                         // A page appended to a shared store copies it: here, off the UI thread.
+                        let incoming = page.rows.as_ref().map_or(0, rows_in);
                         let Ok(shared) = this.update(cx, |this, _| {
-                            this.hold(page.rows.as_ref().map_or(0, rows_in));
+                            this.hold(incoming);
                             this.packed.shared_store()
                         }) else {
                             return;
@@ -311,8 +313,11 @@ impl GraphView {
                         let copy = match &shared {
                             Some(shared) => {
                                 let shared = shared.clone();
-                                let copy =
-                                    cx.background_spawn(async move { Arc::new((*shared).clone()) });
+                                let copy = cx.background_spawn(async move {
+                                    let mut copy = (*shared).clone();
+                                    copy.reserve(incoming);
+                                    Arc::new(copy)
+                                });
                                 Some(copy.await)
                             }
                             None => None,
