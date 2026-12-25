@@ -218,7 +218,7 @@ impl gpui::RenderOnce for FormCheckbox {
             .gap(px(lengths::S_4))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
-            .child(label.child(text(self.label)));
+            .child(mark("checkbox-label", label.child(text(self.label))));
         el.radius_sm()
             .child(checkbox)
             .when(self.indeterminate, |el| el.relative().child(dash()))
