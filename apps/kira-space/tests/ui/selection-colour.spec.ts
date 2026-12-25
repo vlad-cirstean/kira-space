@@ -51,15 +51,6 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').hover);
 });
 
-// GPUI draws no CSS outline, so only a browser can grow one.
-test('a selected plan card draws no outline', { tag: '@web' }, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(head('T_search')).click();
-  const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
-  await expect(box).toHaveAttribute('aria-current', 'true');
-  await expect(box).toHaveCSS('outline-style', 'none');
-});
-
 test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const color = await webEval(
@@ -67,6 +58,11 @@ test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ 
     () => getComputedStyle(document.body, '::selection').backgroundColor,
   );
   expect(color).toBe(TEXT);
+  // GPUI draws no CSS outline, so only a browser can grow one on a selected card.
+  await page.locator(head('T_search')).click();
+  const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
+  await expect(box).toHaveAttribute('aria-current', 'true');
+  await expect(box).toHaveCSS('outline-style', 'none');
 });
 
 const CONTROL: ControlSnapshot[] = [
