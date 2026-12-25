@@ -3,6 +3,7 @@
 
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::empty_state;
 use std::ops::Range;
 
 use gpui::{
@@ -775,17 +776,20 @@ impl Render for CommitPane {
                 .child(div().flex_1().min_h_0().child(self.pane.tree.clone()))
         } else if failed {
             pane
-        } else {
-            let message = if selected {
-                common::STATE_LOADING_LOADING
-            } else {
-                git::DETAIL_NO_SELECTION_EMPTY_HINT
-            };
+        } else if selected {
             pane.child(
                 div()
                     .p(px(lengths::S_4))
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, message, &[]))),
+                    .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
+            )
+        } else {
+            let hint = t(cx, git::DETAIL_NO_SELECTION_EMPTY_HINT, &[]);
+            pane.child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(empty_state(hint).icon("git-commit").fill(true)),
             )
         };
         mark("detail-pane", pane)
