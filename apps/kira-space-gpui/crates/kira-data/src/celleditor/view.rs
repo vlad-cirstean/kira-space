@@ -1,7 +1,7 @@
 //! The panel's toolbar, panes and popovers.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, px, relative};
+use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, relative};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -17,7 +17,10 @@ use kira_ui::controls::{
 };
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::overlay::{point_popover, tooltip_card};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
+use kira_ui::{Height, IconSize, Space, Width};
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use std::rc::Rc;
 
@@ -205,13 +208,10 @@ impl CellPanel {
             ),
             ("row", Arg::from(cell.row as i64 + 1)),
         ];
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .min_h(px(28.0))
+            .pad_x(Space::S4)
+            .min_h(Height::Row.px())
             .child(icon("symbol-string"))
             .child(mark(
                 "cell-editor-target",
@@ -254,7 +254,12 @@ impl CellPanel {
         for (_, testid, label, tone) in flags.into_iter().filter(|(on, ..)| *on) {
             bar = bar.child(badge(testid).variant(tone).label(say(label, cx)));
         }
-        let capped = |pill: Badge| div().max_w(px(224.0)).min_w_0().child(pill.truncate(true));
+        let capped = |pill: Badge| {
+            div()
+                .max_wide(Width::W56)
+                .min_w_0()
+                .child(pill.truncate(true))
+        };
         bar = bar.child(capped(badge("cell-editor-status").label(self.status(cx))));
         if let Some(problem) = &self.derived.problem {
             let pill = badge("cell-editor-invalid")
@@ -263,12 +268,9 @@ impl CellPanel {
             bar = bar.child(capped(pill));
         }
         let label = self.picker_label(format, cx);
-        let face = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        let face = row(Space::S2)
             .child(text(label.clone()))
-            .child(icon("chevron-down").size(12.0));
+            .child(icon("chevron-down").sized(IconSize::Xs));
         let picker = action_button("cell-editor-format")
             .name(label)
             .content(face)
@@ -285,7 +287,7 @@ impl CellPanel {
             });
         bar = bar.child(picker);
         let available = self.diff_available();
-        let mut right = div().flex().flex_1().justify_end().items_center().gap_1();
+        let mut right = row(Space::S2).flex_1().justify_end();
         if let Some(reason) = self.read_only() {
             let (label, title) = read_only_texts(reason, cx);
             let chip = badge("cell-editor-read-only")
@@ -353,7 +355,7 @@ impl CellPanel {
                 say(studio::EDIT_BUFFER_FORMAT_UNSUPPORTED_TOOLTIP, cx)
             }
         };
-        let mut row = div().flex().items_center().gap_1().child(
+        let mut row = row(Space::S2).child(
             button(
                 "cell-editor-generate",
                 "sparkle",
@@ -480,7 +482,7 @@ impl CellPanel {
             .data("kira-diff-modified-text", sides.after.clone());
         mark(
             "cell-editor-diff-pane",
-            div().flex().flex_col().flex_1().min_h_0().child(diff),
+            column(Space::S0).flex_1().min_h_0().child(diff),
         )
         .into_any_element()
     }
@@ -491,9 +493,7 @@ impl CellPanel {
         }
         let decoded = format.is_encoded() && !format.is_timestamp();
         let encoded = div().flex_1().min_h_0().child(self.editor.clone());
-        let mut main = div()
-            .flex()
-            .flex_col()
+        let mut main = column(Space::S0)
             .min_h_0()
             .child(mark("cell-editor-encoded", encoded));
         main = if decoded {
@@ -501,14 +501,12 @@ impl CellPanel {
         } else {
             main.flex_1()
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_h_0()
             .overflow_hidden()
             .child(main);
-        let heading = |label: SharedString| div().flex_none().px_2().child(text(label));
+        let heading = |label: SharedString| div().flex_none().pad_x(Space::S4).child(text(label));
         if decoded {
             body = body.child(heading(say(studio::CELL_EDITOR_DECODED_LABEL, cx)));
             let pane = if self.derived.decodes {
@@ -543,7 +541,7 @@ impl CellPanel {
     fn generate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let at = self.generating?;
         let panel = cx.entity().downgrade();
-        let mut list = div().flex().flex_col();
+        let mut list = column(Space::S0);
         for generator in Generator::ALL {
             let panel = panel.clone();
             let testid = format!("cell-editor-generate-{}", generator.id());
@@ -594,21 +592,17 @@ impl Render for CellPanel {
             Some((Mode::Compact, out)) if *out == self.buffer.doc => "compact",
             _ => "none",
         };
-        let body = div()
+        let body = column(Space::S0)
             .track_focus(&self.body)
-            .flex()
-            .flex_col()
             .flex_1()
             .min_h_0()
             .capture_action(cx.listener(Self::enter))
             .capture_action(cx.listener(Self::escape))
             .child(panes);
-        let root = div()
+        let root = column(Space::S0)
             .key_context("KiraForm")
             .on_action(cx.listener(Self::shortcut))
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .bg(colours::BG.hsla())
             .child(toolbar)

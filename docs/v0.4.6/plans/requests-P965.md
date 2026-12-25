@@ -177,6 +177,21 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
 
+## M5 data screens
+
+- `kira-ui` `table`: the row height is fixed; the web's `h-row` follows the density setting. Blocks
+  `table` in `kira-data` definition tables (content widths) and the referenced-row preview. Open.
+- `kira-ui` `find_bar`: the web's input has a search icon and a clear button, is narrower, and the
+  host's note sits before the counter (`console--console-find`). Open.
+- `kira-ui` `SuggestField`: an error border for the filter box of a failed read
+  (`studio-tabs-hover`). Open.
+- `kira-editor` look, not done by M5: suggest widget rows and kind icons, query ligature `<=`, diff
+  hatched filler and added or removed colours and markers, inline blame. Open.
+- `kira-data` S3 object pane has no download button; the web's has one. Feature gap, not look. Open.
+- `kira-data`: share 67.8 % (89.8 % without layout-only), target 75 % not reached; `own/kira-data` 102
+  (was 167). Still hand-built: definition tables (need the `table` density), grid-like key, stream and
+  document rows, view roots, the console result chip (no `kira-ui` chip with a close button). Open.
+
 ## P965p2 M review
 
 The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a method of the same name

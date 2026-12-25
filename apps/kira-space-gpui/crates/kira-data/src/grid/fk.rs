@@ -13,8 +13,11 @@ use kira_studio::page::{Page, TabularPage, TypeClass};
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::point_popover;
+use kira_ui::scale::RECORD_PREVIEW_H;
 use kira_ui::{KiraStyle as _, Truncate, mark, text};
 use kira_wire::model::ForeignKeyMeta;
 
@@ -385,7 +388,7 @@ impl DataView {
                     view.open_target(&target, false, cx);
                 });
             });
-        let mut head = div().flex().justify_between().gap_2().child(
+        let mut head = div().flex().justify_between().gap_by(Space::S4).child(
             div()
                 .min_w_0()
                 .truncated(Truncate::End)
@@ -429,11 +432,9 @@ impl DataView {
     /// The first row of `page`, a line per column, masked as the grid draws it.
     fn preview_rows(&self, page: &TabularPage, targets: &[String], cx: &App) -> AnyElement {
         let masks = self.privacy.masks.as_ref();
-        let mut body = div()
+        let mut body = column(Space::S0)
             .id("fk-preview-rows")
-            .flex()
-            .flex_col()
-            .max_h(gpui::px(280.0))
+            .max_h(gpui::px(RECORD_PREVIEW_H))
             .overflow_y_scroll();
         for (column, chunk) in page.columns.iter().zip(&page.chunks) {
             let mut name = column.name.clone();
@@ -457,7 +458,7 @@ impl DataView {
                 let line = text(kira_grid::drawn(&shown));
                 div()
                     .flex()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .min_w_0()
                     .child(div().min_w_0().truncated(Truncate::End).child(line))
                     .children(cut)
@@ -466,7 +467,7 @@ impl DataView {
             body = body.child(
                 div()
                     .flex()
-                    .gap_2()
+                    .gap_by(Space::S4)
                     .child(div().flex_none().child(text(name)))
                     .child(div().min_w_0().child(value)),
             );

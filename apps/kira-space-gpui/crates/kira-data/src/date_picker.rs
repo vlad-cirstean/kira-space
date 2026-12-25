@@ -4,16 +4,19 @@
 use gpui::prelude::*;
 use gpui::{
     AnyElement, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, Render,
-    SharedString, Subscription, Window, div, px,
+    SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, DateParts, Zone};
+use kira_ui::column;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 
 use crate::view::say;
@@ -44,6 +47,9 @@ pub(crate) struct DatePicker {
 }
 
 impl EventEmitter<Picked> for DatePicker {}
+
+const MONTHS_PER_ROW: usize = 3;
+const YEARS_PER_ROW: usize = 4;
 
 const MONTHS: [(Message, Message); 12] = [
     (
@@ -273,9 +279,7 @@ impl DatePicker {
             Mode::Months => Mode::Years,
             Mode::Years => Mode::Days,
         };
-        let head = div()
-            .flex()
-            .items_center()
+        let head = row(Space::S0)
             .justify_between()
             .child(arrow(
                 "datetime-picker-prev-month",
@@ -313,7 +317,11 @@ impl DatePicker {
             Mode::Days => {
                 let mut grid = grid;
                 for day in WEEKDAYS {
-                    grid = grid.child(div().w(gpui::relative(1.0 / 7.0)).child(text(say(day, cx))));
+                    grid = grid.child(
+                        div()
+                            .w(gpui::relative(1.0 / WEEKDAYS.len() as f32))
+                            .child(text(say(day, cx))),
+                    );
                 }
                 for cell in cells::day_cells(year, month) {
                     let chosen = selected.is_some_and(|s| {
@@ -331,7 +339,11 @@ impl DatePicker {
                         },
                         cx,
                     );
-                    grid = grid.child(div().w(gpui::relative(1.0 / 7.0)).child(button));
+                    grid = grid.child(
+                        div()
+                            .w(gpui::relative(1.0 / WEEKDAYS.len() as f32))
+                            .child(button),
+                    );
                 }
                 grid
             }
@@ -347,7 +359,11 @@ impl DatePicker {
                         },
                         cx,
                     );
-                    grid = grid.child(div().w(gpui::relative(1.0 / 3.0)).child(button));
+                    grid = grid.child(
+                        div()
+                            .w(gpui::relative(1.0 / MONTHS_PER_ROW as f32))
+                            .child(button),
+                    );
                 }
                 grid
             }
@@ -363,16 +379,17 @@ impl DatePicker {
                         },
                         cx,
                     );
-                    grid = grid.child(div().w(gpui::relative(0.25)).child(button));
+                    grid = grid.child(
+                        div()
+                            .w(gpui::relative(1.0 / YEARS_PER_ROW as f32))
+                            .child(button),
+                    );
                 }
                 grid
             }
         };
-        let body = div()
+        let body = column(Space::S2)
             .track_focus(&self.calendar)
-            .flex()
-            .flex_col()
-            .gap_1()
             .child(head)
             .child(mark("datetime-picker-mode", grid).data(
                 "mode",
@@ -441,10 +458,10 @@ impl DatePicker {
                 studio::DATE_TIME_PICKER_SECOND_LABEL,
             ),
         ];
-        let mut row = div().flex().items_center().gap_1();
+        let mut row = row(Space::S2);
         for ((testid, label), input) in fields.into_iter().zip(&self.clock) {
             let field = form_input(testid, input).label(say(label, cx));
-            row = row.child(div().w(px(44.0)).child(field));
+            row = row.child(div().wide(Width::W11).child(field));
         }
         row.child(now).into_any_element()
     }

@@ -4,6 +4,9 @@
 mod list;
 mod menu;
 
+use kira_ui::panel::ToolbarKind;
+use kira_ui::panel::toolbar;
+use kira_ui::{Space, column};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -441,7 +444,7 @@ impl BrowseView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_filter(window, cx));
             });
-        view::toolbar_row()
+        toolbar()
             .child(refresh)
             .child(filter)
             .children(upload)
@@ -580,16 +583,9 @@ impl BrowseView {
 
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        ));
-        let mut root = div()
+        self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
+        let mut root = column(Space::S0)
             .key_context("KiraView")
-            .flex()
-            .flex_col()
             .size_full()
             .child(self.head(cx))
             .child(self.toolbar(cx));
@@ -600,7 +596,7 @@ impl Render for BrowseView {
                 say(studio::BROWSE_FILTER_PLACEHOLDER, cx),
                 say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
-            root = root.child(div().flex_none().px_1p5().py_1().child(field));
+            root = root.child(toolbar().kind(ToolbarKind::Panel).child(field));
         }
         root = root.children(self.strips(cx));
         let body = if !view::connected(&self.connection_id, cx) && self.nodes.is_empty() {

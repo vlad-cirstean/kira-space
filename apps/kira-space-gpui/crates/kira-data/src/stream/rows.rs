@@ -1,12 +1,15 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Role, div, px};
-use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{badge, empty_state};
+use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
+use kira_ui::tokens::lengths;
+use kira_ui::{Height, Space};
 use kira_ui::{mark, text};
 use serde_json::json;
 
@@ -28,9 +31,9 @@ const CELLS: [&str; COLUMNS] = [
 ];
 /// The body takes what the sized columns leave.
 const WIDTHS: [f32; COLUMNS - 1] = [160.0, 160.0, 140.0, 140.0];
-const GUTTER: f32 = 40.0;
+const GUTTER: f32 = NUMBER_GUTTER_W;
 const MIN_WIDTH: f32 = 40.0;
-const GRIP: f32 = 6.0;
+const GRIP: f32 = lengths::S_3;
 
 /// The name and values of a column, in display order.
 pub(super) fn column(page: &StreamPage, at: usize) -> (&'static str, &Chunk) {
@@ -93,10 +96,10 @@ impl StreamView {
         let mut head = div()
             .flex_none()
             .flex()
-            .h(px(28.0))
+            .tall(Height::Row)
             .bg(colours::BG_ELEVATED.hsla())
-            .text_size(px(11.0))
-            .border_b_1()
+            .text_scale(TextSize::Sm)
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(cell(Some(GUTTER)));
         for (at, label) in labels.into_iter().enumerate() {
@@ -136,7 +139,7 @@ impl StreamView {
     fn value(&self, page: &StreamPage, row: usize, at: usize, cx: &App) -> gpui::Div {
         let (name, chunk) = column(page, at);
         let empty = chunk.is_null(row);
-        let mut content = div().flex().items_center().gap_1().min_w_0();
+        let mut content = kira_ui::row(Space::S2).min_w_0();
         if empty && name == "body" {
             let null = say(studio::COMMON_NULL_VALUE_LABEL, cx);
             let null = div()
@@ -169,9 +172,14 @@ impl StreamView {
         element
             .h_auto()
             .self_center()
-            .line_height(px(if name == "body" { 17.5 } else { 19.0 }))
+            .line_height(px(if name == "body" {
+                STREAM_BODY_LINE
+            } else {
+                STREAM_CELL_LINE
+            }))
             .when(name == "body", |el| {
-                el.text_size(px(11.0)).text_color(colours::FG_MUTED.hsla())
+                el.text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
             })
             .when(empty && name == "key", |el| {
                 el.italic().text_color(colours::FG_SUBTLE.hsla())
@@ -185,14 +193,14 @@ impl StreamView {
         };
         let selected = self.selected == Some(at);
         let mut row = option_row(("stream-row-option", at), selected, stop)
-            .font_family(cx.theme().mono_font_family.clone())
-            .border_b_1()
+            .font_data()
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(
                 cell(Some(GUTTER))
                     .justify_end()
                     .bg(colours::BG_ELEVATED.hsla())
-                    .text_size(px(11.0))
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text((at + 1).to_string())),
             );
@@ -304,10 +312,8 @@ impl StreamView {
         };
         let list = row_list("stream-rows", "stream-row", drawn, &self.list, acts, cx);
         let list = mark("virtual-list", div().flex_1().min_h_0().child(list));
-        div()
+        kira_ui::column(Space::S0)
             .id("stream-table")
-            .flex()
-            .flex_col()
             .size_full()
             .on_drag_move(cx.listener(|view, event, _, cx| view.drag_column(event, cx)))
             .on_drop(cx.listener(|view, _: &Resizing, _, cx| view.save(cx)))

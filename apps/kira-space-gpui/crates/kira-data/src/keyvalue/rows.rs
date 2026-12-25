@@ -2,13 +2,16 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, AnyWindowHandle, App, Context, Role, SharedString, Window, div, px};
-use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
+use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
+use kira_ui::{Height, Space};
+use kira_ui::{column, row};
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
@@ -17,7 +20,7 @@ use crate::find::FindHost as _;
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
-const GUTTER: f32 = 40.0;
+const GUTTER: f32 = NUMBER_GUTTER_W;
 const FIELD: f32 = 224.0;
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
 const SHOWN_CHARS: usize = 2_000;
@@ -42,14 +45,11 @@ pub(crate) fn value_column(name: String, data_type: String) -> ColumnDescriptor 
 }
 
 pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
-    let cell = div()
-        .flex()
-        .items_center()
-        .gap_1()
-        .px_2()
+    let cell = row(Space::S2)
+        .pad_x(Space::S4)
         .h_full()
-        .border_r_1()
-        .border_b_1()
+        .border_r(px(HAIRLINE))
+        .border_b(px(HAIRLINE))
         .border_color(colours::BORDER.hsla())
         .overflow_hidden()
         .whitespace_nowrap();
@@ -89,9 +89,9 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
     div()
         .flex_none()
         .flex()
-        .h(px(lengths::CONTROL_H_LG))
+        .tall(Height::ControlLg)
         .bg(colours::BG_ELEVATED.hsla())
-        .text_size(px(11.0))
+        .text_scale(TextSize::Sm)
         .child(cell(Some(GUTTER)))
         .child(cell(Some(FIELD)).child(text(field)))
         .child(cell(None).child(text(value)))
@@ -103,14 +103,13 @@ impl KeyValuePane {
             return div().into_any_element();
         };
         let line = |chunk: &Chunk| shown_text(&chunk.text(at));
-        let data = cx.theme().mono_font_family.clone();
-        let data_cell = |width| cell(width).font_family(data.clone());
+        let data_cell = |width| cell(width).font_data();
         let field = found(data_cell(Some(FIELD)), self.find.matched_cell(at, 0));
         let value = found(data_cell(None), self.find.matched_cell(at, 1));
         let number = data_cell(Some(GUTTER))
             .justify_end()
             .bg(colours::BG_ELEVATED.hsla())
-            .text_size(px(11.0))
+            .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla());
         let mut value = value.child(text(line(&page.values)));
         if page.values.is_truncated(at) {
@@ -119,8 +118,14 @@ impl KeyValuePane {
         }
         // The web centres the two cells as one line of text each, not the row's height.
         let (field, value) = (
-            field.h_auto().self_center().line_height(px(18.0)),
-            value.h_auto().self_center().line_height(px(18.0)),
+            field
+                .h_auto()
+                .self_center()
+                .line_height(Height::ControlSm.px()),
+            value
+                .h_auto()
+                .self_center()
+                .line_height(Height::ControlSm.px()),
         );
         let selected = self.selected == Some(at);
         let row = option_row(("keyvalue-row", at), selected, stop)
@@ -223,7 +228,7 @@ impl KeyValuePane {
     }
 
     pub(super) fn table(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut table = div().flex().flex_col().size_full();
+        let mut table = column(Space::S0).size_full();
         table = table.child(header(self.shown.as_deref(), cx));
         let drawn = self.drawn_rows();
         let loaded = self.shown.as_ref().map_or(0, |p| p.row_count);

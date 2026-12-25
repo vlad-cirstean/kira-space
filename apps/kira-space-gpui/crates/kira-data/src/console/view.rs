@@ -12,6 +12,11 @@ mod search;
 mod session;
 pub(super) use schema::{Held, hold};
 
+use gpui::relative;
+use kira_ui::row;
+use kira_ui::scale::CONSOLE_EDITOR_SHARE;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Height, Space, column};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -20,7 +25,7 @@ use crate::doc_list::ListState;
 use crate::field_sample::FieldSample;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
@@ -43,7 +48,6 @@ use kira_studio::view_op::Status;
 use kira_studio::{Connections, path};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::lengths;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
@@ -545,13 +549,10 @@ impl ConsoleView {
         } else {
             studio::CONSOLE_NEW_RESULT_SET_REPLACE_TOOLTIP
         };
-        div()
-            .flex()
+        row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap_1p5()
-            .px_2()
-            .min_h(px(lengths::BAR_H))
+            .pad_x(Space::S4)
+            .min_h(Height::Bar.px())
             .child(
                 icon_button("console-refresh", "refresh")
                     .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
@@ -708,25 +709,31 @@ impl Render for ConsoleView {
             cx,
         );
         // The view's chords are bound in this context.
-        let mut root = div()
+        let mut root = column(Space::S0)
             .key_context("KiraView")
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .child(head)
             .child(self.toolbar(cx))
             .children(self.strips(cx))
-            .child(div().flex_1().min_h_0().child(self.editor.clone()))
             .children(self.saved_popover(cx));
+        // The web's `basis-2/5` editor over `basis-3/5` results.
+        let mut split = column(Space::S0).flex_1().min_h_0().child(
+            div()
+                .flex_1()
+                .flex_basis(relative(CONSOLE_EDITOR_SHARE))
+                .min_h_0()
+                .child(self.editor.clone()),
+        );
         if !self.run.results.items().is_empty() {
-            root = root.child(self.results(cx));
+            split = split.child(self.results(cx));
         }
+        root = root.child(split);
         let selected = self.cell.clone();
         self.cell_panel
             .update(cx, |panel, cx| panel.show(selected, window, cx));
         let content = celleditor::dock(root.into_any_element(), &self.cell_panel, &self.layout, cx);
-        let frame = div().size_full().flex().flex_col().min_h_0().child(content);
+        let frame = column(Space::S0).size_full().min_h_0().child(content);
         mark("console-view", frame).data("path", self.path.clone())
     }
 }

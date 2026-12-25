@@ -11,10 +11,14 @@ use kira_i18n::Translator;
 use kira_i18n::format::relative;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
+use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::scale::TIMESTAMP_FIELD_W;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 
 use super::CellPanel;
@@ -140,7 +144,7 @@ impl CellPanel {
     ) -> AnyElement {
         let local = Clock::zone(cx);
         let parsed = cells::parse_timestamp(format, &self.buffer.doc);
-        let mut readings = div().flex().items_center().gap_1();
+        let mut readings = row(Space::S2);
         match parsed.as_ref().map(|(ms, _)| *ms) {
             Some(ms) => {
                 let translator = Translator::new(Clock::locale(cx).clone());
@@ -228,16 +232,13 @@ impl CellPanel {
                         .ok();
                 }
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_1()
             .child(zone)
             .child(
                 div()
                     .id("cell-editor-timestamp-field-wrap")
-                    .w(px(220.0))
+                    .w(px(TIMESTAMP_FIELD_W))
                     .delayed_tooltip(tooltip_of(tooltip_card(help)))
                     .child(field),
             )
@@ -247,7 +248,7 @@ impl CellPanel {
             let zone = self.time.zone;
             picker.update(cx, |picker, cx| picker.show(value, zone, cx));
             point_popover("cell-editor-timestamp-calendar-popover", *at)
-                .child(div().w(px(224.0)).child(picker.clone()))
+                .child(div().wide(Width::W56).child(picker.clone()))
                 .on_close(move |window, cx| {
                     panel
                         .update(cx, |panel, cx| {
@@ -261,12 +262,9 @@ impl CellPanel {
         });
         mark(
             "cell-editor-timestamp-pane",
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S2)
                 .flex_none()
-                .gap_1()
-                .px_2()
+                .pad_x(Space::S4)
                 .child(card)
                 .child(row)
                 .children(popover),

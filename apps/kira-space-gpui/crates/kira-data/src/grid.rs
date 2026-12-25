@@ -14,6 +14,7 @@ mod suggest;
 mod tips;
 mod tools;
 
+use kira_ui::{Space, column};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -714,18 +715,11 @@ impl Render for DataView {
             window,
             cx,
         ));
-        self.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        ));
-        let mut root = div()
+        self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
+        let mut root = column(Space::S0)
             .id("data-view")
             .key_context(KeyScope::View.key_context().unwrap_or_default())
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .on_key_down(cx.listener(Self::view_key))
             .child(self.head(cx))
@@ -773,7 +767,7 @@ impl Render for DataView {
             .relative()
             .flex_1()
             .min_h_0()
-            .child(crate::result_grid::framed(&self.grid, cx))
+            .child(crate::result_grid::framed(&self.grid))
             .children(self.no_matches(cx));
         let grid = mark("data-grid", grid).into_any_element();
         let selected = self.selected_cell(cx);

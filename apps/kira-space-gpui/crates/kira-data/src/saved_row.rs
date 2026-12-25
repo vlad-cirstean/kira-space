@@ -11,7 +11,9 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_ui::Space;
 use kira_ui::controls::{ButtonVariant, Tone, action_button};
+use kira_ui::row;
 use kira_ui::{mark, text};
 use kira_wire::bridge::QUERIES_SERVICE_UPDATE;
 use kira_wire::model::SavedQuery;
@@ -78,12 +80,9 @@ pub(crate) fn saved_row<V: 'static>(
     } else {
         Tone::Muted
     };
-    let row = div()
+    let row = row(Space::S2)
         .id((testid, at))
         .when_some(stop.as_ref(), |el, stop| el.track_focus(&stop.focus))
-        .flex()
-        .items_center()
-        .gap_1()
         .child(
             tool(
                 "saved-entry-pin",

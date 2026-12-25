@@ -11,9 +11,11 @@ use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data;
 use kira_studio::engine::EngineError;
+use kira_ui::Space;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{form_input, form_textarea, pair_wrapping};
 use kira_ui::overlay::point_popover;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
@@ -236,8 +238,8 @@ impl StreamView {
         let buttons = div()
             .flex()
             .justify_end()
-            .gap_1()
-            .p_2()
+            .gap_by(Space::S2)
+            .pad(Space::S4)
             .child(
                 action_button("stream-add-message-cancel")
                     .label(say(common::ACTION_CANCEL_LABEL, cx))

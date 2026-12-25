@@ -5,6 +5,7 @@ mod rows;
 mod tools;
 mod write;
 
+use kira_ui::{Space, column};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -532,7 +533,7 @@ impl StreamView {
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut body = div().flex().flex_col().size_full();
+        let mut body = column(Space::S0).size_full();
         if self.stale(cx) {
             body = body.child(view::stale_strip(
                 "stream-stale",
@@ -612,17 +613,15 @@ impl Render for StreamView {
             window,
             cx,
         );
-        let root = div()
+        let root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)
-            .flex()
-            .flex_col()
             .size_full()
             .child(self.head(cx))
             .child(self.toolbar(cx))
             .children(self.kafka.then(|| self.filter_bar(cx)));
         let body = self.body(window, cx);
-        let root = root.child(div().flex_1().min_h_0().flex().flex_col().child(body));
+        let root = root.child(column(Space::S0).flex_1().min_h_0().child(body));
         mark("stream-view", root).data("path", self.path.clone())
     }
 }

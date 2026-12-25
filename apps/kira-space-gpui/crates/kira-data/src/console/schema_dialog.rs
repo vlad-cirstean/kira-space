@@ -1,11 +1,15 @@
 //! "Schema (DDL)": pasted DDL for one connection, staged until Save.
 
+use kira_ui::Space;
+use kira_ui::controls::muted;
+use kira_ui::row;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
@@ -22,7 +26,6 @@ use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::{SCHEMA_SERVICE_GET, SCHEMA_SERVICE_SET, SchemaGetArgs, SchemaSetArgs};
 use kira_wire::model::ConnectionDdl;
 
@@ -220,11 +223,8 @@ impl SchemaDialog {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.save(window, cx)).ok();
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_1()
-            .items_center()
-            .gap(px(lengths::S_2))
             .child(div().flex_1().min_w_0().child(note))
             .child(save);
         [mark("dialog-footer", row)
@@ -308,9 +308,7 @@ impl Render for SchemaDialog {
             .body(
                 mark(
                     "field-description",
-                    div()
-                        .text_color(kira_ui::tokens::colours::FG_MUTED.hsla())
-                        .child(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx))),
+                    muted(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx)),
                 )
                 .data("slot", "field-description"),
             )
@@ -319,7 +317,7 @@ impl Render for SchemaDialog {
                     .flex_1()
                     .min_h_0()
                     .overflow_hidden()
-                    .rounded(px(kira_ui::tokens::lengths::RADIUS))
+                    .radius()
                     .bg(kira_ui::tokens::colours::BG.hsla())
                     .child(self.editor.clone()),
             )

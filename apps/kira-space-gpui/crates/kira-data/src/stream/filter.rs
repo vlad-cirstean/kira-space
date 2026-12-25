@@ -1,11 +1,13 @@
 //! The Kafka browse filter: where to start, which partitions, and the filters used this session.
 
+use kira_ui::Width;
+use kira_ui::controls::{Tone, toned};
+use kira_ui::panel::toolbar;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, App, Context, Entity, Global, Pixels, Point, Subscription, Window, div, px,
-};
+use gpui::{AnyElement, App, Context, Entity, Global, Pixels, Point, Subscription, Window, div};
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -25,7 +27,7 @@ use super::StreamView;
 use crate::date_picker::{DatePicker, Picked};
 use crate::paged::press;
 use crate::saved_row::{Acts, saved_row};
-use crate::view::{self, counted, say, say_with};
+use crate::view::{counted, say, say_with};
 
 const HISTORY_LIMIT: usize = 20;
 
@@ -322,7 +324,7 @@ impl StreamView {
         picker.update(cx, |picker, cx| picker.show(value, Zone::Local, cx));
         let close = cx.entity();
         let popover = point_popover("stream-filter-timestamp-calendar-popover", *at)
-            .child(div().w(px(224.0)).child(picker.clone()))
+            .child(div().wide(Width::W56).child(picker.clone()))
             .on_close(move |_, cx| {
                 close.update(cx, |view, cx| {
                     view.filter_row.calendar = None;
@@ -473,19 +475,17 @@ impl StreamView {
             .name(pick_tip.clone())
             .tooltip(tooltip_card(pick_tip))
             .on_press(press(cx, Self::open_calendar));
-        let mut bar = view::toolbar_row()
+        let mut bar = toolbar()
             .child(history)
             .child(text(say(studio::STREAM_OFFSET_LABEL, cx)))
-            .child(div().w(px(120.0)).child(offset))
+            .child(div().wide(Width::W30).child(offset))
             .child(partitions)
             .child(text(say(studio::STREAM_SINCE_LABEL, cx)))
-            .child(div().w(px(200.0)).child(since))
+            .child(div().wide(Width::W50).child(since))
             .child(calendar);
         if row.invalid_since {
             let message = say(studio::STREAM_TIMESTAMP_INVALID_ERROR, cx);
-            let error = div()
-                .text_color(kira_ui::tokens::colours::ERROR.hsla())
-                .child(text(message));
+            let error = toned(Tone::Error, message);
             bar = bar.child(mark("stream-filter-timestamp-error", error));
         }
         bar = bar
