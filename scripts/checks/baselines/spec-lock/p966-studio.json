@@ -107,6 +107,18 @@
       "old": "33705cfcded512ec23387574a67e815bc37d0a42",
       "new": "80761bb6f87d2230acca8024493dca2e9ae74c91",
       "reason": "close the environment menu with Escape"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts",
+      "old": "a834acf02ac53acaa30a88495c5741872eb81c5b",
+      "new": "0c9e7858a951c68eb509dc5bcc0a8d42dec346c1",
+      "reason": "mock the run form the file dialog reads on open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts",
+      "old": "6bdd849a8dcb2fbbdc49738a3928e936eb233995",
+      "new": "0910b3cc004a6795d23cfe30e1ed9f7c2e1a9e84",
+      "reason": "mock the run form the file dialog reads on open"
     }
   ]
 }
