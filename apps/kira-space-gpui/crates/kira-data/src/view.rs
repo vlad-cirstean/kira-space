@@ -380,6 +380,17 @@ impl Title {
     }
 }
 
+/// The web's `ViewToolbar`: the band every view's controls sit in.
+pub(crate) fn toolbar_row() -> gpui::Div {
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap_1p5()
+        .px_2()
+        .h(px(lengths::BAR_H))
+}
+
 pub(crate) fn view_head(
     connection_id: &str,
     path: &str,
@@ -406,14 +417,18 @@ pub(crate) fn view_head(
         Some((r.color.clone(), hue(&r.color)?, rest))
     });
     let brand = record.and_then(|r| engine_icon(&r.kind));
-    head = head.children(brand.map(|mark| {
-        div()
+    head = head.children(brand.map(|brand| {
+        let face = div()
             .flex()
             .flex_none()
             .size(px(16.0))
             .items_center()
             .justify_center()
-            .child(mark.size(13.0))
+            .child(mark(
+                "kind-icon",
+                div().size(px(13.0)).child(brand.size(13.0)),
+            ));
+        face
     }));
     let slot = |colour: gpui::Hsla| {
         div()
