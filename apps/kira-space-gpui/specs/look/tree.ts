@@ -117,7 +117,8 @@ const textOf = (node: TextNode, under: string, origin: Rect): LookText => {
     };
   });
   return {
-    text: node.shown ?? node.text,
+    // The web dump collapses white space as CSS does, narrow no-break spaces included.
+    text: (node.shown ?? node.text).replace(/\s+/g, ' '),
     x: x - origin.x,
     right: x + width - origin.x,
     cy: node.box.y + node.box.h / 2 - origin.y,
