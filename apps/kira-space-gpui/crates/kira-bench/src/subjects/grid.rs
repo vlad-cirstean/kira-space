@@ -22,7 +22,7 @@ impl Synthetic {
                 key: format!("c{at}").into(),
                 title: format!("column_{at}").into(),
                 type_name: "text".into(),
-                details: None,
+                tip: Default::default(),
             })
             .collect();
         Self { columns, rows }
