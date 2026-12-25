@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Context, Div, FontWeight, InteractiveElement as _, IntoElement as _,
+    AnyElement, App, Axis, Context, Div, InteractiveElement as _, IntoElement as _,
     ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, px, relative,
 };
 use kira_core::commands::Commands;
@@ -69,11 +69,6 @@ pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
         .items_center()
         .min_w_0()
         .gap(px(lengths::S_3))
-        .px(px(lengths::S_4))
-        .h(px(lengths::CONTROL_H - 2.0))
-        .rounded(px(lengths::RADIUS_SM))
-        .bg(colours::BG_INPUT.hsla())
-        .font_weight(FontWeight::NORMAL)
         .child(value.flex_1().min_w_0().truncate())
         .child(
             div()
@@ -83,8 +78,8 @@ pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
         );
     action_button(id)
         .content(content)
-        .variant(ButtonVariant::Dialog)
-        .size(ButtonSize::Inline)
+        .variant(ButtonVariant::Field)
+        .size(ButtonSize::Kira)
 }
 
 /// The box of a value chip: the web's `Badge data`.
