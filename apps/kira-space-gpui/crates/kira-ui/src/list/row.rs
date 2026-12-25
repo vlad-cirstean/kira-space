@@ -6,7 +6,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, FocusHandle, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled as _, Toggled, Window, div,
+    StatefulInteractiveElement, Styled as _, Toggled, Window, div, px,
 };
 
 use crate::controls::{
@@ -15,7 +15,7 @@ use crate::controls::{
 use crate::forms::check_square;
 use crate::layout::row;
 use crate::mark::{Widget, mark, text};
-use crate::scale::{Height, Radius, Space};
+use crate::scale::{HAIRLINE, Height, Radius, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, Truncate};
 use crate::tokens::{Colour, colours};
 
@@ -61,6 +61,18 @@ pub struct RowLook {
     pub focus: Option<Hsla>,
     pub radius: Option<Radius>,
     pub pad_y: Option<Space>,
+    /// Between its pieces, in place of the list row's.
+    pub gap: Option<Space>,
+    /// The border ring while it holds the focus from the keys.
+    pub ring: bool,
+    /// A hairline under it.
+    pub rule: bool,
+    /// A role, named by the title; an option also states [`ItemRow::selected`].
+    pub role: Option<Role>,
+    /// Keeps the arrow pointer, as a web row with `cursor-default` does.
+    pub plain_cursor: bool,
+    /// As wide as its content, not its container.
+    pub hug: bool,
 }
 
 #[derive(IntoElement)]
@@ -279,35 +291,37 @@ impl RenderOnce for ItemRow {
             }) as Press),
             None => self.on_press,
         };
-        let role = match state {
-            Some(_) => Role::CheckBox,
-            None => Role::ListBoxOption,
+        let look = self.look;
+        // A card's row states a role only when its look names one.
+        let role = match (look, state) {
+            (Some(look), _) => look.role,
+            (None, Some(_)) => Some(Role::CheckBox),
+            (None, None) => Some(Role::ListBoxOption),
         };
         let disabled = self.disabled;
-        let look = self.look;
         let height = self
             .height
             .or_else(|| look.is_none().then(|| Height::Row.px()));
         let grows = has_body && self.height.is_none();
         let fill = self.fill;
         let line = pressable(key.clone(), &focus, disabled, press)
-            .map(|el| match (look, state) {
-                (Some(_), _) => el,
-                (None, Some(state)) => el
-                    .role(role)
-                    .aria_label(self.title.clone())
-                    .aria_toggled(state),
-                (None, None) => el
-                    .role(role)
-                    .aria_label(self.title.clone())
-                    .aria_selected(selected),
+            .map(|el| match role {
+                None => el,
+                Some(role) => {
+                    let el = el.role(role).aria_label(self.title.clone());
+                    match state {
+                        Some(state) => el.aria_toggled(state),
+                        None if role == Role::ListBoxOption => el.aria_selected(selected),
+                        None => el,
+                    }
+                }
             })
             .when_some(self.expanded, |el, open| el.aria_expanded(open))
             .when_some(self.group, |el, name| el.group(name))
             .flex()
             .items_center()
-            .gap_by(Space::S3)
-            .w_full()
+            .gap_by(look.and_then(|look| look.gap).unwrap_or(Space::S3))
+            .when(!look.is_some_and(|look| look.hug), |el| el.w_full())
             .pad_x(self.inset)
             .map(|el| match height {
                 _ if fill => el.h_full(),
@@ -317,7 +331,13 @@ impl RenderOnce for ItemRow {
             })
             .map(|el| match look {
                 Some(look) => el
-                    .cursor_pointer()
+                    .min_w_0()
+                    .when(!look.plain_cursor, |el| el.cursor_pointer())
+                    .when(look.ring, |el| el.focus_ring())
+                    .when(look.rule, |el| {
+                        el.border_b(px(HAIRLINE))
+                            .border_color(colours::BORDER.hsla())
+                    })
                     .when_some(look.pad_y, |el, pad| el.pad_y(pad))
                     .when_some(look.radius, |el, radius| el.round(radius))
                     .when_some(look.ground, |el, fill| el.bg(fill))
@@ -355,10 +375,13 @@ impl RenderOnce for ItemRow {
             })
             .when_some(self.menu, |el, open| el.row_menu(&focus, open));
         let mut marked = mark(self.testid, line).focus(&focus);
-        if look.is_none() {
-            marked = marked.selected(selected).widget(Widget {
+        if role.is_some() || look.is_none() {
+            if role != Some(Role::Button) {
+                marked = marked.selected(selected);
+            }
+            marked = marked.widget(Widget {
                 disabled,
-                role: Some(role),
+                role,
                 label: Some(self.title),
                 checked: state,
                 ..Widget::default()

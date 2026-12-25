@@ -3,8 +3,7 @@
 
 use gpui::{
     AnyElement, App, Context, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, div, px,
+    ParentElement as _, Render, Role, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::v_flex;
 use kira_core::clock::Clock;
@@ -20,13 +19,14 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
-use kira_ui::controls::{badge, error_alert, focus_for, pressable};
+use kira_ui::controls::{badge, error_alert};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, row_hover};
+use kira_ui::tokens::colours;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
@@ -216,11 +216,7 @@ impl RepoGraphView {
     }
 
     /// Pinned above the rows, so the working tree needs no synthetic one.
-    pub(crate) fn uncommitted_strip(
-        &self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    pub(crate) fn uncommitted_strip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let status = self.session.read(cx).ops.read(cx).status()?;
         if status.is_clean {
             return None;
@@ -240,36 +236,35 @@ impl RepoGraphView {
         if let Some((lane, color)) = self.head_node(cx) {
             node = node.child(kira_graph::working_node(lane_colors(), lane, color));
         }
-        let focus = focus_for(&"uncommitted-strip".into(), window, cx);
         let view = cx.weak_entity();
-        let strip = row_hover(pressable(
-            "uncommitted-strip",
-            &focus,
-            false,
-            Some(std::rc::Rc::new(move |_: &mut Window, cx: &mut App| {
-                view.update(cx, |this, cx| this.select_working(cx)).ok();
-            })),
-        ))
-        .role(Role::Button)
-        .aria_label(label.clone())
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap_by(Space::S2)
-        .w_full()
-        .h(px(row_metrics(cx).compact))
-        .child(node)
-        .child(mark(
+        let fill = colours::BG_INPUT.hsla();
+        // Hugs its words, so the tooltip is theirs alone.
+        let words = kira_ui::row(Space::S0).child(mark(
             "uncommitted-strip-label",
-            muted_sm(label)
+            muted_sm(label.clone())
                 .id("uncommitted-strip-text")
                 .min_w_0()
                 .truncate()
                 .delayed_tooltip(tooltip(paths, None)),
         ));
         Some(
-            mark("uncommitted-strip", strip)
-                .focus(&focus)
+            list_row("uncommitted-strip", label)
+                .look(RowLook {
+                    ground: Some(colours::BG.hsla()),
+                    hover: Some(fill),
+                    gap: Some(Space::S2),
+                    ring: true,
+                    role: Some(Role::Button),
+                    plain_cursor: true,
+                    ..RowLook::default()
+                })
+                .inset(Space::S0)
+                .height_px(px(row_metrics(cx).compact))
+                .leading(node)
+                .body(words)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| this.select_working(cx)).ok();
+                })
                 .into_any_element(),
         )
     }

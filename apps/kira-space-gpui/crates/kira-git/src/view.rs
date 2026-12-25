@@ -1597,8 +1597,8 @@ impl RepoGraphView {
     }
 
     /// The graph, with the detail pane beside it while open.
-    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let graph = self.graph_region(window, cx);
+    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(cx);
         if !self.view.detail_open {
             return graph;
         }
@@ -1655,7 +1655,7 @@ impl RepoGraphView {
             .into_any_element()
     }
 
-    fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let widths = &self.view.column_widths;
@@ -1691,7 +1691,7 @@ impl RepoGraphView {
             .min_h_0()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::on_key))
-            .children(self.uncommitted_strip(window, cx))
+            .children(self.uncommitted_strip(cx))
             .child(grid);
         if let Some(more) = self.load_more_button(cx) {
             region = region.child(more);
@@ -1805,7 +1805,7 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.body(window, cx)),
+                None => root.child(self.body(cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {
