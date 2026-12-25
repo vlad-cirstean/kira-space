@@ -9,16 +9,19 @@ use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::log;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
 use kira_ui::mark::mark;
+use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 
 use super::draft::merged;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::reset_button;
 use super::rows::{SwitchRow, agent_names};
-use kira_ui::tokens::lengths;
 use kira_wire::agentsvc::{Entry, Info};
 use kira_wire::bridge::{AGENT_NOTIFY_SERVICE_SEND_TEST, AGENT_SERVICE_INFO, AGENT_SERVICE_LIST};
 use kira_wire::model::{AgentPatch, AgentSettings};
@@ -311,10 +314,8 @@ impl AgentPane {
             })
             .ok();
         };
-        div()
-            .flex()
+        row(Space::S3)
             .items_start()
-            .gap(px(lengths::S_3))
             .child(
                 div().flex_1().child(
                     field(label)
@@ -339,10 +340,7 @@ impl Render for AgentPane {
         let hooks = info.as_ref().is_some_and(|i| i.hooks);
         let usage = info.as_ref().is_some_and(|i| i.usage);
         let provider = self.provider(&current.provider, window, cx);
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let mut view = column(Space::S3)
             .child(provider)
             .child(self.row(HERMETIC, &current, false, cx))
             .child(self.row(KEEP_AWAKE, &current, false, cx));
@@ -352,7 +350,7 @@ impl Render for AgentPane {
                 continue;
             }
             let row = self.row(leaf, &current, index > 0 && !current.notify_enabled, cx);
-            view = view.child(div().when(index > 0, |d| d.pl(px(lengths::S_5))).child(row));
+            view = view.child(div().when(index > 0, |d| d.pl(Space::S5.px())).child(row));
         }
         view = view.child(
             div().flex().child(
@@ -367,13 +365,10 @@ impl Render for AgentPane {
         if usage {
             view = view.child(self.row(USAGE, &current, false, cx));
         }
-        let mut rules = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
-            .border_t_1()
+        let mut rules = column(Space::S3)
+            .border_t(px(HAIRLINE))
             .edge()
-            .pt(px(lengths::S_4))
+            .pt(Space::S4.px())
             .child(section_heading(t(
                 cx,
                 space::SETTINGS_AGENT_RULES_TITLE,

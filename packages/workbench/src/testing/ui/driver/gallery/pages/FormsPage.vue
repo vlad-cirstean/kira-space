@@ -5,6 +5,7 @@ import { Checkbox } from '@theme/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import { Label } from '@theme/components/ui/label';
+import { NativeSelect } from '@theme/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@theme/components/ui/radio-group';
 import {
   TagsInput,
@@ -145,6 +146,15 @@ const tags = ref([...f.tags.items]);
         <FieldLabel>Page size<StatusDot tone="warn" label="Changed" /></FieldLabel>
         <span>200 rows</span>
       </Field>
+    </GallerySection>
+    <GallerySection title="pick_select" :width="900" :height="60">
+      <NativeSelect data-testid="pick" model-value="main" aria-label="Branch">
+        <option value="main">main</option>
+        <option value="release" disabled>release</option>
+      </NativeSelect>
+    </GallerySection>
+    <GallerySection title="pair_wrapping" :width="900" :height="60">
+      <Input data-testid="input-pair" size="kira-lg" placeholder="Name" aria-label="Paired" />
     </GallerySection>
   </div>
 </template>

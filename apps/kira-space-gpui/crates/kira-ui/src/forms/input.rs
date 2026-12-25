@@ -79,6 +79,9 @@ pub struct BoxLook {
     pub data: bool,
     /// The field offers suggestions: a combobox, as the web's is.
     pub suggests: bool,
+    /// The box is the web's input group round a bare control: the test id names the control, not
+    /// the box.
+    pub grouped: bool,
 }
 
 impl BoxLook {
@@ -132,7 +135,8 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     } else {
         el.bg(colours::BG_INPUT.hsla())
     };
-    let el = if multiline {
+    // A grouped box keeps its padding; the control takes the editor's inset back instead.
+    let el = if multiline && !look.grouped {
         el.px(px(lengths::S_4 - TEXTAREA_INSET))
     } else {
         el
@@ -178,6 +182,7 @@ struct BoxParts {
     focused: bool,
     multiline: bool,
     masked: bool,
+    prefix: Option<(SharedString, bool)>,
 }
 
 fn marked_box(
@@ -186,7 +191,7 @@ fn marked_box(
     editor: impl IntoElement,
     drawn: AnyElement,
     cx: &App,
-) -> impl IntoElement {
+) -> AnyElement {
     let BoxParts {
         testid,
         label,
@@ -196,16 +201,43 @@ fn marked_box(
         focused,
         multiline,
         masked,
+        prefix,
     } = parts;
-    let el = boxed(look, focused, multiline, cx)
-        .child(editor)
-        .child(drawn);
-    let el = if look.disabled {
-        faded(el, DISABLED_ALPHA).into_any_element()
-    } else {
-        el.into_any_element()
+    let grouped = look.grouped || look.suggests || prefix.is_some();
+    let frame = boxed(BoxLook { grouped, ..look }, focused, multiline, cx);
+    let faded_frame = |frame: gpui::Div| {
+        if look.disabled {
+            faded(frame, DISABLED_ALPHA).into_any_element()
+        } else {
+            frame.into_any_element()
+        }
     };
-    let marked = mark(testid, el)
+    let (target, frame) = if grouped {
+        // The web's bare control: the box's own height, less its border and padding.
+        let control = div().flex().flex_1().min_w_0();
+        let control = match (multiline, look.size) {
+            (true, InputSize::Fluid) => control.items_center(),
+            (true, _) => control.items_stretch(),
+            (false, _) => control.items_center().h_full(),
+        };
+        let editor = if multiline {
+            div()
+                .flex_1()
+                .min_w_0()
+                .mx(px(-TEXTAREA_INSET))
+                .child(editor)
+                .into_any_element()
+        } else {
+            editor.into_any_element()
+        };
+        (
+            control.child(editor).child(drawn).into_any_element(),
+            Some(frame),
+        )
+    } else {
+        (faded_frame(frame.child(editor).child(drawn)), None)
+    };
+    let marked = mark(testid, target)
         .variant(look.size.name())
         .data("appearance", look.appearance.name())
         .flag("invalid", look.invalid)
@@ -227,7 +259,7 @@ fn marked_box(
     } else {
         marked.data("type", if masked { "password" } else { "text" })
     };
-    marked.widget(Widget {
+    let marked = marked.widget(Widget {
         disabled: look.disabled,
         role: Some(if look.suggests {
             Role::ComboBox
@@ -239,12 +271,16 @@ fn marked_box(
         placeholder,
         checked: None,
         level: None,
-    })
+    });
+    match frame {
+        Some(frame) => faded_frame(frame.child(prefixed(prefix, marked))),
+        None => marked.into_any_element(),
+    }
 }
 
 /// Reads the editor state and draws it in the marked box. `$editor` is built after the read.
 macro_rules! render_box {
-    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $editor:expr) => {{
+    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr) => {{
         let state = $this.state.read($cx);
         let presentation = state.presentation();
         let focus = presentation.focus_handle().clone();
@@ -263,6 +299,7 @@ macro_rules! render_box {
                 focused,
                 multiline: $multiline,
                 masked: !$multiline && presentation.is_masked(),
+                prefix: $prefix,
             },
             $this.look,
             editor,
@@ -400,7 +437,7 @@ fn searching(search: bool, editor: AnyElement) -> AnyElement {
 }
 
 /// The `field-box` around a prefixed field: its test id names the control inside.
-fn field_box(prefixed: bool, field: impl IntoElement) -> AnyElement {
+pub(super) fn field_box(prefixed: bool, field: impl IntoElement) -> AnyElement {
     if !prefixed {
         return field.into_any_element();
     }
@@ -433,16 +470,15 @@ impl RenderOnce for FormInput {
             window,
             cx,
             false,
+            self.prefix,
             searching(
                 self.look.appearance == InputAppearance::Search,
-                prefixed(
-                    self.prefix,
-                    framed(Input::new(&self.state), self.look.text_size())
-                        .h_full()
-                        .appearance(false)
-                        .disabled(self.look.disabled)
-                        .readonly(self.look.readonly)
-                )
+                framed(Input::new(&self.state), self.look.text_size())
+                    .h_full()
+                    .appearance(false)
+                    .disabled(self.look.disabled)
+                    .readonly(self.look.readonly)
+                    .into_any_element()
             )
         );
         field_box(prefixed_field, field)
@@ -484,6 +520,13 @@ impl FormTextarea {
     }
 
     prefix_method!();
+
+    /// Marks the bare control inside the box, as the web's input group does.
+    #[must_use]
+    pub(super) fn grouped(mut self) -> Self {
+        self.look.grouped = true;
+        self
+    }
 }
 
 impl RenderOnce for FormTextarea {
@@ -500,16 +543,14 @@ impl RenderOnce for FormTextarea {
             window,
             cx,
             true,
-            prefixed(
-                self.prefix,
-                framed(Textarea::new(&self.state), self.look.text_size())
-                    .with_size(gpui_component::Size::XSmall)
-                    .line_height(line)
-                    .appearance(false)
-                    .disabled(self.look.disabled)
-                    .readonly(self.look.readonly)
-                    .when(fill, |el| el.h_full())
-            )
+            self.prefix,
+            framed(Textarea::new(&self.state), self.look.text_size())
+                .with_size(gpui_component::Size::XSmall)
+                .line_height(line)
+                .appearance(false)
+                .disabled(self.look.disabled)
+                .readonly(self.look.readonly)
+                .when(fill, |el| el.h_full())
         );
         field_box(prefixed_field, field)
     }
@@ -903,6 +944,7 @@ impl RenderOnce for NumberStepper {
             window,
             cx,
             false,
+            None,
             // `NumberInput` has no read-only mode, so a read-only value is a plain input: no step
             // buttons and no arrow stepping.
             if self.look.readonly {

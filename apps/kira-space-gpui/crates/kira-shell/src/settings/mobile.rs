@@ -1,12 +1,16 @@
 //! Settings > Mobile access: the phone server, its trusted network, port and paired phones. These
 //! act on a running server, so they bypass the dialog's draft.
 
+use kira_ui::column;
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -24,7 +28,7 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
     MOBILE_ACCESS_SERVICE_SET_AGENT_INPUT_ENABLED, MOBILE_ACCESS_SERVICE_SET_DEVICE_PERMISSIONS,
@@ -197,10 +201,8 @@ impl MobilePane {
             ));
         }
         let pane = cx.weak_entity();
-        div()
-            .flex()
+        row(Space::S3)
             .items_start()
-            .gap(px(lengths::S_3))
             .child(
                 form_switch("mobile-access-enabled", label)
                     .checked(status.enabled)
@@ -217,15 +219,11 @@ impl MobilePane {
     }
 
     fn network(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
-        let mut set = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .child(field_legend(t(
-                cx,
-                space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE,
-                &[],
-            )));
+        let mut set = column(Space::S2).child(field_legend(t(
+            cx,
+            space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE,
+            &[],
+        )));
         let trusted = match &status.trusted {
             Some(net) => {
                 let mut params = vec![
@@ -277,7 +275,7 @@ impl MobilePane {
         });
         let network = status.current.clone();
         let (trusts, forgets) = (cx.weak_entity(), cx.weak_entity());
-        let mut buttons = div().flex().gap(px(lengths::S_3)).child(
+        let mut buttons = div().flex().gap_by(Space::S3).child(
             action_button("mobile-access-trust")
                 .label(t(
                     cx,
@@ -358,11 +356,8 @@ impl MobilePane {
         let unchanged = self.typed_port(cx) == Some(status.port);
         let port = self.typed_port(cx);
         let pane = cx.weak_entity();
-        let mut field = div()
-            .flex()
-            .flex_col()
+        let mut field = column(Space::S1)
             .items_start()
-            .gap(px(lengths::S_1))
             .child(muted(t(cx, common::PORT_LABEL, &[])))
             .child(number_stepper("mobile-access-port", &self.port));
         if let Some(error) = &error {
@@ -403,10 +398,7 @@ impl MobilePane {
         args: impl Fn(bool) -> (bool, bool) + 'static,
     ) -> AnyElement {
         let id = device.id.clone();
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        row(Space::S2)
             .child(
                 form_switch(testid, label.clone())
                     .checked(on)
@@ -522,11 +514,8 @@ impl MobilePane {
                     },
                 );
             });
-        let row = div()
-            .flex()
-            .items_center()
+        let row = row(Space::S2)
             .justify_between()
-            .gap(px(lengths::S_2))
             .child(body)
             .child(Self::permission(
                 device,
@@ -562,15 +551,11 @@ impl MobilePane {
             .into_iter()
             .filter(|d| d.revoked_at.is_none() && d.expires_at > now)
             .collect();
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .child(field_legend(t(
-                cx,
-                space::SETTINGS_MOBILE_ACCESS_DEVICES_TITLE,
-                &[],
-            )));
+        let mut list = column(Space::S2).child(field_legend(t(
+            cx,
+            space::SETTINGS_MOBILE_ACCESS_DEVICES_TITLE,
+            &[],
+        )));
         if devices.is_empty() {
             list = list.child(mark(
                 "mobile-devices-empty",
@@ -592,10 +577,7 @@ impl Render for MobilePane {
             self.port
                 .update(cx, |i, cx| i.set_value(status.port.to_string(), window, cx));
         }
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let mut view = column(Space::S4)
             .child(self.enabled_row(&status, cx))
             .child(mark(
                 "mobile-access-plaintext-warning",
@@ -609,10 +591,7 @@ impl Render for MobilePane {
         if status.running {
             view = view.child(mark(
                 "mobile-access-step-app",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_2))
+                column(Space::S2)
                     .child(field_legend(t(
                         cx,
                         space::SETTINGS_MOBILE_ACCESS_OPEN_APP_TITLE,
@@ -626,21 +605,15 @@ impl Render for MobilePane {
                             &[("url", status.app_url.clone().into())],
                         ),
                     ))
-                    .child(
-                        div()
-                            .font_family("monospace")
-                            .child(text(status.app_url.clone())),
-                    ),
+                    .child(div().font_data().child(text(status.app_url.clone()))),
             ));
         }
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_LABEL, &[]);
         let names = super::rows::agent_names(None, cx);
         let pane = cx.weak_entity();
         view.child(
-            div()
-                .flex()
+            row(Space::S3)
                 .items_start()
-                .gap(px(lengths::S_3))
                 .child(
                     form_switch("mobile-access-agent-input", label.clone())
                         .checked(status.agent_input)

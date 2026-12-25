@@ -6,6 +6,7 @@ mod clamped;
 mod code_block;
 mod kbd;
 mod press;
+mod query;
 mod quiet;
 mod save_error;
 mod script_progress;
@@ -21,9 +22,10 @@ pub use badge::{
 };
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
 pub use clamped::{Clamped, clamped};
-pub use code_block::{CodeBlock, code_block};
+pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
+pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{hint, muted, note};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
@@ -31,8 +33,8 @@ pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
-    KeyValueColumns, KeyValueDensity, alert, card, detail_section, disclosure, empty_state,
-    inline_state, key_value_list, key_value_row, module_start,
+    KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section, disclosure,
+    empty_state, flush_detail_section, inline_state, key_value_list, key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{
