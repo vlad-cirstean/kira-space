@@ -17,8 +17,7 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui`: toolbar icons draw at 12px; the web's at 13px.
 - `kira-ui` `action_button`: a disabled button reports opacity 1 in the dump, the web 0.5 (`pager-*`, `toolbar-stop`).
 - `kira-ui` `form_input`: no text alignment; the web centres the pager's page number.
-- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured, Clear has no icon
-  (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
+- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
   (`connection-privacy-*`); key-value row margin. About 5900 compared values of 25
   L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
   `bun apps/kira-space-gpui/specs/look/compare.ts`.
@@ -33,8 +32,7 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - L1 all L1 pairs read (data grid and cell editor, console, completion, find, error, connection dialog, privacy
   empty and review, definition structure, studio tabs and tree, console run tooltip, repo row menu). Still differs, open:
   - `kira-ui`: tooltip opens below the trigger, the web's above (console run); query-chrome selects and the
-    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); Clear button icon missing
-    (`kira-data` toolbar); module start view as L5's.
+    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); module start view as L5's.
   - `kira-data`: console result pane
     opens about 100 px higher and its result tab has no chip; find input has no search icon and clear button.
   - `kira-editor` (other writer): completion list rows are taller and have no kind icon.

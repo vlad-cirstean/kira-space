@@ -536,6 +536,7 @@ impl DataView {
         let view = cx.entity();
         let label = say(common::ACTION_CLEAR_LABEL, cx);
         let clear = action_button("filter-clear")
+            .icon("clear-all")
             .label(label)
             .variant(ButtonVariant::Toolbar)
             .disabled(self.filter.is_none() && self.sort.is_none())
