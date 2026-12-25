@@ -8,8 +8,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, Focusable as _, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement as _, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
+    AnyElement, App, Entity, FocusHandle, Focusable as _, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
 use gpui_base::{Button, NumberInput};
 use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -145,11 +145,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         .min_w_0()
         .px(px(lengths::S_4))
         .text_scale(look.text_size());
-    let el = if look.strong {
-        el.font_weight(FontWeight::MEDIUM)
-    } else {
-        el
-    };
+    let el = if look.strong { el.medium() } else { el };
     let el = if look.data {
         el.font_family(cx.theme().mono_font_family.clone())
     } else {

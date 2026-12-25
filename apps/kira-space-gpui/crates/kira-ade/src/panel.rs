@@ -1,7 +1,7 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
 use kira_ui::forms::section_heading;
-use kira_ui::scale::{Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
+use kira_ui::scale::{Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Radius, Space};
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -10,7 +10,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, div, px,
+    Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
@@ -25,7 +25,6 @@ use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::lengths;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AttachWorktreeArgs, Board, Task as TaskRecord, TaskPatch, UpdateTaskArgs,
@@ -514,7 +513,7 @@ impl PlanView {
             .pt(Space::S4.px())
             .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
-            .rounded_t(px(lengths::RADIUS))
+            .rounded_t(Radius::Md.px())
             .child(
                 kira_ui::row(Space::S3)
                     .tall(Height::ControlLg)

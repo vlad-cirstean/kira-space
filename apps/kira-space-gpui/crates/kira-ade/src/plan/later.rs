@@ -8,7 +8,7 @@ use kira_ui::controls::{RowMenu as _, error_alert};
 use kira_ui::controls::{focus_for, pressable};
 use kira_ui::forms::section_heading;
 use kira_ui::panel::{pane_frame, panel};
-use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
+use kira_ui::scale::{SHELF_AGO_W, SHELF_FACTS_SHARE, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -272,7 +272,7 @@ impl PlanView {
                     "ade-shelf-facts",
                     div()
                         .flex_none()
-                        .max_w(relative(0.25))
+                        .max_w(relative(SHELF_FACTS_SHARE))
                         .truncate()
                         .text_scale(TextSize::Sm)
                         .child(subtle(facts)),

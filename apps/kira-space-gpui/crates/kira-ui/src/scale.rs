@@ -178,6 +178,8 @@ pub const SAID_H: f32 = 32.0;
 /// A shelf row's cells: `w-6`, `w-16`, and the empty list's `min-h-16`.
 pub const SHELF_MARK_W: f32 = 24.0;
 pub const SHELF_AGO_W: f32 = 64.0;
+/// The most of a shelf row its facts take, as the web's `max-w-1/4`.
+pub const SHELF_FACTS_SHARE: f32 = 0.25;
 pub const SHELF_MIN_H: f32 = 64.0;
 
 /// The leading cells of a board row: the tag `w-5`, its lock box `size-5`, the lead of a row under
