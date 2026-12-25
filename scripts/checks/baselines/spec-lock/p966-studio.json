@@ -269,6 +269,12 @@
       "old": "94b4f9683650d926bf39ba762b36bc54cd496653",
       "new": "6b00fee92b5b345ac41335d1f593fc6aed6f7a65",
       "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "322f15bed18896b9e8526c32167a030d354014f3",
+      "new": "63a11796009a254f0c76b04cf549515ce2e885b1",
+      "reason": "answer the repo open the files tab makes"
     }
   ]
 }
