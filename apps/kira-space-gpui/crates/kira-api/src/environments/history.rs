@@ -14,6 +14,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::data_of;
 use kira_ui::controls::hint_of;
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
@@ -101,10 +102,11 @@ impl EnvironmentsView {
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_history(cx)));
         if history.entries.is_empty() {
             let note = t(cx, workbench::ENVIRONMENTS_VARIABLE_HISTORY_EMPTY, &[]);
-            popover = popover.child(mark(
-                "variable-history-empty",
-                div().pad_x(Space::S4).pad_y(Space::S2).child(text(note)),
-            ));
+            popover = popover.child(
+                inline_state(InlineKind::Empty)
+                    .marked("variable-history-empty")
+                    .child(text(note)),
+            );
         }
         for (entry, when) in &history.entries {
             let key = Key::History(entry.id.clone());
