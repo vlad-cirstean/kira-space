@@ -9,14 +9,14 @@ use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::pending::CellDiff;
 use kira_studio::{beautify, data};
-use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{Press, pressable};
 use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::list::list_box;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving};
-use kira_ui::scale::{PENDING_LIST_H, PREVIEW_BOX_H};
+use kira_ui::scale::{Height, PREVIEW_BOX_H};
 use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -214,16 +214,15 @@ impl DataView {
             .find(|c| Some(&c.id) == wanted.as_ref())
             .or_else(|| cells.first())
             .cloned();
-        let mut list = column(Space::S0)
-            .id("pending-diff-list")
-            .max_h(px(PENDING_LIST_H))
-            .overflow_y_scroll();
+        let mut list = list_box("pending-diff-list", Height::ListShort).bare();
         let keys = self.diff_keys(cells, cx);
         for cell in cells {
             list = list.child(self.changed_cell(cell, shown.as_ref(), &keys, cx));
         }
-        let list = list.on_key_down(move |event, window, cx| keys.key_down(event, window, cx));
-        let mut body = column(Space::S0).child(mark("pending-diff-list", list.thumbs()));
+        let keyed = div()
+            .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
+            .child(list);
+        let mut body = column(Space::S0).child(mark("pending-diff-list", keyed));
         let diff = shown.map(|cell| {
             let kept = self
                 .edit

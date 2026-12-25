@@ -9,6 +9,8 @@ export interface Rule {
   body?: RegExp;
   /** Paths where the family's owner lives; matches there are the sanctioned implementation. */
   notIn?: RegExp;
+  /** Matched against all units of a file together, so one rule may read two functions. */
+  wholeFile?: boolean;
 }
 
 export interface Family {
@@ -559,7 +561,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'gpui-error-alert',
     rs: {
-      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)\s*\.child\(\s*(?:\w+::)*text\(/,
+      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)/,
       notIn: /(?:^|\/)crates\/kira-ui\//,
     },
   },
@@ -571,6 +573,79 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-list-keys',
     // `NavRow` only, not `navigate(`: git review has an unrelated one.
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    // A list walked by matching key names. The graph and the matrix table stay; the grid, the
+    // terminal and the editor read keys of their own.
+    id: 'gpui-list-key-arms',
+    rs: {
+      body: /"(?:up|down|home|end)"\s*(?:\||=>)/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor)\//,
+    },
+    lib: { rs: /\bvirtual_list\(/ },
+  },
+  {
+    // A row drawn by hand over `pressable`, with a look of its own.
+    id: 'gpui-hand-row',
+    rs: {
+      body: /\bpressable\((?=(?:(?!;\n)[\s\S])*?\.(?:bg|hover|rounded\w*|round|edge|border\w*|rule\w*)\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\blist_row\(/ },
+  },
+  {
+    // A dialog built under `framed`, which adds what every window dialog needs.
+    id: 'gpui-raw-dialog',
+    rs: {
+      body: /(?<![\w.]|fn )dialog\(/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+    },
+    lib: { rs: /\bframed\(/ },
+  },
+  {
+    // A dialog footer's main button built by hand, not by a shared footer.
+    id: 'gpui-dialog-primary',
+    rs: {
+      body: /^(?=[\s\S]*\bfooter\b)(?=[\s\S]*\bButtonVariant::Dialog(?:Primary|Danger)\b)/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+    },
+    lib: { rs: /\b(?:SubmitFooter|SaveFooter)\b/ },
+  },
+  {
+    id: 'gpui-raw-control',
+    rs: {
+      body: /\b(?:Input|Textarea|Select|DatePicker)::new\(/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|editor)\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:form_input|form_textarea|form_select|search_field|secret_input)\(/ },
+  },
+  {
+    // A label over or beside its control, built by hand: a helper taking both, or a label column of
+    // a typed width.
+    id: 'gpui-hand-field',
+    rs: {
+      body: /\bfn \w+\([^)]*\blabel:[^)]*\bcontrol:|(?<![\w.])(?:muted|muted_sm|subtle)\((?:(?!;)[\s\S]){0,120}?label(?:(?!;)[\s\S]){0,80}?\)\s*\.w\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<![\w.]|fn )field\(/ },
+  },
+  {
+    // A dialog with a form whose file wires no Mod+Enter.
+    id: 'gpui-form-submit',
+    rs: {
+      body: /^(?=[\s\S]*(?<![\w.]|fn )(?:framed|dialog)\()(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*\bsubmits\()/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+      wholeFile: true,
+    },
+  },
+  {
+    // A line of error text toned by hand. Some are coloured words; each new one needs a look.
+    id: 'gpui-toned-error',
+    rs: {
+      body: /\btoned\(\s*(?:\w+::)*Tone::Error\b/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+    },
+    lib: { rs: /\berror_alert\(/ },
   },
   {
     id: 'gpui-row-menu',
@@ -673,12 +748,25 @@ export interface FamilyMatch {
   handRolled: boolean;
 }
 
+/** One unit per file of `units`, for the rules that read a file as a whole. */
+function wholeFiles(units: readonly Unit[]): Unit[] {
+  const byFile = new Map<string, Unit>();
+  for (const u of units) {
+    const file = byFile.get(u.file);
+    if (file) file.body += `\n${u.body}`;
+    else byFile.set(u.file, { ...u, name: u.file, start: 1 });
+  }
+  return [...byFile.values()];
+}
+
 export function matchFamilies(units: readonly Unit[]): FamilyMatch[] {
   const out: FamilyMatch[] = [];
-  for (const unit of units) {
+  const files = wholeFiles(units).map((unit) => ({ unit, whole: true }));
+  for (const { unit, whole } of [...units.map((unit) => ({ unit, whole: false })), ...files]) {
     for (const f of FAMILIES) {
       const rule = f[unit.lang];
-      if (!rule || (rule.notIn?.test(unit.file) ?? false)) continue;
+      if (!rule || (rule.wholeFile ?? false) !== whole) continue;
+      if (rule.notIn?.test(unit.file) ?? false) continue;
       if (!(rule.name?.test(unit.name) || rule.body?.test(unit.body))) continue;
       const lib = f.lib?.[unit.lang];
       out.push({ family: f.id, unit, handRolled: !(lib?.test(unit.body) ?? false) });

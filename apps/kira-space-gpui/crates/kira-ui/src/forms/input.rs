@@ -510,6 +510,7 @@ pub struct FormTextarea {
     look: BoxLook,
     label: Option<SharedString>,
     prefix: Option<(SharedString, bool)>,
+    fit: Option<Fit>,
 }
 
 /// A multi-line text input of at least 64 px.
@@ -523,10 +524,12 @@ pub fn form_textarea(
         look: BoxLook::default(),
         label: None,
         prefix: None,
+        fit: None,
     }
 }
 
 impl FormTextarea {
+    fit_method!();
     look_methods!();
     suggests_method!();
 
@@ -570,7 +573,7 @@ impl RenderOnce for FormTextarea {
                 .readonly(self.look.readonly)
                 .when(fill, |el| el.h_full())
         );
-        field_box(prefixed_field, field)
+        fitted(self.fit, field_box(prefixed_field, field))
     }
 }
 
@@ -851,6 +854,7 @@ pub struct SecretInput {
     revealable: bool,
     reveal_label: SharedString,
     on_toggle: Option<crate::controls::Press>,
+    fit: Option<Fit>,
 }
 
 /// A masked input with an eye toggle. `revealable` is false for a saved value nothing can fetch.
@@ -868,10 +872,12 @@ pub fn secret_input(
         revealable: true,
         reveal_label: reveal_label.into(),
         on_toggle: None,
+        fit: None,
     }
 }
 
 impl SecretInput {
+    fit_method!();
     look_methods!();
 
     #[must_use]
@@ -925,7 +931,7 @@ impl RenderOnce for SecretInput {
         if let Some(toggle) = self.on_toggle {
             eye = eye.on_press(move |w, c| toggle(w, c));
         }
-        mark(
+        let marked = mark(
             format!("{}-field", self.testid),
             input_group(format!("{}-group", self.testid))
                 .size(self.look.size)
@@ -934,7 +940,8 @@ impl RenderOnce for SecretInput {
                 .control(control, &focus)
                 .addon(Align::InlineEnd, eye),
         )
-        .flag("masked", masked)
+        .flag("masked", masked);
+        fitted(self.fit, marked.into_any_element())
     }
 }
 

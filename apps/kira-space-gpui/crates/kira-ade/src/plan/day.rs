@@ -24,7 +24,6 @@ use kira_query::error::error_text;
 use kira_ui::controls::{
     ButtonVariant, MenuAt, RowMenu as _, action_button, inked, pressable, tint,
 };
-use kira_ui::overlay::ConfirmIds;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -262,12 +261,11 @@ impl PlanView {
                 t(cx, space::COMMON_MOVE_LABEL, &[]),
             )
         };
-        let ids = ConfirmIds {
-            dialog: "ade-confirm-dialog".into(),
-            confirm: "ade-confirm-yes".into(),
-            close: "ade-confirm-close".into(),
-            error: "ade-confirm-error".into(),
-        };
-        ask(question.ids(ids), self.window.window_id(), cx, |_| {});
+        ask(
+            question.ids(crate::confirm_ids()),
+            self.window.window_id(),
+            cx,
+            |_| {},
+        );
     }
 }

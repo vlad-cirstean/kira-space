@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::actions::{Actions, OpenRun, RevealTerminal, RunAction, RunVerb};
 use kira_core::clock::Clock;
@@ -10,7 +10,9 @@ use kira_core::runs::{RunList, elapsed_text, mark_seen, seen_runs, state_label, 
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, Press, action_button, badge, focus_for, pressable,
+};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
@@ -20,6 +22,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::scriptruns::Run;
+use std::rc::Rc;
 
 use crate::plan::PlanView;
 
@@ -122,6 +125,7 @@ impl PlanView {
     pub(crate) fn automations_block(
         &self,
         task_id: &str,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let mut runs = RunList::try_shared(cx)?.read(cx).newest_first(cx);
@@ -129,7 +133,10 @@ impl PlanView {
         if runs.is_empty() {
             return None;
         }
-        let rows: Vec<AnyElement> = runs.into_iter().map(|r| self.run_row(r, cx)).collect();
+        let rows: Vec<AnyElement> = runs
+            .into_iter()
+            .map(|r| self.run_row(r, window, cx))
+            .collect();
         let heading = muted_sm(t(cx, common::SCRIPT_RUNS_LABEL, &[]));
         let list = column(Space::S2)
             .id("ade-automations-list")
@@ -141,7 +148,7 @@ impl PlanView {
         Some(mark("ade-automations", list).into_any_element())
     }
 
-    fn run_row(&self, run: Run, cx: &mut Context<Self>) -> AnyElement {
+    fn run_row(&self, run: Run, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let id = run.id.clone();
         let expanded = self.expanded_run.as_deref() == Some(&run.id);
         let elapsed = elapsed_text(&run, Clock::now(cx).as_millisecond());
@@ -149,8 +156,18 @@ impl PlanView {
             .variant(state_variant(&run.state))
             .label(t(cx, state_label(&run.state), &[]));
         let toggled = id.clone();
-        let summary = row(Space::S3)
-            .id(SharedString::from(format!("ade-automation-toggle-{id}")))
+        let toggle = SharedString::from(format!("ade-automation-toggle-{id}"));
+        let focus = focus_for(&toggle, window, cx);
+        let view = cx.weak_entity();
+        let press: Press = Rc::new(move |_, cx| {
+            view.update(cx, |this, cx| this.toggle_run(&toggled, cx))
+                .ok();
+        });
+        let summary = pressable(toggle, &focus, false, Some(press))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(Space::S3.px())
             .role(Role::Button)
             .aria_expanded(expanded)
             .flex_1()
@@ -168,8 +185,7 @@ impl PlanView {
                 (!run.branch_label.is_empty())
                     .then(|| kira_ui::controls::muted_sm(run.branch_label.clone()).flex_none()),
             )
-            .child(kira_ui::controls::muted_sm(elapsed).flex_none().ml_auto())
-            .on_click(cx.listener(move |this, _, _, cx| this.toggle_run(&toggled, cx)));
+            .child(kira_ui::controls::muted_sm(elapsed).flex_none().ml_auto());
         let mut line = row(Space::S3).child(summary);
         if run.kind == "smart" {
             let shown = run.clone();

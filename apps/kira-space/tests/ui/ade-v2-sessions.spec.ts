@@ -105,6 +105,13 @@ test('the tab menu lists Restart, Close and Copy session ID in order', async ({ 
     'menu-item-ade-session-close',
     'menu-item-ade-session-copy-id',
   ]);
+
+  const items = page.locator('[data-testid^="menu-item-ade-session-"]');
+  await page.keyboard.press('Escape');
+  await expect(items).toHaveCount(0);
+  await page.locator(t('ade-session-tab-tk01')).focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(items).toHaveCount(3);
 });
 
 test('Close sends the session id, for a TUI and a background tab', async ({ relaunch }) => {

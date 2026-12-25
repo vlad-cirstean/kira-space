@@ -1,5 +1,6 @@
-//! A bordered box around a list, as tall as its rows up to a limit.
+//! A box, bordered unless bare, around a list, as tall as its rows up to a limit.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     RenderOnce, ScrollHandle, StatefulInteractiveElement as _, Styled as _, Window, div, px,
@@ -17,6 +18,7 @@ pub struct ListBox {
     rows: Vec<AnyElement>,
     virtual_rows: Option<(VirtualList, Pixels)>,
     scroll: Option<ScrollHandle>,
+    bare: bool,
 }
 
 /// Its children are plain rows and scroll past `max`.
@@ -27,6 +29,7 @@ pub fn list_box(id: impl Into<ElementId>, max: Height) -> ListBox {
         rows: Vec::new(),
         virtual_rows: None,
         scroll: None,
+        bare: false,
     }
 }
 
@@ -35,6 +38,13 @@ impl ListBox {
     #[must_use]
     pub fn virtual_rows(mut self, list: VirtualList, count: usize, row_height: Pixels) -> Self {
         self.virtual_rows = Some((list, row_height * count as f32));
+        self
+    }
+
+    /// No border and square corners: a list that is part of the panel around it.
+    #[must_use]
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
         self
     }
 
@@ -55,15 +65,16 @@ impl ParentElement for ListBox {
 
 impl RenderOnce for ListBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let frame = div()
-            .id(self.id)
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .rounded(Space::S1.px());
+        let edge = if self.bare { 0.0 } else { HAIRLINE };
+        let frame = div().id(self.id).when(!self.bare, |el| {
+            el.border(px(HAIRLINE))
+                .border_color(colours::BORDER.hsla())
+                .rounded(Space::S1.px())
+        });
         match self.virtual_rows {
             // A virtual list takes the height it is given.
             Some((list, height)) => frame
-                .h(height.min(self.max.px()) + px(HAIRLINE) + px(HAIRLINE))
+                .h(height.min(self.max.px()) + px(edge) + px(edge))
                 .overflow_hidden()
                 .child(list)
                 .into_any_element(),

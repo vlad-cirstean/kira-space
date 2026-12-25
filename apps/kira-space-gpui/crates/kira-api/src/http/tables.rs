@@ -7,6 +7,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::muted;
+use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -467,8 +468,10 @@ fn kind_cell(
         .items_center()
         .gap_by(Space::S2)
         .child(
-            toggle_group("http-formdata-kind", items, vec![chosen.into()]).on_change(
-                move |values, window, cx| {
+            toggle_group("http-formdata-kind", items, vec![chosen.into()])
+                .variant(ToggleVariant::Outline)
+                .size(ToggleSize::Kira)
+                .on_change(move |values, window, cx| {
                     let file = values.iter().any(|v| v.as_ref() == "file");
                     pick.update(cx, |view, cx| {
                         view.set_form_row(row, window, cx, |held| {
@@ -480,8 +483,7 @@ fn kind_cell(
                         });
                     })
                     .ok();
-                },
-            ),
+                }),
         );
     if let Some((input, _)) = types.borrow().get(&row) {
         cell = cell.child(

@@ -8,7 +8,6 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
 use std::rc::Rc;
 
-use crate::confirm::ask_discard;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
@@ -17,12 +16,12 @@ use gpui::{
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
+use kira_core::dialogs::confirm::Question;
 use kira_core::repos::CodeRepos;
 use kira_core::repos::{remove_repo_question, set_repo_color};
 use kira_core::stores::Shared;
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask;
 use kira_core::view::swatch::swatch_row;
 use kira_core::view::tree_panel::row_height;
 use kira_core::workspace::WorkspaceStore;
@@ -178,35 +177,19 @@ impl ReposPage {
             return;
         }
         let page = cx.weak_entity();
-        ask_discard(
-            self.window.window_id(),
-            space::ADE_REPOS_DISCARD_CONFIRM_BODY,
+        let question = Question::discard(
+            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
+            t(cx, space::ADE_REPOS_DISCARD_CONFIRM_BODY, &[]),
             cx,
-            move |cx| {
-                page.update(cx, |this, cx| {
-                    this.editor = None;
-                    then(this, cx);
-                    cx.notify();
-                })
-                .ok();
-            },
         );
-    }
-
-    fn confirm_with(
-        &self,
-        question: Question,
-        cx: &mut Context<Self>,
-        answer: impl FnOnce(Choice, &mut App) + 'static,
-    ) {
-        let Some(overlays) = OverlayRegistry::of(self.window.window_id(), cx) else {
-            return;
-        };
-        overlays
-            .confirm
-            .update(cx, |dialog: &mut ConfirmDialog, cx| {
-                dialog.ask(question, answer, cx);
-            });
+        ask(question, self.window.window_id(), cx, move |cx| {
+            page.update(cx, |this, cx| {
+                this.editor = None;
+                then(this, cx);
+                cx.notify();
+            })
+            .ok();
+        });
     }
 
     /// Shows the Repos tab, on `repo_id` when named.
@@ -369,10 +352,8 @@ impl ReposPage {
             .filter(|s| !s.is_empty() && s != "added");
         let question = remove_repo_question(name, folder, cx);
         let page = cx.weak_entity();
-        self.confirm_with(question, cx, move |choice, cx| {
-            if choice == Choice::Confirm {
-                page.update(cx, |this, cx| this.remove(id, cx)).ok();
-            }
+        ask(question, self.window.window_id(), cx, move |cx| {
+            page.update(cx, |this, cx| this.remove(id, cx)).ok();
         });
     }
 

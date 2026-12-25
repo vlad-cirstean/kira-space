@@ -276,7 +276,9 @@ pub(crate) trait HistoryHost: RequestView {
 
     /// The empty answer pane, offering a look at what was recorded.
     fn empty_answer(&self, cx: &mut Context<Self>) -> AnyElement {
-        let empty = empty_state(t(cx, Self::TEXTS.empty, &[])).icon("arrow-right");
+        let empty = empty_state(t(cx, Self::TEXTS.empty, &[]))
+            .icon("arrow-right")
+            .fill(true);
         let count = self.history().entries.len();
         if count == 0 {
             return empty.into_any_element();
@@ -330,7 +332,8 @@ pub(crate) trait HistoryHost: RequestView {
             .child(self.history_bar(cx));
         column = column.children(error_alert(ids.error, history.error.clone()));
         if history.entries.is_empty() {
-            column = column.child(mark(ids.empty, div().child(self.history_empty(cx))));
+            let empty = self.history_empty(cx).fill(true);
+            column = column.child(mark(ids.empty, div().flex_1().min_h_0().child(empty)));
             return mark(ids.list, column).into_any_element();
         }
         column = column.child(div().flex_none().child(search_field(
@@ -346,8 +349,13 @@ pub(crate) trait HistoryHost: RequestView {
             .filter(|(e, at)| Self::matches(e, &at.read(cx).text(cx), &query))
             .collect();
         if shown.is_empty() {
-            let empty = empty_state(t(cx, common::STATE_NO_MATCHES_EMPTY, &[])).icon("search");
-            column = column.child(mark(ids.filter_empty, div().child(empty)));
+            let empty = empty_state(t(cx, common::STATE_NO_MATCHES_EMPTY, &[]))
+                .icon("search")
+                .fill(true);
+            column = column.child(mark(
+                ids.filter_empty,
+                div().flex_1().min_h_0().child(empty),
+            ));
         }
         let listed: Vec<ListRow> = shown
             .iter()

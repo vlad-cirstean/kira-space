@@ -34,6 +34,15 @@ pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
 }
 
+/// [`muted`] two steps smaller around an element that draws its own words, such as an age that
+/// ticks.
+pub fn muted_xs_of(body: impl IntoElement) -> Div {
+    div()
+        .text_scale(TextSize::Xs)
+        .text_color(colours::FG_MUTED.hsla())
+        .child(body)
+}
+
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)
@@ -120,4 +129,26 @@ pub fn glyph_line(
         .text_color(colour.hsla())
         .child(icon(name).sized(IconSize::Sm))
         .child(clipped(words))
+}
+
+/// [`clipped`] in medium weight: the title that leads its row.
+pub fn clipped_medium(body: impl Into<SharedString>) -> Div {
+    clipped(body).medium()
+}
+
+/// A small [`glyph_line`] around words that draw their own marks, its icon one step down.
+pub fn glyph_line_sm(
+    name: impl Into<SharedString>,
+    words: impl IntoElement,
+    colour: Colour,
+) -> Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colour.hsla())
+        .truncated(Truncate::End)
+        .child(
+            row(Space::S1)
+                .child(icon(name).sized(IconSize::Xs))
+                .child(words),
+        )
 }

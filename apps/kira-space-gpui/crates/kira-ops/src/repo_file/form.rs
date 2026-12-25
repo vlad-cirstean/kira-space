@@ -10,7 +10,6 @@ use kira_ui::layout::{column, grow};
 use kira_ui::scale::SCRIPT_EDITOR_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
-use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -21,10 +20,13 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_ui::Fit;
 use kira_ui::controls::{
     ActionButton, ButtonSize, ButtonVariant, InlineKind, action_button, inline_state,
 };
-use kira_ui::forms::{Field, field, field_legend, form_input, form_textarea, sync_placeholder};
+use kira_ui::forms::{
+    Field, FormInput, field, field_legend, form_input, form_textarea, sync_placeholder,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::tokens::colours;
@@ -215,7 +217,7 @@ impl RepoFile {
         typed: impl Fn(&mut Self, String, &mut Context<Self>) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormInput {
         let state = self.line(&key, value, Box::new(typed), window, cx);
         if let Some(placeholder) = placeholder {
             sync_placeholder(&state, placeholder.into(), window, cx);
@@ -223,7 +225,6 @@ impl RepoFile {
         form_input(testid, &state)
             .font_data()
             .disabled(self.disabled())
-            .into_any_element()
     }
 
     /// A button of the form, off while the text does not decode.
@@ -286,7 +287,7 @@ impl RepoFile {
             )))
             .child(
                 field(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
-                    .child(div().wide(Width::W56).child(input))
+                    .child(input.fit(Fit::Wide(Width::W56)))
                     .description(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[]))
                     .when_some(self.error_for("/nickname"), |field, e| {
                         field.error_at("repo-nick-error", e)
@@ -383,14 +384,14 @@ impl RepoFile {
             .child(prepare)
             .child(
                 field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
-                    .child(div().wide(Width::W24).child(timeout))
+                    .child(timeout.fit(Fit::Wide(Width::W24)))
                     .when_some(self.error_for("/worktree/prepare_timeout"), |field, e| {
                         field.error_at("repo-timeout-error", e)
                     }),
             )
             .child(
                 field(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
-                    .child(row(Space::S2).child(grow().child(base)).child(choose))
+                    .child(row(Space::S2).child(base.fit(Fit::Grow)).child(choose))
                     .description(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[]))
                     .when_some(self.error_for("/worktree/base_path"), |field, e| {
                         field.error_at("repo-base-path-error", e)
@@ -508,6 +509,7 @@ impl RepoFile {
                 window,
                 cx,
             )
+            .into_any_element()
         };
         let remove = self.remove_button(
             "repo-env-remove",
@@ -524,7 +526,7 @@ impl RepoFile {
         let body = column(Space::S2)
             .child(
                 row(Space::S2)
-                    .child(div().wide(Width::W40).child(name))
+                    .child(name.fit(Fit::Wide(Width::W40)))
                     .child(spacer())
                     .child(remove),
             )

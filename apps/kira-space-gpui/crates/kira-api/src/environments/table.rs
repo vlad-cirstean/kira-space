@@ -5,18 +5,19 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
+use kira_ui::controls::inked;
+use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, WeakEntity, Window, div, px,
+    Styled as _, WeakEntity, Window, canvas, div, px,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
@@ -39,7 +40,7 @@ use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 
 pub(super) const NAME_WIDTH: Width = Width::W56;
 pub(super) const COLUMN_MIN: f32 = 176.0;
-const MENU_WIDTH: f32 = 40.0;
+const MENU_WIDTH: Width = Width::W10;
 /// Shows a row's lock switch while the pointer is over its name.
 const NAME_GROUP: &str = "matrix-name";
 
@@ -56,11 +57,7 @@ fn owner_chip(owner: &Owner) -> impl IntoElement + use<> {
         .variant(BadgeVariant::Chip)
         .fill(fill.hsla())
         .truncate(true)
-        .child(
-            div()
-                .text_color(ink.hsla())
-                .child(mark("matrix-col-name", text(owner.name.clone()))),
-        )
+        .child(mark("matrix-col-name", inked(ink, owner.name.clone())))
 }
 
 /// The ellipsis of a row or a column, named after it.
@@ -279,7 +276,7 @@ impl EnvironmentsView {
                 item(
                     "rename",
                     say(cx, common::ACTION_RENAME_LABEL),
-                    "rename",
+                    "edit",
                     &weak,
                     !editable,
                     move |this, window, cx| {
@@ -414,7 +411,7 @@ impl EnvironmentsView {
             item(
                 "rename",
                 say(cx, workbench::ENVIRONMENTS_VARIABLES_COLUMN_RENAME_LABEL),
-                "rename",
+                "edit",
                 &weak,
                 false,
                 move |this, window, cx| this.open_file(&rename, "environment", window, cx),
@@ -781,15 +778,10 @@ impl EnvironmentsView {
         columns
             .iter()
             .map(|owner| {
-                let mut cell = div()
-                    .flex()
+                let mut cell = ruled_row(Side::Right, Space::S2, None)
                     .flex_1()
-                    .items_center()
-                    .gap_by(Space::S2)
                     .min_w(px(COLUMN_MIN))
                     .pad_x(Space::S4)
-                    .border_r(px(HAIRLINE))
-                    .border_color(colours::BORDER.hsla())
                     .text_scale(TextSize::Sm);
                 if owner.is_environment() {
                     let (id, activate) = (owner.id.clone(), view.clone());
@@ -820,9 +812,12 @@ impl EnvironmentsView {
                 } else {
                     cell = cell
                         .text_scale(TextSize::Md)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("library").sized(IconSize::Sm))
-                        .child(mark("matrix-col-name", text(owner.name.clone())));
+                        .child(
+                            kira_ui::icon("library")
+                                .sized(IconSize::Sm)
+                                .ink(colours::FG_MUTED),
+                        )
+                        .child(mark("matrix-col-name", muted(owner.name.clone())));
                 }
                 if owner.broken {
                     cell = cell.child(
@@ -872,17 +867,13 @@ impl EnvironmentsView {
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
     fn pinned(&self) -> Div {
-        div()
-            .flex()
+        ruled_row(Side::Right, Space::S0, None)
             .flex_none()
-            .items_center()
             .wide(NAME_WIDTH)
             .h_full()
             .pad_x(Space::S4)
             .relative()
             .left(-self.scroll.offset().x)
-            .border_r(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .occlude()
     }
 
@@ -960,10 +951,25 @@ impl EnvironmentsView {
                 .bg(colours::BG.hsla())
                 .on_key_down(Self::cell_keys((row, 0), names.clone(), columns, cx))
                 .on_action(Self::cell_chords(chord_focus, chord_name, None, cx))
-                .child(inner),
+                .child(inner)
+                .child(self.cell_bounds(name)),
         )
         .focus(&focus)
         .into_any_element()
+    }
+
+    fn cell_bounds(&self, name: String) -> impl IntoElement + use<> {
+        let drawn = self.name_cells.clone();
+        canvas(
+            move |bounds, _, _| {
+                drawn.borrow_mut().insert(name, bounds);
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
     }
 
     fn cell_keys(
@@ -1054,7 +1060,7 @@ impl EnvironmentsView {
                 .flex_none()
                 .justify_center()
                 .items_center()
-                .w(px(MENU_WIDTH))
+                .wide(MENU_WIDTH)
                 .child(menu)
                 .into_any_element(),
         );
@@ -1080,14 +1086,10 @@ impl EnvironmentsView {
         let mut cells: Vec<AnyElement> = columns
             .iter()
             .map(|owner| {
-                let mut cell = div()
-                    .flex()
+                let mut cell = ruled_row(Side::Right, Space::S0, None)
                     .flex_1()
-                    .items_center()
                     .min_w(px(COLUMN_MIN))
-                    .pad_x(Space::S4)
-                    .border_r(px(HAIRLINE))
-                    .border_color(colours::BORDER.hsla());
+                    .pad_x(Space::S4);
                 if named && target.as_deref() == Some(owner.id.as_str()) {
                     let label = t(
                         cx,
@@ -1104,7 +1106,7 @@ impl EnvironmentsView {
                 cell.into_any_element()
             })
             .collect();
-        cells.push(div().flex_none().w(px(MENU_WIDTH)).into_any_element());
+        cells.push(div().flex_none().wide(MENU_WIDTH).into_any_element());
         let escape = cx.listener(|this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key == "escape" {
                 cx.stop_propagation();
@@ -1141,7 +1143,9 @@ impl EnvironmentsView {
                 .map(str::to_owned)
                 .collect(),
         );
-        let width = f32::from(NAME_WIDTH.px()) + MENU_WIDTH + COLUMN_MIN * columns.len() as f32;
+        let width = f32::from(NAME_WIDTH.px())
+            + f32::from(MENU_WIDTH.px())
+            + COLUMN_MIN * columns.len() as f32;
         let add = (!self.narrow).then(|| {
             let view = cx.entity();
             tool_button(
@@ -1160,7 +1164,7 @@ impl EnvironmentsView {
                 .flex_none()
                 .items_center()
                 .justify_center()
-                .w(px(MENU_WIDTH))
+                .wide(MENU_WIDTH)
                 .children(add)
                 .into_any_element(),
         );

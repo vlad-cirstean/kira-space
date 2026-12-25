@@ -13,8 +13,8 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, ScrollStrategy, SharedString,
-    Subscription, Window, div,
+    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, SharedString, Subscription,
+    Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::commands::Registration;
@@ -162,7 +162,7 @@ impl DocumentView {
                     .filter_map(|v| v.as_str().map(str::to_owned))
                     .collect()
             });
-        let mut list = ListState::new(true, cx);
+        let mut list = ListState::new(true);
         list.toggled = saved
             .get("expanded")
             .and_then(Json::as_object)
@@ -393,14 +393,19 @@ impl FindHost for DocumentView {
     }
 
     fn find_reveal(&mut self, row: usize, _column: usize, cx: &mut Context<Self>) {
-        if let Some(at) = self.drawn_rows().iter().position(|&r| r == row) {
-            self.list.scroll.scroll_to_item(at, ScrollStrategy::Nearest);
+        if self.drawn_rows().contains(&row)
+            && let Some(docs) = self.docs()
+        {
+            self.list.reveal(&docs, row);
             cx.notify();
         }
     }
 
-    fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        self.list.focus.clone().focus(window, cx);
+    fn find_focus(&self, _window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(docs) = self.docs() {
+            self.list.focus_stop(&docs, &self.drawn_rows());
+            cx.notify();
+        }
     }
 
     fn find_redraw(&mut self, _keep: bool, cx: &mut Context<Self>) {

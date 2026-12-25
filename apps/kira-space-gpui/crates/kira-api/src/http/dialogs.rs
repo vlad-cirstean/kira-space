@@ -1,16 +1,15 @@
 //! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
 
 use crate::request::filter_input;
-use kira_core::view::dialog_host::framed;
+use kira_core::dialogs::confirm::Tone as SubmitTone;
+use kira_core::view::dialog_host::{SubmitFooter, framed, submits};
 use kira_ui::Space;
-use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::controls::{Tone, toned};
+use kira_ui::controls::{BadgeVariant, badge, data_of, muted_sm};
 use kira_ui::layout::row;
-use kira_ui::list::{list_box, list_row};
+use kira_ui::list::list_row;
 use kira_ui::overlay::Dialog;
-use kira_ui::scale::Height;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -40,13 +39,13 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::api::dynamic::{FAKE_NAMES, generate};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::KiraStyle as _;
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{
-    Choice, InputSize, SelectSize, form_input, form_select, form_textarea, search_field,
+    Choice, InputSize, SelectSize, field, form_input, form_select, form_textarea, search_field,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
     COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
@@ -476,46 +475,45 @@ impl Render for SaveDialog {
         let empty_name = self.name.read(cx).value().trim().is_empty();
         let title = t(cx, studio::API_SAVE_REQUEST_TITLE, &[]);
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
+        let mut name = field(name_label.clone())
+            .child(form_input("save-request-name", &self.name).label(name_label));
+        if empty_name {
+            let error = t(cx, studio::API_SAVE_REQUEST_NAME_REQUIRED_ERROR, &[]);
+            name = name.error_at("save-request-name-error", error);
+        }
         let mut view = self
             .frame
             .dialog("save-request-dialog", title, cx)
             .close_testid("save-request-close")
-            .body(form_input("save-request-name", &self.name).label(name_label));
-        if empty_name {
-            let error = t(cx, studio::API_SAVE_REQUEST_NAME_REQUIRED_ERROR, &[]);
-            view = view.body(mark("save-request-name-error", toned(Tone::Error, error)));
-        }
+            .body(name);
         if self.places.is_empty() {
             let note = t(cx, studio::API_SAVE_REQUEST_NO_TARGET_BODY, &[]);
             view = view.body(mark("save-request-no-target", div().child(text(note))));
         } else {
             let listed: Vec<SharedString> =
                 self.places.iter().map(|p| p.label.clone().into()).collect();
-            view = view.body(form_select(
+            let target_label = t(cx, studio::API_SAVE_REQUEST_TARGET_LABEL, &[]);
+            view = view.body(field(target_label.clone()).child(form_select(
                 "save-request-target",
                 &self.target,
-                t(cx, studio::API_SAVE_REQUEST_TARGET_LABEL, &[]),
+                target_label,
                 SelectSize::Kira,
                 false,
                 false,
                 &listed,
-            ));
+            )));
         }
         view = error_alert("save-request-error", self.error.clone())
             .into_iter()
             .fold(view, Dialog::body);
-        let this = cx.weak_entity();
-        let save = t(cx, common::ACTION_SAVE_LABEL, &[]);
-        view.footer(
-            action_button("save-request-submit")
-                .label(save)
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(empty_name || self.places.is_empty() || self.saving)
-                .on_press(move |window, cx| {
-                    this.update(cx, |this, cx| this.submit(window, cx)).ok();
-                }),
-        )
+        let footer = SubmitFooter {
+            testid: "save-request-submit".into(),
+            label: t(cx, common::ACTION_SAVE_LABEL, &[]).into(),
+            tone: SubmitTone::Primary,
+            ready: !empty_name && !self.places.is_empty(),
+            pending: self.saving,
+        };
+        submits(footer.on(view, Self::submit, cx), Self::submit, cx)
     }
 }
 
@@ -582,8 +580,12 @@ pub(super) fn warning_list(
             .data("kind", warning_kind(w.kind))
             .role(gpui::Role::ListItem, "")
     });
-    mark(testid, div().flex().flex_col().children(rows)).into_any_element()
+    let list = div().flex().flex_col().children(rows);
+    mark(testid, div().child(alert(AlertVariant::Warn).child(list))).into_any_element()
 }
+
+/// The visible lines of a curl command box: the web's `min-h-32`, then it grows.
+const COMMAND_ROWS: (usize, usize) = (7, 16);
 
 struct ImportDialog {
     frame: Frame,
@@ -608,7 +610,11 @@ impl ImportDialog {
             studio::API_IMPORT_CURL_EXAMPLE,
             &[("json", "{\"id\": 1}".into())],
         );
-        let command = cx.new(|cx| TextareaState::new(window, cx).placeholder(example));
+        let command = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1)
+                .placeholder(example)
+        });
         let subscription = cx.subscribe(&command, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.preview.call(cx, |this, cx| {
@@ -652,7 +658,11 @@ impl Render for ImportDialog {
             .dialog("import-curl-dialog", title, cx)
             .size(DialogSize::Lg)
             .dirty(!blank)
-            .body(form_textarea("import-curl-textarea", &self.command).label(label));
+            .body(
+                form_textarea("import-curl-textarea", &self.command)
+                    .label(label)
+                    .font_data(),
+            );
         match parsed {
             Some(Err(error)) => {
                 view = error_alert("import-curl-error", Some(error.to_owned()))
@@ -663,7 +673,7 @@ impl Render for ImportDialog {
                 // The line stands empty until the preview catches up.
                 let parsed = parsed.and_then(Result::ok);
                 let line = parsed.as_ref().map(|p| summary(p, cx)).unwrap_or_default();
-                view = view.body(mark("import-curl-summary", muted(line)));
+                view = view.body(mark("import-curl-summary", muted_sm(line)));
                 if let Some(parsed) = parsed.filter(|p| !p.warnings.is_empty()) {
                     view = view.body(warning_list(
                         "import-curl-warnings",
@@ -675,18 +685,14 @@ impl Render for ImportDialog {
             }
             _ => {}
         }
-        let this = cx.weak_entity();
-        let import = t(cx, common::IMPORT_LABEL, &[]);
-        view.footer(
-            action_button("import-curl-submit")
-                .label(import)
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(blank || failed)
-                .on_press(move |window, cx| {
-                    this.update(cx, |this, cx| this.submit(window, cx)).ok();
-                }),
-        )
+        let footer = SubmitFooter {
+            testid: "import-curl-submit".into(),
+            label: t(cx, common::IMPORT_LABEL, &[]).into(),
+            tone: SubmitTone::Primary,
+            ready: !blank && !failed,
+            pending: false,
+        };
+        submits(footer.on(view, Self::submit, cx), Self::submit, cx)
     }
 }
 
@@ -745,7 +751,8 @@ impl CopyDialog {
         };
         let first = resolve_request(&source.state, &source.values, Some(&mut record));
         let pending = deferred(&first);
-        let command = cx.new(|cx| TextareaState::new(window, cx));
+        let command =
+            cx.new(|cx| TextareaState::new(window, cx).auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1));
         Self {
             frame,
             command,
@@ -870,11 +877,12 @@ impl Render for CopyDialog {
         let mut view = self
             .frame
             .dialog("copy-as-curl-dialog", title, cx)
-            .size(DialogSize::Lg)
+            .size(DialogSize::Xl)
             .body(
                 form_textarea("copy-as-curl-command", &self.command)
                     .label(t(cx, common::FIELD_COMMAND_LABEL, &[]))
-                    .readonly(true),
+                    .readonly(true)
+                    .font_data(),
             );
         if !self.pending.is_empty() {
             let strip = if masked.is_empty() {
@@ -931,16 +939,17 @@ impl Render for CopyDialog {
         view = error_alert("copy-as-curl-error", self.error.clone())
             .into_iter()
             .fold(view, Dialog::body);
-        let copy = t(cx, common::ACTION_COPY_LABEL, &[]);
-        view.footer(
-            action_button("copy-as-curl-copy")
-                .label(copy)
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .on_press(move |_, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
-                }),
-        )
+        let footer = SubmitFooter {
+            testid: "copy-as-curl-copy".into(),
+            label: t(cx, common::ACTION_COPY_LABEL, &[]).into(),
+            tone: SubmitTone::Primary,
+            ready: true,
+            pending: false,
+        };
+        let copy = move |_: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+            cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
+        };
+        submits(footer.on(view, copy.clone(), cx), copy, cx)
     }
 }
 
@@ -985,15 +994,14 @@ impl Render for DynamicDialog {
                     .justify_between()
                     .child(mark(
                         "dynamic-values-reference",
-                        div().flex_none().child(text(reference.clone())),
+                        data_of(text(reference.clone())).flex_none(),
                     ))
-                    .child(mark(
-                        "dynamic-values-sample",
-                        div()
-                            .min_w_0()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(clipped(sample.clone())),
-                    ));
+                    .child(
+                        badge("dynamic-values-sample")
+                            .variant(BadgeVariant::Info)
+                            .truncate(true)
+                            .child(text(sample.clone())),
+                    );
                 list_row("dynamic-values-fake-row", format!("{copy} {reference}"))
                     .focus_key(*name)
                     .inset(Space::S2)
@@ -1021,6 +1029,6 @@ impl Render for DynamicDialog {
             let note = t(cx, common::STATE_NO_MATCHES_EMPTY, &[]);
             view = view.body(mark("dynamic-values-filter-empty", div().child(text(note))));
         }
-        view.body(list_box("dynamic-values-rows", Height::ListLg).children(rows))
+        view.body(div().flex().flex_col().gap_by(Space::S3).children(rows))
     }
 }

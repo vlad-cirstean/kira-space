@@ -1,9 +1,13 @@
 //! The Agents page: the context and the settings file every agent Kira starts reads, the secrets
 //! the settings reference, and what each provider receives.
 
-use kira_ui::controls::subtle;
+use kira_core::clock::Clock;
+use kira_core::shortcuts::{ShortcutId, hint};
+use kira_i18n::format::count;
+use kira_ui::controls::{Tone, code_block, error_alert, subtle, toned};
+use kira_ui::forms::section_heading;
 use kira_ui::row;
-use kira_ui::scale::{Extent, Space};
+use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::future::Future;
 use std::rc::Rc;
@@ -26,10 +30,9 @@ use kira_query::client::CallError;
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::agentport::PortProvider;
 use kira_wire::{agentcfg, agentctx, bridge};
@@ -269,67 +272,32 @@ impl FilePane {
         );
     }
 
-    fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.view(cx).map(|v| Source {
-            value: v.text,
-            hash: v.hash,
-        });
-        self.doc.draft.reset_to(source.as_ref());
-        cx.notify();
-    }
-
     fn save_bar(&self, view: &FileView, cx: &mut Context<Self>) -> AnyElement {
         let over = self.over(view);
+        let grouped = |n: usize, cx: &App| count(Clock::locale(cx), i64::try_from(n).unwrap_or(0));
+        let max = Arg::Text(grouped(view.max_bytes, cx));
         let size = if over {
             let key = match self.file {
                 File::Context(_) => space::ADE_CONTEXT_OVER_SIZE_ERROR,
                 File::Settings { .. } => space::ADE_SETTINGS_OVER_SIZE_ERROR,
             };
-            t(cx, key, &[("max", Arg::Text(view.max_bytes.to_string()))])
+            toned(Tone::Error, t(cx, key, &[("max", max)]))
         } else {
-            t(
+            let used = Arg::Text(grouped(self.doc.draft.draft().len(), cx));
+            let words = t(
                 cx,
                 space::ADE_AGENT_FILE_SIZE_STATUS,
-                &[
-                    ("used", Arg::Text(self.doc.draft.draft().len().to_string())),
-                    ("max", Arg::Text(view.max_bytes.to_string())),
-                ],
-            )
-        };
-        let colour = if over {
-            colours::ERROR
-        } else {
-            colours::FG_SUBTLE
+                &[("used", used), ("max", max)],
+            );
+            div().child(text(words))
         };
         let prefix = self.prefix();
-        let this = cx.entity();
-        let discard = action_button(format!("{prefix}-discard"))
-            .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .disabled(!self.doc.draft.dirty())
-            .on_press({
-                let this = this.clone();
-                move |_, cx| this.update(cx, |this, cx| this.discard(cx))
-            });
-        let save = action_button(format!("{prefix}-save"))
-            .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::Kira)
-            .disabled(!self.can_save(cx))
-            .pending(self.doc.draft.saving())
-            .on_press(move |_, cx| this.update(cx, |this, cx| this.save(cx)));
-        let row = row(Space::S4)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_color(colour.hsla())
-                    .child(mark(format!("{prefix}-size"), div().child(text(size)))),
-            )
-            .child(discard)
-            .child(save);
-        mark(format!("{prefix}-savebar"), row).into_any_element()
+        self.doc
+            .bar(prefix, cx)
+            .can_save(self.can_save(cx))
+            .shortcut(hint(ShortcutId::FormSave, cx))
+            .child(mark(format!("{prefix}-size"), size))
+            .into_any_element()
     }
 
     fn prefix(&self) -> &'static str {
@@ -361,14 +329,11 @@ impl FilePane {
         if !view.exists {
             notes.push(note("none", t(cx, none, &[])));
         } else if view.broken {
-            let body = text(t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]));
-            notes.push(
-                mark(
-                    "config-file-problem",
-                    div().child(alert(AlertVariant::Error).child(body)),
-                )
-                .into_any_element(),
+            let line = error_alert(
+                "config-file-problem",
+                Some(t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[])),
             );
+            notes.extend(line.into_iter().map(IntoElement::into_any_element));
         }
         if view.last_good {
             notes.push(note("last-good", t(cx, last_good, &[])));
@@ -408,7 +373,7 @@ impl FilePane {
         let mut column = kira_ui::column(Space::S5)
             .flex_1()
             .min_w_0()
-            .child(text(t(cx, common::FIELD_RESULT_LABEL, &[])))
+            .child(section_heading(t(cx, common::FIELD_RESULT_LABEL, &[])).flush())
             .child(subtle(t(cx, space::ADE_SETTINGS_RESULT_HINT, &[])));
         if providers.len() > 1 {
             let specs = providers
@@ -508,19 +473,10 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
     let mono = || div().font_data();
     let mut column = kira_ui::column(Space::S5).min_w_0();
     for file in &provider.files {
+        let testid = format!("ade-settings-file-text-{}", file.name);
         let body = kira_ui::column(Space::S2)
-            .child(mono().child(text(file.name.clone())))
-            .child(
-                mono()
-                    .pad(Space::S4)
-                    .framed()
-                    .border_color(colours::BORDER.hsla())
-                    .children(
-                        file.text
-                            .lines()
-                            .map(|line| div().child(text(line.to_owned()))),
-                    ),
-            );
+            .child(section_heading(file.name.clone()).flush().data())
+            .child(code_block(testid, file.text.clone()));
         column = column.child(mark("ade-settings-file", body));
     }
     if !provider.env.is_empty() {
@@ -530,7 +486,7 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
             .map(|e| format!("{}={}", e.name, e.value))
             .collect();
         column = column
-            .child(text(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])))
+            .child(section_heading(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])).flush())
             .child(mono().child(lines("ade-settings-env", env.iter().map(String::as_str))));
     }
     if provider.files.is_empty() && provider.env.is_empty() {
@@ -547,7 +503,7 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
     }
     if !provider.kira.is_empty() {
         column = column
-            .child(text(t(cx, space::ADE_SETTINGS_RESULT_KIRA_LABEL, &[])))
+            .child(section_heading(t(cx, space::ADE_SETTINGS_RESULT_KIRA_LABEL, &[])).flush())
             .child(lines(
                 "ade-settings-kira",
                 provider.kira.iter().map(String::as_str),
@@ -594,6 +550,15 @@ impl DraftPane for FilePane {
         cx.notify();
     }
 
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.view(cx).map(|v| Source {
+            value: v.text,
+            hash: v.hash,
+        });
+        self.doc.draft.reset_to(source.as_ref());
+        cx.notify();
+    }
+
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
         let call = match &self.file {
             File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
@@ -633,6 +598,9 @@ impl Render for FilePane {
         let mut left = kira_ui::column(Space::S5).flex_1().min_w_0();
         let mut aside = None;
         if let Some(view) = &view {
+            if let File::Context(_) = self.file {
+                left = left.max_wide(Width::W224);
+            }
             left = left.children(self.notes(view, cx));
             if view.editable {
                 let text = mark(

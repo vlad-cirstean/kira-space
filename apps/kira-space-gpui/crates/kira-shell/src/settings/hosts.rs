@@ -386,7 +386,7 @@ impl Render for HostsPane {
             .on_press(move |window, cx| {
                 pane.update(cx, |pane, cx| pane.edit(None, window, cx)).ok();
             });
-        let mut view = kira_ui::column(Space::S3)
+        let mut view = kira_ui::column(Space::S5)
             .child(hint(t(cx, space::SETTINGS_HOSTS_DESCRIPTION, &[])))
             .child(hint(t(cx, space::SETTINGS_HOSTS_SIGN_IN_HINT, &[])));
         view = view.children(error_alert("hosts-pane-error", failure));

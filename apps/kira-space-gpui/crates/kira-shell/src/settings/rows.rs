@@ -181,6 +181,11 @@ impl SwitchRow {
     }
 }
 
+/// The web's field set: its legend over `body`.
+pub(crate) fn field_set(legend: impl IntoElement, body: gpui::Div) -> gpui::Div {
+    column(Space::S0).child(legend).child(body)
+}
+
 /// A field label beside its reset button, over the control.
 pub(crate) fn headed(
     label: String,

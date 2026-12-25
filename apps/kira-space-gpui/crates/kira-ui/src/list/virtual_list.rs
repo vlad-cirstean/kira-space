@@ -13,8 +13,8 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, MouseButton, Overflow, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _,
-    UniformListScrollHandle, Window, div, point, px, size, uniform_list,
+    RenderOnce, Role, ScrollHandle, ScrollStrategy, SharedString, StatefulInteractiveElement as _,
+    Styled as _, UniformListScrollHandle, Window, div, point, px, size, uniform_list,
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 
@@ -22,6 +22,9 @@ use super::edge::drag_ghost;
 use super::keys::{Buffer, Calls, NavRow, OnMenu, OnMove, OnRow, OnToggle, RowKeys, Stops};
 use super::sticky::{Band, RenderPinned};
 use crate::mark::{Widget, mark};
+use crate::scale::Space;
+use crate::scroll::GUTTER;
+use crate::style::KiraStyle as _;
 use crate::tokens::lengths;
 
 /// Builds the row at an index.
@@ -113,6 +116,14 @@ impl ListHandle {
         let handle = Self::default();
         handle.0.borrow_mut().scroll = Some(UniformListScrollHandle::new());
         handle
+    }
+
+    /// The offset a list of [`ListHandle::keeping_scroll`] scrolls with, for a host that saves
+    /// and restores it.
+    pub fn kept_scroll(&self) -> Option<ScrollHandle> {
+        let requests = self.0.borrow();
+        let kept = requests.scroll.as_ref()?;
+        Some(kept.0.borrow().base_handle.clone())
     }
 
     /// The key of the row that holds the roving stop, once a key, a click or the host set one.
@@ -264,6 +275,12 @@ pub struct VirtualList {
     groups: Option<Groups>,
     preview: Option<DragPreview>,
     heights: Option<Rc<Vec<Pixels>>>,
+    data: Vec<(&'static str, SharedString)>,
+    label: Option<SharedString>,
+    /// The rows take their own presses.
+    own_press: bool,
+    pad: Option<Space>,
+    gutter: bool,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -295,10 +312,51 @@ pub fn virtual_list(
         groups: None,
         preview: None,
         heights: None,
+        data: Vec::new(),
+        label: None,
+        own_press: false,
+        pad: None,
+        gutter: false,
     }
 }
 
 impl VirtualList {
+    /// Adds `data-<name>` to the list's own mark.
+    #[must_use]
+    pub fn data(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
+        self.data.push((name, value.into()));
+        self
+    }
+
+    /// The list's accessible name.
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// The rows take their own presses: the list neither focuses nor selects on a click. For rows
+    /// that hold an editor or other controls below what selects them.
+    #[must_use]
+    pub fn own_press(mut self) -> Self {
+        self.own_press = true;
+        self
+    }
+
+    /// Pads the rows inside the list's box, all round.
+    #[must_use]
+    pub fn padded(mut self, pad: Space) -> Self {
+        self.pad = Some(pad);
+        self
+    }
+
+    /// Keeps a scrollbar's gutter free right of the rows.
+    #[must_use]
+    pub fn gutter(mut self) -> Self {
+        self.gutter = true;
+        self
+    }
+
     /// A second name for the list, where specs also reach it by the web's class.
     #[must_use]
     pub fn part(mut self, name: impl Into<SharedString>) -> Self {
@@ -450,11 +508,21 @@ impl RenderOnce for VirtualList {
         let state = window.use_keyed_state(id.clone(), cx, |_, cx| ListState {
             active: None,
             focus: cx.focus_handle().tab_stop(true),
-            scroll: kept.unwrap_or_default(),
+            scroll: kept.clone().unwrap_or_default(),
             ahead: Buffer::default(),
             visible: 0..0,
             heights: None,
         });
+        // One list element can serve several hosts' handles in turn: each keeps its own scroll.
+        if let Some(kept) = kept
+            && !Rc::ptr_eq(&state.read(cx).scroll.0, &kept.0)
+        {
+            let active = self.handle.as_ref().and_then(ListHandle::active);
+            state.update(cx, |s, _| {
+                s.scroll = kept;
+                s.active = active;
+            });
+        }
         let rows = self.rows;
         let varied = self.heights;
         let heights = varied.clone().or_else(|| {
@@ -520,6 +588,7 @@ impl RenderOnce for VirtualList {
             };
             let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
+            let own_press = self.own_press;
             let drawn_heights = heights.clone();
             let (on_reorder, testid) = (self.on_reorder.clone(), self.testid.clone());
             let band = self.sticky.map(|(max, render)| Band {
@@ -571,31 +640,34 @@ impl RenderOnce for VirtualList {
                         .unwrap_or(row_height))
                     .w_full()
                     .flex_none()
-                    // Before the press focuses the row: a press is not focus from
-                    // outside, and the click selects once.
-                    .capture_any_mouse_down(move |event, _, cx| {
-                        if !disabled && event.button == MouseButton::Left {
-                            pressed.update(cx, |s, _| {
-                                s.active = Some(pressed_key.clone());
-                            });
-                        }
-                    })
-                    .on_click(move |event, window, cx| {
-                        if disabled {
-                            return;
-                        }
-                        let row = own.as_ref().and_then(|h| h.row_handle(&key));
-                        row.as_ref().unwrap_or(&focus).focus(window, cx);
-                        state.update(cx, |s, _| s.active = Some(key.clone()));
-                        report.active(&key, window, cx);
-                        if let Some(f) = &on_select {
-                            f(index, window, cx);
-                        }
-                        if event.click_count() > 1
-                            && let Some(f) = &on_open
-                        {
-                            f(index, window, cx);
-                        }
+                    .when(!own_press, |row| {
+                        row
+                            // Before the press focuses the row: a press is not focus from
+                            // outside, and the click selects once.
+                            .capture_any_mouse_down(move |event, _, cx| {
+                                if !disabled && event.button == MouseButton::Left {
+                                    pressed.update(cx, |s, _| {
+                                        s.active = Some(pressed_key.clone());
+                                    });
+                                }
+                            })
+                            .on_click(move |event, window, cx| {
+                                if disabled {
+                                    return;
+                                }
+                                let row = own.as_ref().and_then(|h| h.row_handle(&key));
+                                row.as_ref().unwrap_or(&focus).focus(window, cx);
+                                state.update(cx, |s, _| s.active = Some(key.clone()));
+                                report.active(&key, window, cx);
+                                if let Some(f) = &on_select {
+                                    f(index, window, cx);
+                                }
+                                if event.click_count() > 1
+                                    && let Some(f) = &on_open
+                                {
+                                    f(index, window, cx);
+                                }
+                            })
                     })
                     .on_mouse_down(MouseButton::Right, move |event, window, cx| {
                         let Some(f) = &menu else { return };
@@ -760,13 +832,19 @@ impl RenderOnce for VirtualList {
             },
         };
         let role = if self.tree { Role::Tree } else { Role::ListBox };
+        let pad = self.pad;
+        let gutter = self.gutter;
+        let named = self.label.clone();
         let mut marked = mark(
             self.testid.clone(),
             div()
                 .id(id)
                 .role(Role::ListBox)
+                .when_some(named, |el, label| el.aria_label(label))
                 .track_focus(&focus)
                 .size_full()
+                .when_some(pad, |el, pad| el.pad(pad))
+                .when(gutter, |el| el.pr(px(GUTTER)))
                 .on_key_down(move |event, window, cx| handlers.key_down(event, window, cx))
                 .child(list),
         )
@@ -774,8 +852,12 @@ impl RenderOnce for VirtualList {
         .scroll(&scroll.0.borrow().base_handle.clone())
         .widget(Widget {
             role: Some(role),
+            label: self.label,
             ..Widget::default()
         });
+        for (name, value) in self.data {
+            marked = marked.data(name, value);
+        }
         if let Some(row) = active.and_then(|a| rows.get(a)) {
             marked = marked.data("activedescendant", row.testid.clone());
         }

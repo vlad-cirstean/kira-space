@@ -5,16 +5,19 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::{Tone as UiTone, toned, toned_icon};
+use kira_ui::layout::row;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, ScrollHandle, Styled as _, Subscription, Window,
-    canvas, div, px, relative,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, ScrollHandle,
+    Styled as _, Subscription, Window, canvas, div, px, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
@@ -80,6 +83,8 @@ pub(crate) struct EnvironmentsView {
     pub(super) history: Option<History>,
     /// Which ask for a history is the one still wanted.
     pub(super) history_asked: u64,
+    /// Where each name cell was last drawn: a row's history opens under it.
+    pub(super) name_cells: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Keyed by (row name, column), column 0 being the name cell.
     pub(super) focus: HashMap<(String, usize), FocusHandle>,
     pub(super) scroll: ScrollHandle,
@@ -200,6 +205,7 @@ impl EnvironmentsView {
             revealed: Revealed::default(),
             history: None,
             history_asked: 0,
+            name_cells: Rc::default(),
             focus: HashMap::new(),
             scroll: ScrollHandle::new(),
             dialogs,
@@ -522,7 +528,7 @@ impl EnvironmentsView {
         }
         bar = bar.child(spacer());
         match &self.adding {
-            Some(field) => bar = bar.child(div().w(px(192.0)).child(field.clone())),
+            Some(field) => bar = bar.child(div().wide(Width::W48).child(field.clone())),
             None => {
                 let at = view.clone();
                 bar = bar.child(
@@ -736,18 +742,15 @@ impl EnvironmentsView {
             .child(mark("matrix-footer-counts", text(counts)));
         let missing = matrix.missing();
         if missing > 0 {
+            let words = count(
+                workbench::ENVIRONMENTS_VARIABLES_FOOTER_MISSING_STATUS,
+                missing,
+            );
             footer = footer.child(mark(
                 "matrix-footer-missing",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .text_color(colours::WARN.hsla())
-                    .child(kira_ui::icon("warning").sized(IconSize::Xs))
-                    .child(text(count(
-                        workbench::ENVIRONMENTS_VARIABLES_FOOTER_MISSING_STATUS,
-                        missing,
-                    ))),
+                row(Space::S2)
+                    .child(toned_icon(UiTone::Warn, "warning", IconSize::Xs))
+                    .child(toned(UiTone::Warn, words)),
             ));
         }
         if !self.narrow {
