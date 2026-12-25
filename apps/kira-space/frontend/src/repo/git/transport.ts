@@ -97,6 +97,10 @@ function createNativeGitTransport(codeRepoId: string): Transport {
       if (repoId) {
         heldRepoIds.add(repoId);
         pathByRepoId.set(repoId, path);
+      } else if (opened && holds.get(path) === hold) {
+        // No repository there: the next open asks again.
+        holds.delete(path);
+        hold.release();
       }
       return result;
     } catch (err) {

@@ -258,7 +258,8 @@ test('refs that run ahead of the graph keep the list, then the refresh adds the 
 
   await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
   await expect.poll(() => refsRequests(page)).toBeGreaterThan(refsBefore);
-  await frames(page);
+  // The clock is frozen, so no frame fires by itself: two are run by hand.
+  await page.clock.runFor(32);
   expect(await snapshot(page)).toEqual(before);
   expect(await gridProblems(page)).toEqual([]);
 

@@ -2,6 +2,8 @@
 
 use crate::review::ReviewRequests;
 use crate::toolbar::remote_names;
+use std::rc::Rc;
+
 use gpui::{App, Entity, EventEmitter, Window};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -47,11 +49,16 @@ pub(crate) enum Target {
     Stash(StashEntry),
 }
 
+/// Starts the picker's in-place rename of a branch.
+pub(crate) type InlineRename = Rc<dyn Fn(&str, &mut App)>;
+
 #[derive(Clone)]
 pub(crate) struct RefMenu {
     pub(crate) session: Entity<GitSession>,
     pub(crate) asks: Entity<Asks>,
     pub(crate) code_repo_id: String,
+    /// Set by a surface that renames in place; otherwise Rename asks for the dialog.
+    pub(crate) rename: Option<InlineRename>,
 }
 
 impl RefMenu {
@@ -104,6 +111,17 @@ impl RefMenu {
         })
     }
 
+    fn rename(&self, name: String, cx: &App) -> MenuItem {
+        let Some(rename) = self.rename.clone() else {
+            let ask = Ask::Rename(name);
+            return self.ask("renameRef", common::ACTION_RENAME_LABEL, "edit", ask, cx);
+        };
+        let label = t(cx, common::ACTION_RENAME_LABEL, &[]);
+        MenuItem::item(plain("renameRef", label, "edit"), move |cx| {
+            rename(&name, cx);
+        })
+    }
+
     /// Reading a branch against its base is never gated.
     fn review(&self, branch: String, cx: &App) -> MenuItem {
         let label = t(cx, git::REVIEW_START_TITLE, &[]);
@@ -140,13 +158,7 @@ impl RefMenu {
             }
             Target::Branch { name, is_head } => vec![
                 self.checkout(name.clone(), cx),
-                self.ask(
-                    "renameRef",
-                    common::ACTION_RENAME_LABEL,
-                    "edit",
-                    Ask::Rename(name.clone()),
-                    cx,
-                ),
+                self.rename(name.clone(), cx),
                 self.review(name.clone(), cx),
                 self.worktree(
                     WorktreeSeed {

@@ -167,6 +167,8 @@ let focusedRowIndex: number | null = null;
 function handleFocusIn(event: FocusEvent): void {
   const target = event.target;
   if (!(target instanceof HTMLElement)) return;
+  // The canvas holds focus for a row scrolled out of view, so the row stays the focused one.
+  if (target === grid?.getCanvasNode()) return;
   const rowAttr = target.closest('.slick-row')?.getAttribute('data-row');
   focusedRowIndex = rowAttr != null ? Number(rowAttr) : null;
 }
@@ -523,6 +525,15 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
       rowNode.focus({ preventScroll: true });
     }
   }
+  if (focusedRowIndex !== null && rowNodeAt(focusedRowIndex) === null) parkFocus();
+}
+
+/** A removed row drops focus to `<body>`, out of reach of the grid's key handler. */
+function parkFocus(): void {
+  if (!grid || document.activeElement !== document.body) return;
+  const canvas = grid.getCanvasNode();
+  canvas.tabIndex = -1;
+  canvas.focus({ preventScroll: true });
 }
 
 /** Applies persisted `initialScrollRow` once; `displayRowOf` `-1` means the plan lags: wait for

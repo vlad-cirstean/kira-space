@@ -236,11 +236,13 @@ impl GitWindow {
 
     /// Takes a hold on `path`, opening the repository when nobody holds it.
     pub fn hold(&mut self, path: &str, cx: &mut Context<Self>) -> RepoHold {
-        // A failed open leaves no entry to share: the next hold tries again.
-        if matches!(
-            self.holds.get(path).and_then(|entry| entry.opened.peek()),
-            Some(Err(_))
-        ) {
+        // An open that found no repository leaves no entry to share: the next hold tries again.
+        let nothing = self
+            .holds
+            .get(path)
+            .and_then(|entry| entry.opened.peek())
+            .is_some_and(|opened| opened.as_ref().map_or(true, |o| repo_id(o).is_none()));
+        if nothing {
             self.holds.remove(path);
         }
         if !self.holds.contains_key(path) {

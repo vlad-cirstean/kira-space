@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::announce::announce;
-use kira_core::text::t;
+use kira_core::text::{short_sha, t};
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
@@ -14,10 +14,13 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
 };
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitreview::CommentAnchor;
 use kira_wire::gitsession::CommentEntry;
 
+use crate::refs_popover::tipped;
 use crate::review::ReviewView;
 
 pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> AnyElement {
@@ -164,6 +167,19 @@ fn copy_all(view: &mut ReviewView, cx: &mut Context<ReviewView>) {
     .detach();
 }
 
+/// What is wrong with the lines a comment hangs on, if they moved past recovery.
+fn anchor_hint(comment: &CommentEntry, cx: &gpui::App) -> Option<String> {
+    let message = if comment.anchor == CommentAnchor::REMOVED {
+        git::REVIEW_COMMENTS_ANCHOR_REMOVED_HINT
+    } else if comment.anchor == CommentAnchor::STALE {
+        git::REVIEW_COMMENTS_ANCHOR_STALE_HINT
+    } else {
+        return None;
+    };
+    let params = [("sha", Arg::from(short_sha(&comment.anchor_sha)))];
+    Some(t(cx, message, &params))
+}
+
 fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> AnyElement {
     let start = Arg::Count(comment.range.start);
     let line = if comment.range.start == comment.range.end {
@@ -234,6 +250,15 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
                 ))),
             ))
         })
+        .children(anchor_hint(comment, cx).map(|hint| {
+            tipped(
+                format!("review-comment-anchor-{}", comment.id),
+                "review-comment-anchor",
+                hint,
+                div().flex_none().text_color(colours::WARN.hsla()),
+                icon("warning").size(crate::ICON),
+            )
+        }))
         .child(mark(
             "review-comment-chips",
             div()

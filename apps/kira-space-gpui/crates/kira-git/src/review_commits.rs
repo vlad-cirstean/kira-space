@@ -434,8 +434,10 @@ impl ReviewView {
         let graph = {
             let sha = sha.clone();
             cx.listener(move |this, (): &(), _, cx| {
-                if let Some(host) = this.host(cx) {
-                    host.reveal_in_graph(&this.session, &sha, cx);
+                if let Some(host) = this.host(cx)
+                    && !host.reveal_in_graph(&this.session, &sha, cx)
+                {
+                    announce(t(cx, git::REVIEW_COMMIT_NO_GRAPH_ERROR, &[]), cx);
                 }
             })
         };
