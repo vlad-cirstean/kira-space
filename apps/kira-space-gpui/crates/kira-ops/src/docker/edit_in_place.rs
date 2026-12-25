@@ -3,11 +3,11 @@
 use gpui::InteractiveElement as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
+use kira_ui::Fit;
 use kira_ui::controls::clipped;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
-use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
 use kira_ui::scale::Space;
@@ -219,9 +219,9 @@ impl EditView {
                 label.clone(),
                 ctx,
             )
-            .placeholder(label);
-            let retries = self.input(retries, window, cx);
-            control = control.child(div().wide(Width::W24).child(retries));
+            .placeholder(label)
+            .fit(Fit::Wide(Width::W24));
+            control = control.child(self.input(retries, window, cx));
         }
         Group::new(
             "restart",
@@ -260,7 +260,8 @@ impl EditView {
         let no_limit = t(cx, docker::EDIT_NO_LIMIT_PLACEHOLDER, &[]);
         let mut amount = Control::new(testid, FieldId::Size(res.key()), res.label(cx), ctx)
             .placeholder(no_limit)
-            .invalid(invalid);
+            .invalid(invalid)
+            .fit(Fit::Wide(Width::W24));
         amount.disabled |= unlimited;
         let amount = self.input(amount, window, cx);
         let units = [
@@ -285,9 +286,7 @@ impl EditView {
                 .ok();
             });
         }
-        let mut row = row(Space::S3)
-            .child(div().wide(Width::W24).child(amount))
-            .child(unit);
+        let mut row = row(Space::S3).child(amount).child(unit);
         if res == Res::MemorySwap {
             let weak = cx.weak_entity();
             let check = form_checkbox(
@@ -343,7 +342,8 @@ impl EditView {
                 ctx,
             )
             .placeholder(placeholder)
-            .invalid(ctx.errors.contains_key("networks"));
+            .invalid(ctx.errors.contains_key("networks"))
+            .fit(Fit::Grow);
             aliases.disabled = fixed || matches!(name.as_str(), "bridge" | "host" | "none");
             let aliases = self.input(aliases, window, cx);
             let address = if network.ipv4.is_empty() {
@@ -368,7 +368,7 @@ impl EditView {
             });
             let mut line = row(Space::S3)
                 .child(clipped(name.clone()).wide(Width::W40).flex_none())
-                .child(grow().child(aliases));
+                .child(aliases);
             if !address.is_empty() {
                 line = line.child(div().flex_none().child(text(address.clone())));
             }

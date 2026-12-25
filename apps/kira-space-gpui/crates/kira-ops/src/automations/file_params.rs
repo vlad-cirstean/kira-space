@@ -2,7 +2,6 @@
 
 use kira_ui::Fit;
 use kira_ui::controls::muted;
-use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::collections::BTreeMap;
@@ -165,7 +164,7 @@ impl FileDialog {
                 })
                 .ok();
             });
-        let mut line = row(Space::S2).child(grow().child(input));
+        let mut line = row(Space::S2).child(input.fit(Fit::Grow));
         if saved {
             let weak = cx.weak_entity();
             let held = name.to_owned();
