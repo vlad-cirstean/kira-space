@@ -745,6 +745,16 @@ export const ACCEPTED: Accepted[] = [
     reason:
       'web runs as macOS and draws ⌥⌘E; GPUI prints the chord of the Linux host in a chip of its own',
   },
+  // Editor in API states.
+  {
+    state: /^api-grpc-response--http-response-diff$/,
+    testid: /^diff-editor$/,
+    web: /^#141416$/,
+    gpui: /^#1b1b1e$/,
+    prop: /^background$/,
+    reason:
+      'Monaco paints its fill on inner layers the web mark misses; a pixel of each picture is #1b1b1e',
+  },
   // Shell.
   {
     testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,
