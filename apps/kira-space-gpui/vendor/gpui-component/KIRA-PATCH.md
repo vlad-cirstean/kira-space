@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for ten changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for eleven changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.

@@ -18,7 +18,7 @@ use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    ActionButton, ButtonSize, ButtonVariant, action_button, badge, empty_state,
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
 use kira_ui::mark::mark;
 
@@ -29,7 +29,7 @@ use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
-use crate::review::{ReviewLayer, ReviewSource};
+use crate::review::{Notice, ReviewLayer, ReviewSource};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
 
@@ -332,6 +332,36 @@ impl DiffPane {
             })
     }
 
+    /// What the review layer is missing, above the diff.
+    fn notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let layer = self.layer.as_ref()?.0.clone();
+        let (variant, message, retry) = match layer.read(cx).notice()? {
+            Notice::Failed => (
+                AlertVariant::Error,
+                space::REPO_REVIEW_EDITOR_LOAD_ERROR_ERROR,
+                true,
+            ),
+            Notice::NoBase => (
+                AlertVariant::Info,
+                space::REPO_REVIEW_EDITOR_NO_BASE_ERROR,
+                false,
+            ),
+        };
+        let retry = retry.then(|| {
+            action_button("review-banner-retry")
+                .variant(ButtonVariant::Link)
+                .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                .on_press(move |_, cx| layer.update(cx, |layer, cx| layer.reload(cx)))
+        });
+        let said = kira_ui::text(t(cx, message, &[]));
+        Some(
+            alert(variant)
+                .child(said)
+                .children(retry)
+                .into_any_element(),
+        )
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (found, deleted) = match self.state {
             State::Found(_) => (true, false),
@@ -448,6 +478,7 @@ impl Render for DiffPane {
             .flex_col()
             .min_h_0()
             .children(self.toolbar(cx))
+            .children(self.notice(cx))
             .child(div().flex_1().min_h_0().child(body))
     }
 }

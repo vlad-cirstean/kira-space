@@ -6,14 +6,16 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyView, ClickEvent, ElementId, Entity, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    div,
+    div, px,
 };
-use gpui_component::diff::{Diff, DiffAnnotation, DiffLinePosition, DiffSide};
+use gpui_component::diff::{Diff, DiffAnnotation, DiffLinePosition, DiffRowAbove, DiffSide};
 use kira_ui::controls::{TINT, Tone, tint};
 use kira_ui::icon::icon;
 use kira_ui::overlay::tooltip;
 
 use super::DiffView;
+
+const ROW_HEIGHT: f32 = 18.0;
 
 /// The test ids a spec reads the marks by.
 #[derive(Clone, Copy, Default)]
@@ -22,6 +24,19 @@ pub struct DiffMarkIds {
     pub number: &'static str,
     /// The mark that stands in for the number under the pointer.
     pub add: &'static str,
+    /// A row's button.
+    pub row: &'static str,
+    /// A reviewed line's place in the margin.
+    pub rail: &'static str,
+}
+
+/// A button on a row of its own before one line, over the modified side.
+#[derive(Clone, PartialEq)]
+pub struct DiffRow {
+    pub side: DiffSide,
+    pub line: usize,
+    pub done: bool,
+    pub hint: SharedString,
 }
 
 /// A card under a line of the modified side.
@@ -41,6 +56,17 @@ pub struct DiffMarks {
     pub add: Option<SharedString>,
     /// Whether a right click asks the host for a menu.
     pub menu: bool,
+    pub rows: Vec<DiffRow>,
+    /// Lines of the modified side with a rail in the margin, as first and last.
+    pub rail: Vec<(usize, usize)>,
+}
+
+impl DiffMarks {
+    pub(super) fn railed(&self, line: usize) -> bool {
+        self.rail
+            .iter()
+            .any(|(start, end)| (*start..=*end).contains(&line))
+    }
 }
 
 /// What the user did on a mark.
@@ -48,6 +74,8 @@ pub struct DiffMarks {
 pub enum DiffLineAction {
     /// A marked number or the add mark, on this line of the modified side.
     Number(usize),
+    /// The button of the row at this index of [`DiffMarks::rows`].
+    Row(usize),
     /// A menu asked at `at` over these lines of the modified side.
     Menu {
         at: Point<Pixels>,
@@ -73,6 +101,7 @@ pub(super) fn apply(
     marks: &Rc<DiffMarks>,
     hovered: Option<(DiffSide, usize)>,
     path: &SharedString,
+    inline: bool,
     view: &Entity<DiffView>,
 ) -> Diff {
     let note_id = |line: usize| ElementId::NamedInteger("diff-note".into(), line as u64);
@@ -90,6 +119,15 @@ pub(super) fn apply(
                 .find(|note| note_id(note.line) == *annotation.id());
             div().w_full().children(found.map(|note| note.view.clone()))
         });
+    let rows = marks.rows.iter().enumerate().map(|(index, row)| {
+        let at = DiffLinePosition::new(path.clone(), row.side, row.line);
+        row_above(index, at, row.clone(), inline, view.clone())
+    });
+    let railed = marks.clone();
+    let diff = diff.rows_above(rows).line_edge(move |position| {
+        let on = position.side() == DiffSide::Modified && railed.railed(position.line());
+        on.then(|| Tone::Ok.colour().hsla())
+    });
     let (held, view) = (marks.clone(), view.clone());
     let offered = offered(marks, hovered);
     diff.line_number_content(move |position, _, _| {
@@ -97,6 +135,42 @@ pub(super) fn apply(
             return None;
         }
         number(&held, position.line(), offered, &view)
+    })
+}
+
+fn row_above(
+    index: usize,
+    at: DiffLinePosition,
+    row: DiffRow,
+    inline: bool,
+    view: Entity<DiffView>,
+) -> DiffRowAbove {
+    let id = ElementId::NamedInteger("diff-row".into(), index as u64);
+    DiffRowAbove::new(id.clone(), at, move |_, _| {
+        let view = view.clone();
+        let glyph = match row.done {
+            true => "pass-filled",
+            false => "circle-large-outline",
+        };
+        // The whole half is the target, over the side a mark speaks of.
+        let button = div()
+            .id(id.clone())
+            .flex_1()
+            .flex()
+            .items_center()
+            .px_2()
+            .cursor_pointer()
+            .tooltip(tooltip(row.hint.clone(), None))
+            .on_click(move |_: &ClickEvent, _, cx| {
+                view.update(cx, |_, cx| cx.emit(DiffLineAction::Row(index)));
+            })
+            .child(icon(glyph));
+        div()
+            .flex()
+            .w_full()
+            .h(px(ROW_HEIGHT))
+            .children((!inline).then(|| div().flex_1()))
+            .child(button)
     })
 }
 

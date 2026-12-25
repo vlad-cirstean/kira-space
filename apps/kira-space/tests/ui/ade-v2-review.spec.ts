@@ -376,7 +376,7 @@ reviewTest(
       expect((await margin.count()) === 0 || (await boxOf(margin)).width === 0).toBe(true);
     }
     const mark = modified.getByTestId('review-hunk-mark');
-    await expect(mark).toHaveAttribute('data-state', 'actionable');
+    await expect(mark).toHaveAttribute('data-review', 'actionable');
     const markBox = await boxOf(mark);
     const line99 = await boxOf(renderedLine(modified, 'line 99'));
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));

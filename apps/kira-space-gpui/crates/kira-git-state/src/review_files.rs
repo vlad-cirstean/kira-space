@@ -4,7 +4,8 @@
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use gpui::{Context, Entity, EventEmitter, Subscription, Task};
+use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
+use kira_backend::CallError;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::git;
@@ -13,6 +14,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::{ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus};
 
 use crate::client::GitWindow;
+use crate::review_repaint::{MarkScope, Repaint, ReviewRepaint};
 use crate::scope::{RefsFollower, on_refs_changed, reading, request};
 
 const RELOAD_COALESCE: Duration = Duration::from_millis(250);
@@ -69,6 +71,32 @@ enum Mark {
 
 /// The new status of each marked path, or the error and whether the list must be read again.
 type Marked = Result<Vec<(String, ReviewFileStatus)>, (String, bool)>;
+
+/// Marks lines of one file from its diff, and tells the other review surfaces once it lands.
+pub fn mark_lines(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewMarkParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let repaint = Repaint::Mark {
+        scope: MarkScope::Commit,
+        repo_id: params.repo_id.clone(),
+        branch: params.branch.clone(),
+        paths: vec![params.path.clone()],
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_MARK,
+        GitReviewMarkArgs,
+        params,
+        cx
+    );
+    cx.spawn(async move |cx| {
+        call.await?;
+        cx.update(|cx| ReviewRepaint::emit(repaint, cx));
+        Ok(())
+    })
+}
 
 pub struct ReviewFiles {
     window: Entity<GitWindow>,
