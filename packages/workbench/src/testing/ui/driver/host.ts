@@ -28,6 +28,8 @@ export interface TextNode {
   runs?: TextRun[];
   /** Repeats part of a sibling's text, for the mark over that range. */
   echo?: boolean;
+  /** What is drawn where `text` is not: capitals. */
+  shown?: string;
   /** What a text field shows: the field's value, never content a spec reads. */
   field?: boolean;
   /** Web only: fills of unnamed elements between the mark and this text, outermost first. */

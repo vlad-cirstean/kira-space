@@ -336,6 +336,9 @@ fn text_json(text: &TextNode) -> Value {
         "runs": runs,
         "truncated": text.truncated,
     });
+    if let Some(shown) = &text.shown {
+        out["shown"] = shown.as_str().into();
+    }
     if text.echo {
         out["echo"] = true.into();
     }

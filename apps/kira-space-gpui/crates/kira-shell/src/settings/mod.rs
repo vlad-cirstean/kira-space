@@ -47,6 +47,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{SettingsEntry, settings_frame};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
@@ -248,7 +249,8 @@ pub fn settings_dialog(window_key: &str, cx: &mut App) -> Entity<SettingsDialog>
 
 pub(crate) fn muted(value: String) -> impl IntoElement {
     div()
-        .text_color(colours::FG_MUTED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
         .child(text(value))
 }
 
@@ -428,8 +430,8 @@ impl SettingsView {
             .track_scroll(&self.scroll)
             .flex()
             .flex_col()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_3))
+            .gap(px(lengths::S_5))
+            .p(px(lengths::S_5))
             .children(
                 self.panes
                     .iter()
@@ -500,7 +502,7 @@ impl Render for SettingsView {
             t(cx, common::MODULE_SETTINGS_LABEL, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
-        .size(DialogSize::Xxl)
+        .size(DialogSize::Xl)
         .fixed_height(true)
         .dirty(dirty)
         .top(self.top)

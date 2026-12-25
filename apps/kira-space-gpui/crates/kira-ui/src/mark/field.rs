@@ -65,6 +65,7 @@ pub(crate) fn field_text<M: InputModeKind>(state: &Entity<InputBaseState<M>>) ->
                 clip: (!clip.is_empty()).then_some(clip),
                 truncated: area.origin.x + width > view.right(),
                 echo: false,
+                shown: None,
                 field: true,
                 font: Some(Font {
                     size: font_size,

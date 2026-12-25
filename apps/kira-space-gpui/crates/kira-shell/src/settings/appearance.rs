@@ -7,6 +7,7 @@ use gpui::{
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
+use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
@@ -499,7 +500,7 @@ impl Render for AppearancePane {
             .flex()
             .flex_col()
             .gap(px(lengths::S_4))
-            .child(text(t(cx, common::TYPOGRAPHY_LABEL, &[])))
+            .child(field_legend(t(cx, common::TYPOGRAPHY_LABEL, &[])))
             .child(family)
             .child(size)
             .child(density)

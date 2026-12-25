@@ -10,8 +10,8 @@ use kira_core::log;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select};
-use kira_ui::mark::{mark, text};
+use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
+use kira_ui::mark::mark;
 use kira_ui::style::KiraStyle as _;
 
 use super::draft::merged;
@@ -374,7 +374,11 @@ impl Render for AgentPane {
             .border_t_1()
             .edge()
             .pt(px(lengths::S_4))
-            .child(text(t(cx, space::SETTINGS_AGENT_RULES_TITLE, &[])));
+            .child(section_heading(t(
+                cx,
+                space::SETTINGS_AGENT_RULES_TITLE,
+                &[],
+            )));
         for leaf in RULES {
             rules = rules.child(self.row(leaf, &current, false, cx));
         }

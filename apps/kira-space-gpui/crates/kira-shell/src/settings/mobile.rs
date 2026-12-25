@@ -21,8 +21,10 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
@@ -216,11 +218,15 @@ impl MobilePane {
     }
 
     fn network(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
-        let mut set = div().flex().flex_col().gap(px(lengths::S_2)).child(text(t(
-            cx,
-            space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE,
-            &[],
-        )));
+        let mut set = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(field_legend(t(
+                cx,
+                space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE,
+                &[],
+            )));
         let trusted = match &status.trusted {
             Some(net) => {
                 let mut params = vec![
@@ -557,11 +563,15 @@ impl MobilePane {
             .into_iter()
             .filter(|d| d.revoked_at.is_none() && d.expires_at > now)
             .collect();
-        let mut list = div().flex().flex_col().gap(px(lengths::S_2)).child(text(t(
-            cx,
-            space::SETTINGS_MOBILE_ACCESS_DEVICES_TITLE,
-            &[],
-        )));
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(field_legend(t(
+                cx,
+                space::SETTINGS_MOBILE_ACCESS_DEVICES_TITLE,
+                &[],
+            )));
         if devices.is_empty() {
             list = list.child(mark(
                 "mobile-devices-empty",
@@ -577,7 +587,8 @@ impl MobilePane {
 
 fn muted_div(value: String) -> gpui::Div {
     div()
-        .text_color(colours::FG_MUTED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
         .child(text(value))
 }
 
@@ -610,7 +621,7 @@ impl Render for MobilePane {
                     .flex()
                     .flex_col()
                     .gap(px(lengths::S_2))
-                    .child(text(t(
+                    .child(field_legend(t(
                         cx,
                         space::SETTINGS_MOBILE_ACCESS_OPEN_APP_TITLE,
                         &[],

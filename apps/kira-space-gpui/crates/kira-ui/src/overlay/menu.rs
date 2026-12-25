@@ -25,7 +25,7 @@ use gpui::{
 };
 
 use crate::icon::icon;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Widget, caps, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::nav::{Step, step};
@@ -648,8 +648,8 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                         .px(px(lengths::S_2))
                         .py(px(lengths::S_1))
                         .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(label.clone())),
+                        .text_color(colours::FG_SUBTLE.hsla())
+                        .child(caps(label.clone())),
                 )
                 .into_any_element(),
             ),

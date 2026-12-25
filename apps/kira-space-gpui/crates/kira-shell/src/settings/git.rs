@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_input, form_textarea};
 use kira_ui::tokens::lengths;
 use kira_wire::model::{GitPatch, GitSettings};
@@ -135,7 +136,7 @@ impl GitPane {
             .flex()
             .flex_col()
             .gap(px(lengths::S_3))
-            .child(kira_ui::mark::text(t(cx, title, &[])))
+            .child(field_legend(t(cx, title, &[])))
     }
 }
 

@@ -115,7 +115,7 @@ const textOf = (node: TextNode, under: string, origin: Rect): LookText => {
     };
   });
   return {
-    text: node.text,
+    text: node.shown ?? node.text,
     x: x - origin.x,
     right: x + width - origin.x,
     cy: node.box.y + node.box.h / 2 - origin.y,
