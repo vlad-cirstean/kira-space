@@ -54,7 +54,7 @@ impl LogLine {
     }
 }
 
-/// The most lines a wrapped log measures at once.
+/// Past this many lines a wrapped log measures only what it draws.
 const MEASURED_LINES: usize = 5_000;
 
 type OnFollow = Rc<dyn Fn(bool, &mut Window, &mut App)>;
@@ -65,10 +65,16 @@ struct LogState {
     focus: FocusHandle,
     /// The picked lines, by id: where the pick began and where it ends.
     picked: Option<(u64, u64)>,
-    /// The wrapped list and the lines it holds.
-    wrapped: Option<(ListState, Rc<Vec<LogLine>>)>,
+    wrapped: Option<Wrapped>,
     /// The widest line of the lines it was found in.
     widest: Option<(Rc<Vec<LogLine>>, usize)>,
+}
+
+/// The wrapped list, the lines it holds and whether it measures all of them.
+struct Wrapped {
+    list: ListState,
+    lines: Rc<Vec<LogLine>>,
+    measured: bool,
 }
 
 #[derive(IntoElement)]
@@ -475,6 +481,40 @@ fn splice(list: &ListState, held: &[LogLine], lines: &[LogLine]) {
     }
 }
 
+/// A list over `count` lines. Unmeasured lines have no height, so the scroll's end would fall
+/// short; past [`MEASURED_LINES`], measuring every line at a new width costs more than that.
+fn wrapped_state(count: usize) -> (ListState, bool) {
+    let list = ListState::new(0, ListAlignment::Top, px(200.0));
+    let measured = count <= MEASURED_LINES;
+    let list = match measured {
+        true => list.measure_all(),
+        false => list,
+    };
+    list.set_follow_mode(FollowMode::Tail);
+    list.splice(0..0, count);
+    (list, measured)
+}
+
+impl Wrapped {
+    /// Takes in new `lines`. A list cannot stop measuring all, so passing the cap starts a new one
+    /// at the same place.
+    fn update(&mut self, lines: Rc<Vec<LogLine>>) {
+        splice(&self.list, &self.lines, &lines);
+        if lines.len() <= MEASURED_LINES {
+            // Asked again, so the lines just added are measured too.
+            let _ = self.list.clone().measure_all();
+            self.measured = true;
+        } else if self.measured {
+            let (list, measured) = wrapped_state(lines.len());
+            if !self.list.is_following_tail() {
+                list.scroll_to(self.list.logical_scroll_top());
+            }
+            (self.list, self.measured) = (list, measured);
+        }
+        self.lines = lines;
+    }
+}
+
 /// Where the follow rule of an unwrapped log stands before a draw.
 struct Tail {
     following: bool,
@@ -503,26 +543,22 @@ impl LogLines {
     fn wrapped_list(&self, state: &Entity<LogState>, cx: &mut App) -> ListState {
         let (lines, follow) = (self.lines.clone(), self.follow);
         let list = state.update(cx, |s, _| match &mut s.wrapped {
-            Some((list, held)) => {
-                if !Rc::ptr_eq(held, &lines) {
-                    splice(list, held, &lines);
-                    *held = lines;
+            Some(held) => {
+                if !Rc::ptr_eq(&held.lines, &lines) {
+                    held.update(lines);
                 }
-                list.clone()
+                held.list.clone()
             }
             None => {
-                let mut list = ListState::new(0, ListAlignment::Top, px(200.0));
-                // Unmeasured lines have no height, so the scroll's end would fall short. Past
-                // this many, measuring every line at a new width costs more than it gives.
-                if lines.len() <= MEASURED_LINES {
-                    list = list.measure_all();
-                }
-                list.set_follow_mode(FollowMode::Tail);
-                list.splice(0..0, lines.len());
+                let (list, measured) = wrapped_state(lines.len());
                 if follow.is_none() && !lines.is_empty() {
                     list.scroll_to(ListOffset::default());
                 }
-                s.wrapped = Some((list.clone(), lines));
+                s.wrapped = Some(Wrapped {
+                    list: list.clone(),
+                    lines,
+                    measured,
+                });
                 list
             }
         });
