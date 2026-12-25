@@ -518,8 +518,8 @@ impl OpsPanel {
                 .child(div().text_color(tone).child(icon(name).size(12.0)))
                 .font_family(DATA_FONT)
                 .child(div().flex_1().truncate().child(text(step.argv.clone())))
-                .children(exit.map(|e| muted_value(e)))
-                .children(spent.map(|s| muted_value(s)));
+                .children(exit.map(muted_value))
+                .children(spent.map(muted_value));
             let mut block = div()
                 .id(("op-step", index))
                 .flex()
