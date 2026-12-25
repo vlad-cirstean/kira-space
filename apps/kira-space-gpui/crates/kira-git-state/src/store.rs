@@ -196,6 +196,21 @@ impl CommitStore {
         if self.width == 0 { 20 } else { self.width }
     }
 
+    /// Makes room for `rows` more rows. A copy holds exactly its rows, so the first append into
+    /// one would move them all.
+    pub fn reserve(&mut self, rows: u32) {
+        let rows = rows as usize;
+        let subject = self.subjects.len() / self.identities.len().max(1);
+        self.shas.reserve(rows * self.sha_width());
+        self.rows.reserve(rows);
+        self.identities.reserve(rows);
+        self.times.reserve(rows);
+        self.subjects.reserve(rows * subject);
+        self.subject_offsets.reserve(rows);
+        self.parent_offsets.reserve(rows);
+        self.parent_rows.reserve(rows);
+    }
+
     pub fn clear(&mut self) {
         *self = Self::default();
     }
@@ -280,6 +295,14 @@ impl CommitStore {
 
     pub fn decorations(&self, row: u32) -> &[DecorationRef] {
         self.decorations.get(&row).map_or(&[], Vec::as_slice)
+    }
+
+    /// The rows that carry a ref, ascending.
+    pub fn decorated_rows(&self) -> impl Iterator<Item = u32> + '_ {
+        self.decorations
+            .iter()
+            .filter(|(_, refs)| !refs.is_empty())
+            .map(|(&row, _)| row)
     }
 
     /// The row of the newest commit carrying branch `name`, local or on a remote.

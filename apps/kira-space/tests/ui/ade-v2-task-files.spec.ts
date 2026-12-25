@@ -1,5 +1,13 @@
 import { defaultSettings } from '../support/appConstants';
-import { codicon, expect, part, taskFilesWindowTest as test, type UiPage } from './fixtures';
+import {
+  classList,
+  codicon,
+  expect,
+  fileIcon,
+  part,
+  taskFilesWindowTest as test,
+  type UiPage,
+} from './fixtures';
 import {
   FILES_BRANCH,
   FILES_TASK,
@@ -248,20 +256,17 @@ test('file rows carry per-language icons, directories keep their codicon', async
     taskFilesControl(taskDirSnaps(FILES_BRANCH, { '': ['src/', 'app.ts', 'main.go'] })),
   );
   const row = (path: string) => page.locator(`${t('ade-files-row')}[data-path="${path}"]`);
-  const goIcon = row('main.go').locator(`${part('tree-node-icon')} [data-file-icon]`);
-  const tsIcon = row('app.ts').locator(`${part('tree-node-icon')} [data-file-icon]`);
-  await expect(goIcon).toBeVisible();
-  await expect(tsIcon).toBeVisible();
-  const [goName, tsName] = await Promise.all([
-    goIcon.getAttribute('data-file-icon'),
-    tsIcon.getAttribute('data-file-icon'),
-  ]);
-  expect(goName).not.toBe(tsName);
+  const icon = (path: string) => fileIcon(page, row(path), part('tree-node-icon')).icon;
+  await expect(icon('main.go')).toBeVisible();
+  await expect(icon('app.ts')).toBeVisible();
+  const drawn = (path: string) =>
+    icon(path).getAttribute(fileIcon(page, row(path), part('tree-node-icon')).drawnBy);
+  expect(await drawn('main.go')).not.toBe(await drawn('app.ts'));
 
   // The src folder keeps a codicon glyph, not a file icon.
   const dir = row('src');
   await expect(dir.locator(`${codicon('folder')}, ${codicon('folder-opened')}`)).toHaveCount(1);
-  await expect(dir.locator(`${part('tree-node-icon')} [data-file-icon]`)).toHaveCount(0);
+  await expect(icon('src')).toHaveCount(0);
 });
 
 test('contract: a refused read shows the message in the viewer', async ({ relaunch }) => {
@@ -307,6 +312,9 @@ test('the header buttons reveal and open the open file, else the root; same look
   ];
   expect(await look(reveal)).toEqual(await look(editor));
   expect(await look(reveal)).toEqual(['toolbar', 'kira']);
+  // Neither gets a style of its own.
+  expect(await classList(page, reveal)).toBe(await classList(page, editor));
+  await expect(reveal).toHaveCSS('height', '22px');
   await reveal.click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({

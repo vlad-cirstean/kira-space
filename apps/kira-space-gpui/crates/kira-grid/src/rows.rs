@@ -31,6 +31,8 @@ impl GridView {
         let selected = self.selection.contains(at);
         let head = self.selection.head() == Some(at);
         let colour = match kind {
+            // On the current match's solid fill, any other ink is unreadable.
+            _ if found == Match::Current => colours::BG,
             _ if value.null => colours::FG_SUBTLE,
             _ if !self.coloured => colours::FG,
             ColumnKind::Number => colours::SYNTAX_NUMBER,
@@ -95,7 +97,7 @@ impl GridView {
             body
         };
         let tint = match () {
-            () if found == Match::Current => Some(tint(colours::WARN, TINT * 3.0)),
+            () if found == Match::Current => Some(colours::WARN.hsla()),
             () if found == Match::Found => Some(search_match()),
             () if selected => Some(colours::SELECT.hsla()),
             () if value.staged => Some(tint(colours::WARN, TINT)),

@@ -6,6 +6,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::field_legend;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::lengths;
 
@@ -35,7 +36,7 @@ impl Render for AboutPane {
         let failed = state.as_ref().and_then(|s| s.error).map(error_text);
         let mut view = div().flex().flex_col().gap(px(lengths::S_3)).child(mark(
             "settings-about-product",
-            div().child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
+            field_legend(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])),
         ));
         if let Some(info) = info {
             let open = super::opens(

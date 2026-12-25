@@ -94,6 +94,10 @@ impl RestoreHost {
     fn offered(&mut self, answer: Result<State, CallError>, cx: &mut Context<Self>) {
         // A failed read leaves no offer; the next activation reads again.
         let Ok(state) = answer else { return };
+        // The poll reads again and again; an equal answer must not redraw.
+        if self.state.as_ref() == Some(&state) {
+            return;
+        }
         let ready = rows::has_ready(&state);
         self._poll = (state.open && !ready)
             .then(|| Interval::new(POLL, cx, |this: &mut Self, cx| this.fetch(cx)));

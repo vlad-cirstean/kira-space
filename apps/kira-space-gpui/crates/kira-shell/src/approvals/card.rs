@@ -3,8 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    px,
 };
 use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -15,16 +16,20 @@ use kira_core::view::hue;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
+    Badge, BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_wire::approvals::Item;
 
 use super::exec::glyph;
 use super::{Approvals, seconds_left};
+
+/// The border of a hue chip, against its 15% fill.
+const EDGE: f32 = 0.5;
 
 pub(super) fn kind_of(item: &Item, cx: &App) -> Option<Rc<dyn ApprovalKind>> {
     cx.global::<Contributions>()
@@ -50,11 +55,11 @@ pub(super) fn requester(item: &Item, cx: &App) -> String {
 /// The status colour of a verdict's hue.
 fn hue_colour(name: &str) -> Option<Colour> {
     Some(match name {
-        "explain" => colours::HUE_BLUE,
-        "read" => colours::HUE_GREEN,
-        "write" => colours::HUE_AMBER,
-        "schema" => colours::HUE_VIOLET,
-        "delete" => colours::HUE_RED,
+        "explain" => colours::STATUS_BLUE,
+        "read" => colours::STATUS_GREEN,
+        "write" => colours::STATUS_AMBER,
+        "schema" => colours::STATUS_PURPLE,
+        "delete" => colours::STATUS_RED,
         _ => return None,
     })
 }
@@ -62,44 +67,40 @@ fn hue_colour(name: &str) -> Option<Colour> {
 /// A badge in a tone, with its tip.
 fn pill(
     testid: SharedString,
-    icon_name: &'static str,
-    label: SharedString,
-    tone: Tone,
+    pill: Badge,
     hue: Option<Colour>,
     tip: Option<SharedString>,
-    said: (&'static str, &'static str),
-    lock: bool,
 ) -> AnyElement {
-    let mut pill = badge(testid.clone())
-        .icon(icon_name)
-        .label(label)
-        .attr(said.0, said.1);
-    if lock {
-        pill = pill.child(mark("approval-operation-lock", icon("lock").size(12.0)));
-    }
-    let filled = hue.or((tone == Tone::Caution).then_some(colours::HUE_ORANGE));
-    pill = match filled {
-        Some(colour) => pill.variant(BadgeVariant::Chip).fill(tint(colour, TINT)),
-        None => pill.variant(match tone {
-            Tone::Ok => BadgeVariant::Ok,
-            Tone::Warn => BadgeVariant::Warn,
-            Tone::Error => BadgeVariant::Error,
-            Tone::Neutral | Tone::Caution => BadgeVariant::Default,
-        }),
+    let pill = match hue {
+        Some(colour) => pill
+            .variant(BadgeVariant::Chip)
+            .fill(tint(colour, TINT))
+            .ink(colour.hsla())
+            .edge(tint(colour, EDGE)),
+        None => pill,
     };
-    let mut wrap = div().id(testid).flex().child(pill);
-    if let Some(colour) = filled {
-        wrap = wrap.text_color(colour.hsla());
-    }
+    let mut wrap = div().id(testid).flex().child(pill.large());
     if let Some(tip) = tip {
         wrap = wrap.tooltip(tooltip(tip, None));
     }
     wrap.into_any_element()
 }
 
+/// A tone's badge; `Caution` is Kira's own read-only check, filled orange.
+fn toned(testid: SharedString, icon: &'static str, label: SharedString, tone: Tone) -> Badge {
+    badge(testid).icon(icon).label(label).variant(match tone {
+        Tone::Ok => BadgeVariant::Ok,
+        Tone::Warn => BadgeVariant::Warn,
+        Tone::Error => BadgeVariant::Error,
+        Tone::Neutral | Tone::Caution => BadgeVariant::Default,
+    })
+}
+
 fn where_part(part: WherePart) -> AnyElement {
     let words = if part.chip {
-        let mut chip = badge("approval-target-chip").label(part.text);
+        let mut chip = badge("approval-target-chip")
+            .label(part.text)
+            .data_font(part.data);
         if let Some(colour) = part.color.as_deref().and_then(hue::hue) {
             chip = chip.variant(BadgeVariant::Chip).fill(tint(colour, TINT));
         }
@@ -168,7 +169,7 @@ impl Approvals {
         let mut card = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_5))
             .child(self.target(item, kind.as_deref(), cx))
             .child(self.verdict_line(item, kind.as_deref(), cx));
 
@@ -270,20 +271,24 @@ impl Approvals {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_2))
+            .gap_x(px(lengths::S_4))
             .children(
                 glyph.map(|glyph| mark("approval-target-icon", div().flex_none().child(glyph))),
             )
             .child(mark(
                 "approval-target-name",
-                div().min_w_0().child(text(item.target.name.clone())),
+                div()
+                    .min_w_0()
+                    .text_scale(TextSize::Lg)
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(text(item.target.name.clone())),
             ));
         if !parts.is_empty() {
             let kinds = div()
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap_x(px(lengths::S_2))
+                .gap_x(px(lengths::S_3))
                 .text_color(colours::FG_MUTED.hsla())
                 .children(parts.into_iter().map(where_part));
             row = row.child(mark("approval-target-kind", kinds));
@@ -318,29 +323,23 @@ impl Approvals {
             .flex_wrap()
             .items_center()
             .gap(px(lengths::S_2))
-            .child(pill(
-                "approval-operation".into(),
-                verdict.icon,
-                verdict.label,
-                verdict.tone,
-                hue,
-                verdict.tooltip.clone(),
-                ("hue", verdict.hue.unwrap_or_default()),
-                verdict.lock,
-            ))
+            .child({
+                let id: SharedString = "approval-operation".into();
+                let mut shown = toned(id.clone(), verdict.icon, verdict.label, verdict.tone)
+                    .medium()
+                    .attr("hue", verdict.hue.unwrap_or_default());
+                if verdict.lock {
+                    shown = shown.child(mark("approval-operation-lock", icon("lock").size(12.0)));
+                }
+                let caution = (verdict.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
+                pill(id, shown, hue.or(caution), verdict.tooltip.clone())
+            })
             .children(verdict.facts.into_iter().map(|fact| {
                 let testid = fact.testid.unwrap_or_else(|| "approval-fact".into());
-                let said = ("tone", fact.tone.name());
-                pill(
-                    testid,
-                    fact.icon,
-                    fact.text,
-                    fact.tone,
-                    None,
-                    fact.tooltip,
-                    said,
-                    false,
-                )
+                let shown = toned(testid.clone(), fact.icon, fact.text, fact.tone)
+                    .attr("tone", fact.tone.name());
+                let caution = (fact.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
+                pill(testid, shown, caution, fact.tooltip)
             }));
         if let Some(left) = seconds_left(item.expires_at, Clock::now(cx).as_millisecond()) {
             let words = if left == 0 {

@@ -498,7 +498,7 @@ impl RepoList {
             common::ACTION_SEARCH_LABEL
         };
         let search = action_button("toggle-search")
-            .size(ButtonSize::IconSm)
+            .size(ButtonSize::KiraIcon)
             .icon("search")
             .name(t(cx, search_label, &[]))
             .pressed(self.searching)
@@ -538,7 +538,7 @@ impl RepoList {
             };
             header = header.child(
                 action_button("repos-show-hidden")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon(if self.show_hidden {
                         "eye"
                     } else {

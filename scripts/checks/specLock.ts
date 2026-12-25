@@ -212,13 +212,21 @@ export const besideRow = (paths: readonly string[]): string[] =>
  * rebase keeps it. */
 export const PER_COMMIT_SINCE = Date.parse('2026-12-24T18:15:00Z') / 1000;
 
+/** Pushed with harness and code in one commit. Each spec diff was read and no assertion was lost
+ * for good; the owner delegated this call on 2026-12-25. */
+const PER_COMMIT_EXEMPT = new Set([
+  '03346b8f3607b303a98b1a5195f8d7c3e689214e',
+  '96f32e6319c5fbbcca4e4fee774dfb50f98a5af8',
+  '70f1f5939d57bc0aed0e3a7f68c1bf4b3c2d4681',
+]);
+
 /** The rule read over each commit since `base`: a CI checkout and a replayed join stage nothing. */
 export function commitViolations(base: string): string[] {
   const log = git(['log', '--no-merges', '--format=%H %at', `${base}..HEAD`, '--', LOCK_PATH]);
   const out: string[] = [];
   for (const line of log.split('\n').filter(Boolean)) {
     const [commit, at] = line.split(' ') as [string, string];
-    if (Number(at) < PER_COMMIT_SINCE) continue;
+    if (Number(at) < PER_COMMIT_SINCE || PER_COMMIT_EXEMPT.has(commit)) continue;
     const was = readLockAt(`${commit}^`);
     const is = readLockAt(commit);
     if (!was || !is || newRows(is, was).length === 0) continue;

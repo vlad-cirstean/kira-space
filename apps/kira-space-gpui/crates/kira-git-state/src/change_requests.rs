@@ -150,6 +150,11 @@ impl ChangeRequests {
         self.by_head.get(sha).map(Vec::as_slice)
     }
 
+    /// The heads that have a request.
+    pub fn head_shas(&self) -> impl Iterator<Item = &str> {
+        self.by_head.keys().map(String::as_str)
+    }
+
     fn changed(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
         self.by_head.clear();

@@ -415,21 +415,24 @@ impl EnvironmentsView {
                 let id = variable.map(|v| v.id.clone()).unwrap_or_default();
                 let key = Key::Variable(id);
                 let visible = self.revealed.is_visible(&key);
-                let value = self
-                    .revealed
-                    .get(&key)
-                    .filter(|_| visible)
-                    .map_or_else(|| MASK.to_owned(), str::to_owned);
+                let revealed = self.revealed.get(&key).filter(|_| visible);
+                let value = match revealed {
+                    Some(value) => mono(value.to_owned()).flex_1().into_any_element(),
+                    None => mark("matrix-cell-masked", mono(MASK.to_owned()))
+                        .data("slot", "masked-value")
+                        .into_any_element(),
+                };
                 let (view, eye_key) = (cx.entity(), key);
-                let mut content = content
-                    .child(mono(value).flex_1())
-                    .child(reveal::eye_button(
-                        format!("matrix-reveal-{name}-{}", owner.id),
-                        eye_key,
-                        visible,
-                        view,
-                        cx,
-                    ));
+                let mut content =
+                    content
+                        .child(div().flex_1().min_w_0().child(value))
+                        .child(reveal::eye_button(
+                            format!("matrix-reveal-{name}-{}", owner.id),
+                            eye_key,
+                            visible,
+                            view,
+                            cx,
+                        ));
                 if !broken {
                     let view = cx.entity();
                     let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());

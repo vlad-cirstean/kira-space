@@ -52,6 +52,13 @@ const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
   'utf8',
 );
+/** A `--kira-*` colour of the theme, as a computed style reads it. */
+export function tokenColour(name: string): string {
+  const hex = TOKENS.match(new RegExp(`--kira-${name}:\\s*(#[0-9a-f]{6});`))?.[1];
+  if (!hex) throw new Error(`token --kira-${name} missing`);
+  return rgbOf(hex);
+}
+
 const bandsOf = (suffix: string): string[] =>
   [
     ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),

@@ -693,6 +693,17 @@ impl Editor {
         self.state.read(cx).value()
     }
 
+    /// The text as of its last change, without the copy `text` makes.
+    pub fn document(&self) -> &SharedString {
+        &self.text
+    }
+
+    /// The line byte `offset` is on, counted from 0.
+    pub fn line_of(&self, offset: usize, cx: &App) -> usize {
+        let text = self.state.read(cx).text();
+        text.offset_to_point(offset.min(text.len())).row
+    }
+
     /// Writes a text from outside as one undo step; the same text changes nothing.
     pub fn set_text(
         &mut self,

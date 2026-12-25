@@ -14,7 +14,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, SpinnerIcon, action_button, alert, badge,
     spinner,
 };
-use kira_ui::forms::form_checkbox;
+use kira_ui::forms::{form_checkbox, section_heading};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
     icon::icon,
@@ -131,7 +131,7 @@ pub fn restore_dialog<V: RestoreDialog>(
     .close_testid("restore-close")
     .size(DialogSize::Lg)
     .on_close(move |w, cx| close(&(), w, cx))
-    .description(sheet.description);
+    .description(text(sheet.description));
     if !ready.is_empty() {
         out = out.body(selection_bar(&ready, chosen, cx));
     }
@@ -380,12 +380,7 @@ fn sections<V: RestoreDialog>(view: &V, listed: &[&Row], cx: &mut Context<V>) ->
             let mut section = div()
                 .flex()
                 .flex_col()
-                .children((!group.is_empty()).then(|| {
-                    div()
-                        .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(group.clone()))
-                }));
+                .children((!group.is_empty()).then(|| section_heading(group.clone())));
             for row in chunk {
                 section = section.child(draw_row(view, index, row, cx));
                 index += 1;

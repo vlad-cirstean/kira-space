@@ -10,7 +10,9 @@ use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{PickerOption, branch_picker, combobox, picker_popover};
+use kira_ui::picker::{
+    ComboboxLabels, PickerOption, PickerPopover, branch_picker, combobox, picker_popover,
+};
 use kira_ui::tokens::lengths;
 use kira_wire::scriptruns::{Needs, RunAde};
 
@@ -32,6 +34,31 @@ impl Pick {
             Pick::Branch(id) => *branch_id = id,
         }
     }
+}
+
+/// A button that opens a searched list under it. `ids` name the popover and its list, `words` are
+/// the search placeholder and the text for no match.
+pub(super) fn search_picker(
+    ids: [&'static str; 2],
+    label: String,
+    options: Rc<Vec<PickerOption>>,
+    labels: ComboboxLabels,
+    words: [SharedString; 2],
+    on_pick: impl Fn(String, &mut App) + 'static,
+) -> PickerPopover {
+    let on_pick = Rc::new(on_pick);
+    picker_popover(ids[0], label, move |close, _, _| {
+        let (close, on_pick) = (close.clone(), on_pick.clone());
+        let [search, empty] = words.clone();
+        combobox(ids[1], options.clone(), labels.clone())
+            .placeholder(search)
+            .empty(empty)
+            .on_select(move |value, window, cx| {
+                close.close(window, cx);
+                on_pick(value.to_owned(), cx);
+            })
+            .into_any_element()
+    })
 }
 
 /// The task, and branch, a run belongs to.
@@ -83,20 +110,17 @@ pub(crate) fn ade_fields<V: 'static>(
         let search = SharedString::from(t(cx, msg::RUN_FIND_TASK_PLACEHOLDER, &[]));
         let empty = SharedString::from(t(cx, msg::RUN_NO_TASKS_EMPTY, &[]));
         let view = cx.weak_entity();
-        let labels = labels.clone();
-        let picker = picker_popover("run-task", title, move |close, _, _| {
-            let (close, view) = (close.clone(), view.clone());
-            combobox("run-task", options.clone(), labels.clone())
-                .placeholder(search.clone())
-                .empty(empty.clone())
-                .on_select(move |value, window, cx| {
-                    close.close(window, cx);
-                    let value = value.to_owned();
-                    view.update(cx, |view, cx| on_pick(view, Pick::Task(value), cx))
-                        .ok();
-                })
-                .into_any_element()
-        });
+        let picker = search_picker(
+            ["run-task", "run-task"],
+            title,
+            options,
+            labels.clone(),
+            [search, empty],
+            move |value, cx| {
+                view.update(cx, |view, cx| on_pick(view, Pick::Task(value), cx))
+                    .ok();
+            },
+        );
         block = block.child(field(t(cx, common::TASK_LABEL, &[]), picker));
     }
     if !needs.branches.is_empty() {

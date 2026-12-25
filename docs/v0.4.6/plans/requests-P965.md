@@ -103,7 +103,13 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
 - Review diff has no comment gutter or thread layer: `review diff gutter and open thread` cannot
   finish on GPUI (its `ade-v2-review` gutter specs are already pending).
 - Detail pane starts closed and has no narrow-width collapse; web starts open when wide
-  (`repo tabs` state). Its empty state is a plain line, web centres icon and text.
+  (`repo tabs` state). Its empty state is a plain line, web centres icon and text. Opening it by
+  default needs Escape to close it with nothing focused (web listens on the window): the graph
+  specs' close helper fails otherwise, also with the graph focused on first draw.
+- A restored review diff tab shows no Alert with Retry when `review.resolveBase` fails
+  (`ui-leftovers` pending case).
+- `color-rails` swatch case asserts `toHaveClass`, which a mark cannot answer; its other case
+  needs ADE mocks on GPUI.
 - Compare view: an open section's editor is about half the web's height.
 
 ### Not mine, seen in L2 specs

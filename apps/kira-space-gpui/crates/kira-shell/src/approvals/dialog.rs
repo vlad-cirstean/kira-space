@@ -108,7 +108,7 @@ impl Approvals {
                 common::OF_TOTAL_LABEL,
                 &[("value", position.into()), ("total", items.len().into())],
             );
-            view = view.body(
+            view = view.description(
                 div().flex().child(
                     badge("approvals-position")
                         .variant(BadgeVariant::Count)

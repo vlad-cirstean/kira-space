@@ -1,6 +1,7 @@
 //! The life of a request tab: its draft, the reads it follows, its environment and its save.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, Render, Subscription, WeakEntity,
@@ -31,7 +32,7 @@ use super::{
     Draft, Extra, FieldSource, RequestDoc, Shared, SharedScope, VarPanel, VarScope, is_private,
     json_of, set_private, settle_write, state_of,
 };
-use crate::environments::{EnvData, ShowsError, report};
+use crate::environments::{EnvData, ShowsError, run};
 use crate::http::{Draft as SaveDraft, SaveAs, open_save};
 
 /// The variables a request reads now: they depend on its collection and environment.
@@ -371,6 +372,10 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
     }
 
     fn saved_request<'a>(&'a self, cx: &'a App) -> Option<&'a <Self::Draft as Draft>::Saved> {
+        let item = self.core().state.item_id();
+        if item.is_some_and(|id| self.env().orphaned(id, cx)) {
+            return None;
+        }
         self.core()
             .stored
             .request
@@ -661,7 +666,11 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
                 },),
                 cx,
             );
-            report(call, cx);
+            // The tree holds the binding, so it is read again.
+            run(call, cx, |view, result, cx| {
+                crate::ops::refresh(cx);
+                view.show_error(result.err().map(|e| error_text(&e)));
+            });
         } else {
             self.core_mut().environment_override = None;
             self.change(window, cx, |state| state.set_environment(binding));
@@ -688,16 +697,29 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
     ) -> gpui::Task<()> {
         let collection_id = self.collection_id(cx);
         let environment_id = self.send_environment(&collection_id, cx);
-        let rows = client::call(
-            ENVIRONMENTS_SERVICE_EFFECTIVE,
-            (EnvironmentsEffectiveArgs {
-                environment_id: environment_id.clone(),
-                collection_id: collection_id.clone(),
-            },),
-            cx,
-        );
+        // Cache first, as long as no write has made the shown answer stale.
+        let effective = &self.core().effective;
+        let shown = effective.rows.as_ref().filter(|rows| {
+            let state = rows.state(cx);
+            effective.key == (collection_id.clone(), environment_id.clone()) && !state.refreshing
+        });
+        let cached = shown.and_then(|rows| rows.shared(cx));
+        let rows = cached.is_none().then(|| {
+            client::call(
+                ENVIRONMENTS_SERVICE_EFFECTIVE,
+                (EnvironmentsEffectiveArgs {
+                    environment_id: environment_id.clone(),
+                    collection_id: collection_id.clone(),
+                },),
+                cx,
+            )
+        });
         cx.spawn(async move |this, cx| {
-            let rows = rows.wait().await;
+            let rows = match (cached, rows) {
+                (Some(rows), _) => Ok(rows),
+                (None, Some(rows)) => rows.wait().await.map(Arc::new),
+                (None, None) => return,
+            };
             let Ok(call) = this.update(cx, |view, cx| match rows {
                 Ok(rows) => {
                     let mut scope = VarScope::default();

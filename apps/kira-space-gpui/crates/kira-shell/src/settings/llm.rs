@@ -1,6 +1,6 @@
 //! Every LLM prompt the app sends, by area. Edits stay drafts until the dialog's Save.
 
-use kira_ui::ScrollThumbs as _;
+use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Task, Window, div, px,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::prompts::llm_drafts::LlmPromptDrafts;
@@ -131,6 +131,8 @@ pub(super) struct LlmPane {
     list: Option<Result<Rc<PromptList>, String>>,
     pub(super) drafts: LlmPromptDrafts,
     selected: Option<String>,
+    /// The detail column's scroll, marked so a field below the fold can be reached.
+    detail_scroll: ScrollHandle,
     tab: Tab,
     open: Option<Open>,
     arguments: HashMap<String, Argument>,
@@ -151,6 +153,7 @@ impl LlmPane {
             list: None,
             drafts: LlmPromptDrafts::default(),
             selected: None,
+            detail_scroll: ScrollHandle::new(),
             tab: Tab::Edit,
             open: None,
             arguments: HashMap::new(),
@@ -809,13 +812,16 @@ impl LlmPane {
             Tab::Preview => self.preview_tab(view),
         });
         let marked = mark("llm-prompt-detail", column).data("id", view.id.clone());
-        div()
+        let scroller = div()
             .id("llm-prompt-scroll")
             .size_full()
             .overflow_y_scroll()
+            .track_scroll(&self.detail_scroll)
             .pl(px(lengths::S_3))
             .child(marked)
-            .thumbs()
+            .thumbs_of(&self.detail_scroll);
+        mark("llm-prompt-scroll", scroller)
+            .scroll(&self.detail_scroll)
             .into_any_element()
     }
 

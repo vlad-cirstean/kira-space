@@ -1,6 +1,6 @@
-import { expect, filesTest, test } from './fixtures';
+import { expect, filesTest, part, test } from './fixtures';
 import { contract } from './support/contract';
-import { openedRepo } from './support/gitStreamMock';
+import { openedRepo, repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -126,6 +126,38 @@ filesTest('contract: a repo file and a loose file close as one strip', async ({ 
   await expect(page.locator('[data-testid="opened-files-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="opened-files-window"]')).toBeVisible();
 });
+
+filesTest(
+  'contract: the status bar blames the caret line of a repository file',
+  async ({ relaunch }) => {
+    const blame = {
+      ...contract<{ author: string }>('git-blame', 'git:blame.line#line-2'),
+      sha: 'a'.repeat(40),
+      authorTimeSeconds: 1_700_000_000,
+    };
+    const { window: page } = await relaunch({
+      control: boot(pending),
+      gitStream: {
+        repoId: REPO.repoId,
+        extraResults: { 'repo.open': repoOpenOk(REPO), 'blame.line': blame },
+      },
+    });
+    const status = page.locator('[data-testid="blame-status"]');
+    const repoTab = page.locator('[data-testid="tab"][data-tab-kind="repo-file"]');
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(status).toHaveCount(0);
+
+    await repoTab.click();
+    await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
+    await page.keyboard.press('ArrowDown');
+    await expect(status).toContainText(blame.author);
+
+    await page.locator('[data-testid="tab"][data-tab-kind="local-file"]').click();
+    await expect(status).toHaveCount(0);
+    await repoTab.click();
+    await expect(status).toContainText(blame.author);
+  },
+);
 
 test('contract: a workbench window never drains opened files', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();

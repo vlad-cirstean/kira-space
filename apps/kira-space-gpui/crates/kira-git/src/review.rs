@@ -14,6 +14,7 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::host::Host;
 use kira_git_state::review::{Pane, Phase, Review};
@@ -37,6 +38,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
 
+use crate::ICON;
 use crate::dialogs::branch_choices;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
@@ -526,9 +528,9 @@ impl ReviewView {
         let base = resolution.as_ref().and_then(|r| r.base.clone());
         let mut row = if self.locked {
             bar()
-                .child(icon("git-branch"))
+                .child(head_icon("git-branch"))
                 .child(branch_name(branch))
-                .child(icon("arrow-swap"))
+                .child(head_icon("arrow-swap"))
                 .child(mark(
                     "review-base-name",
                     div()
@@ -600,7 +602,7 @@ impl ReviewView {
         bar()
             .child(
                 action_button("review-back-button")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("arrow-left")
                     .name(t(cx, git::REVIEW_BACK_TOOLTIP, &[]))
                     .on_press(move |window, cx| back(&(), window, cx)),
@@ -609,7 +611,7 @@ impl ReviewView {
             .child(trigger)
             .child(
                 action_button("review-swap-button")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("arrow-swap")
                     .name(t(cx, git::REVIEW_SWAP_TOOLTIP, &[]))
                     .on_press(move |window, cx| swap(&(), window, cx)),
@@ -655,7 +657,7 @@ impl ReviewView {
                 Pane::Comments,
                 "review-pane-comments",
                 git::REVIEW_PANE_COMMENTS_LABEL,
-                "comment",
+                "comment-discussion",
                 self.comments.read(cx).comments().len() as i64,
             ),
         ];
@@ -687,7 +689,7 @@ impl ReviewView {
         let filter_label = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
         row = row.child(div().flex_1()).child(
             action_button("review-filter-toggle")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("search")
                 .name(filter_label.clone())
                 .pressed(self.filter_shown || typed)
@@ -847,8 +849,16 @@ fn bar() -> gpui::Div {
         .flex_none()
         .items_center()
         .gap(px(lengths::S_2))
-        .px(px(lengths::S_2))
-        .py(px(lengths::S_2))
+        .h(px(lengths::BAR_H))
+        .px(px(lengths::S_4))
+}
+
+/// A head glyph, at the web's edge and ink.
+fn head_icon(name: &'static str) -> gpui::Div {
+    div()
+        .flex_none()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(icon(name).size(ICON))
 }
 
 type Draw = Box<dyn Fn(&mut Window, &mut App) -> AnyElement>;
@@ -862,6 +872,27 @@ impl gpui::RenderOnce for PickerBody {
     }
 }
 
+impl PanelSearch for ReviewView {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.filter
+    }
+
+    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
+        let review = self.review.read(cx);
+        let listed = review.branch().is_some() && *review.phase() == Phase::Listing;
+        if !listed && !self.working_only(cx) {
+            return false;
+        }
+        self.filter_shown = true;
+        true
+    }
+
+    fn typed(&mut self, _: &str, cx: &mut Context<Self>) {
+        self.listed(cx);
+        self.save(cx);
+    }
+}
+
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
@@ -871,7 +902,13 @@ impl Render for ReviewView {
                 .update(cx, |input, cx| input.set_value(kept, window, cx));
             self.listed(cx);
         }
-        let root = div()
+        // The locked window is no side panel: it keeps the view's key scope.
+        let base = if self.locked {
+            div()
+        } else {
+            panel_search(div(), cx)
+        };
+        let root = base
             .id("repo-review-host")
             .role(Role::Group)
             .flex()

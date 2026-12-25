@@ -10,13 +10,13 @@ use kira_ui::Density;
 use crate::env::{self, Args};
 use crate::sample;
 
-struct Synthetic {
+pub(super) struct Synthetic {
     columns: Vec<GridColumn>,
     rows: u64,
 }
 
 impl Synthetic {
-    fn new(rows: u64, columns: usize) -> Self {
+    pub(super) fn new(rows: u64, columns: usize) -> Self {
         let columns = (0..columns)
             .map(|at| GridColumn {
                 key: format!("c{at}").into(),
@@ -87,6 +87,9 @@ pub(super) fn run(args: Args) {
         .await?;
         let grid = rx.recv().await.context("the grid")?;
         sample::frames(window, cx, 5).await?;
+        if args.idle {
+            return sample::idle("grid", window, cx).await;
+        }
 
         let height = f32::from(Density::Comfortable.row_height());
         let content = rows as f32 * height;

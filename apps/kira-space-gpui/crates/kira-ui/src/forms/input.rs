@@ -11,8 +11,8 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::Disableable as _;
 use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
+use gpui_component::{Disableable as _, Sizable as _};
 
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
@@ -454,6 +454,7 @@ pub struct InputGroup {
     look: BoxLook,
     control: Option<(AnyElement, FocusHandle)>,
     addons: Vec<(Align, AnyElement)>,
+    slot: &'static str,
 }
 
 pub fn input_group(testid: impl Into<SharedString>) -> InputGroup {
@@ -462,6 +463,7 @@ pub fn input_group(testid: impl Into<SharedString>) -> InputGroup {
         look: BoxLook::default(),
         control: None,
         addons: Vec::new(),
+        slot: "input-group",
     }
 }
 
@@ -554,6 +556,7 @@ impl RenderOnce for InputGroup {
         };
         let mut marked = mark(self.testid, el)
             .variant(look.size.name())
+            .data("slot", self.slot)
             .flag("invalid", look.invalid)
             .flag("focused", focused);
         if let Some(focus) = &focus {
@@ -655,7 +658,9 @@ impl RenderOnce for SearchField {
                 focus.focus(window, cx);
             }
         };
-        let mut group = input_group(format!("{}-group", self.testid))
+        let mut group = input_group(format!("{}-group", self.testid));
+        group.slot = "search-field";
+        group = group
             .size(self.size)
             .addon(Align::InlineStart, icon("search").size(lengths::T_LG))
             .control(control, &focus);
@@ -806,7 +811,7 @@ impl NumberStepper {
 
 impl RenderOnce for NumberStepper {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        render_box!(
+        let boxed = render_box!(
             self,
             window,
             cx,
@@ -825,6 +830,8 @@ impl RenderOnce for NumberStepper {
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
                     .appearance(false)
+                    // The default size's buttons leave a narrow box no room for its value.
+                    .with_size(gpui_component::Size::Small)
                     .stepper(true)
                     .disabled(self.look.disabled)
                     .when_some(self.label.clone(), |input, label| {
@@ -832,7 +839,9 @@ impl RenderOnce for NumberStepper {
                     })
                     .into_any_element()
             }
-        )
+        );
+        // The web's number field is an input group.
+        mark("number-field-group", div().child(boxed)).data("slot", "input-group")
     }
 }
 
