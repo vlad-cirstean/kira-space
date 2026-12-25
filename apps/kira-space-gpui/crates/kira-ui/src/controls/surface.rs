@@ -18,6 +18,7 @@ use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
+use crate::scale::Width;
 use crate::setters::{Fit, fit_method, fitted, setters};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
@@ -476,8 +477,6 @@ impl RenderOnce for Alert {
 
 /// The web's `w-105`.
 const START_W: f32 = 420.0;
-/// The widest an empty state's hint runs before it wraps, the web's `max-w-sm`.
-const EMPTY_W: f32 = 384.0;
 
 /// The one empty or unavailable view. `loading` shows a spinner after the spinner delay and stays
 /// invisible before it, so the box does not jump.
@@ -578,7 +577,8 @@ impl RenderOnce for EmptyState {
                     .child(text(self.title)),
             )
             .when_some(self.description, |el, description| {
-                let line = div().max_w(px(EMPTY_W)).child(text(description));
+                // The web's `max-w-sm`.
+                let line = div().max_w(Width::W96.px()).child(text(description));
                 el.child(if start {
                     line.max_w(px(START_W))
                         .text_scale(TextSize::Md)

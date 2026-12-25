@@ -24,6 +24,7 @@ use crate::list::drag_ghost;
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
+use crate::scale::IconSize;
 use crate::style::sr_only;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, revealed};
 use crate::tokens::{Colour, colours, lengths};
@@ -170,7 +171,6 @@ const TAB_MAX_W: f32 = 208.0;
 const TAB_GLYPH: f32 = 13.0;
 const TAB_FILE_GLYPH: f32 = 14.0;
 const TAB_CLOSE_BOX: f32 = 16.0;
-const TAB_MARK_GLYPH: f32 = 12.0;
 
 type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
 type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
@@ -649,7 +649,7 @@ impl TabStrip {
                         .id(ElementId::Name(format!("indicator-{id}").into()))
                         .delayed_tooltip(tooltip_of(tooltip_card(tip.clone())))
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon(glyph.clone()).size(TAB_MARK_GLYPH)),
+                        .child(icon(glyph.clone()).sized(IconSize::Xs)),
                 );
             }
             let title = div()

@@ -6,7 +6,7 @@ use kira_ui::column;
 use kira_ui::controls::close_button;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{HAIRLINE, PICKER_GLYPH};
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
@@ -119,14 +119,13 @@ pub(crate) fn kind_button(
         .items_center()
         .gap_by(Space::S2)
         .child(text(label.clone()))
-        // A select face matches the web's picker icon; this codicon draws wider than its box says.
+        // A select face matches the web's picker icon, a plain button keeps the button's glyph.
         .child(if select {
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon("chevron-down").size(10.0))
-                .into_any_element()
+            icon("chevron-down")
+                .size(PICKER_GLYPH)
+                .ink(colours::FG_MUTED.hsla())
         } else {
-            icon("chevron-down").into_any_element()
+            icon("chevron-down")
         });
     let (variant, size) = if select {
         (ButtonVariant::Field, ButtonSize::KiraLg)
