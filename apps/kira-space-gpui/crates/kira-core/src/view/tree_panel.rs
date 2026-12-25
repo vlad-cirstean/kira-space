@@ -35,6 +35,8 @@ pub trait TreePanel: PanelSearch {
     /// Most ancestors of the top row pinned over the list, each drawn by
     /// [`TreePanel::sticky_row`]; 0 pins none.
     const STICKY: usize = 0;
+    /// The list's second name, where specs also reach it by the web's class.
+    const PART: Option<&'static str> = None;
 
     /// The height of one row; the settings' density unless a tree draws taller ones.
     fn row_height(&self, cx: &App) -> Pixels {
@@ -134,6 +136,9 @@ pub fn tree_scope<V: TreePanel>(
                 v.row_menu(key, at, window, cx)
             });
         });
+    if let Some(name) = V::PART {
+        list = list.part(name);
+    }
     if V::STICKY > 0 {
         let pinned = weak.clone();
         list = list.sticky(V::STICKY, move |index, window, cx| {

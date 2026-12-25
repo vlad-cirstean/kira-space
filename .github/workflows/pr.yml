@@ -68,6 +68,10 @@ jobs:
         with:
           go-cache: checks
           gtk: "true"
+      # A manual run names no target branch, and the history rules would compare HEAD with itself.
+      - name: Compare the history rules of a manual run with the merge base
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "KIRA_CHECK_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
       - run: bun run lint
       - name: Cache golangci-lint binary (see checks)
         uses: actions/cache@v6
@@ -155,12 +159,12 @@ jobs:
           echo "ui shards: $RESULT"
           test "$RESULT" = success
 
-  # ipc-frontend, real-clipboard grid copy, then ui-timing alone on an idle machine. `--no-deps`
-  # skips the `ui` project it depends on locally.
+  # ipc-frontend, real-clipboard grid copy, the phone app, then ui-timing alone on an idle machine.
+  # `--no-deps` skips the `ui` project it depends on locally.
   ui-extra:
     name: ui-extra (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -180,6 +184,11 @@ jobs:
         run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-clipboard
       - name: "ADE shell retention after leave (Chromium, CDP heap and DOM counters)"
         run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-heap
+      - run: bun run build:mobile
+      - name: Phone app tests (iOS WebKit profile, plus the non-secure origin on Chromium)
+        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=mobile-ios --project=mobile-insecure
+      - name: The web and GPUI look compare finds what it is seeded with
+        run: bun apps/kira-space-gpui/specs/look/compare.ts --self-check
       - name: Wall-clock budget tests (alone, no other browser contending for the CPU)
         run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-timing --no-deps
       - uses: actions/upload-artifact@v7

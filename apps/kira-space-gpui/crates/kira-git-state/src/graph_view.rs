@@ -137,11 +137,16 @@ impl GraphView {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
         let this = cx.weak_entity();
         let changed = hub::subscribe(channels::GIT_REPO_CHANGED, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
             this.update(cx, |this, cx| {
-                if event.kind == "refsChanged" && this.repo_id.as_deref() == Some(&event.repo_id) {
+                // A refused event may have been this repository's refs.
+                let moved = match &push.payload {
+                    Ok(event) => {
+                        event.kind == "refsChanged"
+                            && this.repo_id.as_deref() == Some(&event.repo_id)
+                    }
+                    Err(_) => this.repo_id.is_some(),
+                };
+                if moved {
                     this.schedule_refresh(cx);
                 }
             })

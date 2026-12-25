@@ -116,3 +116,20 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
 
 - `approvals: header band and target chip` passes after the merge; `proof: window title band` too.
   Only the gutter spec above still fails.
+
+## Editor and diff benches (P965 performance items)
+
+Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b84133a`.
+
+| Bench | Before | After | Limit |
+|---|---|---|---|
+| `editor-large` find key, `dispatch_ms` | 28.8 (runs 49.7, 28.8, 28.7) | 7.8 | 50 |
+| `editor-large` settled / RSS / type one | 1297 ms / 444 MiB / 3.2 ms | 1279 ms / 444 MiB / 3.4 ms | 2990 / 565 / 4 |
+| `editor-small` settled / RSS | 190 ms / 203 MiB | not rerun | 560 / 265 |
+| `diff-split` settled / RSS | 6322 ms / 980 MiB | 6396 ms / 980 MiB | 7700 / none |
+| `diff-unified` settled / RSS | 6114 ms / 970 MiB | not rerun | 9100 / none |
+
+- The 90 ms find key did not reproduce on the tip. Fix anyway: only matches near the view and the current one are decorated.
+- Diff 5 MB memory ~970 MiB: open, owner decision. No limit exists in `limits.json`. `prepare` frees its patch and comparison; the lines, highlight spans and rows that stay are held by vendored `gpui-component` `DiffState`, outside `kira-editor`. Share per part not measured. A cut needs a change in the vendored library, or no highlighting above a size (a behaviour change).
+- Terminal, log and start are within limits. Graph and idle belong to B1, not run here.
+- `grid` same-cost rule failed on the tip once: draw p50 at 456 px per frame 6.90 ms (100k rows) against 8.15 ms (1M rows), allowed difference 1 ms. `kira-grid`, not this task; open.

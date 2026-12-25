@@ -369,10 +369,10 @@ only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `
 | Job | Runner | What it does |
 |---|---|---|
 | `checks (macOS)` | `macos-26` (pinned, not `macos-latest`) | cgo-aware `go vet`/build (catches darwin build-tag breaks) and the darwin&&cgo-only test packages; `bun run verify:packaging` (S18 runs the source-only scan under macOS grep) |
-| `checks (Linux)` | `ubuntu-latest` | lint, typecheck, frontend builds, `lint:dead`, `verify:packaging` and the bun unit tests |
+| `checks (Linux)` | `ubuntu-latest` | lint and rule checks, typecheck, frontend builds, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux, shard N/10)` | `ubuntu-latest` | Playwright `ui` project in 10 shards, fail-fast off |
 | `ui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui |
-| `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend and ui-clipboard, then ui-timing alone on an idle machine |
+| `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend, ui-clipboard, ui-heap, the phone app (`mobile-ios`, `mobile-insecure`), the look compare's self-check, then ui-timing alone on an idle machine |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `ui-gpui (Linux, shard N/4)` | `ubuntu-24.04` | The UI specs on the GPUI test host, fail-fast off |
 | `ui-gpui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui-gpui |

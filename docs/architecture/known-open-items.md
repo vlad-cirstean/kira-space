@@ -10,7 +10,7 @@ Known open items: real, currently-true limitations, one list.
 - **A grid submenu overlaps its parent on WebKit (web app).** `studio/grid-copy-menu.spec.ts` ("right-click copy
   matches the keyboard per selection kind") measures 5 px against a bound of 4 on the `ui` project. Goes with the web
   app (P966).
-- **Three suites have no CI job.** Mobile Playwright (`mobile-ios`, `mobile-insecure`, `bun run test:ui:mobile`), `test:e2e-real` and the complete flow suite (`test:flows:complete`, `KIRA_FLOW_COMPLETE`) run only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
+- **Two suites have no CI job.** `test:e2e-real` and the complete flow suite (`test:flows:complete`, `KIRA_FLOW_COMPLETE`) run only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
