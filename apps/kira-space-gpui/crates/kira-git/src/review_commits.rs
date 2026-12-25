@@ -32,14 +32,14 @@ use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, action_button};
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::detail_pane::{opened, opened_all, went_to};
-use crate::pane::copy_path_item;
+use crate::pane::{copy_item, copy_path_item};
 use crate::review::ReviewView;
 use crate::view::load_more_label;
 
@@ -173,6 +173,38 @@ impl ReviewView {
         });
         let copy = copy_path_item(path, announce, cx);
         overlays::open_menu(window, at, vec![go_to, copy], cx);
+    }
+
+    /// The menu of commit `sha`: its row may be unmounted, so it holds its own texts.
+    fn commit_menu(
+        &mut self,
+        sha: String,
+        subject: String,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.commits.active = Some(sha.clone());
+        let items = vec![
+            copy_item(
+                "copySha",
+                git::MENU_COPY_SHA_LABEL,
+                git::COPY_FULL_SHA_ANNOUNCE,
+                sha,
+                announce,
+                cx,
+            ),
+            copy_item(
+                "copyMessage",
+                git::MENU_COPY_COMMIT_MESSAGE_LABEL,
+                git::COPY_COMMIT_MESSAGE_ANNOUNCE,
+                subject,
+                announce,
+                cx,
+            ),
+        ];
+        overlays::open_menu(window, at, items, cx);
+        cx.notify();
     }
 
     fn go_to_file(&mut self, sha: &str, path: String, cx: &mut Context<Self>) {
@@ -448,6 +480,16 @@ impl ReviewView {
                 }
             })
         };
+        let menu: MenuAt = {
+            let this = cx.weak_entity();
+            let (sha, subject) = (sha.clone(), subject.clone());
+            Rc::new(move |at, window: &mut Window, cx: &mut App| {
+                this.update(cx, |this, cx| {
+                    this.commit_menu(sha.clone(), subject.clone(), at, window, cx);
+                })
+                .ok();
+            })
+        };
         let lines = v_flex()
             .flex_1()
             .min_w_0()
@@ -552,7 +594,8 @@ impl ReviewView {
                 el.bg(colours::BG_ELEVATED.hsla())
             })
             .child(mark("review-row-header", header))
-            .children(expanded);
+            .children(expanded)
+            .row_menu(&focus, menu);
         mark(testid, item)
             .focus(&focus)
             .flag("expanded", open)

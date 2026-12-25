@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "94b7ee63bd7fbaaa464a2589d97e0c9ceaf85743",
+      "new": "f024ec4c4583e40c5b03d36302054b27d479a7e2",
+      "reason": "cover the commit row menu: right click and Shift+F10 copy the SHA and the message"
+    }
+  ]
+}

@@ -75,6 +75,17 @@ const nav = useListNavigation<string>({
   key: (sha) => sha,
   activeKey: focusedSha,
   onOpen: toggleRow,
+  // The row owns its menu, so the keys raise the event a right click does.
+  onMenu: (sha, rect) => {
+    rowsEl.value?.querySelector(`[data-testid="review-row-${sha}"]`)?.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left,
+        clientY: rect.bottom,
+      }),
+    );
+  },
   tree: {
     depth: () => 0,
     isExpanded: (sha) => props.review.expandedShas.value.has(sha),

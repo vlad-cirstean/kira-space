@@ -601,8 +601,6 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
 
 ## N4 and N5 screens
 
-- `kira-ui` `list_row` check rows: a disabled state, a slot before the box (depth and twisty), and the
-  square reporting its checked state. Filter object rows and MCP table rows keep their own box and name
-  click until then. Open.
-- `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Open.
-- `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Open.
+Done: `list_row` check rows have `disabled`, `before_check` and a square reporting its state,
+`list_box` has `track_scroll`, `Height::ListTall` is 256 px; the filter lists, MCP table rows and
+privacy review list use them.

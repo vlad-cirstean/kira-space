@@ -19,7 +19,7 @@ use kira_ui::controls::hint;
 use kira_ui::controls::muted;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
-use kira_ui::list::ListHandle;
+use kira_ui::list::{ListHandle, row_editor};
 use kira_ui::mark::{Mark, mark};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
@@ -147,15 +147,7 @@ pub(crate) fn repo_row(
     }));
     let editor = view.renaming.as_ref().filter(|(id, _)| *id == repo.id);
     body = match editor.and_then(|(_, editor)| editor.clone()) {
-        // A click in the field must not reach the row, which would take the focus and end the edit.
-        Some(editor) => body.child(
-            div()
-                .id("rename")
-                .flex_1()
-                .min_w_0()
-                .on_click(|_, _, cx| cx.stop_propagation())
-                .child(editor),
-        ),
+        Some(editor) => body.child(row_editor(editor).flex_1().min_w_0()),
         None => {
             let mut name = clipped(repo.name.clone())
                 .id("name")

@@ -13,15 +13,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
-    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
+    AnyElement, App, AppContext as _, Axis, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, ScrollStrategy, Size,
+    Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
@@ -68,8 +68,8 @@ use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
-use crate::pane::PaneEvent;
 use crate::pane::PaneFiles;
+use crate::pane::{PaneEvent, copy_item};
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::local_name;
 use crate::refs_popover::{Close, PickerAsk, RefsPopover};
@@ -990,27 +990,12 @@ impl RepoGraphView {
             return;
         };
         let view = cx.weak_entity();
-        let copy = |id: &'static str, label, said, text: String| {
+        let copy = |id, label, said, text: String| {
             let view = view.clone();
-            let entry = Entry {
-                id: id.into(),
-                test_id: None,
-                label: t(cx, label, &[]).into(),
-                detail: None,
-                icon: Some("copy".into()),
-                swatch: None,
-                hint: None,
-                card: None,
-                disabled: false,
+            let say = move |message: String, cx: &mut App| {
+                view.update(cx, |this, cx| this.say(message, cx)).ok();
             };
-            MenuItem::item(entry, move |cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                view.update(cx, |this, cx| {
-                    let message = t(cx, said, &[]);
-                    this.say(message, cx);
-                })
-                .ok();
-            })
+            copy_item(id, label, said, text, say, cx)
         };
         let ops = self.session.read(cx).ops.clone();
         let stash = self.session.read(cx).stashes.read(cx);
