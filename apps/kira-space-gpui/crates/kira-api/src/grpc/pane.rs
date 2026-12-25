@@ -6,6 +6,7 @@ use gpui::{
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
@@ -127,7 +128,7 @@ impl GrpcView {
             .into_any_element()
     }
 
-    fn call_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn call_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let running = self.run.running;
         let [refresh, stop] = Self::run_buttons(
             ("grpc-request-refresh", "grpc-request-stop"),
@@ -197,6 +198,10 @@ impl GrpcView {
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
+            .child({
+                let core = &mut self.core;
+                run_state(&core.tab_id, &core.tr, &mut core.tick, cx)
+            })
             .child(self.incognito_button("grpc-incognito-toggle", cx))
             .into_any_element()
     }

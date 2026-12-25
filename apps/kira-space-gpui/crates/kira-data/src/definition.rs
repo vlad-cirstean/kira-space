@@ -30,10 +30,10 @@ use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDesc
 use kira_wire::model::{ObjectDefinition, ObjectMeta, TabRecord};
 use serde_json::json;
 
-use crate::run_state::{observe_ops, run_state};
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::{self, Title, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::view::run_state::{observe_ops, run_state};
 use kira_studio::tree::reveal_menu;
 
 pub(crate) const KIND: &str = "definition";

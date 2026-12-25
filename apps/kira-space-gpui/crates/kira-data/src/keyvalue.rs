@@ -34,8 +34,8 @@ use crate::paged::{
     self, Chrome, NodeKind, PageHost, TurnedPages, list_find, turned_fields, turned_host,
 };
 use crate::pager::page_size_of;
-use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
+use kira_core::view::run_state::observe_ops;
 
 pub(crate) const KIND: &str = "keyvalue";
 

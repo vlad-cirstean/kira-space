@@ -46,9 +46,9 @@ use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::paged::{Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
-use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
+use kira_core::view::run_state::observe_ops;
 
 pub(crate) const KIND: &str = "document";
 

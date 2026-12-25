@@ -11,6 +11,7 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
+use gpui_component::Size;
 use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
 use gpui_component::{Disableable as _, Sizable as _};
 
@@ -85,6 +86,9 @@ impl BoxLook {
     }
 }
 
+/// What the textarea component pads its editor by at [`Size::XSmall`].
+const TEXTAREA_PAD: f32 = 4.0;
+
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
     let border = if look.invalid {
@@ -104,16 +108,20 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
         .radius_sm()
         .border_1()
         .border_color(border)
-        .px(px(lengths::S_4))
+        .px(px(if multiline {
+            lengths::S_4 - TEXTAREA_PAD
+        } else {
+            lengths::S_4
+        }))
         .text_scale(look.text_size());
     let el = if look.appearance == InputAppearance::Inline {
         el
     } else {
         el.bg(colours::BG_INPUT.hsla())
     };
-    // A fluid box starts one line tall and grows with its text.
+    // A fluid box is as tall as its text, as the web's: no floor.
     if multiline && look.size == InputSize::Fluid {
-        return el.min_h(px(lengths::CONTROL_H_LG)).py(px(lengths::S_1));
+        return el.py(px(lengths::S_1));
     }
     if multiline {
         let el = el.min_h(px(64.0)).py(px(lengths::S_3));
@@ -426,11 +434,16 @@ impl RenderOnce for FormTextarea {
             true,
             prefixed(
                 self.prefix,
-                framed(Textarea::new(&self.state), self.look.text_size())
-                    .appearance(false)
-                    .disabled(self.look.disabled)
-                    .readonly(self.look.readonly)
-                    .when(fill, |el| el.h_full())
+                // The component pads a multi-line editor by its size: the smallest adds 4px
+                // at the sides, which the box leaves out.
+                framed(
+                    Textarea::new(&self.state).with_size(Size::XSmall),
+                    self.look.text_size()
+                )
+                .appearance(false)
+                .disabled(self.look.disabled)
+                .readonly(self.look.readonly)
+                .when(fill, |el| el.h_full())
             )
         );
         field_box(prefixed_field, field)

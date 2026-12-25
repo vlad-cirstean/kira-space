@@ -5,11 +5,12 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Render, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
@@ -18,7 +19,6 @@ use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, acti
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::lengths;
 
 use super::view::HttpView;
 use crate::request::{
@@ -64,7 +64,7 @@ impl HttpView {
         self.head_row(parts, cx)
     }
 
-    fn send_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn send_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let running = self.run.running;
         let [refresh, stop] = Self::run_buttons(
             ("http-request-refresh", "http-request-stop"),
@@ -117,7 +117,9 @@ impl HttpView {
                 .on_press(press(|view, _, cx| view.send(cx))),
         );
         let curl = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
-        bar.child(div().flex_1().max_w(px(lengths::S_3)))
+        let core = &mut self.core;
+        let state = run_state(&core.tab_id, &core.tr, &mut core.tick, cx);
+        bar.child(state)
             .child(
                 tool_button("http-copy-as-curl", "terminal", curl.clone())
                     .tooltip(tooltip_card(curl).shortcut(chord(ShortcutId::ApiCopyAsCurl, cx)))

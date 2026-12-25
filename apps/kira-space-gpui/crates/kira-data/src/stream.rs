@@ -37,8 +37,8 @@ use crate::find::{self, Find, FindHost, find_fields};
 use crate::keyvalue::value_column;
 use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields};
 use crate::pager::{page_size_of, sizes_up_to};
-use crate::run_state::observe_ops;
 use crate::view::{self, counted, patch_tab, say, say_with};
+use kira_core::view::run_state::observe_ops;
 
 pub(crate) const KIND: &str = "stream";
 
