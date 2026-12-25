@@ -490,12 +490,6 @@ impl<D: Draft> TabKind for RequestKind<D> {
             icon: icon.to_owned().into(),
             tooltip: t(cx, message, &[]).into(),
         };
-        if is_private(&tab.id) {
-            return Some(badge(
-                "eye-closed",
-                studio::API_COMMON_INCOGNITO_CHIP_TOOLTIP,
-            ));
-        }
         // Answers a question about an unseen tab; every gRPC call has a body.
         (D::KIND == HttpState::KIND
             && state_of::<HttpState>(&tab.state).is_some_and(|state| state.has_body()))

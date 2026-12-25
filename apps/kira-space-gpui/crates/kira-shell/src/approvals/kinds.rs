@@ -2,6 +2,7 @@
 
 use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
@@ -23,8 +24,8 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Bounds, ClipboardItem, Context, DragMoveEvent,
     Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TextRun, Window, canvas, div, font, px,
+    ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TextRun, Window, canvas, div, font, px,
 };
 use kira_core::announce::announce;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
@@ -2782,6 +2783,7 @@ struct Preview {
     /// For the popover to anchor on.
     bounds: CellBounds,
     drag_from: Option<(gpui::Point<Pixels>, f32)>,
+    scroll: ScrollHandle,
 }
 
 impl Preview {
@@ -2844,6 +2846,7 @@ impl Preview {
             grid,
             footnote,
             unreadable,
+            scroll: ScrollHandle::new(),
             show_raw: false,
             rows,
             measured: widths.clone(),
@@ -3260,9 +3263,12 @@ impl Preview {
                     }
                 },
             ))
+            .track_scroll(&self.scroll)
             .child(body)
-            .thumbs();
-        mark("db-mcp-preview-table", scroll).into_any_element()
+            .thumbs_of(&self.scroll);
+        mark("db-mcp-preview-table", scroll)
+            .scroll(&self.scroll)
+            .into_any_element()
     }
 
     /// The whole value of one cell, with its length and Copy.
