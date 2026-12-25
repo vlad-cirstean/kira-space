@@ -121,6 +121,11 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'editorCursor.foreground': cssVar('--kira-fg', '#d4d4d8'),
       'editorGutter.background': cssVar('--kira-bg', '#1b1b1e'),
       focusBorder: cssVar('--kira-focus', '#a1a1aa'),
+      'diffEditor.removedLineBackground': cssVar('--kira-diff-removed-line', '#ff000033'),
+      'diffEditor.insertedLineBackground': cssVar('--kira-diff-added-line', '#9bb95533'),
+      'diffEditor.removedTextBackground': cssVar('--kira-diff-removed-text', '#ff000033'),
+      'diffEditor.insertedTextBackground': cssVar('--kira-diff-added-text', '#9ccc2c33'),
+      'diffEditor.diagonalFill': cssVar('--kira-diff-filler', '#cccccc33'),
       // Sashes (diff split, widget resize) default to focusBorder; keep them grey.
       'sash.hoverBorder': cssVar('--kira-resize-hover', '#52525b'),
       // The themed wavy underline replacing CodeMirror's hard-coded raster squiggle.

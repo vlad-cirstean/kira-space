@@ -257,7 +257,14 @@ impl DiffPane {
             _ => {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
                 let language = language(&self.spec.path);
-                let view = cx.new(|cx| DiffView::new(old, new, language, cx));
+                let review = self.spec.layer.is_some();
+                let view = cx.new(|cx| {
+                    let view = DiffView::new(old, new, language, cx);
+                    match review {
+                        true => view.without_glyph_margin(),
+                        false => view,
+                    }
+                });
                 self._caret = Some(cx.subscribe(&view, Self::caret_moved));
                 self._view = Some(cx.observe(&view, |_, _, cx| cx.notify()));
                 self.layer = self.spec.layer.as_ref().map(|spec| {
