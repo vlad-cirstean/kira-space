@@ -83,6 +83,12 @@
       "old": "77b489344809d5983b032866449f253846577007",
       "new": "62fb4c5391317a24925fe0538ed3275f4880f641",
       "reason": "automations: the run state by data-run-state in both apps, whole outcome in the mock; link kind by aria-pressed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-link-categories.spec.ts",
+      "old": "5ac1d5079117e9793f340990af8292dfdd9c88ca",
+      "new": "b9c81397b386394c59616aaaefe031a6b197aee5",
+      "reason": "link categories: whole mocked rows; the row indent rounded as one offset"
     }
   ]
 }
