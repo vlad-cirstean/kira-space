@@ -1,9 +1,12 @@
 use gpui::accesskit;
-use gpui::{Bounds, Element, Hitbox, HitboxBehavior, IntoElement, Pixels, Role, Window, px};
+use gpui::{
+    App, Bounds, Element, GlobalElementId, Hitbox, HitboxBehavior, IntoElement, Pixels, Role,
+    Window, px,
+};
 
 use super::record::{self, Node, Scroll};
-use super::wrap::{Around, Wrapped};
 use super::{Mark, Widget};
+use crate::wrap::{Around, Wrapped};
 
 impl<E: IntoElement> IntoElement for Mark<E> {
     type Element = Marked<E::Element>;
@@ -121,15 +124,25 @@ impl Mark<()> {
     }
 }
 
-impl Around for Mark<()> {
+impl<E: Element> Around<E> for Mark<()> {
+    type Kept = ();
     type Extra = Hitbox;
 
-    fn prepaint(&mut self, bounds: Bounds<Pixels>, window: &mut Window) -> Hitbox {
+    fn before_layout(&mut self, _: &mut E, _: Option<&GlobalElementId>, _: &mut Window) {}
+
+    fn prepaint(
+        &mut self,
+        _: &E,
+        bounds: Bounds<Pixels>,
+        (): &(),
+        window: &mut Window,
+        _: &mut App,
+    ) -> Hitbox {
         // After the element's own hitboxes, so a child that occludes does not count as covering it.
         window.insert_hitbox(bounds, HitboxBehavior::Normal)
     }
 
-    fn before_paint<E: Element>(
+    fn before_paint(
         &mut self,
         inner: &E,
         bounds: Bounds<Pixels>,
@@ -149,7 +162,7 @@ impl Around for Mark<()> {
         record::begin(self.node(inner, bounds, hitbox.clone(), window));
     }
 
-    fn after_paint(&mut self) {
+    fn after_paint(&mut self, _: Bounds<Pixels>, _: &mut Hitbox, _: &mut Window, _: &mut App) {
         record::end();
     }
 }

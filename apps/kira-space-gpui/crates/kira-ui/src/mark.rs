@@ -15,8 +15,6 @@ mod probe;
 pub mod record;
 #[cfg(feature = "record")]
 mod text;
-#[cfg(feature = "record")]
-mod wrap;
 
 use std::ops::Range;
 

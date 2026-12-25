@@ -8,18 +8,17 @@ use std::cell::Cell;
 use std::panic::Location;
 use std::rc::Rc;
 
-use gpui::accesskit;
 use gpui::{
-    A11ySubtreeBuilder, AnyElement, App, AvailableSpace, Bounds, Div, Element, ElementId,
-    GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId, InteractiveElement as _,
-    IntoElement as _, LayoutId, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, Role, ScrollHandle, Stateful, StatefulInteractiveElement as _,
-    Styled as _, Window, div, point, px, size,
+    AnyElement, App, AvailableSpace, Bounds, Div, Element, ElementId, GlobalElementId, Hitbox,
+    HitboxBehavior, InteractiveElement as _, IntoElement as _, MouseButton, MouseDownEvent,
+    MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollHandle, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, div, point, px, size,
 };
 use gpui_component::scroll::ScrollbarHandle;
 
 use crate::mark;
 use crate::tokens::colours;
+use crate::wrap::{Around, Wrapped};
 
 /// The width of a thumb.
 pub const WIDTH: f64 = 8.0;
@@ -64,8 +63,10 @@ pub struct Kept {
 type Handle = Rc<dyn ScrollbarHandle>;
 
 /// A scrolling element with its thumbs. It takes the element's layout and accessibility.
-pub struct Thumbs<E> {
-    inner: E,
+pub type Thumbs<E> = Wrapped<E, Bars<E>>;
+
+/// The thumbs [`Thumbs`] adds around its scroller.
+pub struct Bars<E> {
     handle: Option<Handle>,
     /// Gives a scroller with no handle of its own one, so its position can be read.
     track: Option<fn(&mut E, &ScrollHandle)>,
@@ -78,11 +79,13 @@ pub trait ThumbsOf: Element + Sized {
     #[must_use]
     #[track_caller]
     fn thumbs_of<H: ScrollbarHandle + Clone>(self, handle: &H) -> Thumbs<Self> {
-        Thumbs {
+        Wrapped {
             inner: self,
-            handle: Some(Rc::new(handle.clone())),
-            track: None,
-            at: Location::caller(),
+            around: Bars {
+                handle: Some(Rc::new(handle.clone())),
+                track: None,
+                at: Location::caller(),
+            },
         }
     }
 }
@@ -98,98 +101,77 @@ pub trait ScrollThumbs: Sized {
 
 impl ScrollThumbs for Stateful<Div> {
     fn thumbs(self) -> Thumbs<Self> {
-        Thumbs {
+        Wrapped {
             inner: self,
-            handle: None,
-            track: Some(|element, handle| {
-                let taken = std::mem::replace(element, div().id("thumbs"));
-                *element = taken.track_scroll(handle);
-            }),
-            at: Location::caller(),
+            around: Bars {
+                handle: None,
+                track: Some(|element, handle| {
+                    let taken = std::mem::replace(element, div().id("thumbs"));
+                    *element = taken.track_scroll(handle);
+                }),
+                at: Location::caller(),
+            },
         }
     }
 }
 
-pub struct Prepaint<P> {
-    inner: P,
+pub struct Prepaint {
     hitbox: Hitbox,
     bars: Vec<AnyElement>,
     handle: Handle,
     grab: Rc<Cell<Option<Grab>>>,
 }
 
-impl<E: Element> Element for Thumbs<E> {
-    type RequestLayoutState = (E::RequestLayoutState, Kept);
-    type PrepaintState = Prepaint<E::PrepaintState>;
+impl<E: Element> Around<E> for Bars<E> {
+    type Kept = Kept;
+    type Extra = Prepaint;
 
-    fn id(&self) -> Option<ElementId> {
-        self.inner.id().or(Some(ElementId::CodeLocation(*self.at)))
+    fn id(&self, inner: &E) -> Option<ElementId> {
+        inner.id().or(Some(ElementId::CodeLocation(*self.at)))
     }
 
-    fn source_location(&self) -> Option<&'static Location<'static>> {
-        self.inner.source_location()
+    fn inner_id<'a>(
+        &self,
+        inner: &E,
+        id: Option<&'a GlobalElementId>,
+    ) -> Option<&'a GlobalElementId> {
+        inner.id().and(id)
     }
 
-    fn a11y_role(&self) -> Option<Role> {
-        self.inner.a11y_role()
-    }
-
-    fn write_a11y_info(&self, node: &mut accesskit::Node) {
-        self.inner.write_a11y_info(node);
-    }
-
-    fn a11y_synthetic_children(
+    fn before_layout(
         &mut self,
-        prepaint: &mut Self::PrepaintState,
-        builder: &mut A11ySubtreeBuilder,
-    ) {
-        self.inner
-            .a11y_synthetic_children(&mut prepaint.inner, builder);
-    }
-
-    fn request_layout(
-        &mut self,
+        inner: &mut E,
         id: Option<&GlobalElementId>,
-        inspector_id: Option<&InspectorElementId>,
         window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Self::RequestLayoutState) {
+    ) -> Kept {
         let kept = window.with_optional_element_state(id, |kept: Option<Option<Kept>>, _| {
             let kept = kept.flatten().unwrap_or_default();
             (kept.clone(), Some(kept))
         });
         if let Some(track) = self.track.take() {
-            track(&mut self.inner, &kept.handle);
+            track(inner, &kept.handle);
         }
-        let own = self.inner.id().and(id);
-        let (layout, state) = self.inner.request_layout(own, inspector_id, window, cx);
-        (layout, (state, kept))
+        kept
     }
 
     fn prepaint(
         &mut self,
-        id: Option<&GlobalElementId>,
-        inspector_id: Option<&InspectorElementId>,
+        inner: &E,
         bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
+        kept: &Kept,
         window: &mut Window,
         cx: &mut App,
-    ) -> Self::PrepaintState {
-        let own = self.inner.id().and(id);
-        let inner = self
-            .inner
-            .prepaint(own, inspector_id, bounds, &mut layout.0, window, cx);
+    ) -> Prepaint {
         // After the scroller's hitboxes, so a child that occludes does not count as covering it.
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
         let handle = self
             .handle
             .clone()
-            .unwrap_or_else(|| Rc::new(layout.1.handle.clone()));
-        let owner = self.inner.id().map(|id| id.to_string()).unwrap_or_default();
-        let grab = layout.1.grab.clone();
+            .unwrap_or_else(|| Rc::new(kept.handle.clone()));
+        let owner = inner.id().map(|id| id.to_string()).unwrap_or_default();
+        let grab = kept.grab.clone();
         let bars = bars(&handle, &grab, &owner, bounds, window, cx);
         Prepaint {
-            inner,
             hitbox,
             bars,
             handle,
@@ -197,26 +179,13 @@ impl<E: Element> Element for Thumbs<E> {
         }
     }
 
-    fn paint(
+    fn after_paint(
         &mut self,
-        id: Option<&GlobalElementId>,
-        inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        layout: &mut Self::RequestLayoutState,
-        prepaint: &mut Self::PrepaintState,
+        prepaint: &mut Prepaint,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let own = self.inner.id().and(id);
-        self.inner.paint(
-            own,
-            inspector_id,
-            bounds,
-            &mut layout.0,
-            &mut prepaint.inner,
-            window,
-            cx,
-        );
         if prepaint.bars.is_empty() {
             return;
         }
@@ -234,7 +203,7 @@ impl<E: Element> Element for Thumbs<E> {
 }
 
 /// Redraws when the pointer crosses the scroller's edge, and moves a held thumb.
-fn follow<P>(prepaint: &Prepaint<P>, shown: bool, window: &mut Window) {
+fn follow(prepaint: &Prepaint, shown: bool, window: &mut Window) {
     let view = window.current_view();
     let (hitbox, handle, grab) = (
         prepaint.hitbox.clone(),
