@@ -540,6 +540,10 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
   },
   {
+    id: 'gpui-hand-press',
+    rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
     id: 'gpui-list-keys',
     // `NavRow` only, not `navigate(`: git review has an unrelated one.
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },

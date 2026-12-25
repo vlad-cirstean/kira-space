@@ -2,7 +2,7 @@
 
 use gpui::{
     App, Axis, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window, div, px,
+    Toggled, Window, div, px,
 };
 use gpui_component::input::InputState;
 
@@ -17,7 +17,7 @@ use crate::layout::{
     Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
     title_band,
 };
-use crate::list::{list_box, list_row};
+use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
@@ -229,12 +229,32 @@ fn list_rows() -> impl IntoElement {
                 .selected(true),
         )
         .child(
-            list_row("gallery-item-action", "notes.md").action(tool_button(
-                "gallery-item-remove",
-                "trash",
-                "Remove",
-            )),
+            list_row("gallery-item-action", "notes.md")
+                .action(tool_button("gallery-item-remove", "trash", "Remove"))
+                .row_menu(|_, _, _| {}),
         )
+        .child(
+            list_row("gallery-item-check", "Scripts")
+                .check(Toggled::Mixed, |_, _, _| {})
+                .meta(text("2/5")),
+        )
+        .child(
+            list_row("gallery-item-ink", "Couldn’t load")
+                .ink(colours::ERROR)
+                .height(Height::ControlLg),
+        )
+        .child(
+            list_row("gallery-item-body", "Two lines").body(
+                column(Space::S0)
+                    .child(text("Two lines"))
+                    .child(muted_sm("in place of the title")),
+            ),
+        )
+        .child(row_action(tool_button(
+            "gallery-row-action",
+            "edit",
+            "Rename",
+        )))
 }
 
 /// What a click changes on the page: the strip's tabs and the chosen tab of the list.
@@ -515,7 +535,7 @@ impl RenderOnce for Panels {
             .child(section("Bands and data lines", 220.0, bands()))
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
-            .child(section("List rows", 80.0, list_rows()))
+            .child(section("List rows", 212.0, list_rows()))
             .child(section("List box", 212.0, list_boxes()))
             .child(section(
                 "Panel with start slot",

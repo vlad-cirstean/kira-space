@@ -62,6 +62,21 @@ fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&
     }
 }
 
+/// The square of a checkbox that is no control of its own: the row around it takes the press.
+pub(crate) fn check_square(state: Toggled) -> Div {
+    let glyph = match state {
+        Toggled::True => Some("check"),
+        Toggled::Mixed => Some("remove"),
+        Toggled::False => None,
+    };
+    let edge = if glyph.is_some() {
+        colours::TOGGLE_ON_EDGE.hsla()
+    } else {
+        colours::TOGGLE_OFF_EDGE.hsla()
+    };
+    boxed(div(), glyph.is_some(), edge, glyph)
+}
+
 /// Builder methods every on/off control has.
 macro_rules! toggle_methods {
     () => {

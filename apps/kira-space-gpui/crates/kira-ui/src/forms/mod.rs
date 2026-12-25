@@ -8,6 +8,7 @@ mod input;
 mod save_bar;
 mod suggest;
 
+pub(crate) use choice::check_square;
 pub use choice::{
     Change, Choice, FormCheckbox, FormRadioGroup, FormSelect, FormSwitch, Listed, Pick, SelectSize,
     TagsInput, ToggleGroup, ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, form_checkbox,
