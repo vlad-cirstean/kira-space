@@ -13,7 +13,7 @@ use kira_ui::{mark, text};
 use super::{StreamView, VISIBILITY};
 use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
 use crate::pager;
-use crate::view::{counted, say, say_with};
+use crate::view::{self, counted, say, say_with};
 use kira_core::view::run_state::run_state;
 
 impl StreamView {
@@ -139,13 +139,7 @@ impl StreamView {
             count = count.tone(Tone::Error);
         }
         let status = self.status_line(cx);
-        let mut bar = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .h(px(30.0))
+        let mut bar = view::toolbar_row()
             .child(refresh)
             .child(stop)
             .child(pager::separator())

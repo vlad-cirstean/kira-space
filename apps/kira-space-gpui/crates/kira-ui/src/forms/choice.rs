@@ -165,46 +165,58 @@ impl gpui::RenderOnce for FormCheckbox {
         } else {
             colours::TOGGLE_OFF_EDGE.hsla()
         };
+        let state = Widget {
+            disabled: self.disabled,
+            role: Some(Role::CheckBox),
+            label: Some(self.label.clone()),
+            checked: Some(if self.indeterminate {
+                Toggled::Mixed
+            } else if self.checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            }),
+            ..Widget::default()
+        };
+        let dash = || {
+            let dash = div().absolute().top_0().left_0().size_full();
+            mark("checkbox-mixed-mark", dash)
+        };
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
             .focus_ring();
         // A bare box is the control itself: a frame would take room the web's ring has not.
-        let el = if self.bare {
-            boxed(el, on, edge, glyph).when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-        } else {
-            let label = div()
-                .text_scale(TextSize::Md)
-                .font_weight(FontWeight::MEDIUM);
-            let checkbox = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_4))
+        if self.bare {
+            let el = boxed(el, on, edge, glyph)
                 .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-                .child(boxed(div(), on, edge, glyph))
-                .child(label.child(text(self.label.clone())));
-            el.child(invalid_frame(checkbox, self.invalid))
-        };
-        let el = el.when(self.indeterminate, |el| {
-            let dash = div().absolute().top_0().left_0().size_full();
-            el.relative().child(mark("checkbox-mixed-mark", dash))
-        });
-        mark(self.testid, el)
+                .when(self.indeterminate, |el| el.relative().child(dash()));
+            return mark(self.testid, el)
+                .data("slot", "checkbox")
+                .flag("invalid", self.invalid)
+                .focus(&focus)
+                .widget(state)
+                .into_any_element();
+        }
+        // The web names the box itself; the label beside it only forwards the press.
+        let square = mark(self.testid, boxed(div(), on, edge, glyph))
             .data("slot", "checkbox")
             .flag("invalid", self.invalid)
             .focus(&focus)
-            .widget(Widget {
-                disabled: self.disabled,
-                role: Some(Role::CheckBox),
-                label: Some(self.label),
-                checked: Some(if self.indeterminate {
-                    Toggled::Mixed
-                } else if self.checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                }),
-                ..Widget::default()
-            })
+            .widget(state);
+        let label = div()
+            .text_scale(TextSize::Md)
+            .line_height(px(lengths::T_MD))
+            .font_weight(FontWeight::MEDIUM);
+        let checkbox = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_4))
+            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+            .child(square)
+            .child(label.child(text(self.label)));
+        el.child(invalid_frame(checkbox, self.invalid))
+            .when(self.indeterminate, |el| el.relative().child(dash()))
+            .into_any_element()
     }
 }
 

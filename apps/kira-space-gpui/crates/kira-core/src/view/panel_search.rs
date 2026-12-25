@@ -1,11 +1,14 @@
 //! What every searchable side panel answers: Mod+F and the menu's Find while it holds the focus,
 //! and typing over it.
 
-use gpui::{Context, Div, Entity, InteractiveElement as _, KeyDownEvent, Window, actions};
+use gpui::{App, Context, Div, Entity, InteractiveElement as _, KeyDownEvent, Window, actions};
 use gpui_component::input::{InputState, SelectAll};
+use kira_i18n::messages::catalog::common;
+use kira_ui::forms::{SearchField, search_field};
 pub use kira_ui::list::text_input_focused;
 
 use crate::shortcuts::{Scope, Shortcut, ShortcutId};
+use crate::text::t;
 
 actions!(
     kira,
@@ -14,6 +17,20 @@ actions!(
         FindInPanel
     ]
 );
+
+/// A panel's search field, with the Search and Clear search names every panel gives it.
+pub fn panel_search_field(
+    testid: &'static str,
+    state: &Entity<InputState>,
+    cx: &App,
+) -> SearchField {
+    search_field(
+        testid,
+        state,
+        t(cx, common::ACTION_SEARCH_LABEL, &[]),
+        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+    )
+}
 
 pub trait PanelSearch: Sized + 'static {
     fn search_input(&self) -> &Entity<InputState>;

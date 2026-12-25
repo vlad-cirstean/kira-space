@@ -1,7 +1,7 @@
 //! The pane's badge line, toolbar and the tab's refresh and stop bar.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Window, div, px};
+use gpui::{AnyElement, App, Context, Window, div};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_i18n::Arg;
@@ -17,7 +17,7 @@ use kira_ui::{mark, text};
 use super::KeyValuePane;
 use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
 use crate::pager;
-use crate::view::{say, say_with};
+use crate::view::{self, say, say_with};
 use kira_core::view::run_state::run_state;
 
 pub(super) fn type_name(kind: RedisType) -> &'static str {
@@ -33,13 +33,7 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
 }
 
 fn row() -> gpui::Div {
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap_1()
-        .px_2()
-        .h(px(30.0))
+    view::toolbar_row()
 }
 
 impl KeyValuePane {

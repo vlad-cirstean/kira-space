@@ -12,7 +12,7 @@ use kira_core::text::t;
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
-use kira_studio::api::request::{ResponsePane, ResponseView};
+use kira_studio::api::request::{BodyMode, RequestPane, ResponsePane, ResponseView};
 use kira_studio::beautify::{self, Mode};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
@@ -34,7 +34,9 @@ use super::pane::segmented;
 use super::raw::Raw;
 use super::status::status_chip;
 use super::view::HttpView;
-use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, filter_input, plain_bar};
+use crate::request::{
+    Find, FindHost, HistoryHost as _, RequestView as _, Side, filter_input, plain_bar,
+};
 
 /// Bodies up to this are formatted in place, as the web's `INLINE_CHARS`.
 const INLINE_BYTES: usize = 64 * 1024;
@@ -83,33 +85,57 @@ impl ResponseArea {
 }
 
 impl FindHost for HttpView {
-    fn find_state(&self) -> &Find {
-        &self.response.find
-    }
-
-    fn find_state_mut(&mut self) -> &mut Find {
-        &mut self.response.find
-    }
-
-    fn findable(&self) -> bool {
-        matches!(
-            self.core.state.response_pane,
-            ResponsePane::Body | ResponsePane::Raw
-        )
-    }
-
-    fn find_targets(&self) -> Vec<Entity<Editor>> {
-        match self.core.state.response_pane {
-            ResponsePane::Body => vec![self.response.body_editor()],
-            ResponsePane::Raw => self.response.raw.editors(),
-            _ => Vec::new(),
+    fn find_state(&self, side: Side) -> &Find {
+        match side {
+            Side::Request => &self.request_find,
+            Side::Response => &self.response.find,
         }
     }
 
-    fn find_editors(&self) -> Vec<Entity<Editor>> {
-        let mut editors = self.response.raw.editors();
-        editors.push(self.response.body_editor());
-        editors
+    fn find_state_mut(&mut self, side: Side) -> &mut Find {
+        match side {
+            Side::Request => &mut self.request_find,
+            Side::Response => &mut self.response.find,
+        }
+    }
+
+    /// The request's bar opens over any pane and counts nothing outside the body editor.
+    fn findable(&self, side: Side) -> bool {
+        side == Side::Request
+            || matches!(
+                self.core.state.response_pane,
+                ResponsePane::Body | ResponsePane::Raw
+            )
+    }
+
+    fn find_targets(&self, side: Side) -> Vec<Entity<Editor>> {
+        let state = &self.core.state;
+        match side {
+            Side::Request => {
+                let typed = state.request_pane == RequestPane::Body
+                    && matches!(state.body_mode, BodyMode::Raw | BodyMode::Code);
+                typed
+                    .then(|| self.editors.body.clone())
+                    .into_iter()
+                    .collect()
+            }
+            Side::Response => match state.response_pane {
+                ResponsePane::Body => vec![self.response.body_editor()],
+                ResponsePane::Raw => self.response.raw.editors(),
+                _ => Vec::new(),
+            },
+        }
+    }
+
+    fn find_editors(&self, side: Side) -> Vec<Entity<Editor>> {
+        match side {
+            Side::Request => vec![self.editors.body.clone()],
+            Side::Response => {
+                let mut editors = self.response.raw.editors();
+                editors.push(self.response.body_editor());
+                editors
+            }
+        }
     }
 }
 
@@ -323,7 +349,7 @@ impl HttpView {
             None => bar = bar.child(div().flex_1()),
         }
         bar = bar
-            .children(self.find_toggle("http-find-toggle", cx))
+            .children(self.find_toggle(Side::Response, "http-find-toggle", cx))
             .child(panes);
         let bar = mark("response-status-row", bar);
         let empty = || {
@@ -379,7 +405,7 @@ impl HttpView {
             ));
         }
         column = column.child(bar);
-        column = column.children(self.find_bar(cx));
+        column = column.children(self.find_bar(Side::Response, cx));
         column = column.children(self.history_notes(cx));
         if let Some(response) = &response {
             if response.body_truncated {

@@ -56,6 +56,8 @@ pub(crate) struct Frame {
     pub head: AnyElement,
     pub toolbar: AnyElement,
     pub pane_bar: AnyElement,
+    /// The open find bar over the request.
+    pub find: Option<AnyElement>,
     pub request: AnyElement,
     pub response: AnyElement,
 }
@@ -529,6 +531,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .child(parts.head)
             .child(parts.toolbar)
             .child(parts.pane_bar)
+            .children(parts.find)
             .children(self.error_strip(parts.error))
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));

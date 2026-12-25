@@ -13,13 +13,13 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
-use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
@@ -1006,14 +1006,12 @@ impl Render for DockerPanel {
         let mut body = div().size_full().flex().flex_col().min_h_0();
         if ready {
             if self.show_search {
-                body = body.child(div().px(px(lengths::S_3)).py(px(lengths::S_2)).child(
-                    search_field(
-                        "tree-search",
-                        &self.search,
-                        t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-                    ),
-                ));
+                body = body.child(
+                    div()
+                        .px(px(lengths::S_3))
+                        .py(px(lengths::S_2))
+                        .child(panel_search_field("tree-search", &self.search, cx)),
+                );
             }
             if let Some(offer) = self.store.read(cx).restore_offer(cx) {
                 body = body.child(restore_banner(&self.store, offer, cx));

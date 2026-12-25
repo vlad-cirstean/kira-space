@@ -26,6 +26,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
@@ -57,6 +58,7 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
     mark(
         testid.to_owned(),
         div()
+            .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla())
             .child(text(body)),
     )
@@ -65,6 +67,7 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
 /// A muted line a spec need not find.
 pub(crate) fn hint(body: String) -> impl IntoElement {
     div()
+        .text_scale(TextSize::Sm)
         .text_color(colours::FG_SUBTLE.hsla())
         .child(text(body))
 }
@@ -246,7 +249,13 @@ impl FileDialog {
     }
 
     fn tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = div().flex().items_center().gap(px(lengths::S_1));
+        // The web's tab bar is its own strip between the header and the body.
+        let mut bar = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_1))
+            .mt(px(-lengths::S_3))
+            .mb(px(lengths::S_5));
         for section in Section::ALL {
             let label = match section {
                 Section::General => t(cx, studio::PROJECT_CONNECTION_DIALOG_TAB_GENERAL_LABEL, &[]),
