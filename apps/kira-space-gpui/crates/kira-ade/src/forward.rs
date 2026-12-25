@@ -1,8 +1,10 @@
 //! The offer to send the panel's edits to the agents running in the task's step.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Subscription, div,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -10,7 +12,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, error_alert,
+    AlertVariant, ButtonSize, ButtonVariant, Press, action_button, alert, badge, error_alert,
+    focus_for, pressable,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::{Extent, Space};
@@ -111,11 +114,15 @@ impl PlanView {
             .and_then(|q| q.0.state(cx).data.cloned())
     }
 
-    pub(crate) fn forward_bar(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(crate) fn forward_bar(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let state = &self.panel.forward;
         let mut out = Vec::new();
         if let Some(offer) = self.offer(cx).filter(|offer| !offer.items.is_empty()) {
-            out.push(self.forward_offer(&offer, cx));
+            out.push(self.forward_offer(&offer, window, cx));
         }
         if !state.failed.is_empty() {
             let words = t(
@@ -133,7 +140,12 @@ impl PlanView {
         out
     }
 
-    fn forward_offer(&self, offer: &PanelForward, cx: &mut Context<Self>) -> AnyElement {
+    fn forward_offer(
+        &self,
+        offer: &PanelForward,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let state = &self.panel.forward;
         let pending = t(
             cx,
@@ -183,13 +195,21 @@ impl PlanView {
         });
         let open = state.preview;
         let label = t(cx, space::ADE_PANEL_FORWARD_PREVIEW_LABEL, &[]);
-        let toggle = row(Space::S2)
-            .id("ade-panel-forward-toggle")
-            .cursor_pointer()
-            .on_click(cx.listener(|this, _, _, cx| {
+        let focus = focus_for(&"ade-panel-forward-toggle".into(), window, cx);
+        let view = cx.weak_entity();
+        let press: Press = Rc::new(move |_, cx| {
+            view.update(cx, |this, cx| {
                 this.panel.forward.preview = !this.panel.forward.preview;
                 cx.notify();
-            }))
+            })
+            .ok();
+        });
+        let toggle = pressable("ade-panel-forward-toggle", &focus, false, Some(press))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(Space::S2.px())
+            .cursor_pointer()
             .child(icon(if open {
                 "chevron-down"
             } else {
@@ -211,7 +231,7 @@ impl PlanView {
             .child(head)
             .child(mark("ade-panel-forward-items", items))
             .children(dropped)
-            .child(mark("ade-panel-forward-toggle", toggle))
+            .child(mark("ade-panel-forward-toggle", toggle).focus(&focus))
             .children(preview);
         mark(
             "ade-panel-forward-bar",

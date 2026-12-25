@@ -439,7 +439,7 @@ impl PlanView {
                 });
                 kira_ui::column(Space::S0)
                     .size_full()
-                    .child(self.task_header(card, cx))
+                    .child(self.task_header(card, window, cx))
                     .child(self.tab_row(card, cx))
                     .children(body)
                     .into_any_element()
@@ -471,7 +471,12 @@ impl PlanView {
         )
     }
 
-    fn task_header(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn task_header(
+        &self,
+        card: &Card,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let board = self.board(cx);
         let task = board
             .as_ref()
@@ -498,7 +503,7 @@ impl PlanView {
             .as_ref()
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
-        let runs = self.automations_block(&card.task_id, cx);
+        let runs = self.automations_block(&card.task_id, window, cx);
         let head = column(Space::S2)
             .id("ade-panel-head-body")
             .pad_x(Space::S5)
@@ -529,7 +534,7 @@ impl PlanView {
         notes.extend(self.unattached(&card.task_id, board.as_deref(), cx));
         notes.extend(review.map(IntoElement::into_any_element));
         notes.extend(
-            self.forward_bar(cx)
+            self.forward_bar(window, cx)
                 .into_iter()
                 .map(IntoElement::into_any_element),
         );

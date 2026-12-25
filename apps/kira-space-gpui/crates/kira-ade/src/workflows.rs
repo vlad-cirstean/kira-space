@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, hint, muted, muted_sm, toned};
+use kira_ui::controls::{Press, Tone, focus_for, hint, muted, muted_sm, pressable, toned};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::{column, row};
@@ -396,6 +396,7 @@ impl WorkflowsPage {
         at: usize,
         entry: &PlaybookEntry,
         chosen: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let name = entry.playbook.as_ref().map_or_else(
@@ -445,18 +446,29 @@ impl WorkflowsPage {
             body
         };
         let file = entry.file_name.clone();
-        div()
-            .id(("ade-wf-row", at))
-            .on_click(cx.listener(move |this, _, window, cx| this.pick(file.clone(), window, cx)))
+        let id = SharedString::from(format!("ade-wf-row-{at}"));
+        let focus = focus_for(&id, window, cx);
+        let view = cx.weak_entity();
+        let press: Press = Rc::new(move |window, cx| {
+            view.update(cx, |this, cx| this.pick(file.clone(), window, cx))
+                .ok();
+        });
+        pressable(id, &focus, false, Some(press))
             .child(
                 mark("ade-wf-row", body)
                     .data("file", entry.file_name.clone())
-                    .selected(chosen),
+                    .selected(chosen)
+                    .focus(&focus),
             )
             .into_any_element()
     }
 
-    fn list_pane(&self, current: Option<&str>, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn list_pane(
+        &self,
+        current: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let entries = self.entries(cx);
         let page = cx.weak_entity();
         let other = page.clone();
@@ -518,7 +530,10 @@ impl WorkflowsPage {
         let rows: Vec<AnyElement> = entries
             .iter()
             .enumerate()
-            .map(|(at, e)| self.row(at, e, current == Some(e.file_name.as_str()), cx))
+            .map(|(at, e)| {
+                let chosen = current == Some(e.file_name.as_str());
+                self.row(at, e, chosen, window, cx)
+            })
             .collect();
         let section =
             muted_sm(t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_SECTION_LABEL, &[])).pad_x(Space::S2);
@@ -598,7 +613,7 @@ impl Render for WorkflowsPage {
             .flex_1()
             .min_w_0()
             .child(panel("ade-wf-section", title).body(detail));
-        let list = self.list_pane(file.as_deref(), cx);
+        let list = self.list_pane(file.as_deref(), window, cx);
         mark(
             "ade-workflows",
             div()
