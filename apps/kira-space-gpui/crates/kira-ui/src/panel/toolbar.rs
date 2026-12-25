@@ -4,12 +4,12 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, Hsla, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use crate::layout::{row, spacer};
 use crate::mark::mark;
-use crate::scale::{Height, Space};
+use crate::scale::{HAIRLINE, Height, Space};
 use crate::style::KiraStyle as _;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -123,7 +123,7 @@ impl Toolbar {
                 .pad_y(Space::S2),
             ToolbarKind::Popover => line().gap_by(Space::S2).pad(Space::S2),
             ToolbarKind::Footer | ToolbarKind::WindowFooter => {
-                let bar = line().border_t_1().edge();
+                let bar = line().border_t(px(HAIRLINE)).edge();
                 if self.kind == ToolbarKind::Footer {
                     bar.justify_end()
                         .gap_by(Space::S2)

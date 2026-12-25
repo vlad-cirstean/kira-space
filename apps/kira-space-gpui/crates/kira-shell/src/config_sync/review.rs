@@ -7,6 +7,7 @@ use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
 use kira_ui::panel::{ToolbarKind, toolbar};
@@ -16,7 +17,6 @@ use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::style::TextSize;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -428,7 +428,7 @@ impl Render for ReviewWindow {
                     .kind(ToolbarKind::WindowFooter)
                     .child(mark(
                         "config-sync-commit",
-                        muted(footer_commit).font_data().text_scale(TextSize::Sm),
+                        muted_sm(footer_commit).font_data(),
                     ))
                     .end(cancel)
                     .end(pull),
