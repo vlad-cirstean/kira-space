@@ -116,6 +116,22 @@ export const ACCEPTED: Accepted[] = [
     prop: /^present$/,
     reason: 'the source badges and the search glyph the web specs reach by class; both draw them',
   },
+  {
+    state: /^api-grpc-response--http-response-diff$/,
+    testid: /^(http-diff-header-table|table-header|table-head|table-cell)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'the shared table marks its head and cells; the web table carries no test id on them',
+  },
+  {
+    state: /^api-grpc-response--http-response-history$/,
+    testid: /^badge$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'the method badge of a history row; the web one carries no test id and both draw it',
+  },
   // Operations and special windows.
   {
     state: /^(automations|docker-restore)/,
