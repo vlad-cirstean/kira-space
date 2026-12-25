@@ -251,6 +251,12 @@
       "old": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
       "new": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
       "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "4c97c1c9348325bf0ebdc5b25959dcde0f7d93eb",
+      "new": "2a67561b88db12747424a67e58165f4810f40c83",
+      "reason": "swatch state answers on both drivers"
     }
   ]
 }
