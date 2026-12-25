@@ -111,7 +111,8 @@ impl Markdown {
             .map(|block| match block {
                 Block::Prose(text) => Shown::Prose(text.into()),
                 Block::Document { text, headings } => Shown::Document {
-                    state: cx.new(|cx| TextViewState::markdown(&text, cx)),
+                    // The recording build asks where links and headings were painted.
+                    state: cx.new(|cx| TextViewState::markdown(&text, cx).hit_testable(RECORDING)),
                     plain: text.into(),
                     headings,
                 },
@@ -235,8 +236,8 @@ fn prose() -> TextViewStyle {
         })
 }
 
-/// A text view records no text, so a recording build also states it, unseen, with its tables.
-fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
+/// A text view records no text, so a recording build also states it, unseen, with `extra`.
+fn block_box(view: AnyElement, text: &str, extra: Option<AnyElement>) -> AnyElement {
     let block = div().relative().w_full().flex_none().child(view);
     if !RECORDING {
         return block.into_any_element();
@@ -251,10 +252,7 @@ fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
         .child(kira_ui::mark::text(
             source::plain(text).trim_end().to_owned(),
         ));
-    block
-        .child(said)
-        .children(tables.and_then(stated::tables))
-        .into_any_element()
+    block.child(said).children(extra).into_any_element()
 }
 
 impl Render for Markdown {
@@ -267,7 +265,11 @@ impl Render for Markdown {
                 Shown::Prose(text) => {
                     let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
                     let view = self.view(TextView::markdown(id, text.clone()), cx);
-                    block_box(view, text, Some(text))
+                    block_box(
+                        view,
+                        text,
+                        RECORDING.then(|| stated::tables(text)).flatten(),
+                    )
                 }
                 Shown::Document { state, plain, .. } => {
                     let this = cx.entity().downgrade();
@@ -275,7 +277,9 @@ impl Render for Markdown {
                         this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
                     });
                     let view = self.view(view, cx);
-                    block_box(view, plain, None)
+                    let spots =
+                        RECORDING.then(|| stated::placed(state.clone(), stated::anchors(plain)));
+                    block_box(view, plain, spots)
                 }
                 Shown::Diagram(diagram) => div()
                     .w_full()

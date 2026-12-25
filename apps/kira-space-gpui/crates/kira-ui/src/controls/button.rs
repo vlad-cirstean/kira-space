@@ -71,6 +71,8 @@ pub enum ButtonSize {
     Touch,
     TouchIcon,
     Inline,
+    /// A button that reads as a chip badge.
+    Chip,
     Title,
     /// A module switcher tab: square, one step taller than the bar's other buttons.
     TitleTab,
@@ -88,6 +90,7 @@ impl ButtonSize {
             Self::Touch => "touch",
             Self::TouchIcon => "touch-icon",
             Self::Inline => "inline",
+            Self::Chip => "chip",
             Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
         }
@@ -414,13 +417,17 @@ impl RenderOnce for ActionButton {
             .border_1()
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
-            .font_weight(if self.variant == ButtonVariant::LinkMeta {
-                FontWeight::NORMAL
-            } else {
-                FontWeight::MEDIUM
-            })
+            .font_weight(
+                if self.variant == ButtonVariant::LinkMeta || size == ButtonSize::Chip {
+                    FontWeight::NORMAL
+                } else {
+                    FontWeight::MEDIUM
+                },
+            )
             .text_scale(match (self.variant, size) {
-                (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status) => TextSize::Sm,
+                (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status | ButtonSize::Chip) => {
+                    TextSize::Sm
+                }
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
                 _ => TextSize::Md,
             })
@@ -443,6 +450,10 @@ impl RenderOnce for ActionButton {
             ButtonSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_6)),
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
             ButtonSize::Inline => el,
+            ButtonSize::Chip => el
+                .h(px(lengths::CONTROL_H_SM))
+                .gap(px(lengths::S_2))
+                .px(px(lengths::S_2)),
             ButtonSize::Title => el.size(px(lengths::H_SM)),
             ButtonSize::TitleTab => el.size(px(lengths::H_MD)),
             ButtonSize::TitleLabelled => el
@@ -536,6 +547,10 @@ impl RenderOnce for ActionButton {
         }
         if let Some(aria) = aria {
             marked = marked.data("keyshortcuts", aria);
+        }
+        // The web's button carries this slot unless its caller names another.
+        if !self.data.iter().any(|(name, _)| name == "slot") {
+            marked = marked.data("slot", "button");
         }
         for (name, value) in self.data {
             marked = marked.data(&name, value);
