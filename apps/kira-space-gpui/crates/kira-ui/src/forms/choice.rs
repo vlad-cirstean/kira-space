@@ -263,13 +263,12 @@ impl gpui::RenderOnce for FormCheckbox {
         };
         let split = self.code.as_ref().and_then(|code| {
             let (before, after) = self.label.split_once(code.as_ref())?;
-            Some((before.trim_end(), code.clone(), after.trim_start()))
+            Some((before, code.clone(), after))
         });
         let label = match split {
             Some((before, code, after)) => label
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_4))
                 .child(text(SharedString::from(before.to_owned())))
                 .child(mark("checkbox-code", div().font_data().child(text(code))).font_data())
                 .child(text(SharedString::from(after.to_owned()))),
