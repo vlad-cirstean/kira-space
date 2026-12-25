@@ -316,14 +316,7 @@ pub(crate) fn render(
     let mut marked = mark(testid, el)
         .data("path", row.path.clone())
         .data("kind", row.kind.clone())
-        .data(
-            "hue",
-            if band.is_some() {
-                under.colour.clone()
-            } else {
-                String::new()
-            },
-        );
+        .data("hue", hue::resolved(&under.colour).to_owned());
     if connection {
         marked = marked
             .data("connection-id", row.connection_id.clone())

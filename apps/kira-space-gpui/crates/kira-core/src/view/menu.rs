@@ -6,7 +6,7 @@ use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Window, div}
 use kira_ui::overlay::menu::{MenuEntry, RadioRow, Row};
 use kira_ui::overlay::{self, Callback};
 
-use super::hue::hue;
+use super::hue::dot;
 use super::layers::{LayerHost, Opens};
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem, Run};
 use crate::shortcuts;
@@ -18,7 +18,8 @@ fn row(entry: &Entry) -> Row {
     row.icon = entry.icon.clone();
     row.hint = entry.hint.clone();
     row.card = entry.card.clone();
-    row.swatch = entry.swatch.as_deref().and_then(hue);
+    row.swatch = entry.swatch.as_deref().and_then(dot);
+    row.swatch_none = entry.swatch.as_deref() == Some("none");
     row
 }
 

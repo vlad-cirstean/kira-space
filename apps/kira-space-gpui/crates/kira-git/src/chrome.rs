@@ -168,7 +168,10 @@ impl RepoGraphView {
         }
         Some(
             mark("git-view-head", bar)
-                .data("hue", repo.color.clone())
+                .data(
+                    "hue",
+                    kira_core::view::hue::resolved(&repo.color).to_owned(),
+                )
                 .into_any_element(),
         )
     }
