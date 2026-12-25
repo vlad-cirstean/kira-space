@@ -40,6 +40,7 @@ const ITEM = {
   kind: 'request',
   name: 'List orders',
   sortOrder: 0,
+  protocol: 'http',
   method: 'GET',
   url: 'https://{{base_url}}/orders?page={{page_size}}&key={{missing_key}}',
   createdAt: NOW,
