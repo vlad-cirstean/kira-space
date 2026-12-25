@@ -336,10 +336,10 @@ Medium:
   under M5. Highlight **fixed** (`highlight_characters`); width, row height and icons stay under M5.
 - `console`, `definition-source`: syntax colours differ. Web colours brackets gold, `sum` magenta and `*`,
   `=` and `NOT NULL` grey; GPUI draws brackets and some names white. `kira-editor/src/highlight.rs`,
-  `kira-ui/src/theme.rs`.
+  `kira-ui/src/theme.rs`. **Skipped**, needs a decision: see request below.
 - `definition-structure`, `definition-source`, `browse-redis-key`, `browse-s3-object`: tab icon differs.
   Definition: web `file-code`, GPUI `code` (`kira-data/src/definition.rs`). Browse: web `list-tree`, GPUI the
-  node's icon (`kira-data/src/browse.rs`).
+  node's icon (`kira-data/src/browse.rs`). **Fixed**.
 - `studio-tabs-hover`, `studio-tabs` (failed read): the `Read-write` badge is gone and search and add are
   disabled; web keeps the badge and both enabled. The badge needs loaded rows, the buttons a page.
   `kira-data/src/grid/tools.rs`.
@@ -366,3 +366,14 @@ Not covered:
   Mongo or Redis consoles, non-hash Redis keys, SQS, the document editor, the file or diff editor, context
   menus. Settings screens were not re-read. `shortcut-tooltip-console-run` was not run.
 - Web editor text uses another monospace face than GPUI's; glyph shapes were not compared.
+
+### Request: editor syntax colours (owner decision)
+
+The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base rules (`predefined.sql`,
+`operator.sql`) that win over `monacoTheme.ts`'s less specific `predefined` and `operator` rules
+(`inherit: true`). The gold brackets are Monaco's bracket pair colourisation. None of these colours is a
+`--kira-syntax-*` token. Choose one:
+
+- Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
+  GPUI then needs no change for these.
+- GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
