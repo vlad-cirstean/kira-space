@@ -22,7 +22,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
-use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded};
+use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded, submits};
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call};
@@ -537,6 +537,7 @@ impl Render for FileDialog {
             can_save: self.can_save(),
             saving: self.draft.saving(),
         };
-        footer.on(surface, Self::discard, Self::save, cx)
+        let surface = footer.on(surface, Self::discard, Self::save, cx);
+        submits(surface, |this: &mut Self, _, cx| this.save(cx), cx)
     }
 }

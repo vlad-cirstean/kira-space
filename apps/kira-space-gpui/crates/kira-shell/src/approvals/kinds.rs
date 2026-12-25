@@ -2754,6 +2754,23 @@ struct RowState {
     height: Option<f32>,
 }
 
+/// The size a resize grip's key gives: its two arrows step, Home and End take the bounds.
+fn size_after_key(
+    key: &str,
+    (back, on): (&str, &str),
+    (size, step): (f32, f32),
+    (min, max): (f32, f32),
+) -> Option<f32> {
+    let next = match key {
+        "home" => min,
+        "end" => max,
+        _ if key == back => size - step,
+        _ if key == on => size + step,
+        _ => return None,
+    };
+    Some(next.clamp(min, max))
+}
+
 /// Where each cell was last drawn, by row and column.
 type CellBounds = Rc<RefCell<BTreeMap<(usize, usize), Bounds<Pixels>>>>;
 
@@ -2768,6 +2785,8 @@ struct Preview {
     rows: Vec<RowState>,
     widths: Vec<f32>,
     measured: Vec<f32>,
+    /// The keyboard's hold on each column's resize grip.
+    grips: Vec<FocusHandle>,
     hover: Option<(usize, usize)>,
     /// The row under the pointer.
     over: Option<usize>,
@@ -2845,6 +2864,9 @@ impl Preview {
             show_raw: false,
             rows,
             measured: widths.clone(),
+            grips: (0..widths.len())
+                .map(|_| cx.focus_handle().tab_stop(true))
+                .collect(),
             widths,
             hover: None,
             over: None,
@@ -2942,6 +2964,21 @@ impl Preview {
                 .right_0()
                 .w(px(scale::COLUMN_GRIP))
                 .cursor_col_resize()
+                .track_focus(&self.grips[at])
+                .focus_visible(|style| style.bg(colours::FOCUS.hsla()))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                    let Some(width) = size_after_key(
+                        &event.keystroke.key,
+                        ("left", "right"),
+                        (this.widths[at], scale::RESULT_KEY_STEP),
+                        (scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W),
+                    ) else {
+                        return;
+                    };
+                    cx.stop_propagation();
+                    this.widths[at] = width;
+                    cx.notify();
+                }))
                 .on_drag(ColumnDrag { column: at }, |_, _, _, cx| cx.new(|_| Nothing))
                 .on_mouse_down(
                     gpui::MouseButton::Left,
@@ -2962,7 +2999,17 @@ impl Preview {
                 .px(px(scale::ARGV_CELL_PAD))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(name)
-                .child(mark("db-mcp-preview-column-resize", grip).role(gpui::Role::Splitter, aria))
+                .child(
+                    mark("db-mcp-preview-column-resize", grip)
+                        .focus(&self.grips[at])
+                        .role(gpui::Role::Splitter, aria)
+                        .data("valuenow", self.widths[at].round().to_string())
+                        .data("valuemin", scale::RESULT_COLUMN_W.0.round().to_string())
+                        .data(
+                            "valuemax",
+                            scale::RESULT_COLUMN_DRAGGED_W.round().to_string(),
+                        ),
+                )
         });
         div()
             .flex()
@@ -3132,6 +3179,7 @@ impl Preview {
             .h(px(scale::ROW_GRIP))
             .cursor_row_resize()
             .track_focus(&state.handle)
+            .focus_visible(|style| style.bg(colours::FOCUS.hsla()))
             .on_drag(RowDrag { row: at }, |_, _, _, cx| cx.new(|_| Nothing))
             .on_mouse_down(
                 gpui::MouseButton::Left,
@@ -3149,16 +3197,21 @@ impl Preview {
                 }
             }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let step = match event.keystroke.key.as_str() {
-                    "down" => scale::RESULT_KEY_STEP,
-                    "up" => -scale::RESULT_KEY_STEP,
-                    // Not the row's press.
-                    "enter" | "space" => return cx.stop_propagation(),
-                    _ => return,
+                let key = event.keystroke.key.as_str();
+                // Not the row's press.
+                if matches!(key, "enter" | "space") {
+                    return cx.stop_propagation();
+                }
+                let Some(height) = size_after_key(
+                    key,
+                    ("up", "down"),
+                    (this.row_height(at), scale::RESULT_KEY_STEP),
+                    (scale::ARGV_ROW, scale::RESULT_ROW_MAX_H),
+                ) else {
+                    return;
                 };
                 cx.stop_propagation();
-                let height = this.row_height(at) + step;
-                this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, scale::RESULT_ROW_MAX_H));
+                this.rows[at].height = Some(height);
                 cx.notify();
             }));
         let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
