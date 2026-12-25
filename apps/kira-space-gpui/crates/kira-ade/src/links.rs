@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, ClickEvent, ClipboardItem, Context, Entity,
     FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -21,13 +22,15 @@ use kira_i18n::format::date_time;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
+use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
     skeleton,
 };
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
-use kira_ui::tokens::colours;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     AddLinkArgs, Artifact, ArtifactFound, ArtifactGap, ArtifactsResult, DismissFoundLinkArgs,
@@ -693,7 +696,13 @@ impl PlanView {
             .flex()
             .items_center()
             .justify_between()
-            .child(mark("ade-links-title", div().child(text(title))))
+            .child(mark(
+                "ade-links-title",
+                div()
+                    .text_scale(TextSize::Sm)
+                    .line_height(px(18.0))
+                    .child(text(title)),
+            ))
             .children((!links.archived).then(|| div().relative().child(add).child(anchor)));
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
@@ -803,6 +812,8 @@ impl PlanView {
                     .items_center()
                     .gap_1()
                     .whitespace_nowrap()
+                    .text_scale(TextSize::Sm)
+                    .line_height(px(18.0))
                     .child(icon(glyph))
                     .child(div().min_w_0().truncate().child(text(title.clone())));
                 let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
@@ -814,11 +825,14 @@ impl PlanView {
                     if rows.is_empty() {
                         return None;
                     }
-                    let block = div().flex().flex_col().p(px(6.)).border_1().rounded_sm();
+                    let block = div().flex().flex_col().p(px(6.)).border_1();
                     Some(if tier == Tier::Main {
                         mark(
                             "ade-links-main",
-                            block.border_color(colours::BORDER.hsla()).children(rows),
+                            block
+                                .rounded(px(lengths::RADIUS))
+                                .border_color(colours::BORDER.hsla())
+                                .children(rows),
                         )
                         .into_any_element()
                     } else {
@@ -870,17 +884,27 @@ impl PlanView {
         let primary = div()
             .min_w_0()
             .truncate()
+            .line_height(px(18.0))
+            .when(item.face.mono, |el| el.font_family(DATA_FONT))
             .child(text(item.face.primary.clone()));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
         let state = state.map(|state| {
             mark("ade-links-row-state", div().flex_none().child(text(state))).into_any_element()
         });
-        let host = div().min_w_0().truncate().child(text(host));
+        let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
+        let host = div()
+            .min_w_0()
+            .truncate()
+            .when(mono_host, |el| el.font_family(DATA_FONT))
+            .child(text(host));
         let host = mark("ade-links-row-host", host)
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = div().flex_none().child(text(item.face.secondary.clone()));
+            let words = div()
+                .flex_none()
+                .font_family(DATA_FONT)
+                .child(text(item.face.secondary.clone()));
             mark("ade-links-row-secondary", words).into_any_element()
         });
         let bounds = links.bounds.clone();
@@ -924,7 +948,13 @@ impl PlanView {
                 }),
             )
             .child(line(primary, state))
-            .child(line(host, secondary).text_color(colours::FG_SUBTLE.hsla()))
+            .child(
+                line(host, secondary)
+                    .min_h(px(16.0))
+                    .text_scale(TextSize::Sm)
+                    .line_height(px(16.5))
+                    .text_color(colours::FG_SUBTLE.hsla()),
+            )
             .child(anchor);
         if !main {
             row = row.text_color(colours::FG_MUTED.hsla());

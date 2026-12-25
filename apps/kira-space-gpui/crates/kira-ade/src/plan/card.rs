@@ -9,6 +9,7 @@ use gpui::{
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
+use kira_ui::controls::DATA_FONT;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::revealed;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -120,6 +121,7 @@ impl PlanView {
                         div()
                             .flex_none()
                             .whitespace_nowrap()
+                            .font_family(DATA_FONT)
                             .text_scale(TextSize::Sm)
                             .text_color(colours::FG_SUBTLE.hsla())
                             .child(text(card.key.clone())),

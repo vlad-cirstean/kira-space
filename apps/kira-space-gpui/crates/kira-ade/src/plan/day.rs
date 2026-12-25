@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Fill, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, Context, Fill, FontWeight, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
@@ -16,6 +16,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonVariant, action_button, tint};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::{AdePatch, SettingsPatch};
@@ -101,9 +102,13 @@ impl PlanView {
             .gap_2()
             .px_1()
             .py_1()
+            .text_scale(TextSize::Sm)
             .child(
                 div()
                     .whitespace_nowrap()
+                    .text_scale(TextSize::Md)
+                    .line_height(px(18.0))
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(label.hsla())
                     .when(band.day_off, |el| el.line_through())
                     .child(self.band_label(band, cx)),
