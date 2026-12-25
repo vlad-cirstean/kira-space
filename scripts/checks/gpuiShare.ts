@@ -112,6 +112,9 @@ const ELEMENT_DERIVE =
 /** A builder drawn by its own `element()`, as `QueryView`. */
 const ELEMENT_BUILDER =
   /^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*\{(?:(?!^\})[\s\S])*?\bpub fn element\(self\) -> AnyElement\b/gm;
+/** A builder passed to `children`, as `ErrorAlert`. */
+const ELEMENT_ITERATOR =
+  /^impl\s+IntoIterator\s+for\s+(\w+)\s*\{\s*type\s+Item\s*=\s*(?:Alert|AnyElement)\s*;/gm;
 const FREE_FN = /^pub\s+(?:const\s+)?fn\s+(\w+)/gm;
 const INHERENT_IMPL = /^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*\{/gm;
 const ASSOC_FN = /\bpub\s+(?:const\s+)?fn\s+(\w+)/g;
@@ -139,7 +142,7 @@ export function sharedExports(crates: readonly Crate[]): Shared {
   const files = owners.flatMap((c) => c.files);
   const types = new Set(
     files.flatMap((f) =>
-      [ELEMENT_IMPL, ELEMENT_DERIVE, ELEMENT_BUILDER].flatMap((re) =>
+      [ELEMENT_IMPL, ELEMENT_DERIVE, ELEMENT_BUILDER, ELEMENT_ITERATOR].flatMap((re) =>
         [...f.code.matchAll(re)].map((m) => m[1]),
       ),
     ),

@@ -73,7 +73,7 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             };
             if kind.incognito(&tab.id, cx) {
                 let tooltip = t(cx, studio::TAB_INCOGNITO_TOOLTIP, &[]);
-                return item.badge("eye-closed", tooltip);
+                item = item.indicator("eye-closed", tooltip);
             }
             match kind.badge(tab, cx) {
                 Some(badge) => item.badge(badge.icon, badge.tooltip),

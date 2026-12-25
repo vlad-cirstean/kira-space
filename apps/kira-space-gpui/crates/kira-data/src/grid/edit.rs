@@ -1,6 +1,6 @@
 //! Staging, the in-cell editor, paste and the commit with its conflict and lost-reply paths.
 
-use kira_core::view::dialog_host::run_later;
+use kira_core::view::confirm::ask_either_view;
 use std::rc::Rc;
 
 use gpui::{
@@ -9,8 +9,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, Textarea, TextareaState};
-use kira_core::dialogs::confirm::{Choice, Question};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::dialogs::confirm::Question;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -555,6 +554,7 @@ impl DataView {
         cx.notify();
     }
 
+    /// Asks, and treats a window that cannot ask as a refused write.
     fn ask(
         &mut self,
         question: Question,
@@ -562,21 +562,10 @@ impl DataView {
         cx: &mut Context<Self>,
         answer: impl FnOnce(&mut Self, bool, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        let handle = window.window_handle();
-        let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
-            self.refused(question.message, cx);
-            return;
-        };
-        let view = cx.entity().downgrade();
-        let reply = move |choice: Choice, cx: &mut gpui::App| {
-            let yes = choice == Choice::Confirm;
-            run_later(view, handle, cx, move |view, window, cx| {
-                answer(view, yes, window, cx);
-            });
-        };
-        overlays
-            .confirm
-            .update(cx, |dialog, cx| dialog.ask(question, reply, cx));
+        let message = question.message.clone();
+        if !ask_either_view(question, window, cx, answer) {
+            self.refused(message, cx);
+        }
     }
 
     /// The server saw a changed row: confirming resends without the guards.

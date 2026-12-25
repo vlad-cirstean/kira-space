@@ -200,6 +200,17 @@ test('unlock stops when the OS prompt is declined', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);
 });
 
+test('a cell menu opens by key and gives the focus back', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, { staging: [PAGE_SIZE] });
+  const cell = matrixCell(page, 'page_size', STAGING);
+  await cell.focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+  await expect(cell).toBeFocused();
+});
+
 test('rename renames the name in every file, then offers Find usages', async ({ relaunch }) => {
   const { window: page, control } = await open(
     relaunch,

@@ -3,6 +3,7 @@
 
 use gpui::{Div, ParentElement as _, ScrollHandle, SharedString, Styled as _, Window, div, px};
 
+use crate::mark::text;
 use crate::scale::Space;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{Colour, colours, lengths};
@@ -15,7 +16,7 @@ pub fn drag_ghost(label: impl Into<SharedString>) -> Div {
         .bg(colours::BG_ELEVATED.hsla())
         .text_color(colours::FG.hsla())
         .text_scale(TextSize::Md)
-        .child(label.into())
+        .child(text(label))
 }
 
 /// The line where a drop would land, across the top or bottom of the `relative` row it is in.
