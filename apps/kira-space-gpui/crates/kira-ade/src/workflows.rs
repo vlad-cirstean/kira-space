@@ -433,7 +433,11 @@ impl WorkflowsPage {
             ));
         let file = entry.file_name.clone();
         let view = cx.weak_entity();
-        list_row("ade-wf-row", name)
+        let mut playbook = list_row("ade-wf-row", name);
+        if chosen {
+            playbook = playbook.data("selected", "true");
+        }
+        playbook
             .focus_key(format!("ade-wf-row-{at}"))
             .body(body)
             .selected(chosen)
