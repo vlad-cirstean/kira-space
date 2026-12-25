@@ -3,7 +3,11 @@
 use std::f32::consts::SQRT_2;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{Div, Hsla, IntoElement, Styled as _, canvas, div, fill, pattern_slash, px};
+use gpui::{
+    App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill,
+    pattern_slash, px,
+};
 use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
@@ -85,6 +89,28 @@ pub fn ruled(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
 /// [`ruled`] as a row of centred children.
 pub fn ruled_row(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
     hairline(row(gap), side, fill.into())
+}
+
+/// A focusable cell in a grid of rows: a rule on its right, the accent edge when keys reach it.
+/// The host handles its keys and, on a click, its focus.
+pub fn focus_cell(
+    id: impl Into<ElementId>,
+    focus: &FocusHandle,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id.into())
+        .track_focus(focus)
+        .flex()
+        .flex_1()
+        .items_center()
+        .h_full()
+        .min_w_0()
+        .px(Space::S4.px())
+        .border_r(px(HAIRLINE))
+        .edge()
+        .focus_visible(|s| s.border(px(HAIRLINE)).border_color(colours::ACCENT.hsla()))
+        .on_click(on_click)
 }
 
 fn hairline(body: Div, side: Side, fill: Option<Hsla>) -> Div {

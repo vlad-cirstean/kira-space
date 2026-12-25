@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, AppContext as _, Context, DragMoveEvent, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div,
 };
 use kira_core::text::t;
 pub(crate) use kira_core::view::method::method_colour;
@@ -13,19 +13,18 @@ use kira_studio::api::tree::Row;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::{DISABLED_ALPHA, sized};
+use kira_ui::controls::sized;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::{drop_line, row_editor};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::style::faded;
 use kira_ui::tokens::colours;
-use kira_ui::tree::{RowShell, matched_text, row_shell};
+use kira_ui::tree::{DRAGGED_ALPHA, RowShell, drag_count, drop_into, matched_text, row_shell};
 
 use crate::panel::CollectionsPanel;
 
@@ -51,18 +50,12 @@ impl Render for DragPreview {
         );
         mark(
             "collection-drag-count",
-            div()
+            drag_count()
                 .id("collection-drag-count")
                 .role(Role::Status)
                 .aria_label(label)
                 .ml(Space::S5.px())
                 .mt(Space::S5.px())
-                .min_w(px(20.0))
-                .pad_x(Space::S2)
-                .rounded_full()
-                .bg(colours::FG.hsla())
-                .text_color(colours::BG_CHROME.hsla())
-                .text_center()
                 .child(text(self.count.to_string())),
         )
         .into_any_element()
@@ -148,10 +141,7 @@ pub(crate) fn render(
         weak.update(cx, |panel, cx| panel.toggle(&key, cx)).ok();
     });
     if view.drop == Some(Zone::Into) {
-        el = el
-            .bg(colours::BG_INPUT.hsla())
-            .border(px(HAIRLINE))
-            .border_color(colours::FG.hsla());
+        el = drop_into(el);
     }
     if let Some(zone @ (Zone::Before | Zone::After)) = view.drop {
         el = el.child(indicator(zone));
@@ -201,7 +191,7 @@ pub(crate) fn render(
             drop.update(cx, |panel, cx| panel.drop_rows(cx)).ok();
         });
 
-    let alpha = if view.dragged { DISABLED_ALPHA } else { 1.0 };
+    let alpha = if view.dragged { DRAGGED_ALPHA } else { 1.0 };
     let mut marked = mark("collection-row", faded(el, alpha))
         .roving(focus)
         .depth(row.depth)

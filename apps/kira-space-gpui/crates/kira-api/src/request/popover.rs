@@ -7,14 +7,15 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{Press, focus_for, pressable};
+use kira_ui::controls::value_button;
+use kira_ui::controls::{Press, focus_for};
 use kira_ui::controls::{data_of, hint_of};
 use kira_ui::controls::{hint, inked};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::PointPopover;
 use kira_ui::scale::LIST_MAX_H;
-use kira_ui::style::FocusRing as _;
+use kira_ui::scale::VARIABLE_ROW_MIN_H;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -491,7 +492,7 @@ pub(crate) trait VarPopover: RequestView {
             .flex()
             .items_center()
             .gap_by(Space::S2)
-            .min_h(px(36.0))
+            .min_h(px(VARIABLE_ROW_MIN_H))
             .pad_x(Space::S5)
             .child(
                 inked(
@@ -610,15 +611,8 @@ pub(crate) trait VarPopover: RequestView {
                         .ok();
                     });
                     let id = SharedString::from(mark_id.clone());
-                    let cell = pressable(id, &focus, readonly, Some(press))
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .font_data()
-                        .cursor_text()
-                        .focus_ring()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(variable.value.clone()));
+                    let value = variable.value.clone();
+                    let cell = value_button(id, &focus, value, readonly, press);
                     line = line.child(mark(mark_id, cell).focus(&focus));
                 }
             }

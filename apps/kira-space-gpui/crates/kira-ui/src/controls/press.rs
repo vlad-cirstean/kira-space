@@ -9,6 +9,10 @@ use gpui::{
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
 
+use crate::mark::text;
+use crate::style::{FocusRing as _, KiraStyle as _};
+use crate::tokens::colours;
+
 /// What a press runs.
 pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -60,6 +64,25 @@ pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div 
         .left_0()
         .size_full();
     div().relative().child(child).child(watch)
+}
+
+/// A value shown as quiet data text that a press turns into its editor.
+pub fn value_button(
+    id: impl Into<SharedString>,
+    focus: &FocusHandle,
+    value: impl Into<SharedString>,
+    disabled: bool,
+    press: Press,
+) -> Stateful<Div> {
+    pressable(id.into(), focus, disabled, Some(press))
+        .flex_1()
+        .min_w_0()
+        .truncate()
+        .font_data()
+        .cursor_text()
+        .focus_ring()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(value.into()))
 }
 
 /// What opens a row's menu at a point, in window coordinates.
