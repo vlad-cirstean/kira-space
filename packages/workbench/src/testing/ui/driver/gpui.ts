@@ -1224,8 +1224,8 @@ class GpuiKeyboard {
     await this.session.input('text', { text });
   }
 
-  insertText(text: string): Promise<void> {
-    return this.type(text);
+  async insertText(text: string): Promise<void> {
+    await this.session.input('text', { text, whole: true });
   }
 
   async down(key: string): Promise<void> {

@@ -327,6 +327,7 @@ impl PlanView {
             .pressed(selected)
             .name(name.clone())
             .data("mode", session.mode.clone())
+            .data("class", "font-data")
             .tooltip(tooltip_card(tip).testid("ade-session-tip"))
             .content(
                 div()
