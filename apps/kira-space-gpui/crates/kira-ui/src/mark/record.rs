@@ -24,6 +24,8 @@ pub struct Node {
     pub checked: Option<Toggled>,
     pub disabled: bool,
     pub focused: bool,
+    /// Kept in the tree but hidden from the user, as the web's `display: none` under a mark.
+    pub hidden: bool,
     /// The handle the element tracks, so a host can focus it without a click.
     pub focus: Option<FocusHandle>,
     /// Product of the `faded` ancestors' alpha; GPUI applies it at paint, below the colours read.
@@ -60,6 +62,7 @@ impl Node {
             checked: None,
             disabled: false,
             focused: false,
+            hidden: false,
             focus: None,
             opacity: opacity(),
             bounds,
@@ -232,9 +235,30 @@ pub(crate) fn begin(node: Node) {
     with(|store| store.open.push(node));
 }
 
+/// Hides the open mark and, once it closes, everything in it.
+pub(crate) fn hide() {
+    with(|store| {
+        if let Some(node) = store.open.last_mut() {
+            node.hidden = true;
+        }
+    });
+}
+
+fn hide_all(children: &mut [Child]) {
+    for child in children {
+        if let Child::Node(node) = child {
+            node.hidden = true;
+            hide_all(&mut node.children);
+        }
+    }
+}
+
 pub(crate) fn end() {
     with(|store| {
-        if let Some(node) = store.open.pop() {
+        if let Some(mut node) = store.open.pop() {
+            if node.hidden {
+                hide_all(&mut node.children);
+            }
             push(store, Child::Node(Box::new(node)));
         }
     });

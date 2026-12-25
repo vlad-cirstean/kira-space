@@ -1,11 +1,11 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
 use gpui::{
-    Div, InteractiveElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement,
-    Styled, div, px,
+    App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
-use crate::mark::{text, unseen};
+use crate::mark::{mark, text, unseen};
 use crate::tokens::{colours, lengths};
 
 /// Row density of the Appearance setting.
@@ -126,6 +126,50 @@ where
         .children(crate::mark::clear_probe(group.clone()))
         .opacity(0.0)
         .group_hover(group, |style| style.opacity(1.0))
+}
+
+/// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`
+/// holds them open: the web `hidden group-hover:flex`. Unlike [`revealed`], a spec finds them
+/// hidden otherwise. They are marked `testid`, which carries that state.
+#[derive(IntoElement)]
+pub struct HoverActions {
+    testid: &'static str,
+    element: Div,
+    group: SharedString,
+    within: FocusHandle,
+    pinned: bool,
+}
+
+pub fn hover_actions(
+    testid: &'static str,
+    element: Div,
+    group: impl Into<SharedString>,
+    within: &FocusHandle,
+    pinned: bool,
+) -> HoverActions {
+    HoverActions {
+        testid,
+        element,
+        group: group.into(),
+        within: within.clone(),
+        pinned,
+    }
+}
+
+impl RenderOnce for HoverActions {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focused = window.last_input_was_keyboard() && self.within.contains_focused(window, cx);
+        if self.pinned || focused {
+            return mark(self.testid, self.element);
+        }
+        let group = self.group;
+        let element = self
+            .element
+            .children(crate::mark::hidden_probe(group.clone()))
+            .opacity(0.0)
+            .group_hover(group, |style| style.opacity(1.0));
+        mark(self.testid, element)
+    }
 }
 
 /// An element drawn at `alpha`. The one opacity seam: a parent's opacity does not reach a colour

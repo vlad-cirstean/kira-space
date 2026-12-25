@@ -919,11 +919,15 @@ export class GpuiLocator implements UiLocator {
   async focus(options: ClickOptions = {}): Promise<void> {
     if (this.session.blank) return;
     const found = await this.one(options.timeout);
+    if (found.mark.focused) return;
+    const [own, ...inside] = marksIn(found.doc, found.element);
+    const take = async (n: number) =>
+      ((await this.session.input('focus', { node: n })).result as { focused: boolean }).focused;
+    // As `element.focus()`: the element itself takes it from a descendant. A wrapper that cannot
+    // keeps one that already has it.
+    if (await take(own as number)) return;
     if (hasFocus(found.doc, found.element)) return;
-    for (const n of marksIn(found.doc, found.element)) {
-      const reply = await this.session.input('focus', { node: n });
-      if ((reply.result as { focused: boolean }).focused) return;
-    }
+    for (const n of inside) if (await take(n)) return;
     await this.click(options);
   }
 
