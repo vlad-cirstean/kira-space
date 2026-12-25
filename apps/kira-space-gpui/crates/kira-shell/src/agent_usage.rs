@@ -1,6 +1,12 @@
 //! The status bar's Claude Code usage limits (ADE module, provider that reports them), and the
 //! active provider's names that catalog messages take.
 
+use kira_ui::column;
+use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::time::Duration;
 
 use gpui::{
@@ -24,7 +30,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::agentsvc::Info;
 use kira_wire::agentusage::Snapshot;
 use kira_wire::bridge::AGENT_SERVICE_INFO;
@@ -253,34 +259,29 @@ fn tooltip_body(lines: &[Line]) -> AnyElement {
             .child(mark(
                 "agent-usage-tip-used",
                 div()
-                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .medium()
                     .text_color(used.hsla())
                     .child(text(line.used.clone())),
             ))
-            .child(div().w(px(160.0)).py(px(lengths::S_2)).child(mark(
+            .child(div().wide(Width::W40).pad_y(Space::S2).child(mark(
                 "agent-usage-tip-bar",
                 div().child(progress_toned(line.percent, line.tone)),
             )))
             .child(mark(
                 "agent-usage-tip-reset",
-                div().text_color(muted).child(text(line.note.clone())),
+                kira_ui::controls::muted(line.note.clone()),
             ));
         mark(
             "tooltip-details-row",
             div()
                 .flex()
-                .gap(px(lengths::S_5))
-                .child(div().w(px(96.0)).text_color(muted).child(term))
+                .gap_by(Space::S5)
+                .child(div().wide(Width::W24).text_color(muted).child(term))
                 .child(value),
         )
         .data("label", line.label.clone())
     });
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_2))
-        .children(rows)
-        .into_any_element()
+    column(Space::S2).children(rows).into_any_element()
 }
 
 impl Render for AgentUsageItem {
@@ -354,10 +355,8 @@ impl Render for AgentUsageItem {
             let value = format!("{}%", limit.percent.round());
             mark(
                 "agent-usage-window",
-                div()
-                    .flex()
+                row(Space::S3)
                     .items_baseline()
-                    .gap(px(lengths::S_3))
                     .child(mark(
                         "agent-usage-label",
                         div().child(text(limit.short.clone())),
@@ -369,10 +368,7 @@ impl Render for AgentUsageItem {
         });
         let content = mark(
             "agent-usage-text",
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_6))
+            row(Space::S6)
                 .children(limits.is_empty().then(|| text(no_data.clone())))
                 .children(windows),
         );
@@ -380,15 +376,12 @@ impl Render for AgentUsageItem {
             "agent-usage-lead-divider",
             div()
                 .flex_none()
-                .mx(px(lengths::S_1))
-                .w(px(1.0))
-                .h(px(14.0))
+                .mx(Space::S1.px())
+                .w(px(HAIRLINE))
+                .tall(Height::Inline)
                 .bg(kira_ui::controls::tint(colours::FG_SUBTLE, 0.5)),
         );
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        row(Space::S2)
             .text_scale(TextSize::Xs)
             .child(divider)
             .child(

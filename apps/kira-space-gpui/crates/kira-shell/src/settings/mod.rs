@@ -22,13 +22,17 @@ mod qr;
 mod rows;
 
 use kira_ui::ThumbsOf as _;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
+use kira_ui::scale::Space;
 use std::ops::Deref;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
@@ -45,8 +49,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{SettingsEntry, settings_frame};
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::KiraStyle as _;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET,
@@ -212,13 +215,6 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
 /// The dialog model of one window: what opens it, at a section or not.
 pub fn settings_dialog(window_key: &str, cx: &mut App) -> Entity<SettingsDialog> {
     PerWindow::of(window_key, cx, |_| SettingsDialog::default())
-}
-
-pub(crate) fn muted(value: String) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(value))
 }
 
 /// The button that puts one setting back to its default.
@@ -390,15 +386,12 @@ impl SettingsView {
             })
             .collect();
         let weak = cx.weak_entity();
-        let content = div()
+        let content = column(Space::S5)
             .id("settings-pane-scroll")
             .h_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_5))
-            .p(px(lengths::S_5))
+            .pad(Space::S5)
             .children(
                 self.panes
                     .iter()
@@ -434,10 +427,7 @@ impl Render for SettingsView {
         let status = match self.saving.error() {
             Some(error) => mark(
                 "settings-save-error",
-                div()
-                    .flex_1()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_owned())),
+                toned(Tone::Error, error.to_owned()).flex_1(),
             ),
             None => mark(
                 "settings-footer-status",

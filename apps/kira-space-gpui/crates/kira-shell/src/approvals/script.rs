@@ -3,15 +3,19 @@
 
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Window, div, px,
+    SharedString, Styled as _, Window, div,
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, WherePart};
 use kira_core::text::t;
 use kira_core::view::approval::detail_row;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_ui::column;
 use kira_ui::controls::DATA_FONT;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::approvals::Item;
 use serde::Deserialize;
 
@@ -80,10 +84,7 @@ struct Command(String);
 
 impl Render for Command {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let code = div()
-            .min_w_0()
-            .font_family(DATA_FONT)
-            .child(text(self.0.clone()));
+        let code = data_text(self.0.clone()).min_w_0();
         mark("db-mcp-approval-script-command", code)
     }
 }
@@ -105,13 +106,9 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
         };
         let line = div()
             .flex()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .font_family(DATA_FONT)
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(v.name.clone())),
-            )
+            .child(muted(v.name.clone()))
             .child(div().min_w_0().child(text(shown)));
         mark(format!("{row}-{}", v.name), line)
     });
@@ -121,7 +118,7 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
 impl Render for Details {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = &self.0;
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut column = column(Space::S1);
         if !p.description.is_empty() {
             let description = div().child(text(p.description.clone()));
             column = column.child(detail_row(

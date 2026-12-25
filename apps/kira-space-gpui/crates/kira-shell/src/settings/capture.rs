@@ -3,22 +3,23 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, Focusable as _, IntoElement, Keystroke,
-    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::shortcuts::is_mac;
 use kira_i18n::messages::catalog::space;
 use kira_query::hydrate::{Hydrated, hydrate};
+use kira_ui::column;
+use kira_ui::controls::hint;
 use kira_ui::forms::form_input;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
+use kira_ui::scale::Space;
 use kira_wire::bridge::CAPTURE_SERVICE_STATUS;
 use kira_wire::channels::CAPTURE_STATUS;
 use kira_wire::model::{CapturePatch, CaptureSettings};
 use kira_wire::shell::HotkeyState;
 
 use super::draft::merged;
-use super::muted;
 use super::prelude::{SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{FieldErrors, SwitchRow, edit, headed, resetter};
 
@@ -180,7 +181,7 @@ impl Render for CapturePane {
         }
         .render(cx, change, reset);
 
-        let mut body = div().flex().flex_col().gap(px(lengths::S_1)).child(
+        let mut body = column(Space::S1).child(
             form_input(HOTKEY, &self.hotkey)
                 .readonly(true)
                 .disabled(!current.enabled)
@@ -189,18 +190,14 @@ impl Render for CapturePane {
         if missing {
             body = body.child(mark(
                 "settings-capture-hotkey-error",
-                div().child(muted(t(
+                div().child(hint(t(
                     cx,
                     space::SETTINGS_CAPTURE_HOTKEY_REQUIRED_ERROR,
                     &[],
                 ))),
             ));
         }
-        body = body.child(muted(t(
-            cx,
-            space::SETTINGS_CAPTURE_HOTKEY_DESCRIPTION,
-            &[],
-        )));
+        body = body.child(hint(t(cx, space::SETTINGS_CAPTURE_HOTKEY_DESCRIPTION, &[])));
         if let Some(status) = self.status_text(cx) {
             body = body.child(mark("settings-capture-status", div().child(text(status))));
         }
@@ -215,11 +212,6 @@ impl Render for CapturePane {
             reset,
             body,
         );
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .child(enabled)
-            .child(hotkey)
+        column(Space::S4).child(enabled).child(hotkey)
     }
 }

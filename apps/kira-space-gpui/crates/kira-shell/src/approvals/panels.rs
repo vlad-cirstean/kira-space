@@ -1,5 +1,9 @@
 //! The values a request card asks the person to type.
 
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::row;
+use kira_ui::scale::Space;
 use std::collections::HashSet;
 
 use gpui::{
@@ -12,8 +16,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, disclosure};
 use kira_ui::forms::secret_input;
-use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
+use kira_ui::mark::mark;
 
 use super::kinds::{Input, manage_kept};
 
@@ -157,18 +160,13 @@ impl InputsPanel {
                 })
                 .ok();
         });
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
+        let row = row(Space::S3)
             .child(mark(
                 "field-label",
-                div()
+                data_text(field.name.clone())
                     .flex_none()
                     .w(px(self.label_width()))
-                    .overflow_hidden()
-                    .font_family("JetBrains Mono")
-                    .child(text(field.name.clone())),
+                    .overflow_hidden(),
             ))
             .child(div().flex_1().min_w_0().child(input));
         mark(format!("api-approval-input-{}", field.name), row)
@@ -177,7 +175,7 @@ impl InputsPanel {
 
 impl Render for InputsPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut body = div().flex().flex_col().gap(px(lengths::S_3));
+        let mut body = column(Space::S3);
         for field in self.fields.iter().filter(|f| !f.stored) {
             body = body.child(self.row(field, cx));
         }
@@ -204,7 +202,7 @@ impl Render for InputsPanel {
                     .filter(|f| f.stored)
                     .map(|field| self.row(field, cx))
                     .collect();
-                let content = div().flex().flex_col().gap(px(lengths::S_3)).children(rows);
+                let content = column(Space::S3).children(rows);
                 replace = replace.child(
                     mark("api-approval-stored-inputs", content).data("slot", "collapsible-content"),
                 );

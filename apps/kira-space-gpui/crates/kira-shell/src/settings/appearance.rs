@@ -4,19 +4,25 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::ActiveTheme as _;
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
+use kira_ui::column;
+use kira_ui::controls::DATA_FONT;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
-use super::muted;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{NumberField, SwitchRow, choice, edit, headed, range_error};
 
@@ -243,7 +249,7 @@ impl AppearancePane {
             .ok();
         };
         let note = if available(current, &self.installed) {
-            muted(t(cx, theme::FONT_FAMILY_DESCRIPTION, &[])).into_any_element()
+            hint(t(cx, theme::FONT_FAMILY_DESCRIPTION, &[])).into_any_element()
         } else {
             let generic = current.rsplit(',').next().map(str::trim);
             let message = match generic {
@@ -254,16 +260,9 @@ impl AppearancePane {
                 ),
                 _ => t(cx, theme::FONT_FAMILY_UNAVAILABLE_ERROR, &[]),
             };
-            mark(
-                "font-unavailable",
-                div().text_color(colours::ERROR.hsla()).child(text(message)),
-            )
-            .into_any_element()
+            mark("font-unavailable", toned(Tone::Error, message)).into_any_element()
         };
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
+        let body = column(Space::S1)
             // The box takes its words' width, as the web's select.
             .child(div().flex().child(div().flex_none().child(form_select(
                 "settings-font-family",
@@ -281,7 +280,7 @@ impl AppearancePane {
                     .font_family(if available(current, &self.installed) {
                         primary(current).to_owned().into()
                     } else {
-                        cx.theme().mono_font_family.clone()
+                        SharedString::from(DATA_FONT)
                     })
                     .truncate()
                     .child(text(t(cx, theme::FONT_FAMILY_PREVIEW_LABEL, &[]))),
@@ -300,7 +299,6 @@ impl AppearancePane {
 
 /// The preview's fixed column widths.
 const GUTTER_W: f32 = 36.0;
-const ID_W: f32 = 150.0;
 
 /// Two sample rows at the chosen density; sample data, not wording.
 fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
@@ -310,8 +308,8 @@ fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
             .flex()
             .items_center()
             .truncate()
-            .px(px(lengths::S_4))
-            .border_r_1()
+            .pad_x(Space::S4)
+            .border_r(px(HAIRLINE))
             .edge()
             .child(text(value));
         match width {
@@ -321,13 +319,13 @@ fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
     };
     let head = div()
         .flex()
-        .border_b_1()
+        .border_b(px(HAIRLINE))
         .edge()
         .bg(colours::BG_ELEVATED.hsla())
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(cell(Some(GUTTER_W), ""))
-        .child(cell(Some(ID_W), "id"))
+        .child(cell(Some(kira_ui::scale::DENSITY_ID_W), "id"))
         .child(cell(None, "email"));
     let row = |number: &'static str, id: &'static str, email: &'static str| {
         let gutter = cell(Some(GUTTER_W), number)
@@ -340,19 +338,19 @@ fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
             .font_family(data_font.clone())
             .text_scale(TextSize::Md)
             .child(gutter)
-            .child(cell(Some(ID_W), id))
+            .child(cell(Some(kira_ui::scale::DENSITY_ID_W), id))
             .child(cell(None, email))
     };
     let rows = div()
         .flex()
         .flex_col()
-        .rounded(px(lengths::RADIUS))
+        .radius()
         .overflow_hidden()
         .child(head)
         .child(row("1", "c1d0-88ae", "rowan.brooks@example.com"))
         .child(
             row("2", "7f2b-19cd", "amari.osei@example.com")
-                .border_t_1()
+                .border_t(px(HAIRLINE))
                 .edge(),
         );
     mark("row-density-preview", rows).font_data()
@@ -387,7 +385,7 @@ impl Render for AppearancePane {
             cx,
             reset_size,
             div()
-                .w(px(96.0))
+                .wide(Width::W24)
                 .child(self.size.render(Some(size_help), cx)),
         );
 
@@ -427,17 +425,14 @@ impl Render for AppearancePane {
             current.row_density == defaults.row_density,
             cx,
             reset_density,
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
+            column(Space::S2)
                 .child(density_choice)
-                .child(muted(t(
+                .child(hint(t(
                     cx,
                     space::SETTINGS_APPEARANCE_ROW_DENSITY_DESCRIPTION,
                     &[],
                 )))
-                .child(preview(height, cx.theme().mono_font_family.clone())),
+                .child(preview(height, SharedString::from(DATA_FONT))),
         );
 
         let weak = cx.weak_entity();
@@ -478,16 +473,11 @@ impl Render for AppearancePane {
             current.date_format == defaults.date_format,
             cx,
             reset_dates,
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
-                .child(dates_choice)
-                .child(muted(t(
-                    cx,
-                    space::SETTINGS_APPEARANCE_COMMIT_DATE_DESCRIPTION,
-                    &[],
-                ))),
+            column(Space::S1).child(dates_choice).child(hint(t(
+                cx,
+                space::SETTINGS_APPEARANCE_COMMIT_DATE_DESCRIPTION,
+                &[],
+            ))),
         );
 
         let wrap = self.switch(
@@ -526,10 +516,7 @@ impl Render for AppearancePane {
             &current,
             cx,
         );
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        column(Space::S4)
             .child(field_legend(t(cx, common::TYPOGRAPHY_LABEL, &[])))
             .child(family)
             .child(size)

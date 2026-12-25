@@ -15,6 +15,11 @@ use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
@@ -25,7 +30,13 @@ use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
 use kira_ui::scroll::GUTTER;
+use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
@@ -56,10 +67,7 @@ fn heading(column: Column) -> Option<kira_i18n::message::Message> {
 }
 
 fn muted_value(value: String) -> gpui::Div {
-    div()
-        .flex_none()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
+    muted(value).flex_none()
 }
 
 /// A cell of `column`'s track.
@@ -100,11 +108,11 @@ impl OpsPanel {
         let source = words::source(record, cx);
         div()
             .flex()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .child(
                 div()
                     .flex_none()
-                    .px(px(lengths::S_2))
+                    .pad_x(Space::S2)
                     .radius_sm()
                     .bg(colours::BG_ELEVATED.hsla())
                     .text_scale(TextSize::Sm)
@@ -112,11 +120,7 @@ impl OpsPanel {
                     .child(text(words::module_name(&record.module, cx))),
             )
             .child(mark("op-source-cell", div().child(text(source))))
-            .children(parent.map(|words| {
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(words))
-            }))
+            .children(parent.map(muted))
             .into_any_element()
     }
 
@@ -161,24 +165,18 @@ impl OpsPanel {
                 .then(|| self.countdown(record, cx))
                 .flatten()
         });
-        let mut line = div().flex().items_center().gap(px(lengths::S_1));
+        let mut line = row(Space::S1);
         if depth > 0 {
-            let indent = f32::from(u8::try_from(depth - 1).unwrap_or(u8::MAX)) * 12.0;
-            line = line.pl(px(indent)).child(icon("indent").size(12.0));
+            let indent = Space::S5.px() * f32::from(u8::try_from(depth - 1).unwrap_or(u8::MAX));
+            line = line.pl(indent).child(icon("indent").sized(IconSize::Xs));
         }
         let body = match note {
-            Some(note) => mark(
-                "op-running-note",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(note)),
-            )
-            .into_any_element(),
+            Some(note) => mark("op-running-note", muted(note)).into_any_element(),
             None if record.status == "error" => {
                 let error = record.error.as_deref().unwrap_or_default();
                 let first = error.split('\n').next().unwrap_or_default().to_owned();
-                div()
+                toned(Tone::Error, one_line(&first))
                     .truncate()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(one_line(&first)))
                     .into_any_element()
             }
             None => div()
@@ -219,9 +217,9 @@ impl OpsPanel {
         let mut row = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .px(px(8.0))
-            .h(px(18.0))
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
+            .tall(Height::ControlSm)
             .w_full()
             .relative()
             .group("op-row")
@@ -237,11 +235,8 @@ impl OpsPanel {
                     let glyph = div()
                         .flex_none()
                         .text_color(tone)
-                        .child(icon(name).size(13.0).spinning(running));
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_1))
+                        .child(icon(name).sized(IconSize::Sm).spinning(running));
+                    kira_ui::row(Space::S1)
                         .child(mark("op-status-icon", glyph).role(Role::Image, label))
                         .children(
                             self.run_of(&record, cx)
@@ -252,7 +247,7 @@ impl OpsPanel {
                         .into_any_element()
                 }
                 Column::Time => {
-                    let cell = div().font_family(DATA_FONT).child(text(clock.clone()));
+                    let cell = data_text(clock.clone());
                     mark("op-time-cell", cell).into_any_element()
                 }
                 Column::Source => self.source_cell(&record, item.row.via_parent, cx),
@@ -263,17 +258,12 @@ impl OpsPanel {
                     } else {
                         record.kind.clone()
                     };
-                    let cell = div()
-                        .font_family(DATA_FONT)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(kind));
+                    let cell = muted(kind).font_data();
                     mark("op-kind-cell", cell).font_data().into_any_element()
                 }
                 Column::Duration if running => {
                     let age = words::float_ms(Clock::now(cx).as_millisecond() - at);
-                    let age = div()
-                        .font_family(DATA_FONT)
-                        .child(text(format::elapsed(age)));
+                    let age = data_text(format::elapsed(age));
                     mark("op-elapsed", age).into_any_element()
                 }
                 Column::Duration => {
@@ -294,12 +284,12 @@ impl OpsPanel {
         }
         let mut hover = div()
             .absolute()
-            .right(px(4.0))
+            .right(Space::S2.px())
             .top_0()
             .h_full()
             .flex()
             .items_center()
-            .gap(px(2.0));
+            .gap_by(Space::S1);
         if running && record.cancellable {
             let cancel = id.clone();
             let label = if record.category == "exec" {
@@ -449,17 +439,14 @@ impl OpsPanel {
             .filter(|(at, (label, _))| *at < 2 || code.contains(label))
             .map(|(at, _)| at)
             .collect();
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let mut body = column(Space::S3)
             .w_full()
-            .py(px(lengths::S_3))
-            .pr(px(lengths::S_4))
-            .pl(px(52.0))
+            .pad_y(Space::S3)
+            .pr(Space::S4.px())
+            .pl(px(scale::DETAIL_INDENT))
             .bg(colours::BG_ELEVATED.hsla())
-            .text_size(px(11.0))
-            .line_height(relative(1.5))
+            .text_scale(TextSize::Sm)
+            .line_height(relative(scale::BODY_LINE))
             .child(
                 key_value_list(KeyValueDensity::Compact, KeyValueColumns::Auto, fields)
                     .data_rows(data),
@@ -484,10 +471,7 @@ impl OpsPanel {
             );
             let code = op_log_code_block("op-detail-command", command).highlights(highlights);
             body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_1))
+                column(Space::S1)
                     .child(heading(t(cx, common::FIELD_COMMAND_LABEL, &[]), Some(copy)))
                     .child(code),
             );
@@ -502,10 +486,7 @@ impl OpsPanel {
             );
             let code = op_log_code_block("op-detail-error", error).error(true);
             body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_1))
+                column(Space::S1)
                     .child(heading(
                         t(cx, workbench::OP_LOG_ERROR_STATUS, &[]),
                         Some(copy),
@@ -520,20 +501,14 @@ impl OpsPanel {
                 t(cx, workbench::OP_LOG_DETAIL_EXIT_LABEL, &code)
             });
             let spent = words::millis(step.duration_ms).map(|ms| format::duration(&self.tr, ms));
-            let line = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
-                .child(div().text_color(tone).child(icon(name).size(12.0)))
+            let line = row(Space::S3)
+                .child(div().text_color(tone).child(icon(name).sized(IconSize::Xs)))
                 .font_family(DATA_FONT)
                 .child(div().flex_1().truncate().child(text(step.argv.clone())))
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
-            let mut block = div()
+            let mut block = column(Space::S1)
                 .id(("op-step", index))
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
                 .child(mark("op-detail-line", line));
             if step.status == "error"
                 && let Some(stderr) = step.stderr.clone().filter(|s| !s.is_empty())
@@ -544,7 +519,7 @@ impl OpsPanel {
         }
         if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
-                let mut row = div().font_family(DATA_FONT).child(text(line));
+                let mut row = data_text(line);
                 if output {
                     row = row.text_color(colours::ERROR.hsla());
                 }
@@ -588,13 +563,7 @@ impl OpsPanel {
                 button
             });
         let buttons: Vec<_> = buttons.collect();
-        body = body.child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap(px(lengths::S_2))
-                .children(buttons),
-        );
+        body = body.child(div().flex().flex_wrap().gap_by(Space::S2).children(buttons));
         let body = div()
             .id(SharedString::from(format!("op-detail-{id}")))
             .child(body);
@@ -638,19 +607,12 @@ impl OpsPanel {
                 space::OPERATIONS_EMPTY_HINT,
             )
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S1)
             .items_center()
             .justify_center()
             .flex_1()
-            .gap(px(lengths::S_1))
             .child(text(t(cx, title, &[])))
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, hint, &[]))),
-            );
+            .child(muted(t(cx, hint, &[])));
         if filtered {
             let reset = cx.listener(|this: &mut Self, (), window, cx| {
                 this.filter
@@ -700,7 +662,7 @@ impl Render for OpsPanel {
         });
         let entity = cx.entity();
         let body = if !hydrated {
-            mark("ops-loading", div().flex_1()).into_any_element()
+            mark("ops-loading", spacer()).into_any_element()
         } else if self.items.is_empty() {
             self.empty(filtered, cx)
         } else {
@@ -708,9 +670,9 @@ impl Render for OpsPanel {
             let mut head = div()
                 .flex()
                 .flex_none()
-                .gap(px(8.0))
-                .px(px(8.0))
-                .h(px(18.0))
+                .gap_by(Space::S4)
+                .pad_x(Space::S4)
+                .tall(Height::ControlSm)
                 .items_center()
                 .bg(colours::BG_ELEVATED.hsla())
                 .text_scale(TextSize::Sm)
@@ -743,7 +705,7 @@ impl Render for OpsPanel {
             .flex_col()
             .size_full()
             .min_h_0()
-            .text_size(px(12.0))
+            .text_scale(TextSize::Md)
             .on_children_prepainted(move |bounds, _, cx| {
                 let width = bounds
                     .iter()

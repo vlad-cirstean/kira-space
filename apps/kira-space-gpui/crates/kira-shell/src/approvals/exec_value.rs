@@ -1,12 +1,17 @@
 //! One value of an exec field, drawn by its shape, in the theme's syntax colours.
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyElement, FontWeight, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::{AnyElement, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_core::view::method::method_colour;
+use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::row;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::{Colour, colours};
 
 use super::exec::{Token, Value};
 use super::exec_glyphs::kind_icon;
@@ -38,7 +43,7 @@ fn token(token: &Token, first: bool) -> AnyElement {
         .min_w_0()
         .text_color(colour(&token.kind).hsla())
         .when(matches!(token.kind.as_str(), "bin" | "verb"), |el| {
-            el.font_weight(FontWeight::SEMIBOLD)
+            el.semibold()
         })
         .child(text(words));
     mark("exec-token", el)
@@ -51,7 +56,7 @@ pub(super) fn tokens(tokens: &[Token]) -> gpui::Div {
         .flex()
         .flex_wrap()
         .min_w_0()
-        .font_family("JetBrains Mono")
+        .font_data()
         .children(tokens.iter().enumerate().map(|(at, t)| token(t, at == 0)))
 }
 
@@ -78,17 +83,11 @@ fn split(parts: &[Token]) -> (Vec<&[Token]>, Vec<&str>) {
 }
 
 fn line() -> gpui::Div {
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .min_w_0()
-        .gap(px(lengths::S_2))
-        .font_family("JetBrains Mono")
+    row(Space::S2).flex_wrap().min_w_0().font_data()
 }
 
 fn arrow() -> AnyElement {
-    icon("arrow-right").size(12.0).into_any_element()
+    icon("arrow-right").sized(IconSize::Xs).into_any_element()
 }
 
 fn shaped(shape: &'static str, el: gpui::Div) -> AnyElement {
@@ -228,7 +227,7 @@ pub(super) fn value(value: &Value, shape: &str, field: &str) -> AnyElement {
         return div().flex().child(pill).into_any_element();
     }
     if only.kind == "number" && NUMBERED.contains(&field) {
-        let hash = div().text_color(colours::FG_MUTED.hsla()).child(text("#"));
+        let hash = muted("#");
         return line()
             .gap_0()
             .child(hash)

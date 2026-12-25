@@ -1,5 +1,16 @@
 //! Every LLM prompt the app sends, by area. Edits stay drafts until the dialog's Save.
 
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -30,7 +41,7 @@ use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggl
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, LLM_PROMPTS_SERVICE_LIST, LLM_PROMPTS_SERVICE_PREVIEW,
@@ -392,15 +403,8 @@ fn by_key(key: &str, names: &[(&str, Arg)], cx: &App) -> SharedString {
         .into()
 }
 
-fn muted(value: impl Into<SharedString>) -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value.into()))
-        .into_any_element()
-}
-
 fn error_line(testid: &'static str, message: String) -> AnyElement {
-    let line = div().text_color(colours::ERROR.hsla()).child(text(message));
+    let line = toned(Tone::Error, message);
     mark(testid, line).into_any_element()
 }
 
@@ -435,11 +439,13 @@ fn resolved(preview: &PromptPreview) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .children(
-            lines
-                .into_iter()
-                .map(|line| div().flex().flex_wrap().min_h(px(18.0)).children(line)),
-        )
+        .children(lines.into_iter().map(|line| {
+            div()
+                .flex()
+                .flex_wrap()
+                .min_h(Height::ControlSm.px())
+                .children(line)
+        }))
         .into_any_element()
 }
 
@@ -451,7 +457,7 @@ impl LlmPane {
         selected: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut badges = div().flex().flex_none().gap(px(lengths::S_1));
+        let mut badges = div().flex().flex_none().gap_by(Space::S1);
         let mut add = |variant, message| {
             let label = t(cx, message, &[]);
             badges = std::mem::replace(&mut badges, div())
@@ -467,15 +473,12 @@ impl LlmPane {
             add(BadgeVariant::Error, prompts::BADGE_INVALID_LABEL);
         }
         let id = view.id.clone();
-        let row = div()
+        let row = row(Space::S2)
             .id(SharedString::from(format!("llm-prompt-{}", view.id)))
-            .flex()
-            .items_center()
             .justify_between()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
-            .rounded(px(lengths::S_1))
+            .pad_x(Space::S3)
+            .pad_y(Space::S1)
+            .rounded(Space::S1.px())
             .bg(if selected {
                 colours::SELECT.hsla()
             } else {
@@ -501,14 +504,11 @@ impl LlmPane {
         selected: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut nav = div()
+        let mut nav = column(Space::S2)
             .id("llm-prompts-nav")
             .size_full()
             .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .pr(px(lengths::S_1));
+            .pr(Space::S1.px());
         for (prefix, label) in AREAS {
             let rows: Vec<&&PromptView> = entries
                 .iter()
@@ -517,7 +517,10 @@ impl LlmPane {
             if rows.is_empty() {
                 continue;
             }
-            let mut section = div().flex().flex_col().child(muted(t(cx, label, &[])));
+            let mut section = div()
+                .flex()
+                .flex_col()
+                .child(muted(t(cx, label, &[])).into_any_element());
             for view in rows {
                 let arguments = arguments_of(all, &view.id);
                 section = section.child(self.row(view, &arguments, view.id == selected, cx));
@@ -528,7 +531,7 @@ impl LlmPane {
     }
 
     fn tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut row = div().flex().gap(px(lengths::S_1));
+        let mut row = div().flex().gap_by(Space::S1);
         for (tab, testid, label) in [
             (Tab::Edit, "llm-prompt-tab-edit", common::ACTION_EDIT_LABEL),
             (
@@ -572,16 +575,12 @@ impl LlmPane {
     ) -> AnyElement {
         let editor = self.editor(view, window, cx);
         let framed = div()
-            .h(px(256.0))
-            .border_1()
+            .h(px(scale::SCHEMA_H))
+            .border(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
-            .rounded(px(lengths::S_1))
+            .rounded(Space::S1.px())
             .child(editor);
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
-            .child(mark("llm-prompt-editor", framed));
+        let mut column = column(Space::S3).child(mark("llm-prompt-editor", framed));
         for problem in self.problems(&view.id) {
             column = column.child(error_line("llm-prompt-error", problem.message));
         }
@@ -589,35 +588,27 @@ impl LlmPane {
             column = column.child(error_line("llm-prompt-preview-error", error.clone()));
         }
         if !view.vars.is_empty() {
-            let mut list = div().flex().flex_col().gap(px(lengths::S_1)).child(muted(t(
-                cx,
-                prompts::VARS_HINT,
-                &[],
-            )));
+            let mut list = kira_ui::column(Space::S1)
+                .child(muted(t(cx, prompts::VARS_HINT, &[])).into_any_element());
             for var in &view.vars {
                 let mut chars = var.name.chars();
                 let key: String = chars
                     .next()
                     .map(|first| first.to_lowercase().chain(chars).collect())
                     .unwrap_or_default();
-                let mut row =
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_2))
-                        .child(self.snippet(
-                            "llm-prompt-var",
-                            var.name.clone(),
-                            format!("{{{{.{}}}}}", var.name),
-                            view,
-                            cx,
-                        ));
+                let mut row = row(Space::S2).child(self.snippet(
+                    "llm-prompt-var",
+                    var.name.clone(),
+                    format!("{{{{.{}}}}}", var.name),
+                    view,
+                    cx,
+                ));
                 if var.required {
                     let required = t(cx, common::REQUIRED_LABEL, &[]);
                     row = row.child(badge("llm-prompt-var-required").label(required));
                 }
                 let about = by_key(&format!("llmPrompts.var.{key}.description"), &[], cx);
-                list = list.child(row.child(muted(about)));
+                list = list.child(row.child(muted(about).into_any_element()));
             }
             column = column.child(list);
         }
@@ -631,20 +622,12 @@ impl LlmPane {
                 })
                 .collect();
             column = column
-                .child(muted(t(cx, prompts::FRAGMENTS_HINT, &[])))
-                .child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(lengths::S_1))
-                        .children(chips),
-                );
+                .child(muted(t(cx, prompts::FRAGMENTS_HINT, &[])).into_any_element())
+                .child(div().flex().flex_wrap().gap_by(Space::S1).children(chips));
         }
         if !view.schema.is_empty() {
             let pane = cx.weak_entity();
-            let schema = div()
-                .font_family("JetBrains Mono")
-                .child(text(view.schema.clone()));
+            let schema = data_text(view.schema.clone());
             column = column.child(
                 disclosure("llm-prompt-schema-toggle")
                     .label(t(cx, prompts::SCHEMA_LABEL, &[]))
@@ -656,12 +639,12 @@ impl LlmPane {
                         })
                         .ok();
                     })
-                    .child(muted(t(cx, prompts::SCHEMA_HINT, &[])))
+                    .child(muted(t(cx, prompts::SCHEMA_HINT, &[])).into_any_element())
                     .child(mark("llm-prompt-schema", schema)),
             );
         }
         if !arguments.is_empty() {
-            column = column.child(muted(t(cx, prompts::ARGS_HINT, &[])));
+            column = column.child(muted(t(cx, prompts::ARGS_HINT, &[])).into_any_element());
             for argument in arguments {
                 column = column.child(self.argument_field(argument, window, cx));
             }
@@ -704,22 +687,13 @@ impl LlmPane {
             .flex()
             .items_center()
             .justify_between()
-            .child(
-                div()
-                    .font_family("JetBrains Mono")
-                    .child(text(view.name.clone())),
-            )
+            .child(data_text(view.name.clone()))
             .child(self.reset(view, cx));
-        let mut field = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .child(head)
-            .child(
-                form_textarea("llm-prompt-arg-text", &state)
-                    .label(view.name.clone())
-                    .invalid(!problems.is_empty()),
-            );
+        let mut field = column(Space::S1).child(head).child(
+            form_textarea("llm-prompt-arg-text", &state)
+                .label(view.name.clone())
+                .invalid(!problems.is_empty()),
+        );
         for problem in problems {
             field = field.child(error_line("llm-prompt-error", problem.message));
         }
@@ -773,23 +747,17 @@ impl LlmPane {
         } else {
             prompts::APPLIES_NEXT_CALL_HINT
         };
-        let head = div()
-            .flex()
-            .items_center()
+        let head = row(Space::S2)
             .justify_between()
-            .gap(px(lengths::S_2))
             .child(div().min_w_0().truncate().child(text(title(view, cx))))
             .child(self.reset(view, cx));
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let mut column = column(Space::S3)
             .child(head)
-            .child(muted(description));
+            .child(muted(description).into_any_element());
         if !view.used_by_key.is_empty() {
-            column = column.child(muted(by_key(&view.used_by_key, &names, cx)));
+            column = column.child(muted(by_key(&view.used_by_key, &names, cx)).into_any_element());
         }
-        column = column.child(muted(t(cx, applies, &names)));
+        column = column.child(muted(t(cx, applies, &names)).into_any_element());
         if !view.invalid.is_empty() {
             let cause = view.invalid.clone();
             let words = t(cx, prompts::INVALID_BODY, &[("cause", cause.into())]);
@@ -817,7 +785,7 @@ impl LlmPane {
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.detail_scroll)
-            .pl(px(lengths::S_3))
+            .pl(Space::S3.px())
             .child(marked)
             .thumbs_of(&self.detail_scroll);
         mark("llm-prompt-scroll", scroller)
@@ -837,7 +805,7 @@ impl LlmPane {
             let diff = cx.new(|cx| DiffView::new(original, shown, EditorLanguage::Text, cx));
             self.diff = Some((view.id.clone(), modified, diff));
         }
-        let mut frame = div().h(px(320.0));
+        let mut frame = div().h(px(scale::PROMPT_EDITOR_H));
         if let Some((_, _, diff)) = &self.diff {
             frame = frame.child(diff.clone());
         }
@@ -845,7 +813,7 @@ impl LlmPane {
     }
 
     fn preview_tab(&self, view: &PromptView) -> AnyElement {
-        let mut body = div().font_family("JetBrains Mono");
+        let mut body = div().font_data();
         match self.previews.get(&view.id).and_then(|p| p.answer.as_ref()) {
             Some(Ok(preview)) => {
                 body = match preview.errors.first() {
@@ -900,13 +868,13 @@ impl Render for LlmPane {
         let detail = self.detail(selected, &arguments, window, cx);
         let panes = vec![
             SplitPane::new(nav)
-                .size(260.0)
+                .size(scale::PROMPT_NAV_W)
                 .range(180.0, 480.0)
                 .fixed()
                 .divider_label(t(cx, prompts::RESIZE_LABEL, &[])),
             SplitPane::new(detail),
         ];
-        let mut column = div().size_full().flex().flex_col().p(px(lengths::S_3));
+        let mut column = div().size_full().flex().flex_col().pad(Space::S3);
         if !list.store_error.is_empty() {
             column = column.child(mark(
                 "llm-prompts-store-error",

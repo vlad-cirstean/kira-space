@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -14,10 +14,17 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::number_stepper;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     KEPT_VARS_SERVICE_CLEAR_ALL, KEPT_VARS_SERVICE_LIST, KeptEntryView, KeptList,
     SETTINGS_SERVICE_SET, SettingsSetArgs,
@@ -26,7 +33,7 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
 use crate::approvals::KeptRow;
 
-use super::{ask, muted, reset_button};
+use super::{ask, reset_button};
 
 const RETENTION: (i64, i64) = (5, 240);
 const RETENTION_TESTID: &str = "settings-kept-retention";
@@ -148,7 +155,7 @@ impl KeptPane {
             self.sync_rows(data.entries, cx);
             if self.rows.is_empty() {
                 let minutes = [("minutes", data.retention_minutes.into())];
-                let empty = muted(t(cx, studio::SETTINGS_KEPT_EMPTY_EMPTY, &minutes));
+                let empty = hint(t(cx, studio::SETTINGS_KEPT_EMPTY_EMPTY, &minutes));
                 let empty = mark("settings-kept-empty", div().child(empty));
                 return (empty.into_any_element(), false);
             }
@@ -173,10 +180,10 @@ impl KeptPane {
                 });
             let failed = mark("settings-kept-error", div().child(text(message)));
             let failed = alert(AlertVariant::Error).child(failed);
-            let column = div().flex().flex_col().gap(px(lengths::S_1));
+            let column = column(Space::S1);
             return (column.child(failed).child(retry).into_any_element(), false);
         }
-        let loading = muted(t(cx, common::STATE_LOADING_LOADING, &[]));
+        let loading = hint(t(cx, common::STATE_LOADING_LOADING, &[]));
         (loading.into_any_element(), false)
     }
 
@@ -207,28 +214,22 @@ impl KeptPane {
             .flex_1()
             .min_w_0()
             .child(text(t(cx, studio::SETTINGS_KEPT_RETENTION_LABEL, &[])))
-            .child(muted(t(
+            .child(hint(t(
                 cx,
                 studio::SETTINGS_KEPT_RETENTION_DESCRIPTION,
                 &[],
             )));
         let stepper = div()
-            .w(px(96.0))
+            .wide(Width::W24)
             .child(number_stepper(RETENTION_TESTID, &self.input).invalid(invalid));
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .child(words)
-            .child(stepper)
-            .child(reset);
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1)).child(row);
+        let row = row(Space::S2).child(words).child(stepper).child(reset);
+        let mut column = column(Space::S1).child(row);
         if invalid {
             let range = [("min", RETENTION.0.into()), ("max", RETENTION.1.into())];
             let words = t(cx, studio::SETTINGS_KEPT_RETENTION_ERROR, &range);
             column = column.child(mark(
                 "settings-kept-retention-error",
-                div().text_color(colours::ERROR.hsla()).child(text(words)),
+                toned(Tone::Error, words),
             ));
         }
         if let Some(error) = self.retention.error() {
@@ -262,11 +263,8 @@ impl Render for KeptPane {
                     }),
             );
         }
-        let intro = muted(t(cx, studio::SETTINGS_KEPT_INTRO_DESCRIPTION, &[]));
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let intro = hint(t(cx, studio::SETTINGS_KEPT_INTRO_DESCRIPTION, &[]));
+        let mut column = column(Space::S2)
             .min_w_0()
             .child(head)
             .child(intro)

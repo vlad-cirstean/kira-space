@@ -1,11 +1,16 @@
 //! One item's card: what it targets, what it does, the kind's body, the risks and the asker.
 
+use kira_ui::column;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::row;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -22,7 +27,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, selectable, text};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 use kira_wire::approvals::Item;
 
 use super::exec::glyph;
@@ -108,7 +113,7 @@ fn where_part(part: WherePart) -> AnyElement {
     } else {
         let mut words = div().min_w_0().child(text(part.text));
         if part.data {
-            words = words.font_family("JetBrains Mono");
+            words = words.font_data();
         }
         words.into_any_element()
     };
@@ -121,13 +126,10 @@ fn where_part(part: WherePart) -> AnyElement {
 
 fn risk_line(risk: Risk, at: usize) -> AnyElement {
     let testid: SharedString = risk.testid.unwrap_or_else(|| "approval-risk".into());
-    let mut line = div()
+    let mut line = row(Space::S2)
         .id(("approval-risk", at))
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
         .text_color(tone_colour(risk.tone).hsla())
-        .child(icon(glyph(risk.tone)).size(13.0))
+        .child(icon(glyph(risk.tone)).sized(IconSize::Sm))
         .child(text(risk.text.clone()));
     if let Some(tip) = risk.tooltip {
         line = line.delayed_tooltip(tooltip(tip, None));
@@ -166,17 +168,14 @@ impl Approvals {
         }
         let (content, details) = (body.content.clone(), body.details.clone());
 
-        let mut card = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_5))
-            .py(px(lengths::S_5))
+        let mut card = column(Space::S5)
+            .pad_y(Space::S5)
             .child(self.target(item, kind.as_deref(), cx))
             .child(self.verdict_line(item, kind.as_deref(), cx));
 
         if let (Some(kind), Some(content)) = (&kind, content) {
             let framed = if kind.sections() {
-                let frame = div().flex().flex_col().gap(px(lengths::S_4)).min_w_0();
+                let frame = column(Space::S4).min_w_0();
                 mark("approval-body", frame.child(content))
                     .data("sections", "true")
                     .into_any_element()
@@ -192,14 +191,7 @@ impl Approvals {
                 .into_iter()
                 .enumerate()
                 .map(|(at, risk)| risk_line(risk, at));
-            card = card.child(mark(
-                "approval-signals",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_2))
-                    .children(lines),
-            ));
+            card = card.child(mark("approval-signals", column(Space::S2).children(lines)));
         }
 
         let who = requester(item, cx);
@@ -228,12 +220,9 @@ impl Approvals {
                 });
             let mut section = div().flex().flex_col().items_start().child(toggle);
             if open {
-                let body = div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_2))
-                    .pt(px(lengths::S_4))
-                    .pl(px(16.0))
+                let body = column(Space::S2)
+                    .pt(Space::S4.px())
+                    .pl(Space::S6.px())
                     .w_full()
                     .children(details)
                     .children(who);
@@ -269,7 +258,7 @@ impl Approvals {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_4))
+            .gap_x(Space::S4.px())
             .children(
                 glyph.map(|glyph| mark("approval-target-icon", div().flex_none().child(glyph))),
             )
@@ -278,7 +267,7 @@ impl Approvals {
                 div()
                     .min_w_0()
                     .text_scale(TextSize::Lg)
-                    .font_weight(FontWeight::MEDIUM)
+                    .medium()
                     .when(kind.is_some_and(|kind| kind.target_data()), |el| {
                         el.font_family(DATA_FONT)
                     })
@@ -292,7 +281,7 @@ impl Approvals {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap_x(px(lengths::S_3))
+                .gap_x(Space::S3.px())
                 .text_color(colours::FG_MUTED.hsla())
                 .children(parts.into_iter().map(where_part));
             row = row.child(mark("approval-target-kind", kinds));
@@ -322,18 +311,18 @@ impl Approvals {
                 ..Verdict::default()
             });
         let hue = verdict.hue.and_then(hue_colour);
-        let mut row = div()
-            .flex()
+        let mut row = row(Space::S2)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_2))
             .child({
                 let id: SharedString = "approval-operation".into();
                 let mut shown = toned(id.clone(), verdict.icon, verdict.label, verdict.tone)
                     .medium()
                     .attr("hue", verdict.hue.unwrap_or_default());
                 if verdict.lock {
-                    shown = shown.child(mark("approval-operation-lock", icon("lock").size(12.0)));
+                    shown = shown.child(mark(
+                        "approval-operation-lock",
+                        icon("lock").sized(IconSize::Xs),
+                    ));
                 }
                 let caution = (verdict.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
                 pill(id, shown, hue.or(caution), verdict.tooltip.clone())
@@ -352,12 +341,9 @@ impl Approvals {
                 let time = format::elapsed(left as f64 * 1000.0);
                 t(cx, common::LEFT_STATUS, &[("time", time.into())])
             };
-            row = row.child(div().flex_1()).child(mark(
+            row = row.child(spacer()).child(mark(
                 "approval-countdown",
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
+                kira_ui::controls::toned(kira_ui::controls::Tone::Muted, words).flex_none(),
             ));
         }
         mark("approval-line", row).into_any_element()

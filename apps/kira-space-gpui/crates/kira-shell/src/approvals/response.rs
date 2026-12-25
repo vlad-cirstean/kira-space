@@ -1,10 +1,14 @@
 //! A held command result: exactly what the agent gets on Send, beside the call that made it.
 
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Verdict, WherePart};
 use kira_core::text::t;
@@ -14,7 +18,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::beautify;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingResponse};
 use serde::Deserialize;
@@ -219,13 +223,11 @@ impl ResponseBody {
     }
 
     fn result(&self, held: &DbMcpPendingResponse, cx: &App) -> gpui::Div {
-        let mut column = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut column = column(Space::S2);
         if let Some(code) = &self.code {
             column = column.child(code.element(cx));
         } else {
-            let raw = div()
-                .font_family("JetBrains Mono")
-                .child(text(held.text.clone()));
+            let raw = data_text(held.text.clone());
             let raw = if self.failed {
                 raw.text_color(colours::ERROR.hsla())
             } else {
@@ -236,9 +238,7 @@ impl ResponseBody {
         if !self.masked.is_empty() {
             let names = [("names", self.masked.join(", ").into())];
             let words = t(cx, studio::DB_MCP_APPROVAL_API_MASKED_STATUS, &names);
-            let words = div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words));
+            let words = muted(words);
             column = column.child(mark("exec-review-mask", words));
         }
         column
@@ -247,7 +247,7 @@ impl ResponseBody {
 
 impl Render for ResponseBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut body = column(Space::S4);
         let Some(held) = self.held.clone() else {
             let words = self
                 .error

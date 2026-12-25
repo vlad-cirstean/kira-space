@@ -1,11 +1,18 @@
 //! The rows the panes share: a switch with its text and reset, a labelled group with a reset, a
 //! number field that blocks Save while its text is wrong, and a row of choices.
 
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
+use kira_ui::row;
+use kira_ui::scale::Space;
 use std::collections::{BTreeSet, HashMap};
 
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Entity, EntityId, Global,
-    IntoElement, ParentElement as _, SharedString, Styled as _, Subscription, Window, div, px,
+    IntoElement, ParentElement as _, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SettingsDraft;
@@ -15,11 +22,10 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::forms::{ToggleSize, ToggleVariant, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
 
-use super::{muted, reset_button};
+use super::reset_button;
 
 /// The fields whose text the draft cannot hold, by dialog draft. Save waits while one is listed.
 #[derive(Default)]
@@ -137,14 +143,12 @@ impl SwitchRow {
             .min_w_0()
             .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
         if let Some(description) = self.description {
-            body = body.child(muted(description));
+            body = body.child(hint(description));
         }
-        let pair = div()
-            .flex()
+        let pair = row(Space::S3)
             .flex_1()
             .min_w_0()
             .items_start()
-            .gap(px(lengths::S_3))
             .child(
                 form_switch(self.testid, self.label)
                     .checked(self.on)
@@ -152,10 +156,8 @@ impl SwitchRow {
                     .on_change(change),
             )
             .child(body);
-        div()
-            .flex()
+        row(Space::S3)
             .items_start()
-            .gap(px(lengths::S_3))
             .child(
                 mark("field", pair)
                     .data("slot", "field")
@@ -175,20 +177,13 @@ pub(crate) fn headed(
     reset: impl Fn(&mut Window, &mut App) + 'static,
     body: impl IntoElement,
 ) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
+    column(Space::S1)
         .child(
             div()
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(label)),
-                )
+                .child(muted(label))
                 .child(reset_button(reset_testid.to_owned(), at_default, cx, reset)),
         )
         .child(body)
@@ -334,7 +329,7 @@ impl NumberField {
     /// The stepper, then the error or `help`.
     pub(crate) fn render(&self, help: Option<String>, cx: &App) -> AnyElement {
         let error = self.error(cx);
-        let mut body = div().flex().flex_col().gap(px(lengths::S_1)).child(
+        let mut body = column(Space::S1).child(
             number_stepper(self.testid, &self.input)
                 .disabled(self.disabled)
                 .invalid(error.is_some()),
@@ -343,12 +338,12 @@ impl NumberField {
             Some(error) => {
                 body = body.child(mark(
                     format!("{}-error", self.testid),
-                    div().text_color(colours::ERROR.hsla()).child(text(error)),
+                    toned(Tone::Error, error),
                 ));
             }
             None => {
                 if let Some(help) = help {
-                    body = body.child(mark(format!("{}-description", self.testid), muted(help)));
+                    body = body.child(mark(format!("{}-description", self.testid), hint(help)));
                 }
             }
         }

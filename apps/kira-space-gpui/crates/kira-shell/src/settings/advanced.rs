@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::log;
 use kira_core::settings::{SettingsStore, default_settings};
@@ -11,14 +11,15 @@ use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
+use kira_ui::column;
+use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::tokens::lengths;
+use kira_ui::scale::Space;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{AGENT_SERVICE_INFO, PROMPTS_SERVICE_SEND_TEST};
 use kira_wire::model::{AdvancedPatch, AdvancedSettings};
 
 use super::draft::merged;
-use super::muted;
 use super::rows::{
     NumberField, SwitchRow, agent_names, choice, edit, headed, range_error, resetter,
 };
@@ -131,16 +132,11 @@ impl AdvancedPane {
             current.git_log_level == default_settings().advanced.git_log_level,
             cx,
             reset,
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
-                .child(levels)
-                .child(muted(t(
-                    cx,
-                    space::SETTINGS_ADVANCED_GIT_LOG_LEVEL_DESCRIPTION,
-                    &[],
-                ))),
+            column(Space::S1).child(levels).child(hint(t(
+                cx,
+                space::SETTINGS_ADVANCED_GIT_LOG_LEVEL_DESCRIPTION,
+                &[],
+            ))),
         )
     }
 
@@ -207,10 +203,7 @@ impl AdvancedPane {
             at_default: on == default_settings().advanced.notify_prompts,
         }
         .render(cx, change, reset);
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        column(Space::S2)
             .child(row)
             .child(
                 div().flex().child(
@@ -273,10 +266,7 @@ impl Render for AdvancedPane {
             self.expensive.render(Some(help), cx),
         );
         let prompts = self.notify_prompts(current.notify_prompts, cx);
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        column(Space::S4)
             .child(level)
             .child(headless)
             .child(retention)

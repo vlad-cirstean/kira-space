@@ -8,10 +8,13 @@ use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 
 use crate::settings_dialog;
 use crate::status::popover_row;
@@ -56,12 +59,7 @@ impl HostIndicator {
                             .truncate()
                             .child(text(host.name.clone())),
                     )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(t(cx, state_label(&host.state), &[]))),
-                    );
+                    .child(muted(t(cx, state_label(&host.state), &[])).flex_none());
                 mark(format!("host-indicator-row-{}", host.id), line)
             })
             .collect();
@@ -85,17 +83,12 @@ impl HostIndicator {
                     .id("host-indicator-list")
                     .flex()
                     .flex_col()
-                    .max_h(px(320.0))
+                    .max_h(px(scale::LIST_MAX_H))
                     .overflow_y_scroll()
                     .children(rows)
                     .thumbs(),
             )
-            .child(
-                div()
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_2))
-                    .child(footer),
-            )
+            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(footer))
     }
 }
 

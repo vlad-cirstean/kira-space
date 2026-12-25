@@ -2,6 +2,10 @@
 //! while nothing runs.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{
@@ -25,7 +29,6 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE_STOP};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::{IdArgs, Run};
@@ -170,12 +173,7 @@ impl RunningOps {
                 ),
                 None => t(cx, workbench::STATUS_BAR_OPS_NOT_STOPPABLE_TOOLTIP, &[]),
             };
-            let muted = |content: String| {
-                div()
-                    .truncate()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(content))
-            };
+            let muted = |content: String| muted(content).truncate();
             let words = div()
                 .flex_1()
                 .min_w_0()
@@ -212,23 +210,22 @@ impl RunningOps {
         point_popover("status-ops-popover", at)
             .flush(true)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
-            .child(
-                div()
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_2))
-                    .child(text(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[]))),
-            )
+            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(text(t(
+                cx,
+                workbench::STATUS_BAR_OPS_TITLE,
+                &[],
+            ))))
             .child(
                 div()
                     .id("status-ops-list")
                     .flex()
                     .flex_col()
-                    .max_h(px(320.0))
+                    .max_h(px(scale::LIST_MAX_H))
                     .overflow_y_scroll()
                     .children(list)
                     .thumbs(),
             )
-            .child(div().px(px(lengths::S_3)).py(px(lengths::S_2)).child(open))
+            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(open))
     }
 }
 

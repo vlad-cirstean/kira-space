@@ -1,6 +1,14 @@
 //! Settings > Hosts: the remote hosts and what can be done to each. It acts on the service at once,
 //! outside the dialog's draft.
 
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -31,7 +39,6 @@ use kira_ui::controls::{
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select, form_textarea};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     HOSTS_SERVICE_ADD, HOSTS_SERVICE_BUILD, HOSTS_SERVICE_BUILD_LOG, HOSTS_SERVICE_RECREATE,
     HOSTS_SERVICE_REMOVE, HOSTS_SERVICE_START, HOSTS_SERVICE_STOP, HOSTS_SERVICE_UPDATE,
@@ -40,7 +47,7 @@ use kira_wire::bridge::{
 use kira_wire::hosts::ImageSpec;
 use serde::de::DeserializeOwned;
 
-use super::{ask, muted};
+use super::ask;
 
 /// The largest setup script the service stores.
 const SCRIPT_MAX_BYTES: usize = 64 * 1024;
@@ -304,24 +311,16 @@ impl HostsPane {
             t(cx, space::HOSTS_IMAGE_KIRA_DEV_OPTION, &[])
         };
         let mut status = div().flex().flex_col().child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+            row(Space::S2)
                 .child(state_dot(&host.state, cx))
                 .child(text(t(cx, state_label(&host.state), &[]))),
         );
         if host.state == "error" && !host.reason.is_empty() {
-            status = status.child(mark(
-                "host-reason",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(host.reason.clone())),
-            ));
+            status = status.child(mark("host-reason", toned(Tone::Error, host.reason.clone())));
         }
         if host.recreate_pending {
             let pending = t(cx, space::SETTINGS_HOSTS_RECREATE_PENDING_STATUS, &[]);
-            status = status.child(mark("host-recreate-pending", div().child(muted(pending))));
+            status = status.child(mark("host-recreate-pending", div().child(hint(pending))));
         }
         let name = t(
             cx,
@@ -356,15 +355,10 @@ impl HostsPane {
                     common::PRODUCT_DOCKER_LABEL,
                     &[],
                 )))))
-                .child(column(mark(
-                    "host-image",
-                    div().font_family("monospace").child(text(image)),
-                )))
+                .child(column(mark("host-image", data_text(image))))
                 .child(column(mark(
                     "host-runner",
-                    div()
-                        .font_family("monospace")
-                        .child(text(host.runner_version.clone())),
+                    data_text(host.runner_version.clone()),
                 )))
                 .child(column(
                     mark("host-state", status).data("host-state", host.state.clone()),
@@ -376,11 +370,7 @@ impl HostsPane {
 }
 
 fn line() -> gpui::Div {
-    div()
-        .flex()
-        .items_start()
-        .gap(px(lengths::S_3))
-        .py(px(lengths::S_1))
+    row(Space::S3).items_start().pad_y(Space::S1)
 }
 
 fn column(content: impl IntoElement) -> gpui::Div {
@@ -412,12 +402,9 @@ impl Render for HostsPane {
             .on_press(move |window, cx| {
                 pane.update(cx, |pane, cx| pane.edit(None, window, cx)).ok();
             });
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
-            .child(muted(t(cx, space::SETTINGS_HOSTS_DESCRIPTION, &[])))
-            .child(muted(t(cx, space::SETTINGS_HOSTS_SIGN_IN_HINT, &[])));
+        let mut view = kira_ui::column(Space::S3)
+            .child(hint(t(cx, space::SETTINGS_HOSTS_DESCRIPTION, &[])))
+            .child(hint(t(cx, space::SETTINGS_HOSTS_SIGN_IN_HINT, &[])));
         if let Some(failure) = failure {
             view = view.child(mark(
                 "hosts-pane-error",
@@ -438,14 +425,14 @@ impl Render for HostsPane {
                 space::HOSTS_FIELD_RUNNER_LABEL,
                 common::FIELD_STATUS_LABEL,
             ]
-            .map(|label| column(muted(t(cx, label, &[]))));
+            .map(|label| column(hint(t(cx, label, &[]))));
             let rows: Vec<AnyElement> = hosts.iter().map(|host| self.row(host, cx)).collect();
             view = view.child(mark(
                 "hosts-table",
                 div()
                     .flex()
                     .flex_col()
-                    .child(line().children(head).child(div().w(px(24.0))))
+                    .child(line().children(head).child(div().w(px(scale::SLOT_W))))
                     .children(rows),
             ));
         }
@@ -683,7 +670,7 @@ impl Render for EditDialog {
                     .child(form_input("host-edit-seed-depth", &self.depth)),
             );
         if self.host.is_some() {
-            view = view.body(muted(label(space::HOSTS_EDIT_IMAGE_CHANGE_HINT)));
+            view = view.body(hint(label(space::HOSTS_EDIT_IMAGE_CHANGE_HINT)));
         }
         if let Some(error) = self.saving.error() {
             view = view.body(mark(
@@ -774,15 +761,11 @@ impl Render for LogDialog {
         let body = if content.is_empty() {
             mark(
                 "host-build-log-empty",
-                div().child(muted(t(cx, space::HOSTS_BUILD_LOG_EMPTY, &[]))),
+                div().child(hint(t(cx, space::HOSTS_BUILD_LOG_EMPTY, &[]))),
             )
             .into_any_element()
         } else {
-            mark(
-                "host-build-log-text",
-                div().font_family("monospace").child(text(content)),
-            )
-            .into_any_element()
+            mark("host-build-log-text", data_text(content)).into_any_element()
         };
         let owner = self.owner.clone();
         dialog(

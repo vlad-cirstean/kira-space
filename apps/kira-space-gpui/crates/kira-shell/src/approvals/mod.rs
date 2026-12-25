@@ -15,12 +15,13 @@ mod script;
 
 pub(crate) use kinds::{KeptRow, kinds};
 
+use kira_ui::controls::muted;
 use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyView, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    Styled as _, Subscription, Window, div,
+    Subscription, Window, div,
 };
 use kira_core::approvals::{ApprovalsView, mine};
 use kira_core::clock::Clock;
@@ -32,7 +33,6 @@ use kira_query::hydrate::{Hydrated, hydrate};
 use kira_query::{client, hub};
 use kira_ui::mark::{mark, text};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{APPROVALS_SERVICE_ANSWER, APPROVALS_SERVICE_LIST, PROMPTS_SERVICE_LIST};
 use kira_wire::channels::{APPROVALS_CHANGED, PROMPTS_CHANGED, PROMPTS_REVEAL};
@@ -221,9 +221,7 @@ impl Approvals {
 
     fn toast(&self, mine: &[Item], deferred: bool, cx: &mut Context<Self>) -> AnyElement {
         let muted = |testid: &'static str, value: String| {
-            let words = div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(value));
+            let words = muted(value);
             mark(testid, words).into_any_element()
         };
         let count = t(
