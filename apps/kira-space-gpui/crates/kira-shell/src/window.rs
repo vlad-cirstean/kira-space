@@ -290,6 +290,7 @@ impl Render for TitleBar {
             .min_w_0()
             .truncate()
             .text_scale(TextSize::Md)
+            .line_height(px(scale::TITLE_LINE))
             .medium()
             .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
         // Icon and words share the mark, as the web's.

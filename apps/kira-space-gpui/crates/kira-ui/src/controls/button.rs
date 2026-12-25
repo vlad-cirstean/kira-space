@@ -21,6 +21,7 @@ use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::focus_tipped;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
+use crate::scale::IconSize;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -542,10 +543,16 @@ impl RenderOnce for ActionButton {
                     | ButtonSize::TouchIcon
                     | ButtonSize::Title
             );
+        // The status bar draws its glyphs one smaller.
+        let glyph_size = if self.size == ButtonSize::Status && self.icon_size == GLYPH {
+            f32::from(IconSize::Xs.px())
+        } else {
+            self.icon_size
+        };
         if self.pending {
-            el = el.child(icon("loading").spinning(true).size(self.icon_size));
+            el = el.child(icon("loading").spinning(true).size(glyph_size));
         } else if let Some(name) = self.icon {
-            el = el.child(icon(name).size(self.icon_size));
+            el = el.child(icon(name).size(glyph_size));
         }
         if let Some(label) = label.clone().filter(|_| !icon_only) {
             el = el.child(text(label));

@@ -17,6 +17,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
+use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
@@ -43,7 +44,8 @@ impl Render for UpdateItem {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.update.read(cx);
         if !state.available() {
-            return div().into_any_element();
+            // Out of flow, so the bar's side leaves no gap for it.
+            return div().absolute().into_any_element();
         }
         let target = state.target_version().to_owned();
         let newest = state.stepped().then(|| state.newest_version().to_owned());
@@ -211,12 +213,12 @@ impl Render for MetricsItem {
                 div()
                     .flex()
                     .gap_by(Space::S2)
-                    .child(figure("app-metrics-cpu", cpu, 36.0))
+                    .child(figure("app-metrics-cpu", cpu, scale::METRIC_CPU_W))
                     .child(kira_ui::controls::toned(
                         kira_ui::controls::Tone::Muted,
                         "·",
                     ))
-                    .child(figure("app-metrics-mem", memory, 60.0)),
+                    .child(figure("app-metrics-mem", memory, scale::METRIC_MEM_W)),
             )
             .into_any_element()
     }

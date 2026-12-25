@@ -104,6 +104,15 @@ pub const TITLEBAR_INSET_LEFT: f32 = lengths::TITLEBAR_INSET_LEFT;
 pub const ICON_BOX: f32 = lengths::ICON_BOX;
 /// The app icon of the title bar, and its corner as a share of the side.
 pub const APP_ICON: f32 = 16.0;
+/// The line box of the app's name in the title bar.
+pub const TITLE_LINE: f32 = 18.0;
+/// The least widths of the status bar's figures, the web's `5ch` and `9ch`.
+pub const METRIC_CPU_W: f32 = 34.7;
+pub const METRIC_MEM_W: f32 = 62.45;
+/// The line that names a restore row.
+pub const RESTORE_HEAD_H: f32 = 18.0;
+/// The indent of the rows that cannot be restored.
+pub const RESTORE_GONE_INDENT: f32 = 24.0;
 pub const APP_ICON_CORNER: f32 = 0.2237;
 /// `leading-normal`.
 pub const BODY_LINE: f32 = 1.5;
