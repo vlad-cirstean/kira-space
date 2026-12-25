@@ -9,7 +9,7 @@ use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value};
 use kira_i18n::messages::catalog::{common, docker};
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
@@ -192,7 +192,7 @@ pub(super) fn resource_detail(
     let used: AnyElement = if users.is_empty() {
         mark(
             "docker-used-by-empty",
-            muted(t(cx, docker::RESOURCE_NO_CONTAINERS_EMPTY_HINT, &[])).text_scale(TextSize::Sm),
+            muted_sm(t(cx, docker::RESOURCE_NO_CONTAINERS_EMPTY_HINT, &[])),
         )
         .into_any_element()
     } else {

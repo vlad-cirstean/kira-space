@@ -115,6 +115,11 @@ pub trait KiraStyle: Styled + Sized {
         self.font_weight(FontWeight::SEMIBOLD)
     }
 
+    /// The weight of the head row of a Markdown table.
+    fn bold(self) -> Self {
+        self.font_weight(FontWeight::BOLD)
+    }
+
     /// The font of a value that came from data: code, ids, paths, commands.
     fn font_data(self) -> Self {
         self.font_family(DATA_FONT)

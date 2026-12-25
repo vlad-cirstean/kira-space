@@ -82,6 +82,23 @@ pub fn progress_toned(value: f32, tone: Option<Tone>) -> impl IntoElement {
     })
 }
 
+/// A thin rounded bar filled by `parts`, each a share of the whole and its colour: usage against a
+/// limit, or a split. It carries no role, as the web's hides it from assistive readers.
+pub fn meter(height: gpui::Pixels, parts: impl IntoIterator<Item = (f32, Colour)>) -> Div {
+    div()
+        .flex()
+        .w_full()
+        .h(height)
+        .rounded_full()
+        .overflow_hidden()
+        .bg(colours::BG_INPUT.hsla())
+        .children(
+            parts
+                .into_iter()
+                .map(|(share, fill)| div().h_full().w(relative(share)).bg(fill.hsla())),
+        )
+}
+
 /// A pulsing placeholder block of the field colour.
 pub fn skeleton(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
     mark(

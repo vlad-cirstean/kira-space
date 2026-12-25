@@ -144,7 +144,7 @@ impl PlanView {
                 kira_ui::controls::subtle(words),
             ));
         } else if !e.summary.is_empty() {
-            body = body.child(kira_ui::controls::caption(e.summary.clone()).truncate());
+            body = body.child(kira_ui::controls::muted_sm(e.summary.clone()).truncate());
         }
         for a in &e.approvals {
             body = body.child(self.approval(a, cx));

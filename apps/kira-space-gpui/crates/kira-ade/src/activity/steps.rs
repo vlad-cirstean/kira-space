@@ -12,7 +12,7 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, badge, progress};
-use kira_ui::controls::{caption, muted};
+use kira_ui::controls::{muted, muted_sm};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::scale::{IconSize, Radius, STEP_MARK, SUB_STEP_MARK, Space, Width};
@@ -118,7 +118,7 @@ impl PlanView {
             return None;
         }
         let mut head = row(Space::S4).child(
-            kira_ui::controls::caption(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_1(),
+            kira_ui::controls::muted_sm(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_1(),
         );
         if data.total > 0 {
             let args = [
@@ -276,7 +276,7 @@ impl PlanView {
         };
         let mut body = column(Space::S1).min_w_0().flex_1().child(line);
         if !note.is_empty() {
-            body = body.child(caption(note.clone()));
+            body = body.child(muted_sm(note.clone()));
         }
         if !step.steps.is_empty() {
             let below = Level {

@@ -7,7 +7,7 @@ mod proof;
 mod steps;
 pub(crate) use line::tool_label;
 
-use kira_ui::controls::caption;
+use kira_ui::controls::muted_sm;
 use kira_ui::scale::{
     COMPOSER_H, ENTRY_CLAMP, INSET_PAD_X, IconSize, Space, TAG_CELL_W, TIME_COL_W,
 };
@@ -715,7 +715,7 @@ impl PlanView {
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
         row(Space::S2)
-            .child(caption(keyed("space.ade.proof.chain.title", cx)).flex_1())
+            .child(muted_sm(keyed("space.ade.proof.chain.title", cx)).flex_1())
             .child(timeline)
             .children(show_all)
             .children(audit)
@@ -938,7 +938,7 @@ impl PlanView {
         if h.state == "note" && !(h.from_step_name.is_empty() && h.from_step_id.is_empty()) {
             let stage = step_label(&h.from_step_name, &h.from_step_id, cx);
             let label = titled("space.ade.notes.entry.during.label", "stage", stage, cx);
-            head = head.child(mark("ade-note-stage", caption(label)));
+            head = head.child(mark("ade-note-stage", muted_sm(label)));
         }
         if h.source == "run" {
             head = head.child(chip("run", keyed("common.action.run.label", cx)));
@@ -955,7 +955,7 @@ impl PlanView {
         }
         head = head
             .child(kira_ui::spacer())
-            .child(caption(relative(at(h), cx)));
+            .child(muted_sm(relative(at(h), cx)));
         head = head.children(self.origin_session(
             &format!("handover-{}", h.id),
             &h.task_id,
@@ -1035,7 +1035,7 @@ impl PlanView {
             );
         } else if h.source == "child" && h.body.trim().is_empty() {
             let label = keyed("space.ade.notes.childFinishedEmpty.label", cx);
-            body = body.child(mark("ade-handover-child-empty", caption(label)));
+            body = body.child(mark("ade-handover-child-empty", muted_sm(label)));
         } else if let Some(markdown) = activity.bodies.get(&h.id) {
             let id = h.id.clone();
             let expanded = activity.expanded.contains(&h.id);
@@ -1106,14 +1106,14 @@ impl PlanView {
             content = content.child(div().id(own).flex_none().child(button));
         }
         if let Some(r) = record {
-            content = content.child(caption(line::actor(&r.actor, cx)));
+            content = content.child(muted_sm(line::actor(&r.actor, cx)));
             if !r.reason.is_empty() || r.off_route {
                 let reason = if r.reason.is_empty() {
                     keyed("space.ade.timeline.noReason.label", cx)
                 } else {
                     r.reason.clone()
                 };
-                content = content.child(caption(reason).truncate());
+                content = content.child(muted_sm(reason).truncate());
             }
             if r.off_route {
                 let label = keyed("space.ade.timeline.offRoute.label", cx);
@@ -1145,7 +1145,7 @@ impl PlanView {
             .child(
                 div()
                     .w(px(TIME_COL_W))
-                    .child(caption(relative(e.at, cx)).truncate()),
+                    .child(muted_sm(relative(e.at, cx)).truncate()),
             )
             .child(content)
             .children(record.and_then(|r| {

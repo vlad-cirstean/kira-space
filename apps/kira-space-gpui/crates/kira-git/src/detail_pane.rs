@@ -37,6 +37,7 @@ use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
+use crate::badges::{change_request_noun, open_change_request};
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
 use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_loading};
@@ -191,18 +192,8 @@ impl CommitPane {
         let Some(host) = self.pane.host(cx) else {
             return;
         };
-        let noun = self.words(cx).noun;
-        let open = host.open_change_request(number, cx);
-        let task = cx.spawn(async move |_, cx| {
-            let error = open.await.err()?;
-            Some(cx.update(|cx| {
-                t(
-                    cx,
-                    git::ASYNC_OPEN_CHANGE_REQUEST_ERROR,
-                    &[("changeRequestNoun", noun.into()), ("error", error.into())],
-                )
-            }))
-        });
+        let requests = self.pane.session.read(cx).change_requests.clone();
+        let task = open_change_request(&host, &requests, number, cx);
         self.announce_after(task, cx);
     }
 
@@ -214,18 +205,18 @@ impl CommitPane {
 
     fn words(&self, cx: &App) -> Words {
         let requests = self.pane.session.read(cx).change_requests.read(cx);
+        let noun = change_request_noun(requests, cx);
         if let Some(host) = requests.host() {
             return Words {
                 label: host.label.clone(),
                 change_request: host.change_request.clone(),
-                noun: host.change_request_noun.clone(),
+                noun,
             };
         }
-        let change_request = t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]);
         Words {
             label: t(cx, common::GIT_HOST_LABEL, &[]),
-            noun: change_request.to_lowercase(),
-            change_request,
+            change_request: t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]),
+            noun,
         }
     }
 

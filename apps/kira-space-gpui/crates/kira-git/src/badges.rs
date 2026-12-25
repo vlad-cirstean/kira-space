@@ -2,12 +2,15 @@
 
 use crate::list::RowMetrics;
 use gpui::{
-    AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
+    AnyElement, App, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
+    div, px,
 };
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 
 use kira_core::text::t;
+use kira_git_state::change_requests::ChangeRequests;
+use kira_git_state::host::Host;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -16,6 +19,33 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestRecord;
+
+/// What the host calls its change requests, or the plain name while it is unknown.
+pub(crate) fn change_request_noun(requests: &ChangeRequests, cx: &App) -> String {
+    match requests.host() {
+        Some(host) => host.change_request_noun.clone(),
+        None => t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]).to_lowercase(),
+    }
+}
+
+/// Opens a change request on its host. Resolves to the text to announce when that fails.
+pub(crate) fn open_change_request(
+    host: &Host,
+    requests: &Entity<ChangeRequests>,
+    number: i64,
+    cx: &mut App,
+) -> Task<Option<String>> {
+    let noun = change_request_noun(requests.read(cx), cx);
+    let open = host.open_change_request(number, cx);
+    cx.spawn(async move |cx| {
+        let error = open.await.err()?;
+        let params = [
+            ("changeRequestNoun", Arg::from(noun.as_str())),
+            ("error", Arg::from(error.as_str())),
+        ];
+        Some(cx.update(|cx| t(cx, git::ASYNC_OPEN_CHANGE_REQUEST_ERROR, &params)))
+    })
+}
 
 /// Badges past this many fold into a `+N`.
 const MAX_VISIBLE: usize = 3;

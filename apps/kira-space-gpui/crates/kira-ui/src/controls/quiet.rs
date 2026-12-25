@@ -26,8 +26,8 @@ pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
         .child(text(body.into()))
 }
 
-/// A small muted line.
-pub fn caption(body: impl Into<SharedString>) -> Div {
+/// Muted words one step smaller: the meta beside a value.
+pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
 }
 

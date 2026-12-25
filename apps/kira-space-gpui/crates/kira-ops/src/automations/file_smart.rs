@@ -2,7 +2,7 @@
 
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::collections::HashMap;
@@ -302,7 +302,7 @@ impl FileDialog {
             out = out.child(mark(
                 "smart-bash-pattern",
                 row(Space::S2)
-                    .child(spacer().child(text(pattern)))
+                    .child(grow().child(text(pattern)))
                     .child(remove),
             ));
         }
@@ -343,7 +343,7 @@ impl FileDialog {
             });
         out = out.child(
             row(Space::S2)
-                .child(spacer().child(form_input("smart-bash-input", &state)))
+                .child(grow().child(form_input("smart-bash-input", &state)))
                 .child(add),
         );
         mark("smart-bash-patterns", out).into_any_element()
@@ -414,7 +414,7 @@ impl FileDialog {
                 });
             out = out.child(
                 row(Space::S2)
-                    .child(spacer().child(form_input("smart-mcp-add-input", &state)))
+                    .child(grow().child(form_input("smart-mcp-add-input", &state)))
                     .child(add),
             );
         }

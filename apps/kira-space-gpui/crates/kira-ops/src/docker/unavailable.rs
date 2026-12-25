@@ -3,13 +3,12 @@
 use gpui::{AnyElement, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
 use kira_ui::scale::NOTE_MAX_W;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::docker::Status;
 
 use super::common::endpoint_chip;
@@ -85,7 +84,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
             t(cx, docker::UNAVAILABLE_ERROR_HINT, &[]),
         ),
     };
-    let line = |value: String| muted(value).text_scale(TextSize::Sm).max_w(px(NOTE_MAX_W));
+    let line = |value: String| muted_sm(value).max_w(px(NOTE_MAX_W));
     let mut state = empty_state(t(cx, title, &[]))
         .icon("debug-disconnect")
         .description(hint)

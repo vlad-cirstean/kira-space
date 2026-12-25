@@ -113,8 +113,8 @@ pub(super) struct Size {
 
 pub(super) struct Dragged {
     pub size: Size,
-    /// The size a running drag started from.
-    before: Size,
+    /// The size a running resize started from.
+    before: Option<Size>,
     /// The extent of the dragged axis and the pointer, as the press found them.
     grab: (f32, Point<Pixels>),
     _activation: Subscription,
@@ -127,13 +127,17 @@ impl Dragged {
             cx,
             |window, cx| Self {
                 size: Size::default(),
-                before: Size::default(),
+                before: None,
                 grab: (0.0, Point::default()),
                 // A release can vanish with the window itself, so leaving it ends the drag.
                 _activation: cx.observe_window_activation(window, |this: &mut Self, window, cx| {
-                    if !window.is_window_active() && cx.has_active_drag() {
+                    // Another drag in the dialog is not this one's to undo.
+                    if !window.is_window_active()
+                        && cx.has_active_drag()
+                        && let Some(before) = this.before.take()
+                    {
                         cx.stop_active_drag(window);
-                        this.size = this.before;
+                        this.size = before;
                         cx.notify();
                     }
                 }),
@@ -185,6 +189,7 @@ pub(super) fn handle(
     };
     let focus = focus_for(&testid, window, cx);
     let (state, started, pressed) = (state.clone(), state.clone(), state.clone());
+    let (dropped, dropped_out) = (state.clone(), state.clone());
     let el = div()
         .id(testid.clone())
         .absolute()
@@ -194,8 +199,14 @@ pub(super) fn handle(
             pressed.update(cx, |state, _| state.grab = (current, event.position));
         })
         .on_drag(edge, move |_, _, _, cx| {
-            started.update(cx, |state, _| state.before = state.size);
+            started.update(cx, |state, _| state.before = Some(state.size));
             cx.new(|_| Empty)
+        })
+        .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+            dropped.update(cx, |state, _| state.before = None);
+        })
+        .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
+            dropped_out.update(cx, |state, _| state.before = None);
         })
         .on_key_down(move |event: &KeyDownEvent, window, cx| {
             let step = match (edge, event.keystroke.key.as_str()) {
@@ -248,10 +259,12 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{
-        Context, InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton,
-        ParentElement as _, Render, Styled as _, TestAppContext, Window, div, point, px,
+        AppContext as _, Context, Empty, InteractiveElement as _, IntoElement, KeyDownEvent,
+        Modifiers, MouseButton, ParentElement as _, Render, StatefulInteractiveElement as _,
+        Styled as _, TestAppContext, Window, div, point, px,
     };
 
+    use crate::mark::mark;
     use crate::mark::record::{self, find};
     use crate::overlay::dialog::dialog;
 
@@ -276,6 +289,13 @@ mod tests {
                         dialog("d", "Title", "Close")
                             .prompt(true)
                             .resizable("Width", "Height")
+                            .body(mark(
+                                "other-drag",
+                                div()
+                                    .id("other-drag")
+                                    .size(px(40.0))
+                                    .on_drag((), |_, _, _, cx| cx.new(|_| Empty)),
+                            ))
                             .on_close(move |_, _| closed.set(closed.get() + 1)),
                     ),
             )
@@ -336,5 +356,26 @@ mod tests {
             (moved.center().x - to.x).abs() <= px(1.0),
             "{moved:?} {to:?}"
         );
+
+        // Leaving the window in another drag keeps the size of the finished resize.
+        let other = find(&record::tree(), "other-drag")
+            .expect("other drag")
+            .bounds
+            .center();
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        cx.simulate_mouse_down(other, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            other + point(px(12.0), px(0.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert!(cx.update(|_, app| app.has_active_drag()));
+        cx.deactivate_window();
+        cx.run_until_parked();
+        let kept = find(&record::tree(), "dialog-resize-x")
+            .expect("handle")
+            .bounds;
+        assert!((kept.center().x - to.x).abs() <= px(1.0), "{kept:?} {to:?}");
     }
 }

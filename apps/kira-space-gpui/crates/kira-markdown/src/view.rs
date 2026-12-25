@@ -4,7 +4,6 @@ use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::PARAGRAPH_REMS;
-use kira_ui::scale::TABLE_HEAD_WEIGHT;
 use kira_ui::scale::{Radius, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
@@ -238,7 +237,7 @@ fn prose() -> TextViewStyle {
     let head = StyleRefinement::default()
         .bg(transparent_black())
         .text_color(colours::FG.hsla())
-        .font_weight(TABLE_HEAD_WEIGHT);
+        .bold();
     let cell = StyleRefinement::default()
         .pad_x(Space::S4)
         .pad_y(Space::S2)

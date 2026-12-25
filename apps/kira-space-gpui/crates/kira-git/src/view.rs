@@ -33,6 +33,8 @@ use kira_core::timer::Debounce;
 use kira_core::view::dialog_host::DialogView;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
+use kira_core::view::window_boot::WindowStores;
+use kira_core::workspace::WorkspaceStore;
 use kira_git_state::graph::{RowKind, TipRef};
 use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
 use kira_git_state::notice::{self, FailureNotice};
@@ -59,6 +61,7 @@ use kira_wire::gitclient::GitStatus;
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
+use crate::badges::open_change_request;
 use crate::columns;
 use crate::detail_pane::CommitPane;
 use crate::force_push::ForcePushDialog;
@@ -96,6 +99,7 @@ pub(crate) struct RepoGraphView {
     tab_id: String,
     code_repo_id: String,
     tabs: Entity<TabsStore>,
+    workspace: Entity<WorkspaceStore>,
     layout: Entity<LayoutStore>,
     repos: Entity<CodeRepos>,
     pub(crate) session: Entity<GitSession>,
@@ -214,9 +218,35 @@ pub(crate) fn load_more_label(busy: bool, remaining: i64, page: i64, cx: &App) -
 /// A blur and a focus this close together send one sync request.
 const FOCUS_SYNC: Duration = Duration::from_millis(1000);
 
+/// The graph tab is the active one of its repository, and that repository is the one on screen.
+fn graph_shown(
+    workspace: &Entity<WorkspaceStore>,
+    tabs: &Entity<TabsStore>,
+    code_repo_id: &str,
+    tab_id: &str,
+    cx: &App,
+) -> bool {
+    workspace.read(cx).visible_workspace(cx) == code_repo_id
+        && tabs.read(cx).active_id(code_repo_id) == Some(tab_id)
+}
+
 impl RepoGraphView {
     fn shown(&self, cx: &App) -> bool {
-        self.tabs.read(cx).active_id(&self.code_repo_id) == Some(&self.tab_id)
+        graph_shown(
+            &self.workspace,
+            &self.tabs,
+            &self.code_repo_id,
+            &self.tab_id,
+            cx,
+        )
+    }
+
+    /// A hidden graph holds its refreshes until it shows again.
+    fn visibility_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.shown(cx);
+        let graph = self.session.read(cx).graph.clone();
+        graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+        self.focus_changed(window, cx);
     }
 
     /// A regained focus reads change requests at once; a lost one slows the backend's polling.
@@ -237,11 +267,12 @@ impl RepoGraphView {
     pub(crate) fn new(
         tab: &TabRecord,
         window_key: &str,
-        tabs: Entity<TabsStore>,
-        layout: Entity<LayoutStore>,
+        stores: &WindowStores,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Entity<Self>> {
+        let (tabs, layout) = (stores.tabs.clone(), stores.layout.clone());
+        let (workspace, mode_store) = (stores.workspace.clone(), stores.mode.clone());
         let code_repo_id = tab.workspace_id.clone()?;
         let repos = Shared::<CodeRepos>::get(cx);
         let root = repos.read(cx).record(&code_repo_id)?.root.clone();
@@ -277,12 +308,14 @@ impl RepoGraphView {
                 cx.observe(&settings, |_, _, cx| cx.notify()),
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
-                // Behind another tab the graph holds its refreshes until it shows again.
                 cx.observe_in(&tabs, window, |this: &mut Self, _, window, cx| {
-                    let shown = this.shown(cx);
-                    let graph = this.session.read(cx).graph.clone();
-                    graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
-                    this.focus_changed(window, cx);
+                    this.visibility_changed(window, cx)
+                }),
+                cx.observe_in(&workspace, window, |this: &mut Self, _, window, cx| {
+                    this.visibility_changed(window, cx)
+                }),
+                cx.observe_in(&mode_store, window, |this: &mut Self, _, window, cx| {
+                    this.visibility_changed(window, cx)
                 }),
                 cx.observe_window_activation(window, Self::focus_changed),
             ];
@@ -373,7 +406,15 @@ impl RepoGraphView {
                     cx.observe(&stashes, |this: &mut Self, _, cx| this.on_stash(cx)),
                 ])
                 .collect::<Vec<_>>();
+            let shown = graph_shown(&workspace, &tabs, &code_repo_id, &tab_id, cx);
+            graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+            // The backend starts focused, so only a view that starts unwatched has to say so.
+            let app_focused = window.is_window_active() && shown;
+            if !app_focused {
+                requests.update(cx, |requests, cx| requests.sync_focus(false, cx));
+            }
             let mut this = Self {
+                workspace,
                 tab_id,
                 code_repo_id,
                 tabs,
@@ -427,7 +468,7 @@ impl RepoGraphView {
                 local_pane,
                 routed: None,
                 opened_stash: None,
-                app_focused: true,
+                app_focused,
                 focus_sync: Debounce::new(FOCUS_SYNC),
                 _subscriptions: subscriptions,
             };
@@ -1258,26 +1299,13 @@ impl RepoGraphView {
             return;
         };
         let host = session.host(self.tabs.clone(), &self.code_repo_id, repo_id);
-        let noun = session
-            .change_requests
-            .read(cx)
-            .host()
-            .map(|host| host.change_request_noun.clone())
-            .unwrap_or_else(|| t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]).to_lowercase());
-        let open = host.open_change_request(number, cx);
+        let requests = session.change_requests.clone();
+        let failed = open_change_request(&host, &requests, number, cx);
         cx.spawn(async move |this, cx| {
-            let Err(error) = open.await else {
+            let Some(message) = failed.await else {
                 return;
             };
-            this.update(cx, |this, cx| {
-                let params = [
-                    ("changeRequestNoun", Arg::from(noun.as_str())),
-                    ("error", Arg::from(error.as_str())),
-                ];
-                let message = t(cx, git::ASYNC_OPEN_CHANGE_REQUEST_ERROR, &params);
-                this.say(message, cx);
-            })
-            .ok();
+            this.update(cx, |this, cx| this.say(message, cx)).ok();
         })
         .detach();
     }

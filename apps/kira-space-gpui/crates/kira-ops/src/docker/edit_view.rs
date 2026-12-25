@@ -2,12 +2,10 @@
 
 use super::common::detail_skeleton;
 use gpui_component::v_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
-use kira_ui::style::TextSize;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
@@ -380,11 +378,11 @@ impl Render for EditView {
                 let line = row(Space::S2)
                     .items_stretch()
                     .flex_wrap()
-                    .child(
-                        muted(format!("{}:", t(cx, docker::EDIT_PRESERVED_LABEL, &[])))
-                            .text_scale(TextSize::Sm),
-                    )
-                    .child(muted(preserved.join(", ")).text_scale(TextSize::Sm));
+                    .child(muted_sm(format!(
+                        "{}:",
+                        t(cx, docker::EDIT_PRESERVED_LABEL, &[])
+                    )))
+                    .child(muted_sm(preserved.join(", ")));
                 wrap = wrap.child(mark("docker-edit-preserved", div().child(line)));
             }
             mark("docker-edit-section-recreate", div().child(wrap))

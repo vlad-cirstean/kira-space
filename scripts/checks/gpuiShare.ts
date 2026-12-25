@@ -64,12 +64,17 @@ const BOXES = new Set(['pressable']);
 /** Links whose closure styles the element they are on. */
 const SAME_ELEMENT = /^(?:when\w*|map|hover|active|group_hover|focus(?:_visible)?)$/;
 
-function restyles(code: string, links: readonly Link[]): boolean {
+/** The words of `kira-ui` that stand back: each has its size, so setting one overrules it. */
+const QUIET = new Set(['muted', 'muted_sm', 'hint', 'note', 'toned', 'data_text']);
+
+function restyles(code: string, links: readonly Link[], word: string): boolean {
+  const over = (setter: string) =>
+    RESTYLE.test(setter) || (setter === 'text_scale' && QUIET.has(word));
   return links.some(
     ({ name, args }) =>
-      RESTYLE.test(name) ||
+      over(name) ||
       (SAME_ELEMENT.test(name) &&
-        [...code.slice(...args).matchAll(/\.\s*(\w+)\s*\(/g)].some((m) => RESTYLE.test(m[1]))),
+        [...code.slice(...args).matchAll(/\.\s*(\w+)\s*\(/g)].some((m) => over(m[1]))),
   );
 }
 
@@ -219,7 +224,7 @@ function siteKind(
   const [, path, name] = call;
   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
   const type = /(\w+)::$/.exec(path)?.[1];
-  const reused = (): keyof Share => (restyles(code, linksOf(code, call)) ? 'own' : 'shared');
+  const reused = (): keyof Share => (restyles(code, linksOf(code, call), name) ? 'own' : 'shared');
   if (type && /^[A-Z]/.test(type))
     return shared.assoc.has(`${type}::${name}`) && !isLocal('', type, local.types, imports)
       ? reused()

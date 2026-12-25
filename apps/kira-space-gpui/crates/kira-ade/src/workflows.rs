@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, caption, hint, muted, toned};
+use kira_ui::controls::{Tone, hint, muted, muted_sm, toned};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::{column, row};
@@ -437,7 +437,7 @@ impl WorkflowsPage {
             .child(head)
             .child(mark(
                 "ade-wf-row-steps",
-                kira_ui::controls::caption(steps).truncate(),
+                kira_ui::controls::muted_sm(steps).truncate(),
             ));
         let body = if chosen {
             body.bg(colours::SELECT.hsla())
@@ -521,7 +521,7 @@ impl WorkflowsPage {
             .map(|(at, e)| self.row(at, e, current == Some(e.file_name.as_str()), cx))
             .collect();
         let section =
-            caption(t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_SECTION_LABEL, &[])).pad_x(Space::S2);
+            muted_sm(t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_SECTION_LABEL, &[])).pad_x(Space::S2);
         let intro = hint(t(cx, space::ADE_WORKFLOWS_PAGE_INTRO_BODY, &[]))
             .pad_x(Space::S2)
             .pt(Space::S5.px());

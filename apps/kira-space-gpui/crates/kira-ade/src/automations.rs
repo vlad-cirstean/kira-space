@@ -9,7 +9,7 @@ use kira_core::clock::Clock;
 use kira_core::runs::{RunList, elapsed_text, mark_seen, seen_runs, state_label, state_variant};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::caption;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip_of;
@@ -99,7 +99,7 @@ impl PlanView {
             .delayed_tooltip(tooltip_of(tip))
             .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
-            .children(elapsed.map(kira_ui::controls::caption))
+            .children(elapsed.map(kira_ui::controls::muted_sm))
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 open(&run, window, cx);
@@ -130,7 +130,7 @@ impl PlanView {
             return None;
         }
         let rows: Vec<AnyElement> = runs.into_iter().map(|r| self.run_row(r, cx)).collect();
-        let heading = caption(t(cx, common::SCRIPT_RUNS_LABEL, &[]));
+        let heading = muted_sm(t(cx, common::SCRIPT_RUNS_LABEL, &[]));
         let list = column(Space::S2)
             .id("ade-automations-list")
             .max_h(Extent::H48.px())
@@ -166,9 +166,9 @@ impl PlanView {
             )
             .children(
                 (!run.branch_label.is_empty())
-                    .then(|| kira_ui::controls::caption(run.branch_label.clone()).flex_none()),
+                    .then(|| kira_ui::controls::muted_sm(run.branch_label.clone()).flex_none()),
             )
-            .child(kira_ui::controls::caption(elapsed).flex_none().ml_auto())
+            .child(kira_ui::controls::muted_sm(elapsed).flex_none().ml_auto())
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_run(&toggled, cx)));
         let mut line = row(Space::S3).child(summary);
         if run.kind == "smart" {
