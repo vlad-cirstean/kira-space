@@ -12,7 +12,7 @@ import {
   type UiLocator,
   type UiPage,
 } from '../ui/fixtures';
-import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
+import { modeTab } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
 import {
@@ -39,6 +39,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { openWindow } from '../ui/support/reviewWindow';
 import { settleFonts } from './studio/support/settle';
+import { COL, variablesControl } from './studio/variablesFixtures';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
 // deviceScaleFactor 2.
@@ -99,102 +100,7 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await look(tree, 'studio-tree-hover.png');
 });
 
-const COL = 'col-1';
-const STAGING = 'env-staging';
-const LOCAL = 'env-local';
-const bandRow = (
-  scope: string,
-  ownerId: string,
-  name: string,
-  over: Record<string, unknown> = {},
-) => ({
-  id: `${ownerId}-${name}`,
-  scope,
-  ownerId,
-  name,
-  value: '',
-  isSecret: false,
-  secretSet: false,
-  sortOrder: 0,
-  description: '',
-  ...over,
-});
-const bandEnv = (id: string, name: string, order: number, isActive: boolean, color: string) => ({
-  id,
-  name,
-  sortOrder: order,
-  isActive,
-  color,
-  description: '',
-  file: `${name.toLowerCase()}.environment.yaml`,
-});
-const ITEM = {
-  id: 'item-1',
-  collectionId: COL,
-  parentId: null,
-  kind: 'request',
-  name: 'List orders',
-  sortOrder: 0,
-  protocol: 'http',
-  method: 'GET',
-  url: 'https://{{base_url}}/orders?page={{page_size}}&key={{missing_key}}',
-  createdAt: NOW,
-  updatedAt: NOW,
-};
-const API: ControlSnapshot[] = [
-  {
-    channel: IPC.collectionsList,
-    response: {
-      collections: [
-        {
-          id: COL,
-          name: 'Orders API',
-          file: 'orders-api.collection.yaml',
-          environment: '',
-          sortOrder: 0,
-          createdAt: NOW,
-          updatedAt: NOW,
-        },
-      ],
-      items: [ITEM],
-    },
-  },
-  {
-    channel: IPC.collectionsGetRequest,
-    response: savedHttpRequest(ITEM.url),
-  },
-  {
-    channel: IPC.variablesListEnvironments,
-    response: [
-      bandEnv(STAGING, 'Staging', 0, true, 'green'),
-      bandEnv(LOCAL, 'Local', 1, false, 'violet'),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'collection', ownerId: COL },
-    response: [
-      bandRow('collection', COL, 'base_url', { value: 'api.example.com', description: 'API root' }),
-      bandRow('collection', COL, 'page_size', { value: '20' }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: STAGING },
-    response: [
-      bandRow('environment', STAGING, 'base_url', { value: 'staging.example.com' }),
-      bandRow('environment', STAGING, 'token', { isSecret: true, secretSet: true }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: LOCAL },
-    response: [
-      bandRow('environment', LOCAL, 'base_url', { value: 'localhost:8080' }),
-      bandRow('environment', LOCAL, 'token', { isSecret: true }),
-    ],
-  },
-];
+const API = variablesControl('violet');
 
 studioTest('api: http head, environment select, request variables', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: API });
