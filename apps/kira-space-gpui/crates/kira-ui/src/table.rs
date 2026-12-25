@@ -705,6 +705,7 @@ fn row_element(
     };
     let line = row_fill(band(base, size), selected, interactive)
         .role(Role::Row)
+        .when(interactive, |el| el.aria_selected(selected))
         .when(ruled, |el| el.border_t_1().edge())
         .when(focus.is_some(), |el| el.focus_ring())
         .when_some(row.on_menu.zip(focus.clone()), |el, (open, focus)| {
