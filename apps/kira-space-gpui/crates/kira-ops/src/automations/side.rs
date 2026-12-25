@@ -168,7 +168,7 @@ impl SidePanel {
             search,
             query: kept,
             collapsed: Persisted::read(COLLAPSED_KEY, cx).unwrap_or_default(),
-            list: ListHandle::new(),
+            list: ListHandle::keeping_scroll(),
             keys: Vec::new(),
             items: Vec::new(),
             selected: None,

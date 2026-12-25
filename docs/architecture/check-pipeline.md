@@ -17,7 +17,7 @@ A check runs where its input is final, or where a late catch costs more than the
 | Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, `lint:dup`, Go tests of changed packages, `rust-check` of touched crates, on Linux `test:gpui:desktop` when Rust or Go changed | a second real run on the same content |
 | Push (light gate) | branch-name and clean-tree guards, rustfmt, gofmt of changed files, `go build`, typecheck of changed code, `cargo check --all-targets --all-features` of touched crates and dependents; `biome check` when config changed | rule checks, duplication, crate rules, cargo-shear, clippy, tests, dead code |
 | Heavy batch, phase freeze | everything, stamps ignored, plus `test:unit` and the batch table's suites | - |
-| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS and Linux, root and nested modules), dead code, cycles, licences, `lint:dup`, `rust-check` (whole workspace), UI specs on both drivers, the real-window GPUI specs, macOS app bundle | - |
+| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS and Linux, root and nested modules), dead code, cycles, licences, `lint:dup`, `rust-check` (whole workspace), UI specs on both drivers, phone app specs, the look compare's self-check, the real-window GPUI specs, macOS app bundle | - |
 
 - `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
 - Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.

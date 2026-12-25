@@ -8,7 +8,7 @@ use gpui::{
     AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Div, Entity, EventEmitter,
     Focusable as _, Global, HighlightStyle, InteractiveElement as _, IntoElement, KeyBinding,
     KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
-    Subscription, TextAlign, TextRun, Window, actions, canvas, div, point, px,
+    Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
@@ -54,6 +54,7 @@ struct Keys;
 impl Global for Keys {}
 
 /// Space between a line's end and its blame.
+const FOUND_MARGIN: usize = 200;
 const BLAME_GAP: Pixels = px(24.);
 /// Between a line number and its line, as on web.
 const GUTTER_GAP: Pixels = px(10.);
@@ -213,6 +214,8 @@ pub struct Editor {
     panel: Option<(Entity<FindPanel>, Subscription)>,
     walk: Walk,
     found: RangeDecorationCollection,
+    /// The lines whose matches are decorated.
+    decorated: [Range<usize>; 2],
     blame: Option<SharedString>,
     tints: Option<Tints>,
     /// The web's repository file viewer keeps Monaco's line highlight and folding.
@@ -293,6 +296,7 @@ impl Editor {
                 panel: None,
                 walk: Walk::default(),
                 found,
+                decorated: Default::default(),
                 blame: None,
                 tints: None,
                 file_viewer: false,
@@ -353,25 +357,82 @@ impl Editor {
         self.decorate(cx);
     }
 
+    /// Decorates the matches near the view and near the current one alone: a short query has
+    /// hundreds of thousands in a large file, too many to hand the library on each key.
     fn decorate(&mut self, cx: &mut Context<Self>) {
-        let decorations = self
-            .walk
-            .matches
-            .iter()
-            .enumerate()
-            .map(|(at, range)| {
+        let state = self.state.read(cx);
+        let text = state.text();
+        let near = |lines: Range<usize>| {
+            lines.start.saturating_sub(FOUND_MARGIN)..lines.end.saturating_add(FOUND_MARGIN)
+        };
+        let shown = state.visible_row_range().map(near).unwrap_or_default();
+        let mut aim = self.walk.at().map_or_else(Range::default, |at| {
+            let line = text.offset_to_position(at.start.min(text.len())).line as usize;
+            near(line..line + 1)
+        });
+        // Overlapping windows would list a match twice.
+        if aim.start < shown.end && shown.start < aim.end {
+            aim = aim.start.min(shown.start)..aim.end.max(shown.end);
+            self.decorated = [aim, Range::default()];
+        } else {
+            self.decorated = [shown, aim];
+        }
+        let offset = |line: usize| {
+            if line < text.lines_len() {
+                text.line_start_offset(line)
+            } else {
+                text.len()
+            }
+        };
+        let mut decorations = Vec::new();
+        for lines in &self.decorated {
+            if lines.is_empty() {
+                continue;
+            }
+            let (from, to) = (offset(lines.start), offset(lines.end));
+            let matches = &self.walk.matches;
+            let first = matches.partition_point(|m| m.end <= from);
+            for (at, range) in matches.iter().enumerate().skip(first) {
+                if range.start >= to {
+                    break;
+                }
                 let fill = if at == self.walk.current {
                     colours::SEARCH_MATCH_CURRENT.hsla()
                 } else {
                     search_match()
                 };
-                RangeDecoration::new(range.clone())
-                    .with_style(RangeDecorationStyle::Fill)
-                    .with_color(fill)
-            })
-            .collect();
+                decorations.push(
+                    RangeDecoration::new(range.clone())
+                        .with_style(RangeDecorationStyle::Fill)
+                        .with_color(fill),
+                );
+            }
+        }
         self.found.set(decorations, cx);
         cx.notify();
+    }
+
+    /// Decorates again once the text is laid out on lines outside the decorated ones.
+    fn found_layer(&self, editor: WeakEntity<Self>) -> impl IntoElement {
+        let state = self.state.clone();
+        let decorated = self.decorated.clone();
+        canvas(
+            |_, _, _| {},
+            move |_, (), _, cx| {
+                let Some(shown) = state.read(cx).visible_row_range() else {
+                    return;
+                };
+                let covered =
+                    |lines: &Range<usize>| lines.start <= shown.start && shown.end <= lines.end;
+                if !decorated.iter().any(covered) {
+                    cx.defer(move |cx| {
+                        editor.update(cx, Self::decorate).ok();
+                    });
+                }
+            },
+        )
+        .absolute()
+        .size_full()
     }
 
     pub fn set_language(&mut self, language: EditorLanguage, cx: &mut Context<Self>) {
@@ -877,12 +938,14 @@ impl Render for Editor {
             .map(|of| of(&self.text))
             .filter(|found| !found.is_empty())
             .map(|found| tint_layer(self.state.clone(), found));
+        let found = (!self.walk.matches.is_empty()).then(|| self.found_layer(cx.weak_entity()));
         let lines = mark(
             "editor-lines",
             div()
                 .size_full()
                 .relative()
                 .child(input)
+                .children(found)
                 .children(tints)
                 .children(probe),
         );

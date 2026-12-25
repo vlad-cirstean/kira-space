@@ -177,7 +177,7 @@ impl CollectionsPanel {
             list_rows: Vec::new(),
             stale: true,
             _watch: watch,
-            list: ListHandle::new(),
+            list: ListHandle::keeping_scroll(),
             listed_focus: None,
             section_open: true,
             drag: None,
@@ -751,6 +751,7 @@ impl PanelSearch for CollectionsPanel {
 }
 
 impl TreePanel for CollectionsPanel {
+    const PART: Option<&'static str> = Some("tree-list");
     fn list(&self) -> &ListHandle {
         &self.list
     }

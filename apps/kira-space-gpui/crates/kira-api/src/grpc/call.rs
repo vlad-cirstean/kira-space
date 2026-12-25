@@ -240,6 +240,25 @@ impl GrpcView {
         cx.notify();
     }
 
+    /// A refused event may have carried this call's messages or its end, and nothing reads them
+    /// again: the running call fails.
+    pub(super) fn refused_event(&mut self, error: String, cx: &mut Context<Self>) {
+        if !self.run.running {
+            return;
+        }
+        self.stop(cx);
+        cx.default_global::<Shared>()
+            .running
+            .remove(&self.core.tab_id);
+        self.run.running = false;
+        self.run.cancelled = false;
+        self.run.error = Some(error);
+        self.run.note();
+        // Nothing the cancelled call still says applies.
+        self.run.id.clear();
+        cx.notify();
+    }
+
     pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
         if !self.run.running {
             return;

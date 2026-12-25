@@ -147,10 +147,11 @@ impl GrpcView {
             {
                 let view = cx.weak_entity();
                 hub::subscribe(GRPC_CALL, cx, move |push, cx| {
-                    let Ok(event) = push.payload else {
-                        return;
-                    };
-                    view.update(cx, |view, cx| view.apply_event(event, cx)).ok();
+                    view.update(cx, |view, cx| match push.payload {
+                        Ok(event) => view.apply_event(event, cx),
+                        Err(error) => view.refused_event(error.to_string(), cx),
+                    })
+                    .ok();
                 })
             },
         ];

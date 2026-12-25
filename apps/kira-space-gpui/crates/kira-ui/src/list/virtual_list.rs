@@ -226,6 +226,7 @@ pub struct VirtualList {
     on_menu: Option<OnMenu>,
     on_visible: Option<OnVisible>,
     sticky: Option<(usize, RenderPinned)>,
+    part: Option<SharedString>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -253,10 +254,18 @@ pub fn virtual_list(
         on_menu: None,
         on_visible: None,
         sticky: None,
+        part: None,
     }
 }
 
 impl VirtualList {
+    /// A second name for the list, where specs also reach it by the web's class.
+    #[must_use]
+    pub fn part(mut self, name: impl Into<SharedString>) -> Self {
+        self.part = Some(name.into());
+        self
+    }
+
     #[must_use]
     pub fn handle(mut self, handle: &ListHandle) -> Self {
         self.handle = Some(handle.clone());
@@ -594,7 +603,12 @@ impl RenderOnce for VirtualList {
         if let Some(row) = active.and_then(|a| rows.get(a)) {
             marked = marked.data("activedescendant", row.testid.clone());
         }
-        marked
+        match self.part {
+            Some(name) => mark(name, div().size_full().child(marked))
+                .scroll(&scroll.0.borrow().base_handle.clone())
+                .into_any_element(),
+            None => marked.into_any_element(),
+        }
     }
 }
 

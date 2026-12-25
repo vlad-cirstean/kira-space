@@ -34,19 +34,18 @@ impl RepoHeads {
     pub fn new(window_key: &str, cx: &mut Context<Self>) -> Self {
         let weak = cx.weak_entity();
         let changed = hub::subscribe(channels::GIT_REPO_CHANGED, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
             weak.update(cx, |this: &mut Self, cx| {
-                if event.kind != "refsChanged" {
-                    return;
-                }
-                let moved: Vec<String> = this
-                    .open
-                    .iter()
-                    .filter(|(_, o)| o.git_repo_id.as_deref() == Some(&event.repo_id))
-                    .map(|(id, _)| id.clone())
-                    .collect();
+                let moved: Vec<String> = match &push.payload {
+                    Ok(event) if event.kind != "refsChanged" => return,
+                    Ok(event) => this
+                        .open
+                        .iter()
+                        .filter(|(_, o)| o.git_repo_id.as_deref() == Some(&event.repo_id))
+                        .map(|(id, _)| id.clone())
+                        .collect(),
+                    // A refused event may have been any open repository's.
+                    Err(_) => this.open.keys().cloned().collect(),
+                };
                 if !moved.is_empty() {
                     this.refresh(moved, cx);
                 }
