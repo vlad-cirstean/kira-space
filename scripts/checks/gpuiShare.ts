@@ -6,6 +6,9 @@
  * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
  * only or as own look. A shared call that restyles its component on the chain is own look, not
  * shared. Share = shared / (shared + hand-styled).
+ * `row`, `column`, `spacer`, `h_flex` and `v_flex` count only once their chain adds a look; `grow`
+ * is a content box and counts as layout. A bare name resolves through the file's imports, else to
+ * the crate's own free function.
  */
 import {
   type Crate,
@@ -24,7 +27,7 @@ export const UI_CRATE = 'kira-ui';
 const LAYOUT =
   /^(?:flex(?:_\w+)?|grid(?:_\w+)?|block|hidden|visible|invisible|absolute|relative|(?:items|justify|content|self|min|max|overflow|whitespace|aspect|col)_\w+|row_(?:start|end|span)\w*|gap(?:_\w+)?|[pm][trblxy]?(?:_\w+)?|[wh](?:_\w+)?|size(?:_\w+)?|(?:top|left|right|bottom|inset)(?:_\w+)?|z_index|truncated|control_height(?:_lg)?|pad(?:_[xy])?|gap_by|tall|wide|square)$/;
 const LOOK =
-  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_\w+|font(?:_\w+)?|opacity|cursor(?:_\w+)?|italic|underline|line_(?:through|height|clamp)|hover|active|group_hover|focus(?:_visible|_ring)?|radius(?:_sm)?|edge|round)$/;
+  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_\w+|font(?:_\w+)?|opacity|cursor(?:_\w+)?|medium|semibold|italic|underline|line_(?:through|height|clamp)|hover|active|group_hover|focus(?:_visible|_ring)?|radius(?:_sm)?|edge|round)$/;
 /** Links whose arguments never style the chain's own element. */
 const OTHER_ELEMENT = /^(?:child|children|tooltip|on_\w+)$/;
 
@@ -55,7 +58,7 @@ export function chainLook(code: string, links: readonly Link[]): Look {
  * `.font_data()`) are variants, not overrides.
  */
 const RESTYLE =
-  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_(?:color|size|bg|2xs|xs|sm|base|lg|xl|2xl|3xl|decoration_\w+)|font|font_family|font_weight|opacity|italic|underline|line_(?:through|height))$/;
+  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_(?:color|size|bg|2xs|xs|sm|base|lg|xl|2xl|3xl|decoration_\w+)|font|font_family|font_weight|medium|semibold|opacity|italic|underline|line_(?:through|height))$/;
 /** Press wrappers that are boxes to style: hand-styled with a look, but no component overruled. */
 const BOXES = new Set(['pressable']);
 /** Links whose closure styles the element they are on. */
@@ -72,7 +75,9 @@ function restyles(code: string, links: readonly Link[]): boolean {
 
 const NEUTRAL = new Set(['mark', 'text', 'tooltip_card']);
 /** Layout helpers of `kira-ui`: hand-styled only once a chain adds a look. */
-const LAYOUT_HELPER = new Set(['row', 'column', 'spacer']);
+const LAYOUT_HELPER = new Set(['row', 'column', 'spacer', 'grow']);
+/** The same helpers of `gpui_component`, which `row` and `column` wrap. */
+const LIBRARY_HELPER = new Set(['h_flex', 'v_flex']);
 const ELEMENT_RETURN = /\b(?:impl\s+(?:\w+::)*(?:Into)?Element|AnyElement|Div|Stateful)\b/;
 const ELEMENT_IMPL =
   /\bimpl(?:<[^>]*>)?\s+(?:\w+::)*(?:Render|RenderOnce|IntoElement|Element)\s+for\s+(\w+)/g;
@@ -144,27 +149,92 @@ const RAW = new Set(['div', 'canvas', 'svg', 'img', 'uniform_list']);
 const linksOf = (code: string, call: RegExpExecArray): Link[] =>
   chain(code, closing(code, call.index + call[0].length - 1));
 
-/** What one call of a screen counts as; `local` holds the crate's own function and type names. */
+/** The crate's own free functions and type names. */
+export interface Local {
+  free: Set<string>;
+  types: Set<string>;
+}
+
+/** The names a file imports, each with the first segment of its path. */
+export type Imports = ReadonlyMap<string, string>;
+
+const USE = /\buse\s+(?:::)?([^;]+);/g;
+
+/** Adds the names of one `use` tree, whose path so far starts at `root`. */
+function useTree(tree: string, root: string, into: Map<string, string>, parent = ''): void {
+  const brace = tree.indexOf('{');
+  const head = (brace < 0 ? tree : tree.slice(0, brace)).split(/\bas\b/);
+  const path = head[0]
+    .split('::')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const top = root || (path[0] ?? '');
+  const last = path.at(-1) ?? parent;
+  if (brace < 0) {
+    const name = head[1]?.trim() ?? (last === 'self' ? parent : last);
+    if (name && name !== '*') into.set(name, top);
+    return;
+  }
+  let depth = 0;
+  let from = brace + 1;
+  for (let i = from; i < tree.length; i++) {
+    if (tree[i] === '{') depth++;
+    else if (tree[i] === '}' && depth > 0) depth--;
+    else if (depth === 0 && (tree[i] === ',' || tree[i] === '}')) {
+      const item = tree.slice(from, i).trim();
+      if (item) useTree(item, top, into, last);
+      from = i + 1;
+      if (tree[i] === '}') return;
+    }
+  }
+}
+
+export function fileImports(code: string): Imports {
+  const names = new Map<string, string>();
+  for (const m of code.matchAll(USE)) useTree(m[1], '', names);
+  return names;
+}
+
+const EXTERNAL = new Set(['std', 'gpui', 'gpui_component']);
+
+/**
+ * Whether the name a call writes, `path` before it, is the crate's own and not a shared one. A
+ * `crate::` import of a name the crate does not define is a re-export of a shared one.
+ */
+function isLocal(path: string, name: string, own: Set<string>, imports: Imports): boolean {
+  const first = path.split('::')[0] || name;
+  const root = imports.get(first) ?? first;
+  if (root.startsWith('kira_')) return false;
+  return EXTERNAL.has(root) || own.has(name);
+}
+
+/** What one call of a screen counts as. */
 function siteKind(
   code: string,
   call: RegExpExecArray,
   shared: Shared,
-  local: ReadonlySet<string>,
+  local: Local,
+  imports: Imports,
 ): keyof Share | undefined {
   const [, path, name] = call;
   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
   const type = /(\w+)::$/.exec(path)?.[1];
   const reused = (): keyof Share => (restyles(code, linksOf(code, call)) ? 'own' : 'shared');
   if (type && /^[A-Z]/.test(type))
-    return shared.assoc.has(`${type}::${name}`) && !local.has(type) ? reused() : undefined;
+    return shared.assoc.has(`${type}::${name}`) && !isLocal('', type, local.types, imports)
+      ? reused()
+      : undefined;
   const look = () => chainLook(code, linksOf(code, call));
   if (RAW.has(name)) {
     const added = look();
     return added === 'none' ? undefined : added;
   }
-  // A crate's own helper shadows a shared one of the same name.
-  if (local.has(name) && !path.startsWith('kira_')) return;
-  if (shared.layout.has(name)) return look() === 'own' ? 'own' : undefined;
+  // A crate's own function shadows a shared one of the same name.
+  if (isLocal(path, name, local.free, imports)) return;
+  if (shared.layout.has(name) || LIBRARY_HELPER.has(name)) {
+    if (look() === 'own') return 'own';
+    return name === 'grow' ? 'layout' : undefined;
+  }
   return shared.free.has(name) && !NEUTRAL.has(name) ? reused() : undefined;
 }
 
@@ -174,10 +244,27 @@ export interface OwnSite {
   text: string;
 }
 
-/** `ownSites` collects where the own look of `crate` stands. */
-const localNames = (crate: Crate): Set<string> => {
+const METHOD_BLOCK = /^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?(?:impl|trait)\b[^;{]*\{/gm;
+
+/** `code` without the bodies of `impl` and `trait` blocks, whose functions are no bare names. */
+function withoutMethods(code: string): string {
+  let out = '';
+  let from = 0;
+  for (const m of code.matchAll(METHOD_BLOCK)) {
+    if (m.index < from) continue;
+    out += code.slice(from, m.index);
+    from = closing(code, m.index + m[0].length - 1);
+  }
+  return out + code.slice(from);
+}
+
+const localNames = (crate: Crate): Local => {
   const all = crate.files.map((f) => f.code).join('\n');
-  return new Set([...all.matchAll(/\b(?:fn|struct|enum)\s+(\w+)/g)].map((m) => m[1]));
+  const names = (code: string, re: RegExp) => new Set([...code.matchAll(re)].map((m) => m[1]));
+  return {
+    free: names(withoutMethods(all), /\bfn\s+(\w+)/g),
+    types: names(all, /\b(?:struct|enum)\s+(\w+)/g),
+  };
 };
 
 /** `ownSites` collects where the own look of `crate` stands. */
@@ -185,8 +272,9 @@ export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): 
   const count: Share = { shared: 0, layout: 0, own: 0 };
   const local = localNames(crate);
   for (const { path, code, lines } of crate.files) {
+    const imports = fileImports(code);
     for (const call of code.matchAll(CALL)) {
-      const kind = siteKind(code, call, shared, local);
+      const kind = siteKind(code, call, shared, local, imports);
       if (kind) count[kind]++;
       if (kind === 'own' && ownSites) {
         const line = lineAt(code, call.index);
@@ -200,19 +288,20 @@ export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): 
 /** Calls of a shared component that restyle it on the chain. */
 export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile; index: number }[] {
   const local = localNames(crate);
-  return crate.files.flatMap((file) =>
-    [...file.code.matchAll(CALL)].flatMap((call) => {
+  return crate.files.flatMap((file) => {
+    const imports = fileImports(file.code);
+    return [...file.code.matchAll(CALL)].flatMap((call) => {
       const [, path, name] = call;
       const type = /(\w+)::$/.exec(path)?.[1];
       const component =
         type && /^[A-Z]/.test(type)
           ? shared.assoc.has(`${type}::${name}`)
           : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
-      return component && siteKind(file.code, call, shared, local) === 'own'
+      return component && siteKind(file.code, call, shared, local, imports) === 'own'
         ? [{ file, index: call.index }]
         : [];
-    }),
-  );
+    });
+  });
 }
 
 export const isScreen = (crate: Crate): boolean => SCREEN_LAYERS.has(crate.layer);
