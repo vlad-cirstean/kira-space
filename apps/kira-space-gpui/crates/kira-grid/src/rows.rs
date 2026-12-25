@@ -9,7 +9,7 @@ use gpui::{
 use kira_ui::controls::{TINT, tint};
 use kira_ui::search_match;
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
+use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
 use crate::selection::Selection;
@@ -91,6 +91,7 @@ impl GridView {
             () => None,
         };
         let cell = lined(cell_box(("cell", at.column), x, self.widths[at.column]))
+            .border_b_1()
             .text_color(colour)
             .on_mouse_down(
                 MouseButton::Left,
@@ -200,11 +201,13 @@ impl GridView {
             .flex()
             .items_center()
             .justify_end()
-            .px(px(lengths::S_3))
-            .bg(colours::BG_CHROME.hsla())
+            .pr(px(lengths::S_4))
+            .bg(colours::BG_ELEVATED.hsla())
             .border_r_1()
+            .border_b_1()
             .border_color(colours::BORDER)
             .text_color(colours::FG_SUBTLE)
+            .text_scale(TextSize::Xs)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
@@ -258,9 +261,7 @@ impl GridView {
             .left_0()
             .top(px(y as f32))
             .w_full()
-            .h(px(row_height() as f32))
-            .border_b_1()
-            .border_color(colours::GRID_LINE);
+            .h(px(row_height() as f32));
         let line = match state {
             RowState::Deleted => line.bg(tint(colours::ERROR, TINT)).line_through(),
             RowState::Insert => line.bg(tint(colours::OK, TINT)).italic(),
@@ -334,5 +335,5 @@ pub(crate) fn lined(cell: Stateful<Div>) -> Stateful<Div> {
         .gap(px(lengths::S_2))
         .px(px(lengths::S_4))
         .border_r_1()
-        .border_color(colours::GRID_LINE)
+        .border_color(colours::BORDER)
 }

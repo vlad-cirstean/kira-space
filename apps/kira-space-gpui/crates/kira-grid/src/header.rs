@@ -124,6 +124,7 @@ impl GridView {
             .gap(px(lengths::S_2))
             .child(
                 div()
+                    .flex_1()
                     .min_w_0()
                     .truncated(Truncate::End)
                     .child(mark("grid-column-name", text(meta.title.clone()))),
