@@ -22,8 +22,8 @@ use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
     FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
-    detail_header, find_bar, panel, settings_frame, split_panes, status_bar, tab_strip, tabs,
-    toolbar, workbench_frame,
+    detail_header, find_bar, pane_frame, panel, settings_frame, split_panes, status_bar, tab_strip,
+    tabs, toolbar, workbench_frame,
 };
 use crate::scale::{Height, IconSize, Space, Width};
 use crate::style::{KiraStyle as _, TextSize};
@@ -528,6 +528,11 @@ impl RenderOnce for Panels {
                         op_log_code_block("gallery-code-error", "fatal: not a git repository")
                             .error(true),
                     ),
+            ))
+            .child(section(
+                "Pane frame",
+                80.0,
+                pane_frame(text("A pane's box")),
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
             .child(section("Tool buttons", 60.0, buttons()))

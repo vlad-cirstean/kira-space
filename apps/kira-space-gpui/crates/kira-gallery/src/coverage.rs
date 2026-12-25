@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 26] = [
+const NOT_WIDGETS: [(&str, &str); 29] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -38,6 +38,15 @@ const NOT_WIDGETS: [(&str, &str); 26] = [
     ),
     ("rank", "suggestion ranking"),
     ("pressable", "press behaviour added to any element"),
+    (
+        "measured",
+        "records the bounds of its child for a menu under it",
+    ),
+    (
+        "row_editor",
+        "keeps the press on a row's inline editor off the row",
+    ),
+    ("row_press", "the click of a row, added to a part of it"),
     ("delayed", "timing rule of the spinner"),
     ("tint", "colour helper"),
     ("navigate", "key table of a list"),
