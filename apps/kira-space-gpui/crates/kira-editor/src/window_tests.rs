@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Entity, Focusable as _, TestAppContext, VisualTestContext};
+use gpui::{AppContext as _, Entity, Focusable as _, TestAppContext, VisualTestContext};
 use gpui_component::Root;
 use kira_core::clock::Clock;
 
@@ -243,4 +243,33 @@ fn the_diff_draws_and_finds(cx: &mut TestAppContext) {
     cx.read(|cx| assert_eq!(view.read(cx).find_counter(), "0/0"));
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
+}
+
+#[gpui::test]
+fn a_long_diff_keeps_what_was_asked_while_comparing(cx: &mut TestAppContext) {
+    cx.update(init);
+    // Long enough in both sides together to be compared off the UI thread.
+    let original = "select 1;\n".repeat(20_000);
+    let modified = format!("{original}select needle;\n");
+    let query = FindQuery {
+        text: "needle".to_owned(),
+        ..FindQuery::default()
+    };
+    // No window: opening one would run the comparison to its end.
+    let view = cx.update(|cx| {
+        let view = cx.new(|cx| DiffView::new(original, modified, EditorLanguage::Sql, cx));
+        view.update(cx, |view, cx| {
+            assert!(view.can_step_change(true), "the changes are not known yet");
+            view.land(false, cx);
+            view.find(&query, cx);
+            assert_eq!(view.find_counter(), "0/0");
+        });
+        view
+    });
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let view = view.read(cx);
+        assert_eq!(view.find_counter(), "1/1");
+        assert!(!view.can_step_change(true), "the one change is shown");
+    });
 }
