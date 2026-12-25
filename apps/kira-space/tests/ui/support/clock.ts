@@ -1,9 +1,9 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { AUTO_REFRESH_COALESCE_MS } from '../../../../../packages/git-ui/src/state/refreshTiming';
 import {
   TOOLTIP_DELAY_MS,
   TOOLTIP_SKIP_DELAY_MS,
 } from '../../../../../packages/theme/src/components/ui/tooltip/timing';
+import { AUTO_REFRESH_COALESCE_MS } from '../../support/appConstants';
 
 /**
  * Installs the fake clock after boot, then freezes it: app timers fire only when advanced; the git
