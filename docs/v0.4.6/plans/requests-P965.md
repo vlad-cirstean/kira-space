@@ -177,7 +177,8 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-shell`: share 75.5 % (93.0 % without layout-only), from 63.8 %. Target 75 % met. Done.
 - `kira-ui` additive edits of the share move: `layout.rs` `ruled`, `title_band`, `data_line`; `inked_medium`, `inked_semibold`; table `compact`, `ruled`, `row_height`, `gutter`, `column_heads`; toolbar `Footer`, `WindowFooter`; banded section heading; icon `ink`; `checkbox-label` mark. Done.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Done.
-- `kira-ui` dialog header line heights differ from the web: title 21 vs 16, description 18 vs 14. Open.
+- `kira-ui` dialog header line heights: no difference. The web snapshot `runs-restore-dialog` has a 57px
+  header (lines 21 and 18), as GPUI draws it. No change.
 
 ## M5 data screens
 
@@ -265,27 +266,27 @@ Medium:
 - `docker-restore-dialog`: engine version chip and endpoint picker sit after the title; web puts them
   right, beside the actions. `kira-ops/src/docker/overview.rs` `header`.
 - `approvals-toast`: one 36 px line with a faint box; web is a 60 px raised card with the expiry on a
-  second line. `kira-shell` approvals toast.
-- `agent-usage-tip`: usage popover opens about 125 px right of the web's. `kira-shell/src/agent_usage.rs`.
+  second line. `kira-shell` approvals toast. Fixed.
+- `agent-usage-tip`: usage popover opens about 125 px right of the web's. `kira-shell/src/agent_usage.rs`. Fixed.
 - `approvals-dialog`, `approvals-exec-review-curl`: code and result blocks have 16 px more left pad and
-  indent guides; web has neither. `kira-shell/src/approvals/`.
+  indent guides; web has neither. `kira-shell/src/approvals/`. Fixed.
 - `approvals-exec-*`, `approvals-api-input`: variable name chip is grey, web blue tint; `Request`
-  heading is mixed case, web uppercase (`approvals-review-resized-row`). `kira-shell/src/approvals/`.
-- `approvals-exec-kubectl-select`: label column indented 28 px. Same folder.
+  heading is mixed case, web uppercase (`approvals-review-resized-row`). `kira-shell/src/approvals/`. Fixed.
+- `approvals-exec-kubectl-select`: label column indented 28 px. Same folder. Fixed.
 - `http-response-diff`: `After` column starts 32 px left of the web's. `kira-api/src/http/compare.rs`.
 
 Low:
 
 - `docker-restore-dialog`, `runs-restore-dialog`: "Not restored" items not indented under the heading
-  (12 px). Known, `kira-core/src/restore/dialog.rs`.
+  (12 px). Known, `kira-core/src/restore/dialog.rs`. Checked: indented as the web, no change.
 - `approvals-api-input`, `approvals-exec-curl-kept`: header and variable rows tighter (21 px, web 24),
-  6 px name to value gap, web 12. `Review result` label heavier.
+  6 px name to value gap, web 12. `Review result` label heavier. Fixed.
 - `http-response-headers`, `http-response-history`: filter box inset 4 px; web runs edge to edge.
 - JSON `true` and `false` are blue, web orange (response body, diff, approval result). `kira-editor`.
 - `new-connection-dialog`: name input 8 px lower under its label. `kira-connect/src/new_dialog.rs`.
 - `request-variables`: popover 10 px left; focused value input has no focus border.
 - `settings-advanced`: description line height 18 px, web 15; stepper text inset 16 px, web 8;
-  `Send test notification` not indented under its label. `kira-shell/src/settings/`.
+  `Send test notification` not indented under its label. `kira-shell/src/settings/`. Fixed.
 
 Seen in passing on ADE (not in this check's list, not read in full): `agent-usage*` plan list lacks
 the red and yellow CI dots on PR icons and the branch tree lines; task detail lacks the `Archive`
@@ -302,3 +303,78 @@ Not covered:
   error on the listed screens, or the script dialog fields.
 - `connection-privacy-review`: the web picture is not scrolled to the review list, so the list has no
   web reference.
+
+### Data browser, grid, editor and console
+
+Second pass, both sides built at `27fad5598e`: 21 states, 2549 paired nodes, 1731 values differ, 190 accepted.
+Severity, paths and units as above. All Open.
+
+High:
+
+- `console`, `console-completion`, `console-error`, `console-find`: the console tab is grey; web tints it with
+  the connection colour, as data tabs are tinted here. The colour marks which server a query runs on.
+  `ConsoleKind` has no `rail_colour`, so the trait's `None` applies. Fix: implement it with
+  `view::rail_colour`. `kira-data/src/console/view.rs`. **Fixed**; `console.spec.ts` asserts `data-color`.
+
+Medium:
+
+- `console-find`, `data-grid-cell-editor`, `stream-view`, console result tab: icon buttons are 39 px wide, web
+  22 (result close 16), so headers and find options spread apart. `find_button`, the cell editor's `button`,
+  the result close and the calendar button set no `ButtonSize::KiraIcon`. `kira-ui/src/panel/frames.rs`,
+  `kira-data/src/celleditor/view.rs`, `kira-data/src/console/view/results.rs`,
+  `kira-data/src/stream/filter.rs`. **Fixed**; result close is `ButtonSize::Inline` (no 16 px size).
+- Toolbar order differs from the web's. Grid: search sits before add and delete, web after
+  (`kira-data/src/grid/tools.rs`). Documents: add sits first, web before search
+  (`kira-data/src/documents/tools.rs`). Stream: add sits before the page sizes, web after
+  (`kira-data/src/stream/tools.rs`). Console: search sits before Saved queries, web after
+  (`kira-data/src/console/view.rs`). **Fixed**.
+- `stream-view`: `Offset` and `Since` are labels outside their fields, in the UI font; web draws them as a
+  prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`. **Fixed**; both boxes 160 px (web `w-40`, the 105 is the input beside the prefix).
+- `console-completion`: popup about 120 px wide, web 430; rows 28 px, web 18; no kind icons. The highlight
+  colours the first three letters of each row (`SER`, `SMA`), web the letters that match `sel`. The library's
+  default is `highlight_prefix`; set a highlighter from `kira-editor/src/view.rs`
+  (`vendor/gpui-component/src/input/popovers/completion_menu.rs`). Kind icons and row size already listed
+  under M5. Highlight **fixed** (`highlight_characters`); width, row height and icons stay under M5.
+- `console`, `definition-source`: syntax colours differ. Web colours brackets gold, `sum` magenta and `*`,
+  `=` and `NOT NULL` grey; GPUI draws brackets and some names white. `kira-editor/src/highlight.rs`,
+  `kira-ui/src/theme.rs`. **Skipped**, needs a decision: see request below.
+- `definition-structure`, `definition-source`, `browse-redis-key`, `browse-s3-object`: tab icon differs.
+  Definition: web `file-code`, GPUI `code` (`kira-data/src/definition.rs`). Browse: web `list-tree`, GPUI the
+  node's icon (`kira-data/src/browse.rs`). **Fixed**.
+- `studio-tabs-hover`, `studio-tabs` (failed read): the `Read-write` badge is gone and search and add are
+  disabled; web keeps the badge and both enabled. The badge needs loaded rows, the buttons a page.
+  `kira-data/src/grid/tools.rs`. **Fixed**; the badge also no longer asks for a primary key, as the web's does not.
+- Still seen, listed under M5: find bar input 641 px with no search icon or clear button and the note after
+  the counter; definition table column widths; no S3 download button; no red filter border on a failed read.
+
+Low:
+
+- `browse-redis-key`, `browse-s3-object`: the selected key row is dimmer (`#27272c`, web `#36363c`); the
+  selected completion row too. `kira-data/src/browse.rs`.
+- `data-grid-cell-editor`: the selected cell has a white outline; web only fills it. `kira-grid`.
+- `data-grid*`: `order_id` and `product_id` show in full; web cuts them to `order_…`. `kira-grid`.
+- `data-grid*`: `Clear` is disabled with empty filter and sort; web draws it enabled.
+  `kira-data/src/grid/tools.rs`.
+- `data-grid*`, `document-view`: the page field has no spin arrows (`number_stepper`, listed under L2).
+- `stream-view`: cut cells end in `…`; web clips them.
+- `workbench-shell`: the first-run block is centred in the pane; web pins it to the top, though its `Empty`
+  asks for centring. Owner decides which to keep. `kira-connect/src/start.rs`.
+- `http-request-view-at-rest`: unsaved dot and blue `true`, both listed above, still seen.
+
+Not covered:
+
+- No look state read here draws: pending edits or a staged row, a truncated or large result, explain plans,
+  Mongo or Redis consoles, non-hash Redis keys, SQS, the document editor, the file or diff editor, context
+  menus. Settings screens were not re-read. `shortcut-tooltip-console-run` was not run.
+- Web editor text uses another monospace face than GPUI's; glyph shapes were not compared.
+
+### Request: editor syntax colours (owner decision)
+
+The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base rules (`predefined.sql`,
+`operator.sql`) that win over `monacoTheme.ts`'s less specific `predefined` and `operator` rules
+(`inherit: true`). The gold brackets are Monaco's bracket pair colourisation. None of these colours is a
+`--kira-syntax-*` token. Choose one:
+
+- Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
+  GPUI then needs no change for these.
+- GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.

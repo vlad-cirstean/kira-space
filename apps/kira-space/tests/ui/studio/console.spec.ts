@@ -137,6 +137,7 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleTab1 = page.locator('[data-testid="tab"][data-active="true"]');
   await expect(consoleTab1).toHaveAttribute('data-tab-kind', 'console');
+  await expect(consoleTab1).toHaveAttribute('data-color', 'green');
   expect(await page.locator('[data-testid="tab"]').count()).toBe(tabsBeforeOpen + 1);
 
   const consoleView1 = page.locator('[data-testid="console-view"]');

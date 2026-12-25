@@ -106,6 +106,10 @@ impl TabKind for ConsoleKind {
         TabIcon::Named("terminal".into())
     }
 
+    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
+        view::rail_colour(tab, cx)
+    }
+
     fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
         session::has_open(tab_id, cx)
     }
@@ -624,6 +628,11 @@ impl ConsoleView {
                         cx.notify();
                     })),
             )
+            .child(
+                button("console-saved-toggle", "bookmark")
+                    .label(say(studio::CONSOLE_SAVED_MENU_TITLE, cx))
+                    .on_press(press(|view, window, cx| view.toggle_saved(window, cx))),
+            )
             .children((!self.plan_shown()).then(|| {
                 let tip = say(studio::CONSOLE_FIND_IN_RESULT_LABEL, cx);
                 icon_button("console-search", "search")
@@ -637,11 +646,6 @@ impl ConsoleView {
                         }
                     }))
             }))
-            .child(
-                button("console-saved-toggle", "bookmark")
-                    .label(say(studio::CONSOLE_SAVED_MENU_TITLE, cx))
-                    .on_press(press(|view, window, cx| view.toggle_saved(window, cx))),
-            )
             .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx))
     }
 

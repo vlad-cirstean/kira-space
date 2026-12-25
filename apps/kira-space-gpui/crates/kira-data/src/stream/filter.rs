@@ -466,22 +466,30 @@ impl StreamView {
             .label(say(common::ACTION_CLEAR_LABEL, cx))
             .variant(ButtonVariant::Toolbar)
             .on_press(press(cx, Self::clear_filter));
-        let offset = form_input("stream-filter-offset", &row.offset);
-        let since = form_input("stream-filter-timestamp", &row.since).invalid(row.invalid_since);
+        let offset_label = say(studio::STREAM_OFFSET_LABEL, cx);
+        let offset = form_input("stream-filter-offset", &row.offset)
+            .prefix(offset_label.clone(), row.applied.offset.is_some())
+            .label(offset_label)
+            .font_data();
+        let since_label = say(studio::STREAM_SINCE_LABEL, cx);
+        let since = form_input("stream-filter-timestamp", &row.since)
+            .prefix(since_label.clone(), row.applied.since.is_some())
+            .label(since_label)
+            .font_data()
+            .invalid(row.invalid_since);
         let pick_tip = say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx);
         let calendar = action_button("stream-filter-timestamp-calendar")
             .icon("calendar")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .name(pick_tip.clone())
             .tooltip(tooltip_card(pick_tip))
             .on_press(press(cx, Self::open_calendar));
         let mut bar = toolbar()
             .child(history)
-            .child(text(say(studio::STREAM_OFFSET_LABEL, cx)))
-            .child(div().wide(Width::W30).child(offset))
+            .child(div().wide(Width::W40).child(offset))
             .child(partitions)
-            .child(text(say(studio::STREAM_SINCE_LABEL, cx)))
-            .child(div().wide(Width::W50).child(since))
+            .child(div().wide(Width::W40).child(since))
             .child(calendar);
         if row.invalid_since {
             let message = say(studio::STREAM_TIMESTAMP_INVALID_ERROR, cx);

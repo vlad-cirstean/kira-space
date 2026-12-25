@@ -5,10 +5,10 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::forms::section_heading;
+use kira_ui::grow;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use std::time::Duration;
 
 use gpui::{
@@ -177,8 +177,7 @@ impl RunningOps {
                 None => t(cx, workbench::STATUS_BAR_OPS_NOT_STOPPABLE_TOOLTIP, &[]),
             };
             let muted = |content: String| muted(content).truncate();
-            let words = spacer()
-                .min_w_0()
+            let words = grow()
                 .child(div().truncate().child(text(row.label)))
                 .children((!row.detail.is_empty()).then(|| muted(row.detail)));
             let stop = row.stop.clone();

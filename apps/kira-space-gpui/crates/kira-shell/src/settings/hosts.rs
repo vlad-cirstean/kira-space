@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div, px,
+    ParentElement as _, Render, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
@@ -392,7 +392,7 @@ impl Render for HostsPane {
                 alert(AlertVariant::Error).child(text(failure)),
             ));
         }
-        view = view.child(div().flex().child(add));
+        view = view.child(row(Space::S0).child(add));
         if loaded && hosts.is_empty() {
             view = view.child(mark(
                 "hosts-empty",

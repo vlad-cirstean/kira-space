@@ -93,9 +93,8 @@ impl TabKind for BrowseKind {
 
     view::node_tab_methods!();
 
-    fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
-        let kind = path::tail(&tab.path).map_or("database", |(kind, _)| kind);
-        TabIcon::Named(node_icon(kind).into())
+    fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
+        TabIcon::Named("list-tree".into())
     }
 
     fn drop_resources(&self, _: &str, _: &mut App) {}

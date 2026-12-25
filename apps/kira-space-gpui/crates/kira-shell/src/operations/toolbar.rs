@@ -199,22 +199,19 @@ impl OpsPanel {
         if selected > 0 {
             facet_label.push(' ');
         }
-        let facet = facet.child(
-            action_button("ops-facet")
-                .content(
-                    div()
-                        .flex()
-                        .gap_by(Space::S1)
-                        .child(text(facet_label))
-                        .children((selected > 0).then(|| {
+        let facet =
+            facet.child(
+                action_button("ops-facet")
+                    .content(row(Space::S1).child(text(facet_label)).children(
+                        (selected > 0).then(|| {
                             mark("ops-facet-count", div().child(text(selected.to_string())))
-                        })),
-                )
-                .icon("filter")
-                .icon_size(lengths::T_MD)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Status),
-        );
+                        }),
+                    ))
+                    .icon("filter")
+                    .icon_size(lengths::T_MD)
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Status),
+            );
         let clear = cx.listener(|this: &mut Self, (), _, cx| {
             let now = Clock::now(cx).as_millisecond();
             this.edit(cx, |log| log.clear(now));

@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_of, data_text, hint, inked, inked_medium,
+    TINT, Tone, close_button, copy_button, data_of, data_text, hint, hint_of, inked, inked_medium,
     inked_semibold, muted, muted_sm, note, reset_button, show_more, sized, tint, toned, toned_icon,
     tool_button,
 };
@@ -128,6 +128,10 @@ fn quiet_text() -> impl IntoElement {
             inked(colours::SYNTAX_KEYWORD, "select"),
         ))
         .child(mark("gallery-data-of", data_of(text("A value"))))
+        .child(mark(
+            "gallery-hint-of",
+            hint_of(text("A hint").data_ranges([2..6])),
+        ))
         .child(mark(
             "gallery-inked-medium",
             inked_medium(colours::SYNTAX_KEYWORD, "58 %"),

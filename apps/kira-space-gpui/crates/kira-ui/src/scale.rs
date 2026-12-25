@@ -218,7 +218,7 @@ pub const CARD_MENU_X: f32 = 48.0;
 pub const SESSIONS_MENU_W: f32 = 480.0;
 pub const SESSIONS_MENU_MAX_H: f32 = 480.0;
 
-/// The line of a title that wraps, as a share of its font size.
+/// The line of a wrapping title or help text, as a share of its font size.
 pub(crate) const SNUG_LINE: f32 = 1.375;
 
 /// A one-pixel rule.
@@ -297,8 +297,8 @@ pub const DIFF_FOLD_INSET: f32 = 32.0;
 pub const BLAME_GAP: f32 = 24.0;
 pub const GUTTER_GAP: f32 = 10.0;
 /// An editor fitted to its lines: a line, and the room its longest keeps at the right.
-pub const FITTED_LINE: f32 = 20.0;
-pub const FITTED_PAD_RIGHT: f32 = 24.0;
+pub const FITTED_LINE: f32 = 1.5;
+pub const FITTED_PAD_RIGHT: f32 = 16.0;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
 /// `w-6`, `w-12`.
@@ -312,7 +312,6 @@ pub const QR_SIDE: f32 = 144.0;
 pub const REVIEW_LIST_W: f32 = 384.0;
 /// The review note of an exec request: beside the command from `w-144` on.
 pub const NOTES_FIT_W: f32 = 576.0;
-pub const EXEC_CAPTION_W: f32 = 96.0;
 pub const EXEC_ICON: f32 = 16.0;
 pub const EXEC_NOTE_W: f32 = 224.0;
 pub const EXEC_NOTE_GAP: f32 = 24.0;
@@ -374,6 +373,7 @@ pub const DOT_W: f32 = 8.0;
 pub const CONTAINER_NAME_W: f32 = 260.0;
 pub const CONTAINER_MEM_W: f32 = 112.0;
 pub const CONTAINER_ACTIONS_W: f32 = 64.0;
+pub const CONTAINER_ROW_H: f32 = 30.0;
 /// Docker panel rows: the indent of a compose group, its twisty slot and `w-14` tail.
 pub const GROUP_INDENT: f32 = 14.0;
 pub const RESOURCE_TAIL_W: f32 = 56.0;

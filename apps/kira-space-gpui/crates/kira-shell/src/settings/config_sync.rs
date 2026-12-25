@@ -6,13 +6,12 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::table::{Cell, table, table_column, table_row};
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Task, Window, div,
+    Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
@@ -306,7 +305,7 @@ impl ConfigSyncPane {
                 field(t(cx, common::FIELD_BRANCH_LABEL, &[]))
                     .child(form_input("config-sync-branch", &self.branch)),
             )
-            .child(div().flex().child(add))
+            .child(row(Space::S0).child(add))
             .into_any_element()
     }
 
@@ -342,7 +341,7 @@ impl ConfigSyncPane {
             column(Space::S1)
                 .child(mark("config-sync-repo-url", data_text(status.url.clone())))
                 .child(hint(status.branch.clone()))
-                .child(div().flex().gap_by(Space::S3).child(change).child(remove)),
+                .child(row(Space::S3).child(change).child(remove)),
         )
         .into_any_element()
     }

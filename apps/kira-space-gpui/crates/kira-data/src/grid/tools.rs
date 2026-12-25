@@ -258,14 +258,14 @@ impl DataView {
                     .label(columns)
                     .into_any_element(),
             );
-            let writable = self.writable(cx) && rows.has_primary_key();
-            let label = if writable {
-                say(studio::GRID_WRITABLE_STATUS, cx)
-            } else {
-                say(common::STATE_READ_ONLY_STATUS, cx)
-            };
-            head.push(badge("grid-writable-badge").label(label).into_any_element());
         }
+        // Shown with no page too: it names the connection's gate, which a failed read leaves open.
+        let label = if self.writable(cx) {
+            say(studio::GRID_WRITABLE_STATUS, cx)
+        } else {
+            say(common::STATE_READ_ONLY_STATUS, cx)
+        };
+        head.push(badge("grid-writable-badge").label(label).into_any_element());
         if let Some(count) = &self.state.count {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
             head.push(badge("grid-row-count-badge").label(rows).into_any_element());
@@ -354,36 +354,6 @@ impl DataView {
                         view.open_columns(window.mouse_position(), window, cx);
                     })),
             );
-        bar = bar.child(
-            tool_button(
-                "toolbar-search",
-                "search",
-                say(common::ACTION_SEARCH_LABEL, cx),
-            )
-            .tooltip(
-                tooltip_card(say(common::ACTION_SEARCH_LABEL, cx))
-                    .shortcut(chord(ShortcutId::ViewFind, cx)),
-            )
-            .disabled(!has_page)
-            .pressed(self.find.open)
-            .on_press(press(cx, find::open)),
-        );
-        if self.privacy.has_rules() {
-            let tooltip = if !self.pending.is_empty() {
-                studio::GRID_MASK_PREVIEW_PENDING_FIRST_TOOLTIP
-            } else if self.privacy.on() {
-                studio::GRID_MASK_PREVIEW_OFF_TOOLTIP
-            } else {
-                studio::GRID_MASK_PREVIEW_ON_TOOLTIP
-            };
-            bar = bar.child(
-                tool_button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
-                    .name(say(studio::GRID_MASK_PREVIEW_ARIA, cx))
-                    .disabled(!self.pending.is_empty() && !self.privacy.on())
-                    .pressed(self.privacy.on())
-                    .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
-            );
-        }
         let writable = self.writable(cx);
         let marked = self.selected_rows(cx);
         let add_tip = if writable {
@@ -396,10 +366,11 @@ impl DataView {
             studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP
         };
         bar = bar
+            .child(separator(Separator::Gap))
             .child(
                 tool_button("toolbar-add-row", "add", say(add_tip, cx))
                     .name(say(studio::GRID_ADD_ROW_LABEL, cx))
-                    .disabled(!(writable && has_page) || self.edit.committing)
+                    .disabled(!writable || self.edit.committing)
                     .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
             .child(
@@ -419,6 +390,35 @@ impl DataView {
                     view.delete_rows(&marked, cx);
                 })),
             );
+        bar = bar.child(
+            tool_button(
+                "toolbar-search",
+                "search",
+                say(common::ACTION_SEARCH_LABEL, cx),
+            )
+            .tooltip(
+                tooltip_card(say(common::ACTION_SEARCH_LABEL, cx))
+                    .shortcut(chord(ShortcutId::ViewFind, cx)),
+            )
+            .pressed(self.find.open)
+            .on_press(press(cx, find::open)),
+        );
+        if self.privacy.has_rules() {
+            let tooltip = if !self.pending.is_empty() {
+                studio::GRID_MASK_PREVIEW_PENDING_FIRST_TOOLTIP
+            } else if self.privacy.on() {
+                studio::GRID_MASK_PREVIEW_OFF_TOOLTIP
+            } else {
+                studio::GRID_MASK_PREVIEW_ON_TOOLTIP
+            };
+            bar = bar.child(
+                tool_button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
+                    .name(say(studio::GRID_MASK_PREVIEW_ARIA, cx))
+                    .disabled(!self.pending.is_empty() && !self.privacy.on())
+                    .pressed(self.privacy.on())
+                    .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
+            );
+        }
         if !self.pending.is_empty() {
             let count = self.pending.len() as i64;
             let label = counted(studio::GRID_PENDING_ROWS_STATUS, count, cx);

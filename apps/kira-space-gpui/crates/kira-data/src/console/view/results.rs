@@ -15,7 +15,7 @@ use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
 use kira_ui::IconSize;
 use kira_ui::column;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
 use kira_ui::style::KiraStyle as _;
@@ -88,9 +88,11 @@ impl ConsoleView {
             &[("n", Arg::from(at as i64 + 1))],
             cx,
         );
+        // Inline: the chip is no taller than its close glyph needs.
         let close = action_button("console-result-close")
             .icon("close")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Inline)
             .on_press(move |_, cx| {
                 view.update(cx, |view, cx| {
                     view.close_results(|results| results.close(seq), cx);
@@ -204,6 +206,7 @@ impl ConsoleView {
                 action_button(id)
                     .icon(if open { "expand-all" } else { "collapse-all" })
                     .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::KiraIcon)
                     .tooltip(tooltip_card(say(label, cx)))
                     .on_press(move |_, cx| {
                         view.update(cx, |view, cx| view.open_all_documents(open, cx));

@@ -8,7 +8,6 @@ use kira_ui::controls::hint;
 use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::time::Duration;
 
@@ -274,7 +273,7 @@ impl MobilePane {
         });
         let network = status.current.clone();
         let (trusts, forgets) = (cx.weak_entity(), cx.weak_entity());
-        let mut buttons = div().flex().gap_by(Space::S3).child(
+        let mut buttons = row(Space::S3).child(
             action_button("mobile-access-trust")
                 .label(t(
                     cx,
