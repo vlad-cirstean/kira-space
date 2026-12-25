@@ -75,8 +75,9 @@ pub enum RevealStart {
     Paging(async_channel::Receiver<Revealed>),
 }
 
-/// A store this large takes about 10 ms to lay out, so the work leaves the UI thread.
-const OFF_THREAD_ROWS: u32 = 50_000;
+/// Laying out this many rows with an appended page stays within a frame on the UI thread; past it
+/// the work leaves that thread.
+const OFF_THREAD_ROWS: u32 = 20_000;
 
 /// The rows the plan on screen was built from, while a newer plan is being built.
 struct Shown {

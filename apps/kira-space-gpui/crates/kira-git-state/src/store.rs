@@ -282,6 +282,14 @@ impl CommitStore {
         self.decorations.get(&row).map_or(&[], Vec::as_slice)
     }
 
+    /// The rows that carry a ref, ascending.
+    pub fn decorated_rows(&self) -> impl Iterator<Item = u32> + '_ {
+        self.decorations
+            .iter()
+            .filter(|(_, refs)| !refs.is_empty())
+            .map(|(&row, _)| row)
+    }
+
     /// The row of the newest commit carrying branch `name`, local or on a remote.
     pub fn row_of_branch_tip(&self, name: &str) -> Option<u32> {
         let suffix = format!("/{name}");
