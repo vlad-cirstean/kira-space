@@ -473,7 +473,7 @@ impl StepView {
     fn result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         match &self.body {
             None => div().into_any_element(),
-            Some(Body::Grid(grid, _)) => div().size_full().child(grid.clone()).into_any_element(),
+            Some(Body::Grid(grid, _)) => result_grid::framed(grid, cx).into_any_element(),
             Some(Body::Markdown(markdown)) => {
                 div().size_full().child(markdown.clone()).into_any_element()
             }

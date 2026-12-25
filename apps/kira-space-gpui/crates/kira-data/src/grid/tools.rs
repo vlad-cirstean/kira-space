@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
@@ -561,6 +562,7 @@ impl DataView {
                     view.open_history(window.mouse_position(), cx)
                 });
             });
+        let data = cx.theme().mono_font_family.clone();
         let bar = div()
             .flex()
             .items_center()
@@ -568,8 +570,18 @@ impl DataView {
             .px_2()
             .h(px(32.0))
             .child(history)
-            .child(div().flex_1().child(self.filters.where_box.clone()))
-            .child(div().w(px(224.0)).child(self.filters.order_box.clone()))
+            .child(
+                div()
+                    .flex_1()
+                    .font_family(data.clone())
+                    .child(self.filters.where_box.clone()),
+            )
+            .child(
+                div()
+                    .w(px(224.0))
+                    .font_family(data)
+                    .child(self.filters.order_box.clone()),
+            )
             .child(clear);
         let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);
