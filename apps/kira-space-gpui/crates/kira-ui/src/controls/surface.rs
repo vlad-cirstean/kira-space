@@ -216,6 +216,14 @@ impl CardLook {
     }
 }
 
+fn toggled(selected: Option<bool>) -> Toggled {
+    if selected == Some(true) {
+        Toggled::True
+    } else {
+        Toggled::False
+    }
+}
+
 impl RenderOnce for Card {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let testid = self.testid.unwrap_or_else(|| "card".into());
@@ -224,20 +232,22 @@ impl RenderOnce for Card {
             tone: self.tone,
             selected: self.selected,
         };
+        // The mark reads nothing off the erased element, so a radio card states itself.
+        let radio = (self.variant == CardVariant::Radio).then(|| Widget {
+            role: Some(Role::RadioButton),
+            label: self.label.clone(),
+            checked: Some(toggled(self.selected)),
+            ..Widget::default()
+        });
         let (el, focus) = match self.on_press {
             Some(press) => {
                 let key = self.key.unwrap_or_else(|| testid.clone());
                 let focus = focus_for(&key, window, cx);
                 let button = pressable(key, &focus, false, Some(press)).focus_ring();
                 let button = if look.variant == CardVariant::Radio {
-                    let toggled = if look.selected == Some(true) {
-                        Toggled::True
-                    } else {
-                        Toggled::False
-                    };
                     button
                         .role(Role::RadioButton)
-                        .aria_toggled(toggled)
+                        .aria_toggled(toggled(look.selected))
                         .when(look.selected != Some(true), |el| {
                             el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
                         })
@@ -259,6 +269,9 @@ impl RenderOnce for Card {
         let mut marked = mark(testid, el).variant(self.variant.name());
         if let Some(focus) = &focus {
             marked = marked.focus(focus);
+        }
+        if let Some(widget) = radio {
+            marked = marked.widget(widget);
         }
         if self.selected == Some(true) {
             marked = marked.flag("selected", true);
