@@ -468,7 +468,7 @@ impl CellPanel {
             .data("kira-diff-modified-text", sides.after.clone());
         mark(
             "cell-editor-diff-pane",
-            div().flex_1().min_h_0().child(diff),
+            div().flex().flex_col().flex_1().min_h_0().child(diff),
         )
         .into_any_element()
     }
