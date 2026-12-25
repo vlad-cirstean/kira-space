@@ -1,7 +1,7 @@
 //! The pane's badge line, toolbar and the tab's refresh and stop bar.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Window, div};
+use gpui::{AnyElement, App, Context, Window};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_i18n::Arg;
@@ -10,12 +10,13 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
-use kira_ui::controls::tool_button;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{hint, tool_button};
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{Separator, separator};
-use kira_ui::{mark, text};
 
 use super::KeyValuePane;
 use crate::paged::{next_button, press, search_toggle, stop_button};
@@ -196,7 +197,7 @@ impl KeyValuePane {
             .as_ref()
             .is_some_and(|p| p.position.strategy == Strategy::Offset);
         let status = self.status_line(cx);
-        let status = mark("keyvalue-status", div().child(text(status)));
+        let status = mark("keyvalue-status", hint(status).font_data());
         let mut bar = toolbar();
         if paged {
             bar = bar.child(
