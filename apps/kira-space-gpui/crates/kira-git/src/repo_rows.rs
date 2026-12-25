@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity, div, px,
+    WeakEntity, div,
 };
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
@@ -14,20 +14,23 @@ use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::hint;
+use kira_ui::controls::muted;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::model::CodeRepo;
 
 use crate::repo_list::RepoList;
-use crate::{ICON, ICON_SM};
 
 #[derive(Clone)]
 pub(crate) enum Item {
@@ -144,7 +147,7 @@ pub(crate) fn repo_row(
             } else {
                 colours::FG_MUTED.hsla()
             })
-            .child(icon("source-control").size(ICON)),
+            .child(icon("source-control").sized(IconSize::Sm)),
     );
     let editor = view.renaming.as_ref().filter(|(id, _)| *id == repo.id);
     body = match editor.and_then(|(_, editor)| editor.clone()) {
@@ -174,19 +177,14 @@ pub(crate) fn repo_row(
     if repo.hidden {
         body = body.child(mark(
             "repo-hidden-mark",
-            div().child(icon("eye-closed").size(ICON)),
+            div().child(icon("eye-closed").sized(IconSize::Sm)),
         ));
     }
     let head = view.heads.read(cx).label(&repo.id, cx);
     if !head.is_empty() {
         body = body.child(mark(
             "repo-head",
-            div()
-                .text_scale(TextSize::Sm)
-                .max_w(gpui::relative(5.0 / 12.0))
-                .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(head)),
+            hint(head).max_w(gpui::relative(5.0 / 12.0)).truncate(),
         ));
     }
     body = terminals(body, &repo.root, cx);
@@ -223,11 +221,11 @@ pub(crate) fn worktree_row(
     let shell = view.shell(key, &label, &repo.color, 1, None, selected);
     // A worktree has no twisty column: its icon sits at the row's own indent.
     let mut body = row_surface(&shell)
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .role(Role::ListBoxOption)
         .cursor_pointer()
         .track_focus(&focus)
-        .child(icon("git-branch").size(ICON));
+        .child(icon("git-branch").sized(IconSize::Sm));
     let name = div()
         .id("name")
         .flex_1()
@@ -255,7 +253,7 @@ pub(crate) fn worktree_row(
     body = terminals(body, &entry.path, cx);
     if let Some(lock) = &entry.locked {
         let reason = lock.reason.clone();
-        let mut glyph = div().id("lock").child(icon("lock").size(ICON_SM));
+        let mut glyph = div().id("lock").child(icon("lock").sized(IconSize::Xs));
         if !reason.is_empty() {
             glyph = glyph.delayed_tooltip(tooltip(reason, None));
         }
@@ -293,7 +291,7 @@ fn terminals(
             .delayed_tooltip(tooltip(tip, None))
             .child(mark(
                 "repo-terminal-indicator",
-                div().child(icon("terminal-bash").size(ICON_SM)),
+                div().child(icon("terminal-bash").sized(IconSize::Xs)),
             )),
     )
 }
@@ -301,12 +299,10 @@ fn terminals(
 pub(crate) fn state_row(testid: &'static str, message: &str) -> Mark<gpui::Div> {
     mark(
         testid,
-        div()
+        muted(message.to_owned())
             .flex()
             .items_center()
             .size_full()
-            .pl(px(lengths::S_5 * 2.0))
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(message.to_owned())),
+            .pl(Space::S5.px() * 2.0),
     )
 }

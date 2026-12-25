@@ -6,25 +6,31 @@ use gpui::{
     ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
     Window, div, px,
 };
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::short_sha;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_git_state::host::CommitFile;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
-use kira_ui::controls::{AlertVariant, alert, badge, empty_state, focus_for, pressable};
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
+use kira_ui::controls::{AlertVariant, alert, badge, focus_for, pressable};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::panel::toolbar;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
 use crate::list::{lane_colors, row_metrics};
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_loading};
 use crate::view::RepoGraphView;
 
 /// The head row is nearly always on the first page; unloaded, the strip draws no node.
@@ -89,7 +95,7 @@ impl LocalPane {
     }
 
     fn head(&self, cx: &Context<Self>) -> AnyElement {
-        let bar = pane_head();
+        let bar = toolbar();
         let Some(stash) = self.stash(cx) else {
             let title = t(cx, git::DETAIL_WORKING_TITLE, &[]);
             return mark("detail-head", bar.child(text(title))).into_any_element();
@@ -116,7 +122,7 @@ impl LocalPane {
                 &[],
             )));
         }
-        let bar = bar.child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(age)));
+        let bar = bar.child(toned(Tone::Muted, age));
         mark("detail-head", bar).into_any_element()
     }
 
@@ -171,7 +177,7 @@ impl Render for LocalPane {
             session.stashes.read(cx).error().map(str::to_owned)
         };
         let loading = !selected && session.stashes.read(cx).changes().is_none();
-        let mut pane = div().flex().flex_col().size_full().min_h_0();
+        let mut pane = v_flex().size_full().min_h_0();
         if let Some(error) = error.as_deref().filter(|_| !selected) {
             let message = self.failed(git::STASH_LOAD_ERROR_ERROR, error, cx);
             pane = pane.child(alert(AlertVariant::Error).strip(true).child(text(message)));
@@ -179,9 +185,15 @@ impl Render for LocalPane {
         pane = pane.child(self.head(cx));
         pane = match error.filter(|_| selected) {
             Some(error) => pane.child(
-                empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
-                    .icon("warning")
-                    .description(self.failed(git::DETAIL_WORKING_ERROR, &error, cx)),
+                query_state(
+                    QueryVariant::Pane,
+                    QueryState::Failed {
+                        message: self.failed(git::DETAIL_WORKING_ERROR, &error, cx).into(),
+                        retry: None,
+                    },
+                    cx,
+                )
+                .element(),
             ),
             None if loading => pane.child(pane_loading(cx)),
             None => pane.child(div().flex_1().min_h_0().child(self.pane.tree.clone())),
@@ -248,7 +260,7 @@ impl RepoGraphView {
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .w_full()
         .h(px(row_metrics(cx).compact))
         .child(node)

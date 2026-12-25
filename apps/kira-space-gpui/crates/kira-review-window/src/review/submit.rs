@@ -6,6 +6,7 @@ use gpui::{
     Window, div, px,
 };
 use gpui_component::input::{InputEvent, TextareaState};
+use gpui_component::v_flex;
 use kira_core::shortcuts::{self, ShortcutId};
 use kira_core::text::short_sha;
 use kira_core::text::t;
@@ -13,12 +14,14 @@ use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, gu
 use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestReviewStateResult;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -246,10 +249,7 @@ impl Submit {
                 "ade-review-submit-head",
                 div().child(
                     alert(AlertVariant::Warn).child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(lengths::S_1))
+                        column(Space::S1)
                             .child(text(hint))
                             .child(div().text_scale(TextSize::Sm).child(text(moved))),
                     ),
@@ -338,12 +338,9 @@ impl Render for Submit {
         .dirty(dirty)
         .initial_focus(&gpui::Focusable::focus_handle(self.body.read(cx), cx))
         .body(
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S2)
                 .flex_1()
                 .min_h_0()
-                .gap(px(lengths::S_2))
                 .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                     let key = &event.keystroke;
                     if key.key == "enter" && key.modifiers.secondary(cx) {
@@ -353,7 +350,7 @@ impl Render for Submit {
                 }))
                 .children(self.head_alert(&state, cx))
                 .child(
-                    div().flex().flex_col().flex_1().min_h(px(96.0)).child(
+                    v_flex().flex_1().min_h(px(96.0)).child(
                         form_textarea("ade-review-submit-body", &self.body)
                             .label(t(cx, common::MESSAGE_LABEL, &[]))
                             .fill(),

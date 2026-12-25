@@ -1,6 +1,13 @@
 //! The graph of one repository: its head, toolbar, banners and commit list.
 
+use gpui_component::v_flex;
 use kira_core::text::short_sha;
+use kira_ui::controls::Tone;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -46,7 +53,7 @@ use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, GitAppInitArgs};
 use kira_wire::gitclient::GitStatus;
 use kira_wire::model::TabRecord;
@@ -1422,19 +1429,15 @@ impl RepoGraphView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let hint = notice::say(cx, notice.hint);
-        let mut body = div().flex().flex_col().flex_1().min_w_0().child(
-            div()
-                .text_color(colours::ERROR.hsla())
-                .child(text(notice.title.clone())),
-        );
+        let mut body = v_flex()
+            .flex_1()
+            .min_w_0()
+            .child(toned(Tone::Error, notice.title.clone()));
         if let Some(detail) = &notice.detail {
             body = body.child(text(detail.clone()));
         }
-        body = body.child(mark(
-            "failure-banner-hint",
-            div().text_color(colours::FG_MUTED.hsla()).child(text(hint)),
-        ));
-        let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+        body = body.child(mark("failure-banner-hint", muted(hint)));
+        let mut actions = kira_ui::row(Space::S2);
         if retry {
             actions = actions.child(
                 action_button("failure-banner-retry")
@@ -1470,8 +1473,8 @@ impl RepoGraphView {
             "failure-banner",
             div()
                 .flex()
-                .gap(px(lengths::S_4))
-                .p(px(lengths::S_4))
+                .gap_by(Space::S4)
+                .pad(Space::S4)
                 .bg(colours::BG_ELEVATED.hsla())
                 .child(body)
                 .child(actions),
@@ -1494,8 +1497,8 @@ impl RepoGraphView {
         let mut row = div()
             .flex()
             .justify_center()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_2))
+            .gap_by(Space::S2)
+            .pad(Space::S2)
             .flex_none()
             .child(
                 action_button("load-more")
@@ -1577,7 +1580,7 @@ impl RepoGraphView {
             "repo-graph-split",
             Axis::Horizontal,
             vec![
-                SplitPane::new(div().flex().flex_col().size_full().min_h_0().child(graph)),
+                SplitPane::new(v_flex().size_full().min_h_0().child(graph)),
                 detail,
             ],
         )
@@ -1619,10 +1622,8 @@ impl RepoGraphView {
         });
         let grid = mark(
             "commit-grid",
-            div()
+            v_flex()
                 .relative()
-                .flex()
-                .flex_col()
                 .flex_1()
                 .min_h_0()
                 .child(width)
@@ -1632,9 +1633,7 @@ impl RepoGraphView {
                 .children(self.resize_handles(&self.column_focus, cx)),
         );
         let focus = self.focus.clone();
-        let mut region = div()
-            .flex()
-            .flex_col()
+        let mut region = v_flex()
             .flex_1()
             .min_h_0()
             .track_focus(&focus)
@@ -1715,7 +1714,7 @@ impl Render for RepoGraphView {
             .size_full()
             .overflow_hidden()
             .bg(colours::BG.hsla())
-            .text_size(px(lengths::FONT_SIZE))
+            .text_scale(TextSize::Md)
             .child(mark("connection-state", sr_only(state)))
             .child(mark("live-announcements", sr_only(self.live.clone())));
         let boot_error = boot_error.or_else(|| self.boot_failure.clone());

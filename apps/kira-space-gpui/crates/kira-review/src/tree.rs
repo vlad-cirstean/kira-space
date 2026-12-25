@@ -2,27 +2,27 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
+use kira_ui::controls::DATA_FONT;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    prelude::FluentBuilder as _, relative,
 };
-use gpui_component::ActiveTheme as _;
+
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::{file_icon, icon};
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 
 use crate::model::Attention;
-
-/// The indent of one level.
-const INDENT: f32 = 12.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -141,9 +141,9 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
     let list = virtual_list(
         format!("{testid}-list"),
         rows,
-        px(lengths::ROW_HEIGHT),
+        Height::Row.px(),
         move |at, _, cx| {
-            let data_font = cx.theme().mono_font_family.clone();
+            let data_font = SharedString::from(DATA_FONT);
             // Each row holds the focus itself, the stop alone in the tab order.
             let focus = keys
                 .get(at.index)
@@ -268,18 +268,15 @@ fn row(
         Kind::Dir { expanded, .. } => Some(*expanded),
         Kind::File { .. } => None,
     };
-    let body = div()
+    let body = kira_ui::row(Space::S2)
         .id(path.clone())
         .role(role)
         .aria_selected(selected)
         .when_some(expanded, |el, open| el.aria_expanded(open))
         .when(tree, |el| el.aria_level(depth + 1))
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
         .size_full()
-        .pl(px(lengths::S_4 + INDENT * depth as f32))
-        .pr(px(lengths::S_4))
+        .pl(Space::S4.px() + Space::S5.px() * depth as f32)
+        .pr(Space::S4.px())
         .cursor_pointer();
     let body = if selected {
         body.bg(colours::SELECT.hsla())
@@ -318,12 +315,9 @@ fn row(
                 )
             }),
         Kind::File { from, dir, status } => {
-            let named = div()
-                .flex()
+            let named = kira_ui::row(Space::S2)
                 .flex_1()
                 .min_w_0()
-                .items_center()
-                .gap(px(lengths::S_2))
                 .when_some(from, |el, from| {
                     el.child(div().truncate().text_color(muted).child(text(from)))
                         .child(icon("arrow-small-right"))

@@ -94,7 +94,8 @@ const KEPT_SECTION: &str = "Studio MCP variables";
 macro_rules! database_target {
     () => {
         fn target_icon(&self, item: &Item) -> Option<AnyElement> {
-            engine_icon(&item.target.kind).map(IntoElement::into_any_element)
+            engine_icon(&item.target.kind)
+                .map(|brand| mark("kind-icon", div().flex_none().child(brand)).into_any_element())
         }
     };
 }
@@ -3021,7 +3022,12 @@ impl Preview {
                 .size_full(),
             );
         out = match cell {
-            None => out.child(muted(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[])).italic()),
+            None => out.child(
+                div()
+                    .italic()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]))),
+            ),
             Some(value) if state.open || state.height.is_some() => out.child(
                 div()
                     .pr(px(scale::ARGV_CHEVRON))

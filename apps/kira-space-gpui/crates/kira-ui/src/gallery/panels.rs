@@ -101,7 +101,7 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-muted", muted("Muted")))
         .child(mark("gallery-hint", hint("A hint")))
         .child(mark("gallery-note", note(Tone::Warn, "A warning")))
-        .child(mark("gallery-toned", toned(Tone::Error, "A failure")))
+        .child(mark("gallery-toned", toned(Tone::Warn, "A failure")))
         .child(mark("gallery-data", data_text("A value")))
 }
 

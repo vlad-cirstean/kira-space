@@ -226,7 +226,10 @@ impl Render for MetricsItem {
                     .flex()
                     .gap_by(Space::S2)
                     .child(figure("app-metrics-cpu", cpu, 36.0))
-                    .child(div().child(text("·")))
+                    .child(kira_ui::controls::toned(
+                        kira_ui::controls::Tone::Muted,
+                        "·",
+                    ))
                     .child(figure("app-metrics-mem", memory, 60.0)),
             )
             .into_any_element()

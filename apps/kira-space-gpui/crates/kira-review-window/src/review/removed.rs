@@ -5,20 +5,28 @@ use gpui::{
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
+use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
 use kira_git_state::review_removed::ReviewRemoved;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
     disclosure,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitsession::ReviewRemovedEntry;
 
 pub(crate) struct Removed {
@@ -94,10 +102,7 @@ impl Removed {
                 let id = id.clone();
                 move |_, cx| state.update(cx, |state, cx| state.dismiss(id.clone(), cx))
             });
-        let head = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        let head = row(Space::S2)
             .child(mark(
                 "ade-review-removed-path",
                 div()
@@ -121,13 +126,13 @@ impl Removed {
             .map(|(_, clock)| clock.clone());
         let facts = div()
             .flex()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "ade-review-removed-reviewed",
                 div()
                     .flex()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .child(text(t(cx, space::ADE_REVIEW_REMOVED_REVIEWED_LABEL, &[])))
                     .children(age),
             ))
@@ -146,17 +151,14 @@ impl Removed {
                     .thumbs(),
             )
             .into_any_element(),
-            None => hint(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])),
+            None => muted(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])).into_any_element(),
         };
         mark(
             "ade-review-removed-entry",
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S2)
                 .flex_none()
-                .gap(px(lengths::S_2))
-                .p(px(lengths::S_2))
-                .border_1()
+                .pad(Space::S2)
+                .border(px(HAIRLINE))
                 .border_color(colours::BORDER.hsla())
                 .text_scale(TextSize::Sm)
                 .child(head)
@@ -165,19 +167,12 @@ impl Removed {
                 .when(entry.truncated, |el| {
                     el.child(mark(
                         "ade-review-removed-truncated",
-                        div().child(hint(t(cx, space::ADE_REVIEW_REMOVED_TRUNCATED_HINT, &[]))),
+                        div().child(muted(t(cx, space::ADE_REVIEW_REMOVED_TRUNCATED_HINT, &[]))),
                     ))
                 }),
         )
         .into_any_element()
     }
-}
-
-fn hint(said: String) -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(said))
-        .into_any_element()
 }
 
 fn range_label(entry: &ReviewRemovedEntry, cx: &App) -> String {
@@ -211,20 +206,9 @@ fn lines(entry: &ReviewRemovedEntry, removed: &str) -> gpui::Div {
             .map(|(line, number)| {
                 div()
                     .flex()
-                    .gap(px(lengths::S_4))
-                    .child(
-                        div()
-                            .w(px(32.0))
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(number.to_string())),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .text_color(colours::ERROR.hsla())
-                            .child(text(line.to_owned())),
-                    )
+                    .gap_by(Space::S4)
+                    .child(muted(number.to_string()).w(px(32.0)).flex_none())
+                    .child(toned(Tone::Error, line.to_owned()).min_w_0())
             })
     });
     div()
@@ -270,12 +254,7 @@ impl Render for Removed {
             .children(rows);
         mark(
             "ade-review-removed",
-            div()
-                .flex()
-                .flex_col()
-                .min_h_0()
-                .px(px(lengths::S_2))
-                .child(section),
+            v_flex().min_h_0().pad_x(Space::S2).child(section),
         )
         .into_any_element()
     }

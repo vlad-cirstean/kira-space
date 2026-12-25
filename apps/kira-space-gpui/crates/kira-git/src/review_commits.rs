@@ -1,6 +1,11 @@
 //! The reviewed commits, newest first; an open one lists its files under it.
 
+use gpui_component::h_flex;
+use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::muted;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -299,14 +304,12 @@ impl ReviewView {
                 this.commits.forget();
                 this.review.update(cx, Review::acknowledge_stale);
             });
-            let line = div()
+            let line = h_flex()
                 .id("review-stale-banner")
                 .role(Role::Status)
-                .flex()
                 .flex_none()
-                .items_center()
                 .justify_between()
-                .px(px(lengths::S_2))
+                .pad_x(Space::S2)
                 .child(text(t(cx, git::REVIEW_STALE_STATUS, &[])))
                 .child(
                     action_button("review-stale-refresh")
@@ -325,7 +328,7 @@ impl ReviewView {
                 .flex()
                 .flex_none()
                 .justify_center()
-                .p(px(lengths::S_2))
+                .pad(Space::S2)
                 .child(
                     action_button("review-load-more-button")
                         .variant(ButtonVariant::Toolbar)
@@ -336,9 +339,7 @@ impl ReviewView {
                         .on_press(move |window, cx| load(&(), window, cx)),
                 )
         });
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .flex_1()
             .min_h_0()
             .children(banner)
@@ -441,19 +442,15 @@ impl ReviewView {
                 }
             })
         };
-        let lines = div()
-            .flex()
-            .flex_col()
+        let lines = v_flex()
             .flex_1()
             .min_w_0()
             .child(div().truncate().child(text(subject.clone())))
             .child(
-                div()
+                muted(name)
                     .flex()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .truncate()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(name))
                     .child(text("·"))
                     .child(text(self.date(stamp, cx)))
                     .child(text("·"))
@@ -479,14 +476,11 @@ impl ReviewView {
                     .name(t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]))
                     .on_press(move |window, cx| graph(&(), window, cx)),
             );
-        let header = div()
+        let header = kira_ui::row(Space::S2)
             .id(ElementId::Name(format!("{testid}-header").into()))
-            .flex()
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_2))
             .h(px(HEAD))
-            .px(px(lengths::S_2))
+            .pad_x(Space::S2)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
             .on_click(press)
@@ -524,7 +518,7 @@ impl ReviewView {
                         .into_any_element(),
                 ),
             };
-            div().h(px(height)).pl(px(lengths::S_4)).children(content)
+            div().h(px(height)).pl(Space::S4.px()).children(content)
         });
         let item = div()
             .id(ElementId::Name(testid.clone().into()))
