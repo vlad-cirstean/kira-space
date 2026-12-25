@@ -53,6 +53,12 @@
       "old": null,
       "new": "dc4986717c3085df84acea1d94977cdcaecd8555",
       "reason": "share the history-save steps and the run-file mocks between specs; assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/runsEnvironment.ts",
+      "old": "dc4986717c3085df84acea1d94977cdcaecd8555",
+      "new": "1ff5759cd48d84dc2a7d05cd6847a7bf9e88de77",
+      "reason": "rewrap a comment line"
     }
   ]
 }

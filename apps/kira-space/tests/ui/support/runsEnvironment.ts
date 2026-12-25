@@ -1,4 +1,4 @@
-// The `runs-environment` scenario the run-file specs share: its mocks and the test that serves them.
+// The `runs-environment` scenario the run-file specs share: its mocks and the test serving them.
 
 import {
   runFormResultSchema,
