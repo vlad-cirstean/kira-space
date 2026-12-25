@@ -146,4 +146,11 @@ export const ACCEPTED: Accepted[] = [
       "the web's span shrinks to its words and GPUI's cell takes the column; the words sit alike",
   },
   // Shell.
+  {
+    testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'parts the web specs reach by role or class; GPUI marks them, drawing nothing extra',
+  },
 ];
