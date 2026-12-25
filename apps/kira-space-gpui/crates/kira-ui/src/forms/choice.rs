@@ -1,8 +1,8 @@
 //! Choice controls: checkbox, radio group, switch, toggles, tags and select.
 //!
-//! Checkbox, radio and select come from gpui-component, the switch from its headless base with the
-//! web's toggle colours. Also here: the invalid border, pressed toggles and toggle groups, and the
-//! tag chips of a tags input.
+//! Radio and select come from gpui-component; the checkbox and the switch are drawn here (the
+//! switch over its headless base) with the web's toggle colours. Also here: the invalid border,
+//! pressed toggles and toggle groups, and the tag chips of a tags input.
 
 use std::rc::Rc;
 
@@ -14,8 +14,6 @@ use gpui::{
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
-use gpui_component::Disableable as _;
-use gpui_component::checkbox::Checkbox;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
@@ -131,15 +129,47 @@ impl gpui::RenderOnce for FormCheckbox {
         let press: Option<Press> = self.on_change.clone().map(|change| {
             Rc::new(move |w: &mut Window, c: &mut App| change(!checked, w, c)) as Press
         });
-        let checkbox = Checkbox::new(format!("{}-box", self.testid))
-            .accessibility_label(self.label.clone())
-            .when(!self.bare, |el| el.child(text(self.label.clone())))
-            .checked(self.checked)
-            .indeterminate(self.indeterminate)
-            .disabled(self.disabled)
-            .tab_stop(false)
-            // gpui-component's own label size is 0.875rem; the web label is body text.
-            .text_scale(TextSize::Md);
+        let glyph = if self.indeterminate {
+            Some("remove")
+        } else {
+            self.checked.then_some("check")
+        };
+        let on = glyph.is_some();
+        let mut square = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(lengths::CONTROL_INLINE_H))
+            .radius_sm()
+            .border_1()
+            .border_color(if on {
+                colours::TOGGLE_ON_EDGE.hsla()
+            } else {
+                colours::TOGGLE_OFF_EDGE.hsla()
+            })
+            .bg(if on {
+                colours::TOGGLE_ON.hsla()
+            } else {
+                colours::BG_INPUT.hsla()
+            });
+        if let Some(glyph) = glyph {
+            square = square
+                .text_color(colours::TOGGLE_MARK.hsla())
+                .child(icon(glyph).size(10.0));
+        }
+        let mut checkbox = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_4))
+            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+            .child(square);
+        if !self.bare {
+            let label = div()
+                .text_scale(TextSize::Md)
+                .font_weight(FontWeight::MEDIUM);
+            checkbox = checkbox.child(label.child(text(self.label.clone())));
+        }
         let frame = invalid_frame(checkbox, self.invalid);
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()

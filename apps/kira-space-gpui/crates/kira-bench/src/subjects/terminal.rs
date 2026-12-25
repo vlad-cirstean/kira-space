@@ -6,17 +6,18 @@ use std::time::Duration;
 use anyhow::{Context as _, Result};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use gpui::BackgroundExecutor;
+use gpui::{App, BackgroundExecutor, Entity};
 use kira_backend::fake::Fake;
 use kira_core::terminals::{Launch, TerminalStore};
 use kira_terminal::TerminalView;
 use kira_wire::bridge::{
-    TERMINAL_SERVICE_DEFAULT_CWD, TERMINAL_SERVICE_OPEN, TERMINAL_SERVICE_RESIZE,
+    TERMINAL_SERVICE_CLOSE, TERMINAL_SERVICE_DEFAULT_CWD, TERMINAL_SERVICE_OPEN,
+    TERMINAL_SERVICE_RESIZE,
 };
 use kira_wire::channels::TERMINAL_DATA;
 use kira_wire::terminal::{DefaultCwdResult, Event, OpenResult};
 
-use crate::env;
+use crate::env::{self, Args};
 use crate::sample::{self, Heartbeat, emit, ms};
 
 const TAB: &str = "bench-terminal";
@@ -61,31 +62,43 @@ fn flood(fake: &Arc<Fake>, clock: &BackgroundExecutor) -> Result<i64> {
     Ok(end)
 }
 
-pub(super) fn run() {
+/// A backend that answers what a terminal asks before its first output.
+pub(super) fn fake_shell(cx: &mut App) -> Arc<Fake> {
+    let fake = env::fake_backend(cx);
+    fake.on(TERMINAL_SERVICE_DEFAULT_CWD, |_| {
+        Ok(DefaultCwdResult { path: "/".into() })
+    });
+    fake.on(TERMINAL_SERVICE_OPEN, |_| {
+        Ok(OpenResult { shell: "sh".into() })
+    });
+    fake.on(TERMINAL_SERVICE_RESIZE, |_| Ok(()));
+    fake.on(TERMINAL_SERVICE_CLOSE, |_| Ok(()));
+    fake
+}
+
+/// The view of a new terminal tab.
+pub(super) fn view(tab_id: &str, cx: &mut App) -> Entity<TerminalView> {
+    let view = TerminalView::new(tab_id.to_owned(), cx);
+    view.update(cx, |view, _| {
+        view.set_launch(Launch {
+            tab_id: tab_id.into(),
+            code_repo_id: "bench".into(),
+            cwd: "/".into(),
+            window_key: "bench".into(),
+            ..Launch::default()
+        });
+    });
+    view
+}
+
+pub(super) fn run(args: Args) {
     env::run(async move |mut cx| {
         let cx = &mut cx;
-        let fake = cx.update(env::fake_backend);
-        fake.on(TERMINAL_SERVICE_DEFAULT_CWD, |_| {
-            Ok(DefaultCwdResult { path: "/".into() })
-        });
-        fake.on(TERMINAL_SERVICE_OPEN, |_| {
-            Ok(OpenResult { shell: "sh".into() })
-        });
-        fake.on(TERMINAL_SERVICE_RESIZE, |_| Ok(()));
-        let window = env::open_window(cx, |_, cx| {
-            let view = TerminalView::new(TAB, cx);
-            view.update(cx, |view, _| {
-                view.set_launch(Launch {
-                    tab_id: TAB.into(),
-                    code_repo_id: "bench".into(),
-                    cwd: "/".into(),
-                    window_key: "bench".into(),
-                    ..Launch::default()
-                });
-            });
-            view.into()
-        })
-        .await?;
+        let fake = cx.update(fake_shell);
+        let window = env::open_window(cx, |_, cx| view(TAB, cx).into()).await?;
+        if args.idle {
+            return sample::idle("terminal", window, cx).await;
+        }
         sample::settle(cx).await?;
         let before = sample::rss_mib();
         let store = cx.update(TerminalStore::shared);

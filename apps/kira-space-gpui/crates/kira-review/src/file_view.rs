@@ -158,6 +158,13 @@ fn selected(text: &str, at: Caret) -> Range<usize> {
     from..at.end_column.map_or(from, offset).max(from)
 }
 
+fn select(editor: &Entity<Editor>, at: Caret, cx: &mut gpui::App) {
+    editor.update(cx, |editor, cx| {
+        let range = selected(&editor.text(cx), at);
+        editor.set_selection(range, cx);
+    });
+}
+
 /// The byte offset where line `line`, counted from 1, starts.
 fn line_start(text: &str, line: i64) -> usize {
     let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
@@ -234,9 +241,8 @@ impl FileView {
         } else {
             !self.editing(cx)
         };
-        let wanted = matches!(self.phase, Phase::Shown)
-            && still
-            && SettingsStore::get(cx).appearance.inline_blame;
+        // The status bar shows it too, so the setting only hides the annotation.
+        let wanted = matches!(self.phase, Phase::Shown) && still;
         match (&self.blame_source, wanted) {
             (Some(source), true) if self.blame.is_none() => {
                 let (source, line) = (source.clone(), self.line);
@@ -251,9 +257,11 @@ impl FileView {
     }
 
     fn paint_blame(&mut self, cx: &mut Context<Self>) {
+        let inline = SettingsStore::get(cx).appearance.inline_blame;
         self.annotation = self
             .blame
             .as_ref()
+            .filter(|_| inline)
             .and_then(|(blame, _)| annotation(&self.translator, blame.read(cx).shown(), cx))
             .map(Into::into);
         if let Some(editor) = &self.editor {
@@ -282,6 +290,14 @@ impl FileView {
         overlays::open_menu(window, at, items, cx);
     }
 
+    /// The blame of the caret line, none while the buffer differs from what was blamed.
+    pub fn blame_line(&self, cx: &gpui::App) -> BlameLine {
+        self.blame
+            .as_ref()
+            .map(|(blame, _)| blame.read(cx).shown().clone())
+            .unwrap_or_default()
+    }
+
     /// The caret line's blame as a status bar shows it.
     pub fn blame_byline(&self, cx: &gpui::App) -> Option<String> {
         let (blame, _) = self.blame.as_ref()?;
@@ -304,11 +320,8 @@ impl FileView {
     pub fn reveal(&mut self, at: Caret, window: &mut Window, cx: &mut Context<Self>) {
         match &self.editor {
             Some(editor) => {
-                editor.update(cx, |editor, cx| {
-                    let range = selected(&editor.text(cx), at);
-                    editor.set_selection(range, cx);
-                    editor.focus(window, cx);
-                });
+                select(editor, at, cx);
+                editor.update(cx, |editor, cx| editor.focus(window, cx));
             }
             None => self.pending = Some(at),
         }
@@ -357,8 +370,9 @@ impl FileView {
                 cx.notify();
             });
         }
-        if let Some(at) = self.pending.take() {
-            self.reveal(at, window, cx);
+        // No focus: a restored tab has a caret line too, and must not take the keyboard.
+        if let (Some(at), Some(editor)) = (self.pending.take(), &self.editor) {
+            select(editor, at, cx);
         }
         self.sync_blame(cx);
         self.show_markdown(window, cx);
@@ -429,16 +443,14 @@ impl FileView {
     fn on_editor(&mut self, editor: Entity<Editor>, event: &EditorEvent, cx: &mut Context<Self>) {
         match event {
             EditorEvent::Changed => {
-                let dirty = editor.read(cx).text(cx) != self.saved;
+                let dirty = *editor.read(cx).document() != self.saved;
                 if dirty && !self.dirty(cx) {
                     cx.emit(FileViewEvent::Promote);
                 }
                 self.set_dirty(dirty, cx);
             }
             EditorEvent::Cursor(offset) => {
-                let text = editor.read(cx).text(cx);
-                let before = &text.as_bytes()[..(*offset).min(text.len())];
-                let line = before.iter().filter(|b| **b == b'\n').count() + 1;
+                let line = editor.read(cx).line_of(*offset, cx) + 1;
                 self.line = u32::try_from(line).unwrap_or(u32::MAX);
                 if let Some((blame, _)) = &self.blame {
                     let line = self.line;
@@ -543,16 +555,17 @@ impl FileView {
                 this.fail(message, cx);
                 return;
             }
-            this.saved = fresh.text.into();
             if this.reading {
                 this.set_reading(false, window, cx);
             }
             cx.emit(FileViewEvent::Promote);
             let id = this.spec.tab_id.clone();
             this.edit.update(cx, |edit, cx| {
-                edit.begin(&id, fresh.hash, 0);
+                edit.begin(&id, fresh.hash.clone(), 0);
                 cx.notify();
             });
+            // The draft starts from the disk's text, which may be newer than the one shown.
+            this.sync(fresh.text, fresh.hash, window, cx);
             this.sync_blame(cx);
             this.set_writable(true, cx);
             if let Some(editor) = &this.editor {

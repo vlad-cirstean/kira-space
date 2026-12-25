@@ -113,6 +113,8 @@ pub struct DiffPane {
     go_to_file: Option<GoToFile>,
     state: State,
     shown: Option<DiffContent>,
+    /// Numbers the reads; only the newest one's answer counts.
+    turn: u64,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
     layer: Option<(Entity<ReviewLayer>, [Subscription; 2])>,
@@ -172,6 +174,7 @@ impl DiffPane {
             go_to_file,
             state: State::Loading,
             shown: None,
+            turn: 0,
             translator: Translator::new(Clock::locale(cx).clone()),
             blame: None,
             layer: None,
@@ -185,11 +188,20 @@ impl DiffPane {
     }
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.turn += 1;
+        let turn = self.turn;
         let read = self.io.read(cx);
-        when_read(read, window, cx, |this, answer, window, cx| {
+        when_read(read, window, cx, move |this, answer, window, cx| {
+            if turn != this.turn {
+                return;
+            }
             match answer {
                 Ok(diff) => this.show(diff, window, cx),
-                Err(error) => this.state = State::Error(error_text(&error).into()),
+                Err(error) => {
+                    this.state = State::Error(error_text(&error).into());
+                    // The same diff read again must replace the error.
+                    this.shown = None;
+                }
             }
             cx.notify();
         });

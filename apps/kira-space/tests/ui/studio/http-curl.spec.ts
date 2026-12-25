@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
-import { contract } from '../support/contract';
+import { contract, sendAnswer } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { bindActiveEnvironment, modeTab, openHttpRequestView, PROD_ENV } from './support/apiMode';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -421,7 +421,7 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   );
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.httpSend, response: contract('api-curl', 'HttpService.Send', { origins }) },
+    { channel: IPC.httpSend, response: sendAnswer('api-curl', { origins }) },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 

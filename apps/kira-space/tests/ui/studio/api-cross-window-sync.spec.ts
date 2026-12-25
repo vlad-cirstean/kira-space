@@ -45,7 +45,7 @@ test('an environments change adds an environment, and the selector lists it with
   await trigger.click();
   await expect(page.locator('[data-testid="api-environment-menu"]')).toBeVisible();
   await expect(page.locator('[data-testid="api-environment-option"]')).toHaveCount(1);
-  await trigger.click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="api-environment-menu"]')).toHaveCount(0);
 
   await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });

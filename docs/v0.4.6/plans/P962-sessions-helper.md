@@ -4,10 +4,14 @@ Helper session writes here.
 
 ## Status
 
-- Running 2 agents (limit 2): P965 B0 benches (wt-1); P965 L6 shell and gallery (wt-2).
-- Landed: P964 A to E with review fixes, P965 L0 look harness with review fixes.
-- Found by L6: GPUI rem was 12 px (web 16), `vendor/gpui-component/src/root.rs`. One-place fix in progress.
-- P965 queue: B1, L5, L2, join. L1 and L4 went to session 3, L3 to main.
-- P964 not Done: `check:phase` red on `lint:dup` and on N27 in `.github/workflows/cache-warm.yml` (CI owner).
+- Running 1 agent (limit 2): P969 CI finish and the flaky `tests/mobile/status.spec.ts` case (`stream/p969`, wt-2).
+- Landed: P964 A to E, P965 L0, B0, B1, L2, L6, GPUI rem fix (12 px to 16).
+- After landing, run `bun install` (new `@kira/git-ipc` link).
+- L2 leftovers: `requests-P965.md` (web closes the detail pane on window-level Escape, GPUI does not; `@web` ceiling full at 158).
+- L6 leftovers: kira-ui request items (SuggestField, segmented border, FieldTable row height, 14 px radio) not done.
+- `classList` is null on GPUI: the class-equality assertion in `ade-v2-task-files` checks nothing there.
+- B0 findings open: 5 MB diff open blocks the UI thread 28 to 36 s (limit 7.7 s); 5 MB typing 26 to 30 ms (limit 4).
+- P965 queue: join, after all areas land.
+- P964 not Done: `check:phase` red on `lint:dup`.
 - P967 packet D held on local `stream/p967` until P964 and P965 are Done.
-- `lint:dup` red (`family.truncate`, `rs.prod`, `ts.test`); needs an owner decision on small clones.
+- `lint:dup` red; needs an owner decision on small clones.

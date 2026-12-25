@@ -112,6 +112,17 @@ impl EnvData {
             .map_or(&[], |tree| tree.items.as_slice())
     }
 
+    /// Whether the tree, read and current, has no row `id`: the item is gone.
+    pub(crate) fn orphaned(&self, id: &str, cx: &App) -> bool {
+        let Some(state) = self.collections.as_ref().map(|q| q.state(cx)) else {
+            return false;
+        };
+        !state.refreshing
+            && state
+                .data
+                .is_some_and(|tree| tree.items.iter().all(|item| item.id != id))
+    }
+
     pub(crate) fn config<'a>(&'a self, cx: &'a App) -> Option<&'a ApiConfigView> {
         self.config.as_ref().and_then(|q| q.state(cx).data)
     }

@@ -203,3 +203,13 @@ export async function dividerDrawn(divider: UiLocator, pane: UiLocator): Promise
   if (otherDriver(divider.page())) return (await style(pane, 'border-bottom-width')) !== '0px';
   return (await style(divider, 'box-shadow')) !== 'none';
 }
+
+/** A tree row's file icon: a named mark on GPUI, a mask image on the web. */
+export const fileIcon = (page: UiPage, row: UiLocator, iconPart: string) =>
+  otherDriver(page)
+    ? { icon: row.locator(`${iconPart} [data-file-icon]`), drawnBy: 'data-file-icon' }
+    : { icon: row.locator(`${iconPart}[style*="mask-image"]`), drawnBy: 'style' };
+
+/** The class list on the web; GPUI marks have none, so two of them compare equal. */
+export const classList = (page: UiPage, target: UiLocator): Promise<string | null> =>
+  otherDriver(page) ? Promise.resolve(null) : target.getAttribute('class');

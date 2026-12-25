@@ -16,6 +16,7 @@ impl IntoElement for Text {
     fn into_element(self) -> Self::Element {
         MarkedText {
             inner: self.styled(),
+            caps: self.caps,
             content: self.content,
             highlights: self.highlights,
             marked_ranges: self.marked_ranges,
@@ -26,6 +27,7 @@ impl IntoElement for Text {
 pub struct MarkedText {
     inner: StyledText,
     content: SharedString,
+    caps: bool,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
     marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
 }
@@ -192,6 +194,7 @@ impl Element for MarkedText {
                     truncated: false,
                     runs: Vec::new(),
                     echo: true,
+                    shown: None,
                     field: false,
                     font: Some(style.font.clone()),
                     ink: None,
@@ -200,8 +203,14 @@ impl Element for MarkedText {
             }
         }
         // The whole string, as a browser holds it under `text-overflow: ellipsis`.
+        let drawn: SharedString = if self.caps {
+            self.content.to_uppercase().into()
+        } else {
+            self.content.clone()
+        };
         record::text(TextNode {
-            truncated: shown.as_str() != self.content.as_ref(),
+            truncated: shown.as_str() != drawn.as_ref(),
+            shown: self.caps.then(|| drawn.to_string()),
             runs,
             text: self.content.to_string(),
             echo: false,

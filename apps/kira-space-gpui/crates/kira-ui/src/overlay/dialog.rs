@@ -87,12 +87,13 @@ pub struct Dialog {
     header_testid: Option<SharedString>,
     header_hue: Option<(SharedString, Option<Hsla>)>,
     footer_testid: Option<SharedString>,
-    description: Option<SharedString>,
+    description: Option<AnyElement>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
     dirty: bool,
     top: bool,
+    upper: bool,
     inline: bool,
     header: bool,
     flush: bool,
@@ -129,6 +130,7 @@ pub fn dialog(
         destructive: false,
         dirty: false,
         top: true,
+        upper: false,
         inline: false,
         header: true,
         flush: false,
@@ -154,6 +156,7 @@ setters!(Dialog {
     dirty: val(bool),
     /// Whether this is the top layer; only the top one answers Escape.
     top: val(bool),
+    upper: val(bool),
     /// Draws the surface where it stands, without the scrim: the gallery and a layer test.
     inline: val(bool),
     /// A width in px instead of the size's.
@@ -190,10 +193,10 @@ impl Dialog {
         self
     }
 
-    /// A quiet line under the title.
+    /// A quiet line under the title, inside the header.
     #[must_use]
-    pub fn description(mut self, words: impl Into<SharedString>) -> Self {
-        self.description = Some(words.into());
+    pub fn description(mut self, el: impl IntoElement) -> Self {
+        self.description = Some(el.into_any_element());
         self
     }
 
@@ -348,9 +351,9 @@ impl RenderOnce for Dialog {
         let header = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_3))
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
             .child(
                 div()
                     .flex()
@@ -369,11 +372,11 @@ impl RenderOnce for Dialog {
                         .data("slot", "dialog-title")
                         .heading(2),
                     )
-                    .children(self.description.clone().map(|words| {
+                    .children(self.description.map(|words| {
                         div()
                             .text_scale(TextSize::Sm)
                             .text_color(colours::FG_MUTED.hsla())
-                            .child(text(words))
+                            .child(words)
                     })),
             )
             .child(close_button(
@@ -427,9 +430,10 @@ impl RenderOnce for Dialog {
                     on_key(window, cx);
                 }
             })
-            .when(self.header, |el| match self.header_testid.clone() {
+            .when(self.header, |el| match self.header_testid {
+                // Marked only where a spec reads it: the web names no header by itself.
                 Some(testid) => {
-                    let (hue, band) = match self.header_hue.clone() {
+                    let (hue, band) = match self.header_hue {
                         Some((name, band)) => (Some(name), band),
                         None => (None, None),
                     };
@@ -467,8 +471,8 @@ impl RenderOnce for Dialog {
                             } else {
                                 el.overflow_y_scroll()
                                     .track_scroll(&scroll)
-                                    .gap(px(lengths::S_3))
-                                    .p(px(lengths::S_4))
+                                    .gap(px(lengths::S_5))
+                                    .p(px(lengths::S_5))
                             }
                         })
                         .children(self.body)
@@ -482,9 +486,9 @@ impl RenderOnce for Dialog {
                     .flex()
                     .items_center()
                     .justify_end()
-                    .gap(px(lengths::S_2))
-                    .px(px(lengths::S_4))
-                    .py(px(lengths::S_3))
+                    .gap(px(lengths::S_3))
+                    .px(px(lengths::S_5))
+                    .py(px(lengths::S_4))
                     .children(self.footer);
                 let Some(testid) = self.footer_testid.clone() else {
                     return el.child(footer);
@@ -558,8 +562,14 @@ impl RenderOnce for Dialog {
                         .w(viewport.width)
                         .h(viewport.height)
                         .flex()
-                        .items_center()
                         .justify_center()
+                        .map(|el| {
+                            if self.upper {
+                                el.items_start().pt(viewport.height / 3.0)
+                            } else {
+                                el.items_center()
+                            }
+                        })
                         .scrim()
                         .occlude()
                         .on_mouse_down(

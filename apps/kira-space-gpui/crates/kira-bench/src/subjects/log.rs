@@ -7,7 +7,7 @@ use kira_ui::tokens::lengths;
 use crate::env::{self, Args};
 use crate::sample;
 
-struct Page(std::rc::Rc<Vec<LogLine>>);
+pub(super) struct Page(pub(super) std::rc::Rc<Vec<LogLine>>);
 
 impl gpui::Render for Page {
     fn render(
@@ -25,19 +25,24 @@ impl gpui::Render for Page {
     }
 }
 
+pub(super) fn lines(rows: u64) -> std::rc::Rc<Vec<LogLine>> {
+    let line = |at| {
+        let line = format!("\x1b[32mINFO\x1b[0m request {at} served in {}ms", at % 97);
+        LogLine::new(at, "stdout", line)
+    };
+    std::rc::Rc::new((0..rows).map(line).collect())
+}
+
 pub(super) fn run(args: Args) {
     let rows = args.rows.unwrap_or(100_000);
     env::run(async move |mut cx| {
         let cx = &mut cx;
-        let lines = (0..rows)
-            .map(|at| {
-                let line = format!("\x1b[32mINFO\x1b[0m request {at} served in {}ms", at % 97);
-                LogLine::new(at, "stdout", line)
-            })
-            .collect::<Vec<_>>();
-        let lines = std::rc::Rc::new(lines);
+        let lines = lines(rows);
         let window = env::open_window(cx, move |_, cx| cx.new(|_| Page(lines)).into()).await?;
         sample::frames(window, cx, 5).await?;
+        if args.idle {
+            return sample::idle("log", window, cx).await;
+        }
         let content = rows as f32 * f32::from(px(lengths::ROW_HEIGHT - lengths::S_3));
         let case = format!("{rows} lines, ");
         sample::scroll_motions("log", &case, window, cx, content).await?;

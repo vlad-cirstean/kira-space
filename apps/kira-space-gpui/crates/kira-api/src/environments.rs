@@ -25,7 +25,7 @@ use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
-pub(crate) use actions::{ShowsError, confirm, report, send as send_edits};
+pub(crate) use actions::{ShowsError, confirm, report, run, send as send_edits};
 pub(crate) use data::EnvData;
 pub(crate) use problems::ConfigProblems;
 pub(crate) use reveal::{Key as VariableKey, Revealed, Revealer, reveal};

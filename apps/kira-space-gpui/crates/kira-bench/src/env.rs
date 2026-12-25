@@ -27,6 +27,8 @@ pub(crate) struct Args {
     pub cols: Option<usize>,
     pub lanes: String,
     pub backend: Option<PathBuf>,
+    /// Count the draws of the idle view in place of the other figures.
+    pub idle: bool,
 }
 
 impl Args {
@@ -36,6 +38,10 @@ impl Args {
             ..Self::default()
         };
         while let Some(flag) = argv.next() {
+            if flag == "--idle" {
+                args.idle = true;
+                continue;
+            }
             let value = argv.next().ok_or_else(|| format!("{flag} needs a value"))?;
             let bad = || format!("bad value for {flag}: {value}");
             match flag.as_str() {

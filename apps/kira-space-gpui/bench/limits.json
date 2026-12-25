@@ -44,7 +44,18 @@
     { "subject": "log", "metric": "draw_p50_ms", "max": 16 },
     { "subject": "log", "metric": "rss_mib", "max": 255 },
     { "subject": "start", "metric": "first_frame_ms", "max": 450 },
-    { "subject": "start", "metric": "first_call_ms", "max": 450 }
+    { "subject": "start", "metric": "first_call_ms", "max": 450 },
+    { "subject": "grid", "metric": "idle_draws", "max": 0 },
+    { "subject": "editor-small", "metric": "idle_draws", "max": 0 },
+    { "subject": "diff-split", "metric": "idle_draws", "max": 0 },
+    { "subject": "diff-unified", "metric": "idle_draws", "max": 0 },
+    { "subject": "terminal", "metric": "idle_draws", "max": 0 },
+    { "subject": "graph-repo", "metric": "idle_draws", "max": 0 },
+    { "subject": "graph-busy", "metric": "idle_draws", "max": 0 },
+    { "subject": "log", "metric": "idle_draws", "max": 0 },
+    { "subject": "start", "metric": "idle_draws", "max": 0 },
+    { "subject": "growth", "metric": "survivors", "max": 0 },
+    { "subject": "growth", "metric": "rss_spread_pct", "max": 5 }
   ],
   "same": [
     {

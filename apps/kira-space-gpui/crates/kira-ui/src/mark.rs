@@ -303,6 +303,16 @@ pub fn text(content: impl Into<SharedString>) -> Text {
         content: content.into(),
         highlights: Vec::new(),
         marked_ranges: None,
+        caps: false,
+    }
+}
+
+/// [`text`] drawn in capitals, as `text-transform: uppercase` shows it; a spec reads the string as
+/// given.
+pub fn caps(content: impl Into<SharedString>) -> Text {
+    Text {
+        caps: true,
+        ..text(content)
     }
 }
 
@@ -311,6 +321,7 @@ pub struct Text {
     highlights: Vec<(Range<usize>, HighlightStyle)>,
     /// The test id of a mark stated over each of these byte ranges.
     marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
+    caps: bool,
 }
 
 impl Text {
@@ -339,7 +350,12 @@ impl Text {
     }
 
     fn styled(&self) -> StyledText {
-        StyledText::new(self.content.clone()).with_highlights(self.highlights.clone())
+        let shown = if self.caps {
+            self.content.to_uppercase().into()
+        } else {
+            self.content.clone()
+        };
+        StyledText::new(shown).with_highlights(self.highlights.clone())
     }
 }
 

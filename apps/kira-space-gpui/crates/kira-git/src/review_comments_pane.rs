@@ -61,7 +61,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
         })
         .child(
             action_button("review-comments-copy")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("copy")
                 .name(t(cx, git::REVIEW_COMMENTS_COPY_FOR_AI_TOOLTIP, &[]))
                 .disabled(comments.is_empty())
@@ -85,7 +85,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
     } else {
         bar.child(
             action_button("review-comments-clear")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("clear-all")
                 .name(t(cx, git::REVIEW_COMMENTS_CLEAR_ALL_TOOLTIP, &[]))
                 .disabled(comments.is_empty() || pending)
@@ -243,7 +243,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         ))
         .child(
             action_button(format!("review-comment-delete-{}", comment.id))
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("trash")
                 .name(t(cx, git::REVIEW_COMMENTS_DELETE_TOOLTIP, &[]))
                 .disabled(pending)

@@ -26,10 +26,15 @@ exec sh scripts/build-gate.sh batch sh -eu -c '
       "  " | *" $subject "*) ;;
       *) continue ;;
     esac
+    # Counts, not times: one run tells.
+    case "$subject $args" in
+      growth* | *--idle*) times=1 ;;
+      *) times=$runs ;;
+    esac
     run=0
-    while [ "$run" -lt "$runs" ]; do
+    while [ "$run" -lt "$times" ]; do
       run=$((run + 1))
-      echo "bench-gpui: $subject $args ($run/$runs)" >&2
+      echo "bench-gpui: $subject $args ($run/$times)" >&2
       rm -rf "$home/data" && mkdir -p "$home/data"
       # shellcheck disable=SC2086
       HOME="$home" KIRA_SPACE_HOME="$home/data" timeout 900 \
@@ -54,6 +59,16 @@ graph --rows 50000 --lanes busy
 graph --rows 200000 --lanes busy
 log --rows 100000
 start --backend $backend
+grid --rows 1000000 --idle
+editor-small --idle
+diff-split --idle
+diff-unified --idle
+terminal --idle
+graph --rows 1000 --lanes repo --idle
+graph --rows 1000 --lanes busy --idle
+log --rows 100000 --idle
+start --backend $backend --idle
+growth
 CASES
   echo "bench-gpui: raw lines in $out" >&2
   bun scripts/bench-gpui-judge.ts "$out" apps/kira-space-gpui/bench/limits.json

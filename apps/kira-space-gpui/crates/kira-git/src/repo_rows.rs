@@ -19,12 +19,14 @@ use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::tree::{RowShell, row_shell_marked};
+use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::model::CodeRepo;
 
 use crate::repo_list::RepoList;
+use crate::{ICON, ICON_SM};
 
 #[derive(Clone)]
 pub(crate) enum Item {
@@ -141,7 +143,7 @@ pub(crate) fn repo_row(
             } else {
                 colours::FG_MUTED.hsla()
             })
-            .child(icon("source-control")),
+            .child(icon("source-control").size(ICON)),
     );
     let editor = view.renaming.as_ref().filter(|(id, _)| *id == repo.id);
     body = match editor.and_then(|(_, editor)| editor.clone()) {
@@ -169,13 +171,17 @@ pub(crate) fn repo_row(
         }
     };
     if repo.hidden {
-        body = body.child(mark("repo-hidden-mark", div().child(icon("eye-closed"))));
+        body = body.child(mark(
+            "repo-hidden-mark",
+            div().child(icon("eye-closed").size(ICON)),
+        ));
     }
     let head = view.heads.read(cx).label(&repo.id, cx);
     if !head.is_empty() {
         body = body.child(mark(
             "repo-head",
             div()
+                .text_scale(TextSize::Sm)
                 .max_w(gpui::relative(5.0 / 12.0))
                 .truncate()
                 .text_color(colours::FG_SUBTLE.hsla())
@@ -214,26 +220,29 @@ pub(crate) fn worktree_row(
     let key = SharedString::from(format!("wt:{}:{}", repo.id, entry.path));
     let focus = view.focus(&key, stop, cx);
     let shell = view.shell(key, &label, &repo.color, 1, None, selected);
-    let mut body = row_shell_marked(&shell, "tree-twisty", String::new(), |_, _| {})
+    // A worktree has no twisty column: its icon sits at the row's own indent.
+    let mut body = row_surface(&shell)
+        .gap(px(lengths::S_2))
         .role(Role::ListBoxOption)
         .cursor_pointer()
         .track_focus(&focus)
-        .child(icon("git-branch"));
-    let mut name = div()
+        .child(icon("git-branch").size(ICON));
+    let name = div()
         .id("name")
         .flex_1()
         .min_w_0()
         .truncate()
         .tooltip(tooltip(entry.path.clone(), None))
         .child(text(label));
-    if !(entry.is_current || open) {
-        name = name.text_color(colours::FG_MUTED.hsla());
+    if !(entry.is_current || open || selected) {
+        body = body.text_color(colours::FG_MUTED.hsla());
     }
     body = body.child(name);
     if entry.is_main {
         body = body.child(
             div()
                 .id("badge")
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .tooltip(tooltip(t(cx, common::MAIN_WORKTREE_TOOLTIP, &[]), None))
                 .child(mark(
@@ -245,7 +254,7 @@ pub(crate) fn worktree_row(
     body = terminals(body, &entry.path, cx);
     if let Some(lock) = &entry.locked {
         let reason = lock.reason.clone();
-        let mut glyph = div().id("lock").child(icon("lock"));
+        let mut glyph = div().id("lock").child(icon("lock").size(ICON_SM));
         if !reason.is_empty() {
             glyph = glyph.tooltip(tooltip(reason, None));
         }
@@ -283,7 +292,7 @@ fn terminals(
             .tooltip(tooltip(tip, None))
             .child(mark(
                 "repo-terminal-indicator",
-                div().child(icon("terminal-bash")),
+                div().child(icon("terminal-bash").size(ICON_SM)),
             )),
     )
 }

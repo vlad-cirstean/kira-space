@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
 };
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
+use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
 use kira_core::view::swatch::swatch_row;
@@ -118,25 +118,15 @@ impl FileDialog {
         let option = |testid: &'static str, value: String, label: String| {
             let weak = weak.clone();
             let picked = value.clone();
-            RadioRow::Option(Box::new(RadioOption {
-                entry: Entry {
-                    id: value.clone().into(),
-                    test_id: Some(testid.into()),
-                    label: label.into(),
-                    ..Entry::default()
-                },
-                value: Some(value.into()),
-                rerun: false,
-                run: std::rc::Rc::new(move |cx| {
-                    let (weak, picked) = (weak.clone(), picked.clone());
-                    cx.defer(move |cx| {
-                        weak.update(cx, |this, cx| {
-                            this.set(&["environment"], Some(Json::String(picked)), cx);
-                        })
-                        .ok();
-                    });
-                }),
-            }))
+            RadioRow::value(value, testid, label, None, move |cx| {
+                let (weak, picked) = (weak.clone(), picked.clone());
+                cx.defer(move |cx| {
+                    weak.update(cx, |this, cx| {
+                        this.set(&["environment"], Some(Json::String(picked)), cx);
+                    })
+                    .ok();
+                });
+            })
         };
         let active = active_environment(&self.environments).map_or_else(
             || t(cx, workbench::ENVIRONMENTS_PICKER_NONE_ACTIVE_OPTION, &[]),

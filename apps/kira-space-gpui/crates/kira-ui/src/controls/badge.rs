@@ -5,8 +5,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window, div, px,
+    AnyElement, App, FontWeight, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Styled as _, Window, div, px,
 };
 
 use super::tone::{DATA_FONT, TINT, tint};
@@ -68,6 +68,10 @@ pub struct Badge {
     attrs: Vec<(&'static str, SharedString)>,
     fill: Option<Hsla>,
     truncate: bool,
+    large: bool,
+    medium: bool,
+    ink: Option<Hsla>,
+    edge: Option<Hsla>,
     children: Vec<AnyElement>,
 }
 
@@ -81,6 +85,10 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         attrs: Vec::new(),
         fill: None,
         truncate: false,
+        large: false,
+        medium: false,
+        ink: None,
+        edge: None,
         children: Vec::new(),
     }
 }
@@ -120,6 +128,33 @@ impl Badge {
         self
     }
 
+    /// A verdict pill: a dialog control's height, 12 px text.
+    #[must_use]
+    pub fn large(mut self) -> Self {
+        self.large = true;
+        self
+    }
+
+    #[must_use]
+    pub fn medium(mut self) -> Self {
+        self.medium = true;
+        self
+    }
+
+    /// The text colour of a `Chip` badge.
+    #[must_use]
+    pub fn ink(mut self, ink: Hsla) -> Self {
+        self.ink = Some(ink);
+        self
+    }
+
+    /// A one-pixel border.
+    #[must_use]
+    pub fn edge(mut self, edge: Hsla) -> Self {
+        self.edge = Some(edge);
+        self
+    }
+
     /// The pill shrinks below its content, which then ends with an ellipsis.
     #[must_use]
     pub fn truncate(mut self, truncate: bool) -> Self {
@@ -147,12 +182,30 @@ impl RenderOnce for Badge {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(lengths::CONTROL_H_SM))
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
+            .h(px(if self.large {
+                lengths::CONTROL_H_LG
+            } else {
+                lengths::CONTROL_H_SM
+            }))
+            .gap(px(if self.large {
+                lengths::S_3
+            } else {
+                lengths::S_2
+            }))
+            .px(px(if self.large {
+                lengths::S_4
+            } else {
+                lengths::S_2
+            }))
             .whitespace_nowrap()
-            .text_scale(TextSize::Sm)
-            .text_color(colour)
+            .text_scale(if self.large {
+                TextSize::Md
+            } else {
+                TextSize::Sm
+            })
+            .text_color(self.ink.unwrap_or(colour))
+            .when_some(self.edge, |el, edge| el.border_1().border_color(edge))
+            .when(self.medium, |el| el.font_weight(FontWeight::MEDIUM))
             .when_some(self.fill.or(fill), |el, fill| el.bg(fill))
             .when(count, |el| {
                 el.min_w(px(lengths::CONTROL_H_SM))
@@ -167,7 +220,12 @@ impl RenderOnce for Badge {
             el = el.truncated(Truncate::End);
         }
         if let Some(name) = self.icon {
-            el = el.child(icon(name).size(lengths::T_XS + 2.0));
+            let size = if self.large {
+                14.0
+            } else {
+                lengths::T_XS + 2.0
+            };
+            el = el.child(icon(name).size(size));
         }
         let mut marked = mark(self.testid, el.children(self.children))
             .variant(self.variant.name())
