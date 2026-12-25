@@ -10,7 +10,7 @@ use kira_wire::gitsession::CommentEntry;
 
 use crate::client::GitWindow;
 use crate::review_repaint::{Repaint, ReviewRepaint};
-use crate::scope::{follows_refs, on_refs_changed, reading, request};
+use crate::scope::{TargetListing, follows_refs, on_refs_changed, request, target_slots};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
@@ -122,6 +122,21 @@ follows_refs!(ReviewComments, |this| this
     .as_ref()
     .map(|t| t.repo_id.as_str()));
 
+impl TargetListing for ReviewComments {
+    type Target = Target;
+    type Read = Vec<CommentEntry>;
+
+    target_slots!();
+
+    fn fetch(&self, target: Target, cx: &mut Context<Self>) -> Task<Result<Self::Read, CallError>> {
+        list(&self.window, target, String::new(), cx)
+    }
+
+    fn listed(&mut self, read: Self::Read, _: &mut Context<Self>) {
+        self.comments = read;
+    }
+}
+
 impl ReviewComments {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
         let changed = on_refs_changed(cx);
@@ -183,29 +198,13 @@ impl ReviewComments {
     pub fn set_target(&mut self, target: Option<Target>, cx: &mut Context<Self>) {
         self.loading = None;
         self.writing = None;
-        self.target = target;
         self.comments.clear();
-        self.load_error = None;
         self.confirming_clear = false;
-        self.reload(cx);
-        cx.notify();
+        self.retarget(target, cx);
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(target) = self.target.clone() else {
-            return;
-        };
-        let call = list(&self.window, target, String::new(), cx);
-        self.loading = Some(reading(call, cx, |this: &mut Self, read, _| {
-            this.loading = None;
-            match read {
-                Ok(comments) => {
-                    this.comments = comments;
-                    this.load_error = None;
-                }
-                Err(error) => this.load_error = Some(error),
-            }
-        }));
+        self.read_target(cx);
     }
 
     pub fn remove(&mut self, id: String, cx: &mut Context<Self>) {
