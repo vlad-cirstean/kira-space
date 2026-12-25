@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
+      "old": "00fe1b1a50cbc082fc675b8ff89d2172ea52b1e4",
+      "new": "93f8e4644392447b1f884236e007cb46a3a24bd7",
+      "reason": "keyboard steps for the converted ADE rows: Enter opens, Shift+F10 opens the menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "c7eb84950f45c759ee3dd25458a671b1e5be1da3",
+      "new": "766d2ca77ee7f4ed0570c5378567265b2e7e25e6",
+      "reason": "keyboard steps for the converted ADE rows: Enter opens, Shift+F10 opens the menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "38b1f446c0d09d05df063b68ffe1742cba419cfd",
+      "new": "d9c4c71c0fa6336933a0e1424f5db2ef14539c2f",
+      "reason": "keyboard steps for the converted ADE rows: Enter opens, Shift+F10 opens the menu"
+    }
+  ]
+}

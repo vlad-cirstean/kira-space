@@ -128,7 +128,7 @@ test('orchestrator card groups children and child links to parent', async ({ rel
   await chip.click();
   await expect(orch).toHaveAttribute('aria-current', 'true');
 
-  await row.click();
+  await row.press('Enter');
   await expect(child).toHaveAttribute('aria-current', 'true');
   await expect(page.locator(t('ade-task-parent-row'))).toContainText('Ship login');
 });
