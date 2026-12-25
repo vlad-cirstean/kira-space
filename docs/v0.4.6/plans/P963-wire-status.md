@@ -151,3 +151,14 @@ Phase check: conventions red, 26 N28 hits from 96f32e6319, 03346b8f36, 70f1f5939
 
 2289 passed, 236 failed; 27 failing and not pending. gpui-pending 209.
 `ade-agent-settings.spec.ts` 8, `host-offline.spec.ts` 3, `list-keyboard.spec.ts` 3, `shortcut-hints.spec.ts` 3, `ade-v2-task-row.spec.ts` 2, `copy-coverage.spec.ts` 2, `ade-agent-port.spec.ts` 1, `ade-agents-tab.spec.ts` 1, `ade-v2-card-icons.spec.ts` 1, `ade-v2-needs-chip.spec.ts` 1, `ade-v2-workflow-playbooks.spec.ts` 1, `studio/connection-mcp-access.spec.ts` 1
+
+## Hand checks (2026-12-25, `wt-3`, base `29273e32d5`)
+
+`sh scripts/cargo.sh test --locked --all-features -p kira-wire@0.0.0 --test contract` passed 2 of 2 before and failed
+with two temporary edits to `kira-wire/testdata/recorded`, then restored:
+
+- Missing required field: `go` removed from the `AppService.Info` result: `AppService.Info result: missing field \`go\``.
+- Removed recorded entry: `kira:adetask:board` removed from `events.json`:
+  `kira:adetask:board payload: no recorded value in events.json`.
+
+The unknown-field case failed by hand earlier. All three checks of `P963.md` are done.

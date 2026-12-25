@@ -473,6 +473,19 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - A `bun run ... &` job dies with its tool call; start long suites with `setsid nohup`.
 - Complete-gated flow tests that write contracts need `KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`.
 
+## Recorded wire values (P963)
+
+- `apps/kira-space-gpui/crates/kira-wire/testdata/recorded/*.json` holds one value per method, channel, host call and
+  stream message, per direction. `kira-wire/tests/contract.rs` fails on a missing or stale one.
+- Re-record: `KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord`. It runs the
+  flow suites with a build overlay: 6 to 12 minutes. Container flows need a running Docker daemon.
+- One method or a few: add `KIRA_WIRE_METHODS=Service.Method,…`. `KIRA_WIRE_RAW=<dir>` keeps the reported values and
+  `flows.log`. `KIRA_WIRE_RECORD=merge` with the same directory rebuilds the data without running flows.
+- What no flow reaches with a filled value is a typed Go value in `cmd/wirerecord/samples_test.go`.
+- Then check: `sh scripts/cargo.sh test --locked --all-features -p kira-wire@0.0.0 --test contract` and
+  `go test -tags server ./apps/kira-space/cmd/wirerecord`.
+- Inspect the diff for secrets and machine paths.
+
 ## `az` fixtures (P423)
 
 - Install for captures: `python3 -m venv /tmp/azenv && /tmp/azenv/bin/pip install azure-cli && AZURE_CONFIG_DIR=/tmp/azcfg /tmp/azenv/bin/az extension add --name azure-devops`. Keep `AZURE_CONFIG_DIR` in scratch.

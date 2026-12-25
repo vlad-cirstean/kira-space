@@ -1,7 +1,7 @@
 // Package wirerecord records one value of every wire message by running the flow tests with a build
 // overlay that reports bound calls, events and stream frames. No shipped code knows about it.
 //
-//	KIRA_WIRE_RECORD=write go test ./apps/kira-space/cmd/wirerecord -run TestRecord
+//	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
 // KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods. KIRA_WIRE_RAW=<dir> keeps the
 // reported values there; KIRA_WIRE_RECORD=merge rebuilds the data from them without running flows.
@@ -27,7 +27,7 @@ import (
 const (
 	flowPackages = "./apps/kira-space/internal/flows/..."
 	recordedDir  = "apps/kira-space-gpui/crates/kira-wire/testdata/recorded"
-	recordCmd    = "KIRA_WIRE_RECORD=write go test ./apps/kira-space/cmd/wirerecord -run TestRecord"
+	recordCmd    = "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord"
 )
 
 func boundServices() ([]boundmethods.Method, map[string]reflect.Type) {
