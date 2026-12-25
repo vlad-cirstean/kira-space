@@ -9,9 +9,9 @@ use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, ScriptState, SpinnerIcon, Tone,
     action_button, alert, badge, branch_chip, card, clamped, colour_chip, colour_dot,
-    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, path_chip,
-    progress, progress_toned, save_error, script_progress, skeleton, spinner, status_dot,
-    value_chip,
+    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, module_start,
+    path_chip, progress, progress_toned, save_error, script_progress, skeleton, spinner,
+    status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -38,6 +38,7 @@ pub const WIDGETS: &[&str] = &[
     "alert",
     "save_error",
     "empty_state",
+    "module_start",
     "inline_state",
     "disclosure",
     "key_value_list",
@@ -553,6 +554,30 @@ impl Render for ControlsGallery {
                                 [("Command", "git push")],
                             )
                             .into_any_element(),
+                        ],
+                    ))
+                    .child(section(
+                        "module_start",
+                        vec![
+                            div()
+                                .w(px(320.0))
+                                .h(px(200.0))
+                                .child(
+                                    module_start("Open a repository")
+                                        .testid("gallery-module-start")
+                                        .description("The front door of a module.")
+                                        .secondary(
+                                            action_button("gallery-module-start-clone")
+                                                .variant(ButtonVariant::Dialog)
+                                                .label("Clone"),
+                                        )
+                                        .child(
+                                            action_button("gallery-module-start-open")
+                                                .variant(ButtonVariant::DialogPrimary)
+                                                .label("Open"),
+                                        ),
+                                )
+                                .into_any_element(),
                         ],
                     )),
             )

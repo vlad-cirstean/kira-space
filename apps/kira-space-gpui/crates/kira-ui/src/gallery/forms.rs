@@ -12,11 +12,12 @@ use gpui_component::select::SelectState;
 
 use super::controls::section;
 use crate::forms::{
-    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, Tint,
+    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
     form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
-    form_textarea, input_group, number_stepper, save_bar, search_field, secret_input,
-    section_heading, sync_placeholder, tags_input, tint_layer, toggle_button, toggle_group,
+    form_textarea, input_group, number_stepper, pair_wrapping, pick_select, save_bar, search_field,
+    secret_input, section_heading, sync_placeholder, tags_input, tint_layer, toggle_button,
+    toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
@@ -32,6 +33,8 @@ pub const WIDGETS: &[&str] = &[
     "secret_input",
     "number_stepper",
     "form_select",
+    "pick_select",
+    "pair_wrapping",
     "form_checkbox",
     "form_radio",
     "form_radio_group",
@@ -55,6 +58,8 @@ pub struct FormsGallery {
     area_readonly: Entity<TextareaState>,
     tag_input: Entity<InputState>,
     select: Entity<SelectState<Vec<Choice>>>,
+    pick: Entity<SelectState<Vec<Pick>>>,
+    picks: Vec<Pick>,
     inline: Entity<InlineEdit>,
     tags: Vec<SharedString>,
     checked: bool,
@@ -76,6 +81,7 @@ const INPUTS: &[(&str, &str, &str)] = &[
     ("input-invalid", "Name", "kira-space"),
     ("input-disabled", "Name", "kira-space"),
     ("input-readonly", "Name", "kira-space"),
+    ("input-paired", "Name", "kira-space"),
     ("field-input", "Name", ""),
     ("field-invalid", "Name", "kira-space"),
     ("field-responsive", "Name", "kira-space"),
@@ -142,6 +148,15 @@ impl FormsGallery {
                 cx,
             )
         });
+        let picks: Vec<Pick> = [("ro", "Read only", false), ("rw", "Read and write", true)]
+            .map(|(value, label, disabled)| Pick {
+                value: value.into(),
+                label: label.into(),
+                disabled,
+            })
+            .to_vec();
+        let pick =
+            cx.new(|cx| SelectState::new(picks.clone(), Some(IndexPath::default()), window, cx));
         let inline = cx.new(|cx| {
             InlineEdit::new(
                 "gallery-inline-edit",
@@ -176,6 +191,8 @@ impl FormsGallery {
             area_readonly,
             tag_input,
             select,
+            pick,
+            picks,
             inline,
             tags: vec!["github.com".into(), "crates.io".into()],
             checked: true,
@@ -636,6 +653,27 @@ impl Render for FormsGallery {
                         )
                         .into_any_element(),
                 ],
+            ))
+            .child(section(
+                "pair_wrapping",
+                row(vec![
+                    pair_wrapping(
+                        self.state("input-paired"),
+                        form_input("input-paired", self.state("input-paired"))
+                            .label("Wraps a selection"),
+                    )
+                    .into_any_element(),
+                ]),
+            ))
+            .child(section(
+                "pick_select",
+                row(vec![pick_select(
+                    "select-pick",
+                    &self.pick,
+                    "Access",
+                    &self.picks,
+                    cx,
+                )]),
             ))
     }
 }
