@@ -10,7 +10,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Matrix, Owner};
-use kira_ui::controls::{ButtonSize, ButtonVariant, DATA_FONT, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -392,6 +392,7 @@ impl EnvironmentsView {
                 .label(t(cx, common::CONFIG_SECRETS_SET_LABEL, &[]))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
+                .tone(Tone::Warn)
                 .disabled(broken)
                 .on_press(move |window, cx| {
                     view.update(cx, |this, cx| {

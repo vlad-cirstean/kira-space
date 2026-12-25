@@ -15,9 +15,10 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{AlertVariant, alert, disclosure};
+use kira_ui::controls::{AlertVariant, DATA_FONT, alert, disclosure};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
@@ -171,11 +172,12 @@ impl CompareDialog {
         let side =
             |testid: &'static str, entry: &ResponseHistoryEntry, at: &Entity<RelativeTime>| {
                 let status = format!("{} {}", entry.status, entry.status_text);
-                let muted = colours::FG_SUBTLE.hsla();
+                let muted = colours::FG_MUTED.hsla();
                 div()
                     .flex()
                     .flex_col()
                     .gap(px(lengths::S_1))
+                    .text_scale(TextSize::Sm)
                     .child(div().text_color(muted).child(at.clone()))
                     .child(
                         div()
@@ -218,7 +220,13 @@ impl CompareDialog {
 
     fn header_row(testid: &'static str, row: &HeaderRow, cx: &App) -> AnyElement {
         let (status, colour) = row.status();
-        let cell = |value: &str| div().flex_1().min_w_0().child(text(value.to_owned()));
+        let cell = |value: &str| {
+            div()
+                .flex_1()
+                .min_w_0()
+                .font_family(DATA_FONT)
+                .child(text(value.to_owned()))
+        };
         mark(
             testid,
             div()
@@ -228,6 +236,7 @@ impl CompareDialog {
                     div()
                         .flex_none()
                         .w(px(80.0))
+                        .text_scale(TextSize::Sm)
                         .text_color(colour)
                         .child(text(t(cx, status, &[]))),
                 )
@@ -235,6 +244,7 @@ impl CompareDialog {
                     div()
                         .flex_none()
                         .w(px(160.0))
+                        .font_family(DATA_FONT)
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(row.name.to_ascii_lowercase())),
                 )

@@ -8,7 +8,7 @@ use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
@@ -183,10 +183,14 @@ impl GrpcView {
         bar_row()
             .child(refresh)
             .child(stop)
-            .child(div().flex_1().min_w_0().child(mark(
-                "grpc-target-field",
-                div().child(self.target_field.clone()),
-            )))
+            .child(
+                div().flex_1().min_w_0().child(mark(
+                    "grpc-target-field",
+                    div()
+                        .font_family(DATA_FONT)
+                        .child(self.target_field.clone()),
+                )),
+            )
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
