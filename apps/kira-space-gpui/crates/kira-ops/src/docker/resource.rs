@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, ClipboardItem, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, Styled as _, Window, div,
 };
+use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value};
@@ -39,7 +40,7 @@ pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyEleme
     mark(
         "docker-inspect",
         column(Space::S2)
-            .child(div().flex().justify_end().child(copy))
+            .child(h_flex().items_stretch().justify_end().child(copy))
             .child(mark(
                 "docker-inspect-json",
                 div().text_scale(TextSize::Sm).child(text(raw.to_owned())),

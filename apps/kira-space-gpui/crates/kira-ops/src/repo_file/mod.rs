@@ -279,7 +279,7 @@ impl RepoFile {
         config_pane::unclaimed(&self.form, POINTERS)
     }
 
-    fn note(testid: &'static str, words: String) -> AnyElement {
+    fn note_line(testid: &'static str, words: String) -> AnyElement {
         mark(testid, div().child(muted(words))).into_any_element()
     }
 
@@ -374,15 +374,15 @@ impl Render for RepoFile {
         }
         if !exists {
             let words = t(cx, space::REPO_SETTINGS_FILE_NONE_HINT, &[]);
-            out.push(Self::note("repo-file-none", words));
+            out.push(Self::note_line("repo-file-none", words));
         }
         if last_good {
             let words = t(cx, space::REPO_SETTINGS_FILE_LAST_GOOD_HINT, &[]);
-            out.push(Self::note("repo-file-last-good", words));
+            out.push(Self::note_line("repo-file-last-good", words));
         }
         if !editable {
             let words = t(cx, common::CONTENT_READ_ONLY_HINT, &[]);
-            out.push(Self::note("repo-file-read-only", words));
+            out.push(Self::note_line("repo-file-read-only", words));
         } else {
             let specs = vec![
                 TabSpec::new("form", t(cx, common::FORM_LABEL, &[])).testid("repo-file-tab-form"),

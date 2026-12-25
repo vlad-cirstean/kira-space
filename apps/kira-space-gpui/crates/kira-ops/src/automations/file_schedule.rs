@@ -1,6 +1,7 @@
 //! The Schedule tab: when, where and how a run starts.
 
 use kira_ui::controls::muted;
+use kira_ui::forms::field;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -29,7 +30,7 @@ use kira_wire::scriptruns::NextFiresArgs;
 use super::ade::search_picker;
 use super::file_dialog::FileDialog;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{error_line, field};
+use super::form_parts::error_line;
 use super::run_model::{at, cron_error, flag_at, is_smart, list_at, one_or_many, text_at};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
@@ -231,7 +232,11 @@ impl FileDialog {
                 window,
                 cx,
             );
-            out.push(field(name, form_input(testid, &state)).into_any_element());
+            out.push(
+                field(name)
+                    .child(form_input(testid, &state))
+                    .into_any_element(),
+            );
         }
         out
     }
@@ -270,10 +275,8 @@ impl FileDialog {
                     .ok();
             });
         let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
-        let mut repeat = field(
-            t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]),
-            row(Space::S2).child(spacer().child(input)).child(presets),
-        );
+        let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
+            .child(row(Space::S2).child(spacer().child(input)).child(presets));
         if let Some(error) = &self.fires.error {
             repeat = repeat.child(error_line("schedule-cron-error", error.clone()));
         } else if !self.fires.times.is_empty() {
@@ -291,10 +294,9 @@ impl FileDialog {
         } else {
             repeat = repeat.child(muted(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[])));
         }
-        fields = fields.child(repeat).child(field(
-            t(cx, msg::SCHEDULE_TIMEZONE_LABEL, &[]),
-            self.zone_picker(&zone, cx),
-        ));
+        fields = fields.child(repeat).child(
+            field(t(cx, msg::SCHEDULE_TIMEZONE_LABEL, &[])).child(self.zone_picker(&zone, cx)),
+        );
         fields = fields.child(Self::check(
             "schedule-enabled",
             t(cx, msg::SCHEDULE_ENABLED_LABEL, &[]),
@@ -330,11 +332,9 @@ impl FileDialog {
         if !is_smart(&self.form.model) {
             let timeout = self.text_line("schedule-timeout", &["schedule", "timeout"], window, cx);
             fields = fields.child(
-                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]), timeout).child(muted(t(
-                    cx,
-                    msg::SCHEDULE_TIMEOUT_RANGE_HINT,
-                    &[],
-                ))),
+                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
+                    .child(timeout)
+                    .child(muted(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[]))),
             );
         }
         for param in self.schedule_params(window, cx) {

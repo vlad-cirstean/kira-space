@@ -1,6 +1,7 @@
 //! The Smart tab: model and budget, built-in tools, and MCP server grants.
 
 use kira_ui::controls::muted;
+use kira_ui::forms::field;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -23,7 +24,7 @@ use super::data::BUILTIN_TOOLS;
 use super::file_dialog::FileDialog;
 use super::file_params::remove_button;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{error_line, field};
+use super::form_parts::error_line;
 use super::run_model::{
     DEFAULT_BUDGET, allowed_tools, at, budget_error, flag_at, list_at, strings, text_at,
 };
@@ -182,18 +183,18 @@ impl FileDialog {
         );
         let timeout = self.text_line("smart-timeout", &["smart", "timeout"], window, cx);
         let mut out = column(Space::S3)
-            .child(field(
-                t(cx, msg::SMART_MODEL_LABEL, &[]),
-                mark("smart-model", div().child(group)),
-            ))
+            .child(
+                field(t(cx, msg::SMART_MODEL_LABEL, &[]))
+                    .child(mark("smart-model", div().child(group))),
+            )
             .child(
                 row(Space::S2)
-                    .child(field(
-                        t(cx, msg::SMART_BUDGET_LABEL, &[]),
-                        form_input("smart-budget", &budget_state).disabled(no_cap),
-                    ))
+                    .child(
+                        field(t(cx, msg::SMART_BUDGET_LABEL, &[]))
+                            .child(form_input("smart-budget", &budget_state).disabled(no_cap)),
+                    )
                     .child(cap)
-                    .child(field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]), timeout)),
+                    .child(field(t(cx, common::FIELD_TIMEOUT_LABEL, &[])).child(timeout)),
             );
         if let Some(error) = budget_error(&self.form.model, cx) {
             out = out.child(error_line("script-dialog-budget-error", error));

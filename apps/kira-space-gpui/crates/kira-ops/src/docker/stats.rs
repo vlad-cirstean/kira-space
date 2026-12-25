@@ -1,5 +1,6 @@
 //! A container's live usage: the header cells and the Stats tab.
 
+use super::common::figure;
 use gpui_component::h_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
@@ -124,9 +125,8 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
 }
 
 fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
-    div()
-        .flex()
-        .gap_by(Space::S4)
+    row(Space::S4)
+        .items_stretch()
         .child(muted(label).text_scale(TextSize::Sm))
         .child(mark(testid, div().child(text(value))))
         .into_any_element()
@@ -135,14 +135,7 @@ fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
 fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> AnyElement {
     let samples = i64::try_from(history.len()).unwrap_or(i64::MAX);
     let big = |testid: &'static str, value: String, note: String| {
-        h_flex()
-            .items_baseline()
-            .justify_between()
-            .child(mark(
-                testid,
-                div().text_scale(TextSize::Lg).child(text(value)),
-            ))
-            .child(muted(note).text_scale(TextSize::Sm))
+        figure(h_flex().justify_between(), testid, value, note)
     };
     let cpu = column(Space::S2)
         .child(big(

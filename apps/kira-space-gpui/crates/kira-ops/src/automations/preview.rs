@@ -2,6 +2,7 @@
 
 use gpui::px;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -9,6 +10,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
+use kira_ui::controls::data_text;
 use kira_ui::controls::{
     AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, path_chip,
 };
@@ -70,7 +72,7 @@ pub(crate) fn keep_preview(
 
 /// `words` with each variable's value, or name, shown as a chip.
 pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {
-    let mut line = div().flex().flex_wrap();
+    let mut line = h_flex().items_stretch().flex_wrap();
     let mut rest = words;
     loop {
         let found = vars
@@ -163,8 +165,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         )
     };
     let line = |id: &'static str, words: String| mark(id, div().child(text(words)));
-    let data =
-        |id: &'static str, words: String| mark(id, div().font_family(DATA_FONT).child(text(words)));
+    let data = |id: &'static str, words: String| mark(id, data_text(words));
     let mut rows = column(Space::S3).child(mark(
         "run-folder",
         var_text(&folder, &[("folder", &dir.path), ("branch", &dir.branch)]),

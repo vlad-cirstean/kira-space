@@ -210,7 +210,7 @@ impl ContainerView {
         header.into_any_element()
     }
 
-    fn tabs(&self, tab: DetailTab, running: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn tab_band(&self, tab: DetailTab, running: bool, cx: &mut Context<Self>) -> AnyElement {
         const TABS: [(DetailTab, &str); 6] = [
             (DetailTab::Overview, "info"),
             (DetailTab::Logs, "output"),
@@ -347,9 +347,8 @@ impl ContainerView {
                 }
                 mark(
                     "docker-overview-network",
-                    div()
-                        .flex()
-                        .gap_by(Space::S3)
+                    row(Space::S3)
+                        .items_stretch()
                         .child(text(n.network.clone()))
                         .child(muted(address).text_scale(TextSize::Sm)),
                 )
@@ -377,10 +376,9 @@ impl ContainerView {
                 };
                 mark(
                     "docker-overview-mount",
-                    div()
-                        .flex()
+                    row(Space::S3)
+                        .items_stretch()
                         .flex_wrap()
-                        .gap_by(Space::S3)
                         .child(text(format!("{from} -> {}", m.destination)))
                         .child(muted(kind).text_scale(TextSize::Sm)),
                 )
@@ -629,7 +627,7 @@ impl Render for ContainerView {
             tab
         };
         let header = self.header(&detail, cx);
-        let tabs = self.tabs(tab, running, cx);
+        let tabs = self.tab_band(tab, running, cx);
         let content = self.content(&detail, tab, window, cx);
         mark(
             "docker-container-detail",

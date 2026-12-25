@@ -92,7 +92,7 @@ impl EditView {
             group.needs_recreate = res.mode(was, now) == Mode::Recreate;
             if engine_cpus > 0 {
                 let count = [("count", engine_cpus.into())];
-                group = group.hint(t(cx, docker::EDIT_ENGINE_CPUS_HINT, &count));
+                group = group.with_hint(t(cx, docker::EDIT_ENGINE_CPUS_HINT, &count));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -127,7 +127,7 @@ impl EditView {
                     ("count", engine_cpus.into()),
                     ("last", (engine_cpus - 1).into()),
                 ];
-                group = group.hint(t(cx, docker::EDIT_ENGINE_CPUSET_HINT, &params));
+                group = group.with_hint(t(cx, docker::EDIT_ENGINE_CPUSET_HINT, &params));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -144,7 +144,7 @@ impl EditView {
             let control = self.size(ctx, res, testid, invalid(res), window, cx);
             let mut group = res_group(res, key, cx);
             if res == Res::MemorySwap {
-                group = group.hint(t(cx, docker::EDIT_SWAP_HINT, &[]));
+                group = group.with_hint(t(cx, docker::EDIT_SWAP_HINT, &[]));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -456,7 +456,7 @@ impl EditView {
             changed,
         )
         .error(ctx, "networks")
-        .hint(t(cx, hint, &[]))
+        .with_hint(t(cx, hint, &[]))
         .draw(mark("docker-edit-networks", list), cx)
     }
 }

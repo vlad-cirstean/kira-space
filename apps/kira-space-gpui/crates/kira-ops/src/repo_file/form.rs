@@ -1,5 +1,6 @@
 //! The form over the file's model.
 
+use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::column;
@@ -590,7 +591,7 @@ impl RepoFile {
             self.error_for("/environments")
                 .map(|e| error_line("repo-env-error", e)),
         )
-        .child(div().flex().child(add))
+        .child(h_flex().items_stretch().child(add))
     }
 
     fn service_row(
@@ -669,7 +670,7 @@ impl RepoFile {
             self.error_for("/services")
                 .map(|e| error_line("repo-services-error", e)),
         )
-        .child(div().flex().child(add))
+        .child(h_flex().items_stretch().child(add))
     }
 
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

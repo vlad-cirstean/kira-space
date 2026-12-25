@@ -1,8 +1,11 @@
 //! The engine overview: counts, live usage, disk, the container table and the engine's facts.
 
+use super::common::figure;
+use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
+use kira_ui::layout::row;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::scale::CONTAINER_ACTIONS_W;
@@ -211,13 +214,7 @@ impl OverviewView {
             0.0
         };
         let amount = |testid: &'static str, value: String, note: String| {
-            layout::row(Space::S2)
-                .items_baseline()
-                .child(mark(
-                    testid,
-                    div().text_scale(TextSize::Lg).child(text(value)),
-                ))
-                .child(muted(note).text_scale(TextSize::Sm))
+            figure(layout::row(Space::S2), testid, value, note)
         };
         let of = |total: String| t(cx, docker::ENGINE_OF_LABEL, &[("total", total.into())]);
 
@@ -328,10 +325,9 @@ impl OverviewView {
                 .min_w(px(SECTION_MIN_W))
                 .child(section(title, body))
         };
-        div()
-            .flex()
+        row(Space::S4)
+            .items_stretch()
             .flex_wrap()
-            .gap_by(Space::S4)
             .child(cell(
                 t(cx, common::FIELD_STATUS_LABEL, &[]),
                 status.into_any_element(),
@@ -462,9 +458,8 @@ impl OverviewView {
         };
         v_flex()
             .child(
-                div()
-                    .flex()
-                    .gap_by(Space::S4)
+                row(Space::S4)
+                    .items_stretch()
                     .pad_x(Space::S4)
                     .child(div().w(px(DOT_W)).flex_none())
                     .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
@@ -537,7 +532,11 @@ fn table_row(
                 cx.stop_propagation();
                 store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
             });
-        div().flex().child(logs).child(run).into_any_element()
+        h_flex()
+            .items_stretch()
+            .child(logs)
+            .child(run)
+            .into_any_element()
     };
     let usage = |value: String, share: f64| {
         v_flex()
@@ -601,10 +600,10 @@ fn table_row(
         .child(div().wide(Width::W24).flex_none().child(cpu))
         .child(div().w(px(CONTAINER_MEM_W)).flex_none().child(mem))
         .child(
-            div()
+            h_flex()
+                .items_stretch()
                 .w(px(CONTAINER_ACTIONS_W))
                 .flex_none()
-                .flex()
                 .justify_end()
                 .child(trailing),
         );
@@ -620,15 +619,14 @@ fn table_row(
 
 fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     let row = |name: AnyElement, cells: [AnyElement; 3]| {
-        div()
-            .flex()
-            .gap_by(Space::S4)
+        row(Space::S4)
+            .items_stretch()
             .child(spacer().min_w_0().child(name))
             .children(cells.into_iter().map(|cell| {
-                div()
+                h_flex()
+                    .items_stretch()
                     .wide(Width::W24)
                     .flex_none()
-                    .flex()
                     .justify_end()
                     .child(cell)
             }))

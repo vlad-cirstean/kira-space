@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, ClipboardItem, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Window, div,
 };
+use gpui_component::h_flex;
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::tabs::repo::TerminalLaunch;
@@ -15,6 +16,7 @@ use kira_query::error::error_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::layout::column;
+use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::Space;
@@ -245,7 +247,7 @@ impl RunResult {
                 alert(AlertVariant::Error).child(text(error)),
             ));
         }
-        let mut buttons = div().flex().gap_by(Space::S2);
+        let mut buttons = row(Space::S2).items_stretch();
         let report = run.clone();
         let terminal = self.terminal.clone();
         buttons = buttons.child(
@@ -303,7 +305,7 @@ impl RunResult {
         if can_continue {
             let (weak, run) = (cx.weak_entity(), run.clone());
             out = out.child(
-                div().flex().child(
+                h_flex().items_stretch().child(
                     action_button("run-continue")
                         .label(t(cx, msg::RUN_CONTINUE_LABEL, &[]))
                         .variant(ButtonVariant::Dialog)

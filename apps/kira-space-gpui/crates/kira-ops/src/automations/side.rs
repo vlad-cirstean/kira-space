@@ -2,6 +2,8 @@
 
 use super::strip::smart_badge;
 use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::controls::note;
 use kira_ui::layout;
 use kira_ui::layout::spacer;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -869,7 +871,7 @@ impl SidePanel {
         self.keys.get(index).cloned()
     }
 
-    fn toggle_group(&mut self, key: &str, cx: &mut Context<Self>) {
+    fn toggle_section_group(&mut self, key: &str, cx: &mut Context<Self>) {
         if let Some(Item::Group { name, open }) = self.item(key).cloned() {
             self.set_group(&name, !open, cx);
         }
@@ -886,7 +888,7 @@ impl SidePanel {
         match self.item(key).cloned() {
             Some(Item::Script { id, .. }) => self.edit_file(format!("{id}.yaml"), cx),
             Some(Item::Broken { file }) => self.edit_file(file, cx),
-            Some(Item::Group { .. }) => self.toggle_group(key, cx),
+            Some(Item::Group { .. }) => self.toggle_section_group(key, cx),
             None => {}
         }
     }
@@ -1207,7 +1209,9 @@ fn row_shelled(
     let row = if shell.has_children {
         row_shell(&shell, label, move |_, cx| {
             if let Some((panel, key)) = &toggle {
-                panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
+                panel
+                    .update(cx, |this, cx| this.toggle_section_group(key, cx))
+                    .ok();
             }
         })
     } else {
@@ -1216,12 +1220,10 @@ fn row_shelled(
     (testid, row.track_focus(focus))
 }
 
-fn muted(body: impl IntoElement) -> gpui::Div {
-    div()
+fn row_line(words: impl Into<SharedString>) -> gpui::Div {
+    muted(words)
         .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
         .truncated(Truncate::End)
-        .child(body)
 }
 
 fn script_row(
@@ -1276,15 +1278,19 @@ fn script_row(
         .flex_1()
         .min_w_0()
         .child(title)
-        .child(muted(text(command_summary(&script.command))));
+        .child(row_line(command_summary(&script.command)));
     if let Some(scheduled) = &row.scheduled {
         lines = lines.child(mark(
             "script-schedule-line",
-            muted(
-                layout::row(Space::S1)
-                    .child(icon("watch").sized(IconSize::Xs))
-                    .child(mark("script-next", div().child(text(scheduled.clone())))),
-            ),
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .truncated(Truncate::End)
+                .child(
+                    layout::row(Space::S1)
+                        .child(icon("watch").sized(IconSize::Xs))
+                        .child(mark("script-next", div().child(text(scheduled.clone())))),
+                ),
         ));
     }
     el = el.child(lines);
@@ -1292,7 +1298,7 @@ fn script_row(
     if let Some(run) = &row.live_run {
         el = el.child(mark(
             "run-elapsed",
-            muted(text(kira_core::runs::elapsed_text(run, now))).flex_none(),
+            row_line(kira_core::runs::elapsed_text(run, now)).flex_none(),
         ));
         slot = slot.child(mark(
             "script-running",
@@ -1364,8 +1370,11 @@ fn broken_row(
                 .min_w_0()
                 .child(div().truncated(Truncate::End).child(text(name)))
                 .child(
-                    muted(text(t(cx, msg::FILE_BROKEN_STATUS, &[])))
-                        .text_color(colours::ERROR.hsla()),
+                    note(
+                        kira_ui::controls::Tone::Error,
+                        t(cx, msg::FILE_BROKEN_STATUS, &[]),
+                    )
+                    .truncated(Truncate::End),
                 ),
         )
         .delayed_tooltip(tooltip_of(tooltip_card(t(
@@ -1419,7 +1428,7 @@ fn group_row(
             let (panel, key) = (panel.clone(), key.to_string());
             el.on_click(move |_, _, cx| {
                 panel
-                    .update(cx, |this, cx| this.toggle_group(&key, cx))
+                    .update(cx, |this, cx| this.toggle_section_group(&key, cx))
                     .ok();
             })
             .child(
@@ -1433,7 +1442,7 @@ fn group_row(
             )
         }
     };
-    el = el.child(muted(text(count.to_string())).flex_none());
+    el = el.child(row_line(count.to_string()).flex_none());
     mark(testid, el)
         .focus(focus)
         .data("nav-key", key.clone())

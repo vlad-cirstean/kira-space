@@ -56,7 +56,7 @@ impl Group {
         self
     }
 
-    pub(super) fn hint(mut self, hint: String) -> Self {
+    pub(super) fn with_hint(mut self, hint: String) -> Self {
         self.hint = Some(hint).filter(|h| !h.is_empty());
         self
     }

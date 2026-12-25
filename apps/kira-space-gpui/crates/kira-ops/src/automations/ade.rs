@@ -1,5 +1,6 @@
 //! The task and branch pickers of a script that uses task variables.
 
+use kira_ui::forms::field;
 use kira_ui::layout::column;
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -119,7 +120,7 @@ pub(crate) fn ade_fields<V: 'static>(
                     .ok();
             },
         );
-        block = block.child(field(t(cx, common::TASK_LABEL, &[]), picker));
+        block = block.child(field(t(cx, common::TASK_LABEL, &[])).child(picker));
     }
     if !needs.branches.is_empty() {
         let label = needs
@@ -165,15 +166,11 @@ pub(crate) fn ade_fields<V: 'static>(
             });
             mark("run-branch-content", div().child(list)).into_any_element()
         });
-        block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[]), picker));
+        block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[])).child(picker));
     }
     if let Some(ade) = ade {
         let words = ade_words(ade, cx);
         block = block.child(mark("run-ade-context", div().child(text(words))));
     }
     Some(mark("run-ade", block).into_any_element())
-}
-
-fn field(label: String, control: impl gpui::IntoElement) -> gpui::Div {
-    column(Space::S1).child(text(label)).child(control)
 }

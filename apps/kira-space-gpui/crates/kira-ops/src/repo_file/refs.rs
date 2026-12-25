@@ -1,6 +1,7 @@
 //! The Run script a repo file leaf names: the picker, what would refuse it at run time, and its
 //! parameters.
 
+use gpui_component::h_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::column;
 use kira_ui::scale::Space;
@@ -402,7 +403,7 @@ impl RepoFile {
                     let weak = cx.weak_entity();
                     let next = reference_of(&named, &script.params, &param_values(Some(reference)));
                     group = group.child(
-                        div().flex().child(
+                        h_flex().items_stretch().child(
                             action_button(format!("{testid}-run-unknown-remove"))
                                 .label(t(cx, common::ACTION_REMOVE_LABEL, &[]))
                                 .variant(ButtonVariant::Link)

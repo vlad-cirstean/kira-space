@@ -198,7 +198,7 @@ pub const GROUP_INDENT: f32 = 14.0;
 pub const RESOURCE_TAIL_W: f32 = 56.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;
-/// A Markdown diagram's source before it is drawn (`h-48`), and more than any of its labels is wide.
+/// A Markdown diagram's source before it is drawn (`h-48`); more than any label of it is wide.
 pub const DIAGRAM_SOURCE_H: f32 = 192.0;
 pub const DIAGRAM_LABEL_ROOM: f32 = 600.0;
 /// The gap between two Markdown paragraphs, in rem (`space-y-2`).

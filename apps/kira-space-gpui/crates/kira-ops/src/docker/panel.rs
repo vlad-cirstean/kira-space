@@ -29,7 +29,7 @@ use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_fiel
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
+    ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
 use kira_ui::icon;
@@ -339,7 +339,7 @@ impl DockerPanel {
                     s.open_container(&container.id, DetailTab::Overview, cx)
                 }),
                 Some(Row::Group { project, .. }) => {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx))
+                    store.update(cx, |s, cx| s.toggle_project(project, cx))
                 }
                 None => {}
             }
@@ -352,7 +352,7 @@ impl DockerPanel {
                     s.open_container(&container.id, DetailTab::Logs, cx)
                 }),
                 Some(Row::Group { project, .. }) if focus.entered() => {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx));
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
                 }
                 _ => {}
             }
@@ -363,7 +363,7 @@ impl DockerPanel {
                 if let Some(Row::Group { project, open, .. }) = rows.get(index)
                     && *open != expand
                 {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx));
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
                 }
             }
         };
@@ -451,11 +451,10 @@ impl DockerPanel {
                             .child(icon(glyph).sized(IconSize::Sm)),
                     )
                     .child(
-                        div()
+                        layout::row(Space::S2)
+                            .items_stretch()
                             .flex_1()
                             .min_w_0()
-                            .flex()
-                            .gap_by(Space::S2)
                             .child(
                                 div()
                                     .min_w_0()
@@ -480,7 +479,7 @@ impl DockerPanel {
                             .w(px(RESOURCE_TAIL_W))
                             .truncated(Truncate::End)
                             .text_right()
-                            .when(row.tail_data, |el| el.font_family(DATA_FONT)),
+                            .when(row.tail_data, |el| el.font_data()),
                     );
                 mark("docker-row", body.aria_selected(on))
                     .focus(&row_focus)
@@ -727,7 +726,7 @@ fn group_row(
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
-                store.update(cx, |s, cx| s.toggle_group(&name, cx));
+                store.update(cx, |s, cx| s.toggle_project(&name, cx));
             })
     };
     let sample = members.first();
@@ -755,9 +754,9 @@ fn group_row(
         .gap_by(Space::S2)
         .pad_x(Space::S3)
         .child(
-            div()
+            h_flex()
+                .items_stretch()
                 .w(px(GROUP_INDENT))
-                .flex()
                 .justify_center()
                 .child(toggle),
         )
@@ -1003,13 +1002,13 @@ impl Render for DockerPanel {
                 body = body.child(restore_banner(&self.store, offer, cx));
             }
             // A long language makes the switch wider than the panel: it scrolls sideways.
-            let switch = div()
+            let switch = h_flex()
+                .items_stretch()
                 .id("docker-sections")
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
                 .pad_x(Space::S3)
                 .pad_y(Space::S2)
-                .flex()
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
             if section == Section::Containers {

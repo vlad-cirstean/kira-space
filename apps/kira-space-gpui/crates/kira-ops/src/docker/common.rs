@@ -2,6 +2,7 @@
 //! measurements and the focus of list rows.
 
 use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -537,4 +538,19 @@ pub(super) fn detail_skeleton() -> gpui::Div {
     column(Space::S3)
         .child(skeleton(px(SKELETON_TITLE_W), px(SKELETON_TITLE_H)))
         .child(skeleton(px(SKELETON_LINE_W), px(SKELETON_LINE_H)))
+}
+
+/// A figure and what it counts, on one baseline of `line`.
+pub(super) fn figure(
+    line: gpui::Div,
+    testid: &'static str,
+    value: String,
+    note: String,
+) -> gpui::Div {
+    line.items_baseline()
+        .child(mark(
+            testid,
+            div().text_scale(TextSize::Lg).child(text(value)),
+        ))
+        .child(muted(note).text_scale(TextSize::Sm))
 }

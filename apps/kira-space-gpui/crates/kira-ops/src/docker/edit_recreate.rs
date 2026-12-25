@@ -91,7 +91,7 @@ impl EditView {
             let control = self.input(control, window, cx);
             let mut group = Group::new(key, label, changed).error(ctx, &path);
             if let Some(hint) = hint {
-                group = group.hint(t(cx, hint, &[]));
+                group = group.with_hint(t(cx, hint, &[]));
             }
             body = body.child(group.draw(control, cx));
         }

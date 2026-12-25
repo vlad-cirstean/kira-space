@@ -1,7 +1,9 @@
 //! Parameters, the preview of what would run, and Start.
 
 use super::form_parts::error_line;
+use gpui_component::h_flex;
 use gpui_component::v_flex;
+use kira_ui::controls::muted;
 use kira_ui::layout::column;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::Space;
@@ -25,7 +27,6 @@ use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs, StartArgs, Started};
 use kira_wire::scripts::CustomScript;
@@ -326,7 +327,7 @@ impl RunDialog {
         let mut block = column(Space::S1).child(text(t(cx, common::PROMPT_LABEL, &[])));
         block = match &self.one_off {
             None => {
-                let mut words = div().flex().flex_wrap();
+                let mut words = h_flex().items_stretch().flex_wrap();
                 for part in &preview.prompt {
                     words = words.child(if part.var.is_empty() {
                         text(part.text.clone()).into_any_element()
@@ -364,11 +365,7 @@ impl RunDialog {
                                     .ok();
                             }),
                     )
-                    .child(div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-                        cx,
-                        msg::DIALOG_RUN_NOT_SAVED_HINT,
-                        &[],
-                    ))))
+                    .child(muted(t(cx, msg::DIALOG_RUN_NOT_SAVED_HINT, &[])))
             }
         };
         let suffix = v_flex()

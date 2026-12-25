@@ -15,6 +15,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::data_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
@@ -97,7 +98,7 @@ impl RunView {
             .meta(status_mark(run, cx))
             .meta(elapsed_mark(div(), run, cx));
         if smart {
-            header = header.meta(div().font_data().child(text(run.model.clone())));
+            header = header.meta(data_text(run.model.clone()));
         }
         if !run.resumed_from.is_empty() {
             header = header.meta(mark(

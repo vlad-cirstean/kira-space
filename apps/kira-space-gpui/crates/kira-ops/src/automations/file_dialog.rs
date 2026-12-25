@@ -2,6 +2,8 @@
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
 use super::strip::smart_badge;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -446,11 +448,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "run-file-last-good",
-                    div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                        cx,
-                        msg::FILE_LAST_GOOD_HINT,
-                        &[],
-                    ))),
+                    toned(Tone::Muted, t(cx, msg::FILE_LAST_GOOD_HINT, &[])),
                 )
                 .into_any_element(),
             );

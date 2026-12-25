@@ -205,7 +205,7 @@ impl EditView {
         out
     }
 
-    fn tabs(&self, dirty: &HashSet<bool>, cx: &mut Context<Self>) -> AnyElement {
+    fn tab_band(&self, dirty: &HashSet<bool>, cx: &mut Context<Self>) -> AnyElement {
         let tabs = [
             (
                 Section::InPlace,
@@ -244,7 +244,7 @@ impl EditView {
         let name = t(cx, docker::EDIT_MODE_ARIA, &[]);
         mark(
             "docker-edit-tabs",
-            div().flex().gap_by(Space::S1).children(buttons),
+            row(Space::S1).items_stretch().children(buttons),
         )
         .data("label", name)
         .into_any_element()
@@ -368,7 +368,7 @@ impl Render for EditView {
             disabled: read_only || applying,
         };
         let notices = self.notices(cx);
-        let tabs = self.tabs(&dirty, cx);
+        let tabs = self.tab_band(&dirty, cx);
         let form = if in_place {
             let body = self.in_place_form(ctx, window, cx);
             mark("docker-edit-section-inplace", div().child(body))
@@ -377,10 +377,9 @@ impl Render for EditView {
             let mut wrap = column(Space::S3).child(body);
             if !preserved.is_empty() {
                 // The label and the engine's own words are separate runs: only one is catalog text.
-                let line = div()
-                    .flex()
+                let line = row(Space::S2)
+                    .items_stretch()
                     .flex_wrap()
-                    .gap_by(Space::S2)
                     .child(
                         muted(format!("{}:", t(cx, docker::EDIT_PRESERVED_LABEL, &[])))
                             .text_scale(TextSize::Sm),

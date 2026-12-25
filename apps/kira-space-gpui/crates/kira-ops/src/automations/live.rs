@@ -1,6 +1,7 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
 use super::strip::smart_badge;
+use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::muted;
@@ -77,11 +78,10 @@ impl LiveRuns {
     }
 
     fn row(&self, run: &Run, now: i64, cx: &mut Context<Self>) -> AnyElement {
-        let mut name = div()
-            .flex()
+        let mut name = row(Space::S2)
+            .items_stretch()
             .flex_1()
             .min_w_0()
-            .gap_by(Space::S2)
             .child(div().truncate().child(text(run.script_name.clone())));
         if let Some(note) = run_trigger_note(run, cx) {
             name = name.child(mark("run-trigger", muted(format!("· {note}"))));
@@ -191,16 +191,21 @@ impl Render for LiveRuns {
                     ),
                 ))
                 .child(
-                    div().pad_x(Space::S3).pb(Space::S3.px()).flex().child(
-                        action_button("runs-show-history")
-                            .icon("history")
-                            .label(t(cx, msg::RUNS_SHOW_HISTORY_LABEL, &[]))
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::Kira)
-                            .on_press(move |_, cx| {
-                                layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
-                            }),
-                    ),
+                    h_flex()
+                        .items_stretch()
+                        .pad_x(Space::S3)
+                        .pb(Space::S3.px())
+                        .child(
+                            action_button("runs-show-history")
+                                .icon("history")
+                                .label(t(cx, msg::RUNS_SHOW_HISTORY_LABEL, &[]))
+                                .variant(ButtonVariant::Toolbar)
+                                .size(ButtonSize::Kira)
+                                .on_press(move |_, cx| {
+                                    layout
+                                        .update(cx, |layout, cx| layout.show_operations_panel(cx));
+                                }),
+                        ),
                 );
         } else {
             for run in &rows {
