@@ -578,3 +578,9 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 - Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
   GPUI then needs no change for these.
 - GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+
+### kira-data: what the shared list blocks still lack
+
+- `virtual_list` for `doc_list`: no `data(..)` or accessible name on its mark (specs read `data-rowcount` on
+  `virtual-list`), and no hold on its scroll handle from the host. `doc_list` keeps its own list and arrow keys.
+- `list_box` for the pending diff list (`grid/preview.rs`): `Height` has no 96 px step (`PENDING_LIST_H`).

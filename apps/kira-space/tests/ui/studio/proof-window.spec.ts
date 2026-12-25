@@ -170,6 +170,18 @@ test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
     (await rows.all()).map(async (row) => (await row.boundingBox())?.height),
   );
   expect(heights[0]).toBeGreaterThan(heights[1] ?? 0);
+
+  // Keys only: one stop, the arrows move it, the menu key opens the row's menu.
+  await rows.first().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+  await expect(rows.nth(1)).toBeFocused();
 });
 
 test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {

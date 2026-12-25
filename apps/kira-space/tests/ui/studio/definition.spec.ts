@@ -369,3 +369,27 @@ test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch 
   await page.click('[data-testid="definition-copy"]');
   await expect.poll(() => lastClipboardWrite(page)).toBe(COPY);
 });
+
+// The web's definition rows take no focus, so only the desktop app is stepped through by keys.
+test('Definition tab — the columns by keys @desktop', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndExpand(page, 'Definition DB', 'blue');
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  const rows = page
+    .locator('[data-testid="definition-columns"]')
+    .locator('[data-testid="definition-row"]');
+  await expect(rows).toHaveCount(4);
+
+  await rows.first().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+  await expect(rows.nth(1)).toBeFocused();
+});

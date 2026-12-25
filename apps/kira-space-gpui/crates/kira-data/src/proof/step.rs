@@ -3,7 +3,10 @@
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
+use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
+use kira_ui::list::{ListHandle, ListRow, roving};
 use kira_ui::scale::HAIRLINE;
+use kira_ui::style::FocusRing as _;
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -13,9 +16,9 @@ use base64::Engine as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, MouseButton, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage,
-    ScrollHandle, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
-    Window, div, img, point, px,
+    IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, ScrollHandle,
+    StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription, Window, div, img,
+    point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
@@ -56,6 +59,7 @@ enum Body {
     Entries {
         entries: Entries,
         scroll: ScrollHandle,
+        keys: ListHandle,
         selected: Option<usize>,
     },
     Markdown(Entity<Markdown>),
@@ -214,6 +218,7 @@ impl StepView {
                 Body::Entries {
                     entries: Rc::new(entries),
                     scroll,
+                    keys: ListHandle::new(),
                     selected: saved.selected_row.and_then(|row| usize::try_from(row).ok()),
                 }
             }),
@@ -472,10 +477,18 @@ impl StepView {
 
     fn entry_rows(
         entries: &Entries,
-        scroll: &ScrollHandle,
+        (scroll, handle): (&ScrollHandle, &ListHandle),
         selected: Option<usize>,
         cx: &Context<Self>,
     ) -> AnyElement {
+        let listed: Vec<ListRow> = (0..entries.len())
+            .map(|at| ListRow::new(at.to_string(), "console-result-kv-row"))
+            .collect();
+        let view = cx.entity();
+        let pick = move |at: usize, _: &mut Window, cx: &mut gpui::App| {
+            view.update(cx, |view, cx| view.select_entry(at, cx));
+        };
+        let keys = roving(listed, handle).on_move(pick.clone()).on_select(pick);
         let rows = entries.iter().enumerate().map(|(at, (field, value))| {
             let field = muted(field.clone())
                 .wide(Width::W50)
@@ -486,30 +499,39 @@ impl StepView {
                 .min_w_0()
                 .pad_x(Space::S4)
                 .child(text(value.clone()));
-            let row = div()
-                .id(("proof-entry", at))
+            let stop = keys.stop(&at.to_string(), cx);
+            let view = cx.entity();
+            let press: Press = Rc::new(move |_, cx| {
+                view.update(cx, |view, cx| view.select_entry(at, cx));
+            });
+            let view = cx.entity();
+            let open: MenuAt = Rc::new(move |point, window, cx| {
+                view.update(cx, |view, cx| view.entry_menu(at, point, window, cx));
+            });
+            let row = pressable(("proof-entry", at), &stop, false, Some(press))
+                .row_menu(&stop, open)
+                .focus_ring()
                 .flex()
                 .pad_y(Space::S2)
                 .border_b(px(HAIRLINE))
                 .border_color(colours::BORDER.hsla())
                 .aria_selected(selected == Some(at))
                 .when(selected == Some(at), |el| el.bg(colours::SELECT.hsla()))
-                .on_click(cx.listener(move |this, _, _, cx| this.select_entry(at, cx)))
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
-                        this.entry_menu(at, event.position, window, cx);
-                    }),
-                )
                 .child(mark("record-cell", field))
                 .child(mark("record-cell", value));
-            mark("console-result-kv-row", row).data("row", at.to_string())
+            mark("console-result-kv-row", row)
+                .focus(&stop)
+                .data("row", at.to_string())
         });
         div()
             .id("proof-entries")
             .size_full()
             .overflow_y_scroll()
             .track_scroll(scroll)
+            .on_key_down({
+                let keys = keys.clone();
+                move |event, window, cx| keys.key_down(event, window, cx)
+            })
             .children(rows)
             .thumbs_of(scroll)
             .into_any_element()
@@ -526,7 +548,8 @@ impl StepView {
                 entries,
                 scroll,
                 selected,
-            }) => Self::entry_rows(entries, scroll, *selected, cx),
+                keys,
+            }) => Self::entry_rows(entries, (scroll, keys), *selected, cx),
             Some(Body::Documents(docs, _)) if docs.is_empty() => {
                 empty_state(say(studio::COMMON_NO_ROWS_EMPTY, cx))
                     .icon("table")

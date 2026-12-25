@@ -1,9 +1,11 @@
 //! The Structure pane: properties, columns, indexes, constraints and validation.
 
+use std::rc::Rc;
+
+use gpui::FocusHandle;
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, ClipboardItem, Context, Div, MouseButton, Pixels, Point, SharedString, Stateful,
-    Window, div, px,
+    AnyElement, ClipboardItem, Context, Div, Pixels, Point, SharedString, Stateful, Window, div, px,
 };
 use kira_core::announce::announce;
 use kira_core::behaviour::query::matches_query;
@@ -20,10 +22,13 @@ use kira_ui::controls::code_block;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
+use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
+use kira_ui::list::{ListRow, roving};
 use kira_ui::mark::Mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::scale::HAIRLINE;
+use kira_ui::style::FocusRing as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{Height, Space, Width};
@@ -254,6 +259,34 @@ impl DefinitionView {
             .into_any_element()
     }
 
+    /// A column's row as a keyboard stop: a press chooses it, and it opens the column's menu.
+    fn column_stop(
+        &self,
+        name: &str,
+        stop: FocusHandle,
+        row: impl IntoElement,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let (view, pressed) = (cx.entity(), name.to_owned());
+        let press: Press = Rc::new(move |_, cx| {
+            let pressed = pressed.clone();
+            view.update(cx, |view, cx| {
+                view.selected_column = Some(pressed);
+                cx.notify();
+            });
+        });
+        let (view, asked) = (cx.entity(), name.to_owned());
+        let open: MenuAt = Rc::new(move |at, window, cx| {
+            let asked = asked.clone();
+            view.update(cx, |view, cx| view.column_menu(asked, at, window, cx));
+        });
+        let id = SharedString::from(format!("definition-column-stop:{name}"));
+        pressable(id, &stop, false, Some(press))
+            .row_menu(&stop, open)
+            .focus_ring()
+            .child(row)
+    }
+
     fn columns(
         &self,
         columns: &[&ColumnMeta],
@@ -281,6 +314,24 @@ impl DefinitionView {
             ],
             cx,
         ));
+        let names: Rc<Vec<String>> = Rc::new(columns.iter().map(|c| c.name.clone()).collect());
+        let listed: Vec<ListRow> = columns
+            .iter()
+            .map(|c| ListRow::new(c.name.clone(), "definition-row").label(c.name.clone()))
+            .collect();
+        let view = cx.entity();
+        let pick = move |index: usize, _: &mut Window, cx: &mut gpui::App| {
+            let Some(name) = names.get(index).cloned() else {
+                return;
+            };
+            view.update(cx, |view, cx| {
+                view.selected_column = Some(name);
+                cx.notify();
+            });
+        };
+        let keys = roving(listed, &self.column_keys)
+            .on_move(pick.clone())
+            .on_select(pick);
         for column in columns {
             let glyph = column_type_icon(&column.data_type);
             let selected = self.selected_column.as_deref() == Some(column.name.as_str());
@@ -311,7 +362,6 @@ impl DefinitionView {
                 studio::DEFINITION_NOT_NULL_LABEL
             };
             let name = column.name.clone();
-            let pressed = name.clone();
             let mut row = table_row(format!("definition-column:{name}"), cx)
                 .aria_selected(selected)
                 .child(
@@ -334,28 +384,18 @@ impl DefinitionView {
                         .border_r_0()
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(column.comment.clone().unwrap_or_default())),
-                )
-                .on_click(cx.listener(move |view, _, _, cx| {
-                    view.selected_column = Some(pressed.clone());
-                    cx.notify();
-                }));
-            let asked = name.clone();
-            row = row.on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |view, event: &gpui::MouseDownEvent, window, cx| {
-                    view.column_menu(asked.clone(), event.position, window, cx);
-                    cx.stop_propagation();
-                }),
-            );
+                );
             if selected {
                 row = row.bg(colours::SELECT.hsla());
             }
-            body = body.child(
-                mark("definition-row", row)
-                    .role(gpui::Role::Row, name)
-                    .selected(selected),
-            );
+            let stop = keys.stop(&name, cx);
+            let row = mark("definition-row", row)
+                .focus(&stop)
+                .role(gpui::Role::Row, name.clone())
+                .selected(selected);
+            body = body.child(self.column_stop(&name, stop, row, cx));
         }
+        let body = body.on_key_down(move |event, window, cx| keys.key_down(event, window, cx));
         framed("definition-columns", body)
     }
 

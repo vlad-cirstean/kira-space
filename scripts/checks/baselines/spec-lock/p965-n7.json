@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition.spec.ts",
+      "old": "bf4768aaac3f3b5a39317e58adf714b8c3224686",
+      "new": "62bea24614f5f9083c38471d27031dd2b0aeeefa",
+      "reason": "converted data lists gain keys-only steps: proof entry arrows and menu key, pending diff Enter, definition columns (desktop only: the web rows take no focus)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "dd59c0717dc202bc487eb8c8f3136ed2237e8eca",
+      "new": "7142a8f25c086dd535f837eb9eba7e0def78b373",
+      "reason": "converted data lists gain keys-only steps: proof entry arrows and menu key, pending diff Enter, definition columns (desktop only: the web rows take no focus)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "1200aa6a4988a9f2eec41e074b92d756ad54e3e0",
+      "new": "45310825a9973cd730165268ad48b00b67b0e8b4",
+      "reason": "converted data lists gain keys-only steps: proof entry arrows and menu key, pending diff Enter, definition columns (desktop only: the web rows take no focus)"
+    }
+  ]
+}

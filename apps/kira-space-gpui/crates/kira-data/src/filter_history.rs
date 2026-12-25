@@ -1,16 +1,14 @@
 //! The filter history popover of a data view: saved filters (pin, rename, delete) over the recent
 //! ones.
 
-use gpui::{
-    AnyElement, AppContext as _, ClickEvent, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Window, div,
-};
+use gpui::{AnyElement, AppContext as _, Context, Entity, IntoElement, Pixels, Point, Window};
 use gpui_component::input::InputState;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::list::list_row;
 use kira_ui::overlay::point_popover;
-use kira_ui::{mark, text};
+use kira_ui::text;
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_HISTORY_LIST, QUERIES_SERVICE_HISTORY_RECORD,
     QUERIES_SERVICE_LIST, QUERIES_SERVICE_SAVE, QUERIES_SERVICE_TOUCH, QueriesHistoryListArgs,
@@ -287,13 +285,13 @@ fn recent_row<H: HistoryHost>(
     let (filter, sort) = (entry.r#where.clone(), entry.order_by.clone());
     let none = say(studio::FILTER_HISTORY_NO_FILTER_LABEL, cx);
     let label = summary(filter.as_deref(), sort.as_ref()).unwrap_or_else(|| none.to_string());
-    let row = div().id(("history-entry", at)).child(text(label)).on_click(
-        move |_: &ClickEvent, window, cx| {
+    list_row("history-entry", label)
+        .focus_key(format!("history-entry:{at}"))
+        .on_press(move |window, cx| {
             let (filter, sort) = (filter.clone(), sort.clone());
             entity.update(cx, |view, cx| apply_entry(view, filter, sort, window, cx));
-        },
-    );
-    mark("history-entry", row).into_any_element()
+        })
+        .into_any_element()
 }
 
 pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<AnyElement> {
