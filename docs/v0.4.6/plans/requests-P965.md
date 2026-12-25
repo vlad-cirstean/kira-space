@@ -151,9 +151,9 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 
 - `kira-ui` edited by M4, additive: named lengths in `scale.rs`, `Width::W48`.
 - Smart badge now draws as the web's `SmartBadge` (13 px, info colour). Script dialog fields use
-  `kira-ui` `field` (muted medium label). No look state draws either: read by eye, open.
+  `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
-  filter and Markdown table: no differing box left in their states.
+  filter: no differing box left in its states. Markdown table: text within 2 px.
 - `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
   the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
 - `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
