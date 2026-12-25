@@ -22,6 +22,7 @@ import {
   postgresConnectionSummary,
 } from '../ui/studio/support/postgresFixture';
 import { openProofWindow, SESSION_ID, session } from '../ui/studio/support/proof';
+import { customScript } from '../ui/studio/support/scriptFixture';
 import { connectionRow, expandRow, findRow } from '../ui/studio/support/tree';
 import {
   adeFixture,
@@ -466,22 +467,17 @@ test('git: repo and worktree rows, repo tabs', async ({ relaunch }) => {
 });
 
 test('automations: script rows and script run tabs', async ({ relaunch }) => {
-  const script = (id: string, name: string, color: string, order: number) => ({
-    id,
-    kind: 'script',
-    name,
-    command: 'npm run dev',
-    color,
-    params: [],
-    smart: null,
-    workingDir: '',
-    dirMode: 'kira',
-    useAdeDir: false,
-    collection: '',
-    sortOrder: order,
-    createdAt: NOW,
-    updatedAt: NOW,
-  });
+  const script = (id: string, name: string, color: string, order: number) =>
+    customScript({
+      id,
+      name,
+      command: 'npm run dev',
+      color,
+      params: [],
+      sortOrder: order,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
   const scripts = [
     script('s-a', 'Dev server', 'sky', 0),
     script('s-b', 'Lint', 'amber', 1),
@@ -497,5 +493,5 @@ test('automations: script rows and script run tabs', async ({ relaunch }) => {
   await modeTab(page, 'automations').click();
   await expect(page.locator(t('script-s-a'))).toBeVisible();
   await page.locator(t('script-s-a')).click();
-  await shot(page, page.locator(t('script-s-a')).locator('xpath=..'), 'automations-script-rows');
+  await shot(page, page.locator(t('script-list')), 'automations-script-rows');
 });
