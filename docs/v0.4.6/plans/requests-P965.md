@@ -30,6 +30,17 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - L1 not L1's: 4 `colour-band` look failures (approvals dialog header, proof `ade-task-band`, git `repo-row`,
   automations `script-s-a`); `ade-agent-settings` and `ade-agents-tab` UI specs fail with no mock for
   `kira:agentport:list`.
+- L1 all L1 pairs read (data grid and cell editor, console, completion, find, error, connection dialog, privacy
+  empty and review, definition structure, studio tabs and tree, console run tooltip, repo row menu). Still differs, open:
+  - `kira-ui`: tooltip opens below the trigger, the web's above (console run); query-chrome selects and the
+    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); Clear button icon missing
+    (`kira-data` toolbar); module start view as L5's.
+  - `kira-data`: console and grid toolbars lack the run-state dash the web draws at the right; console result pane
+    opens about 100 px higher and its result tab has no chip; find input has no search icon and clear button.
+  - `kira-editor` (other writer): completion list rows are taller and have no kind icon.
+  - `kira-connect`: privacy kind picker draws the caret before the label (needs a `kira-ui` select).
+  - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its Control-click
+    activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read alike.
 
 ## L5 operations and special windows
 
