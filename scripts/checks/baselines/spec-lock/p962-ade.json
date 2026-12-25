@@ -41,6 +41,18 @@
       "old": "1e07758c3a6d6c61161ba69825873e7cd4789df4",
       "new": "731f3db9f8328407a5054d0f706595357f2d2185",
       "reason": "test driver inserts a whole string in one commit, as a browser's insertText does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-card-icons.spec.ts",
+      "old": "c29f361cc710cf51caf9bb3252fe831eb42bebee",
+      "new": "6b81e77a4f984289e906f82c79f6d27f36f3030c",
+      "reason": "scroll a card and a branch tag into view before asserting them visible"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-needs-chip.spec.ts",
+      "old": "b3377ec0a6fefb3365233f50f80cbccb3ac058f0",
+      "new": "b6f66ee24eac6ec3ff7c5564b28aecb37bd45163",
+      "reason": "scroll a card and a branch tag into view before asserting them visible"
     }
   ]
 }
