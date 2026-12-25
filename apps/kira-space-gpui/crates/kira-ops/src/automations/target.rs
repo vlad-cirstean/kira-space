@@ -1,15 +1,15 @@
 //! The task and branch a schedule targets: app state, saved apart from the run file.
 
 use gpui::{Context, IntoElement, ParentElement as _, Render, Subscription, Window, div};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed, primary_button};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::text;
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs};
 use kira_wire::scripts::SetScheduleTargetArgs;
@@ -141,18 +141,14 @@ impl Render for TargetDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = t(cx, msg::TARGET_TITLE, &[("name", self.name.clone().into())]);
         let (close, save) = (cx.weak_entity(), cx.weak_entity());
-        let mut surface = dialog(
-            "schedule-target-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("schedule-target-close")
-        .size(DialogSize::Sm)
-        .top(self.top)
-        .on_close(move |_, cx| {
-            close.update(cx, |this, cx| this.close(cx)).ok();
-        })
-        .body(div().child(text(t(cx, msg::TARGET_HINT, &[]))));
+        let mut surface = framed("schedule-target-dialog", title, cx)
+            .close_testid("schedule-target-close")
+            .size(DialogSize::Sm)
+            .top(self.top)
+            .on_close(move |_, cx| {
+                close.update(cx, |this, cx| this.close(cx)).ok();
+            })
+            .body(div().child(text(t(cx, msg::TARGET_HINT, &[]))));
         if let Some(preview) = &self.preview
             && let Some(fields) = ade_fields(
                 &preview.needs,
@@ -169,14 +165,15 @@ impl Render for TargetDialog {
             surface = surface.body(strip);
         }
         surface.footer(
-            action_button("schedule-target-save")
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .pending(self.saving)
-                .on_press(move |_, cx| {
-                    save.update(cx, |this, cx| this.save(cx)).ok();
-                }),
+            primary_button(
+                "schedule-target-save",
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                Tone::Primary,
+            )
+            .pending(self.saving)
+            .on_press(move |_, cx| {
+                save.update(cx, |this, cx| this.save(cx)).ok();
+            }),
         )
     }
 }

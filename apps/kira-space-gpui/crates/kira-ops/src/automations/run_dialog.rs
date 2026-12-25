@@ -18,14 +18,14 @@ use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, SubmitFooter, guarded, submits};
+use kira_core::view::dialog_host::{DialogView, SubmitFooter, framed, guarded, submits};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs, StartArgs, Started};
@@ -427,7 +427,7 @@ impl Render for RunDialog {
             common::RUN_UNTITLED_TITLE,
             cx,
         );
-        let surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        let surface = framed("run-dialog", title, cx)
             .close_testid("run-close")
             .size(DialogSize::Lg)
             .dirty(dirty)

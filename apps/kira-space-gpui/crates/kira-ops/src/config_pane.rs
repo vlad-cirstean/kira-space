@@ -15,7 +15,7 @@ use kira_query::client::{Call, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::covers;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, save_error};
+use kira_ui::controls::{ButtonVariant, action_button, error_alert_around, save_error};
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::BODY_MAX_H;
@@ -265,13 +265,7 @@ pub(crate) fn unreadable<H: ConfigPane>(
     if on_form {
         body = body.child(yaml_button("config-file-problem-show-yaml", cx));
     }
-    Some(
-        mark(
-            "config-file-problem",
-            alert(AlertVariant::Error).child(body),
-        )
-        .into_any_element(),
-    )
+    Some(error_alert_around("config-file-problem", body).into_any_element())
 }
 
 /// The problem shown on top of the form, with the way to the YAML view.
@@ -292,7 +286,7 @@ pub(crate) fn form_problem<H: ConfigPane>(
     let body = row(Space::S2)
         .child(text(words))
         .child(yaml_button(button, cx));
-    mark(testid, alert(AlertVariant::Error).child(body)).into_any_element()
+    error_alert_around(testid, body).into_any_element()
 }
 
 pub(crate) fn text_editor(testid: &'static str, editor: &Entity<Editor>) -> AnyElement {
