@@ -2,14 +2,11 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Context, IntoElement as _, WindowId};
+use gpui::{AnyElement, Context, IntoElement as _};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::{self as dialogs, Choice, ConfirmDialog};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
-use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, space};
-use kira_ui::overlay::{ConfirmIds, Tone, confirm};
+use kira_i18n::messages::catalog::common;
+use kira_ui::overlay::{Tone, confirm};
 
 use crate::plan::PlanView;
 
@@ -19,8 +16,6 @@ type Run = Rc<dyn Fn(&mut PlanView, &mut Context<PlanView>)>;
 pub(crate) enum Yes {
     /// Runs a write on [`Confirm::write`] that the dialog waits for, then closes it.
     Write(Run),
-    /// Starts something of its own; the dialog closes at once.
-    Start(Run),
 }
 
 pub(crate) struct Question {
@@ -44,36 +39,6 @@ impl Confirm {
     }
 }
 
-/// Asks before unsaved text is dropped; `yes` runs when the user drops it.
-pub(crate) fn ask_discard(
-    window: WindowId,
-    body: Message,
-    cx: &mut App,
-    yes: impl FnOnce(&mut App) + 'static,
-) {
-    let Some(overlays) = OverlayRegistry::of(window, cx) else {
-        return;
-    };
-    let question = dialogs::Question::discard(
-        t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-        t(cx, body, &[]),
-        cx,
-    );
-    overlays
-        .confirm
-        .update(cx, |dialog: &mut ConfirmDialog, cx| {
-            dialog.ask(
-                question,
-                move |choice, cx| {
-                    if choice == Choice::Confirm {
-                        yes(cx);
-                    }
-                },
-                cx,
-            );
-        });
-}
-
 impl PlanView {
     pub(crate) fn ask(&mut self, question: Question, cx: &mut Context<Self>) {
         self.confirm.write.reset();
@@ -88,17 +53,12 @@ impl PlanView {
     }
 
     fn answer_yes(&mut self, cx: &mut Context<Self>) {
-        match self.confirm.question.as_ref().map(|q| &q.run) {
-            Some(Yes::Write(write)) => {
-                let write = write.clone();
-                write(self, cx);
-            }
-            Some(Yes::Start(start)) => {
-                let start = start.clone();
-                self.close_question(cx);
-                start(self, cx);
-            }
-            None => {}
+        let write = self.confirm.question.as_ref().map(|q| {
+            let Yes::Write(write) = &q.run;
+            write.clone()
+        });
+        if let Some(write) = write {
+            write(self, cx);
         }
     }
 
@@ -114,12 +74,7 @@ impl PlanView {
             "",
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
-        .ids(ConfirmIds {
-            dialog: "ade-confirm-dialog".into(),
-            confirm: "ade-confirm-yes".into(),
-            close: "ade-confirm-close".into(),
-            error: "ade-confirm-error".into(),
-        })
+        .ids(crate::confirm_ids())
         .tone(if question.danger {
             Tone::Danger
         } else {

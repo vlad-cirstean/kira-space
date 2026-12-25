@@ -9,7 +9,9 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, error_alert,
+};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::{Extent, Space};
 use kira_ui::scroll::ScrollThumbs as _;
@@ -121,12 +123,12 @@ impl PlanView {
                 space::ADE_PANEL_FORWARD_FAILED_BODY,
                 &[("sessions", Arg::Text(state.failed.clone()))],
             );
-            let body = div().child(alert(AlertVariant::Error).child(text(words)));
-            out.push(mark("ade-panel-forward-failed", body).into_any_element());
+            let line = error_alert("ade-panel-forward-failed", Some(words));
+            out.extend(line.into_iter().map(IntoElement::into_any_element));
         }
         if let Some(error) = state.sending.error().or_else(|| state.dismissing.error()) {
-            let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
-            out.push(mark("ade-panel-forward-error", body).into_any_element());
+            let line = error_alert("ade-panel-forward-error", Some(error.to_string()));
+            out.extend(line.into_iter().map(IntoElement::into_any_element));
         }
         out
     }

@@ -19,7 +19,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text, key::Prefix};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state, error_alert,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
@@ -554,8 +554,10 @@ impl PlanView {
 
     pub(crate) fn action_error(&self, task_id: &str) -> Option<AnyElement> {
         let error = self.panel.sessions.action_error(task_id)?;
-        let body = div().child(alert(AlertVariant::Error).child(text(error.clone())));
-        Some(mark("ade-panel-action-error", body).into_any_element())
+        error_alert("ade-panel-action-error", Some(error.clone()))
+            .into_iter()
+            .next()
+            .map(IntoElement::into_any_element)
     }
 
     /// Worktrees found in the task's repos that may be its own; the person picks.
@@ -608,13 +610,8 @@ impl PlanView {
             })
             .collect();
         if mine && let Some(error) = self.panel.attach.error() {
-            rows.push(
-                mark(
-                    "ade-unattached-error",
-                    div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
-                )
-                .into_any_element(),
-            );
+            let line = error_alert("ade-unattached-error", Some(error.to_string()));
+            rows.extend(line.into_iter().map(IntoElement::into_any_element));
         }
         rows
     }

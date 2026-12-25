@@ -36,6 +36,17 @@ use gpui::{App, AppContext as _, Global};
 use kira_core::approvals::ApprovalKind;
 use kira_core::slices::{ModuleDef, Slice, StatusItem, StatusSide};
 use kira_i18n::messages::catalog::common;
+use kira_ui::overlay::ConfirmIds;
+
+/// The test ids the web's ADE confirm dialogs carry.
+pub(crate) fn confirm_ids() -> ConfirmIds {
+    ConfirmIds {
+        dialog: "ade-confirm-dialog".into(),
+        confirm: "ade-confirm-yes".into(),
+        close: "ade-confirm-close".into(),
+        error: "ade-confirm-error".into(),
+    }
+}
 
 /// The task each window's board has selected, and one asked of it from outside.
 #[derive(Default)]

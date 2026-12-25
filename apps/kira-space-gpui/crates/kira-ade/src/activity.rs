@@ -33,8 +33,8 @@ use kira_i18n::{Translator, format};
 use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, alert, badge,
-    card, clamped, inline_state,
+    ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, badge, card, clamped,
+    error_alert, inline_state,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
@@ -800,12 +800,8 @@ impl PlanView {
         for part in self.editor_box(draft, "ade-note-composer-text", task_id, false, cx) {
             body = body.child(part);
         }
-        if let Some(error) = self.panel.activity.adding.error().filter(|_| mine) {
-            body = body.child(mark(
-                "ade-note-error",
-                div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
-            ));
-        }
+        let error = self.panel.activity.adding.error().filter(|_| mine);
+        body = body.children(error_alert("ade-note-error", error.map(|e| e.to_string())));
         let view = cx.weak_entity();
         let id = task_id.to_string();
         let cancel = action_button("ade-note-cancel")
@@ -1004,12 +1000,10 @@ impl PlanView {
             for part in self.editor_box(&editing.draft, "ade-handover-text", &h.task_id, true, cx) {
                 body = body.child(part);
             }
-            if let Some(error) = activity.saving.error() {
-                body = body.child(mark(
-                    "ade-handover-error",
-                    div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
-                ));
-            }
+            body = body.children(error_alert(
+                "ade-handover-error",
+                activity.saving.error().map(|e| e.to_string()),
+            ));
             let view = cx.weak_entity();
             let cancel = action_button("ade-handover-cancel")
                 .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))

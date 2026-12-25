@@ -21,9 +21,9 @@ use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, ScriptState, action_button, alert, script_progress,
+    ButtonSize, ButtonVariant, ScriptState, action_button, error_alert, script_progress,
 };
-use kira_ui::{mark, text};
+use kira_ui::mark;
 use kira_wire::adewire::{BranchArgs, LogChunk, ReadLogArgs};
 use kira_wire::bridge;
 use kira_wire::channels::ADETASK_LOG;
@@ -203,12 +203,7 @@ impl Render for Setup {
         if state != ScriptState::Ready {
             block = block.child(kira_ui::column(Space::S0).h(Extent::H40.px()).child(log));
         }
-        let error = self.retry.error().map(|error| {
-            mark(
-                "ade-setup-error",
-                alert(AlertVariant::Error).child(text(error.to_string())),
-            )
-        });
+        let error = error_alert("ade-setup-error", self.retry.error().map(|e| e.to_string()));
         let progress = column(Space::S2).child(block).children(error);
         let heading = muted(t(cx, space::ADE_SETUP_TITLE_LABEL, &[]));
         let body = column(Space::S1)
