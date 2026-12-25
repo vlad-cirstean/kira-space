@@ -9,6 +9,7 @@ use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::{REQUEST_PANE_H, REQUEST_PANE_RANGE};
 use kira_ui::spacer;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -42,9 +43,6 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
-
-const PANE_HEIGHT: f32 = 260.0;
-const PANE_RANGE: (f32, f32) = (120.0, 800.0);
 
 /// What one protocol puts in the head row.
 pub(crate) struct Head<V> {
@@ -458,7 +456,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     ) -> AnyElement {
         let height = match self.core().state.pane_height() {
             h if h > 0 => h as f32,
-            _ => PANE_HEIGHT,
+            _ => REQUEST_PANE_H,
         };
         let response = mark(
             parts.response_slot,
@@ -473,7 +471,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     // The web's splitter names its panes after itself.
                     .testid("request-splitter-pane-0")
                     .size(height)
-                    .range(PANE_RANGE.0, PANE_RANGE.1)
+                    .range(REQUEST_PANE_RANGE.0, REQUEST_PANE_RANGE.1)
                     .fixed()
                     .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[]))
                     .divider_testid("request-splitter"),

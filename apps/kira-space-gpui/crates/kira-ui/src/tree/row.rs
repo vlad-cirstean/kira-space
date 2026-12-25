@@ -7,9 +7,11 @@ use gpui::{
     Window, div, px,
 };
 
-use crate::controls::{SpinnerIcon, spinner};
+use crate::controls::{DISABLED_ALPHA, SpinnerIcon, spinner};
 use crate::icon::icon;
 use crate::mark::{Text, mark, text};
+use crate::scale::{Space, Width};
+use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours, lengths};
 
 /// One depth of indent; depth 0 lines up with the panel header.
@@ -98,6 +100,28 @@ fn filled_box(
         None if selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
     }
+}
+
+/// The fade of a row while it is dragged.
+pub const DRAGGED_ALPHA: f32 = DISABLED_ALPHA;
+
+/// `row` as the container a drop would move the dragged rows into.
+pub fn drop_into(row: Stateful<Div>) -> Stateful<Div> {
+    row.bg(colours::BG_INPUT.hsla())
+        .framed()
+        .border_color(colours::FG.hsla())
+}
+
+/// The box of the count that follows the pointer in a drag of several rows, in inverse colours.
+/// The caller adds its mark and number.
+pub fn drag_count() -> Div {
+    div()
+        .min_w(Width::W5.px())
+        .px(Space::S2.px())
+        .rounded_full()
+        .bg(colours::FG.hsla())
+        .text_color(colours::BG_CHROME.hsla())
+        .text_center()
 }
 
 /// The expand control before a row's name. A press stays off the row under it.

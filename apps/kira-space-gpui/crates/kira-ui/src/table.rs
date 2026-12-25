@@ -254,6 +254,7 @@ pub struct Table {
     fill: bool,
     compact: bool,
     ruled: bool,
+    headless: bool,
     row_height: Option<Pixels>,
 }
 
@@ -269,6 +270,7 @@ pub fn table(
         fill: false,
         compact: false,
         ruled: false,
+        headless: false,
         row_height: None,
     }
 }
@@ -298,6 +300,13 @@ impl Table {
     #[must_use]
     pub fn ruled(mut self) -> Self {
         self.ruled = true;
+        self
+    }
+
+    /// No head row: rows that continue the table above them.
+    #[must_use]
+    pub fn headless(mut self) -> Self {
+        self.headless = true;
         self
     }
 
@@ -641,7 +650,7 @@ impl RenderOnce for Table {
             slot.compact = compact;
         }
         let testid = self.testid;
-        let head = head_element(self.columns, &slots, size, compact);
+        let head = (!self.headless).then(|| head_element(self.columns, &slots, size, compact));
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
@@ -671,7 +680,7 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .when(!compact, |el| el.text_scale(TextSize::Md))
-            .child(head)
+            .children(head)
             .child(body);
         mark(testid, el).data("slot", "table")
     }

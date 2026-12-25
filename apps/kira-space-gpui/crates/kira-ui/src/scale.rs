@@ -84,7 +84,9 @@ scale!(
     /// Fixed widths: the web's default `w-<step>` classes, four pixels a step.
     Width {
         W2 = 8.0,
+        W5 = 20.0,
         W6 = 24.0,
+        W8 = 32.0,
         W10 = 40.0,
         W11 = 44.0,
         W12 = 48.0,
@@ -119,6 +121,7 @@ scale!(
     /// Fixed heights of panes and scroll boxes: the web's `h-<step>` and `max-h-<step>`.
     Extent {
         H24 = 96.0,
+        H32 = 128.0,
         H40 = 160.0,
         H48 = 192.0,
         H60 = 240.0,
@@ -240,6 +243,18 @@ pub const SESSIONS_MENU_MAX_H: f32 = 480.0;
 
 /// The line of a wrapping title or help text, as a share of its font size.
 pub(crate) const SNUG_LINE: f32 = 1.375;
+
+/// The narrowest a column of the variables matrix keeps, and the width under which it shows one
+/// column at a time.
+pub const MATRIX_COLUMN_MIN: f32 = 176.0;
+pub const MATRIX_ONE_COLUMN_W: f32 = 760.0;
+/// The editor of one message of a gRPC response.
+pub const GRPC_DETAIL_H: f32 = 200.0;
+/// The request pane over a response: its first height and the range a drag keeps.
+pub const REQUEST_PANE_H: f32 = 260.0;
+pub const REQUEST_PANE_RANGE: (f32, f32) = (120.0, 800.0);
+/// `min-h-9`: a row of the variables popover.
+pub const VARIABLE_ROW_MIN_H: f32 = 36.0;
 
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
