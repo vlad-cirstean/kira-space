@@ -19,7 +19,7 @@ use crate::controls::{
 use crate::mark::{mark, text};
 use crate::scale::{SHARE_BAR_H, USAGE_BAR_H, Width};
 use crate::style::{KiraStyle as _, TextSize};
-use crate::table::{Cell, ColumnWidth, table, table_column, table_row};
+use crate::table::{Cell, ColumnWidth, table, table_column, table_head, table_line, table_row};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -590,7 +590,7 @@ impl Render for ControlsGallery {
                     ))
                     .child(section("badge: tip, remove, tone", extra_badges()))
                     .child(section("card: plain, selected, toned", extra_cards()))
-                    .child(section("table", vec![sample_table()]))
+                    .child(section("table", vec![sample_table(), sample_lines()]))
                     .child(section(
                         "module_start",
                         vec![
@@ -672,6 +672,23 @@ fn extra_cards() -> Vec<AnyElement> {
     .into_iter()
     .map(|card| card.child(text("Card")).into_any_element())
     .collect()
+}
+
+/// The head and one row a virtual list would draw.
+fn sample_lines() -> AnyElement {
+    let columns = || [table_column("Name"), table_column("Size").align_end()];
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .child(table_head(columns()))
+        .child(table_line(
+            "gallery-table-line",
+            columns(),
+            [Cell::text("web-1"), Cell::data("12 MB")],
+            false,
+        ))
+        .into_any_element()
 }
 
 fn sample_table() -> AnyElement {

@@ -15,7 +15,8 @@ use crate::picker::{
 use crate::style::Density;
 use crate::tokens::colours;
 use crate::tree::{
-    RowShell, TreeNode, matched_text, row_shell, row_shell_marked, row_surface, tree, twisty_button,
+    RowShell, TreeNode, matched_text, row_box, row_shell, row_shell_marked, row_surface, tree,
+    twisty_button,
 };
 
 /// One page: every list widget in every state.
@@ -93,6 +94,10 @@ fn shell_row() -> impl IntoElement {
         .child(mark(
             "gallery-row-surface",
             surface.child(text("README.md")),
+        ))
+        .child(mark(
+            "gallery-row-box",
+            row_box("gallery-row-box", 1, true).child(text("a two-line or group row")),
         ))
 }
 
