@@ -4,11 +4,10 @@ use kira_core::view::confirm::ask_either_view;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, Focusable as _,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use gpui_component::input::{InputEvent, Textarea, TextareaState};
+use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::dialogs::confirm::Question;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
@@ -17,9 +16,7 @@ use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
-use kira_ui::forms::pair_wrapping;
-use kira_ui::mark;
-use kira_ui::style::TextSize;
+use kira_ui::forms::cell_textarea;
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
@@ -71,16 +68,7 @@ impl CellEditor {
 
 impl Render for CellEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Not `form_textarea`: its box is at least 64 px, taller than a row.
-        let field = Textarea::new(&self.input)
-            .text_size(TextSize::Md.size())
-            .appearance(false)
-            .h_full();
-        let drawn = kira_ui::mark::field_text(&self.input);
-        let field = mark(self.testid, div().size_full().child(field).child(drawn))
-            .focus(&self.input.focus_handle(cx))
-            .text_input(self.input.read(cx).value());
-        let field = pair_wrapping(&self.input, field).h_full();
+        let field = cell_textarea(self.testid, &self.input);
         div()
             .size_full()
             .capture_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {

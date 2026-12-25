@@ -2,10 +2,8 @@
 
 use gpui_component::v_flex;
 use kira_core::text::short_sha;
-use kira_ui::controls::Tone;
-use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::scale::Space;
+use kira_ui::scale::{GRAPH_DETAIL_MAX_W, GRAPH_DETAIL_MIN_W, GRAPH_WIDE_W};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::{Ground, pane_root};
@@ -50,7 +48,9 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, action_button, close_button, error_alert_around,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
@@ -111,7 +111,7 @@ pub(crate) struct RepoGraphView {
     pub(crate) graph_auto: bool,
     pub(crate) fit: Fit,
     pub(crate) width: f32,
-    /// The whole view is at least `WIDE_WIDTH` across.
+    /// The whole view is at least `GRAPH_WIDE_W` across.
     wide: bool,
     column_focus: [FocusHandle; 3],
     pub(crate) translator: Translator,
@@ -174,11 +174,6 @@ pub(crate) struct RepoGraphView {
     focus_sync: Debounce<Self>,
     _subscriptions: Vec<Subscription>,
 }
-
-const MIN_DETAIL_WIDTH: f32 = 240.0;
-const MAX_DETAIL_WIDTH: f32 = 640.0;
-/// Below this the detail pane does not stay open with nothing to show.
-const WIDE_WIDTH: f32 = 900.0;
 
 /// A button's handler over this view.
 pub(crate) fn press(
@@ -904,7 +899,7 @@ impl RepoGraphView {
 
     /// Leaving the wide layout with nothing selected closes the pane; widening leaves it.
     fn resized(&mut self, width: f32, cx: &mut Context<Self>) {
-        let wide = width >= WIDE_WIDTH;
+        let wide = width >= GRAPH_WIDE_W;
         if std::mem::replace(&mut self.wide, wide)
             && !wide
             && self.selection.sha().is_none()
@@ -1485,14 +1480,12 @@ impl RepoGraphView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let hint = notice::say(cx, notice.hint);
-        let mut body = v_flex()
-            .flex_1()
-            .min_w_0()
-            .child(toned(Tone::Error, notice.title.clone()));
+        // The alert inks all of it, as the web's title and descriptions are.
+        let mut body = v_flex().min_w_0().child(text(notice.title.clone()));
         if let Some(detail) = &notice.detail {
             body = body.child(text(detail.clone()));
         }
-        body = body.child(mark("failure-banner-hint", muted(hint)));
+        body = body.child(mark("failure-banner-hint", text(hint)));
         let mut actions = kira_ui::row(Space::S2);
         if retry {
             actions = actions.child(
@@ -1516,22 +1509,20 @@ impl RepoGraphView {
             );
         }
         actions = actions.child(
-            action_button("failure-banner-dismiss")
-                .size(ButtonSize::KiraIcon)
-                .icon("close")
-                .name(t(cx, common::ACTION_DISMISS_LABEL, &[]))
-                .on_press(press(cx, move |this, _, cx| {
-                    this.dismissed = Some(source);
-                    cx.notify();
-                })),
+            close_button(
+                "failure-banner-dismiss",
+                t(cx, common::ACTION_DISMISS_LABEL, &[]),
+            )
+            .on_press(press(cx, move |this, _, cx| {
+                this.dismissed = Some(source);
+                cx.notify();
+            })),
         );
-        alert(AlertVariant::Error)
-            .testid("failure-banner")
+        error_alert_around("failure-banner", body)
             .region(t(cx, git::FAILURE_BANNER_ARIA, &[]))
             .strip(true)
             .no_icon()
             .action(actions)
-            .child(body)
             .into_any_element()
     }
 
@@ -1597,8 +1588,8 @@ impl RepoGraphView {
     }
 
     /// The graph, with the detail pane beside it while open.
-    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let graph = self.graph_region(window, cx);
+    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(cx);
         if !self.view.detail_open {
             return graph;
         }
@@ -1627,7 +1618,7 @@ impl RepoGraphView {
                 }),
         ))
         .size(self.view.detail_width)
-        .range(MIN_DETAIL_WIDTH, MAX_DETAIL_WIDTH)
+        .range(GRAPH_DETAIL_MIN_W, GRAPH_DETAIL_MAX_W)
         .divider_label(t(cx, git::DETAIL_RESIZE_HANDLE_LABEL, &[]));
         let split = split_panes(
             "repo-graph-split",
@@ -1655,7 +1646,7 @@ impl RepoGraphView {
             .into_any_element()
     }
 
-    fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let widths = &self.view.column_widths;
@@ -1691,7 +1682,7 @@ impl RepoGraphView {
             .min_h_0()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::on_key))
-            .children(self.uncommitted_strip(window, cx))
+            .children(self.uncommitted_strip(cx))
             .child(grid);
         if let Some(more) = self.load_more_button(cx) {
             region = region.child(more);
@@ -1805,7 +1796,7 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.body(window, cx)),
+                None => root.child(self.body(cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {

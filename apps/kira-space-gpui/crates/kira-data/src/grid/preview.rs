@@ -1,7 +1,5 @@
 //! What a commit would do: each staged cell as a diff, or the statements as SQL.
 
-use std::rc::Rc;
-
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
@@ -12,12 +10,12 @@ use kira_studio::{beautify, data};
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::controls::{InlineKind, inline_state};
-use kira_ui::controls::{Press, pressable};
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::list::list_box;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving};
+use kira_ui::list::{RowLook, list_row};
+use kira_ui::scale::Radius;
 use kira_ui::scale::{Height, PREVIEW_BOX_H};
-use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Space, Width};
@@ -288,41 +286,42 @@ impl DataView {
     ) -> impl IntoElement + use<> {
         let chosen = shown.is_some_and(|s| s.id == cell.id);
         let (view, id) = (cx.entity(), cell.id.clone());
-        let press: Press = Rc::new(move |_, cx| {
-            let id = id.clone();
-            view.update(cx, |view, cx| view.choose_diff(id, cx));
-        });
         let stop = keys.stop(&cell.id, cx);
-        let mut row = pressable(
-            SharedString::from(cell.id.clone()),
-            &stop,
-            false,
-            Some(press),
-        )
-        .focus_ring()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
-        .pad_x(Space::S4)
-        .child(muted(cell.key_label.clone()))
-        .child(text(cell.column.clone()));
-        if chosen {
-            row = row.bg(colours::SELECT.hsla());
-        }
+        let mut body = kira_ui::row(Space::S3)
+            .child(muted(cell.key_label.clone()).font_data())
+            .child(text(cell.column.clone()));
         if cell.before.is_none() || cell.after.is_none() {
             let null = |side: &Option<String>| {
                 side.is_none().then(|| {
                     badge("pending-diff-null").label(say(studio::COMMON_NULL_VALUE_LABEL, cx))
                 })
             };
-            row = row
+            body = body
                 .children(null(&cell.before))
                 .child(icon("arrow-right"))
                 .children(null(&cell.after));
         }
-        mark("pending-diff-item", row)
-            .focus(&stop)
+        let fill = colours::BG_INPUT.hsla();
+        // The web's menu row: one control high, filled while chosen, hovered or focused.
+        list_row("pending-diff-item", cell.column.clone())
+            .focus_key(cell.id.clone())
+            .focus_handle(&stop)
+            .look(RowLook {
+                ground: chosen.then_some(fill),
+                hover: Some(fill),
+                focus: Some(fill),
+                radius: Some(Radius::Sm),
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .inset(Space::S3)
+            .height(Height::Control)
+            .body(body)
             .data("column", cell.column.clone())
-            .flag("pressed", chosen)
+            .data("pressed", if chosen { "true" } else { "false" })
+            .on_press(move |_, cx| {
+                let id = id.clone();
+                view.update(cx, |view, cx| view.choose_diff(id, cx));
+            })
     }
 }

@@ -27,7 +27,7 @@ use kira_wire::model::SavedQuery;
 use serde_json::json;
 
 use super::StreamView;
-use crate::date_picker::{DatePicker, Picked};
+use crate::calendar::{Calendar, Opened};
 use crate::paged::press;
 use crate::saved_row::{Acts, saved_row};
 use crate::view::{counted, say, say_with};
@@ -158,7 +158,7 @@ pub(super) struct FilterRow {
     partitions: Option<Partitions>,
     history_at: Option<Point<Pixels>>,
     /// The open calendar of the since field, where it opened.
-    calendar: Option<(Point<Pixels>, Entity<DatePicker>, Subscription)>,
+    calendar: Option<Opened>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -312,15 +312,14 @@ impl StreamView {
             cx.notify();
             return;
         }
-        let picker = cx.new(|cx| DatePicker::new(window, cx));
-        let picked = cx.subscribe_in(&picker, window, |view, _, event: &Picked, window, cx| {
-            let since = iso_utc(event.0);
+        let opened = Calendar::open(window, cx, |view: &mut Self, ms, window, cx| {
+            let since = iso_utc(ms);
             view.filter_row
                 .since
                 .update(cx, |input, cx| input.set_value(since, window, cx));
             view.commit_fields(true, cx);
         });
-        self.filter_row.calendar = Some((window.mouse_position(), picker, picked));
+        self.filter_row.calendar = Some(opened);
         cx.notify();
     }
 
