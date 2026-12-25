@@ -17,7 +17,6 @@ export {
   formatElapsed,
   formatPercent,
   formatRelative,
-  formatWeekdayDate,
   formatZonedWeekdayClock,
   localTimezone,
   monthNames,

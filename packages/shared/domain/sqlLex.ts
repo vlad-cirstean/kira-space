@@ -51,12 +51,7 @@ export function resolveLexOptions(options?: SqlScanOptions): SqlLexOptions {
   };
 }
 
-export type SqlLexSpanKind =
-  | 'lineComment'
-  | 'blockComment'
-  | 'quote'
-  | 'dollarQuote'
-  | 'bracketIdent';
+type SqlLexSpanKind = 'lineComment' | 'blockComment' | 'quote' | 'dollarQuote' | 'bracketIdent';
 
 export interface SqlLexSpan {
   kind: SqlLexSpanKind;

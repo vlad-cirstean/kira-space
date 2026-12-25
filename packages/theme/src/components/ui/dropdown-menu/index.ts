@@ -1,7 +1,6 @@
 export { default as DropdownMenu } from '@theme/components/ui/dropdown-menu/DropdownMenu.vue';
 export { default as DropdownMenuCheckboxItem } from '@theme/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue';
 export { default as DropdownMenuContent } from '@theme/components/ui/dropdown-menu/DropdownMenuContent.vue';
-export { default as DropdownMenuGroup } from '@theme/components/ui/dropdown-menu/DropdownMenuGroup.vue';
 export { default as DropdownMenuItem } from '@theme/components/ui/dropdown-menu/DropdownMenuItem.vue';
 export { default as DropdownMenuLabel } from '@theme/components/ui/dropdown-menu/DropdownMenuLabel.vue';
 export { default as DropdownMenuRadioGroup } from '@theme/components/ui/dropdown-menu/DropdownMenuRadioGroup.vue';

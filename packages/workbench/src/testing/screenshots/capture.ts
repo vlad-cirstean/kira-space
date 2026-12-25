@@ -11,7 +11,7 @@ const ROOT_DIR = resolve(__dirname, '../../../../..');
 const OUT_DIR = join(ROOT_DIR, 'screenshots');
 
 /** The apps' minimum window (`minWindowWidth`/`minWindowHeight`, internal/shell/window.go). */
-export const WINDOW = { width: 1024, height: 640 } as const;
+const WINDOW = { width: 1024, height: 640 } as const;
 export const SCALE = 2;
 /** macOS 26 window frame in CSS px at `SCALE`; provisional until applied from a macOS 26
  * reference screenshot. */
@@ -141,7 +141,7 @@ async function frame(page: Page, raw: Buffer): Promise<Buffer> {
 }
 
 /** Lossless WebP of a PNG buffer. Deterministic, so reruns leave git clean. */
-export function encodeWebp(png: Buffer): Promise<Buffer> {
+function encodeWebp(png: Buffer): Promise<Buffer> {
   return sharp(png).webp({ lossless: true, effort: 6 }).toBuffer();
 }
 
@@ -151,7 +151,7 @@ const TRIM_SAFETY = 8;
 
 /** Crops transparent margins where alpha exceeds `TRIM_ALPHA`, plus `TRIM_SAFETY` per side;
  * opaque images pass through. */
-export async function trimTransparent(png: Buffer): Promise<Buffer> {
+async function trimTransparent(png: Buffer): Promise<Buffer> {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height, channels } = info;
   const min = Math.ceil(255 * TRIM_ALPHA);

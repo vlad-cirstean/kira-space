@@ -44,7 +44,7 @@ interface LogicalPageBase {
   position: PagePosition;
 }
 
-export interface LogicalTabularPage extends LogicalPageBase {
+interface LogicalTabularPage extends LogicalPageBase {
   kind: 'tabular';
   columns: ColumnDescriptor[];
   rows: (string | null)[][];
@@ -52,13 +52,13 @@ export interface LogicalTabularPage extends LogicalPageBase {
   truncatedRows?: number[][];
 }
 
-export interface LogicalDocumentPage extends LogicalPageBase {
+interface LogicalDocumentPage extends LogicalPageBase {
   kind: 'document';
   ids: (string | null)[];
   bodies: (string | null)[];
 }
 
-export interface LogicalKeyValuePage extends LogicalPageBase {
+interface LogicalKeyValuePage extends LogicalPageBase {
   kind: 'keyvalue';
   redisType: 'string' | 'hash' | 'list' | 'set' | 'zset' | 'stream' | 'object';
   ttlMs: number | null;
@@ -67,7 +67,7 @@ export interface LogicalKeyValuePage extends LogicalPageBase {
   values: (string | null)[];
 }
 
-export interface LogicalStreamPage extends LogicalPageBase {
+interface LogicalStreamPage extends LogicalPageBase {
   kind: 'stream';
   keys: (string | null)[];
   headers: (string | null)[];

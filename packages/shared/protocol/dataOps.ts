@@ -1,5 +1,5 @@
 import type { MutationRowOp } from '../domain/mutations';
-import { type SortSpec, sortSpecSchema } from '../domain/queries';
+import type { SortSpec } from '../domain/queries';
 import type { Page } from './page';
 
 // The bulk data channel group: result pages travel over the dedicated `engine` stream, never a
@@ -18,9 +18,6 @@ export const DATA_OP = {
 } as const;
 
 export const PORT_EVENT = { cacheStats: 'cache:stats' } as const;
-
-export type { SortSpec };
-export { sortSpecSchema };
 
 export type PageCursor =
   | { mode: 'offset'; offset: number }
@@ -46,16 +43,6 @@ export interface CountRequestWire {
   path: string;
   filter: string | null;
   refresh?: boolean;
-}
-
-export interface InvalidateRequestWire {
-  connectionId: string;
-  path: string;
-  /**
-   * 'all' (default) is the explicit Refresh; 'pages' reloads pages only after a mutation, counts
-   * marked stale.
-   */
-  scope?: 'all' | 'pages';
 }
 
 export interface ReadResponse {

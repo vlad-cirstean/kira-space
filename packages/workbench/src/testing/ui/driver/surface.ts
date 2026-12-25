@@ -27,7 +27,7 @@ export interface UiLocatorFilter {
 
 export type UiLocatorOptions = Omit<UiLocatorFilter, 'visible'>;
 
-export interface UiFinders {
+interface UiFinders {
   locator(selector: string | UiLocator, options?: UiLocatorOptions): UiLocator;
   getByTestId(testId: Opts<Page['getByTestId']>): UiLocator;
   getByRole(role: Opts<Page['getByRole']>, options?: Opts<Page['getByRole'], 1>): UiLocator;
@@ -86,7 +86,7 @@ export interface UiLocator extends UiFinders {
   isChecked(options?: Opts<Locator['isChecked']>): Promise<boolean>;
 }
 
-export interface UiMouse {
+interface UiMouse {
   move(x: number, y: number, options?: Opts<Page['mouse']['move'], 2>): Promise<void>;
   down(options?: Opts<Page['mouse']['down']>): Promise<void>;
   up(options?: Opts<Page['mouse']['up']>): Promise<void>;
@@ -95,7 +95,7 @@ export interface UiMouse {
   wheel(deltaX: number, deltaY: number): Promise<void>;
 }
 
-export interface UiKeyboard {
+interface UiKeyboard {
   press(key: string, options?: Opts<Page['keyboard']['press'], 1>): Promise<void>;
   type(text: string, options?: Opts<Page['keyboard']['type'], 1>): Promise<void>;
   down(key: string): Promise<void>;
@@ -103,7 +103,7 @@ export interface UiKeyboard {
   insertText(text: string): Promise<void>;
 }
 
-export interface UiClock {
+interface UiClock {
   install(options?: Opts<Page['clock']['install']>): Promise<void>;
   runFor(ticks: number | string): Promise<void>;
   fastForward(ticks: number | string): Promise<void>;
@@ -160,7 +160,7 @@ type LocatorMatcher =
   | 'toHaveText'
   | 'toHaveValue';
 
-export type UiLocatorAssertions = Pick<PwMatchers<Locator>, LocatorMatcher> & {
+type UiLocatorAssertions = Pick<PwMatchers<Locator>, LocatorMatcher> & {
   readonly not: UiLocatorAssertions;
 };
 

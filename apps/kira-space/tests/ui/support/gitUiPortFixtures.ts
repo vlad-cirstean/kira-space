@@ -57,7 +57,7 @@ export function refRow(shortName: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-export const MAIN_REFS = {
+const MAIN_REFS = {
   branches: [refRow('main')],
   remoteBranches: [],
   tags: [],
@@ -368,7 +368,7 @@ export const REVIEW_FILE_NONE = 'src/pending.ts';
 export const REVIEW_FILE_PARTIAL = 'src/halfway.ts';
 export const REVIEW_FILE_FULL = 'src/done.ts';
 
-export const reviewFile = (path: string, kind: 'none' | 'partial' | 'full') => ({
+const reviewFile = (path: string, kind: 'none' | 'partial' | 'full') => ({
   change: {
     kind: 'modified',
     path,
@@ -439,7 +439,7 @@ export async function openReviewListing(
 }
 
 /** Restored tabs of the port repo: the pinned graph and one file. */
-export function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
+function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
   const base = { connectionId: null, workspaceId: PORT_REPO.id };
   return {
     channel: IPC.tabsList,

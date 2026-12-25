@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, type Ref, watch } from 'vue';
 import type { TerminalRendererDeps } from './terminalRenderer';
 import { loadTerminalRenderer } from './terminalRendererLoader';
 
-export type TerminalMountTabState = Pick<
+type TerminalMountTabState = Pick<
   TerminalTabState,
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'
 > & { scriptId?: string; launchToken?: string };

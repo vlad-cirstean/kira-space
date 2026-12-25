@@ -33,7 +33,7 @@ function readProc(pid: number): { ppid: number; rssKb: number } | null {
   }
 }
 
-export function descendantsRssMb(rootPid: number = process.pid): number | null {
+function descendantsRssMb(rootPid: number = process.pid): number | null {
   if (process.platform !== 'linux') return null;
   const procs = new Map<number, { ppid: number; rssKb: number }>();
   for (const name of readdirSync('/proc')) {
@@ -77,14 +77,13 @@ export class RssSampler {
   }
 }
 
-export function median(xs: Array<number | null>): number | null {
+function median(xs: Array<number | null>): number | null {
   const v = xs.filter((x): x is number => x !== null && Number.isFinite(x)).sort((a, b) => a - b);
   if (v.length === 0) return null;
   return v[Math.floor(v.length / 2)] ?? null;
 }
 
-export const fmt = (n: number | null): string =>
-  n === null ? 'n/a' : String(Math.round(n * 10) / 10);
+const fmt = (n: number | null): string => (n === null ? 'n/a' : String(Math.round(n * 10) / 10));
 
 export function runLine(c: string, size: number, run: number, m: RunMetrics): string {
   return (

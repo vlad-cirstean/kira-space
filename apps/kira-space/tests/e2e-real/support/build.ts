@@ -7,14 +7,14 @@ import { acquireBuildLock } from '@workbench/testing/e2eReal';
 // The real-backend binary both e2e-real tiers launch: a `go build -tags server` build plus the fake
 // claude/gh agent.
 
-export const ROOT_DIR = resolve(__dirname, '../../../../..');
+const ROOT_DIR = resolve(__dirname, '../../../../..');
 export const APP_DIR = resolve(ROOT_DIR, 'apps/kira-space');
 export const SERVER_BINARY = resolve(APP_DIR, 'bin/kira-space-server-test');
 export const FAKE_AGENT_BINARY = resolve(APP_DIR, 'bin/fakeclaude');
 
 // `scripts/setup.sh` installs `wails3` and expects it on PATH; set explicitly so fixtures never
 // depend on the invoking shell.
-export function envWithGoBin(): NodeJS.ProcessEnv {
+function envWithGoBin(): NodeJS.ProcessEnv {
   const extra = `${execFileSync('go', ['env', 'GOPATH'], { encoding: 'utf8' }).trim()}/bin`;
   const path = process.env.PATH ?? '';
   return { ...process.env, PATH: path.includes(extra) ? path : `${path}:${extra}` };

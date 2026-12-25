@@ -65,7 +65,7 @@ interface SortableReorderOptions {
   onDropOutside?: (id: string, drop: OutsideDrop) => void;
 }
 
-export interface OutsideDrop {
+interface OutsideDrop {
   clientX: number;
   clientY: number;
   grabX: number;

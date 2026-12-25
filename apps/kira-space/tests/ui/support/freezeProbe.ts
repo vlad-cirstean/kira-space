@@ -1,7 +1,7 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { otherDriver, settle, webPage } from '@workbench/testing/ui/driver/web';
 
-export interface FreezeReading {
+interface FreezeReading {
   maxGapMs: number;
   blockedMs: number;
   longTasks: number;
@@ -68,7 +68,7 @@ export async function resetFreezeProbe(page: UiPage): Promise<void> {
   return webPage(page).evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.reset());
 }
 
-export async function readFreezeProbe(page: UiPage): Promise<FreezeReading> {
+async function readFreezeProbe(page: UiPage): Promise<FreezeReading> {
   const driver = otherDriver(page);
   if (driver) {
     const maxGapMs = Math.round(driver.stalls.longestMs());

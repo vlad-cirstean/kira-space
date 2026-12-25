@@ -8,7 +8,7 @@ export interface GrpcMetaPairWire {
   value: string;
 }
 
-export interface GrpcMethodWire {
+interface GrpcMethodWire {
   name: string;
   fullName: string;
   clientStreaming: boolean;
@@ -19,7 +19,7 @@ export interface GrpcMethodWire {
   requestTemplate: string;
 }
 
-export interface GrpcServiceWire {
+interface GrpcServiceWire {
   /** Short name, for display. */
   name: string;
   /** Package-qualified name; what a Call addresses. */
@@ -101,7 +101,7 @@ export function grpcCodeClass(code: number): 'info' | 'ok' | 'warn' | 'error' {
   return 'error';
 }
 
-export const GRPC_CODE_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
+const GRPC_CODE_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   0: 'shared.grpc.codeHint.code0.tooltip',
   1: 'shared.grpc.codeHint.code1.tooltip',
   2: 'shared.grpc.codeHint.code2.tooltip',
@@ -139,15 +139,9 @@ export const grpcMetadataSchema = /*#__PURE__*/ z.object({
 export type GrpcMetadataState = z.infer<typeof grpcMetadataSchema>;
 
 export const grpcTlsModeSchema = /*#__PURE__*/ z.enum(['plaintext', 'tls']);
-export type GrpcTlsMode = z.infer<typeof grpcTlsModeSchema>;
-
 export const grpcDescriptorModeSchema = /*#__PURE__*/ z.enum(['reflection', 'proto']);
-export type GrpcDescriptorMode = z.infer<typeof grpcDescriptorModeSchema>;
-
-export const grpcRequestPaneSchema = /*#__PURE__*/ z.enum(['message', 'metadata', 'schema']);
-export type GrpcRequestPane = z.infer<typeof grpcRequestPaneSchema>;
-
-export const grpcResponsePaneSchema = /*#__PURE__*/ z.enum(['messages', 'metadata', 'history']);
+const grpcRequestPaneSchema = /*#__PURE__*/ z.enum(['message', 'metadata', 'schema']);
+const grpcResponsePaneSchema = /*#__PURE__*/ z.enum(['messages', 'metadata', 'history']);
 export type GrpcResponsePane = z.infer<typeof grpcResponsePaneSchema>;
 
 export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
@@ -188,14 +182,4 @@ export function grpcRequestTitle(state: {
   if (state.service && state.method) return `${state.service}/${state.method}`;
   if (state.target) return state.target;
   return t('shared.grpc.newRequest.title');
-}
-
-/** Mirrors grpc_call_history.streaming. */
-export const GRPC_STREAMING_KINDS = ['unary', 'server'] as const;
-export type GrpcStreamingKind = (typeof GRPC_STREAMING_KINDS)[number];
-
-export function grpcStreamingLabel(kind: GrpcStreamingKind): string {
-  return kind === 'server'
-    ? t('shared.grpc.streaming.stream.label')
-    : t('shared.grpc.streaming.unary.label');
 }

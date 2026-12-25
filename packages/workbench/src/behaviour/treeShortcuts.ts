@@ -12,7 +12,7 @@ const TREE_IDS = [
   'tree.delete',
 ] as const satisfies readonly ShortcutId[];
 
-export type TreeShortcutId = (typeof TREE_IDS)[number];
+type TreeShortcutId = (typeof TREE_IDS)[number];
 
 /** Acts on the row key the chord fired on; omit an action the tree lacks. */
 export type TreeShortcutActions = Partial<Record<TreeShortcutId, (key: string) => void>>;

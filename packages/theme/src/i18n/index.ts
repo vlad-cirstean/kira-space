@@ -5,7 +5,7 @@ import { formatCount } from './number';
 import { pseudoMessages } from './pseudo';
 import type { CopyLocale, MessageKey, MessageParams } from './types';
 
-export type { CopyLocale, MessageKey, MessageParams, PlainKey } from './types';
+export type { MessageKey, MessageParams } from './types';
 
 export const i18n = createI18n({
   legacy: false,

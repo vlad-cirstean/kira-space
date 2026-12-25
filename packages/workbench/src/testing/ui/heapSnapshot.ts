@@ -14,7 +14,7 @@ export interface NamedRoot {
   id: number;
 }
 
-export interface ConstructorRow {
+interface ConstructorRow {
   name: string;
   count: number;
   selfKb: number;
@@ -38,7 +38,7 @@ const TOP = 30;
 const kb = (n: number) => Math.round((n / 1024) * 10) / 10;
 
 /** Streams `HeapProfiler.takeHeapSnapshot` chunks to `file`. */
-export async function takeSnapshotToFile(cdp: CDPSession, file: string): Promise<void> {
+async function takeSnapshotToFile(cdp: CDPSession, file: string): Promise<void> {
   const out = createWriteStream(file);
   const onChunk = (e: { chunk: string }) => {
     out.write(e.chunk);
@@ -55,11 +55,11 @@ export async function takeSnapshotToFile(cdp: CDPSession, file: string): Promise
   }
 }
 
-export function parseSnapshot(file: string): Promise<Snapshot> {
+function parseSnapshot(file: string): Promise<Snapshot> {
   return parse(createReadStream(file, 'utf-8'));
 }
 
-export function namedRootSizes(s: Snapshot, roots: readonly NamedRoot[]): SnapshotReport['named'] {
+function namedRootSizes(s: Snapshot, roots: readonly NamedRoot[]): SnapshotReport['named'] {
   const wanted = new Map(roots.map((r) => [r.id, r.name]));
   const out: SnapshotReport['named'] = [];
   const step = s.nodeFieldCount;
@@ -72,7 +72,7 @@ export function namedRootSizes(s: Snapshot, roots: readonly NamedRoot[]): Snapsh
   return out;
 }
 
-export function constructorRows(s: Snapshot): ConstructorRow[] {
+function constructorRows(s: Snapshot): ConstructorRow[] {
   const agg = s.aggregatesWithFilter({
     minNodeId: undefined,
     maxNodeId: undefined,
@@ -100,7 +100,7 @@ export function constructorRows(s: Snapshot): ConstructorRow[] {
   return rows;
 }
 
-export function analyse(s: Snapshot, named: readonly NamedRoot[]): SnapshotReport {
+function analyse(s: Snapshot, named: readonly NamedRoot[]): SnapshotReport {
   const rows = constructorRows(s);
   return {
     totalMb: Math.round((s.totalSize / (1024 * 1024)) * 100) / 100,
@@ -138,7 +138,7 @@ export interface DiffRow {
 }
 
 /** Walks one retainer chain (nearest to the GC root first) from a node, as `name <-edge- name`. */
-export function retainerPath(s: Snapshot, nodeIndex: number, maxHops = 14): string[] {
+function retainerPath(s: Snapshot, nodeIndex: number, maxHops = 14): string[] {
   const path: string[] = [];
   let idx = nodeIndex;
   const seen = new Set<number>();

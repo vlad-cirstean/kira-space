@@ -6,7 +6,7 @@ import { ref } from 'vue';
 import type { TerminalHostDeps, TerminalHostTabState } from './terminalHost';
 import { useTerminalMount } from './useTerminalMount';
 
-export type { TerminalHostDeps, TerminalHostTabState } from './terminalHost';
+export type { TerminalHostTabState } from './terminalHost';
 
 const props = defineProps<{
   tab: { id: string; state: TerminalHostTabState };

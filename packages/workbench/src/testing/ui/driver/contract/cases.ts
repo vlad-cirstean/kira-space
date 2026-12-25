@@ -8,7 +8,7 @@ import type { ControlLogEntry, ControlSnapshot } from '../calls.ts';
 import { expect } from '../expect.ts';
 import { clipboard, report, scroll, settle, style } from '../web.ts';
 
-export interface ProbeApp {
+interface ProbeApp {
   readonly window: UiPage;
   readonly control: {
     log(): readonly ControlLogEntry[];

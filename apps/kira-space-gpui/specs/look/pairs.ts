@@ -10,7 +10,7 @@ const HAIR_UP_TO = 4;
 const DRIFT = 3;
 
 /** Icon names that differ between the two icon sets: web name to GPUI name. */
-export const ICONS: Record<string, string> = {};
+const ICONS: Record<string, string> = {};
 
 export interface Finding {
   state: string;

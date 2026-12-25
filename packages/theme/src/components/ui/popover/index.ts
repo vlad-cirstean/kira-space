@@ -3,7 +3,6 @@ export { default as PopoverAnchor } from '@theme/components/ui/popover/PopoverAn
 export { default as PopoverBar } from '@theme/components/ui/popover/PopoverBar.vue';
 export { default as PopoverBody } from '@theme/components/ui/popover/PopoverBody.vue';
 export { default as PopoverContent } from '@theme/components/ui/popover/PopoverContent.vue';
-export { default as PopoverDescription } from '@theme/components/ui/popover/PopoverDescription.vue';
 export { default as PopoverFooter } from '@theme/components/ui/popover/PopoverFooter.vue';
 export { default as PopoverHeader } from '@theme/components/ui/popover/PopoverHeader.vue';
 export { default as PopoverList } from '@theme/components/ui/popover/PopoverList.vue';

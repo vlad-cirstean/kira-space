@@ -10,7 +10,7 @@ export interface Chord {
  * Where a chord is live. A chord may repeat across scopes, never inside one scope or between
  * `global` and another.
  */
-export type ShortcutScope =
+type ShortcutScope =
   | 'global'
   | 'view'
   | 'tree'

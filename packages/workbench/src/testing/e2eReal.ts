@@ -98,7 +98,7 @@ export async function waitForHealth(url: string, timeoutMs: number): Promise<voi
   }
 }
 
-export class BoundError extends Error {
+class BoundError extends Error {
   constructor(
     readonly service: string,
     readonly method: string,
