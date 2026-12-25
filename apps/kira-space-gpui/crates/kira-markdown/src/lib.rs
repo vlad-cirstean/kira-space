@@ -1,5 +1,5 @@
 //! Markdown with Mermaid diagrams, for every screen that shows a document. Raw HTML and images
-//! draw as their source and no link leaves the window, so showing a document loads nothing.
+//! draw as their source, so showing a document loads nothing.
 
 mod diagram;
 mod render;
@@ -23,6 +23,8 @@ pub enum Flavour {
     Proof,
     /// A file read as a document: links are inert, a `#heading` link scrolls to its heading.
     Reading,
+    /// A note, handover or brief: a web link opens on Cmd or Ctrl+click.
+    Note,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

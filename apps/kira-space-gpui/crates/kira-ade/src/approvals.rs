@@ -161,7 +161,7 @@ impl ApprovalKind for TaskCreate {
                     .as_str()
                     .unwrap_or_default()
                     .to_owned(),
-                Flavour::Reading,
+                Flavour::Note,
                 Fit::Content,
             )
         });
