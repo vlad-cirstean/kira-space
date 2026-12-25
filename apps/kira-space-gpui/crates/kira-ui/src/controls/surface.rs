@@ -541,13 +541,15 @@ impl RenderOnce for Disclosure {
             });
         let (fill, shrink) = (self.fill, self.shrink);
         let body = SharedString::from(format!("{}-body", self.testid));
+        // A header alone takes no body room.
+        let has_body = open && !self.children.is_empty();
         div()
             .flex()
             .flex_col()
             .when(fill || shrink, |el| el.min_h_0())
             .when(fill && open, |el| el.flex_1())
             .child(mark(self.testid, header).focus(&focus).flag("open", open))
-            .when(open, |el| {
+            .when(has_body, |el| {
                 let content = div()
                     .flex()
                     .flex_col()
