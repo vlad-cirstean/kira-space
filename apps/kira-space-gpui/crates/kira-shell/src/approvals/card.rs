@@ -343,10 +343,7 @@ impl Approvals {
             };
             row = row.child(spacer()).child(mark(
                 "approval-countdown",
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
+                kira_ui::controls::toned(kira_ui::controls::Tone::Muted, words).flex_none(),
             ));
         }
         mark("approval-line", row).into_any_element()

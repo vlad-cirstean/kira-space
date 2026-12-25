@@ -5,6 +5,7 @@ use kira_core::approvals::Tone;
 use kira_core::text::t;
 use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_i18n::messages::catalog::studio;
+use kira_ui::controls::data_text;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
@@ -127,7 +128,7 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
         return None;
     }
     let row = |testid: String, label: SharedString, value: String| {
-        let value = div().font_data().child(text(value));
+        let value = data_text(value);
         detail_row(label.into(), mark(testid, value)).into_any_element()
     };
     let mut column = div();

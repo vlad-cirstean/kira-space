@@ -7,6 +7,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
+use kira_ui::controls::hint;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_input, form_textarea};
 use kira_ui::scale::Space;
@@ -14,7 +15,6 @@ use kira_wire::model::{GitPatch, GitSettings};
 
 use super::appearance::FONT_SIZE;
 use super::draft::merged;
-use super::muted;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{NumberField, edit, headed, range_error, resetter};
 
@@ -174,7 +174,7 @@ impl Render for GitPane {
                     "settings-git-protected-branches",
                     &self.protected,
                 ))
-                .child(muted(t(cx, space::SETTINGS_GIT_PROTECTED_DESCRIPTION, &[]))),
+                .child(hint(t(cx, space::SETTINGS_GIT_PROTECTED_DESCRIPTION, &[]))),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.interval.reshow();
@@ -203,7 +203,7 @@ impl Render for GitPane {
             reset,
             column(Space::S1)
                 .child(form_input("settings-git-path", &self.path))
-                .child(muted(t(cx, space::SETTINGS_GIT_GIT_PATH_DESCRIPTION, &[]))),
+                .child(hint(t(cx, space::SETTINGS_GIT_GIT_PATH_DESCRIPTION, &[]))),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.font.reshow();
@@ -223,7 +223,7 @@ impl Render for GitPane {
         column(Space::S4)
             .child(
                 Self::set(space::SETTINGS_GIT_REMOTE_TITLE, cx)
-                    .child(muted(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))
+                    .child(hint(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))
                     .child(protected)
                     .child(interval)
                     .child(path),

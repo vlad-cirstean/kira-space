@@ -213,11 +213,13 @@ const many = Array.from({ length: logs.many }, (_, i) => ({
           >
         </div>
       </GallerySection>
-      <GallerySection title="Quiet text and separators" :width="460" :height="100">
+      <GallerySection title="Quiet text and separators" :width="460" :height="148">
         <div class="flex flex-col gap-1">
           <div data-testid="gallery-muted" class="text-muted-foreground">Muted</div>
           <div data-testid="gallery-hint" class="text-kira-sm text-subtle">A hint</div>
           <div data-testid="gallery-note" class="text-kira-sm text-warn">A warning</div>
+          <div data-testid="gallery-toned" class="text-error">A failure</div>
+          <div data-testid="gallery-data" class="font-data">A value</div>
         </div>
       </GallerySection>
       <GallerySection title="Detail header" :width="460" :height="180">

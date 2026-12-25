@@ -1,7 +1,8 @@
 //! The phone pairing prompt: the code and origin to compare. Closing hides it; only Deny denies.
 //! Mod+Enter approves, Mod+Backspace denies.
 
-use kira_ui::style::KiraStyle as _;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -24,7 +25,6 @@ use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_APPROVE, MOBILE_ACCESS_SERVICE_DENY, MobileIdArgs, MobilePairingRequest,
 };
@@ -123,19 +123,12 @@ impl Render for PairingDialog {
         .prompt(true)
         .on_close(move |_, cx| hide(cx))
         .body(text(t(cx, space::MOBILE_PAIRING_INTRO_BODY, &[])))
-        .body(mark(
-            "mobile-pairing-code",
-            div().font_data().child(text(request.code.clone())),
-        ))
+        .body(mark("mobile-pairing-code", data_text(request.code.clone())))
         .body(mark("mobile-pairing-label", div().child(text(says))))
         .body(mark("mobile-pairing-origin", div().child(text(origin))))
         .body(mark(
             "mobile-pairing-expires",
-            div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-                cx,
-                common::EXPIRES_STATUS,
-                &[("time", left.into())],
-            ))),
+            muted(t(cx, common::EXPIRES_STATUS, &[("time", left.into())])),
         ));
         if queued > 0 {
             view = view.footer(waiting_footer("mobile-pairing-queue-count", queued, cx));

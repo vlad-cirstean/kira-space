@@ -2,6 +2,7 @@
 //! while nothing runs.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
 use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -28,7 +29,6 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE_STOP};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::{IdArgs, Run};
@@ -173,12 +173,7 @@ impl RunningOps {
                 ),
                 None => t(cx, workbench::STATUS_BAR_OPS_NOT_STOPPABLE_TOOLTIP, &[]),
             };
-            let muted = |content: String| {
-                div()
-                    .truncate()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(content))
-            };
+            let muted = |content: String| muted(content).truncate();
             let words = div()
                 .flex_1()
                 .min_w_0()

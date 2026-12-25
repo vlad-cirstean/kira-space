@@ -2,6 +2,8 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
 use kira_ui::controls::tint;
 use kira_ui::icon::engine_icon;
 use kira_ui::row;
@@ -871,11 +873,7 @@ fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
             .flex()
             .gap_by(Space::S2)
             .font_data()
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(pair.name.clone())),
-            )
+            .child(muted(pair.name.clone()))
             .child(div().min_w_0().child(held_text(&pair.value, kept)))
     });
     mark(testid, div().flex().flex_col().children(lines)).into_any_element()
@@ -1188,10 +1186,7 @@ impl Render for Statement {
                         .font_data()
                         .child(mark(
                             format!("db-approval-param-{at}-placeholder"),
-                            div()
-                                .min_w(px(scale::FIGURE_MIN_W))
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(placeholder.clone())),
+                            muted(placeholder.clone()).min_w(px(scale::FIGURE_MIN_W)),
                         ))
                         .child(mark(
                             format!("db-approval-param-{at}-value"),
@@ -1983,15 +1978,7 @@ impl KeptRow {
     fn value(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let mut row = row(Space::S1).min_w_0();
         let data = |testid: &'static str, value: String| {
-            mark(
-                testid,
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .font_data()
-                    .child(text(value)),
-            )
+            mark(testid, data_text(value).flex_1().min_w_0().truncate())
         };
         let copy = |this: &Self, cx: &mut Context<Self>| {
             this.button(
@@ -2105,13 +2092,7 @@ impl Render for KeptRow {
                 let time = format::compact_duration(&translator, left as f64, true);
                 t(cx, common::LEFT_STATUS, &[("time", time.into())])
             };
-            line = line.child(mark(
-                "kept-expiry",
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(words)),
-            ));
+            line = line.child(mark("kept-expiry", muted(words).flex_none()));
         }
         let remove = match self.remove {
             Remove::Clear(_) => Some(("clear", common::ACTION_DELETE_LABEL)),
@@ -2194,16 +2175,12 @@ pub(super) fn request_box(
 fn failure(testid: &'static str, message: String) -> impl IntoElement {
     mark(
         testid,
-        div().text_color(colours::ERROR.hsla()).child(text(message)),
+        kira_ui::controls::toned(kira_ui::controls::Tone::Error, message),
     )
 }
 
 fn loading(cx: &App) -> impl IntoElement {
-    div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-        cx,
-        common::STATE_LOADING_LOADING,
-        &[],
-    )))
+    muted(t(cx, common::STATE_LOADING_LOADING, &[]))
 }
 
 fn heading(label: String) -> gpui::Div {
@@ -3044,12 +3021,7 @@ impl Preview {
                 .size_full(),
             );
         out = match cell {
-            None => out.child(
-                div()
-                    .italic()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]))),
-            ),
+            None => out.child(muted(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[])).italic()),
             Some(value) if state.open || state.height.is_some() => out.child(
                 div()
                     .pr(px(scale::ARGV_CHEVRON))
@@ -3385,16 +3357,9 @@ impl Render for Preview {
         let tabs = self.grid.is_some().then(|| self.view_tabs(window, cx));
         if self.unreadable {
             let hint = t(cx, studio::DB_MCP_PREVIEW_UNREADABLE_HINT, &[]);
-            column = column.child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));
+            column = column.child(muted(hint));
         }
-        let muted = |testid: &'static str, words: String| {
-            mark(
-                testid,
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(words)),
-            )
-        };
+        let muted = |testid: &'static str, words: String| mark(testid, muted(words));
         let body = match self.grid.take() {
             Some(grid) if !self.show_raw => {
                 let body = div()

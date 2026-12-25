@@ -7,8 +7,8 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, hint, muted, note, reset_button, show_more, tint,
-    tool_button,
+    TINT, Tone, close_button, copy_button, data_text, hint, muted, note, reset_button, show_more,
+    tint, toned, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -101,6 +101,8 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-muted", muted("Muted")))
         .child(mark("gallery-hint", hint("A hint")))
         .child(mark("gallery-note", note(Tone::Warn, "A warning")))
+        .child(mark("gallery-toned", toned(Tone::Error, "A failure")))
+        .child(mark("gallery-data", data_text("A value")))
 }
 
 fn header() -> impl IntoElement {
@@ -416,7 +418,7 @@ impl RenderOnce for Panels {
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
             .child(section("Tool buttons", 60.0, buttons()))
-            .child(section("Quiet text and separators", 100.0, quiet_text()))
+            .child(section("Quiet text and separators", 148.0, quiet_text()))
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
             .child(section("List rows", 80.0, list_rows()))

@@ -26,7 +26,7 @@ pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
-pub use quiet::{caption, hint, muted, note, subtle, toned};
+pub use quiet::{caption, data_text, hint, muted, note, subtle, toned};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
