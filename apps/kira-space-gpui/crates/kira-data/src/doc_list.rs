@@ -613,6 +613,7 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         }))
         .child(value);
     mark("document-tree-line", element)
+        .font_data()
         .data("path", node.path.clone())
         .data("depth", line.depth.to_string())
         .into_any_element()
@@ -633,5 +634,7 @@ fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
         .text_sm()
         .text_color(colours::FG_MUTED.hsla())
         .child(text(line).highlights(found));
-    mark("document-search-preview", element).into_any_element()
+    mark("document-search-preview", element)
+        .font_data()
+        .into_any_element()
 }

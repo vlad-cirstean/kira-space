@@ -2933,7 +2933,7 @@ impl Preview {
                 let natural = text_width(&line, window) + CHEVRON;
                 let shown = f64::from(width - 2.0 * CELL_PAD);
                 let line = div().pr(px(CHEVRON)).truncate().child(text(line));
-                out.child(mark("truncated-text", line).scroll_at(
+                out.child(mark("truncated-text", line).font_data().scroll_at(
                     0.0,
                     0.0,
                     f64::from(natural).max(shown),

@@ -47,8 +47,10 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{SettingsEntry, settings_frame};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
-    LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET, SettingsSetArgs,
+    AGENT_SERVICE_INFO, LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET,
+    SettingsSetArgs,
 };
 use kira_wire::channels::MENU_OPEN_SETTINGS;
 use kira_wire::model::Settings;
@@ -265,7 +267,7 @@ pub(crate) fn reset_button(
         .on_press(reset)
 }
 
-fn section_label(section: &str, cx: &App) -> String {
+fn section_label(section: &str, agent: Option<&Info>, cx: &App) -> String {
     let message = match section {
         "Appearance" => common::APPEARANCE_LABEL,
         "Git" => common::MODULE_GIT_LABEL,
@@ -286,7 +288,12 @@ fn section_label(section: &str, cx: &App) -> String {
         "Prompts" => llm::NAV_LABEL,
         "Advanced" => common::ADVANCED_LABEL,
         "About" => space::SETTINGS_NAV_ABOUT_LABEL,
-        // The agent's product name is the label; its own pane shows it.
+        "Agent" => {
+            return agent.map_or_else(
+                || t(cx, common::ORIGIN_AGENT_LABEL, &[]),
+                |info| info.product_label.clone(),
+            );
+        }
         other => return other.to_owned(),
     };
     t(cx, message, &[])
@@ -301,6 +308,8 @@ struct SettingsView {
     section: &'static str,
     /// The contributed panes in order, each built when its section is first shown.
     panes: Vec<(SettingsPane, Option<AnyView>)>,
+    /// Names the Agent section.
+    agent: Followed<Info>,
     /// The Prompts section, built when first shown; its drafts wait for Save with the settings.
     prompts: Option<Entity<llm::LlmPane>>,
     saving: AsyncAction,
@@ -332,6 +341,7 @@ impl SettingsView {
             base: SettingsStore::get(cx),
             section: SECTIONS[0],
             panes,
+            agent: Followed::new(AGENT_SERVICE_INFO, cx),
             prompts: None,
             saving: AsyncAction::default(),
             scroll: ScrollHandle::new(),
@@ -400,11 +410,12 @@ impl SettingsView {
     }
 
     fn nav(&self, cx: &mut Context<Self>) -> AnyElement {
+        let agent = self.agent.as_ref().and_then(|q| q.state(cx).data.cloned());
         let entries = SECTIONS
             .iter()
             .map(|section| SettingsEntry {
                 id: SharedString::new_static(section),
-                label: section_label(section, cx).into(),
+                label: section_label(section, agent.as_ref(), cx).into(),
                 depth: usize::from(section.starts_with("Studio MCP ")),
             })
             .collect();

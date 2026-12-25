@@ -109,7 +109,8 @@ macro_rules! suggest_mode {
                 let mut el = $form(look.testid, look.input)
                     .size(look.size)
                     .invalid(look.invalid)
-                    .disabled(look.disabled);
+                    .disabled(look.disabled)
+                    .font_data();
                 if let Some(label) = look.label {
                     el = el.label(label);
                 }
