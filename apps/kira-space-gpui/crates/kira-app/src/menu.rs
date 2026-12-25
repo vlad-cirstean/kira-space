@@ -253,8 +253,8 @@ mod tests {
     const TEMPLATE: &str = include_str!("../testdata/menu.json");
     const CATALOG: &str = include_str!("../../../../../packages/theme/src/i18n/en.json");
 
-    /// One item as the expected layout names it: a separator, a system role, or a label with its channel
-    /// where the item pushes one.
+    /// One item as the expected layout names it: a separator, a system role, or a label with its
+    /// channel where the item pushes one.
     fn built(item: &MenuItem) -> String {
         let (name, action, os_action) = match item {
             MenuItem::Separator => return "-".into(),
