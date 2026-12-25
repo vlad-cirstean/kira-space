@@ -1,6 +1,6 @@
 package model
 
-// opKinds mirrors opKindSchema; 'ddl' is absent on purpose (the legacy 'ddl' to 'definition'
+// opKinds are the op log's kinds; 'ddl' is absent on purpose (the legacy 'ddl' to 'definition'
 // coercion is dropped).
 var opKinds = map[string]bool{
 	"connect": true, "disconnect": true, "children": true, "describe": true, "definition": true,
@@ -20,8 +20,8 @@ var opKinds = map[string]bool{
 
 var opSources = map[string]bool{"user": true, "mcp": true}
 
-// ValidOpSource mirrors ops.ts's opSourceSchema.
+// ValidOpSource reports whether v is a known op source.
 func ValidOpSource(v string) bool { return opSources[v] }
 
-// ValidOpKind mirrors ops.ts's opKindSchema.
+// ValidOpKind reports whether v is a known op kind.
 func ValidOpKind(v string) bool { return opKinds[v] }
