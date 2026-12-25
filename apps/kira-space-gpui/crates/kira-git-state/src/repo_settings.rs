@@ -43,13 +43,12 @@ impl RepoSettings {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
         let this = cx.weak_entity();
         let changed = hub::subscribe(channels::GIT_REPO_SETTINGS_CHANGED, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
-            this.update(cx, |this, cx| {
-                if this.repo_id.as_deref() == Some(&event.repo_id) {
+            this.update(cx, |this, cx| match push.payload {
+                Ok(event) if this.repo_id.as_deref() == Some(&event.repo_id) => {
                     this.take(event.settings, cx);
                 }
+                Ok(_) => {}
+                Err(_) => this.reload(cx),
             })
             .ok();
         });

@@ -43,19 +43,26 @@ pub(crate) fn on_repo_event<V: 'static, E: DeserializeOwned + 'static>(
     })
 }
 
-/// Runs `changed` for each change to the repository, with the change's kind.
+/// Runs `changed` for each change to the repository, with the change's kind. A refused event
+/// could have been any change to any repository, so it runs `changed` with every kind acted on.
 pub fn on_repo_changed<V: 'static>(
     cx: &mut Context<V>,
     repo_id: fn(&V) -> Option<&str>,
     changed: impl Fn(&mut V, &str, &mut Context<V>) + 'static,
 ) -> Subscription {
-    on_repo_event(
-        channels::GIT_REPO_CHANGED,
-        cx,
-        repo_id,
-        |event| &event.repo_id,
-        move |this, event, cx| changed(this, &event.kind, cx),
-    )
+    let this = cx.weak_entity();
+    hub::subscribe(channels::GIT_REPO_CHANGED, cx, move |push, cx| {
+        this.update(cx, |this, cx| match push.payload {
+            Ok(event) if repo_id(this) == Some(&event.repo_id) => changed(this, &event.kind, cx),
+            Ok(_) => {}
+            Err(_) if repo_id(this).is_some() => {
+                changed(this, "refsChanged", cx);
+                changed(this, "changeRequestsChanged", cx);
+            }
+            Err(_) => {}
+        })
+        .ok();
+    })
 }
 
 /// State of one repository that is read again when its refs move.
