@@ -328,7 +328,7 @@ Medium:
   (`kira-data/src/stream/tools.rs`). Console: search sits before Saved queries, web after
   (`kira-data/src/console/view.rs`). **Fixed**.
 - `stream-view`: `Offset` and `Since` are labels outside their fields, in the UI font; web draws them as a
-  prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`.
+  prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`. **Fixed**; both boxes 160 px (web `w-40`, the 105 is the input beside the prefix).
 - `console-completion`: popup about 120 px wide, web 430; rows 28 px, web 18; no kind icons. The highlight
   colours the first three letters of each row (`SER`, `SMA`), web the letters that match `sel`. The library's
   default is `highlight_prefix`; set a highlighter from `kira-editor/src/view.rs`
