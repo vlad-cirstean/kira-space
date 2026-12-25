@@ -9,6 +9,7 @@ mod typing;
 mod update;
 mod work;
 
+use kira_ui::controls::muted;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -27,7 +28,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, numbers};
+use kira_ui::tokens::numbers;
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
@@ -249,11 +250,7 @@ impl PromptHost {
     }
 
     fn toast(&self, title: &str, more: usize, cx: &mut Context<Self>) -> AnyElement {
-        let muted = |value: String| {
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(value))
-        };
+        let muted = |value: String| muted(value);
         let mut words = vec![
             mark(
                 "prompts-toast-title",

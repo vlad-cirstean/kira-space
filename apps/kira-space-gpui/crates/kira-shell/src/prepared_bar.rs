@@ -2,6 +2,7 @@
 //! user; Insert pastes at the prompt without Enter, and only when the shell took bracketed paste.
 
 use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
@@ -22,7 +23,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::log::op_log_code_block;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::tokens::colours;
 
@@ -124,12 +125,10 @@ impl PreparedTerminal {
                 tabs.patch_tab_state(&id, TERMINAL, &patch, false, cx);
             });
         });
-        let heading = div()
+        let heading = muted(t(cx, workbench::TERMINAL_PREPARED_HEADING_LABEL, &[]))
             .flex_1()
             .min_w_0()
-            .truncate()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(t(cx, workbench::TERMINAL_PREPARED_HEADING_LABEL, &[])));
+            .truncate();
         let head = row(Space::S1)
             .child(heading)
             .child(copy)

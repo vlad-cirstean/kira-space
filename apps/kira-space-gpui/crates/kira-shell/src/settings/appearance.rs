@@ -9,6 +9,9 @@ use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
 use kira_ui::column;
 use kira_ui::controls::DATA_FONT;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
@@ -20,7 +23,6 @@ use kira_ui::tokens::colours;
 use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
-use super::muted;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{NumberField, SwitchRow, choice, edit, headed, range_error};
 
@@ -247,7 +249,7 @@ impl AppearancePane {
             .ok();
         };
         let note = if available(current, &self.installed) {
-            muted(t(cx, theme::FONT_FAMILY_DESCRIPTION, &[])).into_any_element()
+            hint(t(cx, theme::FONT_FAMILY_DESCRIPTION, &[])).into_any_element()
         } else {
             let generic = current.rsplit(',').next().map(str::trim);
             let message = match generic {
@@ -258,11 +260,7 @@ impl AppearancePane {
                 ),
                 _ => t(cx, theme::FONT_FAMILY_UNAVAILABLE_ERROR, &[]),
             };
-            mark(
-                "font-unavailable",
-                div().text_color(colours::ERROR.hsla()).child(text(message)),
-            )
-            .into_any_element()
+            mark("font-unavailable", toned(Tone::Error, message)).into_any_element()
         };
         let body = column(Space::S1)
             // The box takes its words' width, as the web's select.
@@ -429,7 +427,7 @@ impl Render for AppearancePane {
             reset_density,
             column(Space::S2)
                 .child(density_choice)
-                .child(muted(t(
+                .child(hint(t(
                     cx,
                     space::SETTINGS_APPEARANCE_ROW_DENSITY_DESCRIPTION,
                     &[],
@@ -475,7 +473,7 @@ impl Render for AppearancePane {
             current.date_format == defaults.date_format,
             cx,
             reset_dates,
-            column(Space::S1).child(dates_choice).child(muted(t(
+            column(Space::S1).child(dates_choice).child(hint(t(
                 cx,
                 space::SETTINGS_APPEARANCE_COMMIT_DATE_DESCRIPTION,
                 &[],

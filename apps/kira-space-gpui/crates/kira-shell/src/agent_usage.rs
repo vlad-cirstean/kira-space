@@ -269,7 +269,7 @@ fn tooltip_body(lines: &[Line]) -> AnyElement {
             )))
             .child(mark(
                 "agent-usage-tip-reset",
-                div().text_color(muted).child(text(line.note.clone())),
+                kira_ui::controls::muted(line.note.clone()),
             ));
         mark(
             "tooltip-details-row",

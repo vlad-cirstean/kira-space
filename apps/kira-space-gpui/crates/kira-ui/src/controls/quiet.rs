@@ -26,3 +26,15 @@ pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
         .text_color(tone.colour().hsla())
         .child(text(body.into()))
 }
+
+/// Words in a status tone at the size around them.
+pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
+    div()
+        .text_color(tone.colour().hsla())
+        .child(text(body.into()))
+}
+
+/// A value that came from data, in the data font.
+pub fn data_text(body: impl Into<SharedString>) -> Div {
+    div().font_data().child(text(body.into()))
+}

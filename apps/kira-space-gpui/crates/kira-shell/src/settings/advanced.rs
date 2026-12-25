@@ -12,6 +12,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
 use kira_ui::column;
+use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
 use kira_wire::agentsvc::Info;
@@ -19,7 +20,6 @@ use kira_wire::bridge::{AGENT_SERVICE_INFO, PROMPTS_SERVICE_SEND_TEST};
 use kira_wire::model::{AdvancedPatch, AdvancedSettings};
 
 use super::draft::merged;
-use super::muted;
 use super::rows::{
     NumberField, SwitchRow, agent_names, choice, edit, headed, range_error, resetter,
 };
@@ -132,7 +132,7 @@ impl AdvancedPane {
             current.git_log_level == default_settings().advanced.git_log_level,
             cx,
             reset,
-            column(Space::S1).child(levels).child(muted(t(
+            column(Space::S1).child(levels).child(hint(t(
                 cx,
                 space::SETTINGS_ADVANCED_GIT_LOG_LEVEL_DESCRIPTION,
                 &[],
