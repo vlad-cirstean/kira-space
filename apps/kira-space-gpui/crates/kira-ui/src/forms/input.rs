@@ -82,6 +82,8 @@ pub struct BoxLook {
     /// The box is the web's input group round a bare control: the test id names the control, not
     /// the box.
     pub grouped: bool,
+    /// The control of an input group: the group draws the border.
+    pub bare: bool,
 }
 
 impl BoxLook {
@@ -115,7 +117,9 @@ pub(crate) fn frame(border: gpui::Hsla) -> gpui::Div {
 
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
-    let border = if look.invalid {
+    let border = if look.bare {
+        gpui::transparent_black()
+    } else if look.invalid {
         colours::ERROR.hsla()
     } else if look.appearance == InputAppearance::Search {
         gpui::transparent_black()
@@ -775,6 +779,7 @@ impl RenderOnce for SearchField {
             look: BoxLook {
                 appearance: InputAppearance::Inline,
                 size: self.size,
+                bare: true,
                 ..BoxLook::default()
             },
             label: Some(self.label),

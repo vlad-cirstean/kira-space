@@ -15,13 +15,14 @@ use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, muted_sm, sized,
+};
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::style::TextSize;
 use kira_wire::gitrpc::ChangeRequestReviewStateResult;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -251,7 +252,7 @@ impl Submit {
                     alert(AlertVariant::Warn).child(
                         column(Space::S1)
                             .child(text(hint))
-                            .child(div().text_scale(TextSize::Sm).child(text(moved))),
+                            .child(sized(TextSize::Sm, moved)),
                     ),
                 ),
             )
@@ -303,10 +304,7 @@ impl Render for Submit {
             };
             t(cx, message, &[])
         });
-        let note = div()
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(note));
+        let note = muted_sm(note);
         let note = if gate.is_some() {
             mark("ade-review-submit-gate", note).into_any_element()
         } else {

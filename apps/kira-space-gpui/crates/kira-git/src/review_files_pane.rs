@@ -3,6 +3,7 @@
 use gpui_component::v_flex;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
@@ -11,7 +12,7 @@ use std::collections::HashMap;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
+    Styled as _, Subscription, Window, prelude::FluentBuilder as _,
 };
 use kira_core::text::{t, toggle_items};
 use kira_core::work::review_pane::FileOrigin;
@@ -26,7 +27,6 @@ use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
 use kira_ui::forms::{ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
 
@@ -220,10 +220,9 @@ impl ReviewView {
                     .on_press(move |window, cx| next(&(), window, cx)),
             );
         if let Some(message) = compared {
-            let line = div().ml_auto().text_color(colours::FG_MUTED.hsla());
             bar = bar.child(mark(
                 "review-delta-status",
-                line.child(text(t(cx, message, &[]))),
+                muted_sm(t(cx, message, &[])).ml_auto(),
             ));
         }
         let counted = t(
@@ -265,7 +264,10 @@ impl ReviewView {
         let empty = working_only.then(|| {
             let params = branch_and_base(self.review.read(cx));
             let note = t(cx, git::REVIEW_EMPTY_BODY, &params);
-            mark("review-empty", div().pad_x(Space::S2).child(text(note)))
+            mark(
+                "review-empty",
+                muted_sm(note).pad_x(Space::S2).pad_y(Space::S1),
+            )
         });
         let working = self.working_section(working_only, cx).map(|section| {
             v_flex()

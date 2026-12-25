@@ -7,6 +7,7 @@ use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use std::collections::HashMap;
 
 use gpui::{
@@ -39,7 +40,6 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
 use kira_ui::sr_only;
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
 
@@ -837,11 +837,8 @@ fn branch_name(branch: SharedString) -> impl IntoElement {
 }
 
 /// A head glyph, at the web's edge and ink.
-fn head_icon(name: &'static str) -> gpui::Div {
-    div()
-        .flex_none()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(icon(name).sized(IconSize::Sm))
+fn head_icon(name: &'static str) -> impl IntoElement {
+    icon(name).sized(IconSize::Sm).ink(colours::FG_MUTED.hsla())
 }
 
 type Draw = Box<dyn Fn(&mut Window, &mut App) -> AnyElement>;

@@ -24,7 +24,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
 use kira_wire::gitsession::WorktreeEntry;
@@ -241,13 +241,8 @@ pub(crate) fn worktree_row(
         body = body.child(
             div()
                 .id("badge")
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_SUBTLE.hsla())
                 .delayed_tooltip(tooltip(t(cx, common::MAIN_WORKTREE_TOOLTIP, &[]), None))
-                .child(mark(
-                    "worktree-badge",
-                    div().child(text(t(cx, common::MAIN_LABEL, &[]))),
-                )),
+                .child(mark("worktree-badge", hint(t(cx, common::MAIN_LABEL, &[])))),
         );
     }
     body = terminals(body, &entry.path, cx);

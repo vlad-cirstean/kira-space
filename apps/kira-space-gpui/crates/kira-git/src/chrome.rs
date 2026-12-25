@@ -157,10 +157,9 @@ impl RepoGraphView {
             .tall(Height::Bar)
             .flex_none()
             .child(
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(icon("source-control").sized(IconSize::Sm)),
+                icon("source-control")
+                    .sized(IconSize::Sm)
+                    .ink(colours::FG_MUTED.hsla()),
             )
             .child(mark("git-view-head-name", name));
         let session = self.session.read(cx);

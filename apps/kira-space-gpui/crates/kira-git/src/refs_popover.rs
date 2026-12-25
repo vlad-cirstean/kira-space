@@ -5,6 +5,7 @@ use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::data_text;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -594,14 +595,7 @@ impl RefsPopover {
                 .child(text(content))
                 .into_any_element()
         };
-        let meta = |content: String| {
-            div()
-                .flex_none()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(content))
-                .into_any_element()
-        };
+        let meta = |content: String| muted_sm(content).flex_none().into_any_element();
         match self.tab {
             Tab::Branches => {
                 let current = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
@@ -909,12 +903,7 @@ impl RefsPopover {
         let now = Clock::now(cx).as_millisecond();
         let age = format::age_compact(&self.translator, entry.timestamp, now);
         for said in [t(cx, common::FILE_COUNT_LABEL, &count), age] {
-            content.push(
-                muted_small()
-                    .flex_none()
-                    .child(text(said))
-                    .into_any_element(),
-            );
+            content.push(muted_sm(said).flex_none().into_any_element());
         }
         content
     }
@@ -960,10 +949,7 @@ impl RefsPopover {
             )
         };
         if entry.is_current {
-            let dot = div()
-                .size(Space::S3.px())
-                .rounded_full()
-                .bg(colours::FG_MUTED.hsla());
+            let dot = status_dot(Tone::Muted, false, None);
             let said = say(git::WORKTREE_CURRENT_TOOLTIP);
             marks.push(tip("worktree-current", said, dot.into_any_element()));
         }
@@ -1132,13 +1118,7 @@ impl RefsPopover {
                             .flex()
                             .gap_by(Space::S1)
                             .child(icon(glyph).sized(IconSize::Sm))
-                            .child(mark(
-                                "picker-tab-badge",
-                                div()
-                                    .text_scale(TextSize::Sm)
-                                    .text_color(colours::FG_MUTED.hsla())
-                                    .child(text(count)),
-                            )),
+                            .child(mark("picker-tab-badge", muted_sm(count))),
                     )
                     .on_press(move |_, cx| {
                         this.update(cx, |this, cx| {
