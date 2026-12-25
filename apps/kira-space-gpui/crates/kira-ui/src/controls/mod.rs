@@ -32,8 +32,8 @@ pub use press::{
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
     clipped, clipped_medium, data_of, data_text, field_help, glyph_line, glyph_line_sm, hint,
-    hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, muted_xs_of, note, sized,
-    subtle, toned, toned_icon,
+    hint_of, inked, inked_medium, inked_semibold, muted, muted_label, muted_label_noted, muted_sm,
+    muted_xs_of, note, path_line, sized, subtle, toned, toned_icon,
 };
 pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};

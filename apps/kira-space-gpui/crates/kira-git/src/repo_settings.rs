@@ -100,7 +100,7 @@ impl RepoSettingsDialog {
         let page_size = cx.new(|cx| InputState::new(window, cx).default_value(size));
         let candidates = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(3, 10)
+                .auto_grow(1, 10)
                 .default_value(candidates)
         });
         let hosts = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));

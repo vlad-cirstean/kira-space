@@ -14,9 +14,9 @@ use crate::controls::{
     chip, clamped, clipped_medium, code_block, colour_chip, colour_dot, detail_section, disclosure,
     empty_state, error_alert, error_alert_around, error_chip, flush_detail_section, focus_for,
     full_error, glyph_line_sm, icon_button, inline_state, kbd, key_value_list, key_value_row,
-    meter, module_start, muted_xs_of, path_chip, progress, progress_toned, query_view, row_error,
-    save_error, script_progress, skeleton, spinner, split_button, status_dot, subtle, value_button,
-    value_chip,
+    meter, module_start, muted_label, muted_label_noted, muted_xs_of, path_chip, path_line,
+    progress, progress_toned, query_view, row_error, save_error, script_progress, skeleton,
+    spinner, split_button, status_dot, subtle, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -64,6 +64,9 @@ pub const WIDGETS: &[&str] = &[
     "glyph_line_sm",
     "muted_xs_of",
     "subtle",
+    "muted_label",
+    "muted_label_noted",
+    "path_line",
     "error_chip",
     "full_error",
     "row_error",
@@ -679,6 +682,12 @@ fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
         glyph_line_sm("folder", text("Small glyph line"), colours::FG_MUTED).into_any_element(),
         muted_xs_of(text("2 min ago")).into_any_element(),
         subtle("Subtle words").into_any_element(),
+        muted_label("Muted name").into_any_element(),
+        muted_label_noted("Muted name", "with an aside").into_any_element(),
+        div()
+            .wide(Width::W40)
+            .child(path_line("/home/dev/projects/orders-service"))
+            .into_any_element(),
     ]
 }
 

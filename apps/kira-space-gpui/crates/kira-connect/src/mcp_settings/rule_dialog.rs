@@ -19,8 +19,11 @@ use kira_query::client;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::muted;
-use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
+use kira_ui::controls::hint as hint_line;
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleVariant, field, form_checkbox, form_input, tags_input,
+    toggle_group,
+};
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
@@ -260,7 +263,10 @@ impl RuleDialog {
     fn targets(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (label, _, hint) = target_words(&self.tool, cx);
         let aria = t(cx, studio::SETTINGS_EXEC_RULE_TARGETS_ARIA, &[]);
-        let input = form_input("exec-rule-target-input", &self.input).label(aria);
+        let input = form_input("exec-rule-target-input", &self.input)
+            .label(aria)
+            .unboxed()
+            .font_data();
         let remove = t(cx, common::ACTION_DELETE_LABEL, &[]);
         let dialog = cx.weak_entity();
         let bad = self.bad_target();
@@ -289,7 +295,7 @@ impl RuleDialog {
         }
         block.child(mark(
             "exec-rule-target-forms",
-            muted(t(cx, hint, &[])).min_w_0(),
+            hint_line(t(cx, hint, &[])).min_w_0(),
         ))
     }
 
@@ -361,6 +367,8 @@ impl Render for RuleDialog {
             items,
             vec![self.draft.action.clone().into()],
         )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
         .on_change(move |chosen, _, cx| {
             if let Some(value) = chosen.first() {
                 weak.update(cx, |this, cx| {
@@ -403,10 +411,10 @@ impl Render for RuleDialog {
             .on_discard(discard_and_close(self.owner.clone()))
             .body(
                 field(label(studio::SETTINGS_EXEC_RULE_ACTION_LABEL))
-                    .child(actions)
+                    .child(div().flex().child(actions))
                     .child(mark(
                         "exec-rule-action-hint",
-                        muted(label(studio::SETTINGS_EXEC_RULE_ACTION_HINT)).min_w_0(),
+                        hint_line(label(studio::SETTINGS_EXEC_RULE_ACTION_HINT)).min_w_0(),
                     )),
             )
             .body(targets)
