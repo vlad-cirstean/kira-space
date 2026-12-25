@@ -13,7 +13,6 @@ use gpui::{
     Subscription, TitlebarOptions, Window, WindowBounds, WindowKind as NativeKind, WindowOptions,
     actions, div, point, px, size,
 };
-use gpui_component::Root;
 use kira_backend::{Backend, CallError};
 use kira_core::actions::Actions;
 use kira_core::announce;
@@ -273,7 +272,7 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     let shell_key = key.clone();
     let opened = cx.open_window(options, move |window, cx| {
         let view = shell(shell_key, boot, window, cx);
-        cx.new(|cx| Root::new(view, window, cx))
+        cx.new(|cx| kira_ui::theme::window_root(view, window, cx))
     });
     cx.spawn(async move |cx| match opened.await {
         Ok(handle) => cx.update(|cx| {
@@ -324,7 +323,7 @@ fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
             message: message.into(),
             leave,
         });
-        cx.new(|cx| Root::new(view, window, cx))
+        cx.new(|cx| kira_ui::theme::window_root(view, window, cx))
     });
     cx.spawn(async move |cx| {
         if let Err(error) = opened.await {
