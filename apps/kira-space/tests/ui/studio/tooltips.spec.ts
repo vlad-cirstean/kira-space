@@ -244,6 +244,7 @@ test('tooltips — flips below the trigger when there is no room above', { tag: 
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
   await openConnectionAndGrid(page);
   await page.setViewportSize({ width: 1000, height: 400 });
+  await settle(page, 'the grid lays out at the new viewport before the trigger is placed');
 
   // Almost no room above, plenty below: reka's default `side: "top"` cannot fit, so avoidCollisions
   // flips it.
