@@ -26,6 +26,14 @@ pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)
 }
 
+/// [`hint`]'s look around words that draw their own marks, such as ranges in the data font.
+pub fn hint_of(body: impl IntoElement) -> Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
+        .child(body)
+}
+
 /// A small line in a status tone.
 pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
     div()
