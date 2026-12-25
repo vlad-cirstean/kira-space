@@ -9,6 +9,7 @@ import {
   type UiPage,
 } from '../fixtures';
 import { contract } from '../support/contract';
+import { openedRepo } from '../support/gitStreamMock';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -196,6 +197,7 @@ const REPO = {
 
 filesTest('an opened-files tab offers no move and does not tear off', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
+    gitStream: openedRepo(REPO),
     control: filesWindowControl(
       REPO,
       ['a.ts'],
