@@ -413,10 +413,11 @@ impl RenderOnce for Dialog {
                 }
             })
             .when(self.header, |el| {
-                let testid = self
-                    .header_testid
-                    .unwrap_or_else(|| format!("{}-header", self.testid).into());
-                el.child(mark(testid, header).data("slot", "dialog-header"))
+                // Marked only where a spec reads it: the web names no header by itself.
+                match self.header_testid {
+                    Some(testid) => el.child(mark(testid, header).data("slot", "dialog-header")),
+                    None => el.child(header),
+                }
             })
             .when(!self.header && !self.title.is_empty(), |el| {
                 el.child(

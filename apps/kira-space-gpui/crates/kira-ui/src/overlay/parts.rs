@@ -38,7 +38,16 @@ pub(super) fn action_button(action: Action) -> AnyElement {
         focus,
         on_click,
     } = action;
+    let dialog = matches!(
+        variant,
+        ButtonVariant::Dialog | ButtonVariant::DialogPrimary | ButtonVariant::DialogDanger
+    );
     let mut button = controls::action_button(testid)
+        .size(if dialog {
+            ButtonSize::KiraLg
+        } else {
+            ButtonSize::Kira
+        })
         .label(label)
         .variant(variant)
         .pending(pending)

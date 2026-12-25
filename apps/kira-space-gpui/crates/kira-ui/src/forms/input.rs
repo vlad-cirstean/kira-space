@@ -11,8 +11,8 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::Disableable as _;
 use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
+use gpui_component::{Disableable as _, Sizable as _};
 
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
@@ -825,6 +825,8 @@ impl RenderOnce for NumberStepper {
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
                     .appearance(false)
+                    // The default size's buttons leave a narrow box no room for its value.
+                    .with_size(gpui_component::Size::Small)
                     .stepper(true)
                     .disabled(self.look.disabled)
                     .when_some(self.label.clone(), |input, label| {

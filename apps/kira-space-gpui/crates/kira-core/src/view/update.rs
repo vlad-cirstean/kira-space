@@ -6,7 +6,7 @@ use gpui::{
     SharedString, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 
@@ -178,7 +178,10 @@ impl Render for UpdateView {
         }
         let dialog = self.model.clone();
         let button = |id: &'static str, label: SharedString, variant: ButtonVariant| {
-            action_button(id).label(label).variant(variant)
+            action_button(id)
+                .label(label)
+                .variant(variant)
+                .size(ButtonSize::KiraLg)
         };
         match step {
             Step::Installing => {
