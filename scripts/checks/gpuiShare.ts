@@ -1,0 +1,194 @@
+#!/usr/bin/env bun
+/**
+ * Component share of the GPUI screens. Usage: bun scripts/checks/gpuiShare.ts
+ * Screens are the `slice` and `app` crates; shared owners are `kira-ui` and the `core` and `widget`
+ * layers. A shared site calls an element constructor an owner exports. A hand-styled site is a
+ * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
+ * only or as own look. Share = shared / (shared + hand-styled).
+ */
+import { type Crate, chain, closing, type Link, loadCrates } from './gpuiSource';
+
+const SCREEN_LAYERS = new Set(['slice', 'app']);
+const OWNER_LAYERS = new Set(['core', 'widget']);
+export const UI_CRATE = 'kira-ui';
+
+const LAYOUT =
+  /^(?:flex(?:_\w+)?|grid(?:_\w+)?|block|hidden|visible|invisible|absolute|relative|(?:items|justify|content|self|min|max|overflow|whitespace|aspect|col)_\w+|row_(?:start|end|span)\w*|gap(?:_\w+)?|[pm][trblxy]?(?:_\w+)?|[wh](?:_\w+)?|size(?:_\w+)?|(?:top|left|right|bottom|inset)(?:_\w+)?|z_index|truncated|control_height(?:_lg)?|pad(?:_[xy])?|gap_by|tall|wide|square)$/;
+const LOOK =
+  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_\w+|font(?:_\w+)?|opacity|cursor(?:_\w+)?|italic|underline|line_(?:through|height|clamp)|hover|active|group_hover|focus(?:_visible|_ring)?|radius(?:_sm)?|edge|round)$/;
+/** Links whose arguments never style the chain's own element. */
+const OTHER_ELEMENT = /^(?:child|children|tooltip|on_\w+)$/;
+
+export type Look = 'none' | 'layout' | 'own';
+
+/** What the style calls of a chain add, closures such as `.when(..)` included. */
+export function chainLook(code: string, links: readonly Link[]): Look {
+  let look: Look = 'none';
+  const add = (name: string) => {
+    if (LOOK.test(name)) look = 'own';
+    else if (look === 'none' && LAYOUT.test(name)) look = 'layout';
+  };
+  for (const { name, args } of links) {
+    add(name);
+    if (OTHER_ELEMENT.test(name)) continue;
+    const inner = /\.\s*(\w+)\s*\(/g;
+    const text = code.slice(...args);
+    for (let m = inner.exec(text); m; m = inner.exec(text)) {
+      if (OTHER_ELEMENT.test(m[1])) inner.lastIndex = closing(text, inner.lastIndex - 1);
+      else add(m[1]);
+    }
+  }
+  return look;
+}
+
+const NEUTRAL = new Set(['mark', 'text', 'tooltip_card']);
+/** Layout helpers of `kira-ui`: hand-styled only once a chain adds a look. */
+const LAYOUT_HELPER = new Set(['row', 'column', 'spacer']);
+const ELEMENT_RETURN = /\b(?:impl\s+(?:\w+::)*(?:Into)?Element|AnyElement|Div|Stateful)\b/;
+const ELEMENT_IMPL =
+  /\bimpl(?:<[^>]*>)?\s+(?:\w+::)*(?:Render|RenderOnce|IntoElement|Element)\s+for\s+(\w+)/g;
+const ELEMENT_DERIVE =
+  /#\[derive\([^)]*\bIntoElement\b[^)]*\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?struct\s+(\w+)/g;
+const FREE_FN = /^pub\s+(?:const\s+)?fn\s+(\w+)/gm;
+const INHERENT_IMPL = /^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*\{/gm;
+const ASSOC_FN = /\bpub\s+(?:const\s+)?fn\s+(\w+)/g;
+
+export interface Shared {
+  /** Free element constructors. */
+  free: Set<string>;
+  /** `Type::fn` constructors of element types. */
+  assoc: Set<string>;
+  /** Exports of `kira-ui` that are layout, not components. */
+  layout: Set<string>;
+}
+
+/** The return type written after the parameter list of the `fn` named just before `from`. */
+function returnType(code: string, from: number): string {
+  const open = code.indexOf('(', from);
+  const after = closing(code, open);
+  const body = /[{;]/g;
+  body.lastIndex = after;
+  return code.slice(after, body.exec(code)?.index ?? after);
+}
+
+export function sharedExports(crates: readonly Crate[]): Shared {
+  const owners = crates.filter((c) => c.name === UI_CRATE || OWNER_LAYERS.has(c.layer));
+  const files = owners.flatMap((c) => c.files);
+  const types = new Set(
+    files.flatMap((f) =>
+      [ELEMENT_IMPL, ELEMENT_DERIVE].flatMap((re) => [...f.code.matchAll(re)].map((m) => m[1])),
+    ),
+  );
+  const shared: Shared = { free: new Set(), assoc: new Set(), layout: new Set() };
+  for (const { path, code } of files) {
+    for (const m of code.matchAll(FREE_FN)) {
+      const ret = returnType(code, m.index + m[0].length);
+      const named = /->\s*(?:\w+::)*(\w+)/.exec(ret)?.[1] ?? '';
+      if (!ELEMENT_RETURN.test(ret) && !types.has(named)) continue;
+      // Marks only record; a wrapper of them adds no look.
+      if (/\/kira-ui\/src\/mark(?:\.rs|\/)/.test(path)) NEUTRAL.add(m[1]);
+      else if (LAYOUT_HELPER.has(m[1]) && path.includes('/kira-ui/')) shared.layout.add(m[1]);
+      else shared.free.add(m[1]);
+    }
+    for (const m of code.matchAll(INHERENT_IMPL)) {
+      if (!types.has(m[1])) continue;
+      const open = m.index + m[0].length - 1;
+      const block = code.slice(open, closing(code, open));
+      for (const f of block.matchAll(ASSOC_FN)) {
+        const ret = returnType(block, f.index + f[0].length);
+        if (new RegExp(`->\\s*(?:Self|${m[1]})\\b`).test(ret)) shared.assoc.add(`${m[1]}::${f[1]}`);
+      }
+    }
+  }
+  return shared;
+}
+
+export interface Share {
+  shared: number;
+  layout: number;
+  own: number;
+}
+
+const CALL = /(?<![\w.])((?:\w+::)*)(\w+)\s*(?:::<[^()]*>)?\s*\(/g;
+const RAW = new Set(['div', 'canvas', 'svg', 'img', 'uniform_list']);
+
+/** What one call of a screen counts as; `local` holds the crate's own function and type names. */
+function siteKind(
+  code: string,
+  call: RegExpExecArray,
+  shared: Shared,
+  local: ReadonlySet<string>,
+): keyof Share | undefined {
+  const [found, path, name] = call;
+  if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
+  const type = /(\w+)::$/.exec(path)?.[1];
+  if (type && /^[A-Z]/.test(type))
+    return shared.assoc.has(`${type}::${name}`) && !local.has(type) ? 'shared' : undefined;
+  const look = () => chainLook(code, chain(code, closing(code, call.index + found.length - 1)));
+  if (RAW.has(name)) {
+    const added = look();
+    return added === 'none' ? undefined : added;
+  }
+  // A crate's own helper shadows a shared one of the same name.
+  if (local.has(name) && !path.startsWith('kira_')) return;
+  if (shared.layout.has(name)) return look() === 'own' ? 'own' : undefined;
+  return shared.free.has(name) && !NEUTRAL.has(name) ? 'shared' : undefined;
+}
+
+export function crateShare(crate: Crate, shared: Shared): Share {
+  const count: Share = { shared: 0, layout: 0, own: 0 };
+  const all = crate.files.map((f) => f.code).join('\n');
+  const local = new Set([...all.matchAll(/\b(?:fn|struct|enum)\s+(\w+)/g)].map((m) => m[1]));
+  for (const { code } of crate.files) {
+    for (const call of code.matchAll(CALL)) {
+      const kind = siteKind(code, call, shared, local);
+      if (kind) count[kind]++;
+    }
+  }
+  return count;
+}
+
+export function screenShares(crates: readonly Crate[]): Map<string, Share> {
+  const shared = sharedExports(crates);
+  return new Map(
+    crates.filter((c) => SCREEN_LAYERS.has(c.layer)).map((c) => [c.name, crateShare(c, shared)]),
+  );
+}
+
+export function total(shares: Iterable<Share>): Share {
+  const sum: Share = { shared: 0, layout: 0, own: 0 };
+  for (const s of shares) {
+    sum.shared += s.shared;
+    sum.layout += s.layout;
+    sum.own += s.own;
+  }
+  return sum;
+}
+
+const percent = (part: number, whole: number) =>
+  whole === 0 ? '100.0' : ((100 * part) / whole).toFixed(1);
+
+export const summary = (s: Share): string =>
+  `component share ${percent(s.shared, s.shared + s.layout + s.own)} % ` +
+  `(${percent(s.shared, s.shared + s.own)} % without layout-only), ` +
+  `shared ${s.shared}, layout only ${s.layout}, own look ${s.own}`;
+
+async function main(): Promise<number> {
+  const shares = screenShares(await loadCrates());
+  const row = (name: string, s: Share) =>
+    [
+      name.padEnd(20),
+      String(s.shared).padStart(7),
+      String(s.layout).padStart(12),
+      String(s.own).padStart(9),
+      `${percent(s.shared, s.shared + s.layout + s.own)} %`.padStart(8),
+      `${percent(s.shared, s.shared + s.own)} %`.padStart(14),
+    ].join('');
+  console.log('crate                shared layout only own look   share without layout');
+  for (const [name, s] of [...shares].sort(([a], [b]) => a.localeCompare(b)))
+    console.log(row(name, s));
+  console.log(row('total', total(shares.values())));
+  return 0;
+}
+
+if (import.meta.main) process.exit(await main());
