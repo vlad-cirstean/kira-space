@@ -106,6 +106,10 @@ impl TabKind for ConsoleKind {
         TabIcon::Named("terminal".into())
     }
 
+    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
+        view::rail_colour(tab, cx)
+    }
+
     fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
         session::has_open(tab_id, cx)
     }

@@ -313,7 +313,7 @@ High:
 - `console`, `console-completion`, `console-error`, `console-find`: the console tab is grey; web tints it with
   the connection colour, as data tabs are tinted here. The colour marks which server a query runs on.
   `ConsoleKind` has no `rail_colour`, so the trait's `None` applies. Fix: implement it with
-  `view::rail_colour`. `kira-data/src/console/view.rs`.
+  `view::rail_colour`. `kira-data/src/console/view.rs`. **Fixed**; `console.spec.ts` asserts `data-color`.
 
 Medium:
 
