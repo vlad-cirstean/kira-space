@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 23] = [
+const NOT_WIDGETS: [(&str, &str); 24] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -55,6 +55,7 @@ const NOT_WIDGETS: [(&str, &str); 23] = [
     ("tooltip_of", "hover attachment of a prepared tooltip_card"),
     ("named_colour_chip", "colour_chip under a caller's test id"),
     ("module_start", "empty_state laid out from the top"),
+    ("pair_wrapping", "bracket pairing wrapped around a field"),
     ("pick_select", "form_select over picks at the app's size"),
 ];
 
