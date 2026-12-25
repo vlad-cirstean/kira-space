@@ -17,20 +17,20 @@ use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, action_button, empty_state, spinner, status_dot,
+    ButtonSize, ButtonVariant, DATA_FONT, action_button, empty_state, spinner, status_dot,
 };
 use kira_ui::forms::{ToggleItem, form_checkbox, search_field, toggle_group};
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
-    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, origin_icon, row_body,
-    row_height,
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, line_height, muted,
+    origin_icon, row_body, row_height,
 };
 use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
@@ -40,6 +40,15 @@ use super::{
     image_empty, image_rows, is_active, network_empty, network_rows, port_label, short_id,
     shows_origin, state_tone, volume_empty, volume_rows,
 };
+
+/// The hover group of a list row, whose actions it reveals.
+const ROW_GROUP: &str = "docker-row";
+/// The web's `rowIndent` step and twisty.
+const INDENT: f32 = 14.0;
+const TWISTY_W: f32 = 14.0;
+/// The count and size or driver columns of a resource row.
+const RESOURCE_USED_W: f32 = 24.0;
+const RESOURCE_TAIL_W: f32 = 56.0;
 
 pub struct DockerPanel {
     store: Entity<Docker>,
@@ -432,19 +441,28 @@ impl DockerPanel {
                             .flex_1()
                             .min_w_0()
                             .flex()
-                            .flex_col()
+                            .gap(px(lengths::S_2))
                             .child(
                                 div()
+                                    .min_w_0()
                                     .truncated(Truncate::End)
                                     .child(text(row.title.clone())),
                             )
-                            .child(
-                                div()
-                                    .truncated(Truncate::End)
-                                    .text_scale(TextSize::Sm)
-                                    .text_color(colours::FG_MUTED.hsla())
-                                    .child(text(row.meta.clone())),
-                            ),
+                            .when_some(row.note.clone(), |el, note| el.child(muted(note))),
+                    )
+                    .child(
+                        muted(row.used.clone().unwrap_or_default())
+                            .flex_none()
+                            .w(px(RESOURCE_USED_W))
+                            .text_center(),
+                    )
+                    .child(
+                        muted(row.tail.clone())
+                            .flex_none()
+                            .w(px(RESOURCE_TAIL_W))
+                            .truncated(Truncate::End)
+                            .text_right()
+                            .when(row.tail_data, |el| el.font_family(DATA_FONT)),
                     );
                 mark("docker-row", body.aria_selected(on))
                     .focus(&row_focus)
@@ -469,7 +487,7 @@ impl DockerPanel {
                 }
             }
         };
-        let list = virtual_list(testid, list_rows, row_height(cx), render)
+        let list = virtual_list(testid, list_rows, line_height(cx), render)
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(move |i, _, cx| select(i, cx))
@@ -570,7 +588,12 @@ impl From<ContainerRow<'_>> for Row {
 struct Resource {
     id: String,
     title: String,
-    meta: String,
+    /// What the web draws muted after the title.
+    note: Option<String>,
+    used: Option<String>,
+    tail: String,
+    /// Whether the tail reads in the data font.
+    tail_data: bool,
 }
 
 /// How many containers use a resource; nothing when none do.
@@ -578,22 +601,22 @@ fn used(count: i64) -> Option<String> {
     (count > 0).then(|| count.to_string())
 }
 
-fn meta_line(parts: impl IntoIterator<Item = Option<String>>) -> String {
-    let parts: Vec<String> = parts.into_iter().flatten().collect();
-    parts.join(" · ")
-}
-
 fn image_resource(row: &ImageRow) -> Resource {
     let image: &Image = row.image;
+    let note: Vec<String> = [
+        (row.more_tags() > 0).then(|| format!("+{}", row.more_tags())),
+        image.dangling.then(|| short_id(&image.id).to_owned()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     Resource {
         id: image.id.clone(),
         title: row.title.to_string(),
-        meta: meta_line([
-            (row.more_tags() > 0).then(|| format!("+{}", row.more_tags())),
-            image.dangling.then(|| short_id(&image.id).to_owned()),
-            used(image.containers),
-            Some(kira_i18n::format::bytes(image.size as f64)),
-        ]),
+        note: (!note.is_empty()).then(|| note.join(" ")),
+        used: used(image.containers),
+        tail: kira_i18n::format::bytes(image.size as f64),
+        tail_data: true,
     }
 }
 
@@ -602,7 +625,10 @@ fn volume_resource(volume: &Volume) -> Resource {
     Resource {
         id: volume.name.clone(),
         title: volume.name.clone(),
-        meta: meta_line([used(count), Some(volume.driver.clone())]),
+        note: None,
+        used: used(count),
+        tail: volume.driver.clone(),
+        tail_data: false,
     }
 }
 
@@ -610,7 +636,10 @@ fn network_resource(network: &Network) -> Resource {
     Resource {
         id: network.id.clone(),
         title: network.name.clone(),
-        meta: meta_line([used(network.containers), Some(network.driver.clone())]),
+        note: None,
+        used: used(network.containers),
+        tail: network.driver.clone(),
+        tail_data: false,
     }
 }
 
@@ -692,10 +721,30 @@ fn group_row(
             })
     };
     let sample = members.first();
+    let mut actions = div().flex().items_center();
+    for (testid, glyph, tone, label, group) in [
+        (
+            "docker-group-start",
+            "play",
+            "ok",
+            common::ACTION_START_ALL_LABEL,
+            GroupAction::Start,
+        ),
+        (
+            "docker-group-stop",
+            "debug-stop",
+            "error",
+            common::ACTION_STOP_ALL_LABEL,
+            GroupAction::Stop,
+        ),
+    ] {
+        actions = actions.child(action(testid, glyph, tone, t(cx, label, &[]), group));
+    }
     let body = row_body(group_key(project), focus)
+        .group(ROW_GROUP)
         .gap(px(lengths::S_2))
-        .px(px(lengths::S_2))
-        .child(toggle)
+        .px(px(lengths::S_3))
+        .child(div().w(px(TWISTY_W)).flex().justify_center().child(toggle))
         .when_some(sample, |el, container| {
             let mut compose = (*container).clone();
             compose.origin = "compose".to_owned();
@@ -705,6 +754,7 @@ fn group_row(
             div()
                 .flex_1()
                 .truncated(Truncate::End)
+                .font_weight(gpui::FontWeight::MEDIUM)
                 .child(text(name.clone())),
         )
         .child(
@@ -713,20 +763,7 @@ fn group_row(
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(format!("{running}/{}", members.len()))),
         )
-        .child(action(
-            "docker-group-start",
-            "play",
-            "ok",
-            t(cx, common::ACTION_START_ALL_LABEL, &[]),
-            GroupAction::Start,
-        ))
-        .child(action(
-            "docker-group-stop",
-            "debug-stop",
-            "error",
-            t(cx, common::ACTION_STOP_ALL_LABEL, &[]),
-            GroupAction::Stop,
-        ));
+        .child(revealed(actions, ROW_GROUP));
     mark("docker-group", body)
         .focus(focus)
         .data("project", name)
@@ -812,25 +849,42 @@ fn container_row(
             ))
         });
     let body = row_body(container.id.clone(), focus)
-        .gap(px(lengths::S_2))
-        .pl(px(if grouped { lengths::S_6 } else { lengths::S_3 }))
-        .pr(px(lengths::S_2))
+        .group(ROW_GROUP)
+        .gap(px(lengths::S_3))
+        .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
+        .pr(px(lengths::S_3))
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
-        .child(mark(
-            "docker-state-dot",
-            div().child(status_dot(state_tone(&container.state), false, None)),
-        ))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .child(name)
-                .child(meta),
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(lengths::S_3))
+                        .child(mark(
+                            "docker-state-dot",
+                            div().flex_none().child(status_dot(
+                                state_tone(&container.state),
+                                false,
+                                None,
+                            )),
+                        ))
+                        .child(name.flex_1()),
+                )
+                .child(meta.pl(px(lengths::S_4 + lengths::S_3))),
         )
-        .child(trailing);
+        .child(if busy {
+            trailing
+        } else {
+            revealed(div().flex_none(), ROW_GROUP)
+                .child(trailing)
+                .into_any_element()
+        });
     mark("docker-row", body)
         .focus(focus)
         .data("id", container.id.clone())
