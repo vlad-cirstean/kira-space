@@ -1,8 +1,9 @@
 //! Parts several Docker views draw: origin glyph, meters, the engine chip, on-demand
 //! measurements and the focus of list rows.
 
-use gpui_component::{h_flex, v_flex};
+use gpui_component::v_flex;
 use kira_ui::controls::meter;
+use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
@@ -21,7 +22,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, Div, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Pixels, Point, SharedString, Styled as _, Window, canvas, div,
     point, px,
 };
@@ -69,12 +70,13 @@ pub(super) struct RowCtl<'a> {
     pub store: &'a Entity<Docker>,
 }
 
-/// The line of a list row that holds the keyboard.
-pub(super) fn row_body(
-    id: impl Into<SharedString>,
-    focus: &FocusHandle,
-) -> gpui::Stateful<gpui::Div> {
-    h_flex().id(id.into()).track_focus(focus).size_full()
+/// A container's name, standing back once it no longer runs.
+pub(super) fn name_words(container: &Container, running: bool) -> Div {
+    if running {
+        div().child(text(container.name.clone()))
+    } else {
+        muted(container.name.clone())
+    }
 }
 
 /// Milliseconds of an RFC 3339 instant.
