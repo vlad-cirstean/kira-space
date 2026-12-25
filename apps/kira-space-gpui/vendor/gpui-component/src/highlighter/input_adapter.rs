@@ -22,7 +22,8 @@ use super::{
     highlighter::{INJECTION_PARSE_TIMEOUT, collect_changed_ranges, parse_input_bytes},
 };
 
-pub(crate) fn input_highlighter_factory() -> InputHighlighterFactory {
+/// The highlighter an editor takes by default, for an app to build its own on.
+pub fn input_highlighter_factory() -> InputHighlighterFactory {
     Rc::new(|language| {
         LanguageRegistry::singleton().has_parser(language).then(|| {
             Box::new(TreeSitterInputHighlighter::new(language)) as Box<dyn InputHighlighter>

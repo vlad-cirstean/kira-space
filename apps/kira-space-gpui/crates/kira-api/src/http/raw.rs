@@ -85,7 +85,7 @@ impl HttpView {
         let response = viewed.as_ref().map(|s| &s.response).or(live.as_deref());
         let wire = response.and_then(|r| r.wire.as_ref());
         let empty = |message: String, icon: &'static str| {
-            let state = empty_state(message).icon(icon);
+            let state = empty_state(message).icon(icon).fill(true);
             mark("http-raw-pane", div().size_full().child(state)).into_any_element()
         };
         let Some(response) = response else {

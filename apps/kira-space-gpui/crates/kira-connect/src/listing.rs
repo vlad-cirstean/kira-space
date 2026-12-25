@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Window};
 use gpui_component::input::InputState;
 use kira_query::query::Query;
 
@@ -15,11 +15,12 @@ pub(crate) struct Listed<R: 'static> {
 
 impl<R: 'static> Listed<R> {
     pub(crate) fn new(
+        placeholder: SharedString,
         subscriptions: &mut Vec<Subscription>,
         window: &mut Window,
         cx: &mut Context<FileDialog>,
     ) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
         Self {
             search,

@@ -297,7 +297,7 @@ impl AgentPane {
                 "settings-agent-provider",
                 &self.providers,
                 label.clone(),
-                SelectSize::Kira,
+                SelectSize::KiraLg,
                 false,
                 false,
                 Listed {
@@ -340,7 +340,7 @@ impl Render for AgentPane {
         let hooks = info.as_ref().is_some_and(|i| i.hooks);
         let usage = info.as_ref().is_some_and(|i| i.usage);
         let provider = self.provider(&current.provider, window, cx);
-        let mut view = column(Space::S3)
+        let mut view = column(Space::S5)
             .child(provider)
             .child(self.row(HERMETIC, &current, false, cx))
             .child(self.row(KEEP_AWAKE, &current, false, cx));

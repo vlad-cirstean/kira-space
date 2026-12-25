@@ -9,11 +9,10 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{inked, toned};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
+use kira_ui::scale::BODY_MAX_H;
 use std::collections::HashMap;
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, WeakEntity, Window, div, px,
@@ -24,8 +23,7 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
-use kira_core::view::hue::hue;
-use kira_core::view::overlays::open_menu;
+use kira_core::view::swatch::swatch_row;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Call, Keep};
@@ -33,7 +31,7 @@ use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, save_error};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -51,12 +49,6 @@ use super::secrets::SecretsSection;
 
 const DECODE_DELAY: Duration = Duration::from_millis(200);
 const APPLY_DELAY: Duration = Duration::from_millis(250);
-
-/// The offered subset of the storable colours.
-const COLOURS: [&str; 12] = [
-    "none", "red", "orange", "amber", "lime", "green", "teal", "sky", "blue", "violet", "magenta",
-    "grey",
-];
 
 pub(crate) type DialogHost = kira_core::view::dialog_host::DialogHost<FileDialog>;
 
@@ -449,49 +441,24 @@ impl FileDialog {
             _ => "none".to_owned(),
         };
         let colour_label = t(cx, common::FIELD_COLOUR_LABEL, &[]);
-        let view = cx.entity();
-        let current = colour.clone();
-        let picker = action_button("api-environment-color-picker")
-            .label(colour_label.clone())
-            .variant(ButtonVariant::Dialog)
-            .size(ButtonSize::KiraLg)
-            .data("value", colour.clone())
-            .content(
-                div()
-                    .square(Height::Inline)
-                    .rounded_full()
-                    .border(px(HAIRLINE))
-                    .edge()
-                    .when_some(hue(&colour), |dot, c| dot.bg(c.hsla())),
-            )
-            .on_press(move |window, cx| {
-                let rows = COLOURS
-                    .iter()
-                    .map(|c| {
-                        let weak = view.downgrade();
-                        super::table::radio(
-                            "api-environment-color",
-                            c,
-                            c,
-                            Some((*c).to_owned()),
-                            &weak,
-                            |this: &mut Self, color, cx| {
-                                this.set_model("color", json!(color), cx);
-                            },
-                        )
-                    })
-                    .collect();
-                let at = window.mouse_position();
-                let items =
-                    super::table::radios("api-environment-color", Some(current.clone()), rows);
-                open_menu(window, at, items, cx);
-            });
+        let view = cx.weak_entity();
+        let pick = move |name: &'static str, _: &mut Window, cx: &mut gpui::App| {
+            view.update(cx, |this, cx| this.set_model("color", json!(name), cx))
+                .ok();
+        };
+        let swatches = swatch_row("api-environment-color-picker", &colour, pick, cx);
+        let picker = div()
+            .flex()
+            .items_center()
+            .tall(Height::Control)
+            .child(swatches);
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
         let description_label = t(cx, common::FIELD_DESCRIPTION_LABEL, &[]);
         let row = div()
             .flex()
             .items_start()
             .gap_by(Space::S3)
+            .pad(Space::S6)
             .child(self.field(
                 name_label.clone(),
                 form_input("api-environment-name", &self.name).label(name_label),

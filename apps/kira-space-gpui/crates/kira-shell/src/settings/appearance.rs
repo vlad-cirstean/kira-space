@@ -23,7 +23,7 @@ use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{NumberField, SwitchRow, choice, edit, headed, range_error};
+use super::rows::{NumberField, SwitchRow, choice, edit, field_set, headed, range_error};
 
 /// One on/off appearance setting.
 struct Flag {
@@ -483,14 +483,14 @@ impl Render for AppearancePane {
             &current,
             cx,
         );
-        column(Space::S4)
-            .child(field_legend(t(cx, common::TYPOGRAPHY_LABEL, &[])))
+        let fields = column(Space::S6)
             .child(family)
             .child(size)
             .child(density)
             .child(wrap)
             .child(coloring)
             .child(blame)
-            .child(dates)
+            .child(dates);
+        field_set(field_legend(t(cx, common::TYPOGRAPHY_LABEL, &[])), fields)
     }
 }

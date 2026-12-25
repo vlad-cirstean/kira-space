@@ -30,12 +30,16 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, field_help,
+    inline_state, muted,
+};
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
+use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
-    MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
+    AGENT_SERVICE_INFO, MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
     MOBILE_ACCESS_SERVICE_SET_AGENT_INPUT_ENABLED, MOBILE_ACCESS_SERVICE_SET_DEVICE_PERMISSIONS,
     MOBILE_ACCESS_SERVICE_SET_ENABLED, MOBILE_ACCESS_SERVICE_SET_PORT,
     MOBILE_ACCESS_SERVICE_TRUST_CURRENT_NETWORK, MobileDevicePermissionsArgs, MobileIdArgs,
@@ -43,6 +47,14 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
+
+use super::rows::{agent_names, field_set};
+
+fn empty_line(words: String) -> AnyElement {
+    inline_state(InlineKind::Empty)
+        .child(text(words))
+        .into_any_element()
+}
 
 const PORTS: (i64, i64) = (1024, 65535);
 /// How often a phone's expiry is read again.
@@ -115,6 +127,8 @@ pub(crate) struct MobilePane {
     shown_port: Option<i64>,
     _tick: Interval,
     _subscriptions: Vec<Subscription>,
+    /// The chosen agent, which the agent input switch names.
+    info: super::Followed<Info>,
 }
 
 impl MobilePane {
@@ -141,7 +155,9 @@ impl MobilePane {
         if let Some(phones) = &phones {
             subscriptions.push(cx.observe(phones, |_, _, cx| cx.notify()));
         }
+        let info = super::Followed::new(AGENT_SERVICE_INFO, cx);
         Self {
+            info,
             access,
             phones,
             port,
@@ -188,7 +204,7 @@ impl MobilePane {
             .flex_1()
             .min_w_0()
             .child(text(label.clone()))
-            .child(hint(t(
+            .child(field_help(t(
                 cx,
                 space::SETTINGS_MOBILE_ACCESS_ENABLED_DESCRIPTION,
                 &[],
@@ -218,11 +234,7 @@ impl MobilePane {
     }
 
     fn network(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
-        let mut set = column(Space::S2).child(field_legend(t(
-            cx,
-            space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE,
-            &[],
-        )));
+        let mut set = column(Space::S6);
         let trusted = match &status.trusted {
             Some(net) => {
                 let mut params = vec![
@@ -246,7 +258,12 @@ impl MobilePane {
             }
             None => t(cx, space::SETTINGS_MOBILE_ACCESS_NETWORK_NONE_EMPTY, &[]),
         };
-        set = set.child(mark("mobile-access-trusted", div().child(text(trusted))));
+        // A trusted network reads as data of the set, the lack of one as an empty state.
+        let trusted = match status.trusted {
+            Some(_) => div().child(text(trusted)).into_any_element(),
+            None => empty_line(trusted),
+        };
+        set = set.child(mark("mobile-access-trusted", div().child(trusted)));
         let current = match &status.current {
             Some(net) => t(
                 cx,
@@ -264,7 +281,11 @@ impl MobilePane {
                 &[],
             ),
         };
-        set = set.child(mark("mobile-access-current", hint(current)));
+        let current = match status.current {
+            Some(_) => hint(current).into_any_element(),
+            None => empty_line(current),
+        };
+        set = set.child(mark("mobile-access-current", div().child(current)));
         let can_trust = status.current.as_ref().is_some_and(|now| {
             status.trusted.as_ref().is_none_or(|was| {
                 was.subnet != now.subnet
@@ -351,7 +372,12 @@ impl MobilePane {
                 div().child(text(status.stop_detail.clone())),
             ));
         }
-        mark("mobile-access-network", set).into_any_element()
+        let legend = t(cx, space::SETTINGS_MOBILE_ACCESS_NETWORK_TITLE, &[]);
+        mark(
+            "mobile-access-network",
+            field_set(field_legend(legend), set),
+        )
+        .into_any_element()
     }
 
     fn port_field(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
@@ -360,8 +386,7 @@ impl MobilePane {
         let port = self.typed_port(cx);
         let pane = cx.weak_entity();
         let mut field = column(Space::S1)
-            .items_start()
-            .child(hint(t(cx, common::PORT_LABEL, &[])))
+            .child(muted(t(cx, common::PORT_LABEL, &[])))
             .child(number_stepper("mobile-access-port", &self.port));
         if let Some(error) = &error {
             field = field.child(mark(
@@ -369,23 +394,26 @@ impl MobilePane {
                 toned(Tone::Error, error.clone()),
             ));
         }
+        // In a row of its own, so the button keeps its width.
         field
             .child(
-                action_button("mobile-access-apply-port")
-                    .label(t(cx, space::SETTINGS_MOBILE_ACCESS_PORT_APPLY_LABEL, &[]))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(error.is_some() || unchanged || self.busy.contains("port"))
-                    .on_press(move |_, cx| {
-                        let Some(port) = port else { return };
-                        apply(&pane, "port", "cannot set the port", cx, |cx| {
-                            client::call(
-                                MOBILE_ACCESS_SERVICE_SET_PORT,
-                                (MobileSetPortArgs { port },),
-                                cx,
-                            )
-                        });
-                    }),
+                row(Space::S0).child(
+                    action_button("mobile-access-apply-port")
+                        .label(t(cx, space::SETTINGS_MOBILE_ACCESS_PORT_APPLY_LABEL, &[]))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .disabled(error.is_some() || unchanged || self.busy.contains("port"))
+                        .on_press(move |_, cx| {
+                            let Some(port) = port else { return };
+                            apply(&pane, "port", "cannot set the port", cx, |cx| {
+                                client::call(
+                                    MOBILE_ACCESS_SERVICE_SET_PORT,
+                                    (MobileSetPortArgs { port },),
+                                    cx,
+                                )
+                            });
+                        }),
+                ),
             )
             .into_any_element()
     }
@@ -578,7 +606,7 @@ impl Render for MobilePane {
             self.port
                 .update(cx, |i, cx| i.set_value(status.port.to_string(), window, cx));
         }
-        let mut view = column(Space::S4)
+        let mut view = column(Space::S5)
             .child(self.enabled_row(&status, cx))
             .child(mark(
                 "mobile-access-plaintext-warning",
@@ -592,25 +620,23 @@ impl Render for MobilePane {
         if status.running {
             view = view.child(mark(
                 "mobile-access-step-app",
-                column(Space::S2)
-                    .child(field_legend(t(
-                        cx,
-                        space::SETTINGS_MOBILE_ACCESS_OPEN_APP_TITLE,
-                        &[],
-                    )))
-                    .children(super::qr::qr(
-                        &status.app_url,
-                        t(
-                            cx,
-                            space::SETTINGS_MOBILE_ACCESS_QR_ARIA,
-                            &[("url", status.app_url.clone().into())],
-                        ),
-                    ))
-                    .child(data_text(status.app_url.clone())),
+                field_set(
+                    field_legend(t(cx, space::SETTINGS_MOBILE_ACCESS_OPEN_APP_TITLE, &[])),
+                    column(Space::S6)
+                        .children(super::qr::qr(
+                            &status.app_url,
+                            t(
+                                cx,
+                                space::SETTINGS_MOBILE_ACCESS_QR_ARIA,
+                                &[("url", status.app_url.clone().into())],
+                            ),
+                        ))
+                        .child(data_text(status.app_url.clone())),
+                ),
             ));
         }
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_LABEL, &[]);
-        let names = super::rows::agent_names(None, cx);
+        let names = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
         let pane = cx.weak_entity();
         view.child(
             row(Space::S3)
@@ -634,7 +660,7 @@ impl Render for MobilePane {
                         .flex_1()
                         .min_w_0()
                         .child(text(label))
-                        .child(hint(t(
+                        .child(field_help(t(
                             cx,
                             space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_DESCRIPTION,
                             &names,

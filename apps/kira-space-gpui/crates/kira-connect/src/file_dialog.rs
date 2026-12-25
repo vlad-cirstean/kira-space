@@ -231,7 +231,8 @@ impl FileDialog {
         subscriptions.push(cx.observe_self(|this, cx| this.follow(cx)));
         let search = cx.new(|cx| InputState::new(window, cx));
         subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
-        let tables = Listed::new(&mut subscriptions, window, cx);
+        let filter = t(cx, common::ACTION_FILTER_LABEL, &[]);
+        let tables = Listed::new(filter.into(), &mut subscriptions, window, cx);
         let privacy = PrivacyView::new(&mut subscriptions, window, cx);
         let mut dialog = Self {
             dialogs,

@@ -197,7 +197,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             ),
             None => t(cx, workbench::ENVIRONMENTS_PICKER_NONE_ACTIVE_OPTION, &[]),
         };
-        let mut rows = vec![
+        let rows = vec![
             radio(
                 "api-environment-option-off",
                 BINDING_OFF,
@@ -216,19 +216,31 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         ];
         // An in-memory pick names the row; a pinned binding names the file stem.
         let in_memory = is_private(self.tab_id()) && self.binding(cx) == BINDING_ACTIVE;
-        rows.extend(self.environments(cx).iter().map(|e| {
-            radio(
-                "api-environment-option",
-                if in_memory {
-                    &e.id
-                } else {
-                    environment_stem(e)
-                },
-                &e.name,
-                Some(e.color.clone()),
-            )
-        }));
+        let named: Vec<_> = self
+            .environments(cx)
+            .iter()
+            .map(|e| {
+                radio(
+                    "api-environment-option",
+                    if in_memory {
+                        &e.id
+                    } else {
+                        environment_stem(e)
+                    },
+                    &e.name,
+                    Some(e.color.clone()),
+                )
+            })
+            .collect();
         let mut items = crate::environments::radios("environment", Some(self.binding(cx)), rows);
+        if !named.is_empty() {
+            items.push(MenuItem::Separator);
+            items.extend(crate::environments::radios(
+                "environment-named",
+                Some(self.binding(cx)),
+                named,
+            ));
+        }
         let collection = Some(self.collection_id(cx)).filter(|c| !c.is_empty());
         items.extend(crate::environments::manage_items(
             self.window_of(),

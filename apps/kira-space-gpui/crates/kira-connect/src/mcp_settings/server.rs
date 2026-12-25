@@ -17,8 +17,8 @@ use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
+use kira_ui::controls::{field_help, muted};
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -190,14 +190,14 @@ impl ServerPane {
                     .flex_col()
                     .min_w_0()
                     .child(text(label))
-                    .child(muted(t(cx, description, &[])).min_w_0());
+                    .child(field_help(t(cx, description, &[])).min_w_0());
                 if matches!(switch, Switch::Enabled) {
                     words = words.child(mark(
                         "dbmcp-sessions-hint",
-                        muted(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
+                        field_help(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
                     ));
                 }
-                div().flex().gap_by(Space::S2).child(control).child(words)
+                div().flex().gap_by(Space::S3).child(control).child(words)
             })
             .collect()
     }
@@ -304,7 +304,7 @@ impl ServerPane {
 impl Render for ServerPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = SettingsStore::get(cx).db_mcp;
-        let mut body = column(Space::S2)
+        let mut body = column(Space::S5)
             .min_w_0()
             .children(self.switches(&settings, cx));
         if settings.server_enabled {

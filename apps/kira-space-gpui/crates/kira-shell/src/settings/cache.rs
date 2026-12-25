@@ -162,7 +162,12 @@ fn readout(
     }
     column(Space::S1)
         .child(muted(label.clone()))
-        .child(form_input(testid, input).label(label).disabled(true))
+        .child(
+            form_input(testid, input)
+                .label(label)
+                .font_data()
+                .disabled(true),
+        )
         .into_any_element()
 }
 
@@ -197,7 +202,7 @@ impl Render for CachePane {
             cx,
         );
         let clear = cx.listener(|this, _: &(), _, cx| this.clear(cx));
-        column(Space::S4)
+        column(Space::S5)
             .child(budget)
             .child(usage)
             .child(hits)

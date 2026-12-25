@@ -1,5 +1,6 @@
 //! The file dialog's frame and its form tabs.
 
+use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::Tone;
@@ -365,7 +366,7 @@ impl FileDialog {
 
     fn general(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
-        let mut view = div().flex().flex_col().gap_by(Space::S3);
+        let mut view = div().flex().flex_col().gap_by(Space::S5);
         if self.picking {
             let this = cx.entity().downgrade();
             let pick: Pick = Rc::new(move |next, _, cx| {
@@ -391,7 +392,15 @@ impl FileDialog {
                 .items_start()
                 .gap_by(Space::S2)
                 .child(div().flex_1().child(name))
-                .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(self.swatches(cx))),
+                .child(
+                    field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .tall(Height::Control)
+                            .child(self.swatches(cx)),
+                    ),
+                ),
         );
         let pick = cx.listener(|this, _: &(), _, cx| {
             this.picking = true;
@@ -406,8 +415,8 @@ impl FileDialog {
                         &[],
                     ))
                     .icon("arrow-swap")
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
                     .disabled(disabled)
                     .on_press(move |window, cx| pick(&(), window, cx)),
             ),
@@ -503,7 +512,9 @@ impl FileDialog {
         ];
         let this = cx.entity().downgrade();
         let selected = vec![if uri { "uri" } else { "fields" }.into()];
-        let mut group = toggle_group("mode", items, selected);
+        let mut group = toggle_group("mode", items, selected)
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::KiraLg);
         if !disabled {
             group = group.on_change(move |values, _, cx| {
                 if let Some(value) = values.first() {
@@ -534,6 +545,7 @@ impl FileDialog {
         let mut view = field(label.clone()).child(
             form_input(testid.to_owned(), input)
                 .label(label)
+                .font_data()
                 .disabled(self.form.undecodable)
                 .invalid(error.is_some()),
         );
@@ -580,14 +592,14 @@ impl FileDialog {
         div()
             .flex()
             .flex_col()
-            .gap_by(Space::S3)
+            .gap_by(Space::S5)
             .child(
                 div()
                     .flex()
                     .items_start()
                     .gap_by(Space::S2)
                     .child(div().flex_1().child(host))
-                    .child(div().w(px(120.0)).child(port)),
+                    .child(div().wide(Width::W24).child(port)),
             )
             .child(database)
             .child(
@@ -624,6 +636,7 @@ impl FileDialog {
         });
         let input = secret_input(testid, &field_state.input, reveal_label)
             .label(label.clone())
+            .font_data()
             .visible(field_state.visible)
             .revealable(fetchable)
             .readonly(field_state.revealed)
@@ -653,6 +666,7 @@ impl FileDialog {
         let mut view = field(label.clone()).child(database_row(
             form_input("connection-database", &self.inputs.database)
                 .label(label)
+                .font_data()
                 .disabled(self.form.undecodable)
                 .invalid(self.pointer_error("/database").is_some()),
             action_button("connection-browse")
@@ -683,7 +697,7 @@ impl FileDialog {
 
     fn advanced(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
-        let mut view = div().flex().flex_col().gap_by(Space::S3).child(self.check(
+        let mut view = div().flex().flex_col().gap_by(Space::S5).child(self.check(
             "connection-readonly",
             common::STATE_READ_ONLY_STATUS,
             studio::PROJECT_CONNECTION_DIALOG_READ_ONLY_DESCRIPTION,
@@ -718,7 +732,7 @@ impl FileDialog {
             self.pointer_error("/throttle_per_sec").map(str::to_owned)
         };
         let throttle = field(label.clone()).child(
-            div().w(px(120.0)).child(
+            div().wide(Width::W24).child(
                 number_stepper("connection-throttle", &self.inputs.throttle)
                     .label(label)
                     .disabled(self.form.undecodable)
@@ -755,6 +769,7 @@ impl FileDialog {
             .gap_by(Space::S1)
             .child(
                 form_checkbox(testid, t(cx, label, &[]))
+                    .field_label()
                     .checked(self.flag_of(path))
                     .disabled(self.form.undecodable)
                     .on_change(move |on, _, cx| {
@@ -762,7 +777,7 @@ impl FileDialog {
                             .ok();
                     }),
             )
-            .child(hint(t(cx, description, &[])))
+            .child(hint(t(cx, description, &[])).pl(Space::S6.px() + Space::S2.px()))
             .into_any_element()
     }
 
@@ -797,7 +812,7 @@ impl FileDialog {
                 .items_center()
                 .gap_by(Space::S1)
                 .child(
-                    div().wide(Width::W50).child(
+                    div().wide(Width::W40).child(
                         number_stepper("connection-explain-threshold", &self.inputs.threshold)
                             .label(label)
                             .disabled(self.form.undecodable)
@@ -843,13 +858,20 @@ impl FileDialog {
         let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_LABEL, &[]);
         let has_command = !self.text_of(&["preconnect", "command"]).is_empty();
         let mut command = field(label.clone())
-            .child(pair_wrapping(
-                &self.inputs.command,
-                form_textarea("connection-preconnect", &self.inputs.command)
-                    .label(label)
-                    .disabled(self.form.undecodable)
-                    .invalid(self.pointer_error("/preconnect").is_some()),
-            ))
+            .child(
+                pair_wrapping(
+                    &self.inputs.command,
+                    form_textarea("connection-preconnect", &self.inputs.command)
+                        .label(label)
+                        .font_data()
+                        .fill()
+                        .disabled(self.form.undecodable)
+                        .invalid(self.pointer_error("/preconnect").is_some()),
+                )
+                .flex()
+                .flex_col()
+                .h(px(128.0)),
+            )
             .description(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DESCRIPTION,
@@ -871,7 +893,7 @@ impl FileDialog {
         if let Some(error) = self.pointer_error("/preconnect") {
             command = command.error(error.to_owned());
         }
-        let mut view = div().flex().flex_col().gap_by(Space::S3).child(command);
+        let mut view = div().flex().flex_col().gap_by(Space::S5).child(command);
         if has_command {
             view = view.child(self.check(
                 "connection-preconnect-sidecar",
@@ -888,7 +910,7 @@ impl FileDialog {
                 &[],
             );
             let mut delay = field(label.clone()).child(
-                div().w(px(120.0)).child(
+                div().wide(Width::W24).child(
                     number_stepper("connection-preconnect-delay", &self.inputs.delay)
                         .label(label)
                         .disabled(self.form.undecodable)
