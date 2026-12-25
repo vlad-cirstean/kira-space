@@ -588,3 +588,11 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 Raw lengths left for want of a step: badge 3px inset and 190px label cap, ref picker 10px dot, repo settings 128px field,
 toolbar 260px cap and 384px width, review window 256px error line, removed list 160px cap and 32px column, submit
 field 96px floor, review commit 44px head, prompts 160px path list, and the relative shares 0.4, 0.7, 0.2, 5/12.
+
+### Request: an inline editor inside a pressed row (kira-ui)
+
+`row_action` stops Enter and Space, so a text box inside it takes no space. The rename box of a
+collection row (`kira-api/src/row.rs`) and of a repo row (`kira-git/src/repo_rows.rs`) each stop the
+click by hand. Wanted beside `row_action`: `row_editor(element) -> Div`, which stops the left press
+and leaves every key to the box. Both rows then use it. Until then `lint:dup` counts the
+collection row in `gpui-hand-press`.
