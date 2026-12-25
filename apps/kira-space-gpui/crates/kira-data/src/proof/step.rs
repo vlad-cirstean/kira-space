@@ -284,7 +284,7 @@ impl StepView {
                 grid.select(selection, cx);
             }
         });
-        // Subscribed after the restore: a restored selection opens no value panel.
+        // Subscribed after the restore, which publishes no cell of its own.
         self._subscriptions.push(
             cx.subscribe_in(&grid, window, |this, _, event, window, cx| match *event {
                 GridEvent::Menu { row, column, at } => {
@@ -297,6 +297,9 @@ impl StepView {
                 _ => cx.notify(),
             }),
         );
+        if self.states.read(cx).shown.contains(&self.saver.ordinal()) {
+            self.publish(&grid, &table, cx);
+        }
         Body::Grid(grid, table)
     }
 
@@ -352,19 +355,37 @@ impl StepView {
     /// A click on a cell publishes it; rows and columns leave the last one shown.
     fn selected_cell(&mut self, cx: &mut Context<Self>) {
         if let Some(Body::Grid(grid, table)) = &self.body {
-            let grid = grid.read(cx);
-            if let Selection::Cells { anchor, head } = grid.selection()
-                && anchor == head
-                && let Ok(row) = usize::try_from(grid.source().record(head.row))
-            {
-                self.cell = result_grid::cell_at("", "", table, row, head.column);
-            }
+            let (grid, table) = (grid.clone(), table.clone());
+            self.publish(&grid, &table, cx);
         }
         cx.notify();
     }
 
+    fn publish(
+        &mut self,
+        grid: &Entity<GridView>,
+        table: &Rc<TabularPage>,
+        cx: &mut Context<Self>,
+    ) {
+        let grid = grid.read(cx);
+        if let Selection::Cells { anchor, head } = grid.selection()
+            && anchor == head
+            && let Ok(row) = usize::try_from(grid.source().record(head.row))
+        {
+            self.cell = result_grid::cell_at("", "", table, row, head.column);
+            let ordinal = self.saver.ordinal();
+            self.states.update(cx, |states, _| {
+                states.shown.insert(ordinal);
+            });
+        }
+    }
+
     fn close_cell(&mut self, cx: &mut Context<Self>) {
         self.cell = None;
+        let ordinal = self.saver.ordinal();
+        self.states.update(cx, |states, _| {
+            states.shown.remove(&ordinal);
+        });
         match &mut self.body {
             Some(Body::Grid(grid, _)) => {
                 grid.update(cx, |grid, cx| grid.select(Selection::None, cx));
