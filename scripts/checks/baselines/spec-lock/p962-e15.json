@@ -89,6 +89,12 @@
       "old": "5ac1d5079117e9793f340990af8292dfdd9c88ca",
       "new": "b9c81397b386394c59616aaaefe031a6b197aee5",
       "reason": "link categories: whole mocked rows; the row indent rounded as one offset"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "f25388b23edf3746310bea6cd7a5847f8c7fa9d5",
+      "new": "03ec0390c349c749bb9846e45be8a8a20c666f81",
+      "reason": "links strip: no row focused is asserted row by row, the pseudo-class being web only"
     }
   ]
 }
