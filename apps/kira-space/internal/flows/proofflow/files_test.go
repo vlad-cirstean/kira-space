@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appshell"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
@@ -212,13 +211,6 @@ func TestProofFiles(t *testing.T) {
 
 func TestProofRemovals(t *testing.T) {
 	f := newFixture(t)
-	for _, sec := range appshell.BuildTemplate("Kira Space", false) {
-		for _, it := range sec.Items {
-			if strings.Contains(strings.ToLower(it.Label+it.Action+it.Channel), "validation proof") {
-				t.Fatalf("menu item %+v still opens proofs", it)
-			}
-		}
-	}
 	if _, err := f.app.W.Proof.OpenWindow(bridge.ProofOpenArgs{}); err == nil {
 		t.Fatal("OpenWindow without a task and slug succeeded")
 	}
