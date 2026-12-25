@@ -11,9 +11,7 @@ use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::git;
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitrpc;
-use kira_wire::gitsession::{
-    ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus, ReviewMarkResult,
-};
+use kira_wire::gitsession::{ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus};
 
 use crate::client::GitWindow;
 use crate::review_repaint::{MarkScope, Repaint, ReviewRepaint};
@@ -79,7 +77,7 @@ fn marked_lines(
     window: &Entity<GitWindow>,
     params: gitrpc::ReviewMarkParams,
     cx: &mut App,
-) -> Task<Result<ReviewMarkResult, CallError>> {
+) -> Task<Result<gitrpc::ReviewMarkResult, CallError>> {
     let repaint = marked_paths(&params.repo_id, &params.branch, vec![params.path.clone()]);
     let call = request!(
         window,
