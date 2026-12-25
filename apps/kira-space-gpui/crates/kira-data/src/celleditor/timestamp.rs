@@ -1,9 +1,7 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div, px,
-};
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -22,7 +20,7 @@ use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 
 use super::CellPanel;
-use crate::date_picker::{DatePicker, Picked};
+use crate::calendar::{Calendar, Opened};
 use crate::view::{say, say_with};
 
 pub(super) struct Time {
@@ -33,7 +31,7 @@ pub(super) struct Time {
     /// The spelling of the value the field was written from: typing re-encodes in it.
     shape: Option<Shape>,
     /// The open calendar, where it opened.
-    pub(super) picker: Option<(Point<Pixels>, Entity<DatePicker>, Subscription)>,
+    pub(super) picker: Option<Opened>,
 }
 
 impl Time {
@@ -129,11 +127,7 @@ impl CellPanel {
     }
 
     fn open_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let picker = cx.new(|cx| DatePicker::new(window, cx));
-        let picked = cx.subscribe_in(&picker, window, |panel, _, event: &Picked, window, cx| {
-            panel.calendar_picked(event.0, window, cx);
-        });
-        self.time.picker = Some((window.mouse_position(), picker, picked));
+        self.time.picker = Some(Calendar::open(window, cx, Self::calendar_picked));
         cx.notify();
     }
 

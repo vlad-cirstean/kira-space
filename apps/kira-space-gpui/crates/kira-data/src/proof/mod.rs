@@ -32,7 +32,6 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
-use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
@@ -41,6 +40,7 @@ use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
+use kira_ui::{Ground, IconSize, Space, pane_root};
 use kira_ui::{mark, text};
 use kira_wire::adewire::Board;
 use kira_wire::bridge::{
@@ -302,7 +302,7 @@ impl ProofWindow {
         let button = |testid: &'static str, glyph: &'static str, tip| {
             action_button(testid)
                 .icon(glyph)
-                .icon_size(16.0)
+                .icon_size(f32::from(IconSize::Md.px()))
                 .variant(ButtonVariant::Title)
                 .size(ButtonSize::Title)
                 .tooltip(tooltip_card(say(tip, cx)))
@@ -520,12 +520,11 @@ impl ProofWindow {
 
 /// The window body: a rounded pane in a chrome gutter.
 fn framed(pane: impl IntoElement) -> AnyElement {
-    column(Space::S0)
+    pane_root(Ground::Chrome)
         .flex_1()
         .min_h_0()
         .pad_x(Space::S3)
         .pb(Space::S1.px())
-        .bg(colours::BG_CHROME.hsla())
         .child(pane)
         .into_any_element()
 }

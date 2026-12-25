@@ -8,13 +8,14 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, Styled as _, Window, div, px,
+    AnyElement, App, Entity, FocusHandle, Focusable as _, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
 use gpui_base::{Button, NumberInput};
 use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
+use super::suggest::pair_wrapping;
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
 };
@@ -530,6 +531,38 @@ impl RenderOnce for FormInput {
             )
         );
         fitted(self.fit, field_box(prefixed_field, field))
+    }
+}
+
+/// A text area drawn over a table cell: no box of its own, the cell's full size. A form takes
+/// [`form_textarea`], whose box is at least 64 px high.
+#[derive(IntoElement)]
+pub struct CellTextarea {
+    testid: SharedString,
+    state: Entity<TextareaState>,
+}
+
+pub fn cell_textarea(
+    testid: impl Into<SharedString>,
+    state: &Entity<TextareaState>,
+) -> CellTextarea {
+    CellTextarea {
+        testid: testid.into(),
+        state: state.clone(),
+    }
+}
+
+impl RenderOnce for CellTextarea {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let field = Textarea::new(&self.state)
+            .text_size(TextSize::Md.size())
+            .appearance(false)
+            .h_full();
+        let drawn = crate::mark::field_text(&self.state);
+        let field = mark(self.testid, div().size_full().child(field).child(drawn))
+            .focus(&self.state.focus_handle(cx))
+            .text_input(self.state.read(cx).value());
+        pair_wrapping(&self.state, field).h_full()
     }
 }
 

@@ -23,6 +23,7 @@ use kira_graph::{Colors, graph_cell};
 use kira_i18n::format;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::{GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE};
 use kira_ui::style::search_match;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
@@ -31,8 +32,6 @@ use crate::badges::{ref_badges, row_label};
 use crate::view::{Cursor, RepoGraphView};
 
 const CELL_PADDING: f32 = lengths::S_4;
-pub(crate) const MIN_COLUMN: f32 = 40.0;
-pub(crate) const MIN_MESSAGE: f32 = 120.0;
 
 /// The row geometry, which scales with the git graph font size.
 #[derive(Clone, Copy)]
@@ -52,8 +51,8 @@ pub(crate) fn row_metrics(cx: &App) -> RowMetrics {
     } else {
         lengths::FONT_SIZE
     };
-    let line = font + 6.0;
-    let compact = lengths::ROW_HEIGHT.max(line + 2.0);
+    let line = font + lengths::S_3;
+    let compact = lengths::ROW_HEIGHT.max(line + lengths::S_1);
     RowMetrics {
         font,
         line,
@@ -104,10 +103,10 @@ pub(crate) fn fit_columns(
             message: (available - graph).max(0.0),
         };
     }
-    let mut excess = graph + author + date + MIN_MESSAGE - available;
-    let from_author = excess.min(author - MIN_COLUMN).max(0.0);
+    let mut excess = graph + author + date + GRAPH_MIN_MESSAGE - available;
+    let from_author = excess.min(author - GRAPH_MIN_COLUMN).max(0.0);
     excess -= from_author;
-    let from_date = excess.min(date - MIN_COLUMN).max(0.0);
+    let from_date = excess.min(date - GRAPH_MIN_COLUMN).max(0.0);
     let (author, date) = (author - from_author, date - from_date);
     Fit {
         graph,
@@ -119,9 +118,9 @@ pub(crate) fn fit_columns(
 
 pub(crate) fn graph_width(stored: f32, lanes: u32, auto: bool) -> f32 {
     let floor = if lanes == 0 {
-        MIN_COLUMN
+        GRAPH_MIN_COLUMN
     } else {
-        graph_column_width(lanes).max(MIN_COLUMN)
+        graph_column_width(lanes).max(GRAPH_MIN_COLUMN)
     };
     if auto { floor } else { stored.max(floor) }
 }
