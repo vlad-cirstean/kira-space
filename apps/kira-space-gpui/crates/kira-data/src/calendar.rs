@@ -1,5 +1,18 @@
 //! The date and time calendar: days, months and years, with a time row under them. A host keeps
 //! what `Calendar::open` gives while its popover is open and states the instant at each draw.
+//!
+//! Not built on gpui-base `Calendar`/`CalendarState`, nor on gpui-component `DatePickerState`,
+//! which draws through them. The web's `DateTimePicker` needs what no hook of theirs changes:
+//!
+//! - Six weeks in every month: `days_in_month` draws only the weeks the month touches, with no
+//!   week-count option.
+//! - Previous and next page the year in the month view: the header disables both there.
+//! - Sixteen years a page, aligned to a multiple of 16: `apply_year_range` chunks by a fixed 20.
+//! - One header label cycling days, months, years: the header has separate month and year toggles,
+//!   and `item()` restyles each but cannot merge them.
+//!
+//! The cell marks are no obstacle: `item()` may wrap a cell, and its state gives in-month and
+//! selected.
 
 use gpui::prelude::*;
 use gpui::{
