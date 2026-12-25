@@ -11,12 +11,6 @@
       "old": "ce427a1dcb35a951fb8b4a07421cf5dd254f33fc",
       "new": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
       "reason": "current search match ink is asserted on both drivers; token colour helper added"
-    },
-    {
-      "path": "scripts/checks/specNeutral.ts",
-      "old": "bd6e134e0461f2d95d0a7e9cc9d58eb195b634e0",
-      "new": "8cc5d1d796712ea3abc71e90d43daddcd1066df0",
-      "reason": "driver-neutral helpers named portable: each answers on both drivers"
     }
   ]
 }
