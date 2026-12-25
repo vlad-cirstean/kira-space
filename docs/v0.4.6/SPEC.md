@@ -248,13 +248,52 @@ Carried to P961 and later:
 
 ### P961: Wave 1 (Open)
 
-Built, reviewed, gated on Linux. Not Done: short items in `plans/P961-red.md`.
+Built, reviewed, gated on Linux.
 H2: GPUI suite 783 passed, 1,733 pending (2,516). Look compare grid and console: 613 values, 0 differ. Close flush with the real
 app: a module change was written by the close press alone. Grid draw p50 at 1,000,000 rows 8 to 13 ms (P953: 10 to 16 ms).
 Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names); square icon buttons drew their labels.
-Not run: Mac-only checks, 22 WebKit failures (P964).
-P964 ran them: 21 pass; the rest is web only and listed in `plans/P964.md` (packet E).
-Restart with unsaved edits also passes on a real window (`specs/shell.spec.ts`).
+P964 ran the 22 WebKit failures: 21 pass; the rest is web only (`plans/P964.md`, packet E). Restart with unsaved edits passes on
+a real window (`specs/shell.spec.ts`).
+
+Closed since `plans/P961-red.md`: D-11 fixed (graph built off the UI thread from 5,000 rows). Graph and terminal speed recorded
+by P965 (`plans/P965.md`). Other screens' look compare is P965's, Mac checks are P967's.
+
+Open: only the phase check (below).
+
+### P962: Wave 2 (Open)
+
+All slices landed. Review findings O-1 (critical), O-3, O-4, O-6 and O-7 are fixed in code. O-1 has no UI spec case. The task
+title bar `padding-left` check is answered.
+
+Open:
+
+- Repository settings form not built: `kira-ade/src/repos.rs` `repo-config` shows colour, name, path and source only. Owner:
+  main session.
+- Stream filter has no calendar button (`kira-data/src/stream/filter.rs`). Owner: main session.
+- H3 not recorded: no `plans/P962-red.md`, no tier, close-flush or speed results. Owner: wire.
+- Pending list: 137 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
+  main session (ADE, studio, other shell).
+- `plans/requests-P962.md` and `requests-P962-helper.md` still carry "Open" lines, not each closed or moved. Owner: wire.
+- Phase check (below).
+
+### P963: Wire correctness (Open)
+
+The three clauses are in: required generated fields, strict request decode on every sidecar lane, recorded value per method and
+event. Review findings fixed. A refused event now fails the gRPC call it names and re-reads git state. Both hand checks are
+recorded (`plans/P963-wire-status.md`). `primitives.md` rows and the re-record command in `docs/DEV_ENVIRONMENT.md` are added.
+UI specs that fail without the wire change too are P966's.
+
+Open: only the phase check (below). Owner: wire.
+
+### Phase check and GPUI suite for P961 to P963
+
+Phase check from `bca85ca9` not green. Run on `ff56fc2fad`: `lint:rules` and `lint:all` pass, `lint:dup` fails, `rs.prod` 42
+against 30 (clones in `kira-api/src/request/chrome.rs`, `kira-editor/src/diff/probes.rs`, `kira-markdown/src/stated.rs`). Go
+tests, real-window specs, clippy, Rust tests and generated wire code did not run in it. The earlier run, on `8923bf4bb9`, passed
+`lint:dup` and Go tests and stopped at the real-window specs (`openbox` missing, since installed). Owner: wire.
+
+Latest full GPUI run, on `8923bf4bb9`: 2,388 passed, 139 failed. 2 of the failures are not in `gpui-pending.json`; fix in
+progress.
 
 ### P964: Windows and system integration (Done)
 
