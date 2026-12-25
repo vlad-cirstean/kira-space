@@ -4,8 +4,11 @@
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::tool_button;
+use kira_ui::row;
 use std::rc::Rc;
 
 use gpui::{
@@ -37,7 +40,7 @@ use kira_wire::maskreview::{ListedColumn, Listing};
 use crate::file_dialog::{FileDialog, danger_question};
 use crate::file_form::note;
 use crate::listing::{Listed, Memo};
-use crate::paint::{mark, text};
+use crate::paint::mark;
 use crate::privacy_tab::kind_button;
 use crate::virtual_box::virtual_box;
 
@@ -178,7 +181,7 @@ impl FileDialog {
     }
 
     pub(crate) fn mask_review(&mut self, kind: &str, cx: &mut Context<Self>) -> AnyElement {
-        let mut view = div().flex().flex_col().gap_by(Space::S4);
+        let mut view = column(Space::S4);
         let title = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_TITLE,
@@ -293,15 +296,9 @@ impl FileDialog {
             ),
         };
         let refresh = cx.listener(|this, _: &(), _, cx| this.refresh_columns(cx));
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S4)
+        column(Space::S4)
             .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S1)
+                column(Space::S1)
                     .child(
                         form_checkbox(
                             "connection-privacy-review-on",
@@ -324,10 +321,7 @@ impl FileDialog {
                     )))),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S4)
+                row(Space::S4)
                     .child(
                         div()
                             .flex_1()
@@ -394,10 +388,7 @@ impl FileDialog {
             let next = allow_all(&this.reviewed(), &live);
             this.set_reviewed(next, cx);
         });
-        div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        row(Space::S4)
             .child(div().flex_1().child(search_field(
                 "connection-privacy-review-search",
                 &self.privacy.review.list.search,
@@ -577,19 +568,10 @@ impl FileDialog {
         if let Some(kind) = &line.rule_kind {
             label = format!("{label} · {kind}");
         }
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let mut row = row(Space::S4)
             .pad_x(Space::S4)
             .size_full()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .font_data()
-                    .child(text(key.clone())),
-            )
+            .child(data_text(key.clone()).flex_1().min_w_0())
             .child(hint(column.data_type.clone()))
             .child(
                 badge("connection-privacy-review-state")

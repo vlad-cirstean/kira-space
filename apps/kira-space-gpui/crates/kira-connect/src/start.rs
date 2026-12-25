@@ -14,10 +14,12 @@ use kira_studio::Connections;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scale::W_105;
 use kira_ui::tokens::colours;
 
 use crate::datagrip::DatagripImport;
@@ -158,10 +160,8 @@ impl Render for StudioStart {
             let rows = self.recent(window, cx);
             if !rows.is_empty() {
                 state = state.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(px(420.0))
+                    column(Space::S0)
+                        .w(px(W_105))
                         .child(text(say(studio::START_RECENT_LABEL, cx)))
                         .children(rows),
                 );

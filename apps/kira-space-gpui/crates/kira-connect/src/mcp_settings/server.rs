@@ -2,7 +2,7 @@
 //! draft, and turning the server on is never silent.
 
 use gpui::{
-    App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window, div,
+    App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
@@ -14,7 +14,6 @@ use kira_i18n::{Arg, format};
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::muted;
@@ -22,6 +21,7 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
+use kira_ui::row;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, DB_MCP_SERVICE_INSTALL_AGENT, DB_MCP_SERVICE_REGENERATE,
@@ -185,9 +185,7 @@ impl ServerPane {
                     .on_change(move |on, _, cx| {
                         pane.update(cx, |this, cx| this.flip(switch, on, cx)).ok();
                     });
-                let mut words = div()
-                    .flex()
-                    .flex_col()
+                let mut words = column(Space::S0)
                     .min_w_0()
                     .child(text(label))
                     .child(muted(t(cx, description, &[])).min_w_0());
@@ -197,7 +195,7 @@ impl ServerPane {
                         muted(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
                     ));
                 }
-                div().flex().gap_by(Space::S2).child(control).child(words)
+                row(Space::S2).items_stretch().child(control).child(words)
             })
             .collect()
     }
@@ -280,7 +278,7 @@ impl ServerPane {
             .on_press(move |_, cx| {
                 pane.update(cx, press).ok();
             });
-        div().flex().child(button)
+        row(Space::S0).items_stretch().child(button)
     }
 
     /// "Expired" rather than a date that looks fine.

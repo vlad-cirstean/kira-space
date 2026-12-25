@@ -6,8 +6,12 @@ use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned_box;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::spacer;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
@@ -308,7 +312,10 @@ impl DatagripImport {
             .when(!row.importable, |el| {
                 el.text_color(colours::FG_MUTED.hsla())
             });
-        let mut check = div().w(IconSize::Md.px()).flex().justify_center();
+        let mut check = kira_ui::row(Space::S0)
+            .items_stretch()
+            .w(IconSize::Md.px())
+            .justify_center();
         if row.importable {
             let this = cx.entity().downgrade();
             let id = uuid.clone();
@@ -338,10 +345,9 @@ impl DatagripImport {
         }
         let brand = match engine_icon(&row.kind).filter(|_| row.importable) {
             Some(engine) => engine.size(15.0).into_any_element(),
-            None => div()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(icon("circle-slash").sized(IconSize::Sm))
-                .into_any_element(),
+            None => {
+                toned_box(Tone::Muted, icon("circle-slash").sized(IconSize::Sm)).into_any_element()
+            }
         };
         line = line.child(check).child(brand).child(
             div()
@@ -384,7 +390,7 @@ impl DatagripImport {
                         ),
                 );
             }
-            line = line.child(div().flex_1());
+            line = line.child(spacer());
             if !row.password_outlook.0.is_empty() {
                 let (label, variant) = outlook(&row.password_outlook);
                 line = line.child(badge("datagrip-row-outlook").variant(variant).label(t(
@@ -395,7 +401,7 @@ impl DatagripImport {
             }
         } else {
             line = line
-                .child(div().flex_1())
+                .child(spacer())
                 .child(mark("datagrip-row-skip-reason", muted(skip_label(row, cx))));
         }
         for code in &row.warnings {
@@ -413,11 +419,9 @@ impl DatagripImport {
                 _ => code.clone(),
             };
             line = line.child(
-                div()
+                toned_box(Tone::Warn, icon("warning").sized(IconSize::Xs))
                     .id(gpui::SharedString::from(code.clone()))
-                    .delayed_tooltip(tooltip(label, None))
-                    .text_color(colours::WARN.hsla())
-                    .child(icon("warning").sized(IconSize::Xs)),
+                    .delayed_tooltip(tooltip(label, None)),
             );
         }
         mark(format!("datagrip-row-{uuid}"), line)
@@ -469,11 +473,7 @@ impl DatagripImport {
                 rows.push(div().child(text(empty)).into_any_element());
             }
             out.push(
-                mark(
-                    "datagrip-preview-rows",
-                    div().flex().flex_col().children(rows),
-                )
-                .into_any_element(),
+                mark("datagrip-preview-rows", column(Space::S0).children(rows)).into_any_element(),
             );
         }
         out
@@ -522,10 +522,7 @@ impl DatagripImport {
             } else {
                 ("error", colours::ERROR)
             };
-            let line = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
+            let line = kira_ui::row(Space::S2)
                 .tall(Height::ControlLg)
                 .pad_x(Space::S3)
                 .child(
@@ -540,7 +537,7 @@ impl DatagripImport {
                         .truncate()
                         .child(text(row.name.clone())),
                 )
-                .child(div().flex_1())
+                .child(spacer())
                 .child(
                     badge("datagrip-report-row-outcome")
                         .variant(variant)
@@ -550,11 +547,7 @@ impl DatagripImport {
         });
         vec![
             summary.into_any_element(),
-            mark(
-                "datagrip-report-rows",
-                div().flex().flex_col().children(rows),
-            )
-            .into_any_element(),
+            mark("datagrip-report-rows", column(Space::S0).children(rows)).into_any_element(),
         ]
     }
 }

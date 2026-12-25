@@ -10,17 +10,20 @@ use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
 use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::caption;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::row;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
-use kira_ui::{KiraStyle as _, TextSize};
 
 use crate::drag::{DraggedConnection, DropAt};
 use crate::panel::ProjectPanel;
@@ -89,11 +92,9 @@ fn status(under: &Under) -> AnyElement {
     };
     let dot =
         status_dot(tone, under.status == "connecting", None).data("status", under.status.clone());
-    let mut slot = div()
+    let mut slot = row(Space::S0)
         .id("status")
-        .flex()
         .flex_none()
-        .items_center()
         .justify_center()
         .size(IconSize::Md.px())
         .child(dot);
@@ -142,10 +143,7 @@ fn error_chip(
 }
 
 fn meta(value: &str) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value.to_owned()))
+    caption(value.to_owned())
 }
 
 /// Every row watches the drag, so a child row takes the line away; only a connection shows one.
@@ -259,12 +257,7 @@ pub(crate) fn render(
         el = el.child(status(under));
         el = el.children(engine_icon(&under.engine));
     } else {
-        el = el.child(
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon(node_icon(row)).sized(IconSize::Sm)),
-        );
+        el = el.child(muted_box(icon(node_icon(row)).sized(IconSize::Sm)).flex_none());
     }
     let query = if row.matched { query } else { "" };
     // The name keeps its width: what follows it gives way first.
@@ -284,9 +277,8 @@ pub(crate) fn render(
     }
     if !row.badges.is_empty() {
         el = el.child(
-            div()
-                .flex()
-                .gap_by(Space::S1)
+            kira_ui::row(Space::S1)
+                .items_stretch()
                 .children(row.badges.iter().map(|badge| meta(badge))),
         );
     }

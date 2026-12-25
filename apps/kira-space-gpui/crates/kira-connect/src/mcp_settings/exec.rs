@@ -19,6 +19,7 @@ use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
+use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
@@ -232,21 +233,10 @@ impl ExecPane {
                     cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
                     announce(copied.clone(), cx);
                 });
-                let line = div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S1)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .font_data()
-                            .child(text(step.command.clone())),
-                    )
+                let line = kira_ui::row(Space::S1)
+                    .child(data_text(step.command.clone()).flex_1().min_w_0())
                     .child(copy);
-                let item = div()
-                    .flex()
-                    .flex_col()
+                let item = column(Space::S0)
                     .child(muted(purpose).min_w_0())
                     .child(line);
                 mark(
@@ -264,7 +254,7 @@ impl ExecPane {
             .variant(ButtonVariant::Link)
             .size(ButtonSize::Inline)
             .on_press(move |_, cx| kira_core::external::open_announced(&url, cx));
-        body.child(div().flex().child(docs))
+        body.child(kira_ui::row(Space::S0).items_stretch().child(docs))
     }
 
     /// One toggle group per effect, then the review switches.
@@ -364,13 +354,16 @@ impl ExecPane {
                     let what = Write::Review(binary.clone());
                     pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
                 });
-            let words = div()
-                .flex()
-                .flex_col()
+            let words = column(Space::S0)
                 .min_w_0()
                 .child(text(label))
                 .child(muted(help).min_w_0());
-            body = body.child(div().flex().gap_by(Space::S2).child(switch).child(words));
+            body = body.child(
+                kira_ui::row(Space::S2)
+                    .items_stretch()
+                    .child(switch)
+                    .child(words),
+            );
         }
         body.children(self.failure(
             &Write::Review(tool.binary.clone()),
@@ -398,11 +391,8 @@ impl ExecPane {
                 values.join(", ")
             }
         };
-        let words = div()
-            .flex()
+        let words = kira_ui::row(Space::S2)
             .flex_wrap()
-            .items_center()
-            .gap_by(Space::S2)
             .child(
                 badge(format!("settings-exec-rule-action-{index}"))
                     .variant(variant)
@@ -492,7 +482,7 @@ impl ExecPane {
                 .map(|(index, rule)| self.rule(tool, *index, rule, all, cx))
                 .collect();
             let testid = format!("settings-exec-rules-{}", tool.binary);
-            body = body.child(mark(testid, div().flex().flex_col().children(rows)));
+            body = body.child(mark(testid, column(Space::S0).children(rows)));
         }
         body = body.children(self.failure(
             &Write::Rules(tool.binary.clone()),
@@ -509,7 +499,7 @@ impl ExecPane {
                 pane.update(cx, |this, cx| this.edit(held.clone(), None, window, cx))
                     .ok();
             });
-        body = body.child(div().flex().child(add));
+        body = body.child(kira_ui::row(Space::S0).items_stretch().child(add));
         let held = levels(tool, &settings.exec_defaults);
         let denied = tool
             .effects
@@ -538,10 +528,8 @@ impl ExecPane {
         settings: &DbMcpSettings,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let head = div()
-            .flex()
+        let head = kira_ui::row(Space::S0)
             .justify_between()
-            .items_center()
             .child(text(tool.label.clone()))
             .child(self.status(tool, cx));
         let mut body = column(Space::S2).min_w_0().child(head);
@@ -557,7 +545,10 @@ impl ExecPane {
             body = body.child(
                 mark(
                     testid,
-                    div().flex().flex_wrap().gap_by(Space::S4).children(parts),
+                    kira_ui::row(Space::S4)
+                        .items_stretch()
+                        .flex_wrap()
+                        .children(parts),
                 )
                 .font_data(),
             );
@@ -615,7 +606,7 @@ impl Render for ExecPane {
                 client::invalidate(&Prefix::method(DB_MCP_SERVICE_EXEC_TOOLS), cx);
             });
         body.children(sections)
-            .child(div().flex().child(refresh))
+            .child(kira_ui::row(Space::S0).items_stretch().child(refresh))
             .child(self.editor.clone())
     }
 }
