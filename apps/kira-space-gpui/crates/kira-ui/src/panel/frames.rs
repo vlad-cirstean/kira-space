@@ -59,8 +59,6 @@ impl RenderOnce for Panel {
             .gap(px(lengths::S_2))
             .h(px(lengths::BAR_H))
             .px(px(lengths::S_3))
-            .border_b_1()
-            .edge()
             .child(
                 div()
                     .flex_1()
@@ -181,7 +179,13 @@ impl StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut bar = NativeStatusBar::new();
+        // The web bar has no rule of its own and pads 8px at each end.
+        let mut bar = NativeStatusBar::new()
+            .border_t_0()
+            .py_0()
+            .h_full()
+            .px(px(lengths::S_4))
+            .gap(px(lengths::S_4));
         // Each side is one mark, so a spec tells which side an item sits on.
         let side = |id: &'static str, items: Vec<AnyElement>| {
             mark(

@@ -194,6 +194,7 @@ impl OpsPanel {
                         })),
                 )
                 .icon("filter")
+                .icon_size(lengths::T_MD)
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Status),
         );

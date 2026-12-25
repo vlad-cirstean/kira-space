@@ -619,7 +619,12 @@ impl ExecCard {
             if self.raw_open {
                 raw = raw.child(self.lines(cx));
             }
-            column = column.child(row(None, None, raw.into_any_element()));
+            // Under fields it lines up with their values; alone it starts at the left.
+            column = column.child(if self.view.fields.is_empty() {
+                div().child(raw)
+            } else {
+                row(None, None, raw.into_any_element())
+            });
         }
         column.into_any_element()
     }

@@ -6,9 +6,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Toggled, Window,
-    div, px,
+    App, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Toggled, Window, div, px,
 };
 
 use crate::controls::{BadgeVariant, badge};
@@ -68,6 +68,10 @@ impl TabSpec {
     }
 }
 
+/// As the tab strip's chips.
+const CHIP_MAX_W: f32 = 208.0;
+const TAB_GLYPH: f32 = 13.0;
+
 type OnTab = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
@@ -97,7 +101,8 @@ pub fn tabs(
 impl Tabs {
     on_select_method!();
 
-    /// A window's tab strip: bordered chips on the chrome ground, long labels cut.
+    /// A window's tab strip: chips on the chrome ground, long labels cut. Without it the tabs are
+    /// the web's secondary tabs, a toggle row.
     #[must_use]
     pub fn chips(mut self) -> Self {
         self.chips = true;
@@ -139,16 +144,16 @@ impl RenderOnce for Tabs {
             cx.stop_propagation();
         };
         let chips = self.chips;
-        let mut row = div().flex().gap(px(if chips { 2.0 } else { lengths::S_2 }));
-        row = if chips {
-            row.items_center()
-                .h(px(lengths::TABBAR_H))
-                .px(px(lengths::S_2))
-                .overflow_hidden()
-                .bg(colours::BG_CHROME.hsla())
-        } else {
-            row.items_end()
-        };
+        let mut row = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_1))
+            .when(chips, |el| {
+                el.h(px(lengths::TABBAR_H))
+                    .px(px(lengths::S_2))
+                    .overflow_hidden()
+                    .bg(colours::BG_CHROME.hsla())
+            });
         for tab in &self.tabs {
             let on = tab.id == self.selected;
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
@@ -157,6 +162,7 @@ impl RenderOnce for Tabs {
                 .role(Role::Button)
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .flex_none()
+                .radius_sm()
                 .text_scale(TextSize::Md)
                 .text_color(if tab.disabled {
                     colours::FG_SUBTLE.hsla()
@@ -168,9 +174,7 @@ impl RenderOnce for Tabs {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .children(tab.icon.map(|name| {
-                    crate::icon(name).size(if chips { 13.0 } else { lengths::ICON_BOX })
-                }))
+                .children(tab.icon.map(|name| crate::icon(name).size(TAB_GLYPH)))
                 .child(div().min_w_0().truncate().child(text(tab.label.clone())))
                 .children(tab.count.map(|count| {
                     badge(format!("{}-count", tab.id))
@@ -180,20 +184,24 @@ impl RenderOnce for Tabs {
                 }));
             item = if chips {
                 item.h(px(lengths::CONTROL_H_LG))
-                    .max_w(px(208.0))
+                    .max_w(px(CHIP_MAX_W))
                     .px(px(lengths::S_3))
-                    .radius_sm()
+                    .border_1()
+                    .border_color(gpui::transparent_black())
                     .when(on, |el| el.bg(colours::BG_ELEVATED.hsla()))
             } else {
-                item.h(px(lengths::H_MD))
+                item.h(px(lengths::CONTROL_H))
                     .px(px(lengths::S_4))
-                    .border_b_2()
-                    .border_color(if on {
-                        colours::ACCENT.hsla()
-                    } else {
-                        gpui::transparent_black()
-                    })
+                    .font_weight(FontWeight::MEDIUM)
+                    .when(on, |el| el.bg(colours::SELECT.hsla()))
             };
+            if !on && !disabled {
+                item = item.hover(|style| {
+                    style
+                        .bg(colours::BG_INPUT.hsla())
+                        .text_color(colours::FG.hsla())
+                });
+            }
             if !disabled {
                 item = item.on_click(move |_, window, cx| {
                     if let Some(f) = &on_select {
@@ -220,10 +228,7 @@ impl RenderOnce for Tabs {
         let row_id = ElementId::Name(format!("{}-row", self.testid).into());
         mark(
             self.testid,
-            row.id(row_id)
-                .track_focus(&focus)
-                .on_key_down(keys)
-                .when(!chips, |el| el.border_b_1().edge()),
+            row.id(row_id).track_focus(&focus).on_key_down(keys),
         )
         .focus(&focus)
         .widget(Widget {

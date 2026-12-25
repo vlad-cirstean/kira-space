@@ -11,7 +11,7 @@ use kira_core::view::hue;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
@@ -144,13 +144,13 @@ impl Render for StudioStart {
                 .tooltip(card)
                 .pending(self.import.read(cx).picking())
                 .on_press(move |_, cx| import.update(cx, |import, cx| import.choose(cx)));
-            let state = empty_state(say(studio::START_EMPTY_TITLE, cx))
+            let state = module_start(say(studio::START_EMPTY_TITLE, cx))
                 .description(say(studio::START_EMPTY_BODY, cx))
                 .child(add)
-                .child(scan);
+                .secondary(scan);
             ("first-run", state)
         } else {
-            let mut state = empty_state(say(common::PRODUCT_KIRA_SPACE_LABEL, cx))
+            let mut state = module_start(say(common::PRODUCT_KIRA_SPACE_LABEL, cx))
                 .description(say(studio::START_OPEN_HINT, cx));
             let rows = self.recent(window, cx);
             if !rows.is_empty() {

@@ -36,11 +36,12 @@ pub fn boxed(testid: impl Into<SharedString>, body: gpui::Div) -> AnyElement {
     let body = body
         .flex()
         .flex_col()
-        .gap(px(lengths::S_1))
-        .p(px(lengths::S_3))
+        .gap(px(lengths::S_4))
+        .p(px(lengths::S_5))
+        .min_w_0()
         .border_1()
         .border_color(colours::BORDER.hsla())
-        .rounded(px(lengths::S_1));
+        .rounded(px(lengths::S_2));
     mark(testid, body)
         .data("approval-box", "")
         .into_any_element()

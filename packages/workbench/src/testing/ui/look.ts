@@ -126,7 +126,11 @@ export async function look(
     return;
   }
   if (!LOOK_DIR) return;
-  if (region) await region.waitFor();
+  if (region) {
+    // As the web's element screenshot, which scrolls a target below the fold into view.
+    await region.scrollIntoViewIfNeeded();
+    await region.waitFor();
+  }
   const masked = await maskedMarks(driver, (shot.mask ?? []) as unknown as UiLocator[]);
   const tree = await driver.markTree(region);
   const base = region ? tree.under : tree.background;
