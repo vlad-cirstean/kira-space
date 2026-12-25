@@ -22,7 +22,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
+use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded, submits};
 use kira_core::view::swatch::swatch_row;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
@@ -31,8 +31,11 @@ use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
+use kira_ui::Fit;
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
-use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, form_input, tags_input, toggle_group};
+use kira_ui::forms::{
+    Field, ToggleItem, ToggleSize, field, form_checkbox, form_input, tags_input, toggle_group,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::KiraStyle as _;
@@ -410,19 +413,12 @@ impl FileDialog {
         (!claimed).then_some(problem)
     }
 
-    fn field(&self, label: String, control: impl IntoElement, pointer: Option<&str>) -> gpui::Div {
-        let mut field = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .gap_by(Space::S1)
-            .child(text(label))
-            .child(control);
-        if let Some(error) = pointer.and_then(|p| self.error_for(p)) {
-            field = field.child(toned(Tone::Error, error.to_owned()));
+    fn field(&self, label: String, control: impl IntoElement, pointer: Option<&str>) -> Field {
+        let field = field(label).child(control);
+        match pointer.and_then(|p| self.error_for(p)) {
+            Some(error) => field.error(error.to_owned()),
+            None => field,
         }
-        field
     }
 
     fn environment_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -459,20 +455,24 @@ impl FileDialog {
             .items_start()
             .gap_by(Space::S3)
             .pad(Space::S6)
-            .child(self.field(
-                name_label.clone(),
-                form_input("api-environment-name", &self.name).label(name_label),
-                Some("/name"),
-            ))
+            .child(
+                self.field(
+                    name_label.clone(),
+                    form_input("api-environment-name", &self.name).label(name_label),
+                    Some("/name"),
+                )
+                .fit(Fit::Grow),
+            )
             .child(
                 self.field(
                     description_label.clone(),
                     form_input("api-environment-description", &self.description)
                         .label(description_label),
                     Some("/description"),
-                ),
+                )
+                .fit(Fit::Grow),
             )
-            .child(self.field(colour_label, picker, Some("/color")).flex_none());
+            .child(self.field(colour_label, picker, Some("/color")));
         mark("api-section-environment", row).into_any_element()
     }
 
@@ -977,7 +977,8 @@ impl Render for FileDialog {
             can_save: self.can_save(cx),
             saving: false,
         };
-        footer.on(surface, Self::discard, Self::save, cx)
+        let surface = footer.on(surface, Self::discard, Self::save, cx);
+        submits(surface, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 }
 
