@@ -31,7 +31,8 @@ use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, save_error,
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, error_alert,
+    is_menu_key, save_error,
 };
 use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
@@ -926,13 +927,8 @@ impl FileView {
                 );
             strips.push(strip.into_any_element());
         }
-        if let Some(error) = &self.error {
-            let alert = alert(AlertVariant::Error)
-                .strip(true)
-                .child(text(error.clone()));
-            strips
-                .push(mark(format!("{prefix}-edit-error"), div().child(alert)).into_any_element());
-        }
+        let edit_error = error_alert(format!("{prefix}-edit-error"), self.error.clone()).strip();
+        strips.extend(edit_error.into_iter().map(IntoElement::into_any_element));
         if self.spec.mode == Mode::Always && self.dirty(cx) && conflict.is_none() {
             let view = cx.entity();
             let save = action_button(format!("{prefix}-save"))
@@ -1020,7 +1016,7 @@ impl Render for FileView {
         }
         let prefix = self.spec.prefix;
         let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-            if event.keystroke.key == "f10" && event.keystroke.modifiers.shift {
+            if is_menu_key(&event.keystroke) {
                 this.blame_menu(window.mouse_position(), window, cx);
             }
         }));

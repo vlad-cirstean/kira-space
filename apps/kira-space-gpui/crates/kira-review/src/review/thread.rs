@@ -19,6 +19,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git, space};
 use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
+    error_alert,
 };
 use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -411,9 +412,8 @@ impl Thread {
     }
 
     fn failure(&self) -> Option<gpui::AnyElement> {
-        let error = self.error.clone()?;
-        let said = alert(AlertVariant::Error).child(text(error));
-        Some(mark("review-thread-error", div().child(said)).into_any_element())
+        let said = error_alert("review-thread-error", self.error.clone());
+        said.into_iter().next().map(IntoElement::into_any_element)
     }
 
     fn posted(&self, number: i64, short: &str, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {

@@ -23,7 +23,7 @@ use kira_query::query::Query;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::status_bar;
-use kira_ui::tokens::colours;
+use kira_ui::{Ground, pane_root};
 use kira_wire::adewire::{Board, FileOpen, TaskFilesWindowTarget, WindowKeyArgs};
 use kira_wire::bridge::ADE_TASK_SERVICE_FILES_WINDOW_TARGET;
 use kira_wire::channels::ADETASK_FILES_OPEN;
@@ -196,11 +196,7 @@ impl Render for FilesWindow {
         .loading(loading);
         mark(
             "ade-files-window",
-            div()
-                .flex()
-                .flex_col()
-                .size_full()
-                .bg(colours::BG.hsla())
+            pane_root(Ground::Base)
                 .child(bar)
                 .child(div().flex_1().min_h_0().children(body))
                 .child(status),

@@ -10,17 +10,19 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
+};
 use kira_ui::forms::{ToggleItem, ToggleSize, field, field_legend, form_input, toggle_group};
 use kira_ui::mark::text;
-use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::picker::{PickerOption, picker_popover};
 use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
@@ -314,11 +316,8 @@ impl WorktreeDialog {
         let mut rows: Vec<gpui::AnyElement> = preflight
             .blockers
             .iter()
-            .map(|blocker| {
-                alert(AlertVariant::Error)
-                    .child(text(blocker_text(blocker, cx)))
-                    .into_any_element()
-            })
+            .flat_map(|blocker| error_alert("worktree-blocker", Some(blocker_text(blocker, cx))))
+            .map(IntoElement::into_any_element)
             .collect();
         if let Some(branch) = self.detach_branch(cx) {
             let this = cx.entity().downgrade();
@@ -489,14 +488,10 @@ impl Render for WorktreeDialog {
         let ready = self.ready(cx);
         let submit = cx.entity().downgrade();
         closable(
-            dialog(
-                "worktree-dialog",
-                say(cx, git::DIALOG_WORKTREE_TITLE),
-                say(cx, common::ACTION_CLOSE_LABEL),
-            )
-            .top(self.top)
-            .size(DialogSize::Md)
-            .dirty(dirty),
+            framed("worktree-dialog", say(cx, git::DIALOG_WORKTREE_TITLE), cx)
+                .top(self.top)
+                .size(DialogSize::Md)
+                .dirty(dirty),
             cx,
         )
         .body(body)

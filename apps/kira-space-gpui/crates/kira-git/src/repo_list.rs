@@ -27,8 +27,9 @@ use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_core::view::layers::{HostLayers, LayerSlot};
-use kira_core::view::overlays::{self, OverlayRegistry};
+use kira_core::view::overlays;
 use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
 use kira_core::view::toasts::toast_error;
 use kira_core::view::tree_panel::{TreePanel, tree_scope};
@@ -450,9 +451,6 @@ impl RepoList {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        let Some(overlays) = OverlayRegistry::of(window, cx) else {
-            return;
-        };
         let call = client::call(ADE_TASK_SERVICE_REPOS, [], cx);
         cx.spawn(async move |this, cx| {
             // An unreadable config only drops the folder from the wording.
@@ -468,9 +466,7 @@ impl RepoList {
                 let view = cx.weak_entity();
                 let mut question = remove_repo_question(name, folder, cx);
                 question.run = Some(Box::new(move |cx| remove(view, id, cx)));
-                overlays
-                    .confirm
-                    .update(cx, |dialog, cx| dialog.ask(question, |_, _| {}, cx));
+                ask(question, window, cx, |_| {});
             })
             .ok();
         })

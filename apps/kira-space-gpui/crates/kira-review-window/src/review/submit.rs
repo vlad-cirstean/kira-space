@@ -1,26 +1,27 @@
 //! The dialog that posts a review or a conversation comment to the change request.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Subscription, WeakEntity,
-    Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, TextareaState};
 use gpui_component::v_flex;
-use kira_core::shortcuts::{self, ShortcutId};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::short_sha;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, guarded};
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, SubmitFooter, discard_and_close, framed, guarded, submits,
+};
 use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, muted_sm, sized,
+    AlertVariant, ButtonVariant, action_button, alert, error_alert, muted_sm, sized,
 };
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::scale::Space;
 use kira_ui::style::TextSize;
 use kira_wire::gitrpc::ChangeRequestReviewStateResult;
@@ -262,10 +263,7 @@ impl Submit {
 }
 
 fn failure(testid: &'static str, said: impl Into<SharedString>) -> gpui::Div {
-    div().child(mark(
-        testid,
-        div().child(alert(AlertVariant::Error).child(text(said.into()))),
-    ))
+    div().children(error_alert(testid, Some(said.into())))
 }
 
 impl Render for Submit {
@@ -312,70 +310,60 @@ impl Render for Submit {
         };
         let refresh = self.refresh_error(cx);
         let dirty = !self.words(cx).trim().is_empty();
-        let press = cx.listener(|this, (): &(), window, cx| this.submit(window, cx));
-        let submit = action_button("ade-review-submit")
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
-            .label(t(cx, label, &[]))
-            .shortcut(shortcuts::chord(ShortcutId::FormSubmit, cx))
-            .pending(self.posting || fetching)
-            .disabled(!self.ready(cx))
-            .on_press(move |window, cx| press(&(), window, cx));
-        let close_label = t(cx, common::ACTION_CLOSE_LABEL, &[]);
-        let surface = dialog(
-            "ade-review-submit-dialog",
-            t(cx, title, &params),
-            close_label,
-        )
-        .size(DialogSize::Md)
-        .resizable(
-            t(cx, common::DIALOG_RESIZE_WIDTH_LABEL, &[]),
-            t(cx, common::DIALOG_RESIZE_HEIGHT_LABEL, &[]),
-        )
-        .top(self.top)
-        .dirty(dirty)
-        .initial_focus(&gpui::Focusable::focus_handle(self.body.read(cx), cx))
-        .body(
-            column(Space::S2)
-                .flex_1()
-                .min_h_0()
-                .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                    let key = &event.keystroke;
-                    if key.key == "enter" && key.modifiers.secondary(cx) {
-                        cx.stop_propagation();
-                        this.submit(window, cx);
-                    }
-                }))
-                .children(self.head_alert(&state, cx))
-                .child(
-                    v_flex().flex_1().min_h(px(96.0)).child(
-                        form_textarea("ade-review-submit-body", &self.body)
-                            .label(t(cx, common::MESSAGE_LABEL, &[]))
-                            .fill(),
-                    ),
-                )
-                .child(note)
-                .children((!refresh.is_empty()).then(|| {
-                    let params = [("reason", Arg::Text(refresh.clone()))];
-                    let said = t(cx, space::ADE_REVIEW_ACTIONS_STATE_FAILED_HINT, &params);
-                    failure("ade-review-submit-refresh-error", said)
-                }))
-                .children((!self.error.is_empty()).then(|| {
-                    let number = state.number;
-                    let requests = self.requests.clone();
-                    let params = [("short", Arg::Text(short(Some(&state), cx)))];
-                    failure("ade-review-submit-error", self.error.clone()).child(
-                        action_button("ade-review-submit-open")
-                            .variant(ButtonVariant::Toolbar)
-                            .icon("go-to-file")
-                            .label(t(cx, space::ADE_REVIEW_ACTIONS_OPEN_LABEL, &params))
-                            .on_press(move |_, cx| {
-                                requests.update(cx, |requests, cx| requests.open_page(number, cx));
-                            }),
+        let ready = self.ready(cx);
+        let surface = framed("ade-review-submit-dialog", t(cx, title, &params), cx)
+            .size(DialogSize::Md)
+            .resizable(
+                t(cx, common::DIALOG_RESIZE_WIDTH_LABEL, &[]),
+                t(cx, common::DIALOG_RESIZE_HEIGHT_LABEL, &[]),
+            )
+            .top(self.top)
+            .dirty(dirty)
+            .initial_focus(&gpui::Focusable::focus_handle(self.body.read(cx), cx))
+            .body(
+                column(Space::S2)
+                    .flex_1()
+                    .min_h_0()
+                    .children(self.head_alert(&state, cx))
+                    .child(
+                        v_flex().flex_1().min_h(px(96.0)).child(
+                            form_textarea("ade-review-submit-body", &self.body)
+                                .label(t(cx, common::MESSAGE_LABEL, &[]))
+                                .fill(),
+                        ),
                     )
-                })),
-        )
-        .footer(submit);
-        guarded(surface, Self::close, cx).on_discard(discard_and_close(self.owner.clone()))
+                    .child(note)
+                    .children((!refresh.is_empty()).then(|| {
+                        let params = [("reason", Arg::Text(refresh.clone()))];
+                        let said = t(cx, space::ADE_REVIEW_ACTIONS_STATE_FAILED_HINT, &params);
+                        failure("ade-review-submit-refresh-error", said)
+                    }))
+                    .children((!self.error.is_empty()).then(|| {
+                        let number = state.number;
+                        let requests = self.requests.clone();
+                        let params = [("short", Arg::Text(short(Some(&state), cx)))];
+                        failure("ade-review-submit-error", self.error.clone()).child(
+                            action_button("ade-review-submit-open")
+                                .variant(ButtonVariant::Toolbar)
+                                .icon("go-to-file")
+                                .label(t(cx, space::ADE_REVIEW_ACTIONS_OPEN_LABEL, &params))
+                                .on_press(move |_, cx| {
+                                    requests
+                                        .update(cx, |requests, cx| requests.open_page(number, cx));
+                                }),
+                        )
+                    })),
+            );
+        let footer = SubmitFooter {
+            testid: "ade-review-submit".into(),
+            label: t(cx, label, &[]).into(),
+            tone: Tone::Primary,
+            ready,
+            pending: self.posting || fetching,
+        };
+        let surface = footer.on(surface, Self::submit, cx);
+        let surface =
+            guarded(surface, Self::close, cx).on_discard(discard_and_close(self.owner.clone()));
+        submits(surface, Self::submit, cx)
     }
 }

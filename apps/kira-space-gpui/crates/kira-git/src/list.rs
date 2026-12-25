@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::clipped;
 use kira_ui::scale::Space;
 use std::ops::Range;
 use std::rc::Rc;
@@ -245,7 +246,7 @@ impl RepoGraphView {
                     .italic()
                     .text_color(colours::FG_MUTED.hsla())
                     .child(icon("chevron-right"))
-                    .child(div().truncate().child(text(message.clone()))),
+                    .child(clipped(message.clone())),
             )
             .data("group-key", plan.group_key(row).to_owned());
             (
@@ -278,10 +279,10 @@ impl RepoGraphView {
         };
         let muted = |content: String| {
             div()
-                .truncate()
+                .min_w_0()
                 .line_height(px(metrics.line))
                 .text_color(colours::FG_MUTED.hsla())
-                .child(text(content))
+                .child(clipped(content))
                 .into_any_element()
         };
         let mut body = div()

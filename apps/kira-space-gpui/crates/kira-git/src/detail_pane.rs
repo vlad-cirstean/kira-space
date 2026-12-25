@@ -27,12 +27,11 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
@@ -298,19 +297,20 @@ impl CommitPane {
                     let url = line[range].to_owned();
                     let open = url.clone();
                     link += 1;
+                    let this = cx.weak_entity();
                     row = row.child(
-                        div()
-                            .id(("meta-link", link))
-                            .role(Role::Button)
-                            .cursor_pointer()
-                            .text_color(colours::INFO.hsla())
-                            .hover(|s| s.underline())
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                if let Some(host) = this.pane.host(cx) {
-                                    host.open_external_link(&open, cx);
-                                }
-                            }))
-                            .child(text(url)),
+                        action_button(format!("meta-link-{link}"))
+                            .variant(ButtonVariant::Link)
+                            .size(ButtonSize::Inline)
+                            .label(url)
+                            .on_press(move |_, cx| {
+                                this.update(cx, |this, cx| {
+                                    if let Some(host) = this.pane.host(cx) {
+                                        host.open_external_link(&open, cx);
+                                    }
+                                })
+                                .ok();
+                            }),
                     );
                 }
                 if done < line.len() {
@@ -700,12 +700,7 @@ impl Render for CommitPane {
         if let Some(error) = error {
             let params = [("error", Arg::from(error.as_str()))];
             let message = t(cx, git::DETAIL_LOAD_ERROR_ERROR, &params);
-            pane = pane.child(
-                alert(AlertVariant::Error)
-                    .strip(true)
-                    .testid("detail-error")
-                    .child(text(message)),
-            );
+            pane = pane.children(error_alert("detail-error", Some(message)).strip());
         }
         // The commit and its parent selector stay under an error, so another parent can be picked.
         pane = if let Some(commit) = commit {
