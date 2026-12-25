@@ -275,6 +275,24 @@
       "old": "322f15bed18896b9e8526c32167a030d354014f3",
       "new": "63a11796009a254f0c76b04cf549515ce2e885b1",
       "reason": "answer the repo open the files tab makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tree.ts",
+      "old": "17a76d96fb9e864388f8edff9bba7132915dbc5f",
+      "new": "221a08bfdd3cd799b4d5f4c9904cefa48392c7d1",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tree.spec.ts",
+      "old": "580843ba7274b99399b5d152b46c2129126e8731",
+      "new": "0d891416735e28aec4c6fed0055b33351e56fdd2",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
+      "new": "bd84a84f627ea99424d180f4f137c69c7018fae5",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
     }
   ]
 }
