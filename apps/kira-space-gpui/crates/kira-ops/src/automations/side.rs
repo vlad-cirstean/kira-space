@@ -4,6 +4,7 @@ use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::note;
+use kira_ui::controls::toned_icon;
 use kira_ui::layout;
 use kira_ui::layout::grow;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -1267,9 +1268,7 @@ fn script_row(
     if row.problem {
         title = title.child(mark(
             "script-row-problem",
-            div()
-                .text_color(colours::ERROR.hsla())
-                .child(icon("error").sized(IconSize::Xs)),
+            toned_icon(kira_ui::controls::Tone::Error, "error", IconSize::Xs),
         ));
     }
     let mut lines = v_flex()
@@ -1357,11 +1356,11 @@ fn broken_row(
         cx,
     );
     let el = el
-        .child(
-            div()
-                .text_color(colours::ERROR.hsla())
-                .child(icon("error").sized(IconSize::Sm)),
-        )
+        .child(toned_icon(
+            kira_ui::controls::Tone::Error,
+            "error",
+            IconSize::Sm,
+        ))
         .child(
             v_flex()
                 .flex_1()

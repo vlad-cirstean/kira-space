@@ -1,5 +1,6 @@
 //! The body rows in view: gutter and cells.
 
+use kira_ui::scale::{CHANGED_BAR_W, HAIRLINE, ICON_BOX};
 use std::ops::Range;
 
 use gpui::{
@@ -28,7 +29,7 @@ const CELL_LIMIT: u32 = 64 * 1024;
 
 /// A hovered row lifts its untinted cells.
 const ROW_GROUP: &str = "grid-row";
-const NAV_SIZE: f32 = 16.0;
+const NAV_SIZE: f32 = ICON_BOX;
 const NAV_PADDING: f32 = 24.0;
 const DELETED_ALPHA: f32 = 0.5;
 
@@ -44,11 +45,13 @@ impl GridView {
     /// The rules of a body cell under its right one: a closed box in a ruled grid, else the bottom
     /// alone. The content of both starts one pixel in.
     fn ruled_box(&self, cell: Stateful<Div>, inset: f32) -> Stateful<Div> {
-        let cell = cell.border_b_1();
+        let cell = cell.border_b(px(HAIRLINE));
         if self.ruled {
-            cell.border_t_1().border_l_1().pl(px(inset))
+            cell.border_t(px(HAIRLINE))
+                .border_l(px(HAIRLINE))
+                .pl(px(inset))
         } else {
-            cell.pt(px(1.0)).pl(px(inset + 1.0))
+            cell.pt(px(HAIRLINE)).pl(px(inset + HAIRLINE))
         }
     }
 
@@ -73,7 +76,7 @@ impl GridView {
         };
         if let Some(editor) = self.editor_at(at) {
             let host = cell_box(("cell", at.column), x, self.widths[at.column])
-                .border_1()
+                .border(px(HAIRLINE))
                 .border_color(colours::FOCUS)
                 .child(div().size_full().child(editor));
             return mark(cell_mark(self.marks, state), host)
@@ -95,7 +98,7 @@ impl GridView {
                 .id(("nav", at.column))
                 .absolute()
                 .left(px(lengths::S_2))
-                .top(px((row_height() as f32 - 1.0 - NAV_SIZE) / 2.0))
+                .top(px((row_height() as f32 - HAIRLINE - NAV_SIZE) / 2.0))
                 .size(px(NAV_SIZE))
                 .flex()
                 .items_center()
@@ -198,7 +201,7 @@ impl GridView {
                     div()
                         .absolute()
                         .inset_0()
-                        .border_1()
+                        .border(px(HAIRLINE))
                         .border_color(colours::FOCUS),
                 );
                 // The driver focuses through the handle; a click would move the selection.
@@ -247,7 +250,7 @@ impl GridView {
             RowState::Insert => Some(colours::OK),
         };
         let gutter = self
-            .ruled_box(div().id("gutter").border_r_1(), 0.0)
+            .ruled_box(div().id("gutter").border_r(px(HAIRLINE)), 0.0)
             .border_color(self.line())
             // A press here must not reach the cell scrolled beneath.
             .block_mouse_except_scroll()
@@ -305,7 +308,7 @@ impl GridView {
                     .top_0()
                     .left_0()
                     .h_full()
-                    .w(px(2.0))
+                    .w(px(CHANGED_BAR_W))
                     .bg(colour.hsla())
             }))
             .child(text(self.source.gutter(row)));
@@ -401,6 +404,6 @@ pub(crate) fn lined(cell: Stateful<Div>, line: Colour) -> Stateful<Div> {
         .items_center()
         .gap(px(lengths::S_2))
         .px(px(lengths::S_4))
-        .border_r_1()
+        .border_r(px(HAIRLINE))
         .border_color(line)
 }

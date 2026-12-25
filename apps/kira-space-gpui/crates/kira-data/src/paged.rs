@@ -1,6 +1,7 @@
 //! What the views that show one engine page at a time share: reading, counting, reconnecting,
 //! their toolbar buttons and their row list.
 
+use kira_ui::controls::tool_button;
 use std::rc::Rc;
 
 use gpui::prelude::*;
@@ -25,9 +26,7 @@ use kira_studio::page::Page;
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
-use kira_ui::controls::{
-    ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert,
-};
+use kira_ui::controls::{ActionButton, AlertVariant, ButtonVariant, Tone, action_button, alert};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
@@ -340,19 +339,6 @@ pub(crate) fn follow<H: PageHost + FindHost>(
 
 fn reconnecting<H: PageHost>(view: &mut H) -> &mut bool {
     &mut view.chrome().reconnecting
-}
-
-/// A toolbar button that shows its `label` as a tooltip.
-pub(crate) fn tool_button(
-    id: &'static str,
-    icon: &'static str,
-    label: SharedString,
-) -> ActionButton {
-    action_button(id)
-        .icon(icon)
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label))
 }
 
 /// The button that opens and closes the search over the loaded page.

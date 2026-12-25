@@ -10,6 +10,7 @@ use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
@@ -19,7 +20,7 @@ use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::detail_header;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 
 use super::common::{date_time, section};
 use super::detail::scroller;
@@ -43,7 +44,7 @@ pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyEleme
             .child(h_flex().items_stretch().justify_end().child(copy))
             .child(mark(
                 "docker-inspect-json",
-                div().text_scale(TextSize::Sm).child(text(raw.to_owned())),
+                sized(TextSize::Sm, raw.to_owned()),
             )),
     )
     .into_any_element()

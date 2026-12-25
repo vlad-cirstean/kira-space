@@ -1,5 +1,7 @@
 //! The fields popover: the top-level fields the read returns, applied when it closes.
 
+use kira_ui::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 
 use gpui::prelude::*;
@@ -105,7 +107,7 @@ impl DocumentView {
         popover = popover.child(
             div()
                 .flex()
-                .gap_1()
+                .gap_by(Space::S2)
                 .child(choose(
                     "document-projection-select-all",
                     "check-all",

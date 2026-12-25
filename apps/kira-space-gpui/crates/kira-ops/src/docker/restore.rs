@@ -14,9 +14,10 @@ use kira_i18n::messages::catalog::{common, docker};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
+use kira_ui::controls::sized;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 use kira_wire::bridge as b;
 use kira_wire::docker::{RestoreArgs, RestoreDismissArgs, RestoreState};
 
@@ -54,10 +55,7 @@ pub(super) fn restore_banner(
             docker::RESTORE_BANNER_STARTING_STATUS,
             &[("count", count(starting))],
         );
-        lines = lines.child(mark(
-            "docker-restore-starting",
-            div().text_scale(TextSize::Sm).child(text(words)),
-        ));
+        lines = lines.child(mark("docker-restore-starting", sized(TextSize::Sm, words)));
     }
     let store = store.clone();
     let review = action_button("docker-restore-review")

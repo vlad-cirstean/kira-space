@@ -10,10 +10,10 @@ use kira_ui::mark::mark;
 use crate::{Editor, EditorLanguage, EditorOptions, Tints};
 
 /// An editor row's height in the theme's code size.
-const ROW: f32 = 20.0;
+const ROW: f32 = kira_ui::scale::FITTED_LINE;
 /// Kept clear on the sizing text's right for the editor's margin, so it wraps no later
 /// than the editor does.
-const SIZER_INSET: f32 = 24.0;
+const SIZER_INSET: f32 = kira_ui::scale::FITTED_PAD_RIGHT;
 /// A read-only editor as tall as its text laid out at the dialog's width, so no line is below the
 /// box's edge.
 pub struct FittedCode {
@@ -61,7 +61,7 @@ impl FittedCode {
         let sizer = div()
             .invisible()
             .pr(px(SIZER_INSET))
-            .font_family(cx.theme().mono_font_family.clone())
+            .font_family(kira_ui::controls::DATA_FONT)
             .text_size(cx.theme().mono_font_size)
             .line_height(px(ROW))
             .child(self.value.clone());

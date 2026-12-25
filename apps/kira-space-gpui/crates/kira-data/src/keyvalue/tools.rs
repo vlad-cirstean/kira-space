@@ -1,7 +1,7 @@
 //! The pane's badge line, toolbar and the tab's refresh and stop bar.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Window, div};
+use gpui::{AnyElement, App, Context, Window};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_i18n::Arg;
@@ -11,13 +11,17 @@ use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{hint, tool_button};
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::{mark, text};
+use kira_ui::panel::toolbar;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Separator, separator};
 
 use super::KeyValuePane;
-use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
+use crate::paged::{next_button, press, search_toggle, stop_button};
 use crate::pager;
-use crate::view::{self, say, say_with};
+use crate::view::{say, say_with};
 use kira_core::view::run_state::run_state;
 
 pub(super) fn type_name(kind: RedisType) -> &'static str {
@@ -30,10 +34,6 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
         RedisType::Stream => "stream",
         RedisType::Object => "object",
     }
-}
-
-fn row() -> gpui::Div {
-    view::toolbar_row()
 }
 
 impl KeyValuePane {
@@ -50,7 +50,7 @@ impl KeyValuePane {
         )
         .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("keyvalue-stop", loading, cx);
-        row()
+        toolbar()
             .child(refresh)
             .child(stop)
             .child(run_state(
@@ -65,7 +65,7 @@ impl KeyValuePane {
     pub(super) fn badges(&self, cx: &App) -> Option<AnyElement> {
         let page = self.shown.as_ref()?;
         let plain = |id: &'static str, label: String| badge(id).label(label).data_font(true);
-        let mut line = row().child(plain(
+        let mut line = toolbar().child(plain(
             "keyvalue-type",
             type_name(page.redis_type).to_owned(),
         ));
@@ -166,10 +166,8 @@ impl KeyValuePane {
 
     /// Keys or fields loaded, and the last count.
     fn status_line(&self, cx: &App) -> String {
-        let Some(page) = &self.shown else {
-            return String::new();
-        };
-        let args = [("count", Arg::from(page.row_count as i64))];
+        let loaded = self.shown.as_ref().map_or(0, |page| page.row_count);
+        let args = [("count", Arg::from(loaded as i64))];
         let mut line = say_with(studio::KEY_VALUE_STATUS_LOADED_STATUS, &args, cx);
         if let Some(count) = self.state.count {
             let total = count_float(&self.locale(cx), count.value);
@@ -199,8 +197,8 @@ impl KeyValuePane {
             .as_ref()
             .is_some_and(|p| p.position.strategy == Strategy::Offset);
         let status = self.status_line(cx);
-        let status = mark("keyvalue-status", div().child(text(status)));
-        let mut bar = row();
+        let status = mark("keyvalue-status", hint(status).font_data());
+        let mut bar = toolbar();
         if paged {
             bar = bar.child(
                 tool_button(
@@ -222,14 +220,14 @@ impl KeyValuePane {
             );
             bar = bar
                 .child(next)
-                .child(pager::separator())
+                .child(separator(Separator::Gap))
                 .child(pager::page_sizes(
                     "keyvalue-",
                     self.page_size,
                     Self::set_page_size,
                     cx,
                 ))
-                .child(pager::separator());
+                .child(separator(Separator::Gap));
         }
         let count = tool_button(
             "keyvalue-count",
@@ -238,11 +236,11 @@ impl KeyValuePane {
         )
         .on_press(press(cx, |view, _, cx| view.count(cx)));
         let search = search_toggle("keyvalue-search", self.find.open, cx);
-        bar = bar.child(count).child(pager::separator());
+        bar = bar.child(count).child(separator(Separator::Gap));
         for write in self.writes(cx) {
             bar = bar.child(write);
         }
-        bar = bar.child(pager::separator()).child(search);
+        bar = bar.child(separator(Separator::Gap)).child(search);
         mark("keyvalue-toolbar", bar).into_any_element()
     }
 }

@@ -1,12 +1,15 @@
 //! The head, the data and filter toolbars, the columns popover, sorting and column order.
 
+use kira_ui::controls::tool_button;
+use kira_ui::row;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Height, Separator, Space, Width, separator};
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
-use gpui_component::ActiveTheme as _;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
@@ -19,7 +22,6 @@ use kira_ui::controls::{
 use kira_ui::forms::SuggestField;
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::lengths;
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
@@ -27,7 +29,7 @@ use super::{DataView, shown_sort};
 use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::paged::{halt_button, press, refresh_button, tool_button};
+use crate::paged::{halt_button, press, refresh_button};
 use crate::pager::{self, Paged as _};
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 use kira_core::view::run_state::run_state;
@@ -310,13 +312,10 @@ impl DataView {
         let strategy = self.rows.as_ref().map_or("offset", |rows| {
             pager::strategy_name(rows.page().position.strategy)
         });
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap_1p5()
-            .px_2()
-            .h(px(lengths::BAR_H));
+            .pad_x(Space::S4)
+            .tall(Height::Bar);
         bar = bar
             .child(
                 refresh_button("toolbar-refresh", loading, cx)
@@ -326,7 +325,7 @@ impl DataView {
                 halt_button("toolbar-stop", loading, cx)
                     .on_press(press(cx, |view: &mut DataView, _, cx| view.stop(cx))),
             )
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(pager::pager("", self, has_page, strategy, cx))
             .child(pager::page_sizes(
                 "",
@@ -575,24 +574,20 @@ impl DataView {
                     view.open_history(window.mouse_position(), cx)
                 });
             });
-        let data = cx.theme().mono_font_family.clone();
-        let bar = div()
-            .flex()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .h(px(32.0))
+        let bar = row(Space::S4)
+            .pad_x(Space::S4)
+            .tall(Height::Bar)
             .child(history)
             .child(
                 div()
                     .flex_1()
-                    .font_family(data.clone())
+                    .font_data()
                     .child(self.filters.where_box.clone()),
             )
             .child(
                 div()
-                    .w(px(224.0))
-                    .font_family(data)
+                    .wide(Width::W56)
+                    .font_data()
                     .child(self.filters.order_box.clone()),
             )
             .child(clear);

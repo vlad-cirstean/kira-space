@@ -3,7 +3,9 @@
 use gpui::{Div, ParentElement as _, SharedString, Styled as _, div};
 
 use super::tone::Tone;
+use crate::icon::icon;
 use crate::mark::text;
+use crate::scale::IconSize;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::colours;
 
@@ -42,6 +44,18 @@ pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
         .text_scale(TextSize::Sm)
         .text_color(tone.colour().hsla())
         .child(text(body.into()))
+}
+
+/// Words at a step of the text scale, in the colour around them.
+pub fn sized(size: TextSize, body: impl Into<SharedString>) -> Div {
+    div().text_scale(size).child(text(body.into()))
+}
+
+/// A small icon in a status tone, such as the mark of a broken row.
+pub fn toned_icon(tone: Tone, name: impl Into<SharedString>, size: IconSize) -> Div {
+    div()
+        .text_color(tone.colour().hsla())
+        .child(icon(name).sized(size))
 }
 
 /// A value that came from data, in the data font.

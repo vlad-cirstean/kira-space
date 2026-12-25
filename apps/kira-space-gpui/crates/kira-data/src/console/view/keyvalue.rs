@@ -1,10 +1,10 @@
 //! A key-value result of the console: the key-value view's cells over one set of field rows.
 
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, div};
-use gpui_component::ActiveTheme as _;
+use gpui::{AnyElement, Context, div};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::page::KeyValuePage;
 use kira_ui::list::ListHandle;
@@ -71,16 +71,15 @@ impl ConsoleView {
         cx.notify();
     }
 
-    fn kv_row(&self, at: usize, stop: &RowStop, cx: &App) -> AnyElement {
+    fn kv_row(&self, at: usize, stop: &RowStop) -> AnyElement {
         let Some(page) = self.keyvalue() else {
             return div().into_any_element();
         };
         let selected = self.kv_state().is_some_and(|s| s.selected == Some(at));
-        let data = cx.theme().mono_font_family.clone();
-        let field = cell(Some(FIELD)).font_family(data.clone());
+        let field = cell(Some(FIELD)).font_data();
         let field = found(field, self.find.matched_cell(at, 0))
             .child(text(shown_text(&page.fields.text(at))));
-        let value = cell(None).font_family(data);
+        let value = cell(None).font_data();
         let value = found(value, self.find.matched_cell(at, 1))
             .child(text(shown_text(&page.values.text(at))));
         let row = option_row(("console-result-kv-row", at), selected, stop)
@@ -119,7 +118,7 @@ impl ConsoleView {
             return div().into_any_element();
         };
         let acts = RowActs {
-            draw: |view: &Self, at, stop, _, cx| view.kv_row(at, stop, cx),
+            draw: |view: &Self, at, stop, _, _| view.kv_row(at, stop),
             select: Self::kv_select,
             menu: Self::kv_menu,
         };

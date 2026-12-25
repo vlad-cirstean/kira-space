@@ -1,13 +1,14 @@
 //! A plain table: a head row and body rows that share column widths, the web's `Table` family.
-//! A virtualized or editable grid is `kira-grid` or `FieldTable`, not this.
+//! An editable or wide grid is `kira-grid` or `FieldTable`, not this. A list too long to draw
+//! whole draws `table_head` and `table_line` over its own virtual list.
 
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
+use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
-    Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div,
-    px,
+    AnyElement, App, Div, InteractiveElement, IntoElement, MouseButton, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
+    Window, div, px,
 };
 
 use crate::ScrollThumbs as _;
@@ -85,6 +86,7 @@ pub struct Cell {
     content: CellContent,
     testid: Option<SharedString>,
     tone: Option<Tone>,
+    medium: bool,
 }
 
 impl Cell {
@@ -93,6 +95,7 @@ impl Cell {
             content,
             testid: None,
             tone: None,
+            medium: false,
         }
     }
 
@@ -113,6 +116,13 @@ impl Cell {
     #[must_use]
     pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
         self.testid = Some(testid.into());
+        self
+    }
+
+    /// Medium weight, as a total's row.
+    #[must_use]
+    pub fn medium(mut self) -> Self {
+        self.medium = true;
         self
     }
 
@@ -298,6 +308,84 @@ fn resolve(columns: &[TableColumn], rows: &[TableRow], window: &mut Window) -> V
         .collect()
 }
 
+/// The head row over rows drawn elsewhere, as by a virtual list, over the same `columns`.
+pub fn table_head(columns: impl IntoIterator<Item = TableColumn>) -> AnyElement {
+    let columns: Vec<TableColumn> = columns.into_iter().collect();
+    let slots = slots(&columns, columns.iter().map(|column| column.width), false);
+    head_element(columns, &slots)
+}
+
+/// One row over `columns` in the box a virtual list gives it. The host adds focus, role and marks.
+/// A `Content` column grows: rows not drawn cannot be measured.
+pub fn table_line(
+    id: impl Into<SharedString>,
+    columns: impl IntoIterator<Item = TableColumn>,
+    cells: impl IntoIterator<Item = Cell>,
+    selected: bool,
+) -> Stateful<Div> {
+    let columns: Vec<TableColumn> = columns.into_iter().collect();
+    let slots = slots(&columns, columns.iter().map(|column| column.width), false);
+    let line = div()
+        .id(id.into())
+        .flex()
+        .items_center()
+        .size_full()
+        .children(
+            cells
+                .into_iter()
+                .zip(slots)
+                .map(|(cell, slot)| cell_element(cell, slot)),
+        );
+    row_fill(line, selected, true)
+}
+
+fn slots(
+    columns: &[TableColumn],
+    widths: impl IntoIterator<Item = ColumnWidth>,
+    dividers: bool,
+) -> Vec<Slot> {
+    let count = columns.len();
+    columns
+        .iter()
+        .zip(widths)
+        .enumerate()
+        .map(|(at, (column, width))| Slot {
+            width,
+            max: column.max,
+            end: column.end,
+            wrap: column.wrap,
+            divider: dividers && at + 1 < count,
+        })
+        .collect()
+}
+
+fn head_element(columns: Vec<TableColumn>, slots: &[Slot]) -> AnyElement {
+    let head = band(div(), false)
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_MUTED.hsla())
+        .children(columns.into_iter().zip(slots).map(|(column, at)| {
+            let title = div()
+                .min_w_0()
+                .truncated(Truncate::End)
+                .child(text(column.title));
+            mark("table-head", slot(Slot { wrap: false, ..*at }).child(title))
+        }));
+    mark("table-header", head).into_any_element()
+}
+
+/// The fill of a row: the selection, else the hover of one that answers a press.
+fn row_fill<E: Styled + InteractiveElement + FluentBuilder>(
+    row: E,
+    selected: bool,
+    interactive: bool,
+) -> E {
+    row.when(interactive && !selected, |el| {
+        el.hover(|style| style.bg(colours::BG_INPUT.hsla()))
+    })
+    .when(selected, |el| el.bg(colours::SELECT.hsla()))
+}
+
 /// What one column does to every one of its cells.
 #[derive(Clone, Copy)]
 struct Slot {
@@ -350,6 +438,7 @@ fn cell_element(cell: Cell, column: Slot) -> AnyElement {
         CellContent::Element(element) => element,
     };
     let el = slot(column)
+        .when(cell.medium, |el| el.medium())
         .when_some(cell.tone, |el, tone| el.text_color(tone.colour().hsla()))
         .child(content);
     let testid = cell.testid.unwrap_or_else(|| "table-cell".into());
@@ -371,13 +460,9 @@ fn row_element(
         Some(focus) => pressable(id, focus, false, row.on_press),
         None => div().id(id),
     };
-    let line = band(base, grows)
+    let line = row_fill(band(base, grows), selected, interactive)
         .role(Role::Row)
         .when(focus.is_some(), |el| el.focus_ring())
-        .when(interactive && !selected, |el| {
-            el.hover(|style| style.bg(colours::BG_INPUT.hsla()))
-        })
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .when_some(row.on_menu, |el, open| {
             el.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                 open(event.position, window, cx);
@@ -411,34 +496,10 @@ fn row_element(
 impl RenderOnce for Table {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let widths = resolve(&self.columns, &self.rows, window);
-        let count = self.columns.len();
-        let dividers = self.dividers;
         let grows = self.columns.iter().any(|column| column.wrap);
-        let slots: Vec<Slot> = self
-            .columns
-            .iter()
-            .zip(widths)
-            .enumerate()
-            .map(|(at, (column, width))| Slot {
-                width,
-                max: column.max,
-                end: column.end,
-                wrap: column.wrap,
-                divider: dividers && at + 1 < count,
-            })
-            .collect();
+        let slots = slots(&self.columns, widths, self.dividers);
         let testid = self.testid;
-        let head = band(div(), false)
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .children(self.columns.into_iter().zip(&slots).map(|(column, at)| {
-                let title = div()
-                    .min_w_0()
-                    .truncated(Truncate::End)
-                    .child(text(column.title));
-                mark("table-head", slot(Slot { wrap: false, ..*at }).child(title))
-            }));
+        let head = head_element(self.columns, &slots);
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
@@ -468,7 +529,7 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .text_scale(TextSize::Md)
-            .child(mark("table-header", head))
+            .child(head)
             .child(body);
         mark(testid, el).data("slot", "table")
     }

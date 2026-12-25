@@ -17,6 +17,8 @@ use kira_studio::{Connections, path};
 use kira_ui::controls::{ButtonVariant, action_button, alert};
 use kira_ui::forms::{form_input, form_textarea};
 use kira_ui::overlay::point_popover;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Space, column, row};
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
@@ -541,7 +543,7 @@ impl KeyValuePane {
         let buttons = div()
             .flex()
             .justify_end()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(
                 action_button(cancel_id)
                     .label(say(common::ACTION_CANCEL_LABEL, cx))
@@ -553,7 +555,7 @@ impl KeyValuePane {
                     view.update(cx, |view, cx| save(view, window, cx));
                 }),
             );
-        let body = div().flex().flex_col().gap_1().p_2().child(buttons);
+        let body = column(Space::S2).pad(Space::S4).child(buttons);
         Some(popover.child(body).into_any_element())
     }
 
@@ -577,7 +579,7 @@ impl KeyValuePane {
         let note = mark("keyvalue-object-edit-note", div().child(text(message)));
         let strip = alert(kira_ui::controls::AlertVariant::Warn)
             .strip(true)
-            .child(div().flex().items_center().gap_2().child(note).child(save));
+            .child(row(Space::S4).child(note).child(save));
         Some(mark("keyvalue-object-edit-pending", strip).into_any_element())
     }
 }

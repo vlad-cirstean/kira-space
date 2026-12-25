@@ -706,7 +706,7 @@ impl Render for GridView {
             .flex_col()
             .text_scale(TextSize::Md)
             // The data font's own line, as the web's `normal`.
-            .line_height(relative(1.32))
+            .line_height(relative(kira_ui::scale::GRID_LINE))
             .text_color(colours::FG)
             .bg(colours::BG.hsla())
             .on_mouse_move(cx.listener(|grid, event: &MouseMoveEvent, _, cx| grid.moved(event, cx)))

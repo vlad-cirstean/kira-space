@@ -5,7 +5,7 @@ mod sections;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Entity, ScrollHandle, SharedString, Subscription,
-    Window, div, px,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -23,7 +23,10 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
+use kira_ui::{Height, Space};
+use kira_ui::{column, row};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
@@ -399,13 +402,10 @@ impl DefinitionView {
                     view.update(cx, |view, cx| view.toggle_search(window, cx));
                 })
         };
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S3)
             .flex_none()
-            .items_center()
-            .gap_1p5()
-            .px_2()
-            .min_h(px(28.0))
+            .pad_x(Space::S4)
+            .min_h(Height::Row.px())
             .child(refresh)
             .child(pane)
             .child(search)
@@ -483,12 +483,7 @@ impl TextFindHost for DefinitionView {
 impl Render for DefinitionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        self.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        ));
+        self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
         self.find_key = Some(view::command(
             ShortcutId::ViewFind,
             Self::toggle_search,
@@ -501,10 +496,8 @@ impl Render for DefinitionView {
             text_find::search(self, cx);
         }
         let connected = view::connected(&self.connection_id, cx);
-        let mut root = div()
+        let mut root = column(Space::S0)
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .child(self.head(cx))
             .child(self.toolbar(cx));
@@ -516,10 +509,7 @@ impl Render for DefinitionView {
         }
         let notes = self.loaded.as_ref().map(|l| l.definition.notes.clone());
         if let Some(notes) = notes.filter(|n| self.pane == "source" && !n.is_empty()) {
-            let lines = div()
-                .flex()
-                .flex_col()
-                .children(notes.into_iter().map(text));
+            let lines = column(Space::S0).children(notes.into_iter().map(text));
             let strip = alert(AlertVariant::Info).strip(true).child(lines);
             root = root.child(mark("definition-notes", strip));
         }
@@ -530,7 +520,13 @@ impl Render for DefinitionView {
                 say(studio::DEFINITION_STRUCTURE_FILTER_PLACEHOLDER, cx),
                 say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
-            root = root.child(div().flex_none().px_2().pb_1().child(field));
+            root = root.child(
+                div()
+                    .flex_none()
+                    .pad_x(Space::S4)
+                    .pb(Space::S2.px())
+                    .child(field),
+            );
         }
         if !connected && self.loaded.is_some() {
             root = root.child(view::stale_strip(

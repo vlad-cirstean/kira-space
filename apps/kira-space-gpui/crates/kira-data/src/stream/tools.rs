@@ -1,19 +1,23 @@
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, div, px};
+use gpui::{AnyElement, App, Context, div};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
 use kira_i18n::format::count_float;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
+use kira_ui::controls::{toned, tool_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::panel::toolbar;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
+use crate::paged::{next_button, press, search_toggle, stop_button};
 use crate::pager;
-use crate::view::{self, counted, say, say_with};
+use crate::view::{counted, say, say_with};
 use kira_core::view::run_state::run_state;
 
 impl StreamView {
@@ -49,12 +53,10 @@ impl StreamView {
         let field = form_input("stream-poll-visibility", &self.visibility_input).invalid(!valid);
         let mut items = vec![
             div().child(hide).into_any_element(),
-            div().w(px(72.0)).child(field).into_any_element(),
+            div().wide(Width::W18).child(field).into_any_element(),
         ];
         if !valid {
-            let error = div()
-                .text_color(kira_ui::tokens::colours::ERROR.hsla())
-                .child(text(self.visibility_hint(cx)));
+            let error = toned(Tone::Error, self.visibility_hint(cx));
             items.push(mark("stream-poll-visibility-error", error).into_any_element());
         }
         items
@@ -139,10 +141,10 @@ impl StreamView {
             count = count.tone(Tone::Error);
         }
         let status = self.status_line(cx);
-        let mut bar = view::toolbar_row()
+        let mut bar = toolbar()
             .child(refresh)
             .child(stop)
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(count)
             .child(mark("stream-status", div().child(text(status))));
         if batch {
@@ -163,7 +165,7 @@ impl StreamView {
         let search = search_toggle("stream-search-toggle", self.find.open, cx);
         let max = self.caps["maxPageSize"].as_i64();
         bar = bar
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(pager::page_sizes_up_to(
                 "stream-",
                 self.page_size,
@@ -171,7 +173,7 @@ impl StreamView {
                 Self::set_page_size,
                 cx,
             ))
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(search)
             .child(run_state(
                 &self.tab_id,
