@@ -22,6 +22,7 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
+use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
 };
@@ -758,7 +759,7 @@ fn base_text(row: &BranchLine) -> Option<AnyElement> {
             (!base.name.is_empty())
                 .then(|| div().min_w_0().truncate().child(text(base.name.clone()))),
         );
-    let mut marked = mark("ade-base-marker", body).font_data();
+    let mut marked = mark("ade-base-marker", body.font_family(DATA_FONT)).font_data();
     if base.pending {
         marked = marked.data("pending", "true");
     }
@@ -840,7 +841,9 @@ fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
     mark(
         "ade-branch-name",
         div()
+            .min_w_0()
             .truncate()
+            .font_family(DATA_FONT)
             .line_height(px(18.0))
             .text_color(if row.draft || row.detached {
                 colours::FG_SUBTLE.hsla()
@@ -858,10 +861,20 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
             "ade-branch-context",
             div()
                 .flex_1()
-                .truncate()
+                .min_w_0()
+                .relative()
+                .h(px(18.0))
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
-                .child(text(row.context.clone())),
+                // Laid out of flow, so the text is shaped at its final width alone.
+                .child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .truncate()
+                        .line_height(px(18.0))
+                        .child(text(row.context.clone())),
+                ),
         )
         .into_any_element()
     })

@@ -200,6 +200,7 @@ impl PlanView {
                 &[("value", Arg::Text(card.estimate.clone()))],
             );
             button
+                .size(ButtonSize::Chip)
                 .label(card.estimate.clone())
                 .name(name)
                 .into_any_element()
