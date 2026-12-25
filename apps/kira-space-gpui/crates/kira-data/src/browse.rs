@@ -409,8 +409,10 @@ impl BrowseView {
             .icon("refresh")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
-            .shortcut(chord(ShortcutId::ViewRefresh, cx))
+            .tooltip(
+                tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
+                    .shortcut(chord(ShortcutId::ViewRefresh, cx)),
+            )
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
         let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
             let view = cx.entity();
