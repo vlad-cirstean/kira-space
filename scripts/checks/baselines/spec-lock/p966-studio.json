@@ -206,13 +206,13 @@
     },
     {
       "path": "packages/workbench/src/testing/ui/driver/parts.ts",
-      "old": "a36816a3dab5bb60365d0e104f9ced775f56f669",
+      "old": "5d2109be24d67512ef71ca2c5907f93de9332bdd",
       "new": "547a10ae33e2d506508d89fbb22a8497bdf496d2",
       "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
     },
     {
       "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
-      "old": "1c3219138ae49cac852b85beb5bcd4cd04a50134",
+      "old": "cfdd58436053b968a5bb7425184f23edf429a8e0",
       "new": "e71cab095cc22829e6c6dc92f570f0c69284cd10",
       "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
     },
@@ -221,6 +221,36 @@
       "old": "2a2339748f6d419e2ef84b11eb2b099bce76fc9b",
       "new": "ec06432977fa586e4afe36753306dcc229231248",
       "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request-body.spec.ts",
+      "old": "39d47d4488c780ff55cc022138abf177d5a2efa8",
+      "new": "1d1b63ff53f17d3dac4888eb6b4287dd1ce73795",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "6e35fdba1cfbb5194af445dd63ab839aa54ca801",
+      "new": "efd632a046357dce5b120925064ab2682375ebbe",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "547a10ae33e2d506508d89fbb22a8497bdf496d2",
+      "new": "68043c3e1ccfbde67a9df65916eef5957e2ae09b",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "e71cab095cc22829e6c6dc92f570f0c69284cd10",
+      "new": "d7a4e0c5796e606b38622e50b7054d4429af940f",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
+      "new": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
     }
   ]
 }
