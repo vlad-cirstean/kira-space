@@ -1,5 +1,6 @@
 //! One window's Docker state: what is selected, the reads it draws from and the calls it makes.
-//! Alive only while the Docker module shows: leaving it drops the watch and the stats feed.
+//! Alive only while the Docker module shows: leaving it, or a window out of sight, drops the watch
+//! and the stats feed.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
@@ -193,6 +194,8 @@ pub(super) struct Docker {
     detail: Option<(String, Read<ContainerDetail>)>,
     inspect: Option<((Kind, String), Read<InspectResult>)>,
     pub(super) samples: Entity<Samples>,
+    /// Whether the window's frames are presented; a hidden one holds no watch and no feed.
+    shown: bool,
     subscribed: Vec<String>,
     /// The feed may have been dropped on the other side: subscribe again, whatever it holds.
     resubscribe: bool,
@@ -277,6 +280,7 @@ impl Docker {
             detail: None,
             inspect: None,
             samples: cx.new(|_| Samples::default()),
+            shown: true,
             subscribed: Vec::new(),
             resubscribe: false,
             switched: false,
@@ -302,8 +306,34 @@ impl Docker {
         this
     }
 
-    fn watch_again(&mut self, cx: &mut Context<Self>) {
+    /// A window out of sight keeps what it read and hears nothing; back in sight it reads again.
+    pub(super) fn set_shown(&mut self, shown: bool, cx: &mut Context<Self>) {
+        if self.shown == shown {
+            return;
+        }
+        self.shown = shown;
         if !self.active {
+            return;
+        }
+        if shown {
+            self.watch_again(cx);
+            client::invalidate(&Prefix::service("DockerService"), cx);
+            return;
+        }
+        let window_key = self.window_key.clone();
+        let args = (WindowArgs { window_key },);
+        send(b::DOCKER_SERVICE_UNWATCH, args, cx);
+        self.poll = None;
+        self.stats_delay.cancel();
+        if !std::mem::take(&mut self.subscribed).is_empty() {
+            let window_key = self.window_key.clone();
+            let args = (WindowArgs { window_key },);
+            send(b::DOCKER_SERVICE_STATS_UNSUBSCRIBE, args, cx);
+        }
+    }
+
+    fn watch_again(&mut self, cx: &mut Context<Self>) {
+        if !self.active || !self.shown {
             return;
         }
         let args = (WindowArgs {
@@ -321,12 +351,11 @@ impl Docker {
         let args = (WindowArgs {
             window_key: self.window_key.clone(),
         },);
-        let method = if on {
-            b::DOCKER_SERVICE_WATCH
-        } else {
-            b::DOCKER_SERVICE_UNWATCH
-        };
-        send(method, args, cx);
+        if !on {
+            send(b::DOCKER_SERVICE_UNWATCH, args, cx);
+        } else if self.shown {
+            send(b::DOCKER_SERVICE_WATCH, args, cx);
+        }
         if on {
             let args = (StatusArgs::default(),);
             self.status = read(b::DOCKER_SERVICE_STATUS, &args, cx);
@@ -380,7 +409,7 @@ impl Docker {
 
     /// Brings the reads in line with the status and the selection.
     fn sync(&mut self, cx: &mut Context<Self>) {
-        if !self.active {
+        if !self.active || !self.shown {
             return;
         }
         self.poll_while_down(cx);
@@ -839,7 +868,7 @@ impl Docker {
     }
 
     fn sampled(&mut self, samples: Vec<StatsSample>, cx: &mut Context<Self>) {
-        if !self.active {
+        if !self.active || !self.shown {
             return;
         }
         self.samples.update(cx, |held, cx| {

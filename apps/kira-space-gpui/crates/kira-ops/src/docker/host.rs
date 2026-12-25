@@ -20,7 +20,7 @@ pub struct DockerHost {
     pub(super) restore: RestoreForm,
     layers: HostLayers,
     slot: LayerSlot,
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 fn bullet(testid: &'static str, line: String) -> AnyElement {
@@ -126,12 +126,19 @@ impl DockerHost {
             host.layers.sync(&mut host.slot, open, window, cx);
             cx.notify();
         });
+        let shown = window.is_visible();
+        store.update(cx, |store, cx| store.set_shown(shown, cx));
+        let visibility = cx.observe_window_visibility(window, |host, visibility, _, cx| {
+            let shown = visibility.is_visible();
+            host.store
+                .update(cx, |store, cx| store.set_shown(shown, cx));
+        });
         Self {
             store,
             restore: RestoreForm::default(),
             layers: HostLayers::of(window, cx),
             slot: LayerSlot::default(),
-            _subscription: subscription,
+            _subscriptions: [subscription, visibility],
         }
     }
 }
