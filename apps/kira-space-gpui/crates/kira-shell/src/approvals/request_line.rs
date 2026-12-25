@@ -2,6 +2,7 @@
 //! pair per line. The text is the raw URL (no parsing, no decoding), so kept references land.
 
 use super::kinds::KEPT_ALPHA;
+use kira_ui::controls::inked;
 use kira_ui::controls::tint;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Space;
@@ -233,11 +234,9 @@ fn run(url: &str, tokens: &[Token], kept: &[Range<usize>], in_origin: bool) -> g
 pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gpui::Div {
     let line = tokenize(url);
     let verb = method.to_ascii_uppercase();
-    let verb_el = div()
+    let verb_el = inked(method_colour(&verb), method.to_owned())
         .mr(Space::S4.px())
-        .semibold()
-        .text_color(method_colour(&verb).hsla())
-        .child(text(method.to_owned()));
+        .semibold();
     let verb_el = mark("api-approval-token", verb_el)
         .data("token", "method")
         .data("method", verb);

@@ -4,10 +4,11 @@
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
 use kira_ui::controls::muted;
+use kira_ui::forms::section_heading;
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{
@@ -211,11 +212,7 @@ impl RunningOps {
         point_popover("status-ops-popover", at)
             .flush(true)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
-            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(text(t(
-                cx,
-                workbench::STATUS_BAR_OPS_TITLE,
-                &[],
-            ))))
+            .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])))
             .child(
                 column(Space::S0)
                     .id("status-ops-list")
@@ -224,7 +221,7 @@ impl RunningOps {
                     .children(list)
                     .thumbs(),
             )
-            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(open))
+            .child(toolbar().kind(ToolbarKind::Footer).child(open))
     }
 }
 

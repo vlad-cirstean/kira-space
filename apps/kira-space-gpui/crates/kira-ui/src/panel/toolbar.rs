@@ -27,6 +27,8 @@ pub enum ToolbarKind {
     Popover,
     /// The buttons that close a popover, over a rule and at the far end.
     Footer,
+    /// The last band of a window: what it acts on, then its buttons, over a rule.
+    WindowFooter,
 }
 
 #[derive(IntoElement, Default)]
@@ -122,6 +124,12 @@ impl Toolbar {
                 .gap_by(Space::S2)
                 .pad_x(Space::S3)
                 .pad_y(Space::S2)
+                .border_t_1()
+                .edge(),
+            ToolbarKind::WindowFooter => line()
+                .gap_by(Space::S4)
+                .pad_x(Space::S5)
+                .pad_y(Space::S4)
                 .border_t_1()
                 .edge(),
         }

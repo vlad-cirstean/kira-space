@@ -15,11 +15,10 @@ use kira_ui::controls::toned;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
 use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
@@ -301,55 +300,28 @@ impl AppearancePane {
 const GUTTER_W: f32 = 36.0;
 
 /// Two sample rows at the chosen density; sample data, not wording.
-fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
-    let cell = move |width: Option<f32>, value: &'static str| {
-        let el = kira_ui::row(Space::S0)
-            .h(px(height))
-            .truncate()
-            .pad_x(Space::S4)
-            .border_r(px(HAIRLINE))
-            .edge()
-            .child(text(value));
-        match width {
-            Some(width) => el.flex_none().w(px(width)),
-            None => el.flex_1(),
-        }
-    };
-    let head = div()
-        .flex()
-        .border_b(px(HAIRLINE))
-        .edge()
-        .bg(colours::BG_ELEVATED.hsla())
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(cell(Some(GUTTER_W), ""))
-        .child(cell(Some(kira_ui::scale::DENSITY_ID_W), "id"))
-        .child(cell(None, "email"));
-    let row = |number: &'static str, id: &'static str, email: &'static str| {
-        let gutter = cell(Some(GUTTER_W), number)
-            .justify_end()
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_SUBTLE.hsla());
-        div()
-            .flex()
-            .font_family(data_font.clone())
-            .text_scale(TextSize::Md)
-            .child(gutter)
-            .child(cell(Some(kira_ui::scale::DENSITY_ID_W), id))
-            .child(cell(None, email))
-    };
-    let rows = column(Space::S0)
-        .radius()
-        .overflow_hidden()
-        .child(head)
-        .child(row("1", "c1d0-88ae", "rowan.brooks@example.com"))
-        .child(
-            row("2", "7f2b-19cd", "amari.osei@example.com")
-                .border_t(px(HAIRLINE))
-                .edge(),
-        );
-    mark("row-density-preview", rows).font_data()
+fn preview(height: f32) -> impl IntoElement {
+    let fixed = |width: f32| ColumnWidth::Fixed(px(width));
+    let columns = [
+        table_column("").width(fixed(GUTTER_W)).gutter(),
+        table_column("id").width(fixed(kira_ui::scale::DENSITY_ID_W)),
+        table_column("email"),
+    ];
+    let rows = [
+        ["1", "c1d0-88ae", "rowan.brooks@example.com"],
+        ["2", "7f2b-19cd", "amari.osei@example.com"],
+    ]
+    .map(|cells| table_row(cells.map(Cell::data)));
+    let table = table("row-density-table", columns)
+        .dividers()
+        .ruled()
+        .row_height(px(height))
+        .rows(rows);
+    mark(
+        "row-density-preview",
+        div().radius().overflow_hidden().child(table),
+    )
+    .font_data()
 }
 
 impl Render for AppearancePane {
@@ -428,7 +400,7 @@ impl Render for AppearancePane {
                     space::SETTINGS_APPEARANCE_ROW_DENSITY_DESCRIPTION,
                     &[],
                 )))
-                .child(preview(height, SharedString::from(DATA_FONT))),
+                .child(preview(height)),
         );
 
         let weak = cx.weak_entity();

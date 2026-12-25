@@ -89,6 +89,12 @@ fn toolbars() -> impl IntoElement {
                 .kind(ToolbarKind::Footer)
                 .child(text("Footer")),
         )
+        .child(
+            toolbar()
+                .testid("gallery-toolbar-window-footer")
+                .kind(ToolbarKind::WindowFooter)
+                .child(text("Window footer")),
+        )
 }
 
 fn buttons() -> impl IntoElement {
@@ -136,6 +142,7 @@ fn header() -> impl IntoElement {
 fn headings() -> impl IntoElement {
     column(Space::S1)
         .child(section_heading("Changes").count(3))
+        .child(section_heading("Connections").count(2).banded())
         .child(section_heading("Stashes").collapsible("gallery-heading-fold", true, |_, _| {}))
         .child(
             section_heading("chapter/v0.4.6")

@@ -6,8 +6,8 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{Cell, table, table_column, table_row};
 use std::collections::HashMap;
 
 use gpui::{
@@ -385,16 +385,14 @@ impl ConfigSyncPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let column = |content: AnyElement| spacer().min_w_0().child(content);
-        let line = || row(Space::S3);
-        let head = [
+        let columns = [
             space::SETTINGS_CONFIG_SYNC_MODULE_LABEL,
             common::MODE_LABEL,
             space::SETTINGS_CONFIG_SYNC_UNITS_LABEL,
             space::SETTINGS_CONFIG_SYNC_DEACTIVATED_LABEL,
         ]
-        .map(|label| column(hint(t(cx, label, &[])).into_any_element()));
-        let mut table = kira_ui::column(Space::S2).child(line().children(head));
+        .map(|label| table_column(t(cx, label, &[])));
+        let mut rows = Vec::new();
         for module in &status.modules {
             let name = module_label(&module.name, cx);
             let state = self.mode_select(module, window, cx);
@@ -418,22 +416,18 @@ impl ConfigSyncPane {
                 false,
                 &options,
             );
-            table = table.child(mark(
-                format!("config-sync-module-{}", module.name),
-                line()
-                    .child(column(text(name).into_any_element()))
-                    .child(column(
-                        mark(testid, div().child(select))
-                            .text_input(module.mode.clone())
-                            .into_any_element(),
-                    ))
-                    .child(column(text(module.units.to_string()).into_any_element()))
-                    .child(column(
-                        text(module.deactivated.to_string()).into_any_element(),
-                    )),
-            ));
+            let mode = mark(testid, div().child(select)).text_input(module.mode.clone());
+            let row = table_row([
+                Cell::text(name),
+                Cell::element(mode),
+                Cell::text(module.units.to_string()),
+                Cell::text(module.deactivated.to_string()),
+            ]);
+            rows.push(row.testid(format!("config-sync-module-{}", module.name)));
         }
-        mark("config-sync-modules", table).into_any_element()
+        table("config-sync-modules", columns)
+            .rows(rows)
+            .into_any_element()
     }
 }
 

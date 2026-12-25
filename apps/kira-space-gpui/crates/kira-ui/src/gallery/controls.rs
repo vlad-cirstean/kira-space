@@ -19,7 +19,9 @@ use crate::controls::{
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
 use crate::style::{KiraStyle as _, TextSize};
-use crate::table::{Cell, ColumnWidth, table, table_column, table_head, table_line, table_row};
+use crate::table::{
+    Cell, ColumnWidth, column_heads, table, table_column, table_head, table_line, table_row,
+};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -597,6 +599,7 @@ impl Render for ControlsGallery {
                             sample_lines(),
                             compact_table(),
                             ruled_table(),
+                            head_row(),
                         ],
                     ))
                     .child(section(
@@ -698,6 +701,12 @@ fn sample_lines() -> AnyElement {
         .w_full()
         .child(table_head(columns()))
         .child(div().tall(Height::Row).child(line))
+        .into_any_element()
+}
+
+fn head_row() -> AnyElement {
+    column_heads()
+        .child(text("Column heads of a list"))
         .into_any_element()
 }
 

@@ -17,6 +17,17 @@ use crate::mark::{Widget, mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
+/// The fill and quiet small text of a head row, for a list that draws its own head.
+pub fn column_heads() -> gpui::Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_MUTED.hsla())
+}
+
 /// How a column takes its width.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum ColumnWidth {
@@ -646,7 +657,7 @@ impl RenderOnce for Table {
             .w_full()
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
-            .text_scale(TextSize::Md)
+            .when(!compact, |el| el.text_scale(TextSize::Md))
             .child(head)
             .child(body);
         mark(testid, el).data("slot", "table")

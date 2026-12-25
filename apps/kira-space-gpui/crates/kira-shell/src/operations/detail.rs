@@ -17,6 +17,7 @@ use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::badge;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
@@ -24,6 +25,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
 };
+use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
@@ -38,6 +40,7 @@ use kira_ui::scale::Space;
 use kira_ui::scroll::GUTTER;
 use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
+use kira_ui::table::column_heads;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
 
@@ -109,16 +112,7 @@ impl OpsPanel {
         div()
             .flex()
             .gap_by(Space::S1)
-            .child(
-                div()
-                    .flex_none()
-                    .pad_x(Space::S2)
-                    .radius_sm()
-                    .bg(colours::BG_ELEVATED.hsla())
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(words::module_name(&record.module, cx))),
-            )
+            .child(badge("op-module-badge").label(words::module_name(&record.module, cx)))
             .child(mark("op-source-cell", div().child(text(source))))
             .children(parent.map(muted))
             .into_any_element()
@@ -232,12 +226,12 @@ impl OpsPanel {
                 Column::Status => {
                     let (name, tone) = status_glyph(&record.status);
                     let label = t(cx, words::status_label(&record.status), &[]);
-                    let glyph = div()
-                        .flex_none()
-                        .text_color(tone)
-                        .child(icon(name).sized(IconSize::Sm).spinning(running));
+                    let glyph = icon(name).sized(IconSize::Sm).spinning(running).ink(tone);
                     kira_ui::row(Space::S1)
-                        .child(mark("op-status-icon", glyph).role(Role::Image, label))
+                        .child(
+                            mark("op-status-icon", div().flex_none().child(glyph))
+                                .role(Role::Image, label),
+                        )
                         .children(
                             self.run_of(&record, cx)
                                 .and_then(|run| runs::status_note(&run, cx))
@@ -270,7 +264,7 @@ impl OpsPanel {
                     let words =
                         words::millis(record.duration_ms).map(|ms| format::duration(&self.tr, ms));
                     let words = text(format::display_value(words.as_deref()));
-                    div().font_family(DATA_FONT).child(words).into_any_element()
+                    data_of(words).into_any_element()
                 }
                 Column::Rows => {
                     let rows = words::is_db(&record).then(|| {
@@ -502,7 +496,7 @@ impl OpsPanel {
             });
             let spent = words::millis(step.duration_ms).map(|ms| format::duration(&self.tr, ms));
             let line = row(Space::S3)
-                .child(div().text_color(tone).child(icon(name).sized(IconSize::Xs)))
+                .child(icon(name).sized(IconSize::Xs).ink(tone))
                 .font_family(DATA_FONT)
                 .child(spacer().truncate().child(text(step.argv.clone())))
                 .children(exit.map(muted_value))
@@ -541,7 +535,7 @@ impl OpsPanel {
             None
         };
         if let Some((words, tone)) = extra {
-            let line = div().text_color(tone.hsla()).child(text(words));
+            let line = inked(tone, words);
             body = body.child(mark("op-detail-line", line));
         }
         let actions = self.actions(id, cx);
@@ -667,16 +661,10 @@ impl Render for OpsPanel {
             self.empty(filtered, cx)
         } else {
             let columns = tree::fit(self.width);
-            let mut head = div()
-                .flex()
-                .flex_none()
+            let mut head = column_heads()
                 .gap_by(Space::S4)
                 .pad_x(Space::S4)
-                .tall(Height::ControlSm)
-                .items_center()
-                .bg(colours::BG_ELEVATED.hsla())
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla());
+                .tall(Height::ControlSm);
             for column in &columns {
                 let words = heading(*column).map(|m| t(cx, m, &[])).unwrap_or_default();
                 let words = mark("ops-head-cell", div().child(text(words)));
