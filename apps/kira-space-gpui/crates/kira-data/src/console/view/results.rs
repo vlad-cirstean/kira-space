@@ -15,8 +15,9 @@ use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
 use kira_ui::IconSize;
 use kira_ui::column;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::overlay::tooltip_card;
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, tool_button,
+};
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -203,14 +204,10 @@ impl ConsoleView {
         if self.docs().is_some() {
             let all = |id: &'static str, label: Message, open: bool| {
                 let view = cx.entity();
-                action_button(id)
-                    .icon(if open { "expand-all" } else { "collapse-all" })
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::KiraIcon)
-                    .tooltip(tooltip_card(say(label, cx)))
-                    .on_press(move |_, cx| {
-                        view.update(cx, |view, cx| view.open_all_documents(open, cx));
-                    })
+                let glyph = if open { "expand-all" } else { "collapse-all" };
+                tool_button(id, glyph, say(label, cx)).on_press(move |_, cx| {
+                    view.update(cx, |view, cx| view.open_all_documents(open, cx));
+                })
             };
             strip = strip
                 .child(all(

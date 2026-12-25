@@ -13,10 +13,9 @@ use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
 use super::toolbar::{ToolbarKind, toolbar};
-use crate::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use crate::controls::{ActionButton, tool_button};
 use crate::forms::{InputSize, form_input};
 use crate::mark::{caps, mark, text};
-use crate::overlay::tooltip_card;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -693,12 +692,7 @@ impl FindBar {
 }
 
 fn find_button(testid: String, icon: &'static str, label: SharedString) -> ActionButton {
-    action_button(testid)
-        .icon(icon)
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label.clone()))
-        .name(label)
+    tool_button(testid, icon, label)
 }
 
 impl RenderOnce for FindBar {
