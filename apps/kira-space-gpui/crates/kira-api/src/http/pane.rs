@@ -264,7 +264,7 @@ impl HttpView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .data("value", method)
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu))
+            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
             .into_any_element()
     }
 

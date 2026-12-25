@@ -152,7 +152,12 @@ impl Editors {
 
     pub(super) fn scope_changed(&self, scope: &SharedScope, cx: &mut Context<HttpView>) {
         let source = Rc::new(BodySource::new(scope, cx));
-        self.body.update(cx, |e, cx| e.set_completions(source, cx));
+        let tints = BodySource::tints(scope.clone());
+        self.body.update(cx, |e, cx| {
+            e.set_completions(source.clone(), cx);
+            e.set_hover(source, cx);
+            e.set_tints(tints, cx);
+        });
     }
 }
 

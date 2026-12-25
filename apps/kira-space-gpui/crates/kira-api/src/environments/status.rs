@@ -11,7 +11,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
+use kira_core::view::overlays::open_named_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::Keep;
 use kira_query::key::Key;
@@ -138,7 +138,7 @@ impl Render for StatusView {
             content = content.child(div().max_w(px(160.0)).truncate().child(text(name)));
         }
         action_button("status-environment")
-            .label(label.clone())
+            .name(label.clone())
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Status)
             .data("value", id)
@@ -147,7 +147,7 @@ impl Render for StatusView {
             .on_press(move |window, cx| {
                 let at = window.mouse_position();
                 let items = view.update(cx, |this, cx| this.menu(cx));
-                open_menu(window, at, items, cx);
+                open_named_menu(window, at, "api-environment-menu", items, cx);
             })
     }
 }

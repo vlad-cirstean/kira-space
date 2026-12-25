@@ -77,6 +77,46 @@ pub struct Tint {
     pub part: &'static str,
 }
 
+/// Lights `tints` over the text of `input`, each range under its own mark; fills its parent.
+pub fn tint_layer<M: InputModeKind>(
+    input: Entity<InputBaseState<M>>,
+    tints: Vec<Tint>,
+) -> AnyElement {
+    let paint = canvas(
+        move |_, window, cx| {
+            let input = input.read(cx);
+            let clip = input.input_bounds();
+            let found = tints
+                .iter()
+                .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour, t.part)))
+                .collect::<Vec<(Bounds<Pixels>, Hsla, &'static str)>>();
+            let ranges = found.iter().map(|&(at, _, part)| {
+                let at = div()
+                    .absolute()
+                    .left(at.origin.x - clip.origin.x)
+                    .top(at.origin.y - clip.origin.y)
+                    .w(at.size.width)
+                    .h(at.size.height);
+                mark(part, at)
+            });
+            let layer = div().relative().size_full().children(ranges);
+            let mut overlay = mark("highlight-overlay", layer).into_any_element();
+            overlay.prepaint_as_root(clip.origin, clip.size.into(), window, cx);
+            (clip, found, overlay)
+        },
+        // A range scrolled out of the box paints nothing over its neighbours.
+        |_, (clip, found, mut overlay), window, cx| {
+            window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+                for (bounds, colour, _) in found {
+                    window.paint_quad(fill(bounds, colour));
+                }
+            });
+            overlay.paint(window, cx);
+        },
+    );
+    paint.absolute().size_full().into_any_element()
+}
+
 /// The input modes a field draws: one line, or a growing box.
 pub trait SuggestMode: InputModeKind {
     #[doc(hidden)]
@@ -482,43 +522,7 @@ impl<M: SuggestMode> SuggestField<M> {
 
     fn underlay(&self, cx: &App) -> Option<AnyElement> {
         let tints = self.source.tints(&self.input.read(cx).value(), cx);
-        if tints.is_empty() {
-            return None;
-        }
-        let input = self.input.clone();
-        let paint = canvas(
-            move |_, window, cx| {
-                let input = input.read(cx);
-                let clip = input.input_bounds();
-                let found = tints
-                    .iter()
-                    .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour, t.part)))
-                    .collect::<Vec<(Bounds<Pixels>, Hsla, &'static str)>>();
-                let ranges = found.iter().map(|&(at, _, part)| {
-                    let at = div()
-                        .absolute()
-                        .left(at.origin.x - clip.origin.x)
-                        .top(at.origin.y - clip.origin.y)
-                        .w(at.size.width)
-                        .h(at.size.height);
-                    mark(part, at)
-                });
-                let layer = div().relative().size_full().children(ranges);
-                let mut overlay = mark("highlight-overlay", layer).into_any_element();
-                overlay.prepaint_as_root(clip.origin, clip.size.into(), window, cx);
-                (clip, found, overlay)
-            },
-            // A range scrolled out of the box paints nothing over its neighbours.
-            |_, (clip, found, mut overlay), window, cx| {
-                window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
-                    for (bounds, colour, _) in found {
-                        window.paint_quad(fill(bounds, colour));
-                    }
-                });
-                overlay.paint(window, cx);
-            },
-        );
-        Some(paint.absolute().size_full().into_any_element())
+        (!tints.is_empty()).then(|| tint_layer(self.input.clone(), tints))
     }
 
     fn list(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

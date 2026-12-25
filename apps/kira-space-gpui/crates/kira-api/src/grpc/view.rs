@@ -275,8 +275,12 @@ impl RequestView for GrpcView {
 
     fn scope_changed(&mut self, cx: &mut Context<Self>) {
         let source = Rc::new(BodySource::new(&self.core.scope, cx));
-        self.message
-            .update(cx, |editor, cx| editor.set_completions(source, cx));
+        let tints = BodySource::tints(self.core.scope.clone());
+        self.message.update(cx, |editor, cx| {
+            editor.set_completions(source.clone(), cx);
+            editor.set_hover(source, cx);
+            editor.set_tints(tints, cx);
+        });
     }
 
     fn follow_more(&mut self, cx: &mut Context<Self>) {

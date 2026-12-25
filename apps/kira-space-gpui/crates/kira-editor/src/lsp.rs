@@ -126,9 +126,9 @@ impl HoverProvider for Hoverer {
         text: &Rope,
         offset: usize,
         _: &mut Window,
-        _: &mut App,
+        cx: &mut App,
     ) -> Task<Result<Option<lsp_types::Hover>>> {
-        let found = self.0.hover(&text.to_string(), offset);
+        let found = self.0.hover(&text.to_string(), offset, cx);
         Task::ready(Ok(found.map(|hover| lsp_types::Hover {
             range: Some(lsp_types::Range::new(
                 text.offset_to_position(hover.range.start),

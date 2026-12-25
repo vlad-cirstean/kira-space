@@ -98,7 +98,7 @@ impl gpui::ParentElement for Field {
 impl RenderOnce for Field {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let label = self.label.map(|label| {
-            let drawn = div()
+            div()
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_1))
@@ -107,8 +107,7 @@ impl RenderOnce for Field {
                 .children(
                     self.required
                         .then(|| div().text_color(colours::ERROR.hsla()).child(text("*"))),
-                );
-            drawn
+                )
         });
         let body = div()
             .flex()
