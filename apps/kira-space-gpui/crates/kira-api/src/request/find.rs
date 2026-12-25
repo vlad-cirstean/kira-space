@@ -113,6 +113,11 @@ pub(crate) trait FindHost: RequestView {
         }
     }
 
+    /// The find chord's.
+    fn toggle_response_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle_find(Side::Response, window, cx);
+    }
+
     fn close_find(&mut self, side: Side, cx: &mut Context<Self>) {
         self.find_state_mut(side).open = false;
         self.find_state_mut(side).painted = None;

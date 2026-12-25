@@ -35,9 +35,7 @@ impl HttpView {
                 (ShortcutId::FormSave, Self::save),
                 (ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
                 (ShortcutId::ApiEditRaw, Self::edit_raw),
-                (ShortcutId::ViewFind, |view, window, cx| {
-                    view.toggle_find(Side::Response, window, cx);
-                }),
+                (ShortcutId::ViewFind, Self::toggle_response_find),
             ],
             window,
             cx,
