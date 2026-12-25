@@ -41,6 +41,7 @@ async function openSettings(
     { channel: IPC.agentSettingsGet, response: view(over) },
     // The page opens on the context tab, which reads its own file first.
     { channel: IPC.agentContextGet, response: context },
+    { channel: IPC.agentPortList, response: [] },
     ...extra,
   ]);
   await app.window.locator(t('ade-tab-agents')).click();

@@ -10,6 +10,7 @@ use gpui::{
 };
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabItem, TabTint, TornOff, tab_strip};
 use kira_wire::bridge::TabDrop;
 use kira_wire::model::TabRecord;
@@ -17,7 +18,7 @@ use kira_wire::model::TabRecord;
 use super::hue::{band, current, hue};
 use super::new_tab;
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
-use crate::shortcuts::ShortcutId;
+use crate::shortcuts::{ShortcutId, chord};
 use crate::tabs::repo::WORKBENCH_TAB_SCOPE;
 use crate::tabs::store::TabsStore;
 use crate::tabs::window_move::MoveTo;
@@ -45,6 +46,18 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
                 .active(active == Some(tab.id.as_str()))
                 .preview(store.is_preview(&tab.id));
             item.kind = Some(tab.kind.clone().into());
+            // `tab.close` closes the active tab, so only its icon prints the chord.
+            let close = t(
+                cx,
+                common::TAB_CLOSE_TOOLTIP,
+                &[("title", item.title.to_string().into())],
+            );
+            let card = tooltip_card(close);
+            item.close_tip = Some(if item.active {
+                card.shortcut(chord(ShortcutId::TabClose, cx))
+            } else {
+                card
+            });
             let Some(kind) = kind else { return item };
             if !kind.pinned() && selection.is_multi(WORKBENCH_TAB_SCOPE, &tab.id) {
                 item.selected = Some(t(cx, workbench::TAB_STRIP_SELECTED_STATUS, &[]).into());

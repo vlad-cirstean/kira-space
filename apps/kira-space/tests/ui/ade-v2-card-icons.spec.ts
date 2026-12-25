@@ -97,7 +97,9 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
   for (const kinds of byIcon.values()) expect(kinds.size).toBe(1);
   expect(tags.some((x) => x.urgent)).toBe(true);
   expect(tags.some((x) => !x.urgent)).toBe(true);
-  await expect(page.locator(`${row('b_search')} ${t('ade-tag')}`).first()).toBeVisible();
+  const searchTag = page.locator(`${row('b_search')} ${t('ade-tag')}`).first();
+  await searchTag.scrollIntoViewIfNeeded();
+  await expect(searchTag).toBeVisible();
 });
 
 test('a pending-base row shows the tag and one action', async ({ relaunch }) => {

@@ -33,6 +33,13 @@ pub struct TooltipCard {
     testid: &'static str,
 }
 
+// The card holds closures, so it names its text only.
+impl std::fmt::Debug for TooltipCard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("TooltipCard").field(&self.text).finish()
+    }
+}
+
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),

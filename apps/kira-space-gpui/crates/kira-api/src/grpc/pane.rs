@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
@@ -176,10 +176,13 @@ impl GrpcView {
             .on_press(pressed(cx.weak_entity(), |view: &mut Self, _, cx| {
                 view.call(cx)
             }));
-        if !resolved && !self.core.state.method.is_empty() {
-            let tip = t(cx, studio::GRPC_CALL_WAITING_SCHEMA_TOOLTIP, &[]);
-            call = call.tooltip(tooltip_card(tip));
-        }
+        let waiting = !running && !resolved && !self.core.state.method.is_empty();
+        let tip = if waiting {
+            studio::GRPC_CALL_WAITING_SCHEMA_TOOLTIP
+        } else {
+            studio::GRPC_CALL_LABEL
+        };
+        call = call.tooltip(tooltip_card(t(cx, tip, &[])).shortcut(chord(ShortcutId::ViewRun, cx)));
         bar_row()
             .child(refresh)
             .child(stop)

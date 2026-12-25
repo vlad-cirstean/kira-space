@@ -13,7 +13,7 @@ use gpui::{
 use kira_core::behaviour::decision::PendingDecision;
 use kira_core::clock::Clock;
 use kira_core::mobile::MobileAccess;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_i18n::format;
@@ -90,8 +90,6 @@ impl Render for PairingDialog {
         let Some((request, queued)) = request else {
             return div();
         };
-        let mac = cfg!(target_os = "macos");
-        let chord = |id: ShortcutId| id.binding().chord_for(mac).text(mac);
         let left = format::elapsed(self.decision.remaining_seconds(cx) as f64 * 1000.0);
         let name = if request.label.is_empty() {
             t(cx, space::MOBILE_PAIRING_UNNAMED_LABEL, &[])
@@ -153,7 +151,7 @@ impl Render for PairingDialog {
             .footer(
                 action_button("mobile-pairing-deny")
                     .label(t(cx, common::ACTION_DENY_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::PromptDeny))
+                    .shortcut(chord(ShortcutId::PromptDeny, cx))
                     .variant(ButtonVariant::DialogDeny)
                     .size(ButtonSize::KiraLg)
                     .on_press(move |_, cx| answer(false, deny.clone(), cx)),
@@ -161,7 +159,7 @@ impl Render for PairingDialog {
             .footer(
                 action_button("mobile-pairing-approve")
                     .label(t(cx, common::ACTION_APPROVE_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::FormSubmit))
+                    .shortcut(chord(ShortcutId::FormSubmit, cx))
                     .variant(ButtonVariant::DialogApprove)
                     .size(ButtonSize::KiraLg)
                     .on_press(move |_, cx| answer(true, approve.clone(), cx)),

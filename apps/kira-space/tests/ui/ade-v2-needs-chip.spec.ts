@@ -130,6 +130,7 @@ test('a merged task carries no tag, a done task keeps Done, neither dims', async
     { channel: IPC.adeTaskBoard, response: board },
   ]);
   const merged = page.locator(adeCard('T_deps'));
+  await merged.scrollIntoViewIfNeeded();
   await expect(merged).toBeVisible();
   await expect(merged.locator(`${t('ade-card-head')} ${t('ade-tag')}`)).toHaveCount(0);
   const done = page.locator(adeCard('T_auth'));

@@ -9,6 +9,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, ElementId, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render,
@@ -19,7 +20,7 @@ use gpui::{
 use crate::icon::{file_icon, icon};
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
-use crate::overlay::tooltip_card;
+use crate::overlay::{TooltipCard, tooltip_card};
 use crate::style::sr_only;
 use crate::style::{KiraStyle as _, TextSize, Truncate, drag_ghost};
 use crate::tokens::{Colour, colours, lengths};
@@ -48,6 +49,8 @@ pub struct TabItem {
     pub selected: Option<SharedString>,
     /// `data-tab-kind`, when the owner has kinds.
     pub kind: Option<SharedString>,
+    /// The card of the close icon.
+    pub close_tip: Option<TooltipCard>,
 }
 
 /// A tab's stored colour: its name, the hue the name stands for, and the hue's band fills.
@@ -75,6 +78,7 @@ impl TabItem {
             badge: None,
             kind: None,
             selected: None,
+            close_tip: None,
         }
     }
 
@@ -579,9 +583,11 @@ impl TabStrip {
         }
         if closable {
             let (close, id) = (close.clone(), id.clone());
+            let tip = tab.close_tip.clone();
             body = body.child(
                 div()
                     .id(ElementId::Name(format!("close-{id}").into()))
+                    .when_some(tip, |el, card| el.tooltip(tooltip_of(card)))
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
                         if let Some(f) = &close {

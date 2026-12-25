@@ -10,7 +10,7 @@ use gpui::{
     ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::clock::Clock;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::{chorded, in_text_surface};
@@ -466,8 +466,6 @@ impl Render for ScheduleConfirm {
             .params
             .as_ref()
             .is_some_and(|(p, _)| p.read(cx).dirty());
-        let mac = cfg!(target_os = "macos");
-        let chord = |id: ShortcutId| id.binding().chord_for(mac).text(mac);
         let hide = self.hide.clone();
         let mut surface = dialog(
             "schedule-confirm",
@@ -497,7 +495,7 @@ impl Render for ScheduleConfirm {
             surface = surface.footer(
                 action_button("schedule-confirm-decline")
                     .label(t(cx, common::ACTION_NOT_NOW_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::PromptDeny))
+                    .shortcut(chord(ShortcutId::PromptDeny, cx))
                     .variant(ButtonVariant::Dialog)
                     .size(ButtonSize::KiraLg)
                     .pending(self.declining)
@@ -510,7 +508,7 @@ impl Render for ScheduleConfirm {
         surface = surface.footer(
             action_button("schedule-confirm-run")
                 .label(t(cx, common::ACTION_RUN_LABEL, &[]))
-                .shortcut(chord(ShortcutId::FormSubmit))
+                .shortcut(chord(ShortcutId::FormSubmit, cx))
                 .variant(ButtonVariant::DialogApprove)
                 .size(ButtonSize::KiraLg)
                 .disabled(!self.can_run(cx))

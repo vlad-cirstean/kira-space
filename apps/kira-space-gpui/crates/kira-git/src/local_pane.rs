@@ -55,9 +55,7 @@ impl LocalPane {
             (session.working.clone(), session.stashes.clone())
         };
         let subscriptions = [
-            cx.observe_in(&working, window, |this: &mut Self, _, window, cx| {
-                this.sync(cx)
-            }),
+            cx.observe_in(&working, window, |this: &mut Self, _, _, cx| this.sync(cx)),
             cx.observe(&stashes, |this: &mut Self, _, cx| this.sync(cx)),
             cx.subscribe_in(&pane.tree, window, Self::on_files),
         ];

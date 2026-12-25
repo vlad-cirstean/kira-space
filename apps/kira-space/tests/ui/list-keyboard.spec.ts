@@ -7,6 +7,7 @@ import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ip
 import { expect, part, settle, studioTest, taskFilesWindowTest, test } from './fixtures';
 import {
   grpcTab,
+  httpResponse,
   modeTab,
   openHttpModeAndNewRequest,
   savedHttpRequest,
@@ -438,6 +439,28 @@ studioTest.describe('databases module', () => {
     };
   }
 
+  const httpSnapshot = {
+    entry: httpEntry('e2', 404, '2024-06-01T10:05:00.000Z'),
+    request: {
+      method: 'GET',
+      url: 'https://api.example.com/orders',
+      headers: [],
+      body: {
+        mode: 'none',
+        raw: '',
+        code: '',
+        codeLanguage: '',
+        urlEncoded: [],
+        formData: [],
+        file: '',
+      },
+    },
+    response: httpResponse({ status: 404, statusText: 'Not Found', body: 'gone', bodyBytes: 4 }),
+    bodyStored: true,
+    bodyStorageTruncated: false,
+    requestBodyStorageTruncated: false,
+  };
+
   studioTest(
     'http history — arrows, Home/End and Enter view the focused entry',
     async ({ relaunch }) => {
@@ -451,6 +474,7 @@ studioTest.describe('databases module', () => {
               httpEntry('e1', 200, '2024-06-01T10:00:00.000Z'),
             ],
           },
+          { channel: IPC.historyGet, response: httpSnapshot },
         ],
       });
       await openHttpModeAndNewRequest(page);
