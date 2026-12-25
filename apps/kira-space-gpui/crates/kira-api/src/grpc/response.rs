@@ -1,7 +1,12 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::Space;
 use kira_ui::forms::ToggleVariant;
+use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::toolbar;
+use kira_ui::scale::LIST_OVERDRAW;
+use kira_ui::spacer;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
@@ -20,16 +25,14 @@ use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
-use kira_ui::mark::{caps, mark, painted, text};
+use kira_ui::mark::{mark, painted, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::history::pairs;
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{
-    Find, FindHost, HistoryHost as _, RequestView as _, Side, plain_bar, tone_chip,
-};
+use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, Side, tone_chip};
 
 /// A stored message and request body are cut at these sizes.
 const STORED_MESSAGE_CAP: f64 = 64.0 * 1024.0;
@@ -59,7 +62,7 @@ pub(super) struct Messages {
 impl Default for Messages {
     fn default() -> Self {
         Self {
-            list: ListState::new(0, ListAlignment::Top, px(200.0)),
+            list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
             source: String::new(),
             first_seq: 0,
             toggled: HashSet::new(),
@@ -274,8 +277,8 @@ impl GrpcView {
             .flex()
             .items_center()
             .h(kira_core::view::tree_panel::row_height(cx))
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
+            .gap_by(Space::S3)
+            .pad_x(Space::S3)
             .cursor_pointer()
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
@@ -302,7 +305,7 @@ impl GrpcView {
                 ));
             head = head.child(mark("grpc-message-truncated", warning));
         }
-        head = head.child(div().flex_1()).child(div().child(text(number)));
+        head = head.child(spacer()).child(div().child(text(number)));
         let mut entry = div().flex().flex_col().w_full().child(head);
         if self.expanded(seq) {
             let editor = self.message_editor(seq, message.json, window, cx);
@@ -342,15 +345,11 @@ impl GrpcView {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
-            let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(
-                div()
-                    .flex()
-                    .items_center()
-                    .h(px(lengths::CONTROL_H_SM))
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(caps(t(cx, title, &[]))),
-            );
+            let mut column = div()
+                .flex()
+                .flex_col()
+                .gap_by(Space::S2)
+                .child(section_heading(t(cx, title, &[])).flush());
             if rows.is_empty() {
                 column = column.child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
                     cx,
@@ -361,8 +360,8 @@ impl GrpcView {
             column.children(rows.into_iter().map(|(name, value)| {
                 div()
                     .flex()
-                    .gap(px(lengths::S_5))
-                    .font_family("JetBrains Mono")
+                    .gap_by(Space::S5)
+                    .font_data()
                     .child(
                         div()
                             .flex_none()
@@ -379,8 +378,8 @@ impl GrpcView {
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
-            .gap(px(lengths::S_4))
-            .p(px(lengths::S_3))
+            .gap_by(Space::S4)
+            .pad(Space::S3)
             .child(section(
                 studio::GRPC_RESPONSE_HEADER_LABEL,
                 studio::GRPC_RESPONSE_NO_HEADER_EMPTY,
@@ -464,7 +463,7 @@ impl GrpcView {
                 mark(
                     "grpc-status-message",
                     div()
-                        .px(px(lengths::S_3))
+                        .pad_x(Space::S3)
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(text(status)),
                 )
@@ -590,7 +589,7 @@ impl GrpcView {
                 .ok();
             },
         );
-        let bar = plain_bar()
+        let bar = toolbar()
             .children(self.status_items(cx))
             .children(self.find_toggle(Side::Response, "grpc-find-toggle", cx))
             .child(panes);

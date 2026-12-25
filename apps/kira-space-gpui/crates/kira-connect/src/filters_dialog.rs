@@ -1,8 +1,14 @@
 //! "Filters": which object types and objects the project tree shows, over what it has cached.
 
+use kira_ui::Height;
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::HAIRLINE;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -31,7 +37,7 @@ use kira_wire::model::TreeVisibility;
 
 use crate::dialogs::{Dialogs, Layered, frame, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
-use crate::paint::{colours, icon, lengths, mark, text};
+use crate::paint::{colours, icon, mark, text};
 use crate::row::group_label;
 
 /// Object rows drawn at a time.
@@ -264,7 +270,7 @@ impl FiltersDialog {
         div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(div().flex_1().child(text(label)))
             .child(on)
             .child(off)
@@ -273,7 +279,7 @@ impl FiltersDialog {
 
     fn empty(cx: &Context<Self>) -> AnyElement {
         div()
-            .p(px(lengths::S_2))
+            .pad(Space::S2)
             .text_color(colours::FG_MUTED.hsla())
             .child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHE_EMPTY, &[])))
             .into_any_element()
@@ -299,7 +305,7 @@ impl FiltersDialog {
             .flex_col()
             .max_h(px(224.0))
             .overflow_y_scroll()
-            .border_1()
+            .border(px(HAIRLINE))
             .border_color(colours::BORDER.hsla());
         if kinds.is_empty() {
             list = list.child(Self::empty(cx));
@@ -321,9 +327,9 @@ impl FiltersDialog {
             let row = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
-                .h(px(26.0))
-                .px(px(lengths::S_2))
+                .gap_by(Space::S2)
+                .tall(Height::ControlLg)
+                .pad_x(Space::S2)
                 .child(check)
                 .child(
                     div()
@@ -352,7 +358,7 @@ impl FiltersDialog {
 
     fn twisty(&self, row: &NodeRow, cx: &mut Context<Self>) -> AnyElement {
         if !row.has_children {
-            return div().flex_none().size(px(14.0)).into_any_element();
+            return div().flex_none().square(Height::Inline).into_any_element();
         }
         let open = self.expanded.contains(&row.path);
         let path = row.path.clone();
@@ -372,9 +378,9 @@ impl FiltersDialog {
             div()
                 .id(SharedString::from(format!("filter-twisty:{}", row.path)))
                 .flex_none()
-                .size(px(14.0))
+                .square(Height::Inline)
                 .on_click(toggle)
-                .child(icon(glyph).size(13.0)),
+                .child(icon(glyph).sized(IconSize::Sm)),
         )
         .into_any_element()
     }
@@ -417,7 +423,7 @@ impl FiltersDialog {
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .when_some(reason, |el, reason| {
                 el.delayed_tooltip(tooltip(reason, None))
             })
@@ -434,10 +440,10 @@ impl FiltersDialog {
         let line = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .h(px(26.0))
-            .pl(px(lengths::S_2 + 14.0 * row.depth as f32))
-            .pr(px(lengths::S_2))
+            .gap_by(Space::S2)
+            .tall(Height::ControlLg)
+            .pl(Space::S2.px() + Height::Inline.px() * row.depth as f32)
+            .pr(Space::S2.px())
             .child(self.twisty(row, cx))
             .child(mark("object-checkbox-label", label))
             .when(row.has_children, |el| {
@@ -496,7 +502,7 @@ impl FiltersDialog {
             .max_h(px(224.0))
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .border_1()
+            .border(px(HAIRLINE))
             .border_color(colours::BORDER.hsla());
         for row in self.capped.visible(rows) {
             list = list.child(self.object(row, &engine, cx));
@@ -566,7 +572,6 @@ impl Render for FiltersDialog {
                 &[("connectionName", name.clone().into())],
             )
         };
-        let muted = || div().text_color(colours::FG_MUTED.hsla());
         let kinds = self.kinds(cx);
         let objects = self.objects(cx);
         let (shown, total) = self.derived(cx).preview;
@@ -591,7 +596,7 @@ impl Render for FiltersDialog {
             .top(self.top)
             .dirty(!same(&self.draft, &self.baseline))
             .close_testid("filters-dialog-close")
-            .body(muted().child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_INTRO_BODY, &[]))));
+            .body(muted(t(cx, studio::PROJECT_FILTERS_DIALOG_INTRO_BODY, &[])));
         for item in kinds.into_iter().chain(objects) {
             view = view.body(item);
         }
@@ -602,11 +607,7 @@ impl Render for FiltersDialog {
             ))
             .body(mark(
                 "cached-note",
-                muted().child(text(t(
-                    cx,
-                    studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT,
-                    &[],
-                ))),
+                muted(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT, &[])),
             ));
         if let Some(error) = error {
             view = view.body(mark(
@@ -619,7 +620,7 @@ impl Render for FiltersDialog {
             studio::PROJECT_CONNECTION_SCOPE_HINT,
             &[("connectionName", name.into())],
         );
-        view.footer(muted().flex_1().min_w_0().truncate().child(text(scope)))
+        view.footer(muted(scope).flex_1().min_w_0().truncate())
             .footer(
                 action_button("filters-save")
                     .label(t(cx, common::ACTION_SAVE_LABEL, &[]))

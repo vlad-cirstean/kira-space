@@ -2,6 +2,10 @@
 //! rewritten only when the state says something else.
 
 use crate::request::RequestView as _;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::close_button;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -9,7 +13,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -23,11 +27,11 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::body::file_caption;
 use super::view::HttpView;
-use crate::request::{Extra, FieldSource, SharedScope, remove_button};
+use crate::request::{Extra, FieldSource, SharedScope};
 
 type Meta = Rc<RefCell<HashMap<u64, FormRow>>>;
 type TypeInputs = Rc<RefCell<HashMap<u64, (Entity<InputState>, Rc<Subscription>)>>>;
@@ -387,7 +391,7 @@ fn file_cell(
         .flex()
         .flex_1()
         .items_center()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .min_w_0()
         .child(
             action_button("http-formdata-choose-file")
@@ -416,19 +420,21 @@ fn file_cell(
                     .child(text(caption)),
             ))
             .child(
-                remove_button("http-formdata-clear-file")
-                    .label(t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]))
-                    .on_press(move |window, cx| {
-                        clear
-                            .update(cx, |view, cx| {
-                                view.set_form_row(row, window, cx, |held| {
-                                    held.path.clear();
-                                    held.file_name.clear();
-                                    held.file_size = 0;
-                                });
-                            })
-                            .ok();
-                    }),
+                close_button(
+                    "http-formdata-clear-file",
+                    t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]),
+                )
+                .on_press(move |window, cx| {
+                    clear
+                        .update(cx, |view, cx| {
+                            view.set_form_row(row, window, cx, |held| {
+                                held.path.clear();
+                                held.file_name.clear();
+                                held.file_size = 0;
+                            });
+                        })
+                        .ok();
+                }),
             );
     }
     Some(cell.into_any_element())
@@ -461,7 +467,7 @@ fn kind_cell(
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .child(
             toggle_group("http-formdata-kind", items, vec![chosen.into()]).on_change(
                 move |values, window, cx| {
@@ -480,7 +486,7 @@ fn kind_cell(
             ),
         );
     if let Some((input, _)) = types.borrow().get(&row) {
-        cell = cell.child(div().w(px(160.0)).child(
+        cell = cell.child(div().wide(Width::W40).child(
             form_input("http-formdata-content-type", input).label(t(
                 cx,
                 studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER,

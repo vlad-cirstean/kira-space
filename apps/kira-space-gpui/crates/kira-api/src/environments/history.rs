@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Pixels, Point,
-    Styled as _, Window, div, px,
+    Styled as _, Window, div,
 };
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -10,9 +10,11 @@ use kira_i18n::messages::catalog::workbench;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, VariablesHistoryArgs};
 use kira_wire::model::VariableHistoryEntry;
 
@@ -106,7 +108,7 @@ impl EnvironmentsView {
                 Some(value) => mark("variable-history-value", text(value.to_owned())),
                 None => mark("variable-history-masked", text(MASK)),
             };
-            let mut row = div().flex().items_center().gap(px(lengths::S_2)).child(
+            let mut row = div().flex().items_center().gap_by(Space::S2).child(
                 div()
                     .flex()
                     .flex_col()

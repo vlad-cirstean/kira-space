@@ -1,5 +1,9 @@
 //! What the dialogs and rows know of each engine, and the grid that picks one.
 
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -16,7 +20,7 @@ pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as
 use kira_ui::forms::{InputSize, search_field};
 use kira_ui::icon::engine_icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
@@ -84,10 +88,10 @@ pub(crate) fn engine_grid(
                     .tab_index(0)
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_2))
-                    .p(px(lengths::S_3))
-                    .border_1()
-                    .rounded(px(lengths::S_2))
+                    .gap_by(Space::S2)
+                    .pad(Space::S3)
+                    .border(px(HAIRLINE))
+                    .rounded(Space::S2.px())
                     .border_color(if checked {
                         colours::FG.hsla()
                     } else {
@@ -98,7 +102,7 @@ pub(crate) fn engine_grid(
                     .on_click(move |_, window, cx| pick(kind, window, cx))
                     .child(mark(
                         "kind-icon",
-                        div().size(px(16.0)).children(engine_icon(kind)),
+                        div().size(IconSize::Md.px()).children(engine_icon(kind)),
                     ))
                     .child(text(engine.label)),
             )
@@ -107,7 +111,7 @@ pub(crate) fn engine_grid(
     div()
         .flex()
         .flex_col()
-        .gap(px(lengths::S_4))
+        .gap_by(Space::S4)
         .child(
             search_field(
                 "connection-engine-search",
@@ -124,7 +128,7 @@ pub(crate) fn engine_grid(
                 .role(Role::RadioGroup)
                 .grid()
                 .grid_cols(3)
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .children(cards),
         ))
 }
@@ -160,7 +164,7 @@ pub(crate) fn database_row(path: impl IntoElement, browse: impl IntoElement) -> 
     div()
         .flex()
         .items_center()
-        .gap(px(lengths::S_1))
+        .gap_by(Space::S1)
         .child(div().flex_1().min_w_0().child(path))
         .child(browse)
 }

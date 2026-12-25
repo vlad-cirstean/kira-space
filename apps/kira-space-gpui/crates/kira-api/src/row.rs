@@ -10,14 +10,17 @@ pub(crate) use kira_core::view::method::method_colour;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;
+use kira_ui::IconSize;
+use kira_ui::Space;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::HAIRLINE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
 
 use crate::panel::CollectionsPanel;
@@ -48,10 +51,10 @@ impl Render for DragPreview {
                 .id("collection-drag-count")
                 .role(Role::Status)
                 .aria_label(label)
-                .ml(px(12.0))
-                .mt(px(12.0))
+                .ml(Space::S5.px())
+                .mt(Space::S5.px())
                 .min_w(px(20.0))
-                .px(px(lengths::S_2))
+                .pad_x(Space::S2)
                 .rounded_full()
                 .bg(colours::FG.hsla())
                 .text_color(colours::BG_CHROME.hsla())
@@ -102,7 +105,7 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
             div()
                 .flex_none()
                 .text_color(colours::FG_MUTED.hsla())
-                .child(icon(glyph).size(13.0))
+                .child(icon(glyph).sized(IconSize::Sm))
                 .into_any_element()
         }
     }
@@ -113,7 +116,7 @@ fn indicator(zone: Zone) -> AnyElement {
         .absolute()
         .left_0()
         .right_0()
-        .h(px(2.0))
+        .h(Space::S1.px())
         .bg(colours::FG.hsla());
     let (line, side) = if zone == Zone::Before {
         (line.top_0(), "before")
@@ -154,7 +157,7 @@ pub(crate) fn render(
     if view.drop == Some(Zone::Into) {
         el = el
             .bg(colours::BG_INPUT.hsla())
-            .border_1()
+            .border(px(HAIRLINE))
             .border_color(colours::FG.hsla());
     }
     if let Some(zone @ (Zone::Before | Zone::After)) = view.drop {

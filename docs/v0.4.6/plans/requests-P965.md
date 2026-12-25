@@ -143,6 +143,16 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 - Terminal, log and start are within limits. Graph and idle belong to B1, not run here.
 - `grid` same-cost rule (456 px per frame, 100k 6.90 ms against 1M 8.15 ms): noise, not `kira-grid`. Rerun on tip `a6640f9ff6`, `draw_p50_ms` per run, other writers active (load 0.3 to 3.2). 100k: 6.49, 7.75, 7.66, 7.22, 7.35, median 7.35. 1M: 6.88, 10.26, 7.43, 7.42, median 7.43. Medians differ by 0.08 ms. One size alone spreads 1.26 ms (100k) and 3.38 ms (1M), more than the 1 ms allowed. The case draws the same rows at both sizes: 660 frames reach about row 10,700, and column widths come from the first rows. Limit unchanged; a failure on a loaded machine needs a rerun.
 
+## P965 Part 2 M3 (`kira-api`, `kira-connect`)
+
+- `kira-ui` `FormCheckbox`: a muted label at body size and medium weight with a 6 px gap (masking rule options, look
+  `connection-privacy-tab`). `secondary()` is 11 px regular, so it was not used. Open.
+- `kira-ui` `scale.rs`: no value for `w-30` (120: connection form port and timeout fields, MCP tab, paste panel), `w-48`
+  (192: variables filter), `max-h-32` (128: gRPC schema), `max-h-40` (160: compare headers), `max-h-50` (200: project
+  error), `max-h-56` (224: filter lists), `max-h-105` (420: import dialog), `h-60` (240: raw exchange), `w-105` (420:
+  start view), `min-w-16`/`min-w-5`, `min-h-9` and `w-36` of the variable popover, `pl-8` (environment dialog). Open.
+- `kira-ui` `table`: no head-less form, so the folded rows of the compare dialog stay hand-built. Open.
+
 ## M2 shell and app
 
 - `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.

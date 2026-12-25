@@ -11,11 +11,14 @@ use kira_core::view::hue;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
@@ -85,9 +88,9 @@ impl StudioStart {
                 .id(("recent-table", at))
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_3))
-                .px(px(lengths::S_3))
-                .py(px(lengths::S_1))
+                .gap_by(Space::S3)
+                .pad_x(Space::S3)
+                .pad_y(Space::S1)
                 .when_some(band, |el, (rest, over)| {
                     el.bg(rest.hsla()).hover(move |s| s.bg(over.hsla()))
                 })
@@ -97,7 +100,7 @@ impl StudioStart {
                 .child(
                     div()
                         .text_color(ink.unwrap_or(colours::FG_MUTED).hsla())
-                        .child(icon(glyph).size(13.0)),
+                        .child(icon(glyph).sized(IconSize::Sm)),
                 )
                 .child(div().flex_1().min_w_0().truncate().child(text(path)))
                 .child(

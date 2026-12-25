@@ -2,6 +2,9 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
+use kira_ui::Height;
+use kira_ui::Space;
+use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -34,7 +37,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
 use kira_wire::configfs::{Edit, FormResult};
@@ -364,7 +367,7 @@ impl FileDialog {
             ("agent", common::MCP_ACCESS_LABEL),
             ("yaml", common::YAML_LABEL),
         ];
-        let mut row = div().flex().gap(px(lengths::S_2)).border_b_1().edge();
+        let mut row = div().flex().gap_by(Space::S2).border_b(px(HAIRLINE)).edge();
         for (id, label) in tabs
             .into_iter()
             .filter(|(id, _)| environment || *id == "yaml")
@@ -379,10 +382,10 @@ impl FileDialog {
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_1))
-                .px(px(lengths::S_3))
-                .h(px(lengths::H_MD))
-                .border_b_2()
+                .gap_by(Space::S1)
+                .pad_x(Space::S3)
+                .tall(Height::ControlLg)
+                .border_b(Space::S1.px())
                 .when(on, |tab| tab.border_color(colours::ACCENT.hsla()))
                 .on_click(cx.listener(move |this, _, _, cx| this.show_section(id, cx)))
                 .child(text(label));
@@ -390,7 +393,7 @@ impl FileDialog {
                 tab = tab.child(mark(
                     format!("api-tab-{id}-errors"),
                     div()
-                        .px(px(lengths::S_1))
+                        .pad_x(Space::S1)
                         .text_color(colours::ERROR.hsla())
                         .child(text(errors.to_string())),
                 ));
@@ -437,7 +440,7 @@ impl FileDialog {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .child(text(label))
             .child(control);
         if let Some(error) = pointer.and_then(|p| self.error_for(p)) {
@@ -475,9 +478,9 @@ impl FileDialog {
             .data("value", colour.clone())
             .content(
                 div()
-                    .size(px(14.0))
+                    .square(Height::Inline)
                     .rounded_full()
-                    .border_1()
+                    .border(px(HAIRLINE))
                     .edge()
                     .when_some(hue(&colour), |dot, c| dot.bg(c.hsla())),
             )
@@ -508,7 +511,7 @@ impl FileDialog {
         let row = div()
             .flex()
             .items_start()
-            .gap(px(lengths::S_3))
+            .gap_by(Space::S3)
             .child(self.field(
                 name_label.clone(),
                 form_input("api-environment-name", &self.name).label(name_label),
@@ -699,7 +702,7 @@ impl FileDialog {
         let mut head = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(
                 form_checkbox(format!("api-agent-available-{name}"), available)
                     .bare()
@@ -712,12 +715,12 @@ impl FileDialog {
         if secret {
             head = head.child(
                 div()
-                    .px(px(lengths::S_2))
+                    .pad_x(Space::S2)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(t(cx, common::SECRET_LABEL, &[]))),
             );
         }
-        let mut block = div().flex().flex_col().gap(px(lengths::S_1)).child(head);
+        let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
         if secret && agent {
             let hosts: Vec<String> = row["agentHosts"]
                 .as_array()
@@ -805,7 +808,7 @@ impl FileDialog {
         let review = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(text(say(
                 cx,
                 workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
@@ -817,14 +820,14 @@ impl FileDialog {
             .child(self.review("read", cx))
             .child(self.review("write", cx));
         let rows = self.variables();
-        let mut list = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut list = div().flex().flex_col().gap_by(Space::S2);
         for (index, row) in rows.iter().enumerate() {
             list = list.child(self.agent_row(index, row, window, cx));
         }
         let mut body = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_3))
+            .gap_by(Space::S3)
             .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(say(
                 cx,
                 workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY,
@@ -958,7 +961,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-text",
-                    div().h(px(288.0)).child(self.editor.clone()),
+                    div().h(px(BODY_MAX_H)).child(self.editor.clone()),
                 )
                 .into_any_element(),
             );

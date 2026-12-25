@@ -2,6 +2,10 @@
 //! its calls, its texts and its rows.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::controls::tool_button;
+use kira_ui::panel::toolbar;
+use kira_ui::spacer;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -9,7 +13,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, FocusHandle, InteractiveElement as _,
     IntoElement as _, KeyDownEvent, ParentElement as _, Stateful, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::text::t;
@@ -26,12 +30,11 @@ use kira_ui::controls::{
 use kira_ui::forms::search_field;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
-use super::{Draft as _, RequestView, ask, filter_input, plain_bar, pressed};
+use super::{Draft as _, RequestView, ask, filter_input, pressed};
 
 /// The backend trims a scope to this many entries.
 const PER_SCOPE_LIMIT: usize = 30;
@@ -331,14 +334,14 @@ pub(crate) trait HistoryHost: RequestView {
                     cx,
                 );
             });
-        plain_bar()
+        toolbar()
             .child(
                 div()
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(count)),
             )
-            .child(div().flex_1())
+            .child(spacer())
             .children(self.history_bar_extra(cx))
             .child(clear)
             .into_any_element()
@@ -363,7 +366,7 @@ pub(crate) trait HistoryHost: RequestView {
             column = column.child(mark(ids.empty, div().child(self.history_empty(cx))));
             return mark(ids.list, column).into_any_element();
         }
-        column = column.child(div().flex_none().p(px(lengths::S_2)).child(search_field(
+        column = column.child(div().flex_none().pad(Space::S2).child(search_field(
             ids.filter,
             &history.filter,
             t(cx, studio::COMMON_FILTER_HISTORY_PLACEHOLDER, &[]),
@@ -447,20 +450,20 @@ pub(crate) trait HistoryHost: RequestView {
     fn entry_delete(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.weak_entity();
         let id = id.to_owned();
-        action_button(Self::IDS.delete)
-            .icon("trash")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(t(cx, common::ACTION_DELETE_LABEL, &[])))
-            .on_press(move |_, cx: &mut App| {
-                cx.stop_propagation();
-                view.update(cx, |view, cx| {
-                    let call = Self::delete_call(id.clone(), cx);
-                    view.await_written(call, Some(id.clone()), cx);
-                })
-                .ok();
+        tool_button(
+            Self::IDS.delete,
+            "trash",
+            t(cx, common::ACTION_DELETE_LABEL, &[]),
+        )
+        .on_press(move |_, cx: &mut App| {
+            cx.stop_propagation();
+            view.update(cx, |view, cx| {
+                let call = Self::delete_call(id.clone(), cx);
+                view.await_written(call, Some(id.clone()), cx);
             })
-            .into_any_element()
+            .ok();
+        })
+        .into_any_element()
     }
 
     /// A row that views its entry when picked.
@@ -524,7 +527,7 @@ fn cap_note(testid: &'static str, note: Message, held: usize, cx: &App) -> Optio
             testid,
             div()
                 .flex_none()
-                .px(px(lengths::S_3))
+                .pad_x(Space::S3)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(note)),
         )
