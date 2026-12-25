@@ -10,6 +10,8 @@ use kira_i18n::messages::catalog::{automations as msg, common, space};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::Run;
 
+use super::words::labelled;
+
 pub(super) const KIND: &str = "automation";
 pub(super) const ID_PREFIX: &str = "run:";
 
@@ -67,18 +69,15 @@ pub(super) fn record(run: &Run, cx: &App) -> Record {
 
 /// The detail rows of a run.
 pub(super) fn fields(run: &Run, cx: &App) -> Vec<(String, String)> {
-    [
+    let fields = [
         (common::SCRIPT_LABEL, run.script_name.clone()),
         (
             space::OPERATIONS_FIELD_TRIGGER_LABEL,
             run_trigger_words(run, cx),
         ),
         (space::OPERATIONS_FIELD_CWD_LABEL, run.cwd.clone()),
-    ]
-    .into_iter()
-    .filter(|(_, value)| !value.is_empty())
-    .map(|(label, value)| (t(cx, label, &[]), value))
-    .collect()
+    ];
+    labelled(fields, cx)
 }
 
 /// The state words of a run that ended without doing its work.

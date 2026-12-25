@@ -6,7 +6,6 @@ use std::rc::Rc;
 use gpui::{App, Entity, Task};
 use kira_core::behaviour::action::is_conflict;
 use kira_git_state::client::{GitWindow, RepoHold};
-use kira_git_state::review_comments;
 use kira_git_state::review_repaint::{MarkScope, Repaint, ReviewRepaint};
 use kira_query::client;
 use kira_query::key::Prefix;
@@ -16,10 +15,9 @@ use kira_wire::adewire::{
 use kira_wire::bridge;
 use kira_wire::codeworkspace::DiffContent;
 use kira_wire::gitreview::{CommentAnchor, LineRange};
-use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
 
-use super::source::{Concern, Draft, Loaded, MarkError, ReviewSource, Write, reviewed, said};
+use super::source::{Draft, Loaded, MarkError, ReviewSource, Reviewing, Write, reviewed};
 
 pub struct WorkingSource {
     pub git: Entity<GitWindow>,
@@ -66,8 +64,13 @@ impl WorkingSource {
 }
 
 impl ReviewSource for WorkingSource {
-    fn branch(&self) -> &str {
-        &self.branch
+    fn reviewing(&self) -> Reviewing<'_> {
+        Reviewing {
+            git: &self.git,
+            repo_id: &self.repo_id,
+            branch: &self.branch,
+            scope: MarkScope::Working,
+        }
     }
 
     fn tip(&self) -> Option<&str> {
@@ -178,60 +181,5 @@ impl ReviewSource for WorkingSource {
                 Err(error.to_string())
             }
         })
-    }
-
-    fn edit(&self, id: String, body: String, kind: &'static str, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentEditParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-            body,
-            kind: kind.to_owned(),
-        };
-        let edited = review_comments::edit(&self.git, params, cx);
-        said(edited, cx)
-    }
-
-    fn set_state(&self, id: String, state: &'static str, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentSetStateParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-            state: state.to_owned(),
-        };
-        let set = review_comments::set_state(&self.git, params, cx);
-        said(set, cx)
-    }
-
-    fn remove(&self, id: String, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentRemoveParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-        };
-        let removed = review_comments::remove(&self.git, params, cx);
-        said(removed, cx)
-    }
-
-    fn concerns(&self, repaint: &Repaint) -> Option<Concern> {
-        match repaint {
-            Repaint::Mark {
-                scope: MarkScope::Working,
-                repo_id,
-                branch,
-                paths,
-            } if *repo_id == self.repo_id
-                && *branch == self.branch
-                && paths.contains(&self.path) =>
-            {
-                Some(Concern::Diff)
-            }
-            Repaint::Comments { repo_id, branch }
-                if *repo_id == self.repo_id && *branch == self.branch =>
-            {
-                Some(Concern::Comments)
-            }
-            _ => None,
-        }
     }
 }

@@ -13,7 +13,7 @@ use crate::client::GitWindow;
 use crate::commit_detail::Detail;
 use crate::graph_stream::{GraphMessage, GraphPlane, credit_message, open_message};
 use crate::packed_stream::{Applied, PackedStream, Walk};
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{follows_refs, on_refs_changed, request};
 use crate::store::{CommitStore, PackedChunk};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -70,17 +70,11 @@ pub struct Review {
     _changed: Subscription,
 }
 
+follows_refs!(Review => check_now);
+
 impl Review {
     pub fn new(window: Entity<GitWindow>, auto_apply: bool, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.repo_id.as_deref(),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.check_now(cx);
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             streams: cx.new(|_| Streams::default()),

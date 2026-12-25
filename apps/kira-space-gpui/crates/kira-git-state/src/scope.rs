@@ -92,12 +92,18 @@ pub(crate) fn on_refs_changed<V: RefsFollower>(cx: &mut Context<V>) -> Subscript
     })
 }
 
-/// Follows a type's `repo_id`, or its `target`'s, and reloads it.
+/// Follows a type's `repo_id`, or its `target`'s, and reloads it; `=> method` runs that instead.
 macro_rules! follows_refs {
     ($ty:ty) => {
-        follows_refs!($ty, |this| this.repo_id.as_deref());
+        follows_refs!($ty => reload);
+    };
+    ($ty:ty => $moved:ident) => {
+        follows_refs!($ty, |this| this.repo_id.as_deref(), $moved);
     };
     ($ty:ty, |$this:ident| $repo:expr) => {
+        follows_refs!($ty, |$this| $repo, reload);
+    };
+    ($ty:ty, |$this:ident| $repo:expr, $moved:ident) => {
         impl $crate::scope::RefsFollower for $ty {
             fn followed_repo(&self) -> Option<&str> {
                 let $this = self;
@@ -105,7 +111,7 @@ macro_rules! follows_refs {
             }
 
             fn refs_moved(&mut self, cx: &mut gpui::Context<Self>) {
-                self.reload(cx);
+                self.$moved(cx);
             }
         }
     };
@@ -129,6 +135,60 @@ pub(crate) trait RepoListing: RefsFollower {
         }
     }
 }
+
+/// A listing of one target, read again when the target changes or its repository moves.
+pub(crate) trait TargetListing: 'static + Sized {
+    type Target: Clone;
+    type Read: 'static;
+    fn target_slot(&mut self) -> &mut Option<Self::Target>;
+    /// The read in flight and why the last one failed.
+    fn read_slots(&mut self) -> (&mut Option<Task<()>>, &mut Option<String>);
+    fn fetch(
+        &self,
+        target: Self::Target,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<Self::Read, CallError>>;
+    fn listed(&mut self, read: Self::Read, cx: &mut Context<Self>);
+
+    /// Switches to `target` and reads it; the owner has dropped the old one's state.
+    fn retarget(&mut self, target: Option<Self::Target>, cx: &mut Context<Self>) {
+        *self.target_slot() = target;
+        *self.read_slots().1 = None;
+        self.read_target(cx);
+        cx.notify();
+    }
+
+    fn read_target(&mut self, cx: &mut Context<Self>) {
+        let Some(target) = self.target_slot().clone() else {
+            return;
+        };
+        let call = self.fetch(target, cx);
+        *self.read_slots().0 = Some(reading(call, cx, |this: &mut Self, read, cx| {
+            *this.read_slots().0 = None;
+            match read {
+                Ok(read) => {
+                    *this.read_slots().1 = None;
+                    this.listed(read, cx);
+                }
+                Err(error) => *this.read_slots().1 = Some(error),
+            }
+        }));
+    }
+}
+
+/// [`TargetListing`]'s slots for a type holding `target`, `loading` and `load_error`.
+macro_rules! target_slots {
+    () => {
+        fn target_slot(&mut self) -> &mut Option<Self::Target> {
+            &mut self.target
+        }
+
+        fn read_slots(&mut self) -> (&mut Option<gpui::Task<()>>, &mut Option<String>) {
+            (&mut self.loading, &mut self.load_error)
+        }
+    };
+}
+pub(crate) use target_slots;
 
 /// Runs a list read: `apply` takes the answer; a failure is only logged.
 pub(crate) fn listing<V: 'static, T: 'static>(
