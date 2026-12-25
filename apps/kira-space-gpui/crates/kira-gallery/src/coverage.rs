@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 21] = [
+const NOT_WIDGETS: [(&str, &str); 23] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -54,6 +54,8 @@ const NOT_WIDGETS: [(&str, &str); 21] = [
     ("tooltip", "hover attachment, drawn through tooltip_card"),
     ("tooltip_of", "hover attachment of a prepared tooltip_card"),
     ("named_colour_chip", "colour_chip under a caller's test id"),
+    ("module_start", "empty_state laid out from the top"),
+    ("pick_select", "form_select over picks at the app's size"),
 ];
 
 /// Views that are structs with their own state, so no builder fn names them.
