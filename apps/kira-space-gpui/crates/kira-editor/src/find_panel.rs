@@ -89,6 +89,8 @@ pub fn find_labels(cx: &App) -> FindLabels {
         t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
         t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
         t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        t(cx, common::ACTION_FIND_LABEL, &[]),
+        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
     )
     .toggles(
         t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),

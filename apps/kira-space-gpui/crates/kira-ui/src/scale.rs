@@ -539,6 +539,9 @@ pub const BROWSE_LIST_MAX_W: f32 = 900.0;
 pub const DOCK_MIN_H: f32 = 120.0;
 pub const DOCK_MAX_H: f32 = 480.0;
 
+/// `w-52`: a find bar's query field.
+pub const FIND_FIELD_W: f32 = 208.0;
+
 /// The field column of a key's value in the console.
 pub const CONSOLE_FIELD_W: f32 = 208.0;
 
