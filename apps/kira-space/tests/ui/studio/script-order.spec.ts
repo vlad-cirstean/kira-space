@@ -1,6 +1,7 @@
 import { sortableHover } from '@workbench/testing/ui/drag';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
 import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { customScript, scriptCollection } from '@workbench/testing/ui/scenarios/scriptFixtures';
 import { studioTest as baseTest, expect, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -13,40 +14,14 @@ const test = baseTest.extend({
   },
 });
 
-const NOW = '2026-01-01T00:00:00.000Z';
-
-function script(id: string, collection: string, sortOrder: number) {
-  return {
-    id,
-    kind: 'script',
-    params: [],
-    smart: null,
-    name: `Job ${id}`,
-    command: `echo ${id}`,
-    workingDir: '/tmp/demo-repo',
-    dirMode: 'fixed',
-    useAdeDir: false,
-    color: 'green',
-    collection,
-    schedule: null,
-    savedSecrets: [],
-    sortOrder,
-    createdAt: NOW,
-    updatedAt: NOW,
-    environment: '',
-    mcp: null,
-  };
-}
-const collection = (name: string, sortOrder: number) => ({ name, sortOrder });
-
 const SNAPSHOT = {
-  collections: [collection('X', 0), collection('Y', 1)],
+  collections: [scriptCollection('X', 0), scriptCollection('Y', 1)],
   scripts: [
-    script('s1', '', 0),
-    script('s2', '', 1),
-    script('s3', '', 2),
-    script('t1', 'X', 3),
-    script('t2', 'X', 4),
+    customScript('s1', '', 0),
+    customScript('s2', '', 1),
+    customScript('s3', '', 2),
+    customScript('t1', 'X', 3),
+    customScript('t2', 'X', 4),
   ],
 };
 const LIST = { channel: IPC.customScriptsList, response: SNAPSHOT };

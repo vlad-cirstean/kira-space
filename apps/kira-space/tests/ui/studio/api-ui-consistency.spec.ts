@@ -16,6 +16,36 @@ import { stableBoundingBox } from './support/editorText';
 // Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
 // enabled state tracking data.
 
+const NOW = '2026-01-01T00:00:00.000Z';
+const TREE = {
+  collections: [
+    {
+      id: 'col-1',
+      name: 'Orders API',
+      sortOrder: 0,
+      createdAt: NOW,
+      updatedAt: NOW,
+      file: '/home/test/api/collection.json',
+      environment: '',
+    },
+  ],
+  items: [
+    {
+      id: 'item-1',
+      collectionId: 'col-1',
+      parentId: null,
+      kind: 'request',
+      name: 'Health check',
+      sortOrder: 0,
+      method: 'GET',
+      url: 'https://api.example.com/healthz',
+      createdAt: NOW,
+      updatedAt: NOW,
+      protocol: 'http',
+    },
+  ],
+};
+
 test('collections empty state has no duplicate action buttons (D6)', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await modeTab(page, 'api').click();
@@ -802,35 +832,6 @@ test("hovering a piped secret names the transform and shows no value (§5's UI-h
 test('the method select opens an app-drawn menu, and PATCH gets its own colour, distinct from PUT (D18/D19)', async ({
   relaunch,
 }) => {
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const TREE = {
-    collections: [
-      {
-        id: 'col-1',
-        name: 'Orders API',
-        sortOrder: 0,
-        createdAt: NOW,
-        updatedAt: NOW,
-        file: '/home/test/api/collection.json',
-        environment: '',
-      },
-    ],
-    items: [
-      {
-        id: 'item-1',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 0,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-    ],
-  };
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -925,35 +926,6 @@ test('Variables… on a collection row opens the Variables tab, and a second inv
 test('the request variables panel lists the variables the request uses with their source, masks a secret, and All variables opens the Variables tab (item 8)', async ({
   relaunch,
 }) => {
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const TREE = {
-    collections: [
-      {
-        id: 'col-1',
-        name: 'Orders API',
-        sortOrder: 0,
-        createdAt: NOW,
-        updatedAt: NOW,
-        file: '/home/test/api/collection.json',
-        environment: '',
-      },
-    ],
-    items: [
-      {
-        id: 'item-1',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 0,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-    ],
-  };
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/{{region}}/{{apiKey}}');
   const ENV = {
     id: 'env-1',

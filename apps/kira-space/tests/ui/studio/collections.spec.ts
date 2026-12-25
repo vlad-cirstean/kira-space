@@ -6,63 +6,11 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
+import { ordersTree } from './support/ordersTree';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-const TREE = {
-  collections: [
-    {
-      id: 'col-1',
-      name: 'Orders API',
-      file: 'orders-api.yaml',
-      sortOrder: 0,
-      createdAt: NOW,
-      updatedAt: NOW,
-      environment: '',
-    },
-  ],
-  items: [
-    {
-      id: 'item-folder',
-      collectionId: 'col-1',
-      parentId: null,
-      kind: 'folder',
-      name: 'Orders',
-      sortOrder: 0,
-      method: '',
-      url: '',
-      createdAt: NOW,
-      updatedAt: NOW,
-      protocol: 'http',
-    },
-    {
-      id: 'item-create',
-      collectionId: 'col-1',
-      parentId: 'item-folder',
-      kind: 'request',
-      name: 'Create order',
-      sortOrder: 0,
-      method: 'POST',
-      url: 'https://api.example.com/v2/orders',
-      createdAt: NOW,
-      updatedAt: NOW,
-      protocol: 'http',
-    },
-    {
-      id: 'item-health',
-      collectionId: 'col-1',
-      parentId: null,
-      kind: 'request',
-      name: 'Health check',
-      sortOrder: 1,
-      method: 'GET',
-      url: 'https://api.example.com/healthz',
-      createdAt: NOW,
-      updatedAt: NOW,
-      protocol: 'http',
-    },
-  ],
-};
+const TREE = ordersTree('orders-api.yaml');
 
 const CREATE_ORDER_REQUEST = savedHttpRequest('https://api.example.com/v2/orders', {
   method: 'POST',
