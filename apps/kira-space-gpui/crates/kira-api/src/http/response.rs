@@ -18,7 +18,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
@@ -181,40 +181,35 @@ impl HttpView {
         let translator = Translator::new(Clock::locale(cx).clone());
         let elapsed = format::duration(&translator, response.elapsed_ms as f64);
         let status = format!("{} {}", response.status, response.status_text);
-        let item = |value: &'static str, label: String| ToggleItem {
-            value: value.into(),
-            label: label.into(),
-            icon: None,
-        };
         let shown = match self.core.state.response_view {
             ResponseView::Pretty => "pretty",
             ResponseView::Raw => "raw",
         };
         let view = cx.weak_entity();
-        let views = toggle_group(
+        let views = segmented(
+            "http-response-view",
             "http-response-view",
             vec![
-                item("pretty", t(cx, studio::HTTP_VIEW_PRETTY_LABEL, &[])),
-                item("raw", t(cx, common::RAW_LABEL, &[])),
+                ("pretty", t(cx, studio::HTTP_VIEW_PRETTY_LABEL, &[])),
+                ("raw", t(cx, common::RAW_LABEL, &[])),
             ],
-            vec![shown.into()],
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::Kira)
-        .on_change(move |values, window, cx| {
-            let Some(picked) = values.iter().find(|v| v.as_ref() != shown) else {
-                return;
-            };
-            let next = if picked.as_ref() == "raw" {
-                ResponseView::Raw
-            } else {
-                ResponseView::Pretty
-            };
-            view.update(cx, |view, cx| {
-                view.change(window, cx, |state| state.response_view = next);
-            })
-            .ok();
-        });
+            shown,
+            ToggleVariant::Outline,
+            move |picked, window, cx| {
+                if picked == shown {
+                    return;
+                }
+                let next = if picked == "raw" {
+                    ResponseView::Raw
+                } else {
+                    ResponseView::Pretty
+                };
+                view.update(cx, |view, cx| {
+                    view.change(window, cx, |state| state.response_view = next);
+                })
+                .ok();
+            },
+        );
         vec![
             status_chip("http-status", response.status, status, cx),
             div().flex_1().into_any_element(),
@@ -232,7 +227,7 @@ impl HttpView {
                     .child(text(format::bytes(response.body_bytes as f64))),
             )
             .into_any_element(),
-            views.into_any_element(),
+            views,
         ]
     }
 
