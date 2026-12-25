@@ -5,6 +5,7 @@ use gpui::{AnyElement, AnyWindowHandle, App, Context, Global, Pixels, Point, Tas
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
 use kira_core::view::dialog_host::run_later;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_grid::{NavKind, Selection, SqlWriter as _};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -395,10 +396,14 @@ impl DataView {
                 .child(text(table.clone())),
         );
         let body = match &preview.state {
-            State::Loading => div()
-                .child(text(say(common::STATE_LOADING_LOADING, cx)))
-                .into_any_element(),
-            State::Failed(message) => div().child(text(message.clone())).into_any_element(),
+            State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
+            State::Failed(message) => {
+                let state = QueryState::Failed {
+                    message: message.clone().into(),
+                    retry: None,
+                };
+                query_state(QueryVariant::Inline, state, cx).element()
+            }
             State::Ready { page, .. } if page.row_count == 0 => {
                 let said = say_with(
                     studio::GRID_FK_PREVIEW_NO_MATCH_EMPTY,

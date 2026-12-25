@@ -1,5 +1,7 @@
 //! The Kafka browse filter: where to start, which partitions, and the filters used this session.
 
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_query::client::CallError;
 use kira_ui::Width;
 use kira_ui::controls::{Tone, toned};
 use kira_ui::panel::toolbar;
@@ -144,7 +146,7 @@ impl FilterLog {
 }
 
 /// The partition list where it opened; `None` while it loads.
-type Partitions = (Point<Pixels>, Option<Result<Vec<i64>, String>>);
+type Partitions = (Point<Pixels>, Option<Result<Vec<i64>, CallError>>);
 
 /// The filter row's fields and popovers.
 pub(super) struct FilterRow {
@@ -275,6 +277,10 @@ impl StreamView {
             return;
         }
         self.filter_row.partitions = Some((window.mouse_position(), None));
+        self.read_partitions(cx);
+    }
+
+    fn read_partitions(&mut self, cx: &mut Context<Self>) {
         let args = TreeChildrenArgs {
             connection_id: self.connection_id.clone(),
             path: self.path.clone(),
@@ -290,7 +296,7 @@ impl StreamView {
             });
             this.update(cx, |view, cx| {
                 if let Some((_, list)) = &mut view.filter_row.partitions {
-                    *list = Some(found.map_err(|error| error.to_string()));
+                    *list = Some(found);
                 }
                 cx.notify();
             })
@@ -358,8 +364,22 @@ impl StreamView {
                 });
             });
         match list {
-            None => popover = popover.child(text(say(common::STATE_LOADING_LOADING, cx))),
-            Some(Err(error)) => popover = popover.child(text(error.clone())),
+            None => {
+                let state = query_state(QueryVariant::Inline, QueryState::Loading, cx);
+                popover = popover.child(state.element());
+            }
+            Some(Err(error)) => {
+                let view = view.clone();
+                let failed = query_failed(error, move |_, cx| {
+                    view.update(cx, |view, cx| {
+                        if let Some((_, list)) = &mut view.filter_row.partitions {
+                            *list = None;
+                        }
+                        view.read_partitions(cx);
+                    });
+                });
+                popover = popover.child(query_state(QueryVariant::Inline, failed, cx).element());
+            }
             Some(Ok(ids)) if ids.is_empty() => {
                 popover = popover.child(text(say(studio::STREAM_NO_PARTITIONS_EMPTY, cx)));
             }

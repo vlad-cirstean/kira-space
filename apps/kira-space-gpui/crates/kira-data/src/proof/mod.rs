@@ -18,11 +18,11 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
 use kira_core::view::hue::task_face;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{CallError, Keep};
-use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_query::{client, hub};
@@ -30,9 +30,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
-};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
@@ -66,7 +64,7 @@ enum Stale {
 struct ProofWindow {
     /// `None` until the backend says which proof this window shows.
     target: Option<Option<String>>,
-    session: Option<Result<Detail, String>>,
+    session: Option<Result<Detail, CallError>>,
     /// The chosen step's number; `None` follows the first.
     chosen: Option<i64>,
     step: Option<(i64, i64, Entity<StepView>)>,
@@ -139,7 +137,7 @@ impl ProofWindow {
         };
         let call = client::call(PROOF_SERVICE_SESSION, (args,), cx);
         cx.spawn(async move |this, cx| {
-            let session = call.wait().await.map_err(|e| error_text(&e));
+            let session = call.wait().await;
             this.update(cx, |this, cx| {
                 this.session = Some(session);
                 cx.notify();
@@ -358,21 +356,27 @@ impl ProofWindow {
                 .as_ref()
                 .and_then(|s| s.as_ref().err().cloned());
             let shown = match error {
-                Some(error) => empty_state(say(common::STATE_LOAD_FAILED_TITLE, cx))
-                    .icon("warning")
-                    .description(error)
-                    .fill(true)
-                    .into_any_element(),
-                None if empty => mark(
-                    "proof-empty",
-                    div().size_full().child(
-                        empty_state(say(studio::PROOF_SESSION_EMPTY_EMPTY_HINT, cx))
-                            .icon("checklist")
-                            .fill(true),
-                    ),
-                )
-                .into_any_element(),
-                None => empty_state("").loading(true).fill(true).into_any_element(),
+                Some(error) => {
+                    let view = cx.entity();
+                    let failed = query_failed(&error, move |_, cx| {
+                        view.update(cx, |this, cx| {
+                            this.session = None;
+                            this.load(cx);
+                            cx.notify();
+                        });
+                    });
+                    query_state(QueryVariant::Pane, failed, cx).element()
+                }
+                None if empty => {
+                    let state = QueryState::Empty {
+                        glyph: "checklist",
+                        title: say(studio::PROOF_SESSION_EMPTY_EMPTY_HINT, cx),
+                        hint: None,
+                        testid: "proof-empty",
+                    };
+                    query_state(QueryVariant::Pane, state, cx).element()
+                }
+                None => query_state(QueryVariant::Pane, QueryState::Loading, cx).element(),
             };
             let column = column.child(shown).bg(colours::BG.hsla());
             return framed(mark("proof-centre", column.radius().overflow_hidden()));
