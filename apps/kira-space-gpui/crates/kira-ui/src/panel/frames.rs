@@ -5,8 +5,9 @@ use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Axis, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
@@ -58,13 +59,12 @@ impl RenderOnce for Panel {
             .gap(px(lengths::S_2))
             .h(px(lengths::BAR_H))
             .px(px(lengths::S_3))
-            .border_b_1()
-            .edge()
             .child(
                 div()
                     .flex_1()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Sm)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
             )
@@ -179,7 +179,13 @@ impl StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut bar = NativeStatusBar::new();
+        // The web bar has no rule of its own and pads 8px at each end.
+        let mut bar = NativeStatusBar::new()
+            .border_t_0()
+            .py_0()
+            .h_full()
+            .px(px(lengths::S_4))
+            .gap(px(lengths::S_4));
         // Each side is one mark, so a spec tells which side an item sits on.
         let side = |id: &'static str, items: Vec<AnyElement>| {
             mark(
@@ -541,19 +547,26 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(bar) = self.title_bar {
             frame = frame.child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar));
         }
+        let under = if self.status.is_some() {
+            0.0
+        } else {
+            lengths::S_1 / 2.0
+        };
         frame = frame.child(
             div()
                 .flex_1()
                 .min_h_0()
                 .px(px(PANE_GAP))
-                .pb(px(lengths::S_1 / 2.0))
+                .pb(px(under))
                 .bg(colours::BG_CHROME.hsla())
                 .child(body),
         );
         if let Some(status) = self.status {
             frame = frame.child(
                 div()
-                    .pt(px(lengths::S_2))
+                    .pt(px(PANE_GAP))
+                    .pb(px(lengths::S_1))
+                    .px(px(PANE_GAP))
                     .bg(colours::BG_CHROME.hsla())
                     .child(status),
             );
