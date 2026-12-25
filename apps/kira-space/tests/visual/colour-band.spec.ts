@@ -34,7 +34,7 @@ import {
 } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { dbOp } from '../ui/support/dbOps';
-import { installGitStreamMock } from '../ui/support/gitStreamMock';
+import { openedRepo } from '../ui/support/gitStreamMock';
 import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { openWindow } from '../ui/support/reviewWindow';
@@ -418,6 +418,7 @@ const REPO = (id: string, name: string, order: number, color: string) => ({
   sortOrder: order,
   color,
   createdAt: NOW,
+  hidden: false,
 });
 const GIT_REPOS = [
   REPO('repo-a', 'acme-web', 1, 'violet'),
@@ -443,6 +444,7 @@ const WORKTREES = {
 };
 
 test('git: repo and worktree rows, repo tabs', async ({ relaunch }) => {
+  const opened = openedRepo({ repoId: '/tmp/acme-web', root: '/tmp/acme-web' });
   const { window: page } = await relaunch({
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: GIT_REPOS },
@@ -451,17 +453,17 @@ test('git: repo and worktree rows, repo tabs', async ({ relaunch }) => {
         { kind: 'repo-file', path: 'b.ts' },
       ]),
     ],
-  });
-  await installGitStreamMock(page, '/tmp/acme-web', {
-    'repo.open': undefined,
-    'worktree.list': WORKTREES,
+    gitStream: {
+      ...opened,
+      extraResults: { ...opened.extraResults, 'worktree.list': WORKTREES },
+    },
   });
   await page.setViewportSize({ width: 1400, height: 800 });
   const rowA = page.locator('[data-testid="repo-row"][data-repo-id="repo-a"]');
   await expect(rowA).toBeVisible();
   await rowA.locator(t('repo-row-expand')).click();
   await expect(page.locator(t('repo-worktree-row')).first()).toBeVisible();
-  await shot(page, rowA.locator('xpath=ancestor::*[@role="listbox"][1]'), 'git-repo-rows');
+  await shot(page, page.locator(t('repo-list')), 'git-repo-rows');
   const strip = page.locator(t('tab-strip-wrapper'));
   if (await strip.isVisible()) await shot(page, strip, 'git-repo-tabs');
 });
