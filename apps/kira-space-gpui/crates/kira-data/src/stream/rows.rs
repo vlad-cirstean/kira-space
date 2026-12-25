@@ -228,7 +228,12 @@ impl StreamView {
         cx.notify();
     }
 
-    fn row_menu(&self, row: usize, cx: &App) -> Vec<MenuItem> {
+    fn row_menu(
+        &mut self,
+        row: usize,
+        _: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
         let Some(page) = self.shown.clone() else {
             return Vec::new();
         };

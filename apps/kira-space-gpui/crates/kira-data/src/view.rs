@@ -296,9 +296,25 @@ pub(crate) fn view_item<V: 'static>(
     cx: &mut Context<V>,
     run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
 ) -> MenuItem {
+    let entry = Entry {
+        id: id.into(),
+        label,
+        ..Entry::default()
+    };
+    view_action(entry, false, handle, cx, run)
+}
+
+/// [`view_item`] for an entry with an icon or a disabled state, red when `danger`.
+pub(crate) fn view_action<V: 'static>(
+    entry: Entry,
+    danger: bool,
+    handle: AnyWindowHandle,
+    cx: &mut Context<V>,
+    run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+) -> MenuItem {
     let view = cx.entity().downgrade();
     let run = Rc::new(run);
-    menu_item(id, label, move |cx| {
+    MenuItem::action(entry, None, danger, move |cx| {
         let run = run.clone();
         on_view(view.clone(), handle, cx, move |view, window, cx| {
             run(view, window, cx);
