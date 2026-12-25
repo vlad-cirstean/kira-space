@@ -11,6 +11,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::SelectState;
 
 use super::controls::section;
+use crate::forms::pair_wrapping;
 use crate::forms::{
     Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
@@ -33,6 +34,7 @@ pub const WIDGETS: &[&str] = &[
     "number_stepper",
     "form_select",
     "pick_select",
+    "pair_wrapping",
     "form_checkbox",
     "form_radio",
     "form_radio_group",
@@ -70,6 +72,7 @@ pub struct FormsGallery {
 /// Each input's test id, placeholder and starting value.
 const INPUTS: &[(&str, &str, &str)] = &[
     ("input-lg", "Name", ""),
+    ("input-pair", "Name", ""),
     ("input-tinted", "Name", "kira-space"),
     ("input-kira", "Name", "kira-space"),
     ("input-fluid", "Name", "kira-space"),
@@ -685,6 +688,16 @@ impl Render for FormsGallery {
                     &gallery_picks(),
                     cx,
                 )]),
+            ))
+            .child(section(
+                "pair_wrapping",
+                row(vec![
+                    pair_wrapping(
+                        self.state("input-pair"),
+                        form_input("input-pair", self.state("input-pair")).label("Paired"),
+                    )
+                    .into_any_element(),
+                ]),
             ))
     }
 }
