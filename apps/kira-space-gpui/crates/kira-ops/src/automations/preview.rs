@@ -1,6 +1,5 @@
 //! What a preview says would run.
 
-use gpui::px;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::h_flex;
 use gpui_component::v_flex;
@@ -12,14 +11,13 @@ use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::data_text;
 use kira_ui::controls::{
-    AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, path_chip,
+    AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, chip, path_chip,
 };
 use kira_ui::icon::icon;
-use kira_ui::layout::{column, row};
+use kira_ui::layout::column;
 use kira_ui::mark::{Mark, mark, text};
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::IconSize;
-use kira_ui::scale::{Radius, Space};
+use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::scriptruns::Preview;
@@ -123,14 +121,10 @@ pub(crate) fn plain_var_chip(name: &str, value: &str) -> AnyElement {
 }
 
 fn outlined(value: &str) -> gpui::Div {
-    row(Space::S1)
+    let info = colours::INFO.hsla();
+    chip(Some(colours::BG_INPUT.hsla()), info, Some(info))
         .pad_x(Space::S2)
-        .round(Radius::Sm)
-        .border(px(HAIRLINE))
-        .border_color(colours::INFO.hsla())
-        .bg(colours::BG_INPUT.hsla())
-        .font_family(DATA_FONT)
-        .text_color(colours::INFO.hsla())
+        .font_data()
         .child(icon("symbol-variable").sized(IconSize::Xs))
         .child(text(value.to_owned()))
 }
