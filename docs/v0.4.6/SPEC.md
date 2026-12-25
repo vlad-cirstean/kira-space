@@ -271,7 +271,7 @@ Open:
   main session.
 - Stream filter has no calendar button (`kira-data/src/stream/filter.rs`). Owner: main session.
 - H3 not recorded: no `plans/P962-red.md`, no tier, close-flush or speed results. Owner: wire.
-- Pending list: 137 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
+- Pending list: 127 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
   main session (ADE, studio, other shell).
 - `plans/requests-P962.md` and `requests-P962-helper.md` still carry "Open" lines, not each closed or moved. Owner: wire.
 - Phase check (below).
