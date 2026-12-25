@@ -156,28 +156,24 @@ impl CardLook {
             CardVariant::Inset => inset(el),
             CardVariant::Section => el.bg(colours::BG_ELEVATED.hsla()),
             CardVariant::List => el.p(px(lengths::S_2)).bg(colours::BG_ELEVATED.hsla()),
-            CardVariant::Plain => el
-                .gap(px(lengths::S_4))
-                .p(px(lengths::S_5))
-                .border_1()
-                .edge(),
+            CardVariant::Plain => el.gap(px(lengths::S_4)).p(px(lengths::S_5)),
         };
-        let framed = self.tone.is_some() || self.variant == CardVariant::Plain;
-        let el = el.when(self.selected.is_some() && !framed, |el| {
-            el.border_1().border_color(gpui::transparent_black())
-        });
         let el = match self.tone {
-            Some(tone) => el
-                .border_1()
-                .border_color(tone.colour().hsla())
-                .bg(tint(tone.colour(), TINT)),
+            Some(tone) => el.bg(tint(tone.colour(), TINT)),
             None => el,
         };
-        el.when(self.selected == Some(true), |el| {
-            el.border_1()
-                .border_color(colours::SELECT_EDGE.hsla())
-                .bg(colours::SELECT.hsla())
-        })
+        let picked = self.selected == Some(true);
+        let el = el.when(picked, |el| el.bg(colours::SELECT.hsla()));
+        let edge = if picked {
+            Some(colours::SELECT_EDGE.hsla())
+        } else if let Some(tone) = self.tone {
+            Some(tone.colour().hsla())
+        } else if self.variant == CardVariant::Plain {
+            Some(colours::BORDER.hsla())
+        } else {
+            self.selected.map(|_| gpui::transparent_black())
+        };
+        el.when_some(edge, |el, edge| el.border_1().border_color(edge))
     }
 }
 
