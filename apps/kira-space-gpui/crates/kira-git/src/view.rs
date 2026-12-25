@@ -802,10 +802,6 @@ impl RepoGraphView {
     fn pane_said(&mut self, event: &PaneEvent, cx: &mut Context<Self>) {
         match event {
             PaneEvent::Say(message) => self.say(message.clone(), cx),
-            PaneEvent::Mode(mode) => {
-                self.view.file_list_mode = *mode;
-                self.save_view(cx);
-            }
         }
     }
 

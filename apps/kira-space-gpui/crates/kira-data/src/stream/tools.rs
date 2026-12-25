@@ -116,7 +116,10 @@ impl StreamView {
             "refresh",
             say(common::ACTION_REFRESH_LABEL, cx),
         )
-        .shortcut(chord(ShortcutId::ViewRefresh, cx))
+        .tooltip(
+            tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
+                .shortcut(chord(ShortcutId::ViewRefresh, cx)),
+        )
         .disabled(batch)
         .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("stream-stop", loading, cx);
@@ -169,7 +172,10 @@ impl StreamView {
             say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
         )
         .pressed(self.find.open)
-        .shortcut(chord(ShortcutId::ViewFind, cx))
+        .tooltip(
+            tooltip_card(say(studio::COMMON_SEARCH_PAGE_LABEL, cx))
+                .shortcut(chord(ShortcutId::ViewFind, cx)),
+        )
         .on_press(press(cx, toggle_find));
         let max = self.caps["maxPageSize"].as_i64();
         bar = bar

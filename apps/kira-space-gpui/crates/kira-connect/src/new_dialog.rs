@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use crate::dialogs::{Layered, frame};
+use crate::dialogs::{Layered, frame, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div, px,
@@ -186,6 +186,12 @@ impl NewDialog {
     }
 }
 
+impl NewDialog {
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.dialogs.update(cx, |d, cx| d.close_new(cx));
+    }
+}
+
 impl Layered for NewDialog {
     fn top(&mut self) -> &mut bool {
         &mut self.top
@@ -212,17 +218,12 @@ impl Render for NewDialog {
         } else {
             self.engines(cx)
         };
-        let close = {
-            let dialogs = self.dialogs.clone();
-            move |_: &mut Window, cx: &mut gpui::App| dialogs.update(cx, |d, cx| d.close_new(cx))
-        };
         let mut view = frame("new-connection-dialog", title, cx)
             .close_testid("new-connection-close")
             .size(DialogSize::Xxl)
             .fixed_height(true)
             .dirty(dirty)
             .top(self.top)
-            .on_close(close)
             .body(body);
         if self.details {
             let back = cx.listener(|this, _: &(), _, cx| {
@@ -254,6 +255,6 @@ impl Render for NewDialog {
                         .on_press(move |window, cx| create(&(), window, cx)),
                 );
         }
-        view
+        guarded(view, Self::close, cx)
     }
 }

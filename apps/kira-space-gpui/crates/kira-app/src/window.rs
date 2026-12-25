@@ -628,7 +628,8 @@ impl Shell {
         };
         let toasts = {
             let toasts = overlays.toasts.clone();
-            cx.new(|cx| ToastHost::new(toasts, cx))
+            let corner = overlays.corner.clone();
+            cx.new(|cx| ToastHost::new(toasts, corner, cx))
         };
         update::ensure_poll(cx);
         let update = {

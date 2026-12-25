@@ -141,11 +141,11 @@ impl ReviewView {
             .collect();
         let working = self.working.states();
         let mut slots = Vec::new();
-        for path in self.files_pane.tree.read(cx).ordered_paths(cx) {
+        for path in self.files_pane.tree.read(cx).ordered_paths() {
             let state = committed.get(path.as_str()).copied().unwrap_or_default();
             slots.push((FileOrigin::Committed, path, state));
         }
-        for path in self.working.tree.read(cx).ordered_paths(cx) {
+        for path in self.working.tree.read(cx).ordered_paths() {
             let state = working.get(&path).copied().unwrap_or_default();
             slots.push((FileOrigin::Working, path, state));
         }

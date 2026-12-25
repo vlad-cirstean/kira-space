@@ -274,7 +274,9 @@ impl RepoGraphView {
                         .flex_col()
                         .justify_center()
                         .overflow_hidden()
-                        .px(px(CELL_PADDING))
+                        .when(kind != "graph", |el| el.px(px(CELL_PADDING)))
+                        // Text cells hug their content, as the web's inner wrapper does.
+                        .when(kind == "message" || kind == "date", |el| el.items_start())
                         .child(child),
                 )
                 .data("kind", kind)
@@ -283,6 +285,7 @@ impl RepoGraphView {
         let muted = |content: String| {
             div()
                 .truncate()
+                .line_height(px(metrics.line))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(content))
                 .into_any_element()
@@ -305,10 +308,10 @@ impl RepoGraphView {
                 }),
             )
             .child(cell("graph", fit.graph)(graph_cell.into_any_element()))
-            .child(cell("message", fit.message)(message))
+            .child(cell("message", fit.message)(inner_cell(message)))
             .when(!self.view.detail_open, |el| {
                 el.child(cell("author", fit.author)(muted(author)))
-                    .child(cell("date", fit.date)(muted(date)))
+                    .child(cell("date", fit.date)(inner_cell(muted(date))))
             });
         body = if selected {
             body.bg(colours::SELECT.hsla())
@@ -376,8 +379,8 @@ impl RepoGraphView {
         let metrics = row_metrics(cx);
         let mut line = div()
             .min_w_0()
-            .h(px(metrics.compact))
-            .line_height(px(metrics.compact))
+            .h(px(metrics.line))
+            .line_height(px(metrics.line))
             .truncate()
             .child(text(subject));
         if stash {
@@ -396,6 +399,15 @@ impl RepoGraphView {
         let cell = cell.child(mark("message-subject", line));
         (cell.into_any_element(), author, date, label)
     }
+}
+
+/// The box the web puts around a text cell's content.
+fn inner_cell(child: AnyElement) -> AnyElement {
+    mark(
+        "grid-cell",
+        div().flex().flex_col().min_w_0().max_w_full().child(child),
+    )
+    .into_any_element()
 }
 
 /// The web text of a contracted branch; it has no catalog entry.

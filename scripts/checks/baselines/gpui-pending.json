@@ -1,5 +1,5 @@
 {
-  "base": "e100ea63a43372d52e8e259b5992be901faa0172",
+  "base": "bde7495a379d8c82cfc937ca58cd4aa5a5673345",
   "metrics": {
     "ade-agent-port.spec.ts › Import lists the items with states, secrets as dots, and sends the picked ones once": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
@@ -77,11 +77,8 @@
     "automations-smart.spec.ts › a select param is a toggle group up to 5 choices, a select past that": 1,
     "capture.spec.ts › no radios or checkboxes; the hints show Later, Today and Close": 1,
     "color-rails.spec.ts › a colour swatch paints the band its owner wears": 1,
-    "color-rails.spec.ts › a linked worktree tab takes its anchor repo colour": 1,
-    "color-rails.spec.ts › databases module › tree and script rows share one band ground": 1,
     "color-rails.spec.ts › repo, worktree, script and nav rows and the repo tab share one band ground": 1,
     "config-sync-repos.spec.ts › contract: Copy for shared config writes the backend text to the clipboard": 1,
-    "consistency.spec.ts › a repo colour swatch tooltip names the colour": 1,
     "consistency.spec.ts › the Git front door and the ADE no-repos view render module-start": 1,
     "consistency.spec.ts › the estimate unit is a secondary tabs control": 1,
     "copy-coverage.spec.ts › plan board, task card menu and day menu": 1,
@@ -223,13 +220,9 @@
     "terminal-file-links.spec.ts › contract: a local file opens at its line": 1,
     "terminal-file-links.spec.ts › contract: the opened window places the cursor": 1,
     "toast-placement.spec.ts › a narrow window keeps the toast under the title bar and inside the viewport": 1,
-    "toast-placement.spec.ts › a toast anchors top right under the title bar": 1,
-    "toast-placement.spec.ts › chips and toasts stack in one column and follow chip removal": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,
     "ui-leftovers.spec.ts › a review diff that fails to load shows an Alert with Retry, and Retry reloads": 1,
-    "ui-leftovers.spec.ts › databases module › Ctrl/Cmd+S in an HTTP request tab calls the save mock": 1,
-    "ui-leftovers.spec.ts › databases module › new connection dialog with a typed name: outside click keeps it open; Esc and X ask to discard; Discard closes": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1,
     "ui-leftovers.spec.ts › the review code event opens the review; a window keydown does not": 1

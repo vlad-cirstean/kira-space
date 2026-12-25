@@ -1,5 +1,6 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Role, div, px};
+use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
@@ -94,6 +95,9 @@ impl StreamView {
             .flex()
             .h(px(28.0))
             .bg(colours::BG_ELEVATED.hsla())
+            .text_size(px(11.0))
+            .border_b_1()
+            .border_color(colours::BORDER.hsla())
             .child(cell(Some(GUTTER)));
         for (at, label) in labels.into_iter().enumerate() {
             let label = say(label, cx);
@@ -161,6 +165,9 @@ impl StreamView {
         let element = cell((at < COLUMNS - 1).then(|| self.width(at)));
         let element = found(element, self.find.matched_cell(row, at));
         element
+            .when(name == "body", |el| {
+                el.text_size(px(11.0)).text_color(colours::FG_MUTED.hsla())
+            })
             .when(empty && name == "key", |el| {
                 el.italic().text_color(colours::FG_SUBTLE.hsla())
             })
@@ -179,8 +186,18 @@ impl StreamView {
             .track_focus(&stop.focus)
             .flex()
             .size_full()
-            .when(stop.stop || selected, |el| el.bg(colours::SELECT.hsla()))
-            .child(cell(Some(GUTTER)).child(text((at + 1).to_string())));
+            .when(selected, |el| el.bg(colours::SELECT.hsla()))
+            .font_family(cx.theme().mono_font_family.clone())
+            .border_b_1()
+            .border_color(colours::BORDER.hsla())
+            .child(
+                cell(Some(GUTTER))
+                    .justify_end()
+                    .bg(colours::BG_ELEVATED.hsla())
+                    .text_size(px(11.0))
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text((at + 1).to_string())),
+            );
         for (column, testid) in CELLS.into_iter().enumerate() {
             let view = view.clone();
             let value =

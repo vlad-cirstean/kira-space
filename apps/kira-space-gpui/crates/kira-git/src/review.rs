@@ -304,9 +304,7 @@ impl ReviewView {
 
     fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commits.forget();
-        self.files_pane
-            .tree
-            .update(cx, |tree, cx| tree.reset(window, cx));
+        self.files_pane.tree.update(cx, |tree, cx| tree.reset(cx));
         self.filter_shown = false;
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));

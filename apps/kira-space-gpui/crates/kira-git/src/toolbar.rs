@@ -203,7 +203,7 @@ impl RepoGraphView {
             .child(div().flex_1());
         bar = bar.child(separator()).child(
             action_button("graph-collapse-toggle")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("list-tree")
                 .name(t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]))
                 .pressed(collapsed)
@@ -211,7 +211,7 @@ impl RepoGraphView {
         );
         bar = bar.child(
             action_button("search-toggle-button")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("search")
                 .name(t(cx, common::ACTION_SEARCH_LABEL, &[]))
                 .pressed(search_open)
@@ -222,7 +222,7 @@ impl RepoGraphView {
         );
         bar = bar.child(
             action_button("repo-settings-button")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("settings-gear")
                 .name(t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]))
                 .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
@@ -425,7 +425,7 @@ impl RepoGraphView {
                         this.pull(main_remote.clone(), main_branch.clone(), None, cx);
                     })),
                 action_button("pull-strategy-trigger")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("chevron-down")
                     .name(t(cx, git::TOOLBAR_PULL_OPTIONS_ARIA, &[]))
                     .disabled(disabled)
@@ -456,7 +456,7 @@ impl RepoGraphView {
                     drop(ops.update(cx, |ops, cx| ops.run_push(remote, branch, cx)));
                 })),
             action_button("push-overflow-trigger")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("chevron-down")
                 .name(t(cx, git::TOOLBAR_PUSH_OPTIONS_ARIA, &[]))
                 .disabled(disabled)

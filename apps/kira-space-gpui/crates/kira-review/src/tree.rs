@@ -7,13 +7,15 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _, px, relative,
 };
+use gpui_component::ActiveTheme as _;
 use kira_ui::forms::form_checkbox;
-use kira_ui::icon::icon;
+use kira_ui::icon::{file_icon, icon};
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 
 use crate::model::Attention;
@@ -140,6 +142,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         rows,
         px(lengths::ROW_HEIGHT),
         move |at, _, cx| {
+            let data_font = cx.theme().mono_font_family.clone();
             // Each row holds the focus itself, the stop alone in the tab order.
             let focus = keys
                 .get(at.index)
@@ -152,7 +155,15 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
                 let (checked, at) = (checked.clone(), at.index);
                 move |window: &mut Window, cx: &mut App| checked(TreeEvent::Check(at), window, cx)
             };
-            row(&prefix, draw(at.index, cx), tree, shown, focus, press)
+            row(
+                &prefix,
+                draw(at.index, cx),
+                tree,
+                shown,
+                focus,
+                data_font,
+                press,
+            )
         },
     )
     .handle(&handle)
@@ -215,6 +226,7 @@ fn row(
     tree: bool,
     shown: Shown,
     focus: Option<(FocusHandle, bool)>,
+    data_font: SharedString,
     press: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let Shown { selected, active } = shown;
@@ -279,11 +291,14 @@ fn row(
     let body = body.children(check);
     let body = match kind {
         Kind::Dir { expanded, files } => body
-            .child(icon(if expanded {
-                "chevron-down"
-            } else {
-                "chevron-right"
-            }))
+            .child(mark(
+                "tree-twisty",
+                div().child(icon(if expanded {
+                    "chevron-down"
+                } else {
+                    "chevron-right"
+                })),
+            ))
             .child(icon(if expanded { "folder-opened" } else { "folder" }))
             .child(
                 div()
@@ -293,7 +308,13 @@ fn row(
                     .child(text(name.clone())),
             )
             .when_some(files, |el, files| {
-                el.child(div().flex_none().text_color(muted).child(text(files)))
+                el.child(
+                    div()
+                        .flex_none()
+                        .text_scale(TextSize::Sm)
+                        .text_color(muted)
+                        .child(text(files)),
+                )
             }),
         Kind::File { from, dir, status } => {
             let named = div()
@@ -308,14 +329,23 @@ fn row(
                 })
                 .child(div().truncate().child(text(name.clone())))
                 .when_some(dir, |el, dir| {
-                    el.child(div().truncate().text_color(muted).child(text(dir)))
+                    el.child(
+                        div()
+                            .truncate()
+                            .text_scale(TextSize::Sm)
+                            .text_color(muted)
+                            .child(text(dir)),
+                    )
                 });
-            body.child(icon("file"))
+            body.child(file_icon(path.clone()))
                 .child(named)
                 .when_some(status, |el, status| {
                     let letter = div()
                         .id("status")
                         .flex_none()
+                        .font_family(data_font)
+                        .text_scale(TextSize::Sm)
+                        .line_height(relative(1.0))
                         .text_color(status.tone.token().hsla())
                         .tooltip(tooltip(status.tip.clone(), None))
                         .child(text(status.letter));

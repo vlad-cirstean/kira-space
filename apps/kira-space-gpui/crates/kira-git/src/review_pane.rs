@@ -139,7 +139,7 @@ struct Navigator(WeakEntity<ReviewView>);
 impl ReviewNavigator for Navigator {
     fn adjacent_file(&self, path: &str, dir: Direction, cx: &App) -> Option<String> {
         let view = self.0.upgrade()?;
-        let order = view.read(cx).files_pane.tree.read(cx).ordered_paths(cx);
+        let order = view.read(cx).files_pane.tree.read(cx).ordered_paths();
         let at = order.iter().position(|p| p == path)?;
         let next = match dir {
             Direction::Next => at + 1,

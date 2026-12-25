@@ -19,7 +19,6 @@ use kira_ui::tokens::lengths;
 
 pub(crate) enum PaneEvent {
     Say(String),
-    Mode(FileListMode),
 }
 
 pub(crate) struct PaneFiles {
@@ -137,7 +136,6 @@ pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
         match *event {
             FilesEvent::Open { file, pinned } => self.open_file(file, pinned, cx),
             FilesEvent::Menu { file, at } => self.file_menu(file, at, window, cx),
-            FilesEvent::Mode(mode) => cx.emit(PaneEvent::Mode(mode)),
             FilesEvent::Parent(at) => self.set_parent(at, cx),
         }
     }

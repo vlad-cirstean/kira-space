@@ -8,14 +8,23 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Open.
 - `kira-ui` `FieldTable`: row height (web params row 20 px, GPUI about 33 px). Look `http-request-view`. Open.
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
-- `kira-editor` `Editor`, `DiffView`: no active-line fill on read-only panes, line number column and inline diff marks as Monaco's (`editor-*`, `diff-*`). Owner L1. Open.
 - `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
 
 ## L1 data
 
 - `kira-ui`: add the engine brand icons the web's `EngineIcon` draws; the tree and the view heads show a generic glyph.
-- `kira-ui`: the toggle group used by the page-size picker is 32px high; the web's is 22px.
+- `kira-ui` toggle group: inner buttons keep their corner radius inside a joined outline group (`page-size-*`, `keyvalue-page-size-*`).
 - `kira-ui`: toolbar icons draw at 12px; the web's at 13px.
+- `kira-ui` `action_button`: a disabled button reports opacity 1 in the dump, the web 0.5 (`pager-*`, `toolbar-stop`).
+- `kira-ui` `form_input`: no text alignment; the web centres the pager's page number.
+- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured, Clear has no icon
+  (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
+  (`connection-privacy-*`); key-value row margin and browse toolbar run-state dash. About 5900 compared values of 25
+  L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
+  `bun apps/kira-space-gpui/specs/look/compare.ts`.
+- L1 not L1's: 4 `colour-band` look failures (approvals dialog header, proof `ade-task-band`, git `repo-row`,
+  automations `script-s-a`); `ade-agent-settings` and `ade-agents-tab` UI specs fail with no mock for
+  `kira:agentport:list`.
 
 ## L5 operations and special windows
 
