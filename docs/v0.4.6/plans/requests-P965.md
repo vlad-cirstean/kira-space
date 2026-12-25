@@ -181,8 +181,6 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 
 ## M5 data screens
 
-- `kira-ui` `table`: the row height is fixed; the web's `h-row` follows the density setting. Blocks
-  `table` in `kira-data` definition tables (content widths) and the referenced-row preview. Open.
 - `kira-ui` `find_bar`: the web's input has a search icon and a clear button, is narrower, and the
   host's note sits before the counter (`console--console-find`). Open.
 - `kira-ui` `SuggestField`: an error border for the filter box of a failed read
@@ -190,9 +188,12 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-editor` look, not done by M5: suggest widget rows and kind icons, query ligature `<=`, diff
   hatched filler and added or removed colours and markers, inline blame. Open.
 - `kira-data` S3 object pane has no download button; the web's has one. Feature gap, not look. Open.
-- `kira-data`: share 67.8 % (89.8 % without layout-only), target 75 % not reached; `own/kira-data` 102
-  (was 167). Still hand-built: definition tables (need the `table` density), grid-like key, stream and
-  document rows, view roots, the console result chip (no `kira-ui` chip with a close button). Open.
+- `kira-data`: share 70.4 % (91.3 % without layout-only; shared 304, layout only 99, own look 29),
+  target 75 % not reached. The definition tables and the referenced-row preview use the shared
+  `table`. What is left is mostly layout boxes with no look (view roots, fill and width wrappers),
+  which no shared component replaces, and the virtual-list rows of the key, stream and document
+  panes (own gutters, resize grips, multi-line heights), which `table_line` cannot draw without a
+  look change. Also open: the console result chip (no `kira-ui` chip with a close button). Open.
 
 ## P965p2 M review
 
