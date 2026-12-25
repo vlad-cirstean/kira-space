@@ -14,6 +14,7 @@ use gpui::{
 use crate::controls::{BadgeVariant, Tone, badge};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
+use crate::scale::{CHIP_MAX_W, TAB_GLYPH};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 use gpui::prelude::FluentBuilder as _;
@@ -76,10 +77,6 @@ impl TabSpec {
         self
     }
 }
-
-/// As the tab strip's chips.
-const CHIP_MAX_W: f32 = 208.0;
-const TAB_GLYPH: f32 = 13.0;
 
 type OnTab = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 

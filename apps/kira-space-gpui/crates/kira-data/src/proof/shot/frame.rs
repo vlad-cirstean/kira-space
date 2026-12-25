@@ -7,10 +7,14 @@ use std::sync::Arc;
 use gpui::{Hsla, SvgRenderer, TextSystem};
 use kira_i18n::Translator;
 use kira_i18n::format::Locale;
-use kira_ui::Space;
-use kira_ui::scale::{BODY_LINE, GUTTER_GAP, HAIRLINE, PREVIEW_BOX_H};
+use kira_ui::scale::Leading;
+use kira_ui::scale::{
+    BODY_LINE, CHIP_MAX_W, GUTTER_DIGITS, GUTTER_GAP, HAIRLINE, INSET_PAD_X, PREVIEW_BOX_H,
+    TAB_GLYPH,
+};
 use kira_ui::style::TextSize;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::{IconSize, Space};
 use kira_wire::proof::{StepDetail, ViewState};
 
 use super::canvas::{Canvas, Font, Rect};
@@ -19,7 +23,7 @@ use super::words::{Measure, split_runs};
 
 /// Padding of the read-only editor and the line it draws.
 const QUERY_PAD: f32 = lengths::S_4;
-const QUERY_LINE: f32 = 18.0;
+const QUERY_LINE: Leading = Leading::L18;
 
 /// The colours of a text by byte range.
 pub(super) type Inks = Vec<(Range<usize>, Hsla)>;
@@ -69,6 +73,11 @@ pub(super) struct Shot {
     pub active: usize,
     /// The words of a step that could not be read.
     pub step: Result<Step, String>,
+}
+
+/// An icon's side.
+pub(super) fn side(size: IconSize) -> f32 {
+    f32::from(size.px())
 }
 
 /// What drawing a part needs.
@@ -142,7 +151,7 @@ impl Pen {
     ) {
         let font = self.mono(self.size);
         // The editor's gutter is five digits wide.
-        let edge = 5.0 * self.measure.width("0", font);
+        let edge = GUTTER_DIGITS * self.measure.width("0", font);
         let x = clip.x + edge + GUTTER_GAP;
         let width = clip.right() - x - QUERY_PAD;
         let mut y = top;
@@ -151,11 +160,11 @@ impl Pen {
             if y >= clip.bottom() {
                 break;
             }
-            if y + QUERY_LINE > clip.y {
+            if y + f32::from(QUERY_LINE.px()) > clip.y {
                 let number = (index + 1).to_string();
                 let left = clip.x + edge - self.measure.width(&number, font);
                 let ink = colours::FG_MUTED.hsla();
-                self.line((left, y, QUERY_LINE), &number, font, ink);
+                self.line((left, y, f32::from(QUERY_LINE.px())), &number, font, ink);
             }
             let inks = inks
                 .iter()
@@ -170,7 +179,7 @@ impl Pen {
                 (x, y, width),
                 source,
                 &inks,
-                (font, QUERY_LINE, colour),
+                (font, f32::from(QUERY_LINE.px()), colour),
             );
             from += source.len() + 1;
         }
@@ -207,13 +216,15 @@ impl Pen {
     pub(super) fn state(&mut self, at: Rect, glyph: &str, words: &str) {
         let font = self.font(self.size);
         let middle = at.y + at.h / 2.0;
-        let icon = Rect::new(at.x + at.w / 2.0 - 12.0, middle - 28.0, 24.0, 24.0);
+        let side = side(IconSize::Lg);
+        let over = middle - side - lengths::S_2;
+        let icon = Rect::new(at.x + (at.w - side) / 2.0, over, side, side);
         self.canvas.icon(icon, glyph, colours::FG_MUTED.hsla());
         let width = self.measure.width(words, font).min(at.w);
         let x = at.x + (at.w - width) / 2.0;
         let height = self.size * BODY_LINE;
         self.line(
-            (x, middle + 4.0, height),
+            (x, middle + lengths::S_2, height),
             words,
             font,
             colours::FG_MUTED.hsla(),
@@ -256,8 +267,6 @@ impl Pen {
     }
 
     fn tabs(&mut self, width: f32, top: f32, tabs: &[Tab], active: usize) -> f32 {
-        const CHIP_MAX_W: f32 = 208.0;
-        const GLYPH: f32 = 13.0;
         let height = lengths::TABBAR_H;
         let chip = lengths::CONTROL_H_LG;
         self.canvas.rect(
@@ -272,7 +281,7 @@ impl Pen {
                 if x >= width {
                     break;
                 }
-                let frame = 2.0 * (lengths::S_3 + HAIRLINE) + GLYPH + lengths::S_2;
+                let frame = 2.0 * (lengths::S_3 + HAIRLINE) + TAB_GLYPH + lengths::S_2;
                 let label = pen.measure.width(&tab.label, font).min(CHIP_MAX_W - frame);
                 let on = index == active;
                 let ink = if on { colours::FG } else { colours::FG_MUTED }.hsla();
@@ -282,11 +291,17 @@ impl Pen {
                         .round(at, lengths::RADIUS_SM, colours::BG_ELEVATED.hsla());
                 }
                 let left = x + lengths::S_3 + HAIRLINE;
-                let glyph = Rect::new(left, y + (chip - GLYPH) / 2.0, GLYPH, GLYPH);
+                let glyph = Rect::new(left, y + (chip - TAB_GLYPH) / 2.0, TAB_GLYPH, TAB_GLYPH);
                 pen.canvas.icon(glyph, tab.icon, ink);
-                let at = (left + GLYPH + lengths::S_2, y, chip);
-                pen.measure
-                    .line(&mut pen.canvas, at, &tab.label, font, ink, label + 0.5);
+                let at = (left + TAB_GLYPH + lengths::S_2, y, chip);
+                pen.measure.line(
+                    &mut pen.canvas,
+                    at,
+                    &tab.label,
+                    font,
+                    ink,
+                    label + HAIRLINE / 2.0,
+                );
                 x += label + frame + lengths::S_1;
             }
         });
@@ -300,7 +315,8 @@ impl Pen {
         let gap = f32::from(Space::S4.px());
         let line = lengths::CONTROL_H_LG;
         let detail = &step.detail;
-        let icon = Rect::new(pad_x, top + pad_y + (line - 16.0) / 2.0, 16.0, 16.0);
+        let mark = side(IconSize::Md);
+        let icon = Rect::new(pad_x, top + pad_y + (line - mark) / 2.0, mark, mark);
         self.canvas.icon(
             icon,
             super::super::step::step_icon(&detail.view),
@@ -308,7 +324,7 @@ impl Pen {
         );
         let badge_font = self.font(TextSize::Sm.size().into());
         let badge = self.measure.width(&detail.source, badge_font) + 2.0 * lengths::S_2;
-        let x = pad_x + 16.0 + gap;
+        let x = pad_x + mark + gap;
         let room = width - x - gap - badge - pad_x;
         let title = Font {
             weight: 500,
@@ -353,7 +369,8 @@ impl Pen {
         let pad = f32::from(Space::S4.px());
         let font = self.font(self.size);
         let middle = at.y + row / 2.0;
-        let glyph = Rect::new(at.x + pad, middle - 8.0, 16.0, 16.0);
+        let mark = side(IconSize::Md);
+        let glyph = Rect::new(at.x + pad, middle - mark / 2.0, mark, mark);
         self.canvas.icon(glyph, "symbol-string", colours::FG.hsla());
         let gap = f32::from(Space::S3.px());
         let mut x = glyph.right() + gap;
@@ -363,9 +380,9 @@ impl Pen {
         let words = self.measure.width(&dock.format, font);
         let field = Rect::new(
             x,
-            middle - lengths::CONTROL_H_SM / 2.0 - 1.0,
-            words + 2.0 * pad + 16.0,
-            lengths::CONTROL_H_SM + 2.0,
+            middle - lengths::CONTROL_H_SM / 2.0 - HAIRLINE,
+            words + 2.0 * pad + mark,
+            lengths::CONTROL_H_SM + 2.0 * HAIRLINE,
         );
         self.canvas
             .outline(field, lengths::RADIUS_SM, colours::BORDER.hsla());
@@ -375,12 +392,13 @@ impl Pen {
             font,
             colours::FG.hsla(),
         );
-        let chevron = Rect::new(x + pad + words + gap, middle - 6.0, 12.0, 12.0);
+        let small = side(IconSize::Xs);
+        let chevron = Rect::new(x + pad + words + gap, middle - small / 2.0, small, small);
         self.canvas
             .icon(chevron, "chevron-down", colours::FG.hsla());
-        for (from_right, name) in [(2.0, "search"), (1.0, "close")] {
-            let left = at.right() - from_right * lengths::CONTROL_H_LG;
-            let icon = Rect::new(left + 4.0, middle - 8.0, 16.0, 16.0);
+        for (from_right, name) in ["close", "search"].into_iter().enumerate() {
+            let left = at.right() - (from_right + 1) as f32 * lengths::CONTROL_H_LG;
+            let icon = Rect::new(left + lengths::S_2, middle - mark / 2.0, mark, mark);
             self.canvas.icon(icon, name, colours::FG_MUTED.hsla());
         }
         let body = Rect::new(at.x, at.y + row, at.w, at.h - row);
@@ -414,7 +432,8 @@ pub(super) fn draw(shot: &Shot, system: Arc<TextSystem>, svg: SvgRenderer) -> St
         fill.a *= kira_ui::controls::TINT;
         pen.canvas.rect(Rect::new(0.0, y, width, strip), fill);
         let font = pen.font(shot.text_size);
-        let glyph = Rect::new(10.0, y + (strip - 16.0) / 2.0, 16.0, 16.0);
+        let mark = side(IconSize::Md);
+        let glyph = Rect::new(INSET_PAD_X, y + (strip - mark) / 2.0, mark, mark);
         pen.canvas.icon(glyph, "warning", colours::WARN.hsla());
         let at = (glyph.right() + pad, y, strip);
         pen.line(at, stale, font, colours::WARN_TEXT.hsla());

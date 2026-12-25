@@ -78,7 +78,7 @@ fn gutter(window: &Window, cx: &App) -> GutterStyle {
     const INSET: Pixels = px(lengths::S_3);
     GutterStyle::default()
         .with_gap(GUTTER_GAP)
-        .with_min_number_width(digit_width(window, cx) * 5. - INSET)
+        .with_min_number_width(digit_width(window, cx) * scale::GUTTER_DIGITS - INSET)
 }
 
 /// The width of one digit of the code face.

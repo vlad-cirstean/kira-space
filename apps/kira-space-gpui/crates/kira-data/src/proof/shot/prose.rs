@@ -7,6 +7,7 @@ use resvg::usvg;
 use kira_markdown::{Block, DiagramFailure};
 use kira_ui::Space;
 use kira_ui::scale::{BODY_LINE, HAIRLINE, PARAGRAPH_REMS};
+use kira_ui::scale::{PROSE_INDENT_EMS, PROSE_QUOTE_BAR_W};
 use kira_ui::tokens::colours;
 
 use super::canvas::{Font, Rect};
@@ -55,6 +56,8 @@ fn words(node: &Node) -> Text {
 struct Flow {
     clip: Rect,
     y: f32,
+    /// The space the next node of this block leaves; the last one leaves none.
+    owed: f32,
 }
 
 fn gap(pen: &Pen) -> f32 {
@@ -76,17 +79,12 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
     if flow.y >= flow.clip.bottom() {
         return;
     }
+    flow.y += std::mem::take(&mut flow.owed);
     let body = pen.font(pen.size);
     let pad = f32::from(Space::S4.px());
     match at {
         Node::Heading(heading) => {
-            let scale = match heading.depth {
-                1 => 1.6,
-                2 => 1.4,
-                3 => 1.2,
-                4 => 1.05,
-                _ => 1.0,
-            };
+            let scale = kira_markdown::heading_scale(heading.depth);
             let font = Font {
                 weight: 700,
                 ..pen.font(pen.size * scale)
@@ -118,7 +116,7 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
             flow.y += all;
         }
         Node::List(list) => {
-            let indent = pen.size * 1.5;
+            let indent = pen.size * PROSE_INDENT_EMS;
             for (index, item) in list.children.iter().enumerate() {
                 let marker = match list.start {
                     Some(start) => format!("{}.", start as usize + index),
@@ -138,8 +136,10 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
             for child in &quote.children {
                 node(pen, flow, (x + pad, width - pad), child);
             }
-            pen.canvas
-                .rect(Rect::new(x, top, 2.0, flow.y - top), colours::BORDER.hsla());
+            pen.canvas.rect(
+                Rect::new(x, top, PROSE_QUOTE_BAR_W, flow.y - top),
+                colours::BORDER.hsla(),
+            );
         }
         Node::ThematicBreak(_) => {
             pen.canvas.rect(
@@ -156,7 +156,7 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
             return;
         }
     }
-    flow.y += gap(pen);
+    flow.owed = gap(pen);
 }
 
 /// As wide as its content, one line a cell.
@@ -177,7 +177,7 @@ fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
     for (index, row) in rows.iter().enumerate() {
         let face = font(pen, index);
         for (column, cell) in row.iter().enumerate() {
-            let wide = pen.measure.width(&cell.text, face) + 2.0 * pad_x;
+            let wide = pen.measure.width(&cell.text, face) + 2.0 * pad_x + HAIRLINE;
             match widths.get_mut(column) {
                 Some(width) => *width = width.max(wide),
                 None => widths.push(wide),
@@ -198,10 +198,17 @@ fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
                 );
                 left += width;
             }
-            pen.canvas.rect(
-                Rect::new(x, flow.y + height - HAIRLINE, all, HAIRLINE),
-                colours::BORDER.hsla(),
-            );
+            // Every cell is boxed: the row's top and bottom, then each column's edge.
+            let line = colours::BORDER.hsla();
+            for y in [flow.y, flow.y + height] {
+                pen.canvas.rect(Rect::new(x, y, all, HAIRLINE), line);
+            }
+            let mut edge = x;
+            for width in [0.0].iter().chain(&widths) {
+                edge += width;
+                pen.canvas
+                    .rect(Rect::new(edge, flow.y, HAIRLINE, height), line);
+            }
         }
         flow.y += height;
     }
@@ -220,8 +227,8 @@ fn diagram(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), source: &str)
     flow.y += pad;
     match (drawn, size) {
         (Ok(svg), Some((w, h))) if w > 0.0 => {
-            let fit = (width / w).min(1.0);
-            let at = Rect::new(x + (width - w * fit) / 2.0, flow.y, w * fit, h * fit);
+            let fit = width.min(w) / w;
+            let at = Rect::new(x, flow.y, w * fit, h * fit);
             pen.canvas.picture(at, "image/svg+xml", svg.as_bytes());
             flow.y += at.h;
         }
@@ -249,6 +256,7 @@ pub(super) fn draw(pen: &mut Pen, clip: Rect, text: &str, scroll: f32) {
     let mut flow = Flow {
         clip,
         y: clip.y + pad - scroll,
+        owed: 0.0,
     };
     let part = f32::from(Space::S4.px());
     let blocks: Vec<Block> = kira_markdown::proof_blocks(text);
@@ -260,6 +268,7 @@ pub(super) fn draw(pen: &mut Pen, clip: Rect, text: &str, scroll: f32) {
             Block::Prose(text) | Block::Table(text) | Block::Document { text, .. } => {
                 markdown(pen, &mut flow, at, &text);
                 flow.y += part;
+                flow.owed = 0.0;
             }
             Block::Mermaid(source) => diagram(pen, &mut flow, at, &source),
         }

@@ -400,6 +400,15 @@ pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;
 pub(crate) const INLINE_PICKER_MAX_W: f32 = 420.0;
 pub(crate) const INLINE_PICKER_H: f32 = 160.0;
 
+/// A list's indent in a drawn document, in text sizes, and a quote's bar.
+pub const PROSE_INDENT_EMS: f32 = 1.5;
+pub const PROSE_QUOTE_BAR_W: f32 = 2.0;
+/// The most a tab chip takes, and its glyph's side.
+pub const CHIP_MAX_W: f32 = 208.0;
+pub const TAB_GLYPH: f32 = 13.0;
+/// The read-only editor's gutter, in digits of the code face.
+pub const GUTTER_DIGITS: f32 = 5.0;
+
 #[cfg(test)]
 mod tests {
     use gpui::px;

@@ -9,7 +9,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, SplitButton, action_button, alert, split_button,
 };
 use kira_ui::overlay::tooltip_card;
-use kira_ui::{mark, text};
+use kira_ui::{IconSize, mark, text};
 
 use super::run::{Mode, Outcome, ShotRun, Source, copied_words, saved_words};
 use crate::view::{say, say_with};
@@ -137,7 +137,7 @@ impl ShotRun {
         let (press_run, press_read) = (run.clone(), read.clone());
         let main = action_button("proof-shot")
             .icon(glyph)
-            .icon_size(16.0)
+            .icon_size(f32::from(IconSize::Md.px()))
             .label(say(label, cx))
             .variant(ButtonVariant::Title)
             .size(ButtonSize::TitleLabelled)

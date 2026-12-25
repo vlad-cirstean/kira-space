@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use base64::Engine as _;
 use gpui::{Hsla, Rgba};
+use kira_ui::scale::HAIRLINE;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Rect {
@@ -64,7 +65,7 @@ impl Font {
 /// `fill="#rrggbb"` under `name`, with its opacity when not opaque.
 fn paint(out: &mut String, name: &str, colour: Hsla) {
     let rgba = Rgba::from(colour);
-    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let byte = |v: f32| (v * f32::from(u8::MAX)).round() as u8;
     write!(
         out,
         " {name}=\"#{:02x}{:02x}{:02x}\"",
@@ -127,7 +128,7 @@ impl Canvas {
 
     /// A one-pixel outline inside `at`.
     pub(super) fn outline(&mut self, at: Rect, radius: f32, colour: Hsla) {
-        let at = at.inset(0.5, 0.5);
+        let at = at.inset(HAIRLINE / 2.0, HAIRLINE / 2.0);
         write!(
             self.out,
             "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{radius}\" fill=\"none\"",
@@ -216,6 +217,8 @@ impl Canvas {
 
 #[cfg(test)]
 mod tests {
+    use kira_ui::tokens::colours;
+
     use super::*;
 
     #[test]
@@ -228,7 +231,7 @@ mod tests {
             italic: false,
         };
         let hostile = "</text><image href=\"/etc/passwd\"/>\u{0}&";
-        canvas.text(0.0, 8.0, hostile, font, gpui::black());
+        canvas.text(0.0, 8.0, hostile, font, colours::FG.hsla());
         canvas.picture(Rect::new(0.0, 0.0, 1.0, 1.0), "image/png\"/><x a=\"", b"p");
         let out = canvas.finish();
         assert_eq!(out.matches("<image").count(), 1);

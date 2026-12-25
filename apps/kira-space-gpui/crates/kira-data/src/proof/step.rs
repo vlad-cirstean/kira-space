@@ -103,6 +103,9 @@ pub(super) fn step_icon(view: &str) -> &'static str {
     }
 }
 
+/// What a result that cannot be read says.
+pub(super) const INVALID: Message = common::STATE_LOAD_FAILED_TITLE;
+
 /// The query box: its lines up to a cap, with the editor's own 8 px paddings, as the web's.
 pub(super) fn query_height(query: &str) -> f32 {
     let lines = query.lines().count().max(1) as f32;
@@ -217,7 +220,7 @@ impl StepView {
             self.editor = Some(editor);
         }
         let data = &step.data;
-        let invalid = Body::Invalid(common::STATE_LOAD_FAILED_TITLE);
+        let invalid = Body::Invalid(INVALID);
         let body = match step.view.as_str() {
             "markdown" => data["text"].as_str().map_or(invalid, |source| {
                 self.markdown(source, &step.description, saved, window, cx)

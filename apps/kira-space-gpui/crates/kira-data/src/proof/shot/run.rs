@@ -22,6 +22,7 @@ use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_studio::celleditor::{self as cells, CellFormat};
 use kira_studio::page::TypeClass;
+use kira_ui::scale::Leading;
 use kira_wire::bridge::*;
 use kira_wire::proof::{Detail, StepDetail, ViewState};
 
@@ -311,7 +312,7 @@ fn query(step: &StepDetail, saved: &ViewState, cx: &mut App) -> Option<Query> {
     let height = step::query_height(&step.query);
     let scroll = saved.query_scroll_top as f32;
     // Wrapping only lowers how many source lines fit.
-    let lines = ((scroll + height) / 18.0).ceil() as usize + 1;
+    let lines = ((scroll + height) / f32::from(Leading::L18.px())).ceil() as usize + 1;
     let head: Vec<&str> = step.query.split('\n').take(lines).collect();
     let mut text = super::words::expand_tabs(&head.join("\n"));
     if let Some((end, _)) = text.char_indices().nth(QUERY_CHARS) {

@@ -7,18 +7,19 @@ use gpui::{Hsla, Image, ImageFormat};
 use kira_grid::{ColumnKind, RowSource as _, Selection};
 use kira_i18n::Arg;
 use kira_i18n::format;
-use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::document::{self, Kind, Token};
+use kira_i18n::messages::catalog::studio;
+use kira_studio::document::{self, Kind};
 use kira_studio::pending::{Pending, RowIndex};
-use kira_ui::Space;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::style::TextSize;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::{IconSize, Space};
 use kira_wire::proof::ViewState;
 
+use super::super::step::INVALID;
 use super::super::{page, saved};
 use super::canvas::Rect;
-use super::frame::{Pen, Step};
+use super::frame::{Pen, Step, side};
 use super::prose;
 use super::words::expand_tabs;
 use crate::doc_list;
@@ -28,7 +29,7 @@ pub(super) fn draw(pen: &mut Pen, at: Rect, step: &Step) {
     let data = &step.detail.data;
     let saved = &step.saved;
     let invalid = |pen: &mut Pen| {
-        let words = pen.words.t(common::STATE_LOAD_FAILED_TITLE, &[]);
+        let words = pen.words.t(INVALID, &[]);
         pen.state(at, "warning", &words);
     };
     match step.detail.view.as_str() {
@@ -260,10 +261,6 @@ fn key_values(pen: &mut Pen, at: Rect, entries: &[(String, String)], saved: &Vie
     }
 }
 
-fn token_colour(token: Token) -> Hsla {
-    doc_list::token_colour(token).hsla()
-}
-
 fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState) {
     if docs.is_empty() {
         let words = pen.words.t(studio::COMMON_NO_ROWS_EMPTY, &[]);
@@ -282,14 +279,17 @@ fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState)
             break;
         }
         let lines = doc.root().map(|root| document::lines(root, &closed, true));
-        let body = lines.as_ref().map_or(head, |l| l.len() as f32 * line + 8.0);
+        let body = lines
+            .as_ref()
+            .map_or(head, |l| l.len() as f32 * line + lengths::S_4);
         if y + head + body > at.y {
             let row = Rect::new(inset.x, y, inset.w, head);
             pen.canvas.rect(row, colours::SELECT.hsla());
             if chosen == Some(index) {
                 pen.canvas.outline(row, 0.0, colours::SELECT_EDGE.hsla());
             }
-            let glyph = Rect::new(row.x + pad, y + (head - 13.0) / 2.0, 13.0, 13.0);
+            let mark = side(IconSize::Sm);
+            let glyph = Rect::new(row.x + pad, y + (head - mark) / 2.0, mark, mark);
             pen.canvas
                 .icon(glyph, "chevron-down", colours::FG_MUTED.hsla());
             let gap = f32::from(Space::S3.px());
@@ -315,9 +315,9 @@ fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState)
             pen.canvas.rect(tree, colours::BG_ELEVATED.hsla());
             match &lines {
                 Some(lines) => {
-                    let skip = ((at.y - tree.y - 4.0) / line).floor().max(0.0) as usize;
+                    let skip = ((at.y - tree.y - lengths::S_2) / line).floor().max(0.0) as usize;
                     for (n, item) in lines.iter().enumerate().skip(skip) {
-                        let top = tree.y + 4.0 + n as f32 * line;
+                        let top = tree.y + lengths::S_2 + n as f32 * line;
                         if top >= at.bottom() {
                             break;
                         }
@@ -352,10 +352,10 @@ fn tree_line(pen: &mut Pen, (inset, top, height): (Rect, f32, f32), item: &docum
             "chevron-right"
         };
         let glyph = Rect::new(
-            x + (twisty - 13.0) / 2.0,
-            top + (height - 13.0) / 2.0,
-            13.0,
-            13.0,
+            x + (twisty - side(IconSize::Sm)) / 2.0,
+            top + (height - side(IconSize::Sm)) / 2.0,
+            side(IconSize::Sm),
+            side(IconSize::Sm),
         );
         pen.canvas.icon(glyph, name, colours::FG_MUTED.hsla());
     }
@@ -365,21 +365,11 @@ fn tree_line(pen: &mut Pen, (inset, top, height): (Rect, f32, f32), item: &docum
         x += pen.line((x, top, height), &key, font, colours::SYNTAX_NAME.hsla()) + gap;
     }
     let (words, ink) = if node.kind == Kind::Scalar {
-        (node.text.clone(), token_colour(node.token))
+        (node.text.clone(), doc_list::token_colour(node.token).hsla())
     } else {
-        let count = node.children.len() as i64;
-        let (empty, open, noun) = if node.kind == Kind::Object {
-            ("{}", "{…}", studio::DOCUMENTS_ROW_FIELD_COUNT_STATUS)
-        } else {
-            ("[]", "[…]", studio::BROWSE_COUNT_STATUS)
-        };
-        let words = match count {
-            0 => empty.to_owned(),
-            _ => format!(
-                "{open} {}",
-                pen.words.t(noun, &[("count", Arg::from(count))])
-            ),
-        };
+        let words = doc_list::summary_with(node, |noun, count| {
+            pen.words.t(noun, &[("count", Arg::from(count))])
+        });
         (words, colours::FG_MUTED.hsla())
     };
     let room = inset.right() - x;
@@ -413,9 +403,10 @@ fn image(pen: &mut Pen, at: Rect, data: &serde_json::Value) {
         (Some((mime, format)), Some(bytes))
             if w > 0.0 && h > 0.0 && decodes(pen, format, &bytes) =>
         {
-            let fit = (at.w / w).min(at.h / h).min(1.0);
+            // Never larger than it is.
+            let fit = (at.w.min(w) / w).min(at.h.min(h) / h);
             let (w, h) = (w * fit, h * fit);
-            let spot = Rect::new(at.x + (at.w - w) / 2.0, at.y, w, h);
+            let spot = Rect::new(at.x + (at.w - w) / 2.0, at.y + (at.h - h) / 2.0, w, h);
             pen.canvas.picture(spot, mime, &bytes);
         }
         _ => {
