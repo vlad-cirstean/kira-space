@@ -19,7 +19,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git, space};
 use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
-    error_alert,
+    error_alert, muted_sm, quoted, remark,
 };
 use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -332,7 +332,6 @@ impl Thread {
     }
 
     fn view(&self, comment: &CommentEntry, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
-        let muted = colours::FG_MUTED.hsla();
         let kind = match comment.kind.as_str() {
             CHANGE => git::REVIEW_COMMENTS_KIND_CHANGE_LABEL,
             _ => common::KIND_QUESTION_LABEL,
@@ -341,31 +340,17 @@ impl Thread {
             "addressed" => git::REVIEW_COMMENTS_STATE_ADDRESSED_LABEL,
             _ => common::ACTION_OPEN_LABEL,
         };
-        let note = anchor_note(comment, self.source.branch(), cx).map(|note| {
-            div()
-                .italic()
-                .text_color(colours::WARN.hsla())
-                .child(text(note))
-                .into_any_element()
-        });
+        let note = anchor_note(comment, self.source.branch(), cx)
+            .map(|note| remark(Tone::Warn, note).into_any_element());
         let chips = kira_ui::row(Space::S2)
-            .text_scale(TextSize::Sm)
-            .text_color(muted)
             .child(badge("review-thread-kind-chip").label(t(cx, kind, &[])))
             .child(badge("review-thread-state-chip").label(t(cx, state, &[])));
         let body = mark(
             "review-thread-body",
             div().child(text(comment.body.clone())),
         );
-        let reply = (!comment.reply.is_empty()).then(|| {
-            let reply = div()
-                .border_l(Space::S1.px())
-                .border_color(colours::BORDER.hsla())
-                .pl(Space::S4.px())
-                .text_color(muted)
-                .child(text(comment.reply.clone()));
-            mark("review-thread-reply", reply).into_any_element()
-        });
+        let reply = (!comment.reply.is_empty())
+            .then(|| mark("review-thread-reply", quoted(comment.reply.clone())).into_any_element());
         let edit = cx.listener(|this, (): &(), window, cx| this.start_edit(window, cx));
         let id = comment.id.clone();
         let delete = cx.listener(move |this, (): &(), _, cx| {
@@ -481,11 +466,7 @@ impl Thread {
                 ];
                 t(cx, git::REVIEW_COMMENTS_HOST_HINT, &params)
             });
-            let hint = div()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(said));
-            mark("review-thread-host-hint", hint).into_any_element()
+            mark("review-thread-host-hint", muted_sm(said)).into_any_element()
         });
         let blocked = to_host.is_some_and(|host| host.blocked.is_some());
         let (testid, icon, label) = if editing {

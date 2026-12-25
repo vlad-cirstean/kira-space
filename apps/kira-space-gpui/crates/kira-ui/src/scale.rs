@@ -623,6 +623,13 @@ pub const REMOVED_GUTTER_W: f32 = 32.0;
 /// The review's summary box.
 pub const SUBMIT_BODY_MIN_H: f32 = 96.0;
 
+/// A window's side panels before the person sizes them.
+pub const PROJECT_PANEL_W: f32 = 260.0;
+pub const OPERATIONS_PANEL_H: f32 = 200.0;
+pub const CELL_EDITOR_PANEL_H: f32 = 180.0;
+/// The most of its window one file of a multi-file diff takes.
+pub const DIFF_EDITOR_SHARE: f32 = 0.6;
+
 #[cfg(test)]
 mod tests {
     use gpui::px;

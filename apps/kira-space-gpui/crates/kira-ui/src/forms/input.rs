@@ -678,16 +678,13 @@ impl RenderOnce for FormTextarea {
     }
 }
 
-/// The dots that stand for `value`, line by line.
+/// The dots that stand for `value`, a newline included: `-webkit-text-security` covers it too, so
+/// the web shows one wrapping run.
 fn dots(value: &str) -> SharedString {
     // The editor still shapes its text under the cover. A no-op outside spec builds, which keep it
     // out of every mark.
     crate::mark::painted(value);
-    let lines: Vec<String> = value
-        .split('\n')
-        .map(|line| "\u{2022}".repeat(line.chars().count()))
-        .collect();
-    lines.join("\n").into()
+    "\u{2022}".repeat(value.chars().count()).into()
 }
 
 /// A textarea under its cover of dots, or under its example. Neither takes a click, so the editor

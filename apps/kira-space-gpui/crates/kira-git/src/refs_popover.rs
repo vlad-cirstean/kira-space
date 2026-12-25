@@ -39,7 +39,7 @@ use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, Tone,
-    action_button, alert, badge, error_alert, pressable, status_dot,
+    action_button, alert, badge, error_alert, pressable, status_dot, tool_button,
 };
 use kira_ui::forms::{InlineEdit, search_field, sync_placeholder};
 use kira_ui::icon::icon;
@@ -472,19 +472,13 @@ impl RefsPopover {
                     .ok();
                 });
                 row.row_menu(&handle, open).child(row_action(
-                    action_button("row-actions")
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
-                        .icon("ellipsis")
-                        .name(label.clone())
-                        .tooltip(tooltip_card(label))
-                        .on_press(move |window, cx| {
-                            let target = pressed.clone();
-                            this.update(cx, |this, cx| {
-                                this.open_menu(target, window.mouse_position(), window, cx)
-                            })
-                            .ok();
-                        }),
+                    tool_button("row-actions", "ellipsis", label).on_press(move |window, cx| {
+                        let target = pressed.clone();
+                        this.update(cx, |this, cx| {
+                            this.open_menu(target, window.mouse_position(), window, cx)
+                        })
+                        .ok();
+                    }),
                 ))
             }
         };
@@ -922,12 +916,7 @@ impl RefsPopover {
     fn worktree_actions(&self, entry: &WorktreeEntry, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let button = |id: &'static str, glyph: &'static str, message, cx: &Context<Self>| {
             let label = t(cx, message, &[]);
-            action_button(id)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .icon(glyph)
-                .name(label.clone())
-                .tooltip(tooltip_card(label))
+            tool_button(id, glyph, label)
         };
         let mut actions = Vec::new();
         if entry.is_current {

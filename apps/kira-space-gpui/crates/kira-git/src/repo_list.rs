@@ -21,7 +21,7 @@ use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
 use kira_core::repos::CodeRepos;
 use kira_core::repos::{remove_repo_question, set_repo_color};
-use kira_core::shortcuts::{Shortcut, ShortcutId};
+use kira_core::shortcuts::{Shortcut, ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
@@ -42,7 +42,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state, tool_button};
 use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
@@ -498,10 +498,8 @@ impl RepoList {
         } else {
             common::ACTION_SEARCH_LABEL
         };
-        let search = action_button("toggle-search")
-            .size(ButtonSize::KiraIcon)
-            .icon("search")
-            .name(t(cx, search_label, &[]))
+        let search = tool_button("toggle-search", "search", t(cx, search_label, &[]))
+            .tip_chord(chord(ShortcutId::PanelFind, cx))
             .pressed(self.searching)
             .on_press(press(view.clone(), |this, window, cx| {
                 if this.reviewing {
@@ -535,19 +533,20 @@ impl RepoList {
                 space::REPO_PANEL_SHOW_HIDDEN_TOOLTIP
             };
             header = header.child(
-                action_button("repos-show-hidden")
-                    .size(ButtonSize::KiraIcon)
-                    .icon(if self.show_hidden {
+                tool_button(
+                    "repos-show-hidden",
+                    if self.show_hidden {
                         "eye"
                     } else {
                         "eye-closed"
-                    })
-                    .name(t(cx, label, &[]))
-                    .pressed(self.show_hidden)
-                    .on_press(press(view, |this, _, cx| {
-                        this.show_hidden = !this.show_hidden;
-                        this.list_heads(cx);
-                    })),
+                    },
+                    t(cx, label, &[]),
+                )
+                .pressed(self.show_hidden)
+                .on_press(press(view, |this, _, cx| {
+                    this.show_hidden = !this.show_hidden;
+                    this.list_heads(cx);
+                })),
             );
         }
         header

@@ -3,10 +3,11 @@
 use std::rc::Rc;
 
 use gpui::SharedString;
-use gpui::{App, Context, EventEmitter, Task};
+use gpui::{App, Context, EventEmitter, Task, Window};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::picker_labels;
 use kira_core::text::t;
-use kira_core::view::dialog_host::guarded;
+use kira_core::view::dialog_host::{SubmitFooter, Submits, guarded, submits};
 use kira_git_state::Done;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{FormCheckbox, form_checkbox};
@@ -52,6 +53,26 @@ pub(crate) fn close_on_success<V: EventEmitter<Closed>>(done: Done<OpResult>, cx
 /// Closing `dialog`, or discarding its input, emits [`Closed`].
 pub(crate) fn closable<V: EventEmitter<Closed>>(dialog: Dialog, cx: &mut Context<V>) -> Dialog {
     guarded(dialog, |_, _, cx| cx.emit(Closed), cx)
+}
+
+/// `surface` with its one primary button, which Mod+Enter presses too. `submit` checks readiness
+/// itself.
+pub(crate) fn submitting<V: 'static>(
+    surface: Dialog,
+    (testid, label, tone): (&'static str, String, Tone),
+    ready: bool,
+    submit: fn(&mut V, &mut Context<V>),
+    cx: &Context<V>,
+) -> Submits {
+    let run = move |view: &mut V, _: &mut Window, cx: &mut Context<V>| submit(view, cx);
+    let footer = SubmitFooter {
+        testid: testid.into(),
+        label: label.into(),
+        tone,
+        ready,
+        pending: false,
+    };
+    submits(footer.on(surface, run, cx), run, cx)
 }
 
 /// A checkbox over a flag of the view.

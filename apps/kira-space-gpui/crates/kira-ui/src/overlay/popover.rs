@@ -22,7 +22,7 @@ use crate::style::TextSize;
 use crate::tokens::{colours, lengths, numbers};
 
 const WIDTH: f32 = 288.0;
-const GAP: f32 = 6.0;
+const GAP: f32 = 4.0;
 
 /// The actions under a flush popover's body, ruled off and at the end of the line.
 pub fn popover_footer() -> Div {
