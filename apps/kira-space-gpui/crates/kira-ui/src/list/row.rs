@@ -6,7 +6,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, div,
+    StatefulInteractiveElement, Styled as _, Toggled, Window, div,
 };
 
 use crate::controls::{
@@ -40,6 +40,15 @@ pub fn row_editor(element: impl IntoElement) -> Div {
     div()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .child(element)
+}
+
+/// The pointer half of a row's press, on the part of a row that toggles it while the row holds
+/// the focus and its list reads the keys (`roving`, `virtual_list`): no second focus stop.
+pub fn row_press<E: StatefulInteractiveElement>(
+    element: E,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> E {
+    element.on_click(move |_, window, cx| press(window, cx))
 }
 
 #[derive(IntoElement)]
