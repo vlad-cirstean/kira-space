@@ -35,6 +35,8 @@ pub struct RepoFileView {
     pub view: AnyView,
     /// Unsaved edits: leaving the page asks first.
     pub dirty: Rc<dyn Fn(&App) -> bool>,
+    /// A save was refused: the message sits at the editor's foot.
+    pub failed: Rc<dyn Fn(&App) -> bool>,
 }
 
 type BuildRepoFile = dyn Fn(RepoFileRef, &mut Window, &mut App) -> RepoFileView;

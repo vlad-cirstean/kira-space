@@ -13,14 +13,14 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
 use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
-use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client::{self, Call, Keep};
+use kira_query::client::{self, Call};
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, save_error};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -42,6 +42,7 @@ use super::flow::Win;
 use super::form_parts::{Boxes, row};
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
+use crate::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(250);
 
@@ -67,7 +68,7 @@ pub(crate) struct FileDialog {
     pub(super) form: ConfigForm,
     apply: Debounce<Self>,
     reread: Debounce<Self>,
-    pub(super) boxes: Boxes,
+    pub(super) boxes: Boxes<Self>,
     /// Typed values of secret params; `None` clears the saved one. Never part of the file.
     pub(super) secrets: BTreeMap<String, Option<String>>,
     pub(super) shown_secrets: Vec<String>,
@@ -109,17 +110,15 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let options = EditorOptions {
-            language: EditorLanguage::Yaml,
-            label: t(cx, msg::FILE_FIELD_ARIA, &[]).into(),
-            ..EditorOptions::default()
-        };
-        let editor = Editor::new(options, "", window, cx);
         let store = Automations::of(cx);
         let args = FileArgs { file: file.clone() };
-        let stored = Key::new(b::CUSTOM_SCRIPTS_SERVICE_FILE, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let (editor, stored) = config_pane::sources(
+            msg::FILE_FIELD_ARIA,
+            b::CUSTOM_SCRIPTS_SERVICE_FILE,
+            args,
+            window,
+            cx,
+        );
         let mut subscriptions = vec![cx.observe(&store, |this, _, cx| {
             // A file written elsewhere is read again while there is nothing to lose.
             if !this.draft.dirty() {
@@ -127,14 +126,8 @@ impl FileDialog {
             }
             cx.notify();
         })];
-        subscriptions.extend(config_draft::follow_file(
-            stored.as_ref(),
-            Self::load,
-            (&editor, EditorEvent::Changed, Editor::text),
-            |this, cx| this.reread.call(cx, config_draft::decode::<Self>),
-            window,
-            cx,
-        ));
+        let follow = config_pane::follow(stored.as_ref(), &editor, Self::load, window, cx);
+        subscriptions.extend(follow);
         Self {
             file,
             dialogs,
@@ -160,31 +153,17 @@ impl FileDialog {
         }
     }
 
-    pub(super) fn view<'a>(&'a self, cx: &'a App) -> Option<&'a FileView> {
-        self.stored.as_ref().and_then(|q| q.state(cx).data)
-    }
+    config_pane::stored_view!(pub(super) FileView);
 
     /// Takes a read file in while the draft is untouched.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(view) = self.view(cx) else {
+        let Some(source) = self.source(cx) else {
             return;
         };
-        let source = Source {
-            value: view.text.clone(),
-            hash: view.hash.clone(),
-        };
         self.draft.follow(Some(&source));
-        self.show_draft(window, cx);
+        config_pane::show_draft(self, window, cx);
         if !self.draft.dirty() && self.form.decoded() != Some(self.draft.draft().as_str()) {
             config_draft::decode(self, cx);
-        }
-    }
-
-    fn show_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let text = self.draft.draft().clone();
-        if self.editor.read(cx).text(cx).as_ref() != text {
-            self.editor
-                .update(cx, |editor, cx| editor.set_text(text, window, cx));
         }
     }
 
@@ -220,13 +199,7 @@ impl FileDialog {
         if !self.can_save() {
             return;
         }
-        if self.section == "yaml" {
-            self.commit(cx);
-        } else {
-            // The form's last edit lands first.
-            self.apply.cancel();
-            config_draft::save(self, cx);
-        }
+        config_pane::save(self, self.section == "yaml", Self::commit, cx);
     }
 
     /// The file first, then the typed secrets; secrets alone leave the file as it is.
@@ -287,53 +260,27 @@ impl FileDialog {
         .detach();
     }
 
-    /// Reads the file afresh, then drops the edits (`keep` false) or writes them over it.
-    fn refetch(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn read_again(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
         let args = FileArgs {
             file: self.file.clone(),
         };
         let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_FILE, (args,), cx);
-        config_draft::reread(
+        config_pane::reread(
             call,
             window,
             cx,
             move |this: &mut Self, fresh, window, cx| {
                 publish_file(&fresh, cx);
                 let source = Source::text(&fresh.text, &fresh.hash);
-                this.drop_form_calls();
-                if keep {
-                    this.draft.overwrite(&source);
-                    this.draft.clear_error();
-                    this.write(cx);
-                } else {
-                    this.draft.reset_to(Some(&source));
-                    this.show_draft(window, cx);
-                    config_draft::decode(this, cx);
-                }
+                config_pane::adopt(this, &source, keep, Self::write, window, cx);
             },
-            |this, error| this.error = Some(error),
         );
     }
 
-    /// The draft is about to be replaced: neither a waiting edit nor an answer on its way belongs
-    /// to the new text.
-    fn drop_form_calls(&mut self) {
-        self.apply.cancel();
-        self.reread.cancel();
-        self.form.supersede();
-    }
-
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = self.view(cx).map(|v| Source {
-            value: v.text.clone(),
-            hash: v.hash.clone(),
-        });
-        self.draft.reset_to(source.as_ref());
+        let source = self.source(cx);
         self.secrets.clear();
-        self.drop_form_calls();
-        self.show_draft(window, cx);
-        config_draft::decode(self, cx);
-        cx.notify();
+        config_pane::discard(self, source, window, cx);
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
@@ -385,23 +332,13 @@ impl FileDialog {
         usize::from(server) + client
     }
 
-    /// The problem message naming `pointer` or a key under it.
     pub(super) fn error_for(&self, pointer: &str) -> Option<String> {
-        self.form
-            .problem
-            .as_ref()
-            .filter(|p| !p.path.is_empty() && covers(&p.path, pointer))
-            .map(|p| p.message.clone())
+        config_pane::error_for(&self.form, pointer)
     }
 
     fn unclaimed(&self) -> Option<&Problem> {
-        let sections = self.sections();
-        self.form.problem.as_ref().filter(|p| {
-            !sections
-                .iter()
-                .flat_map(|s| pointers(s))
-                .any(|c| !p.path.is_empty() && covers(&p.path, c))
-        })
+        let claimed = self.sections().into_iter().flat_map(pointers);
+        config_pane::unclaimed(&self.form, claimed.copied())
     }
 
     fn tab_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -446,47 +383,16 @@ impl FileDialog {
         row().child(bar).child(badges).into_any_element()
     }
 
-    /// "Can't be read", for the file's own problem unless the form already shows it.
-    fn unreadable(&self, on_form: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let found = self.view(cx)?.problem.as_ref()?;
-        if on_form
-            && self
-                .unclaimed()
-                .is_some_and(|p| p.line == found.line && p.message == found.message)
-        {
-            return None;
-        }
-        let mut body = row().child(text(t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[])));
-        if on_form {
-            body = body.child(yaml_button("config-file-problem-show-yaml", cx));
-        }
-        Some(
-            mark(
-                "config-file-problem",
-                alert(AlertVariant::Error).child(body),
-            )
-            .into_any_element(),
-        )
-    }
-
     fn form_body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
-        out.extend(self.unreadable(true, cx));
-        if let Some(problem) = self.unclaimed() {
-            let words = t(
+        out.extend(config_pane::unreadable(self, true, cx));
+        if let Some(problem) = self.unclaimed().cloned() {
+            out.push(config_pane::form_problem(
+                "run-file-problem",
+                "run-file-problem-show-yaml",
+                &problem,
                 cx,
-                common::CONFIG_FORM_PROBLEM_STATUS,
-                &[
-                    ("line", problem.line.into()),
-                    ("message", problem.message.clone().into()),
-                ],
-            );
-            let body = row()
-                .child(text(words))
-                .child(yaml_button("run-file-problem-show-yaml", cx));
-            out.push(
-                mark("run-file-problem", alert(AlertVariant::Error).child(body)).into_any_element(),
-            );
+            ));
         }
         if self.form.model.is_object() {
             out.push(match self.section {
@@ -537,7 +443,7 @@ impl FileDialog {
             );
         }
         if !editable {
-            out.extend(self.unreadable(false, cx));
+            out.extend(config_pane::unreadable(self, false, cx));
             out.push(
                 mark(
                     "run-file-read-only",
@@ -548,59 +454,30 @@ impl FileDialog {
         } else {
             out.push(self.tab_bar(cx));
             if self.section == "yaml" {
-                out.extend(self.unreadable(false, cx));
-                out.push(
-                    mark(
-                        "run-file-text",
-                        div().w_full().h(px(288.0)).child(self.editor.clone()),
-                    )
-                    .into_any_element(),
-                );
+                out.extend(config_pane::unreadable(self, false, cx));
+                out.push(config_pane::text_editor("run-file-text", &self.editor));
                 out.extend(self.secrets_section(window, cx));
             } else {
                 out.extend(self.form_body(window, cx));
             }
         }
-        if let Some(error) = self
-            .draft
-            .save_error()
-            .map(str::to_owned)
-            .or(self.error.clone())
-        {
-            let mut bar = save_error("run-file", error);
-            if self.draft.conflict() {
-                let (reload, overwrite) = (cx.weak_entity(), cx.weak_entity());
-                bar = bar.conflict(
-                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                    move |window, cx| {
-                        reload
-                            .update(cx, |this, cx| this.refetch(false, window, cx))
-                            .ok();
-                    },
-                    t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                    move |window, cx| {
-                        overwrite
-                            .update(cx, |this, cx| this.refetch(true, window, cx))
-                            .ok();
-                    },
-                );
-            }
-            out.push(bar.into_any_element());
-        }
+        let error = self.draft.save_error().map(str::to_owned);
+        out.extend(config_pane::save_failure(
+            "run-file",
+            error.or_else(|| self.error.clone()),
+            self.draft.conflict(),
+            cx,
+        ));
         out
     }
 }
 
-fn yaml_button(testid: &'static str, cx: &mut Context<FileDialog>) -> AnyElement {
-    let weak = cx.weak_entity();
-    action_button(testid)
-        .label(t(cx, common::CONFIG_FORM_SHOW_YAML_LABEL, &[]))
-        .variant(ButtonVariant::Link)
-        .on_press(move |_, cx| {
-            weak.update(cx, |this, cx| this.show_section("yaml", cx))
-                .ok();
-        })
-        .into_any_element()
+impl ConfigPane for FileDialog {
+    config_pane::pane_parts!();
+
+    fn show_yaml(&mut self, cx: &mut Context<Self>) {
+        self.show_section("yaml", cx);
+    }
 }
 
 impl ConfigFormHost for FileDialog {

@@ -15,37 +15,45 @@ use kira_ui::tokens::{colours, lengths};
 use super::file_dialog::FileDialog;
 
 /// What a keystroke writes into the model.
-pub(super) type Typed = Box<dyn Fn(&mut FileDialog, String, &mut Context<FileDialog>)>;
+pub(crate) type Typed<H> = Box<dyn Fn(&mut H, String, &mut Context<H>)>;
 
-type Shared = Rc<dyn Fn(&mut FileDialog, String, &mut Context<FileDialog>)>;
+type Shared<H> = Rc<dyn Fn(&mut H, String, &mut Context<H>)>;
 
-pub(super) struct Held<S> {
+pub(crate) struct Held<S, H> {
     state: Entity<S>,
     /// The model's text at the last sync: only a change of it rewrites the box.
     seen: String,
     /// Replaced each draw: a box keyed by row writes to whatever the row holds now.
-    typed: Shared,
+    typed: Shared<H>,
     _subscription: Subscription,
 }
 
-/// The dialog's text boxes, by test id.
-#[derive(Default)]
-pub(super) struct Boxes {
-    lines: HashMap<String, Held<InputState>>,
-    areas: HashMap<String, Held<TextareaState>>,
+/// A form's text boxes, by test id.
+pub(crate) struct Boxes<H> {
+    lines: HashMap<String, Held<InputState, H>>,
+    areas: HashMap<String, Held<TextareaState, H>>,
 }
 
-impl Boxes {
+impl<H> Default for Boxes<H> {
+    fn default() -> Self {
+        Self {
+            lines: HashMap::new(),
+            areas: HashMap::new(),
+        }
+    }
+}
+
+impl<H> Boxes<H> {
     /// What the box under `key` shows.
-    pub(super) fn text(&self, key: &str, cx: &App) -> Option<String> {
+    pub(crate) fn text(&self, key: &str, cx: &App) -> Option<String> {
         let held = self.lines.get(key)?;
         Some(held.state.read(cx).value().to_string())
     }
 }
 
-/// The two kinds of box a run file's tabs hold.
-pub(super) trait TextBox: EventEmitter<InputEvent> + Sized + 'static {
-    fn held(boxes: &mut Boxes) -> &mut HashMap<String, Held<Self>>;
+/// The two kinds of box a form holds.
+pub(crate) trait TextBox: EventEmitter<InputEvent> + Sized + 'static {
+    fn held<H>(boxes: &mut Boxes<H>) -> &mut HashMap<String, Held<Self, H>>;
     fn empty(window: &mut Window, cx: &mut Context<Self>) -> Self;
     fn shown(&self) -> String;
     fn show(&mut self, value: String, window: &mut Window, cx: &mut Context<Self>);
@@ -54,7 +62,7 @@ pub(super) trait TextBox: EventEmitter<InputEvent> + Sized + 'static {
 macro_rules! text_box {
     ($state:ty, $map:ident) => {
         impl TextBox for $state {
-            fn held(boxes: &mut Boxes) -> &mut HashMap<String, Held<Self>> {
+            fn held<H>(boxes: &mut Boxes<H>) -> &mut HashMap<String, Held<Self, H>> {
                 &mut boxes.$map
             }
 
@@ -76,38 +84,42 @@ macro_rules! text_box {
 text_box!(InputState, lines);
 text_box!(TextareaState, areas);
 
-impl FileDialog {
+/// A view holding [`Boxes`].
+pub(crate) trait BoxHost: Sized + 'static {
+    fn boxes(&mut self) -> &mut Boxes<Self>;
+
     /// The box under `key`, showing `value` and writing what is typed into `typed`.
     fn boxed<S: TextBox>(
         &mut self,
         key: &str,
         value: &str,
-        typed: Typed,
+        typed: Typed<Self>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<S> {
-        let typed: Shared = Rc::from(typed);
+        let typed: Shared<Self> = Rc::from(typed);
         let first = typed.clone();
-        let held = S::held(&mut self.boxes)
+        let held = S::held(self.boxes())
             .entry(key.to_owned())
             .or_insert_with(|| {
                 let state = cx.new(|cx| S::empty(window, cx));
                 state.update(cx, |s, cx| s.show(value.to_owned(), window, cx));
                 let held = key.to_owned();
-                let subscription = cx.subscribe(&state, move |this, state, event, cx| {
-                    if matches!(event, InputEvent::Change) {
-                        let next = state.read(cx).shown();
-                        let Some(entry) = S::held(&mut this.boxes).get_mut(&held) else {
-                            return;
-                        };
-                        if entry.seen == next {
-                            return;
+                let subscription =
+                    cx.subscribe(&state, move |this: &mut Self, state, event, cx| {
+                        if matches!(event, InputEvent::Change) {
+                            let next = state.read(cx).shown();
+                            let Some(entry) = S::held(this.boxes()).get_mut(&held) else {
+                                return;
+                            };
+                            if entry.seen == next {
+                                return;
+                            }
+                            entry.seen.clone_from(&next);
+                            let typed = entry.typed.clone();
+                            typed(this, next, cx);
                         }
-                        entry.seen.clone_from(&next);
-                        let typed = entry.typed.clone();
-                        typed(this, next, cx);
-                    }
-                });
+                    });
                 Held {
                     state,
                     seen: value.to_owned(),
@@ -124,28 +136,36 @@ impl FileDialog {
         held.state.clone()
     }
 
-    pub(super) fn line(
+    fn line(
         &mut self,
         key: &str,
         value: &str,
-        typed: Typed,
+        typed: Typed<Self>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<InputState> {
         self.boxed(key, value, typed, window, cx)
     }
 
-    pub(super) fn area(
+    fn area(
         &mut self,
         key: &str,
         value: &str,
-        typed: Typed,
+        typed: Typed<Self>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<TextareaState> {
         self.boxed(key, value, typed, window, cx)
     }
+}
 
+impl BoxHost for FileDialog {
+    fn boxes(&mut self) -> &mut Boxes<Self> {
+        &mut self.boxes
+    }
+}
+
+impl FileDialog {
     /// A checkbox that writes its new state.
     pub(super) fn check(
         testid: impl Into<SharedString>,
@@ -166,15 +186,15 @@ impl FileDialog {
     }
 }
 
-pub(super) fn column() -> gpui::Div {
+pub(crate) fn column() -> gpui::Div {
     div().flex().flex_col().gap(px(lengths::S_3))
 }
 
-pub(super) fn row() -> gpui::Div {
+pub(crate) fn row() -> gpui::Div {
     div().flex().items_center().gap(px(lengths::S_2))
 }
 
-pub(super) fn field(label: String, control: impl IntoElement) -> gpui::Div {
+pub(crate) fn field(label: String, control: impl IntoElement) -> gpui::Div {
     div()
         .flex()
         .flex_col()
@@ -183,13 +203,13 @@ pub(super) fn field(label: String, control: impl IntoElement) -> gpui::Div {
         .child(control)
 }
 
-pub(super) fn hint(words: String) -> gpui::Div {
+pub(crate) fn hint(words: String) -> gpui::Div {
     div()
         .text_color(colours::FG_MUTED.hsla())
         .child(text(words))
 }
 
-pub(super) fn error_line(testid: impl Into<SharedString>, words: String) -> AnyElement {
+pub(crate) fn error_line(testid: impl Into<SharedString>, words: String) -> AnyElement {
     mark(
         testid,
         div().text_color(colours::ERROR.hsla()).child(text(words)),

@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::actions::{Actions, OpenRun, RunAction, RunAutomation};
+use kira_core::ade_pages::RepoFileSlot;
 pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::commands::Registration;
 use kira_core::slices::{ModuleDef, PromptFactory, Slice, SliceWindow};
@@ -19,12 +20,15 @@ use kira_wire::model::TabRecord;
 use kira_wire::prompts::Kind;
 
 pub mod automations;
+mod config_pane;
 pub mod docker;
+mod repo_file;
 
 pub struct OpsSlice;
 
 impl Slice for OpsSlice {
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        cx.set_global(RepoFileSlot(Rc::new(repo_file::build)));
         let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
         let win = automations::Win::of(win);
         win.register(window, cx);

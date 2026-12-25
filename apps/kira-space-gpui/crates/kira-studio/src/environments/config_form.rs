@@ -20,6 +20,8 @@ pub struct Leaf {
     default: KeyDefault,
     /// A mapping whose children have leaves of their own: this one only adds or removes it.
     presence: bool,
+    /// Exclusive partners: a non-empty write of this leaf removes each of them.
+    clears: &'static [&'static [&'static str]],
 }
 
 pub const fn leaf(path: &'static [&'static str], default: KeyDefault) -> Leaf {
@@ -28,6 +30,7 @@ pub const fn leaf(path: &'static [&'static str], default: KeyDefault) -> Leaf {
         empty_removes: false,
         default,
         presence: false,
+        clears: &[],
     }
 }
 
@@ -37,6 +40,21 @@ pub const fn optional(path: &'static [&'static str]) -> Leaf {
         empty_removes: true,
         default: KeyDefault::Never,
         presence: false,
+        clears: &[],
+    }
+}
+
+/// [`optional`] with the keys a written value replaces.
+pub const fn exclusive(
+    path: &'static [&'static str],
+    clears: &'static [&'static [&'static str]],
+) -> Leaf {
+    Leaf {
+        path,
+        empty_removes: true,
+        default: KeyDefault::Never,
+        presence: false,
+        clears,
     }
 }
 
@@ -46,6 +64,7 @@ pub const fn mapping(path: &'static [&'static str]) -> Leaf {
         empty_removes: false,
         default: KeyDefault::Never,
         presence: true,
+        clears: &[],
     }
 }
 
@@ -110,6 +129,9 @@ pub fn diff(leaves: &[Leaf], base: &Json, model: &Json) -> Vec<Edit> {
         let removed = is_default(next, spec.default)
             || (is_empty(next) && (spec.empty_removes || matches!(next, None | Some(Json::Null))));
         edits.push(edit(spec.path, next.filter(|_| !removed)));
+        if !removed && !is_empty(next) {
+            edits.extend(spec.clears.iter().map(|partner| edit(partner, None)));
+        }
     }
     edits
 }

@@ -22,6 +22,7 @@ use kira_wire::scripts::SetSecretsArgs;
 
 use super::file_dialog::FileDialog;
 use super::file_tabs::choice;
+use super::form_parts::BoxHost as _;
 use super::form_parts::{column, error_line, hint, row};
 use super::run_model::{flag_at, is_smart, list_at, one_or_many, param_errors, strings, text_at};
 
