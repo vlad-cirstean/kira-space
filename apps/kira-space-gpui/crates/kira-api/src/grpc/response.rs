@@ -274,7 +274,7 @@ impl GrpcView {
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
-            .text_scale(TextSize::Xs)
+            .text_scale(TextSize::Sm)
             .text_color(subtle)
             .child(mark(
                 "grpc-message-offset",
@@ -341,7 +341,7 @@ impl GrpcView {
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
             let mut column = div().flex().flex_col().child(
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(caps(t(cx, title, &[]))),
             );
@@ -424,7 +424,7 @@ impl GrpcView {
             mark(
                 testid,
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(value)),
             )
