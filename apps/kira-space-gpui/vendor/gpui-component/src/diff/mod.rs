@@ -27,7 +27,7 @@ use gpui::{
     Focusable as _, HighlightStyle, Hsla, InteractiveElement as _, IntoElement, KeyBinding,
     ListOffset, ListState, MouseButton, ParentElement as _, Pixels, RenderOnce, SharedString,
     Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled, TextRun, Window, div, list,
-    point, prelude::FluentBuilder as _, px,
+    pattern_slash, point, prelude::FluentBuilder as _, px,
 };
 use gpui_base::{A11yDisabledExt as _, ElementExt as _, TestSupportExt as _, TestTextExt as _};
 use rust_i18n::t;
@@ -148,6 +148,25 @@ pub enum DiffChangeIndicator {
     Bars,
     /// No marker.
     None,
+}
+
+/// The metrics and colours of an editor-like diff, see [`Diff::look`].
+#[derive(Clone, Copy, Debug)]
+pub struct DiffLook {
+    /// The width of one line number column.
+    pub number_width: Pixels,
+    /// Room before the number of the original column of a split diff.
+    pub original_lead: Pixels,
+    /// The width of the `+` and `−` lane, and its color on changed lines.
+    pub sign_width: Pixels,
+    pub sign: Hsla,
+    /// The fills of changed lines and of the changed text inside them.
+    pub removed_line: Hsla,
+    pub added_line: Hsla,
+    pub removed_text: Hsla,
+    pub added_text: Hsla,
+    /// The slash hatch over a line one side of a split diff lacks.
+    pub filler: Hsla,
 }
 
 /// What one [`Diff::on_box_layout`] report measures.
@@ -332,6 +351,7 @@ pub struct Diff {
     line_suffix: Option<LineSuffix>,
     line_number_content: Option<NumberRenderer>,
     line_edge: Option<EdgeColour>,
+    look: Option<DiffLook>,
     rows_above: Rc<Vec<DiffRowAbove>>,
     on_box_layout: Option<BoxHandler>,
     on_add_annotation: Option<RangeHandler>,
@@ -378,6 +398,7 @@ impl Diff {
             line_suffix: None,
             line_number_content: None,
             line_edge: None,
+            look: None,
             rows_above: Rc::default(),
             on_box_layout: None,
             on_add_annotation: None,
@@ -630,6 +651,13 @@ impl Diff {
         self
     }
 
+    /// Draws as a code editor does: fixed number columns, changed fills over the code only and a
+    /// hatched filler. Without it the theme decides.
+    pub fn look(mut self, look: DiffLook) -> Self {
+        self.look = Some(look);
+        self
+    }
+
     /// Shows an add button beside the hovered line and at the end of the
     /// selected lines. The handler receives the selected range when the line
     /// is part of it, or that line alone.
@@ -776,10 +804,10 @@ fn render_diff(
         .map(|file| file.line_number_digits())
         .max()
         .unwrap_or(1);
-    let gutter_width = if props.line_number {
-        font_size * 0.7 * digits as f32 + rem
-    } else {
-        px(0.)
+    let gutter_width = match (props.line_number, &props.look) {
+        (false, _) => px(0.),
+        (true, Some(look)) => look.number_width,
+        (true, None) => font_size * 0.7 * digits as f32 + rem,
     };
     let mode = state.mode();
     let soft_wrap = props.soft_wrap;
@@ -871,6 +899,7 @@ fn render_diff(
         line_suffix: props.line_suffix,
         line_number_content: props.line_number_content,
         line_edge: props.line_edge,
+        look: props.look,
         rows_above: props.rows_above,
         on_box_layout: props.on_box_layout,
         lane_width,
@@ -1203,6 +1232,7 @@ struct CodePresentation {
     line_suffix: Option<LineSuffix>,
     line_number_content: Option<NumberRenderer>,
     line_edge: Option<EdgeColour>,
+    look: Option<DiffLook>,
     rows_above: Rc<Vec<DiffRowAbove>>,
     lane_width: Pixels,
     on_add_annotation: Option<RangeHandler>,
@@ -1938,7 +1968,7 @@ fn render_gutter(
         })
         .flex_shrink_0()
         .w(code.gutter_width)
-        .pr_1()
+        .when(code.look.is_none(), |this| this.pr_1())
         .relative()
         .children(ix.and_then(|ix| {
             let colour = code.line_edge.as_ref()?(&code.position(file, side, ix))?;
@@ -1964,7 +1994,7 @@ fn render_gutter(
                         .test_support()
                         .w_full()
                         .h(code.row_height)
-                        .px_1()
+                        .when(code.look.is_none(), |this| this.px_1())
                         .flex()
                         .items_center()
                         .justify_end()
@@ -1987,7 +2017,7 @@ fn render_gutter(
                     .test_support()
                     .w_full()
                     .h(code.row_height)
-                    .px_1()
+                    .when(code.look.is_none(), |this| this.px_1())
                     .flex()
                     .items_center()
                     .justify_end()
@@ -2040,6 +2070,40 @@ fn side_label(side: DiffSide) -> std::borrow::Cow<'static, str> {
     }
 }
 
+/// The room before the line number of `side`'s column.
+fn lead_width(side: DiffSide, look: &DiffLook, code: &CodePresentation) -> Pixels {
+    if code.mode == DiffMode::Split && side == DiffSide::Original {
+        look.original_lead
+    } else {
+        px(0.)
+    }
+}
+
+/// A missing line: the gutter blank, the code hatched.
+fn filler(side: DiffSide, look: DiffLook, code: &CodePresentation, window: &Window) -> Div {
+    let gutter = if code.line_number {
+        code.gutter_width
+    } else {
+        px(0.)
+    };
+    // Slashes 1.4 px wide every 5.7 px; the pattern counts device pixels.
+    let scale = window.scale_factor();
+    h_flex()
+        .w_full()
+        .h(code.row_height)
+        .child(
+            div()
+                .flex_shrink_0()
+                .w(lead_width(side, &look, code) + gutter + code.lane_width + look.sign_width),
+        )
+        .child(
+            div()
+                .flex_1()
+                .h_full()
+                .bg(pattern_slash(look.filler, 2. * scale, 6. * scale)),
+        )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn render_cell(
     file: usize,
@@ -2062,9 +2126,11 @@ fn render_cell(
         .when(side == DiffSide::Original, |this| {
             this.border_r_1().border_color(cx.theme().border)
         })
-        .when(ix.is_none(), |this| {
-            this.bg(cx.theme().muted.opacity(0.3))
-                .child(div().h(code.row_height))
+        .when(ix.is_none(), |this| match code.look {
+            Some(look) => this.child(filler(side, look, &code, window)),
+            None => this
+                .bg(cx.theme().muted.opacity(0.3))
+                .child(div().h(code.row_height)),
         });
     let Some(ix) = ix else {
         return cell.into_any_element();
@@ -2167,7 +2233,7 @@ fn line_highlights(
     ix: usize,
     changed: bool,
     selected: bool,
-    status: Hsla,
+    inline_fill: Hsla,
     code: &CodePresentation,
     cx: &App,
 ) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
@@ -2184,7 +2250,7 @@ fn line_highlights(
             (
                 range,
                 HighlightStyle {
-                    background_color: Some(status.opacity(0.3)),
+                    background_color: Some(inline_fill),
                     ..Default::default()
                 },
             )
@@ -2324,7 +2390,12 @@ fn code_line(
                 .iter()
                 .flatten()
                 .any(|(side, ix)| ix.is_some_and(|ix| code.is_selected(file, *side, ix))));
-    let highlights = line_highlights(file, side, ix, changed, selected, status, &code, cx);
+    let inline_fill = match code.look {
+        Some(look) if side == DiffSide::Original => look.removed_text,
+        Some(look) => look.added_text,
+        None => status.opacity(0.3),
+    };
+    let highlights = line_highlights(file, side, ix, changed, selected, inline_fill, &code, cx);
     // An unchanged Unified row shows one source line for both sides; follow
     // the side a text selection started on so its offsets stay consistent.
     let (text_side, text_ix) = if code.mode == DiffMode::Unified
@@ -2380,12 +2451,15 @@ fn code_line(
     };
     let indicator = match code.change_indicator {
         DiffChangeIndicator::Signs => div()
-            .w_4()
+            .map(|this| match code.look {
+                Some(look) => this.w(look.sign_width).flex().justify_center(),
+                None => this.w_4(),
+            })
             .flex_shrink_0()
-            .text_color(if changed {
-                status
-            } else {
-                cx.theme().muted_foreground
+            .text_color(match code.look {
+                Some(look) if changed => look.sign,
+                _ if changed => status,
+                _ => cx.theme().muted_foreground,
             })
             .child(match (changed && conflict_part.is_none(), side) {
                 (false, _) => " ",
@@ -2531,7 +2605,7 @@ fn code_line(
         .group("diff-line")
         .relative()
         .w_full()
-        .px_2()
+        .when(code.look.is_none(), |this| this.px_2())
         .map(|this| {
             if code.soft_wrap {
                 this.min_h(code.row_height)
@@ -2544,13 +2618,15 @@ fn code_line(
         .font_family(code.font_family.clone())
         .text_size(code.font_size)
         .line_height(code.row_height)
-        .when(changed && code.change_background, |this| {
-            this.bg(status.opacity(0.12))
-        })
+        .when(
+            code.look.is_none() && changed && code.change_background,
+            |this| this.bg(status.opacity(0.12)),
+        )
         // An overlay, so the change background shows through a translucent fill.
-        .when_some(decoration, |this, background| {
-            this.child(div().absolute().inset_0().bg(background))
-        })
+        .when_some(
+            decoration.filter(|_| code.look.is_none()),
+            |this, background| this.child(div().absolute().inset_0().bg(background)),
+        )
         .when(selected, |this| this.bg(cx.theme().selection))
         .when(hover_line && !selected, |this| {
             this.hover(|this| this.bg(cx.theme().list_hover))
@@ -2571,6 +2647,10 @@ fn code_line(
                 })
             },
         )
+        .when_some(code.look, |this, look| {
+            let lead = lead_width(side, &look, &code);
+            this.child(div().flex_shrink_0().w(lead))
+        })
         .when(code.line_number, |this| {
             this.children(
                 gutters
@@ -2582,17 +2662,34 @@ fn code_line(
         .children(marker_lane)
         .child(indicator)
         .map(|this| {
-            if split_offset.is_some() {
-                this.child(
-                    div()
-                        .flex()
-                        .flex_1()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .child(source),
-                )
-            } else {
-                this.child(source)
+            let clipped = || {
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .when(split_offset.is_some(), |this| this.overflow_hidden())
+            };
+            match code.look {
+                // The fills cover the code alone, to the column's edge.
+                Some(look) => {
+                    let line = match side {
+                        DiffSide::Original => look.removed_line,
+                        DiffSide::Modified => look.added_line,
+                    };
+                    this.child(
+                        clipped()
+                            .relative()
+                            .self_stretch()
+                            .items_center()
+                            .when(changed && code.change_background, |this| this.bg(line))
+                            .when_some(decoration, |this, background| {
+                                this.child(div().absolute().inset_0().bg(background))
+                            })
+                            .child(source),
+                    )
+                }
+                None if split_offset.is_some() => this.child(clipped().child(source)),
+                None => this.child(source),
             }
         })
         .children(add_button)
