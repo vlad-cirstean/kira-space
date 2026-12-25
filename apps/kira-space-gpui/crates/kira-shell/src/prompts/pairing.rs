@@ -16,6 +16,7 @@ use kira_core::mobile::MobileAccess;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::waiting::waiting_footer;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -138,14 +139,7 @@ impl Render for PairingDialog {
             ))),
         ));
         if queued > 0 {
-            view = view.footer(mark(
-                "mobile-pairing-queue-count",
-                div().flex_1().min_w_0().truncate().child(text(t(
-                    cx,
-                    common::MORE_WAITING_STATUS,
-                    &[("count", queued.into())],
-                ))),
-            ));
+            view = view.footer(waiting_footer("mobile-pairing-queue-count", queued, cx));
         }
         view = view
             .footer(

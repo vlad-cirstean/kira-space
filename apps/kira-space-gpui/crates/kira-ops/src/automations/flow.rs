@@ -241,19 +241,20 @@ pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
     open_run(win, &key, &open.run_id, &open.label, cx);
 }
 
-/// Serves "run a script" on an ADE task: its live tab, else the run dialog.
+/// Serves "run a script" on an ADE task: the run dialog, or without values its live tab.
 pub(crate) fn run_for_task(win: &Win, run: RunAutomation, cx: &mut App) {
     let key = TabKey {
         script_id: run.script_id,
         task_id: run.task_id,
         branch_id: run.branch_id,
     };
-    if focus_live(win, &key, cx) {
+    if run.prefill.is_none() && focus_live(win, &key, cx) {
         return;
     }
     let request = RunRequest {
         task_id: key.task_id,
         branch_id: key.branch_id,
+        prefill: run.prefill.into_iter().flatten().collect(),
         ..RunRequest::script(&key.script_id)
     };
     Dialogs::of(&win.key, cx).update(cx, |d, cx| d.open_run(request, cx));

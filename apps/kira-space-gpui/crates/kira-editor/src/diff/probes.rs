@@ -5,11 +5,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AvailableSpace, Bounds, IntoElement, ParentElement as _, Pixels, SharedString,
-    Styled as _, Window, canvas, div, point, px, size,
+    AnyElement, Bounds, IntoElement, ParentElement as _, Pixels, SharedString, Styled as _, div,
+    point, px, size,
 };
 use gpui_component::diff::{DiffBox, DiffBoxKind, DiffSide};
 use kira_ui::mark::{mark, text};
+use kira_ui::roots::roots_at;
 
 use super::DiffMarks;
 
@@ -198,41 +199,26 @@ fn only_side(boxes: &[DiffBox], area: Bounds<Pixels>) -> Option<DiffSide> {
 
 /// Laid after the diff, so it reads what the rows of this frame reported.
 pub(super) fn overlay(boxes: Boxes, sides: Sides) -> impl IntoElement {
-    canvas(
-        move |area: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-            let mut found: Vec<DiffBox> = boxes.borrow_mut().drain(..).collect();
-            found.retain(|b| area.contains(&b.bounds.center()));
-            let half = size(area.size.width / 2., area.size.height);
-            let panes = match (sides.inline, only_side(&found, area)) {
-                (true, _) => vec![(DiffSide::Modified, area)],
-                (false, Some(side)) => vec![(side, area)],
-                (false, None) => vec![
-                    (DiffSide::Original, Bounds::new(area.origin, half)),
-                    (
-                        DiffSide::Modified,
-                        Bounds::new(area.origin + point(half.width, px(0.)), half),
-                    ),
-                ],
-            };
-            panes
-                .into_iter()
-                .map(|(side, within)| {
-                    let mut element = pane(side, within, &found, &sides);
-                    let space = size(
-                        AvailableSpace::Definite(within.size.width),
-                        AvailableSpace::Definite(within.size.height),
-                    );
-                    element.prepaint_as_root(within.origin, space, window, cx);
-                    element
-                })
-                .collect::<Vec<_>>()
-        },
-        |_, elements, window, cx| {
-            for mut element in elements {
-                element.paint(window, cx);
-            }
-        },
-    )
+    roots_at(move |area, _, _| {
+        let mut found: Vec<DiffBox> = boxes.borrow_mut().drain(..).collect();
+        found.retain(|b| area.contains(&b.bounds.center()));
+        let half = size(area.size.width / 2., area.size.height);
+        let panes = match (sides.inline, only_side(&found, area)) {
+            (true, _) => vec![(DiffSide::Modified, area)],
+            (false, Some(side)) => vec![(side, area)],
+            (false, None) => vec![
+                (DiffSide::Original, Bounds::new(area.origin, half)),
+                (
+                    DiffSide::Modified,
+                    Bounds::new(area.origin + point(half.width, px(0.)), half),
+                ),
+            ],
+        };
+        panes
+            .into_iter()
+            .map(|(side, within)| (pane(side, within, &found, &sides), within))
+            .collect()
+    })
     .absolute()
     .top_0()
     .left_0()

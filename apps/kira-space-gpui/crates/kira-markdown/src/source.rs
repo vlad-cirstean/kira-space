@@ -18,6 +18,8 @@ pub(crate) enum Block {
         text: String,
         headings: Vec<(String, Range<usize>)>,
     },
+    /// One table, as wide as its content.
+    Table(String),
     Mermaid(String),
 }
 
@@ -151,7 +153,7 @@ pub(crate) fn plain(text: &str) -> String {
     out
 }
 
-fn lines(node: &Node, out: &mut String) {
+pub(crate) fn lines(node: &Node, out: &mut String) {
     match node {
         Node::Text(t) => out.push_str(&t.value.replace('\n', " ")),
         Node::InlineCode(code) => out.push_str(&code.value),
@@ -207,14 +209,20 @@ pub(crate) fn blocks(text: &str, flavour: Flavour) -> Vec<Block> {
     };
     let children = tree.as_ref().and_then(Node::children);
     for node in children.into_iter().flatten() {
-        let (Node::Code(code), Some(position)) = (node, node.position()) else {
+        let Some(position) = node.position() else {
             continue;
         };
-        if code.lang.as_deref() == Some("mermaid") {
-            prose(from, position.start.offset, &mut out);
-            out.push(Block::Mermaid(code.value.clone()));
-            from = position.end.offset;
-        }
+        let (start, end) = (position.start.offset, position.end.offset);
+        let own = match node {
+            Node::Code(code) if code.lang.as_deref() == Some("mermaid") => {
+                Block::Mermaid(code.value.clone())
+            }
+            Node::Table(_) => Block::Table(source[start..end].to_owned()),
+            _ => continue,
+        };
+        prose(from, start, &mut out);
+        out.push(own);
+        from = end;
     }
     prose(from, source.len(), &mut out);
     out
@@ -244,11 +252,13 @@ mod tests {
     }
 
     #[test]
-    fn proof_is_cut_at_top_level_fences_and_a_read_document_stays_whole() {
-        let text = "a\n\n```mermaid\nflowchart LR\n```\n\n> ```mermaid\n> x\n> ```\n";
+    fn proof_is_cut_at_top_level_fences_and_tables_and_a_read_document_stays_whole() {
+        let text =
+            "a\n\n```mermaid\nflowchart LR\n```\n\n> ```mermaid\n> x\n> ```\n\n|a|\n|-|\n|b|\n";
         let cut = blocks(text, Flavour::Proof);
-        assert_eq!(cut.len(), 3);
+        assert_eq!(cut.len(), 4);
         assert_eq!(cut[1], Block::Mermaid("flowchart LR".into()));
+        assert_eq!(cut[3], Block::Table("|a|\n|-|\n|b|".into()));
 
         let text = "# A b!\n\n[t][r]\n\n## A b\n\n[r]: http://h\n";
         let cut = blocks(text, Flavour::Reading);

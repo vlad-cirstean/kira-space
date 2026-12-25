@@ -54,6 +54,8 @@ const sample = (): Dump => ({
       }),
       mark('rule', box(0, 60, 80, 1), { background: '#444444' }),
       mark('icon', box(0, 70, 16, 16), { attrs: { 'data-icon': 'add' }, ink: '#cccccc' }),
+      mark('record', box(200, 0), { attrs: { 'data-row': '0' }, background: '#303030' }),
+      mark('record', box(200, 20), { attrs: { 'data-row': '1' }, background: '#404040' }),
       mark('a', box(100, 100, 100, 80), {
         children: [
           mark('b', box(100, 100, 100, 70), {
@@ -201,6 +203,12 @@ const SEEDS: Record<string, { props: string[]; seed: (tree: MarkNode) => void }>
         node = child(node, id);
         move(node, depth + 2);
       }
+    },
+  },
+  'rows in another order': {
+    props: [],
+    seed: (tree) => {
+      tree.children?.reverse();
     },
   },
   'what is not drawn': {
