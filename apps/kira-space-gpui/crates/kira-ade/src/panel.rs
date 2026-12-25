@@ -1,5 +1,8 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
+use kira_ui::forms::section_heading;
+use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
+use kira_ui::{column, row};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
@@ -33,6 +36,7 @@ use crate::activity::Activity;
 use crate::archived::Archived;
 use crate::forward::Forward;
 use crate::links::{LinkWrites, Links};
+use crate::plan::CellPlace;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
 use crate::plan::card::menu_on_right_click;
@@ -41,11 +45,6 @@ use crate::plan::family::{orchestrator_badge, parent_chip};
 use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
 use crate::setup::Setup;
-
-const MIN_WIDTH: f32 = 340.;
-const MIN_PAGE: f32 = 360.;
-/// The list's width while none is stored.
-const LIST_DEFAULT: f32 = 400.;
 
 /// One stored text of a task, written as `patch` of it.
 struct StoredText<'a> {
@@ -127,11 +126,9 @@ impl Panel {
 
 /// A part of the task panel under a muted heading.
 pub(crate) fn section(heading: String) -> gpui::Div {
-    div().pt_3().flex().flex_col().gap_1().child(
-        div()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(heading)),
-    )
+    column(Space::S2)
+        .pt(Space::S5.px())
+        .child(section_heading(heading).flush())
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -274,10 +271,7 @@ impl PlanView {
                 .child(line)
                 .children(self.estimate_error(EstSlot::Panel))
         });
-        let fields = div()
-            .flex()
-            .flex_col()
-            .gap_2()
+        let fields = column(Space::S4)
             .child(
                 row(t(cx, common::FIELD_STEP_LABEL, &[]))
                     .child(mark("ade-main-step", div().truncate().child(text(step)))),
@@ -308,14 +302,14 @@ impl PlanView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .px_3()
-                .py_3()
-                .children(rail.map(|rail| div().pb_3().child(rail)))
+                .pad_x(Space::S5)
+                .pad_y(Space::S5)
+                .children(rail.map(|rail| div().pb(Space::S5.px()).child(rail)))
                 .child(mark("ade-main-fields", fields))
                 .children(children)
                 .children(sessions)
-                .child(div().pt_3().child(self.main_branches(card, cx)))
-                .child(div().pt_3().child(self.link_strip(cx)))
+                .child(div().pt(Space::S5.px()).child(self.main_branches(card, cx)))
+                .child(div().pt(Space::S5.px()).child(self.link_strip(cx)))
                 .thumbs(),
         )
     }
@@ -363,11 +357,9 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        let bar = div()
-            .flex()
-            .items_center()
-            .pl_3()
-            .pr_2()
+        let bar = kira_ui::row(Space::S0)
+            .pl(Space::S5.px())
+            .pr(Space::S4.px())
             .child(div().flex_1().min_w_0().child(row))
             .child(self.panel_actions(card, cx));
         mark(
@@ -392,21 +384,21 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let room = f32::from(window.viewport_size().width);
-        let max = (room - MIN_PAGE).max(MIN_WIDTH);
+        let max = (room - PANEL_MIN_PAGE_W).max(PANEL_MIN_W);
         let stored = self.layout.read(cx).layout(cx).panel.ade.width as f32;
         let width = if stored > 0. {
             stored
         } else {
-            room - LIST_DEFAULT
+            room - PANEL_LIST_W
         };
         let layout = self.layout.clone();
         let panes = vec![
             // A window too narrow for both squeezes the page, not the panel.
             SplitPane::new(page.size_full().min_h_0())
-                .min_size(MIN_PAGE.min((room - MIN_WIDTH).max(0.))),
+                .min_size(PANEL_MIN_PAGE_W.min((room - PANEL_MIN_W).max(0.))),
             SplitPane::new(self.panel_pane(model, window, cx))
-                .size(width.clamp(MIN_WIDTH, max))
-                .range(MIN_WIDTH, max)
+                .size(width.clamp(PANEL_MIN_W, max))
+                .range(PANEL_MIN_W, max)
                 .fixed()
                 .divider_label(t(cx, space::ADE_PANEL_RESIZE_LABEL, &[]))
                 .divider_testid("ade-panel-resize-handle"),
@@ -445,9 +437,7 @@ impl PlanView {
                         self.sessions_tab(&task.id, window, cx).into_any_element()
                     }
                 });
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .size_full()
                     .child(self.task_header(card, cx))
                     .child(self.tab_row(card, cx))
@@ -474,10 +464,8 @@ impl PlanView {
         };
         mark(
             "ade-panel",
-            div()
+            kira_ui::column(Space::S0)
                 .size_full()
-                .flex()
-                .flex_col()
                 .bg(colours::BG_CHROME.hsla())
                 .child(body),
         )
@@ -511,27 +499,28 @@ impl PlanView {
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
         let runs = self.automations_block(&card.task_id, cx);
-        let head = div()
+        let head = column(Space::S2)
             .id("ade-panel-head-body")
-            .flex()
-            .flex_col()
-            .gap_1()
-            .px_3()
-            .pt_2()
-            .pb_1()
+            .pad_x(Space::S5)
+            .pt(Space::S4.px())
+            .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
+                kira_ui::row(Space::S3)
+                    .child(self.status_cell(card, CellPlace::Panel, cx))
                     .child(host_badge("panel", &card.host_id, cx))
-                    .child(self.status_cell(card, cx))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
-                    ),
-            )
-            .children(title.map(|field| div().flex().text_scale(TextSize::Lg).child(field)));
+                    )
+                    .children(title.map(|field| {
+                        div()
+                            .flex()
+                            .flex_1()
+                            .min_w_0()
+                            .text_scale(TextSize::Lg)
+                            .child(field)
+                    })),
+            );
         // Empty notes take no padding: the tab row then sits right under the band.
         let mut notes: Vec<AnyElement> = runs
             .into_iter()
@@ -545,9 +534,7 @@ impl PlanView {
                 .map(IntoElement::into_any_element),
         );
         notes.extend(self.action_error(&card.task_id));
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .child(mark(
                 "ade-panel-head",
                 mark(
@@ -557,12 +544,9 @@ impl PlanView {
             ))
             .when(!notes.is_empty(), |el| {
                 el.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_1()
-                        .px_3()
-                        .py_1()
+                    column(Space::S2)
+                        .pad_x(Space::S5)
+                        .pad_y(Space::S2)
                         .children(notes),
                 )
             })
@@ -614,10 +598,7 @@ impl PlanView {
                     "ade-unattached-row",
                     div().child(
                         alert(AlertVariant::Info).child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_2()
+                            row(Space::S4)
                                 .child(div().flex_1().truncate().child(text(note)))
                                 .child(mark("ade-unattached-attach", div().child(attach))),
                         ),

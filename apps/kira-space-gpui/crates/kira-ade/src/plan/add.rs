@@ -2,13 +2,17 @@
 
 use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
+use kira_ui::column;
+use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
@@ -34,7 +38,6 @@ use kira_ui::picker::{
     project_picker,
 };
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AddExistingBranchArgs, AddTaskRepoArgs, CandidateBranchesArgs, CandidateBranchesResult,
@@ -467,13 +470,14 @@ impl PlanView {
                 space::ADE_ADD_ATTACH_LABEL,
                 &[("title", Arg::Text(title.clone()))],
             );
-            mark("ade-add-attach", div().px_2().truncate().child(text(line)))
+            mark(
+                "ade-add-attach",
+                div().pad_x(Space::S4).truncate().child(text(line)),
+            )
         });
         let entry = self.intake_link(cx);
         let view = cx.entity();
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             // The intake entry is all the list offers, so Enter takes it.
             .capture_key_down(move |event, _, cx| {
                 if event.keystroke.key == "enter"
@@ -486,27 +490,20 @@ impl PlanView {
                 }
             })
             .children(attach)
-            .child(div().h(px(320.)).child(picker))
+            .child(div().h(Extent::H80.px()).child(picker))
             .into_any_element()
     }
 
     fn new_tab(&self, add: &AddForm, cx: &mut Context<Self>) -> AnyElement {
-        let labelled =
-            |label, cx: &Context<Self>| field(t(cx, label, &[])).orientation(Orientation::Vertical);
-        let reading = self.link_reading(add, cx).map(|reading| {
-            mark(
-                "ade-nw-link-reading",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(reading)),
-            )
-        });
+        let labelled = |label, cx: &Context<Self>| {
+            field(t(cx, label, &[])).orientation(Orientation::Responsive)
+        };
+        let reading = self
+            .link_reading(add, cx)
+            .map(|reading| mark("ade-nw-link-reading", subtle(reading)));
         let view = cx.entity();
-        div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .p_2()
+        column(Space::S4)
+            .pad(Space::S4)
             .child(
                 labelled(common::FIELD_TITLE_LABEL, cx)
                     .child(form_input("ade-nw-title", &add.title)),
@@ -520,7 +517,7 @@ impl PlanView {
                 labelled(space::COMMON_NOTES_LABEL, cx).child(mark(
                     "ade-nw-notes",
                     div()
-                        .h(px(96.))
+                        .h(Extent::H24.px())
                         .relative()
                         .child(add.notes.clone())
                         .children(self.notes_hint(add, cx)),
@@ -528,11 +525,7 @@ impl PlanView {
             )
             .children(self.host_field(add, cx))
             .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_3()
+                kira_ui::row(Space::S5)
                     .child(
                         action_button("ade-nw-add")
                             .label(t(cx, space::ADE_ADD_ADD_TO_TODAY_LABEL, &[]))
@@ -542,11 +535,11 @@ impl PlanView {
                                 view.update(cx, |this, cx| this.create_from_form(cx));
                             }),
                     )
-                    .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
+                    .child(kira_ui::controls::subtle(t(
                         cx,
                         space::ADE_ADD_NO_BRANCHES_YET_HINT,
                         &[("agent", Arg::Text(self.agent_label(cx)))],
-                    )))),
+                    ))),
             )
             .into_any_element()
     }
@@ -562,13 +555,11 @@ impl PlanView {
             &[("agent", Arg::Text(self.agent_label(cx)))],
         );
         Some(
-            div()
+            subtle(words)
                 .absolute()
-                .top_1()
-                .left_2()
-                .right_2()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(words))
+                .top(Space::S2.px())
+                .left(Space::S4.px())
+                .right(Space::S4.px())
                 .into_any_element(),
         )
     }
@@ -653,14 +644,7 @@ impl PlanView {
         Some(
             field(label)
                 .child(select)
-                .children(hint.map(|hint| {
-                    mark(
-                        "host-picker-hint",
-                        div()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(hint)),
-                    )
-                }))
+                .children(hint.map(|hint| mark("host-picker-hint", subtle(hint))))
                 .into_any_element(),
         )
     }
@@ -698,8 +682,8 @@ impl PlanView {
         let tabs = div()
             .flex()
             .flex_row()
-            .px_2()
-            .pt_1()
+            .pad_x(Space::S4)
+            .pt(Space::S2.px())
             .when(!attaching, |tabs| {
                 tabs.child(tab(
                     "ade-add-tab-new",
@@ -717,15 +701,14 @@ impl PlanView {
         let error = self.adding.error().map(|error| {
             mark(
                 "ade-add-error",
-                div()
-                    .p_2()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()).pad(Space::S4),
             )
         });
         let view = cx.entity();
         Some(
-            point_popover("ade-add-popover", at)
+            point_popover("ade-add-popover", self.add_anchor.get().unwrap_or(at))
+                .align_end(true)
+                .width(ADD_POPOVER_W)
                 .flush(true)
                 .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
                 .child(tabs)
@@ -824,10 +807,7 @@ impl PlanView {
         let error = self.card_repo.error().map(|error| {
             mark(
                 "ade-card-add-error",
-                div()
-                    .p_1()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()).pad(Space::S2),
             )
         });
         let add_branch = action_button("ade-card-add-branch")
@@ -849,9 +829,9 @@ impl PlanView {
             point_popover("ade-card-add-menu", at)
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_card_add(cx)))
-                .child(div().h(px(240.)).child(picker))
+                .child(div().h(Extent::H60.px()).child(picker))
                 .child(div().children(error))
-                .child(div().p_1().child(add_branch))
+                .child(div().pad(Space::S2).child(add_branch))
                 .into_any_element(),
         )
     }

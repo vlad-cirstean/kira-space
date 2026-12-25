@@ -1,11 +1,13 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
+use kira_ui::scale::{Space, Width};
+use kira_ui::{column, row};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, Div, FontWeight, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, div,
 };
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
@@ -160,21 +162,16 @@ pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
         let words = parts.iter().map(|(var, words)| match var {
-            Some(var) => mark(
-                "ade-review-var",
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(text(words.clone())),
-            )
-            .data("var", *var)
-            .into_any_element(),
+            Some(var) => mark("ade-review-var", div().medium().child(text(words.clone())))
+                .data("var", *var)
+                .into_any_element(),
             None => text(words.clone()).into_any_element(),
         });
         let line = div()
             .flex()
             .flex_row()
             .flex_wrap()
-            .max_w(px(280.))
+            .max_wide(Width::W70)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .children(words);
@@ -190,11 +187,8 @@ fn slotted(sentence: &str) -> (String, String) {
 
 /// A sentence with an element where its variable stood.
 fn chipped(before: String, chip: impl IntoElement, after: String) -> Div {
-    div()
-        .flex()
-        .flex_row()
+    kira_ui::row(Space::S0)
         .flex_wrap()
-        .items_center()
         .child(text(before))
         .child(chip)
         .child(text(after))
@@ -387,24 +381,13 @@ impl BranchTip {
     }
 
     fn draw(&self, cx: &App) -> AnyElement {
-        let muted = colours::FG_MUTED.hsla();
         let line = |label: String, value: AnyElement| {
-            div()
-                .flex()
+            row(Space::S5)
                 .items_start()
-                .gap_3()
-                .child(
-                    div()
-                        .flex_none()
-                        .w(px(96.))
-                        .text_color(muted)
-                        .child(text(label)),
-                )
+                .child(kira_ui::controls::muted(label).flex_none().wide(Width::W24))
                 .child(div().min_w_0().flex_1().child(value))
         };
-        let status = div()
-            .flex()
-            .flex_col()
+        let status = kira_ui::column(Space::S0)
             .items_start()
             .child(
                 badge("ade-chip")
@@ -414,12 +397,10 @@ impl BranchTip {
             .when(!self.status_note.is_empty(), |el| {
                 el.child(mark(
                     "ade-branch-tip-status-note",
-                    div()
-                        .text_color(muted)
-                        .child(text(self.status_note.clone())),
+                    kira_ui::controls::muted(self.status_note.clone()),
                 ))
             });
-        let mut list = div().flex().flex_col().gap_0p5().child(line(
+        let mut list = column(Space::S1).child(line(
             t(cx, common::FIELD_STATUS_LABEL, &[]),
             status.into_any_element(),
         ));
@@ -435,10 +416,10 @@ impl BranchTip {
                 let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
                 mark(
                     "ade-branch-tip-base-inferred",
-                    div().text_color(muted).child(text(label)),
+                    kira_ui::controls::muted(label),
                 )
             });
-            let value = div().flex().flex_col().child(sentence).children(note);
+            let value = kira_ui::column(Space::S0).child(sentence).children(note);
             let label = t(cx, space::COMMON_BASE_LABEL, &[]);
             list = list.child(line(label, value.into_any_element()));
         }
@@ -450,45 +431,32 @@ impl BranchTip {
                 Some(testid) => mark(testid, value).into_any_element(),
                 None => value.into_any_element(),
             };
-            let column = div()
-                .flex()
-                .flex_col()
+            let column = kira_ui::column(Space::S0)
                 .child(value)
                 .when(!row.note.is_empty(), |el| {
-                    el.child(div().text_color(muted).child(text(row.note.clone())))
+                    el.child(kira_ui::controls::muted(row.note.clone()))
                 });
             list = list.child(line(row.label.clone(), column.into_any_element()));
         }
         let hint = self.agent.then(|| {
             let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
-            mark(
-                "ade-branch-tip-agent",
-                div().text_color(muted).child(text(hint)),
-            )
+            mark("ade-branch-tip-agent", kira_ui::controls::muted(hint))
         });
-        let card = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .max_w(px(360.))
+        let card = column(Space::S2)
+            .max_wide(Width::W90)
             .child(
                 div()
                     .flex()
                     .justify_between()
-                    .gap_3()
+                    .gap_by(Space::S5)
                     .child(mark(
                         "ade-branch-tip-name",
                         div().min_w_0().child(text(self.name.clone())),
                     ))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(muted)
-                            .child(text(self.repo.clone())),
-                    ),
+                    .child(kira_ui::controls::muted(self.repo.clone()).flex_none()),
             )
             .when(!self.context.is_empty(), |el| {
-                el.child(div().text_color(muted).child(text(self.context.clone())))
+                el.child(kira_ui::controls::muted(self.context.clone()))
             })
             .child(
                 mark("key-value-list", list)

@@ -10,12 +10,15 @@ use kira_core::text::t;
 use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, error::error_text, key::Key, query::Query};
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
@@ -117,7 +120,7 @@ impl PlanView {
                 Some(error) => mark(
                     "query-error",
                     div()
-                        .p_3()
+                        .pad(Space::S5)
                         .child(alert(AlertVariant::Error).child(text(error))),
                 )
                 .into_any_element(),
@@ -132,9 +135,7 @@ impl PlanView {
             PanelTab::Sessions => self.sessions_tab(task_id, window, cx).into_any_element(),
             _ => self.activity_tab(task_id, window, cx),
         };
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .size_full()
             .child(self.archived_header(&archived, cx))
             .child(self.archived_tab_row(task_id, tab, cx))
@@ -170,10 +171,7 @@ impl PlanView {
             .filter(|fact| !fact.is_empty())
             .collect::<Vec<_>>()
             .join(" · ");
-        let chips = div()
-            .flex()
-            .items_center()
-            .gap_1()
+        let chips = row(Space::S2)
             .child(badge("ade-panel-archived").label(t(cx, space::ADE_PANEL_ARCHIVED_LABEL, &[])))
             .children(
                 (!task.step.is_empty())
@@ -184,7 +182,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").size(13.0)),
+                        .child(icon("watch").sized(IconSize::Sm)),
                 )
             }));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
@@ -197,19 +195,15 @@ impl PlanView {
                 .as_ref()
                 .map(|parent| parent_chip("archived", parent, false, cx)),
         );
-        let muted = |line: String| div().text_color(colours::FG_MUTED.hsla()).child(text(line));
         let error = self.panel.archived.restoring.error().map(|error| {
             mark(
                 "ade-archived-restore-error",
                 div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
             )
         });
-        let head = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .px_3()
-            .py_2()
+        let head = column(Space::S2)
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
             .child(chips)
             .child(mark(
                 "ade-panel-title",
@@ -265,10 +259,8 @@ impl PlanView {
             .size(ButtonSize::Kira)
             .pending(self.panel.archived.restoring.pending())
             .on_press(move |_, cx| restore(&view, id.clone(), cx));
-        div()
-            .flex()
-            .items_center()
-            .px_3()
+        kira_ui::row(Space::S0)
+            .pad_x(Space::S5)
             .child(div().flex_1().child(row))
             .child(restore)
     }

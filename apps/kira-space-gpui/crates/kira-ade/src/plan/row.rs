@@ -1,6 +1,10 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::{
+    ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, Height, IconSize, LEAD_INDENT, Leading,
+    PR_GLYPH, Space, TAG_CELL_W, Width,
+};
 use std::rc::Rc;
 
 use gpui::{
@@ -14,7 +18,8 @@ use kira_ade_state::board::rebase::{
 };
 use kira_ade_state::board::review::{ReviewTip, review_choice};
 use kira_ade_state::board::tags::{
-    Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
+    CheckDot, Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips,
+    pr_look,
 };
 use kira_core::clock::Clock;
 use kira_core::external;
@@ -23,13 +28,13 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
 };
+use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
@@ -331,11 +336,9 @@ fn solid_colour(tone: Tone) -> Colour {
 
 /// A fixed column of the row, held even when empty so rows line up.
 fn slot(testid: &'static str, child: Option<AnyElement>) -> impl IntoElement {
-    let body = div()
-        .flex()
+    let body = kira_ui::row(Space::S0)
         .flex_none()
-        .w(px(lengths::CONTROL_H))
-        .items_center()
+        .w(Height::Control.px())
         .justify_center()
         .children(child);
     mark(testid, body)
@@ -503,9 +506,21 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
 pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
     let look = &pr.look;
     let url = pr.url.clone();
-    let body = div()
+    let checks_dot = look.checks.as_ref().map(|(_, dot)| {
+        let tone = match dot {
+            CheckDot::Ok => DotTone::Ok,
+            CheckDot::Error => DotTone::Error,
+            CheckDot::Warn => DotTone::Warn,
+        };
+        let dot = status_dot(tone, matches!(dot, CheckDot::Warn), None);
+        div().absolute().right_0().bottom_0().child(dot)
+    });
+    let body = kira_ui::row(Space::S0)
         .id(SharedString::from(format!("{testid}-{row_id}")))
         .flex_none()
+        .relative()
+        .justify_center()
+        .size(px(PR_GLYPH))
         .cursor_pointer()
         .role(Role::Button)
         .aria_label(SharedString::from(pr.title.clone()))
@@ -515,7 +530,8 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
             cx.stop_propagation();
             external::open_url(&url, cx);
         })
-        .child(icon(look.icon));
+        .child(icon(look.icon))
+        .children(checks_dot);
     let mut glyph = mark(testid, body)
         .data("pr-state", look.state.clone())
         .data("tone", look.tone.name());
@@ -690,10 +706,8 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = div()
-        .flex()
-        .items_center()
-        .pl(px(16.0))
+    let cluster = kira_ui::row(Space::S0)
+        .pl(Space::S6.px())
         .bg(colours::BG_CHROME.hsla())
         .child(branch_menu_button(row, view, cx))
         .children(
@@ -702,7 +716,7 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
         .children(review);
-    let pinned = div().flex().flex_none().items_center().gap_1().children(
+    let pinned = kira_ui::row(Space::S2).flex_none().children(
         pinned
             .iter()
             .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
@@ -753,15 +767,12 @@ fn base_text(row: &BranchLine) -> Option<AnyElement> {
     } else {
         colours::FG_SUBTLE
     };
-    let body = div()
-        .flex()
+    let body = kira_ui::row(Space::S1)
         .min_w_0()
-        .max_w(px(80.0))
-        .items_center()
-        .gap(px(2.0))
+        .max_wide(Width::W20)
         .text_scale(TextSize::Sm)
         .text_color(colour.hsla())
-        .child(icon("git-branch").size(12.0))
+        .child(icon("git-branch").sized(IconSize::Xs))
         .children(
             (!base.name.is_empty())
                 .then(|| div().min_w_0().truncate().child(text(base.name.clone()))),
@@ -801,7 +812,7 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
         div()
             .flex()
             .min_w_0()
-            .max_w(px(112.0))
+            .max_wide(Width::W28)
             .child(chip)
             .into_any_element(),
     )
@@ -823,7 +834,11 @@ fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
     }
     if row.agent {
         out.push(
-            mark("ade-branch-agent", div().child(icon("sparkle").size(13.0))).into_any_element(),
+            mark(
+                "ade-branch-agent",
+                div().child(icon("sparkle").sized(IconSize::Sm)),
+            )
+            .into_any_element(),
         );
     }
     if row.pushed {
@@ -851,7 +866,7 @@ fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
             .min_w_0()
             .truncate()
             .font_family(DATA_FONT)
-            .line_height(px(18.0))
+            .line_height(Leading::L18.px())
             .text_color(if row.draft || row.detached {
                 colours::FG_SUBTLE.hsla()
             } else {
@@ -870,7 +885,7 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
                 .flex_1()
                 .min_w_0()
                 .relative()
-                .h(px(18.0))
+                .tall(Height::ControlSm)
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 // Laid out of flow, so the text is shaped at its final width alone.
@@ -879,7 +894,7 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
                         .absolute()
                         .inset_0()
                         .truncate()
-                        .line_height(px(18.0))
+                        .line_height(Leading::L18.px())
                         .child(text(row.context.clone())),
                 ),
         )
@@ -896,10 +911,10 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
         .role(Role::Image)
         .aria_label(SharedString::from(tag_label(&row.tag, cx)))
         .delayed_tooltip(tooltip(tip, None))
-        .child(icon(glyph).size(13.0));
+        .child(icon(glyph).sized(IconSize::Sm));
     // An urgent state fills its circle; the rest only colour the glyph.
     let body = if urgent {
-        body.size(px(20.))
+        body.size(px(TAG_CELL_W))
             .flex()
             .items_center()
             .justify_center()
@@ -935,29 +950,21 @@ pub(super) fn draw(
     let repo = div()
         .flex()
         .flex_none()
-        .w(px(80.0))
+        .wide(Width::W20)
         .overflow_hidden()
         .child(repo_chip(row));
     // The row's card opens from the name and its marks only, clear of the actions at the end.
-    let tipped = div()
+    let tipped = kira_ui::row(Space::S3)
         .id(tip::part_id("facts", &row.id))
         .delayed_tooltip(tip::builder(&row.tip))
-        .flex()
-        .flex_row()
         .min_w_0()
-        .items_center()
-        .gap(px(6.0))
         .children(marks(row, cx))
         .child(name_line(row, muted))
         .children(base);
-    let facts = div()
+    let facts = kira_ui::row(Space::S3)
         .flex_1()
         .min_w_0()
         .h_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(6.0))
         .child(tipped)
         .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
     // The actions lie beside the facts, not in them: hovering one opens its own card only.
@@ -966,14 +973,10 @@ pub(super) fn draw(
         .flex()
         .flex_1()
         .min_w_0()
-        .h(px(lengths::CONTROL_H))
+        .tall(Height::Control)
         .child(facts)
         .child(cluster.hovered);
-    let main = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(6.0))
+    let main = kira_ui::row(Space::S3)
         .child(repo)
         .child(mark("ade-branch-cell", named))
         .child(mark("ade-branch-danger", cluster.pinned))
@@ -994,8 +997,8 @@ pub(super) fn draw(
                 .flex()
                 .flex_row()
                 .justify_end()
-                .pl(px(86.0))
-                .gap(px(6.0))
+                .pl(px(LEAD_INDENT))
+                .gap_by(Space::S3)
                 .children(landed_chips(row)),
         )
     });
@@ -1015,18 +1018,27 @@ pub(super) fn draw(
             .flex()
             .flex_row()
             .items_center()
-            .gap(px(6.0))
-            .px_2()
-            .h(if chips { px(44.0) } else { row_height(cx) })
+            .gap_by(Space::S3)
+            .pad_x(Space::S4)
+            .h(if chips {
+                Height::BoardRow.px()
+            } else {
+                row_height(cx)
+            })
             .child(mark(
                 "ade-branch-indent",
-                div().flex_none().w(px(16.0 * row.depth as f32)),
+                div()
+                    .relative()
+                    .flex_none()
+                    .h_full()
+                    .w(Space::S6.px() * row.depth as f32)
+                    .children(
+                        (row.depth > 0).then(|| kira_ui::elbow(ELBOW_W).right(px(ELBOW_INSET))),
+                    ),
             ))
             .child(mark(
                 "ade-branch-grid",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .child(main)
@@ -1049,7 +1061,7 @@ fn with_row_menu(
         let key = &event.keystroke;
         if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
             cx.stop_propagation();
-            let at = point(px(super::card::HEAD_MENU_X), window.mouse_position().y);
+            let at = point(px(kira_ui::scale::CARD_MENU_X), window.mouse_position().y);
             key_view.update(cx, |this, cx| {
                 this.open_row_menu(&key_branch, at, window, cx);
             });
@@ -1089,11 +1101,8 @@ pub(super) fn draw_panel(
             });
         button.into_any_element()
     });
-    let actions = div()
-        .flex()
+    let actions = kira_ui::row(Space::S2)
         .flex_none()
-        .items_center()
-        .gap_1()
         .children(
             shown
                 .iter()
@@ -1102,31 +1111,32 @@ pub(super) fn draw_panel(
         .children(more)
         .children(review_button(row, view, cx))
         .child(menu);
-    let facts = div()
+    let facts = kira_ui::row(Space::S4)
         .id(tip::part_id("panel-facts", &row.id))
         .delayed_tooltip(tip::builder(&row.tip))
         .flex_1()
         .min_w_0()
-        .flex()
-        .flex_row()
         .flex_wrap()
-        .items_center()
-        .gap_2()
         .child(repo_chip(row))
         .children(base_marker(row, true))
         .children(marks(row, cx))
         .child(name_line(row, colours::FG.hsla()))
         .children(context_line(row))
         .children(landed_chips(row));
-    let body = div()
+    let body = kira_ui::row(Space::S2)
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_1()
-        .pr_1()
-        .pl(px(8. + 12. * row.depth as f32))
-        .child(div().flex_none().w(px(20.)).child(tag_mark(row, cx)))
+        .pr(Space::S2.px())
+        .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
+        .child(
+            div()
+                .relative()
+                .flex_none()
+                .w(px(TAG_CELL_W))
+                .children(
+                    (row.depth > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_OUT))),
+                )
+                .child(tag_mark(row, cx)),
+        )
         .child(facts)
         .child(actions);
     mark("ade-task-branch", with_row_menu(body, &row.id, view))

@@ -273,6 +273,13 @@ impl Cards<'_> {
             .collect();
         let fold = fold_rows(&folds, FOLD_CAP);
         let repos = &self.inputs.board.repos;
+        // A review task's branches stand alone; any other task's hang under its card.
+        let under_card = usize::from(
+            graph
+                .by_task
+                .get(task_id)
+                .is_none_or(|task| task.kind != "review"),
+        );
         let lines = rows
             .iter()
             .filter_map(|row| {
@@ -301,7 +308,7 @@ impl Cards<'_> {
                         r.read(cx).color_of(&branch.code_repo_id).to_string()
                     }),
                     request: self.inputs.change_requests.get(&branch.id),
-                    depth: row.depth,
+                    depth: under_card * (row.depth + 1),
                     folded: !fold.shown.contains(&row.id),
                     branch_url: self
                         .inputs

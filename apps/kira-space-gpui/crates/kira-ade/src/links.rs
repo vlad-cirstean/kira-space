@@ -1,5 +1,10 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
+use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::forms::section_heading;
+use kira_ui::mark::caps;
+use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
+use kira_ui::{column, row, sr_only};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -30,7 +35,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     AddLinkArgs, Artifact, ArtifactFound, ArtifactGap, ArtifactsResult, DismissFoundLinkArgs,
@@ -692,18 +697,13 @@ impl PlanView {
         )
         .absolute()
         .size_full();
-        let head = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(mark(
-                "ade-links-title",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .line_height(px(18.0))
-                    .child(text(title)),
-            ))
-            .children((!links.archived).then(|| div().relative().child(add).child(anchor)));
+        let heading = (!links.archived).then(|| div().relative().child(add).child(anchor));
+        let head = mark(
+            "ade-links-title",
+            heading
+                .into_iter()
+                .fold(section_heading(title).flush(), |head, add| head.action(add)),
+        );
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
                 let source = ("source", Arg::Text(gap.source.clone()));
@@ -729,12 +729,7 @@ impl PlanView {
         });
         let hint = (!links.sections.is_empty()).then(|| {
             let words = t(cx, space::ADE_LINKS_ROW_HINT, &[]);
-            mark(
-                "ade-links-hint",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
-            )
+            mark("ade-links-hint", sr_only(words))
         });
         let sections: Vec<AnyElement> = links
             .sections
@@ -747,7 +742,7 @@ impl PlanView {
             .flex_row()
             .flex_wrap()
             .items_start()
-            .gap_x(px(28.))
+            .gap_x(px(LINKS_GAP_X))
             .on_key_down(cx.listener(Self::link_key))
             .children(sections);
         let pending = links.loading.then(|| {
@@ -755,7 +750,7 @@ impl PlanView {
                 "ade-links-loading",
                 div().child(mark(
                     "ade-links-skeleton",
-                    div().child(skeleton(px(96.), px(16.))),
+                    div().child(skeleton(Width::W24.px(), Space::S6.px())),
                 )),
             )
         });
@@ -779,10 +774,7 @@ impl PlanView {
             });
         mark(
             "ade-links",
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
+            column(Space::S2)
                 .child(head)
                 .children(gaps)
                 .children(failed)
@@ -807,15 +799,13 @@ impl PlanView {
         let boxes: Vec<AnyElement> = items
             .chunks(size.max(1))
             .map(|chunk| {
-                let head = div()
-                    .flex()
-                    .items_center()
-                    .gap_1()
+                let head = row(Space::S2)
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
-                    .line_height(px(18.0))
+                    .line_height(Leading::L18.px())
+                    .text_color(colours::FG_SUBTLE.hsla())
                     .child(icon(glyph))
-                    .child(div().min_w_0().truncate().child(text(title.clone())));
+                    .child(div().min_w_0().truncate().child(caps(title.clone())));
                 let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
                     let rows: Vec<AnyElement> = chunk
                         .iter()
@@ -825,12 +815,12 @@ impl PlanView {
                     if rows.is_empty() {
                         return None;
                     }
-                    let block = div().flex().flex_col().p(px(6.)).border_1();
+                    let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
                     Some(if tier == Tier::Main {
                         mark(
                             "ade-links-main",
                             block
-                                .rounded(px(lengths::RADIUS))
+                                .round(Radius::Md)
                                 .border_color(colours::BORDER.hsla())
                                 .children(rows),
                         )
@@ -845,17 +835,15 @@ impl PlanView {
                 });
                 mark(
                     "ade-links-box",
-                    div()
-                        .flex()
-                        .flex_col()
-                        .pb(px(22.))
+                    kira_ui::column(Space::S0)
+                        .pb(px(LINKS_FOOT))
                         .child(mark("ade-links-section-title", head))
                         .children(blocks),
                 )
                 .into_any_element()
             })
             .collect();
-        let column = div().flex().flex_col().min_w(px(200.)).flex_1();
+        let column = kira_ui::column(Space::S0).min_wide(Width::W50).flex_1();
         vec![
             mark("ade-links-section", column.children(boxes))
                 .data("category", section.id)
@@ -877,14 +865,14 @@ impl PlanView {
             div()
                 .flex()
                 .justify_between()
-                .gap_2()
+                .gap_by(Space::S4)
                 .child(left)
                 .children(right)
         };
         let primary = div()
             .min_w_0()
             .truncate()
-            .line_height(px(18.0))
+            .line_height(Leading::L18.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
             .child(text(item.face.primary.clone()));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
@@ -901,10 +889,7 @@ impl PlanView {
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = div()
-                .flex_none()
-                .font_family(DATA_FONT)
-                .child(text(item.face.secondary.clone()));
+            let words = kira_ui::controls::data_text(item.face.secondary.clone()).flex_none();
             mark("ade-links-row-secondary", words).into_any_element()
         });
         let bounds = links.bounds.clone();
@@ -920,14 +905,12 @@ impl PlanView {
         let click = item.key.clone();
         let menu = item.key.clone();
         let handle = links.focus.get(&item.key);
-        let mut row = div()
+        let mut row = kira_ui::column(Space::S0)
             .id(SharedString::from(format!("ade-link:{}", item.key)))
             .relative()
-            .flex()
-            .flex_col()
-            .px_2()
-            .py_0p5()
-            .rounded_sm()
+            .pad_x(Space::S4)
+            .pad_y(Space::S1)
+            .round(Radius::Sm)
             .cursor_pointer()
             .aria_expanded(open)
             .hover(|row| row.bg(colours::BG_ELEVATED.hsla()))
@@ -950,9 +933,9 @@ impl PlanView {
             .child(line(primary, state))
             .child(
                 line(host, secondary)
-                    .min_h(px(16.0))
+                    .min_h(px(LINK_LINE_MIN_H))
                     .text_scale(TextSize::Sm)
-                    .line_height(px(16.5))
+                    .line_height(Leading::L16H.px())
                     .text_color(colours::FG_SUBTLE.hsla()),
             )
             .child(anchor);
@@ -984,27 +967,17 @@ impl PlanView {
         let paste = cx.entity();
         let known = links.known.then(|| {
             let words = t(cx, space::ADE_DETAILS_ADD_LINE_KNOWN_BODY, &[]);
-            mark(
-                "ade-links-paste-known",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
-            )
+            mark("ade-links-paste-known", subtle(words))
         });
         let writes = self.panel.link_writes.get(&links.task);
         let error = writes.and_then(|w| w.adding.error()).map(|error| {
             mark(
                 "ade-links-paste-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()),
             )
         });
         let input = add.input.clone();
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_1()
+        let body = column(Space::S2)
             .capture_action(move |_: &PasteAction, window, cx| {
                 if !input.read(cx).value().is_empty() {
                     return;
@@ -1047,7 +1020,7 @@ impl PlanView {
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
-        let body = div().flex().flex_col().gap_1();
+        let body = column(Space::S2);
         if let Some(edit) = &self.panel.links.editing {
             return body.child(edit.clone());
         }
@@ -1079,7 +1052,7 @@ impl PlanView {
         });
         let facts = div()
             .flex()
-            .gap_2()
+            .gap_by(Space::S4)
             .text_color(muted)
             .children(
                 (!item.repo.is_empty())
@@ -1098,10 +1071,8 @@ impl PlanView {
             });
             mark(
                 "ade-links-card-found",
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(div().text_color(muted).child(text(title)))
+                kira_ui::column(Space::S0)
+                    .child(kira_ui::controls::subtle(title))
                     .children(lines.collect::<Vec<_>>()),
             )
         });
@@ -1134,23 +1105,29 @@ impl PlanView {
             &item.session_id,
             cx,
         );
-        let facts = facts.child(div().flex_1()).children(origin);
+        let facts = facts.child(kira_ui::spacer()).children(origin);
         let mut title_mark = mark("ade-links-card-title", heading);
         // The heading that opens a link says where it leads.
         if !url.is_empty() {
             title_mark = title_mark.data("href", url.clone());
         }
-        body.child(div().flex().gap_2().child(title_mark).children(status))
-            .children((!url.is_empty()).then(|| {
-                mark(
-                    "ade-links-card-url",
-                    div().truncate().text_color(muted).child(text(url)),
-                )
-            }))
-            .child(facts)
-            .children(found)
-            .children(kinds)
-            .child(self.card_actions(item, cx))
+        body.child(
+            div()
+                .flex()
+                .gap_by(Space::S4)
+                .child(title_mark)
+                .children(status),
+        )
+        .children((!url.is_empty()).then(|| {
+            mark(
+                "ade-links-card-url",
+                kira_ui::controls::subtle(url).truncate(),
+            )
+        }))
+        .child(facts)
+        .children(found)
+        .children(kinds)
+        .child(self.card_actions(item, cx))
     }
 
     fn card_actions(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
@@ -1169,7 +1146,7 @@ impl PlanView {
                 view.update(cx, |this, cx| run(this, &item, window, cx));
             }
         };
-        let mut row = div().flex().gap_1().pt_1().border_t_1();
+        let mut row = div().flex().gap_by(Space::S2).pt(Space::S2.px()).rule_top();
         row = row.border_color(colours::BORDER.hsla());
         if !item.url.is_empty() {
             let open = item.url.clone();

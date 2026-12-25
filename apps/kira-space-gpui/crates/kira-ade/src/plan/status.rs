@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
@@ -15,6 +15,9 @@ use kira_query::client;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::row;
+use kira_ui::scale::{IconSize, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::FocusSessionArgs;
@@ -77,7 +80,7 @@ impl TaskTag {
             .aria_label(SharedString::from(label.clone()))
             .text_color(tone_colour(tone).hsla())
             .delayed_tooltip(tooltip_of(tooltip_card(label).hint(tip)))
-            .child(icon(glyph).size(13.0));
+            .child(icon(glyph).sized(IconSize::Sm));
         mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
@@ -86,10 +89,24 @@ impl TaskTag {
     }
 }
 
+/// Where a status cell stands: a card holds a column for it; a shelf row does not say that a
+/// parked task has no tracking.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum CellPlace {
+    Card,
+    Panel,
+    Shelf,
+}
+
 impl PlanView {
     /// The step, the wait chips, the untracked badge of a parked task and the waiting mark; the
     /// card under it tells every wait.
-    pub(crate) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(crate) fn status_cell(
+        &self,
+        card: &Card,
+        place: CellPlace,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let chips = card.chips.iter().enumerate().map(|(i, kind)| {
             let testid = if i == 0 {
                 "ade-task-status"
@@ -98,27 +115,26 @@ impl PlanView {
             };
             self.chip(testid, *kind, card, cx)
         });
-        let cell = div()
+        let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
-            .flex()
-            .flex_row()
             .flex_none()
-            .w(px(80.0))
+            .when(place == CellPlace::Card, |cell| cell.wide(Width::W20))
             .overflow_hidden()
-            .items_center()
-            .gap_1()
             .when(!card.step.is_empty(), |cell| {
                 cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
             })
             .children(chips)
-            .when(card.chips.is_empty() && card.parked, |cell| {
-                cell.child(
-                    badge("ade-task-status")
-                        .attr("kind", "parked")
-                        .attr("tone", "")
-                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                )
-            })
+            .when(
+                card.chips.is_empty() && card.parked && place != CellPlace::Shelf,
+                |cell| {
+                    cell.child(
+                        badge("ade-task-status")
+                            .attr("kind", "parked")
+                            .attr("tone", "")
+                            .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
+                    )
+                },
+            )
             .when(card.more_chips > 0, |cell| {
                 cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
             })
@@ -127,7 +143,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").size(13.0)),
+                        .child(icon("watch").sized(IconSize::Sm)),
                 ))
             });
         let has_tip =

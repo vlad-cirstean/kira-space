@@ -1,11 +1,13 @@
 //! A day band's bar, head and warnings, its context menu, and the question that moves its tasks
 //! when it is taken off.
 
+use kira_ui::row;
+use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Leading, Space};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Fill, FontWeight, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, Context, Fill, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
@@ -48,10 +50,10 @@ fn rule_colour(today: bool) -> Fill {
 pub(super) fn day_bar(today: bool) -> impl IntoElement {
     let body = div()
         .absolute()
-        .left(px(-10.))
-        .top_1()
-        .bottom_1()
-        .w(px(if today { 3. } else { 2. }))
+        .left(px(-DAY_RAIL_OUT))
+        .top(Space::S2.px())
+        .bottom(Space::S2.px())
+        .w(px(if today { DAY_RAIL_TODAY_W } else { DAY_RAIL_W }))
         .rounded_full()
         .bg(rule_colour(today));
     mark("ade-day-bar", body)
@@ -95,20 +97,16 @@ impl PlanView {
         } else {
             tint(colours::BORDER, 0.5).into()
         };
-        let body = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_1()
-            .py_1()
+        let body = row(Space::S4)
+            .pad_x(Space::S2)
+            .pad_y(Space::S2)
             .text_scale(TextSize::Sm)
             .child(
                 div()
                     .whitespace_nowrap()
                     .text_scale(TextSize::Md)
-                    .line_height(px(18.0))
-                    .font_weight(FontWeight::MEDIUM)
+                    .line_height(Leading::L18.px())
+                    .medium()
                     .text_color(label.hsla())
                     .when(band.day_off, |el| el.line_through())
                     .child(self.band_label(band, cx)),
@@ -127,11 +125,7 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let line = |colour: Hsla, note: &str| {
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
+            row(Space::S4)
                 .text_color(colour)
                 .child(text(note.to_string()))
         };

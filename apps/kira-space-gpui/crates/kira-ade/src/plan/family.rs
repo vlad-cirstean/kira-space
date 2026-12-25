@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -10,6 +10,9 @@ use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::row;
+use kira_ui::scale::{IconSize, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 
@@ -43,7 +46,7 @@ pub(crate) fn parent_chip(
         .id(SharedString::from(format!("ade-parent-chip-{owner}")))
         .flex()
         .min_w_0()
-        .max_w(px(160.))
+        .max_wide(Width::W40)
         .delayed_tooltip(tooltip_of(tooltip_card(title.clone()).hint(hint)))
         .child(chip);
     if parent.archived {
@@ -110,21 +113,16 @@ impl PlanView {
             return None;
         }
         let row = |id: SharedString| {
-            div()
+            row(Space::S4)
                 .id(id)
-                .flex()
-                .items_center()
-                .gap_2()
                 .w_full()
-                .px_2()
-                .py_1()
+                .pad_x(Space::S4)
+                .pad_y(Space::S2)
                 .cursor_pointer()
                 .hover(|style| style.bg(colours::BG_INPUT.hsla()))
         };
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .border_t_1()
+        let mut list = kira_ui::column(Space::S0)
+            .rule_top()
             .border_color(colours::BORDER.hsla());
         for child in &card.children {
             let (name, tone) = if child.done {
@@ -147,7 +145,9 @@ impl PlanView {
                 }))
                 .child(mark(
                     "ade-card-child-mark",
-                    div().text_color(tone.hsla()).child(icon(name).size(13.0)),
+                    div()
+                        .text_color(tone.hsla())
+                        .child(icon(name).sized(IconSize::Sm)),
                 ))
                 .child(mark(
                     "ade-card-child-title",
@@ -191,7 +191,7 @@ impl PlanView {
             let view = cx.weak_entity();
             let mut popover = point_popover("ade-card-archived-list", *at)
                 .flush(true)
-                .width(320.)
+                .width(f32::from(Width::W80.px()))
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         this.archived_children = None;
@@ -203,8 +203,8 @@ impl PlanView {
                 let picked = id.clone();
                 let body = div()
                     .id(SharedString::from(format!("ade-card-archived-{id}")))
-                    .px_2()
-                    .py_1()
+                    .pad_x(Space::S4)
+                    .pad_y(Space::S2)
                     .cursor_pointer()
                     .hover(|style| style.bg(colours::BG_INPUT.hsla()))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -221,13 +221,10 @@ impl PlanView {
             popover
         });
         let toggled = key.clone();
-        let button = div()
+        let button = row(Space::S4)
             .id(SharedString::from(format!("{key}-archived")))
-            .flex()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .py_1()
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
             .hover(|style| style.bg(colours::BG_INPUT.hsla()))
@@ -236,7 +233,7 @@ impl PlanView {
                 this.archived_children = Some((toggled.clone(), event.position()));
                 cx.notify();
             }))
-            .child(icon("archive").size(13.0))
+            .child(icon("archive").sized(IconSize::Sm))
             .child(text(label.clone()));
         div()
             .child(mark("ade-card-archived-children", button).role(Role::Button, label))

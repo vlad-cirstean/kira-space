@@ -1,6 +1,10 @@
 //! A proof session in the task chain: its summary, then its steps, markdown drawn in place.
 
 use super::entry_card;
+use kira_ui::controls::muted;
+use kira_ui::scale::{IconSize, Radius, Space};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{column, row};
 use std::collections::HashMap;
 
 use gpui::{
@@ -103,13 +107,7 @@ impl ProofSteps {
             return div().into_any_element();
         };
         let state = slot.query.as_ref().map(|q| q.0.state(cx));
-        let note = |words: String| {
-            div()
-                .p_2()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words))
-                .into_any_element()
-        };
+        let note = |words: String| muted(words).pad(Space::S4).into_any_element();
         match state {
             Some(state)
                 if state
@@ -223,7 +221,7 @@ impl PlanView {
             .flex_none()
             .cursor_pointer()
             .text_color(colours::FG_MUTED.hsla())
-            .child(icon(chevron).size(13.));
+            .child(icon(chevron).sized(IconSize::Sm));
 
         let slug = proof.slug.clone();
         let task = task_id.to_string();
@@ -246,25 +244,16 @@ impl PlanView {
             let id = window.window_handle().window_id();
             open_window(task.clone(), slug.clone(), id, cx);
         });
-        let mut head = div()
-            .flex()
-            .items_center()
-            .gap_2()
+        let mut head = row(Space::S4)
             .child(mark("ade-proof-toggle", toggle).focus(&focus))
-            .child(icon("beaker").size(12.))
+            .child(icon("beaker").sized(IconSize::Xs))
             .child(mark("ade-proof-open", div().min_w_0().child(open_proof)))
             .child(mark(
                 "ade-proof-path",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format!("proofs/{}", proof.slug))),
+                kira_ui::controls::subtle(format!("proofs/{}", proof.slug)),
             ))
-            .child(div().flex_1())
-            .child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(relative(proof.closed_at, cx))),
-            )
+            .child(kira_ui::spacer())
+            .child(kira_ui::controls::subtle(relative(proof.closed_at, cx)))
             .children(self.origin_session(&key, task_id, &proof.session_id, cx));
         if !readonly {
             let label = keyed("studio.proof.delete.tooltip", cx);
@@ -296,8 +285,8 @@ impl PlanView {
                     mark(
                         "ade-proof-markdown",
                         div()
-                            .rounded_sm()
-                            .border_1()
+                            .round(Radius::Sm)
+                            .framed()
                             .border_color(colours::BORDER.hsla())
                             .child(body),
                     )
@@ -308,7 +297,7 @@ impl PlanView {
                 };
                 mark("ade-proof-step", div().child(row)).data("view", step.view.clone())
             });
-            card = card.child(div().flex().flex_col().gap_1().children(steps));
+            card = card.child(column(Space::S2).children(steps));
         }
         mark("ade-proof-entry", card)
             .data("kind", "proof")
@@ -338,27 +327,19 @@ impl PlanView {
             let id = window.window_handle().window_id();
             open_window(task.clone(), slug.clone(), id, cx);
         });
-        div()
-            .flex()
+        row(Space::S3)
             .items_start()
-            .gap_1p5()
-            .child(icon(view_icon(&step.view)).size(13.))
-            .child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format!("#{}", step.ordinal))),
-            )
+            .child(icon(view_icon(&step.view)).sized(IconSize::Sm))
+            .child(kira_ui::controls::subtle(format!("#{}", step.ordinal)))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .child(text(step.description.clone())),
             )
-            .children((!step.source.is_empty()).then(|| {
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(step.source.clone()))
-            }))
+            .children(
+                (!step.source.is_empty()).then(|| kira_ui::controls::subtle(step.source.clone())),
+            )
             .child(mark("ade-proof-step-open", div().flex_none().child(open)))
             .into_any_element()
     }
