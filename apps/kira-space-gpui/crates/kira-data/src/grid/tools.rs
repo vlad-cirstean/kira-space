@@ -12,7 +12,9 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::path;
 use kira_studio::view_op::Status;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, status_dot,
+};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -37,6 +39,9 @@ pub(crate) struct Filters {
     pub(super) order_box: Entity<SuggestField>,
 }
 
+const WHERE_EXAMPLE: &str = "status = 'paid'";
+const ORDER_BY_EXAMPLE: &str = "placed_at DESC";
+
 /// The ORDER BY box shows typed text, never the sort the headers picked.
 fn order_text(sort: Option<&SortSpec>) -> String {
     sort.filter(|s| s.kind == "text")
@@ -52,20 +57,26 @@ impl Filters {
         cx: &mut Context<DataView>,
     ) -> Self {
         let mut input = |value, placeholder| view::filled_input(value, placeholder, window, cx);
-        let filter = input(filter.unwrap_or_default().to_owned(), "WHERE");
-        let order_by = input(order_text(sort), "ORDER BY");
+        let filter = input(filter.unwrap_or_default().to_owned(), WHERE_EXAMPLE);
+        let order_by = input(order_text(sort), ORDER_BY_EXAMPLE);
         let search = input(String::new(), "");
         let view = cx.entity().downgrade();
-        let mut query_box = |id: &'static str, field: Field, input: &Entity<InputState>| {
-            let source = Rc::new(QuerySource {
-                view: view.clone(),
-                field,
-            });
-            cx.new(|cx| SuggestField::new(id, input, source, window, cx))
-        };
+        let mut query_box =
+            |id: &'static str, prefix: &'static str, field: Field, input: &Entity<InputState>| {
+                let source = Rc::new(QuerySource {
+                    view: view.clone(),
+                    field,
+                });
+                cx.new(|cx| SuggestField::new(id, input, source, window, cx).prefix(prefix))
+            };
         Self {
-            where_box: query_box("filter-where-input", Field::Where, &filter),
-            order_box: query_box("filter-orderby-input", Field::OrderBy, &order_by),
+            where_box: query_box("filter-where-input", "WHERE", Field::Where, &filter),
+            order_box: query_box(
+                "filter-orderby-input",
+                "ORDER BY",
+                Field::OrderBy,
+                &order_by,
+            ),
             filter,
             order_by,
             search,
@@ -533,10 +544,18 @@ impl DataView {
                     view.revert_query(window, cx);
                 });
             });
+        let (filtered, sorted) = (self.filter.is_some(), self.sort.is_some());
+        self.filters
+            .where_box
+            .update(cx, |field, cx| field.set_prefix_active(filtered, cx));
+        self.filters
+            .order_box
+            .update(cx, |field, cx| field.set_prefix_active(sorted, cx));
         let open = cx.entity();
         let history = action_button("filter-history-button")
             .icon("history")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .on_press(move |window, cx| {
                 open.update(cx, |view, cx| {
                     view.open_history(window.mouse_position(), cx)
@@ -550,7 +569,7 @@ impl DataView {
             .h(px(32.0))
             .child(history)
             .child(div().flex_1().child(self.filters.where_box.clone()))
-            .child(div().flex_1().child(self.filters.order_box.clone()))
+            .child(div().w(px(224.0)).child(self.filters.order_box.clone()))
             .child(clear);
         let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);

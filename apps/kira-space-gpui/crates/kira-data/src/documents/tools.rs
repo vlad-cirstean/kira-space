@@ -27,8 +27,8 @@ use crate::run_state::run_state;
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
 
-const SEARCH_EXAMPLE: &str = "{ status: \"active\" }";
-const SORT_EXAMPLE: &str = "{ createdAt: -1 }";
+const SEARCH_EXAMPLE: &str = "{ name: 'a' }";
+const SORT_EXAMPLE: &str = "{ createdAt: -1, name: 1 }";
 
 const OPERATORS: [&str; 19] = [
     "$eq",
