@@ -15,8 +15,8 @@ use kira_studio::path;
 use kira_ui::controls::{
     ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
-use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::overlay::tooltip::tipped;
+use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use std::rc::Rc;
@@ -74,15 +74,6 @@ fn read_only_texts(reason: ReadOnly, cx: &App) -> (SharedString, Option<SharedSt
     };
     let title = title.map(|m| say_with(m, &size, cx).into());
     (say(label, cx), title)
-}
-
-fn tipped(id: &'static str, tip: SharedString, content: impl IntoElement) -> AnyElement {
-    div()
-        .id(id)
-        .flex_none()
-        .delayed_tooltip(tooltip_of(tooltip_card(tip)))
-        .child(content)
-        .into_any_element()
 }
 
 fn auto_label(format: CellFormat, cx: &App) -> SharedString {
@@ -231,7 +222,13 @@ impl CellPanel {
             .data_font(true)
             .label(cell.data_type.clone());
         bar = bar.child(match type_text(&cell.data_type, cx) {
-            Some(help) => tipped("cell-editor-type-tip", help.into(), type_badge),
+            Some(help) => tipped(
+                "cell-editor-type-tip",
+                "cell-editor-type-tip",
+                help,
+                div().flex_none(),
+                type_badge,
+            ),
             None => type_badge.into_any_element(),
         });
         let flags = [
@@ -296,7 +293,13 @@ impl CellPanel {
                 .icon("lock")
                 .label(label);
             right = right.child(match title {
-                Some(title) => tipped("cell-editor-read-only-tip", title, chip),
+                Some(title) => tipped(
+                    "cell-editor-read-only-tip",
+                    "cell-editor-read-only-tip",
+                    title,
+                    div().flex_none(),
+                    chip,
+                ),
                 None => chip.into_any_element(),
             });
         }
