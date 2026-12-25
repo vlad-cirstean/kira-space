@@ -29,7 +29,7 @@ use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
-use crate::tokens::colours;
+use crate::tokens::{colours, lengths};
 
 pub use pairs::{closing, pair_wrapping};
 #[cfg(test)]
@@ -103,8 +103,6 @@ impl Tint {
 
 /// The part whose range also carries a wavy rule.
 const UNKNOWN_PART: &str = "editor-var-unknown";
-/// How far above the line box's bottom the rule sits.
-const WAVE_DEPTH: f32 = 4.0;
 
 /// Lights `tints` over the text of `input`, each range under its own mark; fills its parent.
 pub fn tint_layer<M: InputModeKind>(
@@ -139,9 +137,10 @@ pub fn tint_layer<M: InputModeKind>(
                 for (bounds, colour, part) in found {
                     window.paint_quad(fill(bounds, colour));
                     if part == UNKNOWN_PART {
-                        let under = point(bounds.left(), bounds.bottom() - px(WAVE_DEPTH));
+                        // The rule sits inside the line box's bottom edge.
+                        let under = point(bounds.left(), bounds.bottom() - px(lengths::S_2));
                         let rule = UnderlineStyle {
-                            thickness: px(1.0),
+                            thickness: px(lengths::BORDER_WIDTH),
                             color: Some(colours::WARN.hsla()),
                             wavy: true,
                         };
