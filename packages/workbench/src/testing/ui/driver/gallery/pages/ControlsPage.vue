@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import CodeBlock from '@theme/components/CodeBlock.vue';
+import DetailSection from '@theme/components/DetailSection.vue';
 import Disclosure from '@theme/components/Disclosure.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -22,6 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from '@theme/components/ui/table';
+import ModuleStart from '@workbench/components/ModuleStart.vue';
+import QueryState from '@workbench/components/QueryState.vue';
 import { ref } from 'vue';
 import GallerySection from '../components/GallerySection.vue';
 import { gallery } from '../data';
@@ -32,6 +36,17 @@ const c = gallery.controls;
 const open = ref(true);
 const metaOpen = ref(false);
 const started = Date.now() - 4000;
+
+const fakeQuery = (data: string[] | undefined, error?: Error) => ({
+  data: ref(data),
+  isPending: ref(data === undefined && !error),
+  isError: ref(!!error),
+  error: ref(error),
+  refetch: () => {},
+});
+const loadingQuery = fakeQuery(undefined);
+const emptyQuery = fakeQuery([]);
+const failedQuery = fakeQuery(undefined, new Error('No engine yet.'));
 </script>
 
 <template>
@@ -204,6 +219,51 @@ const started = Date.now() - 4000;
           </TableRow>
         </TableBody>
       </Table>
+    </GallerySection>
+    <GallerySection title="detail_section: flush" :width="900" :height="80">
+      <DetailSection data-testid="gallery-flush-detail" title="Flush" flush>Body</DetailSection>
+    </GallerySection>
+    <GallerySection title="badge: tip, remove" :width="900" :height="50">
+      <div class="flex flex-wrap items-center gap-2">
+        <Badge data-testid="badge-tip" variant="ok" title="The request succeeded">200 OK</Badge>
+        <Badge data-testid="badge-removable" variant="chip"
+          >status:open<button
+            type="button"
+            data-testid="badge-removable-remove"
+            aria-label="Remove filter"
+          >
+            <CodiconIcon name="close" :size="12" /></button
+          ></Badge
+        >
+      </div>
+    </GallerySection>
+    <GallerySection title="module_start" :width="900" :height="120">
+      <ModuleStart
+        data-testid="empty-state"
+        icon="server"
+        title="Docker"
+        description="No engine yet."
+      />
+    </GallerySection>
+    <GallerySection title="key_value_row, code_block" :width="900" :height="90">
+      <div class="flex flex-wrap gap-4">
+        <KeyValueList data-testid="gallery-kv-row" density="approval" columns="approval">
+          <dt>Command</dt>
+          <dd>git push</dd>
+        </KeyValueList>
+        <CodeBlock data-testid="gallery-code">{{ 'kubectl get pods\n  -n default' }}</CodeBlock>
+      </div>
+    </GallerySection>
+    <GallerySection title="query_view" :width="900" :height="240">
+      <div class="flex flex-wrap gap-4">
+        <QueryState :query="loadingQuery" variant="inline" />
+        <QueryState :query="emptyQuery" variant="inline">
+          <template #empty>
+            <InlineState kind="empty" data-testid="gallery-query-empty">No rows</InlineState>
+          </template>
+        </QueryState>
+        <QueryState :query="failedQuery" error-testid="gallery-query-error" />
+      </div>
     </GallerySection>
   </div>
 </template>
