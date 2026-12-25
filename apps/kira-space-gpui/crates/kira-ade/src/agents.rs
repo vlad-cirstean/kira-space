@@ -58,7 +58,7 @@ enum File {
         /// The shown provider's id; the first one until picked.
         provider: String,
         /// The providers whose own config Kira can read and write.
-        ports: Option<Query<Vec<PortProvider>>>,
+        ports: Option<Box<Query<Vec<PortProvider>>>>,
         dialog: Entity<PortHost>,
     },
 }
@@ -183,7 +183,7 @@ impl FilePane {
                     Ok(key) => {
                         let ports = Query::new(&key, Keep::Idle, cx);
                         subscriptions.push(ports.observe(cx));
-                        Some(ports)
+                        Some(Box::new(ports))
                     }
                     Err(error) => {
                         kira_core::log::warn("ade", "agent port providers", Some(&error));
