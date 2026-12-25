@@ -8,7 +8,6 @@ mod file;
 
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt as _, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled as _, div, px, radians,
@@ -116,19 +115,21 @@ impl RenderOnce for KiraIcon {
         } else {
             glyph.into_any_element()
         };
-        let boxed = div()
-            .size(px(self.size))
-            .flex_none()
-            .when_some(self.ink, gpui::Styled::text_color)
-            .child(drawn);
-        if !self.marked {
-            return boxed.into_any_element();
-        }
-        let marked = mark(ICON_TESTID, boxed).data("icon", self.name);
-        if self.spinning {
-            marked.spinning(true).into_any_element()
+        let boxed = div().size(px(self.size)).flex_none().child(drawn);
+        let drawn = if !self.marked {
+            boxed.into_any_element()
         } else {
-            marked.into_any_element()
+            let marked = mark(ICON_TESTID, boxed).data("icon", self.name);
+            marked.spinning(self.spinning).into_any_element()
+        };
+        // Around the mark, so the mark records the ink as the icon's colour.
+        match self.ink {
+            Some(ink) => div()
+                .flex_none()
+                .text_color(ink)
+                .child(drawn)
+                .into_any_element(),
+            None => drawn,
         }
     }
 }

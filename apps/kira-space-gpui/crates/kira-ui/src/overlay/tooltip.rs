@@ -304,10 +304,10 @@ impl TooltipCard {
                     .flex()
                     .gap(px(lengths::S_5))
                     .child(
-                        div()
-                            .wide(Width::W24)
-                            .text_color(muted)
-                            .child(text(label.clone())),
+                        div().wide(Width::W24).text_color(muted).child(
+                            mark("tooltip-details-term", div().child(text(label.clone())))
+                                .role(gpui::Role::Term, label.clone()),
+                        ),
                     )
                     .child(value()),
             )
