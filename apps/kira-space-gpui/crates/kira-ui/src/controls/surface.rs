@@ -18,6 +18,7 @@ use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
+use crate::scale::Width;
 use crate::setters::{Fit, fit_method, fitted, setters};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
@@ -576,7 +577,8 @@ impl RenderOnce for EmptyState {
                     .child(text(self.title)),
             )
             .when_some(self.description, |el, description| {
-                let line = div().child(text(description));
+                // The web's `max-w-sm`.
+                let line = div().max_w(Width::W96.px()).child(text(description));
                 el.child(if start {
                     line.max_w(px(START_W))
                         .text_scale(TextSize::Md)
@@ -720,6 +722,7 @@ pub struct Disclosure {
     label: Option<SharedString>,
     glyph: Option<(SharedString, Hsla)>,
     meta: bool,
+    underlined: bool,
     heading: bool,
     open: bool,
     fill: bool,
@@ -735,6 +738,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         label: None,
         glyph: None,
         meta: false,
+        underlined: false,
         heading: false,
         open: false,
         fill: false,
@@ -763,6 +767,13 @@ impl Disclosure {
     #[must_use]
     pub fn meta(mut self, meta: bool) -> Self {
         self.meta = meta;
+        self
+    }
+
+    /// The trigger's words underlined, as the web's `link-meta` button.
+    #[must_use]
+    pub fn underlined(mut self) -> Self {
+        self.underlined = true;
         self
     }
 
@@ -850,6 +861,9 @@ impl RenderOnce for Disclosure {
                         .flex()
                         .items_center()
                         .gap(px(lengths::S_2))
+                        .when(self.underlined, |el| {
+                            el.underline().text_decoration_color(colours::BORDER.hsla())
+                        })
                         .child(
                             icon(if open {
                                 "chevron-down"

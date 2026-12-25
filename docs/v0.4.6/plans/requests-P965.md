@@ -453,7 +453,7 @@ Low:
 - Branch trigger text is 14px (web 12) and about 13px wider; "Search message bodies" is centred (web left);
   the Both, Commits, Refs group has no border; detail pane adds a divider line.
 - Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`.
-- Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`.
+- Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`. **Fixed**.
 - Loading footer lacks the double-chevron icon; compare file label sits 9px further right; split diff lacks
   the trailing empty line and the overview ruler. `kira-git`, `kira-review`.
 - Sidebar Repositories and Review switch differs in spacing and fill.
@@ -552,10 +552,21 @@ Both sides pictured again at `dd88618954`, plus the fixes above for the docker a
 other Fixed lines hold. Seen in passing, all Open:
 
 - Meter fill ends are square; web rounds them (docker engine cards). `kira-ui` `meter`.
+  Fixed: the outer parts round their own ends.
 - `Raw command` is not underlined; web underlines it (approval dialog).
+  Fixed: `Disclosure::underlined`.
 - `approvals-review-resized-row`: the result table has row rules, an expand button and a shifted header.
+  Fixed: no rules, header one row high, view tabs beside the grid; a dragged row grip no longer shows the
+  expand button.
 - `connection-privacy-*`: empty-state text does not wrap at its max width, and a scrollbar shows.
+  Wrap fixed (`empty_state` hint, 384 px). Scrollbar rejected: web keeps the same 12 px gutter and draws its
+  thumb while the pointer is over the scroller (`base.css`), as GPUI does; the web capture paints none.
 - Select chevrons are slightly larger than the web's.
+  Fixed: `form_select` and the masking kind face.
+- `studio-tabs`: the inactive tab shows a close ×; web shows it on the active tab, on hover or keyboard focus.
+  Fixed, in every `tab_strip`.
+- Incognito eye sits after the tab title; web puts it before (`TabStrip.vue` `indicatorFor`).
+  Fixed: `TabItem::indicator`; a kind's badge now shows beside it.
 
 ### Request: editor syntax colours (owner decision)
 

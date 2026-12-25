@@ -2,6 +2,7 @@
 
 use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
@@ -12,7 +13,6 @@ use kira_ui::icon::engine_icon;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -24,8 +24,8 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Bounds, ClipboardItem, Context, DragMoveEvent,
     Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TextRun, Window, canvas, div, font, px,
+    ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TextRun, Window, canvas, div, font, px,
 };
 use kira_core::announce::announce;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
@@ -2783,6 +2783,7 @@ struct Preview {
     /// For the popover to anchor on.
     bounds: CellBounds,
     drag_from: Option<(gpui::Point<Pixels>, f32)>,
+    scroll: ScrollHandle,
 }
 
 impl Preview {
@@ -2845,6 +2846,7 @@ impl Preview {
             grid,
             footnote,
             unreadable,
+            scroll: ScrollHandle::new(),
             show_raw: false,
             rows,
             measured: widths.clone(),
@@ -2969,6 +2971,8 @@ impl Preview {
         });
         div()
             .flex()
+            .items_center()
+            .h(px(scale::ARGV_ROW))
             .child(div().flex_none().w(px(scale::ARGV_CHEVRON)))
             .children(cells)
             .into_any_element()
@@ -3094,8 +3098,10 @@ impl Preview {
     ) -> AnyElement {
         let state = &self.rows[at];
         let open = state.open || state.height.is_some();
-        let held =
-            state.focus.contains_focused(window, cx) || self.shown.is_some_and(|c| c.0 == at);
+        // A drag of the grip leaves focus on it; only the keyboard there holds the row.
+        let dragged = state.handle.is_focused(window) && !window.last_input_was_keyboard();
+        let held = (state.focus.contains_focused(window, cx) && !dragged)
+            || self.shown.is_some_and(|c| c.0 == at);
         let hovered = self.hover.filter(|(row, _)| *row == at);
         let target = (held || hovered.is_some()).then(|| {
             hovered
@@ -3182,8 +3188,6 @@ impl Preview {
             .id(("db-mcp-preview-row", at))
             .flex()
             .min_h(px(scale::ARGV_ROW))
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .track_focus(&state.focus)
             .focus_ring()
             .aria_expanded(open)
@@ -3259,9 +3263,12 @@ impl Preview {
                     }
                 },
             ))
+            .track_scroll(&self.scroll)
             .child(body)
-            .thumbs();
-        mark("db-mcp-preview-table", scroll).into_any_element()
+            .thumbs_of(&self.scroll);
+        mark("db-mcp-preview-table", scroll)
+            .scroll(&self.scroll)
+            .into_any_element()
     }
 
     /// The whole value of one cell, with its length and Copy.
@@ -3352,6 +3359,11 @@ impl Render for Preview {
             column = column.child(muted(hint));
         }
         let muted = |testid: &'static str, words: String| mark(testid, muted(words));
+        let tab_line = if self.grid.is_some() && !self.show_raw {
+            scale::ARGV_ROW
+        } else {
+            scale::TAB_LINE
+        };
         let body = match self.grid.take() {
             Some(grid) if !self.show_raw => {
                 let body = div()
@@ -3369,10 +3381,12 @@ impl Render for Preview {
                 body
             }
         };
-        // A row of their own: the grid's fixed columns need the whole width.
-        column = column
-            .children(tabs.map(|tabs| div().flex().justify_end().child(tabs)))
-            .child(body);
+        // The tabs centre on the grid's header, or on the first code line.
+        let tabs = tabs.map(|tabs| {
+            let line = div().flex().items_center().h(px(tab_line)).child(tabs);
+            line.into_any_element()
+        });
+        column = column.child(with_tabs(body, tabs));
         if !self.footnote.is_empty() {
             column = column.child(muted("db-mcp-preview-summary", self.footnote.join(" · ")));
         }
