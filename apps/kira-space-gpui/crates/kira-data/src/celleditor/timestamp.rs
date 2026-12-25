@@ -1,7 +1,9 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, Context, Entity, FocusHandle, SharedString, Window, div, px};
+use gpui::{
+    AnyElement, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div, px,
+};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -15,7 +17,7 @@ use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::{mark, text};
 
 use super::CellPanel;
-use super::date_picker::Picker;
+use crate::date_picker::{DatePicker, Picked};
 use crate::view::{say, say_with};
 
 pub(super) struct Time {
@@ -25,11 +27,8 @@ pub(super) struct Time {
     synced: Option<(String, CellFormat, Zone)>,
     /// The spelling of the value the field was written from: typing re-encodes in it.
     shape: Option<Shape>,
-    pub(super) picker: Option<Picker>,
-    /// Held by the picker's body, so Escape reaches it after a pressed cell is gone.
-    pub(super) calendar: FocusHandle,
-    /// The picker's hour, minute and second.
-    pub(super) clock: [Entity<InputState>; 3],
+    /// The open calendar, where it opened.
+    pub(super) picker: Option<(Point<Pixels>, Entity<DatePicker>, Subscription)>,
 }
 
 impl Time {
@@ -40,8 +39,6 @@ impl Time {
             synced: None,
             shape: None,
             picker: None,
-            calendar: cx.focus_handle(),
-            clock: std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx))),
         }
     }
 
@@ -115,6 +112,24 @@ impl CellPanel {
         // The field is the source: it keeps what was typed.
         self.time.synced = Some((doc.clone(), format, self.time.zone));
         self.write(doc, window, cx);
+    }
+
+    /// A value picked in the calendar, re-encoded in the value's spelling.
+    fn calendar_picked(&mut self, ms: i64, window: &mut Window, cx: &mut Context<Self>) {
+        let format = self.format(cx);
+        if let Some(doc) = self.set_instant(format, ms, cx) {
+            self.time.stale();
+            self.write(doc, window, cx);
+        }
+    }
+
+    fn open_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let picker = cx.new(|cx| DatePicker::new(window, cx));
+        let picked = cx.subscribe_in(&picker, window, |panel, _, event: &Picked, window, cx| {
+            panel.calendar_picked(event.0, window, cx);
+        });
+        self.time.picker = Some((window.mouse_position(), picker, picked));
+        cx.notify();
     }
 
     pub(super) fn timestamp_pane(
@@ -207,12 +222,8 @@ impl CellPanel {
             .on_press({
                 let panel = panel.clone();
                 move |window, cx| {
-                    let at = window.mouse_position();
                     panel
-                        .update(cx, |panel, cx| {
-                            panel.time.picker = Some(Picker::at(at));
-                            cx.notify();
-                        })
+                        .update(cx, |panel, cx| panel.open_picker(window, cx))
                         .ok();
                 }
             });
@@ -230,10 +241,12 @@ impl CellPanel {
                     .child(field),
             )
             .child(calendar);
-        let popover = self.time.picker.map(|picker| {
-            let content = self.date_picker(format, picker, cx);
-            point_popover("cell-editor-timestamp-calendar-popover", picker.at)
-                .child(div().w(px(224.0)).child(content))
+        let popover = self.time.picker.as_ref().map(|(at, picker, _)| {
+            let value = parsed.as_ref().map(|(ms, _)| *ms);
+            let zone = self.time.zone;
+            picker.update(cx, |picker, cx| picker.show(value, zone, cx));
+            point_popover("cell-editor-timestamp-calendar-popover", *at)
+                .child(div().w(px(224.0)).child(picker.clone()))
                 .on_close(move |window, cx| {
                     panel
                         .update(cx, |panel, cx| {

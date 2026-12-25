@@ -89,7 +89,6 @@
     "studio/approvals-exec-kept.spec.ts › contract: the reference is marked in the JSON body": 1,
     "studio/approvals-exec-layout.spec.ts › contract: a docker run card starts every line at one value edge": 1,
     "studio/approvals-exec.spec.ts › contract: a destructive kubectl command shows its facts and Run answers by id": 1,
-    "studio/connection-mask-review.spec.ts › the masking prompt shows the count; Review masking opens the Privacy tab": 1,
     "studio/dbmcp-preview.spec.ts › contract: the chevron and expand controls are buttons in the Tab order": 1,
     "studio/e2e-cross-mcp.spec.ts › contract: an exec request that fills its body from SQL rows shows the statement that kept them": 1,
     "studio/e2e-exec-kept.spec.ts › contract: the card names the kept list and marks the reference; Send answers by id": 1,
