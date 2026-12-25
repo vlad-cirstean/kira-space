@@ -2,7 +2,6 @@
   "base": "13d103906faaea623978449bf5522de69f7c1018",
   "metrics": {
     "ade-v2-archived.spec.ts › an archived task opens on Activity, read-only": 1,
-    "ade-v2-card-icons.spec.ts › state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus": 1,
     "ade-v2-details-files.spec.ts › contract: only the user's own note offers Edit; Save sends the contract args": 1,
     "ade-v2-details-files.spec.ts › contract: the chain shows the note and the agent draft; Add note sends the contract args": 1,
     "ade-v2-details-links.spec.ts › pasting into the add popover files at once": 1,
