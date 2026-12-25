@@ -452,6 +452,9 @@ impl Render for DiffView {
                 self.reporting(self.suffixed(Diff::new(state), cx))
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
+                    // Monaco draws no box of its own.
+                    .border_0()
+                    .rounded_none()
                     .hunk_separator(DiffHunkSeparator::Simple)
                     .span_highlights(self.highlights(cx))
                     .on_line_click(move |at, _, window, cx| {

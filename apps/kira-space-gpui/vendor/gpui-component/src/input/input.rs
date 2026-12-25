@@ -223,6 +223,7 @@ pub(crate) fn input_style(disabled: bool, cx: &App) -> (Hsla, Hsla) {
 #[derive(IntoElement)]
 pub struct Input {
     gutter_style: GutterStyle,
+    active_line: bool,
     token_renderer: Option<gpui_base::input::InlineTokenRenderer>,
     token_click_listener: Option<gpui_base::input::InlineTokenClickListener>,
     token_hover_listener: Option<gpui_base::input::InlineTokenHoverListener>,
@@ -342,6 +343,7 @@ impl Input {
     fn with_state(state: TextInputState) -> Self {
         Self {
             gutter_style: GutterStyle::default(),
+            active_line: true,
             id: None,
             state,
             size: Size::default(),
@@ -369,6 +371,11 @@ impl Input {
             token_hover_listener: None,
             list: None,
         }
+    }
+
+    pub(crate) fn active_line(mut self, active_line: bool) -> Self {
+        self.active_line = active_line;
+        self
     }
 
     pub(crate) fn gutter_style(mut self, style: GutterStyle) -> Self {
@@ -718,7 +725,10 @@ impl RenderOnce for Input {
                 },
                 highlight_styles: cx.theme().highlight_theme.clone(),
                 editor_invisible: cx.theme().highlight_theme.style.editor_invisible,
-                editor_active_line: cx.theme().highlight_theme.style.editor_active_line,
+                editor_active_line: self
+                    .active_line
+                    .then_some(cx.theme().highlight_theme.style.editor_active_line)
+                    .flatten(),
                 editor_gutter_background: cx.theme().highlight_theme.style.editor_gutter_background,
                 fold_icon_renderer: Some(Rc::new(|ix, is_folded| {
                     Button::new(("fold-icon", ix))

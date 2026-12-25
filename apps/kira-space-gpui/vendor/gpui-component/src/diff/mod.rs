@@ -692,7 +692,7 @@ fn render_diff(
         .font_family
         .clone()
         .unwrap_or_else(|| cx.theme().mono_font_family.clone());
-    let row_height = font_size * 1.6;
+    let row_height = font_size * 1.5;
     let digits = state
         .files()
         .iter()

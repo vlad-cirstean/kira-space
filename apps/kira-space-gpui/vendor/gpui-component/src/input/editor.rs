@@ -25,6 +25,7 @@ pub struct Editor {
     bordered: bool,
     disabled: bool,
     readonly: bool,
+    active_line: bool,
     tab_index: isize,
     role: RoleOverride,
     aria_label: Option<SharedString>,
@@ -50,6 +51,7 @@ impl Editor {
             bordered: true,
             disabled: false,
             readonly: false,
+            active_line: true,
             tab_index: 0,
             role: RoleOverride::default(),
             aria_label: None,
@@ -92,6 +94,12 @@ impl Editor {
     /// Unlike [`Self::disabled`], a read-only editor keeps the normal appearance
     /// and still can be focused, selected and copied, it only rejects the changes
     /// made by the user.
+    /// Whether the caret's line is filled.
+    pub fn active_line(mut self, active_line: bool) -> Self {
+        self.active_line = active_line;
+        self
+    }
+
     pub fn readonly(mut self, readonly: bool) -> Self {
         self.readonly = readonly;
         self
@@ -169,6 +177,7 @@ impl RenderOnce for Editor {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         Input::from_state(self.state.clone())
             .gutter_style(self.gutter_style)
+            .active_line(self.active_line)
             // Source code wants a monospace font at a code size, and rows that
             // follow that size. These come first so that a text style set on
             // this editor refines over them: `.text_sm()` and `.font_family()`

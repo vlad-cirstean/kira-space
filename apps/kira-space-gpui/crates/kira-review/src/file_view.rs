@@ -418,6 +418,7 @@ impl FileView {
             auto_close: false,
         };
         let editor = Editor::new(options, text, window, cx);
+        editor.update(cx, |editor, cx| editor.set_file_viewer(window, cx));
         self.editor_events = Some(cx.subscribe(&editor, Self::on_editor));
         self.editor = Some(editor);
         // A new editor shows no annotation until painted.
