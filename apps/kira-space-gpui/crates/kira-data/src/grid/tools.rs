@@ -510,7 +510,11 @@ impl DataView {
     }
 
     fn delete_tooltip(&mut self, marked: &[usize], cx: &mut Context<Self>) -> gpui::SharedString {
-        if !self.writable(cx) {
+        if self.stale(cx) {
+            say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx)
+        } else if self.privacy.on() {
+            say(studio::GRID_MASKED_EDIT_TOOLTIP, cx)
+        } else if !self.writable(cx) {
             say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx)
         } else if !self.has_cap("canDelete", cx) {
             say(studio::GRID_DELETE_UNSUPPORTED_TOOLTIP, cx)

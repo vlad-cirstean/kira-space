@@ -20,12 +20,14 @@ export async function assertTooltipShows(
   trigger: UiLocator,
   text: string | RegExp,
   timeoutMs = 1_000,
+  /** Skips the actionability wait, which a disabled trigger never passes. */
+  force = false,
 ): Promise<void> {
   const content = tooltipContent(page);
   const deadline = Date.now() + Math.max(timeoutMs, 4_000);
   for (;;) {
     await page.mouse.move(4, 4);
-    await trigger.hover();
+    await trigger.hover({ force });
     try {
       await expect(content).toBeVisible({ timeout: ATTEMPT_TIMEOUT_MS });
       break;

@@ -11,6 +11,7 @@ import {
   connectionsDisconnectSnapshot,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows } from './support/tooltip';
 import { findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-grid-drop';
@@ -50,13 +51,19 @@ test('a dropped connection keeps the page read-only and staged edits survive the
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
 
   await gridCell(page, 2, 'name').click();
-  await expect(page.locator('[data-testid="cell-editor-panel"]')).toContainText('Connection lost');
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toContainText(
+    'Connection lost',
+    1_000,
+    true,
+  );
   await gridCell(page, 2, 'name').dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   await expect(page.locator('[data-testid="toolbar-preview-command"]')).toBeDisabled();
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
-  await expect(page.locator('[data-testid="toolbar-delete-row"]')).toBeDisabled();
+  const deleteRow = page.locator('[data-testid="toolbar-delete-row"]');
+  await expect(deleteRow).toBeDisabled();
+  await assertTooltipShows(page, deleteRow, 'Connection lost', 1_000, true);
   await expect(page.locator('[data-testid="toolbar-discard-changes"]')).toBeEnabled();
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 
