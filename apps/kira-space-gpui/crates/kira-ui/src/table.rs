@@ -209,6 +209,7 @@ pub struct Table {
     rows: Vec<TableRow>,
     dividers: bool,
     fill: bool,
+    headless: bool,
 }
 
 pub fn table(
@@ -221,6 +222,7 @@ pub fn table(
         rows: Vec::new(),
         dividers: false,
         fill: false,
+        headless: false,
     }
 }
 
@@ -235,6 +237,13 @@ impl Table {
     #[must_use]
     pub fn dividers(mut self) -> Self {
         self.dividers = true;
+        self
+    }
+
+    /// Rows alone, for rows that continue a table above them.
+    #[must_use]
+    pub fn headless(mut self) -> Self {
+        self.headless = true;
         self
     }
 
@@ -428,17 +437,19 @@ impl RenderOnce for Table {
             })
             .collect();
         let testid = self.testid;
-        let head = band(div(), false)
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .children(self.columns.into_iter().zip(&slots).map(|(column, at)| {
-                let title = div()
-                    .min_w_0()
-                    .truncated(Truncate::End)
-                    .child(text(column.title));
-                mark("table-head", slot(Slot { wrap: false, ..*at }).child(title))
-            }));
+        let head = (!self.headless).then(|| {
+            band(div(), false)
+                .bg(colours::BG_ELEVATED.hsla())
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .children(self.columns.into_iter().zip(&slots).map(|(column, at)| {
+                    let title = div()
+                        .min_w_0()
+                        .truncated(Truncate::End)
+                        .child(text(column.title));
+                    mark("table-head", slot(Slot { wrap: false, ..*at }).child(title))
+                }))
+        });
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
@@ -468,7 +479,7 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .text_scale(TextSize::Md)
-            .child(mark("table-header", head))
+            .children(head.map(|head| mark("table-header", head)))
             .child(body);
         mark(testid, el).data("slot", "table")
     }
