@@ -1,8 +1,9 @@
 //! A held command result: exactly what the agent gets on Send, beside the call that made it.
 
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -226,7 +227,7 @@ impl ResponseBody {
         if let Some(code) = &self.code {
             column = column.child(code.element(cx));
         } else {
-            let raw = div().font_data().child(text(held.text.clone()));
+            let raw = data_text(held.text.clone());
             let raw = if self.failed {
                 raw.text_color(colours::ERROR.hsla())
             } else {
@@ -237,9 +238,7 @@ impl ResponseBody {
         if !self.masked.is_empty() {
             let names = [("names", self.masked.join(", ").into())];
             let words = t(cx, studio::DB_MCP_APPROVAL_API_MASKED_STATUS, &names);
-            let words = div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words));
+            let words = muted(words);
             column = column.child(mark("exec-review-mask", words));
         }
         column

@@ -3,6 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_core::view::method::method_colour;
+use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -226,7 +227,7 @@ pub(super) fn value(value: &Value, shape: &str, field: &str) -> AnyElement {
         return div().flex().child(pill).into_any_element();
     }
     if only.kind == "number" && NUMBERED.contains(&field) {
-        let hash = div().text_color(colours::FG_MUTED.hsla()).child(text("#"));
+        let hash = muted("#");
         return line()
             .gap_0()
             .child(hash)
