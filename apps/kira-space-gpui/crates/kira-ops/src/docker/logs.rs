@@ -58,6 +58,9 @@ pub(super) struct LogsView {
     _subscriptions: Vec<Subscription>,
 }
 
+/// A 192 px input, as the web's, after the field's search glyph.
+const SEARCH_W: f32 = 226.0;
+
 impl LogsView {
     pub(super) fn new(
         store: Entity<Docker>,
@@ -348,6 +351,7 @@ impl LogsView {
             .flex_none()
             .flex_wrap()
             .items_center()
+            .min_h(px(lengths::BAR_H))
             .gap(px(lengths::S_3))
             .px(px(lengths::S_4))
             .py(px(lengths::S_2))
@@ -355,7 +359,7 @@ impl LogsView {
             .child(timestamps)
             .child(wrap)
             .child(tail)
-            .child(div().ml_auto().w(px(192.0)).child(search_field(
+            .child(div().w(px(SEARCH_W)).child(search_field(
                 "docker-logs-filter",
                 &self.input,
                 t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]),

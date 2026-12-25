@@ -716,7 +716,7 @@ fn group_row(
                 "chevron-right"
             })
             .name(name.clone())
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
@@ -990,7 +990,7 @@ impl Render for DockerPanel {
         let mut body = div().size_full().flex().flex_col().min_h_0();
         if ready {
             if self.show_search {
-                body = body.child(div().px(px(lengths::S_2)).py(px(lengths::S_1)).child(
+                body = body.child(div().px(px(lengths::S_3)).py(px(lengths::S_2)).child(
                     search_field(
                         "tree-search",
                         &self.search,
@@ -1007,8 +1007,8 @@ impl Render for DockerPanel {
                 .id("docker-sections")
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
-                .px(px(lengths::S_2))
-                .pt(px(lengths::S_2))
+                .px(px(lengths::S_3))
+                .py(px(lengths::S_2))
                 .flex()
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
