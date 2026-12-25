@@ -1,4 +1,5 @@
-//! The Later page: the Later and Backlog shelves, reordered and swapped by dragging.
+//! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
+//! Alt+Down move the focused row within its shelf.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -6,7 +7,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_ade_state::board::shelf::Shelf;
@@ -58,6 +59,21 @@ impl Geometry {
     }
 }
 
+/// The task a row lands before when one place up or down, empty for the end; `None` at that end.
+struct Steps {
+    up: Option<String>,
+    down: Option<String>,
+}
+
+impl Steps {
+    fn of(ids: &[String], at: usize) -> Self {
+        Self {
+            up: at.checked_sub(1).map(|to| ids[to].clone()),
+            down: (at + 1 < ids.len()).then(|| ids.get(at + 2).cloned().unwrap_or_default()),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct ShelfDrag {
     geometry: Rc<RefCell<Geometry>>,
@@ -83,8 +99,12 @@ impl PlanView {
         let Some((shelf, before_id)) = self.shelf_drag.over.take() else {
             return;
         };
+        self.shelve(dragged.task_id.clone(), shelf, before_id, cx);
+    }
+
+    fn shelve(&mut self, task_id: String, shelf: Shelf, before_id: String, cx: &mut Context<Self>) {
         let args = ShelveTaskArgs {
-            task_id: dragged.task_id.clone(),
+            task_id,
             shelf: shelf.name().to_string(),
             before_id,
         };
@@ -133,6 +153,8 @@ impl PlanView {
     fn shelf_row(
         &self,
         card: &Card,
+        shelf: Shelf,
+        steps: Steps,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
@@ -172,6 +194,15 @@ impl PlanView {
                 });
             });
         let (select_task, menu_task) = (task_id.clone(), task_id.clone());
+        let focus = window
+            .use_keyed_state(
+                SharedString::from(format!("ade-shelf-focus-{task_id}")),
+                cx,
+                |_, cx| cx.focus_handle().tab_stop(true),
+            )
+            .read(cx)
+            .clone();
+        let moved_task = task_id.clone();
         let dragged = Dragged {
             task_id: task_id.clone(),
             title: card.title.clone(),
@@ -179,8 +210,23 @@ impl PlanView {
         let body = div()
             .id(SharedString::from(format!("ade-shelf-row-{task_id}")))
             .role(Role::Button)
-            .focusable()
-            .tab_stop(true)
+            .track_focus(&focus)
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                let key = &event.keystroke;
+                let mods = &key.modifiers;
+                if !mods.alt || mods.shift || mods.control || mods.platform {
+                    return;
+                }
+                let before = match key.key.as_str() {
+                    "up" => &steps.up,
+                    "down" => &steps.down,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                if let Some(before) = before {
+                    this.shelve(moved_task.clone(), shelf, before.clone(), cx);
+                }
+            }))
             .group(super::card::HEAD_GROUP)
             .flex()
             .flex_row()
@@ -237,6 +283,7 @@ impl PlanView {
             .child(mark("ade-shelf-ago", div().flex_none().w_16().child(ago)))
             .child(more);
         let mut row = mark("ade-shelf-row", body)
+            .focus(&focus)
             .data("task-id", task_id)
             .data("hue", card.hue.name());
         if selected {
@@ -269,7 +316,12 @@ impl PlanView {
         let geometry = self.shelf_drag.geometry.clone();
         let rows: Vec<AnyElement> = cards
             .iter()
-            .map(|card| self.shelf_row(card, window, cx).into_any_element())
+            .enumerate()
+            .map(|(at, card)| {
+                let steps = Steps::of(&ids, at);
+                self.shelf_row(card, shelf, steps, window, cx)
+                    .into_any_element()
+            })
             .collect();
         let list = div()
             .flex()
