@@ -10,16 +10,17 @@ use kira_core::log;
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
+use kira_ui::Space;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::mark;
-use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::panel::{PANE_GAP, SplitPane, pane_frame, split_panes};
 use kira_ui::scale::FILES_SHARE;
 use kira_ui::scale::REVIEW_LEFT_MIN_W;
 use kira_ui::scale::REVIEW_LEFT_W;
 use kira_ui::scale::REVIEW_PANE_CHROME;
 use kira_ui::scale::REVIEW_RIGHT_MIN_W;
 use kira_ui::scale::REVIEW_RIGHT_W;
-use kira_ui::scale::{HAIRLINE, Width};
+use kira_ui::scale::Width;
 use kira_ui::tokens::colours;
 
 const LEFT_KEY: &str = "kira.ade.review.leftWidth";
@@ -62,29 +63,23 @@ pub(super) fn panes(
     let left = stored(LEFT_KEY, REVIEW_LEFT_W, cx).clamp(REVIEW_LEFT_MIN_W, left_max);
     let resize = t(cx, space::ADE_PANEL_RESIZE_LABEL, &[]);
 
-    let frame = || {
-        div()
-            .size_full()
-            .min_h_0()
-            .flex()
-            .flex_col()
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-    };
     let left_pane = mark(
         "ade-review-left",
-        frame()
-            .children(left_parts.banner)
-            .child(mark(
-                "ade-review-files",
-                v_flex().flex_1().min_h_0().child(left_parts.files),
-            ))
-            .child(
-                v_flex()
-                    .flex_none()
-                    .max_h(gpui::relative(FILES_SHARE))
-                    .child(left_parts.below),
-            ),
+        pane_frame(
+            v_flex()
+                .size_full()
+                .children(left_parts.banner)
+                .child(mark(
+                    "ade-review-files",
+                    v_flex().flex_1().min_h_0().child(left_parts.files),
+                ))
+                .child(
+                    v_flex()
+                        .flex_none()
+                        .max_h(gpui::relative(FILES_SHARE))
+                        .child(left_parts.below),
+                ),
+        ),
     );
     let body = match centre {
         Some(view) => view.into_any_element(),
@@ -96,11 +91,14 @@ pub(super) fn panes(
     };
     let centre_pane = mark(
         "ade-review-centre",
-        frame()
-            .child(mark("ade-review-tabs", div().flex_none().child(strip)))
-            .child(v_flex().flex_1().min_h_0().child(body)),
+        pane_frame(
+            v_flex()
+                .size_full()
+                .child(mark("ade-review-tabs", div().flex_none().child(strip)))
+                .child(v_flex().flex_1().min_h_0().child(body)),
+        ),
     );
-    let right_pane = mark("ade-review-right", frame().child(agent));
+    let right_pane = mark("ade-review-right", pane_frame(agent));
     let panes = vec![
         SplitPane::new(left_pane)
             .size(left)
@@ -116,8 +114,9 @@ pub(super) fn panes(
             .divider_label(resize)
             .divider_testid("ade-panel-resize-handle"),
     ];
-    let split =
-        split_panes("ade-review-split", Axis::Horizontal, panes).on_resize(move |sizes, _, cx| {
+    let split = split_panes("ade-review-split", Axis::Horizontal, panes)
+        .gutter(PANE_GAP)
+        .on_resize(move |sizes, _, cx| {
             if let (Some(&new_left), Some(&new_right)) = (sizes.first(), sizes.get(2)) {
                 keep(LEFT_KEY, new_left, left, cx);
                 keep(RIGHT_KEY, new_right, right, cx);
@@ -127,6 +126,9 @@ pub(super) fn panes(
         .flex_1()
         .min_h_0()
         .h(px(0.0))
+        .px(px(PANE_GAP))
+        .pb(Space::S1.px())
+        .bg(colours::BG_CHROME.hsla())
         .child(split)
         .into_any_element()
 }

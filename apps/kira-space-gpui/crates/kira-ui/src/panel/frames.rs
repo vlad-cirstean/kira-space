@@ -323,7 +323,8 @@ const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
 const CENTRE_MIN: f32 = 200.0;
 const MAIN_MIN: f32 = 80.0;
-const PANE_GAP: f32 = 6.0;
+/// The chrome showing between the panes of a window.
+pub const PANE_GAP: f32 = 6.0;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -418,7 +419,7 @@ impl WorkbenchFrame {
 }
 
 /// A pane's box on the window's chrome.
-fn framed(content: impl IntoElement) -> gpui::Div {
+pub fn pane_frame(content: impl IntoElement) -> gpui::Div {
     div()
         .size_full()
         .min_w_0()
@@ -433,7 +434,7 @@ fn framed(content: impl IntoElement) -> gpui::Div {
 fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
     match content {
         // The mark sits on the framed box, as the web's carries the radius and fill.
-        Some(content) => SplitPane::new(mark(id.to_owned(), framed(content))),
+        Some(content) => SplitPane::new(mark(id.to_owned(), pane_frame(content))),
         None => SplitPane::new(div()).visible(false),
     }
 }
@@ -461,7 +462,7 @@ impl RenderOnce for WorkbenchFrame {
             Axis::Horizontal,
             vec![
                 sidebar,
-                SplitPane::new(mark("main-panel", framed(centre))).min_size(CENTRE_MIN),
+                SplitPane::new(mark("main-panel", pane_frame(centre))).min_size(CENTRE_MIN),
             ],
         )
         .gutter(PANE_GAP);
