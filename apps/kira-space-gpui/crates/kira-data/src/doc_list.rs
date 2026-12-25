@@ -451,12 +451,12 @@ fn draw_row<V: DocList>(
         .gap(px(lengths::S_3))
         .w_full()
         .h(px(HEAD))
-        .px(px(lengths::S_4 - 1.0))
-        .border_1()
-        .border_color(if selected {
-            colours::SELECT_EDGE.hsla()
-        } else {
-            gpui::transparent_black()
+        .px(px(lengths::S_4))
+        // The ring of the chosen head, its padding taken from the sides so words stay put.
+        .when(selected, |el| {
+            el.px(px(lengths::S_4 - 1.0))
+                .border_1()
+                .border_color(colours::SELECT_EDGE.hsla())
         })
         .when(open, |el| el.bg(colours::SELECT.hsla()))
         .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
