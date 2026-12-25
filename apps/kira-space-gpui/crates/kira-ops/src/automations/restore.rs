@@ -1,6 +1,8 @@
 //! The scripts a quit or crash ended: the panel's banner and the dialog that starts them again.
 //! Nothing opens by itself.
 
+use kira_ui::layout::row;
+use kira_ui::scale::Space;
 use std::collections::HashMap;
 
 use gpui::{
@@ -21,7 +23,6 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreState, Started};
 
@@ -95,11 +96,8 @@ impl Render for RestoreBanner {
                 settle(cx);
                 dialogs.update(cx, Dialogs::open_restore);
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_3))
             .child(
                 div()
                     .flex_1()

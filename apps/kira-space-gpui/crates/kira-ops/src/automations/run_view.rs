@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use gpui::{App, Div};
 use kira_core::clock::Clock;
@@ -15,10 +15,12 @@ use kira_query::client;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::icon::icon;
+use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
@@ -85,7 +87,7 @@ impl RunView {
 
     fn header(&self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
         let smart = run.kind == "smart";
-        let mut title = div().flex().items_center().gap(px(lengths::S_3));
+        let mut title = row(Space::S3);
         if smart {
             title = title.child(mark("script-ai-badge", icon("sparkle").size(14.0)));
         }
@@ -94,11 +96,8 @@ impl RunView {
                 .text_scale(TextSize::Lg)
                 .child(text(run.script_name.clone())),
         );
-        let mut meta = div()
-            .flex()
+        let mut meta = row(Space::S4)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_4))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(status_mark(run, cx))
@@ -112,7 +111,7 @@ impl RunView {
                 div().child(text(t(cx, msg::RUN_RESUMED_FROM_LABEL, &[]))),
             ));
         }
-        let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+        let mut actions = row(Space::S2);
         if run.state == "waiting" {
             let (review, decline) = (cx.weak_entity(), cx.weak_entity());
             actions = actions
@@ -155,17 +154,11 @@ impl RunView {
         }
         mark(
             "script-run-header",
-            div()
-                .flex()
+            column(Space::S2)
                 .flex_none()
-                .flex_col()
-                .gap(px(lengths::S_2))
-                .p(px(lengths::S_4))
+                .pad(Space::S4)
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
+                    row(Space::S3)
                         .child(title)
                         .child(div().flex_1())
                         .child(actions),
@@ -180,7 +173,7 @@ impl RunView {
 fn code(body: String) -> gpui::Div {
     div()
         .flex_none()
-        .p(px(lengths::S_3))
+        .pad(Space::S3)
         .bg(colours::SELECT.hsla())
         .font_family("monospace")
         .text_scale(TextSize::Sm)
@@ -213,15 +206,12 @@ impl Render for RunView {
                 .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
         }
         let smart = run.kind == "smart";
-        let mut body = div()
+        let mut body = column(Space::S3)
             .id("script-run-body")
-            .flex()
-            .flex_col()
             .flex_1()
             .min_h_0()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_4))
-            .pb(px(lengths::S_4))
+            .pad_x(Space::S4)
+            .pb(Space::S4.px())
             .overflow_y_scroll();
         if !live {
             self.result.update(cx, |result, cx| result.show(&run, cx));

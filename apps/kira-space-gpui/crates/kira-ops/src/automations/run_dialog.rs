@@ -1,12 +1,13 @@
 //! Parameters, the preview of what would run, and Start.
 
+use kira_ui::layout::column;
+use kira_ui::scale::Space;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
-    px,
 };
 use gpui_component::input::{Enter, InputEvent, TextareaState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -21,7 +22,7 @@ use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs, StartArgs, Started};
 use kira_wire::scripts::CustomScript;
@@ -319,11 +320,7 @@ impl RunDialog {
     }
 
     fn prompt(&mut self, preview: &Preview, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut block = div().flex().flex_col().gap(px(lengths::S_1)).child(text(t(
-            cx,
-            common::PROMPT_LABEL,
-            &[],
-        )));
+        let mut block = column(Space::S1).child(text(t(cx, common::PROMPT_LABEL, &[])));
         block = match &self.one_off {
             None => {
                 let mut words = div().flex().flex_wrap();

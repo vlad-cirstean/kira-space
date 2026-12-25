@@ -1,5 +1,7 @@
 //! The side panel: the run files as rows, and the live runs under them.
 
+use kira_ui::layout;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -42,7 +44,7 @@ use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell, row_surface};
 use kira_wire::Method;
 use kira_wire::bridge as b;
@@ -1243,7 +1245,7 @@ fn script_row(
         None,
         cx,
     );
-    let mut title = div().flex().items_center().gap(px(lengths::S_1));
+    let mut title = layout::row(Space::S1);
     if script.kind == "smart" {
         title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
     }
@@ -1275,21 +1277,14 @@ fn script_row(
         lines = lines.child(mark(
             "script-schedule-line",
             muted(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_1))
+                layout::row(Space::S1)
                     .child(icon("watch").size(12.0))
                     .child(mark("script-next", div().child(text(scheduled.clone())))),
             ),
         ));
     }
     el = el.child(lines);
-    let mut slot = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(lengths::S_1));
+    let mut slot = layout::row(Space::S1).flex_none();
     if let Some(run) = &row.live_run {
         el = el.child(mark(
             "run-elapsed",

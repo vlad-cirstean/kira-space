@@ -1,11 +1,13 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::layout::row;
+use kira_ui::scale::Space;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px, relative,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, relative,
 };
 use kira_core::clock::Clock;
 use kira_core::persisted::Persisted;
@@ -19,7 +21,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, Run};
 
@@ -77,7 +79,7 @@ impl LiveRuns {
             .flex()
             .flex_1()
             .min_w_0()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(div().truncate().child(text(run.script_name.clone())));
         if let Some(note) = run_trigger_note(run, cx) {
             name = name.child(mark(
@@ -85,7 +87,7 @@ impl LiveRuns {
                 div().text_color(muted).child(text(format!("· {note}"))),
             ));
         }
-        let mut title = div().flex().items_center().gap(px(lengths::S_2)).child(
+        let mut title = row(Space::S2).child(
             badge("run-status-badge")
                 .variant(state_variant(&run.state))
                 .label(t(cx, state_label(&run.state), &[])),
@@ -94,13 +96,10 @@ impl LiveRuns {
             title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         let (weak, shown) = (cx.weak_entity(), run.clone());
-        let line = div()
+        let line = row(Space::S2)
             .id(gpui::SharedString::from(format!("run-row-{}", run.id)))
-            .flex()
             .flex_1()
             .min_w_0()
-            .items_center()
-            .gap(px(lengths::S_2))
             .on_click(move |_, _, cx| {
                 weak.update(cx, |this, cx| this.show(&shown, cx)).ok();
             })
@@ -113,12 +112,9 @@ impl LiveRuns {
                     .text_color(muted)
                     .child(text(elapsed_text(run, now))),
             ));
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
+        let mut row = row(Space::S2)
+            .pad_x(Space::S3)
+            .pad_y(Space::S1)
             .child(mark("run-open", line).role(gpui::Role::Button, run.script_name.clone()));
         if run.state == "running" {
             let id = run.id.clone();
@@ -208,21 +204,16 @@ impl Render for LiveRuns {
                     ),
                 ))
                 .child(
-                    div()
-                        .px(px(lengths::S_3))
-                        .pb(px(lengths::S_3))
-                        .flex()
-                        .child(
-                            action_button("runs-show-history")
-                                .icon("history")
-                                .label(t(cx, msg::RUNS_SHOW_HISTORY_LABEL, &[]))
-                                .variant(ButtonVariant::Toolbar)
-                                .size(ButtonSize::Kira)
-                                .on_press(move |_, cx| {
-                                    layout
-                                        .update(cx, |layout, cx| layout.show_operations_panel(cx));
-                                }),
-                        ),
+                    div().pad_x(Space::S3).pb(Space::S3.px()).flex().child(
+                        action_button("runs-show-history")
+                            .icon("history")
+                            .label(t(cx, msg::RUNS_SHOW_HISTORY_LABEL, &[]))
+                            .variant(ButtonVariant::Toolbar)
+                            .size(ButtonSize::Kira)
+                            .on_press(move |_, cx| {
+                                layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
+                            }),
+                    ),
                 );
         } else {
             for run in &rows {

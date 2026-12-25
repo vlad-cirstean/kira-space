@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, ClipboardItem, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Window, div, px,
+    Styled as _, Window, div,
 };
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
@@ -13,10 +13,12 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::agentsvc;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, ResumeCommandArgs, Run};
@@ -190,10 +192,7 @@ impl RunResult {
             .map(|o| o.reason.clone())
             .filter(|r| !r.is_empty())
             .unwrap_or_else(|| t(cx, msg::RUN_OUTCOME_NONE_EMPTY_HINT, &[]));
-        let mut block = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let mut block = column(Space::S2)
             .text_scale(TextSize::Sm)
             .child(mark("run-outcome-reason", div().child(text(reason))));
         if let Some(out) = out {
@@ -246,7 +245,7 @@ impl RunResult {
                 alert(AlertVariant::Error).child(text(error)),
             ));
         }
-        let mut buttons = div().flex().gap(px(lengths::S_2));
+        let mut buttons = div().flex().gap_by(Space::S2);
         let report = run.clone();
         let terminal = self.terminal.clone();
         buttons = buttons.child(
@@ -298,12 +297,7 @@ impl RunResult {
 
     fn result(&mut self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
         self.want_product(&run.provider, cx);
-        let mut out = div()
-            .flex()
-            .flex_none()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .child(self.outcome(run, cx));
+        let mut out = column(Space::S2).flex_none().child(self.outcome(run, cx));
         let can_continue =
             !run.session_id.is_empty() && (run.state == "blocked" || run.state == "failed");
         if can_continue {
