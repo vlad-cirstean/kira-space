@@ -65,6 +65,7 @@ impl RenderOnce for Panel {
                     .flex_1()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Sm)
+                    .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
             )
