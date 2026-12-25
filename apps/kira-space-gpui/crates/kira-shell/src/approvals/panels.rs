@@ -4,6 +4,7 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::grow;
 use kira_ui::row;
+use kira_ui::scale::MONO_ADVANCE;
 use kira_ui::scale::{Space, Width};
 use std::collections::HashSet;
 
@@ -20,9 +21,6 @@ use kira_ui::forms::secret_input;
 use kira_ui::mark::mark;
 
 use super::kinds::{Input, manage_kept};
-
-/// The advance of one monospaced character at the panel's text size.
-const MONO_ADVANCE: f32 = 8.4;
 
 struct Typed {
     name: String,

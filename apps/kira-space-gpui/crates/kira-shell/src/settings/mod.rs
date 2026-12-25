@@ -21,6 +21,8 @@ mod prelude;
 mod qr;
 mod rows;
 
+use kira_core::dialogs::confirm::Tone as Answer;
+use kira_core::view::dialog_host::primary_button;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::forms::error_text;
@@ -475,12 +477,13 @@ impl Render for SettingsView {
                 .on_press(cancel),
         )
         .footer(
-            action_button("settings-save")
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(self.saving.pending() || invalid)
-                .on_press(save),
+            primary_button(
+                "settings-save",
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                Answer::Primary,
+            )
+            .disabled(self.saving.pending() || invalid)
+            .on_press(save),
         )
     }
 }

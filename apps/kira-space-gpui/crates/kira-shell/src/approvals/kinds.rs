@@ -937,12 +937,10 @@ struct Source {
 }
 
 /// The one mark colour of every saved variable; the name inside the token says which.
-pub(super) const KEPT_ALPHA: f32 = 0.2;
-
 fn kept_tint(range: std::ops::Range<usize>) -> Tint {
     Tint {
         range,
-        colour: tint(colours::INFO, KEPT_ALPHA),
+        colour: tint(colours::INFO, scale::KEPT_ALPHA),
         part: "editor-kept",
     }
 }
@@ -971,7 +969,7 @@ fn held_ranges(text: &str, names: &[String]) -> Vec<std::ops::Range<usize>> {
 /// `value`, its kept references marked.
 fn held_text(value: &str, names: &[String]) -> kira_ui::mark::Text {
     let style = gpui::HighlightStyle {
-        background_color: Some(tint(colours::INFO, KEPT_ALPHA)),
+        background_color: Some(tint(colours::INFO, scale::KEPT_ALPHA)),
         ..gpui::HighlightStyle::default()
     };
     let ranges = held_ranges(value, names);
@@ -2047,7 +2045,7 @@ impl Render for KeptRow {
             .id("kept-name")
             .flex_none()
             .rounded(Space::S1.px())
-            .bg(tint(colours::INFO, KEPT_ALPHA))
+            .bg(tint(colours::INFO, scale::KEPT_ALPHA))
             .font_data()
             .delayed_tooltip(tooltip_of(card))
             .child(text(name));
@@ -2605,12 +2603,6 @@ fn preview(
     cx.new(|_| view)
 }
 
-const MIN_COLUMN: f32 = 64.0;
-const MAX_COLUMN: f32 = 360.0;
-const MAX_RESIZED_COLUMN: f32 = 1200.0;
-const MAX_ROW: f32 = 480.0;
-const KEY_STEP: f32 = 16.0;
-
 struct Column {
     label: String,
     data_type: String,
@@ -2836,8 +2828,10 @@ impl Preview {
                         .max()
                         .unwrap_or_default()
                         .max(grid.columns[at].label.chars().count() + 3);
-                    (longest as f32 * 7.5 + 2.0 * scale::ARGV_CELL_PAD + 20.0)
-                        .clamp(MIN_COLUMN, MAX_COLUMN)
+                    (longest as f32 * scale::RESULT_ADVANCE
+                        + 2.0 * scale::ARGV_CELL_PAD
+                        + scale::RESULT_PAD)
+                        .clamp(scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_W.1)
                 })
                 .collect()
         });
@@ -3156,15 +3150,15 @@ impl Preview {
             }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
                 let step = match event.keystroke.key.as_str() {
-                    "down" => KEY_STEP,
-                    "up" => -KEY_STEP,
+                    "down" => scale::RESULT_KEY_STEP,
+                    "up" => -scale::RESULT_KEY_STEP,
                     // Not the row's press.
                     "enter" | "space" => return cx.stop_propagation(),
                     _ => return,
                 };
                 cx.stop_propagation();
                 let height = this.row_height(at) + step;
-                this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, MAX_ROW));
+                this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, scale::RESULT_ROW_MAX_H));
                 cx.notify();
             }));
         let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
@@ -3240,7 +3234,8 @@ impl Preview {
                 let at = event.drag(cx).row;
                 if let Some((from, height)) = this.drag_from {
                     let height = height + f32::from(event.event.position.y - from.y);
-                    this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, MAX_ROW));
+                    this.rows[at].height =
+                        Some(height.clamp(scale::ARGV_ROW, scale::RESULT_ROW_MAX_H));
                     cx.notify();
                 }
             }))
@@ -3249,7 +3244,8 @@ impl Preview {
                     let at = event.drag(cx).column;
                     if let Some((from, width)) = this.drag_from {
                         let width = width + f32::from(event.event.position.x - from.x);
-                        this.widths[at] = width.clamp(MIN_COLUMN, MAX_RESIZED_COLUMN);
+                        this.widths[at] =
+                            width.clamp(scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W);
                         cx.notify();
                     }
                 },

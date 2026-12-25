@@ -45,7 +45,14 @@ jobs:
             ./internal/metrics/... \
             ./apps/kira-space/internal/localauth/... \
             ./apps/kira-space/internal/gitclient \
-            ./apps/kira-space/internal/datagrip/...
+            ./apps/kira-space/internal/datagrip/... \
+            ./internal/fswatch \
+            ./internal/fileservice \
+            ./internal/configfs \
+            ./apps/kira-space/internal/ade \
+            ./apps/kira-space/internal/flows/adeflow
+          go test -tags imagecliptest -run '^$' -exec true ./apps/kira-space/internal/imageclip/...
+          CGO_ENABLED=0 go vet ./internal/fswatch
 
   # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per job id.
   cargo:
@@ -60,6 +67,7 @@ jobs:
           - { job: ui-gpui-shard, os: ubuntu-24.04 }
           - { job: gpui-window, os: ubuntu-24.04 }
           - { job: app-macos, os: macos-26 }
+          - { job: app-stage, os: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust

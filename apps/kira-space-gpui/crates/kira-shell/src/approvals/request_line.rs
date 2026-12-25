@@ -1,10 +1,10 @@
 //! A request line in reader-distinct parts: origin and path coloured on one line, then one query
 //! pair per line. The text is the raw URL (no parsing, no decoding), so kept references land.
 
-use super::kinds::KEPT_ALPHA;
 use kira_ui::controls::inked_semibold;
 use kira_ui::controls::tint;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::KEPT_ALPHA;
 use kira_ui::scale::Space;
 use std::ops::Range;
 

@@ -872,7 +872,7 @@ impl Render for LlmPane {
         let panes = vec![
             SplitPane::new(nav)
                 .size(scale::PROMPT_NAV_W)
-                .range(180.0, 480.0)
+                .range(scale::PROMPT_NAV_RANGE.0, scale::PROMPT_NAV_RANGE.1)
                 .fixed()
                 .divider_label(t(cx, prompts::RESIZE_LABEL, &[])),
             SplitPane::new(detail),

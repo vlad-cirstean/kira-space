@@ -148,10 +148,9 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 - `kira-ui` `FormCheckbox`: a muted label at body size and medium weight with a 6 px gap (masking rule options, look
   `connection-privacy-tab`). `secondary()` is 11 px regular, so it was not used. Open.
 - `kira-ui` `scale.rs`: no value for `w-30` (120: connection form port and timeout fields, MCP tab, paste panel), `w-48`
-  (192: variables filter), `max-h-32` (128: gRPC schema), `max-h-40` (160: compare headers), `max-h-50` (200: project
+  (192: variables filter), `max-h-40` (160: compare headers), `max-h-50` (200: project
   error), `max-h-56` (224: filter lists), `max-h-105` (420: import dialog), `h-60` (240: raw exchange), `w-105` (420:
-  start view), `min-w-16`/`min-w-5`, `min-h-9` and `w-36` of the variable popover, `pl-8` (environment dialog). Open.
-- `kira-ui` `table`: no head-less form, so the folded rows of the compare dialog stay hand-built. Open.
+  start view), `min-w-16`, `w-36` of the variable popover. Open.
 
 ## M4 operations and Markdown
 
@@ -710,29 +709,12 @@ Open, not `kira-api`:
 
 ## P965 Part 2 audit, `kira-api` (seams still missing)
 
-Each is a site `kira-api` keeps until the owner adds the seam. All Open.
-
-- `kira-ui` `scale.rs`: 32 (`pl-8`, agent hosts in the environment dialog), 128 (`max-h-32`, gRPC schema), 36
-  (`min-h-9`, variable popover row), 20 (`min-w-5`, collection drag count), 176 (matrix column floor), 760 (matrix
-  one-column breakpoint), 200 (gRPC message detail height), request pane height 260 and range 120 to 800
-  (`request/chrome.rs`).
-- `kira-ui`: a count pill in inverse colours (collection drag preview, `row.rs`); a neutral name for the dragged-row
-  alpha (`row.rs` reads `DISABLED_ALPHA`); a drop-into state on `row_shell`.
-- `kira-ui`: a pressable value that opens its editor, data font and text cursor (variable popover value); a focusable
-  matrix cell (`environments/cells.rs`, still its own `on_click`).
-- `kira-ui` `table`: a head-less form for the folded rows of the compare dialog (listed above).
-- `kira-core` `SaveFooter`: the chord on Save, as the web's (listed above).
+All added and adopted: the lengths are named in `scale.rs`, `value_button`, `focus_cell`, `drag_count`, `drop_into`,
+`DRAGGED_ALPHA`, the head-less `table` and the chord on `SaveFooter`.
 
 ## P965 Part 2: kira-shell, kira-app
 
-- `kira-ui` `scale.rs`: no names for these lengths, so `kira-shell` keeps them as typed constants. Operations columns
-  84, 170, 150, 110, 240 (command minimum), beside 44, 64, 56 which have steps. Approval result table: cell advance 7.5
-  and pad 20, column 64 to 360, resized up to 1200, row up to 480, key step 16. Mono advance 8.4 (`approvals/panels.rs`).
-  Density preview rows 22 and 28. Prompt list 180 to 480. Open.
-- `kira-ui`: named alphas for the card edge (0.5) and the kept-variable chip (0.2). Open.
 - `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open.
-- `kira-core` `dialog_host`: a primary footer button without the Mod+Enter chord. The web settings dialog has none,
-  so its Save stays hand-built (`gpui-dialog-primary`, one hit). Open.
 - `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
   only split the held-key latch. One hit stays. Open.
 - `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
