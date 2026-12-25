@@ -116,7 +116,8 @@ test('a dropped stream shows the update age instead of a Refresh button', async 
   server,
 }) => {
   await app();
-  await expect(page.locator(t('connection-dot'))).toBeVisible();
+  // The dot shows before the stream opens, and a stream dropped before it opened has no last frame.
+  await expect(page.locator(t('connection-dot'))).toHaveAccessibleName('Connection live');
   await expect(page.locator(t('shell-updated'))).toHaveCount(0);
   server.dropStreams();
   await expect(page.locator(t('shell-updated'))).toContainText('Updated');
