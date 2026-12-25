@@ -142,3 +142,19 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 - Diff 5 MB memory ~970 MiB: open, owner decision. No limit exists in `limits.json`. `prepare` frees its patch and comparison; the lines, highlight spans and rows that stay are held by vendored `gpui-component` `DiffState`, outside `kira-editor`. Share per part not measured. A cut needs a change in the vendored library, or no highlighting above a size (a behaviour change).
 - Terminal, log and start are within limits. Graph and idle belong to B1, not run here.
 - `grid` same-cost rule (456 px per frame, 100k 6.90 ms against 1M 8.15 ms): noise, not `kira-grid`. Rerun on tip `a6640f9ff6`, `draw_p50_ms` per run, other writers active (load 0.3 to 3.2). 100k: 6.49, 7.75, 7.66, 7.22, 7.35, median 7.35. 1M: 6.88, 10.26, 7.43, 7.42, median 7.43. Medians differ by 0.08 ms. One size alone spreads 1.26 ms (100k) and 3.38 ms (1M), more than the 1 ms allowed. The case draws the same rows at both sizes: 660 frames reach about row 10,700, and column widths come from the first rows. Limit unchanged; a failure on a loaded machine needs a rerun.
+
+## M4 operations and Markdown
+
+`kira-ops` share 42.7 to 76.9 % (90.1 % without layout-only), own look 72 to 39. Raw values 0 in both crates.
+Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both the accepted new
+`docker-detail-header` mark.
+
+- `kira-ui` edited by M4, additive: named lengths in `scale.rs`, `Width::W48`.
+- Smart badge now draws as the web's `SmartBadge` (13 px, info colour). Script dialog fields use
+  `kira-ui` `field` (muted medium label). No look state draws either: read by eye, open.
+- Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
+  filter and Markdown table: no differing box left in their states.
+- `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
+  the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
+- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
+  toolbar (`FILTER`, `SORT`) fail on GPUI, outside these crates. Open.
