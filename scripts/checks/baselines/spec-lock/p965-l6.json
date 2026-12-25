@@ -14,7 +14,7 @@
     },
     {
       "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
-      "old": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "old": "02b41cd0f82de45197dfb63c4bbbbc12bfa0f17a",
       "new": "83ed6fc718027e783dd4b1a74b2e4d631312beb7",
       "reason": "heading capitals: the tree reports the drawn text beside the original"
     },
@@ -43,21 +43,39 @@
       "reason": "heading capitals: the tree reports the drawn text beside the original"
     },
     {
-      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
-      "old": "0ce7b038e2c2f28d61e6a9fe8b8756b9b37e7609",
-      "new": "898c3ae03fa7f7ed0f83c4472dad2a0fabfc6a5f",
-      "reason": "join the two landed changes made from one id; content already merged on the chapter branch"
-    },
-    {
-      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
-      "old": "6c7935bb4c72984882cff3b58761bf2941e5dd46",
-      "new": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
-      "reason": "join the two landed changes made from one id; content already merged on the chapter branch"
-    },
-    {
       "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
       "old": "83ed6fc718027e783dd4b1a74b2e4d631312beb7",
       "new": "bb46e4c3816421de58dee489d5ecf78a218a7124",
+      "reason": "merge of the heading capitals reading with the chapter's mark changes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "f74ad557a6cee858ecce676328e3f553f09a5a9b",
+      "new": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "reason": "join two landed changes made from one id; content already merged on the chapter branch"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "2c6798b29d2a030e1527857866d889cf099d5d20",
+      "new": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "reason": "join two landed changes made from one id; content already merged on the chapter branch"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "new": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "reason": "join two landed changes made from one id; content already merged on the chapter branch"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": null,
+      "new": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "reason": "join two landed changes made from one id; content already merged on the chapter branch"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "bb46e4c3816421de58dee489d5ecf78a218a7124",
+      "new": "48ba292b851e60800cf364a1e2d8f0df0d28ba66",
       "reason": "merge of the heading capitals reading with the chapter's mark changes"
     }
   ]
