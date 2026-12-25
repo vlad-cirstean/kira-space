@@ -29,6 +29,12 @@
       "old": "f630d9de9c64dc636aa8a3d67f8a27dc09e2c5d2",
       "new": "f050753770885f3314ed02dc5c2fcf3f8dde05a0",
       "reason": "the two history key walks share one helper, to stay under the duplication ratchet"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "ec3db277028eb337622b184bf17c9f9b0fe1be62",
+      "new": "3cf94148453ec458ca7d3c0264724e922e2142e4",
+      "reason": "add keyboard case for the playbook rows: Tab reaches the next row, Space opens it"
     }
   ]
 }

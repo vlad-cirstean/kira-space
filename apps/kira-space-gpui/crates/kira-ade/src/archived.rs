@@ -12,6 +12,7 @@ use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::muted;
+use kira_ui::controls::sized;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{IconSize, Space};
@@ -181,9 +182,11 @@ impl PlanView {
             .children((!task.waiting_on.is_empty()).then(|| {
                 mark(
                     "ade-task-waiting-on",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").sized(IconSize::Sm)),
+                    div().child(
+                        icon("watch")
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    ),
                 )
             }));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
@@ -204,10 +207,7 @@ impl PlanView {
             .pad_x(Space::S5)
             .pad_y(Space::S4)
             .child(chips)
-            .child(mark(
-                "ade-panel-title",
-                div().text_scale(TextSize::Lg).child(text(title)),
-            ))
+            .child(mark("ade-panel-title", sized(TextSize::Lg, title)))
             .child(mark("ade-panel-facts", muted(facts).truncate()))
             .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
             .children(error)

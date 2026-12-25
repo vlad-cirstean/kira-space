@@ -17,13 +17,13 @@ use kira_ade_state::board::rebase::Act;
 use kira_ade_state::dialog::{
     self as rules, Answers, Kind, NEW_SESSION, Prompts, RepoFacts, Spec, blockers, busy, no_op,
 };
+use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, guarded, primary_button};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, badge};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, toggle_group};
 use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
@@ -499,13 +499,12 @@ impl PlanView {
             send_label(spec, overridden, noop, &names, cx)
         };
         let view = cx.entity();
-        let footer_send = action_button("ade-dialog-send")
-            .label(send)
-            .variant(if overridden {
-                ButtonVariant::DialogDanger
-            } else {
-                ButtonVariant::DialogPrimary
-            })
+        let tone = if overridden {
+            SubmitTone::Danger
+        } else {
+            SubmitTone::Primary
+        };
+        let footer_send = primary_button("ade-dialog-send", send, tone)
             .disabled(blocked || disabled || asking.waiting_setup)
             .pending(asking.pending)
             .focus_key("ade-dialog-send")
@@ -516,7 +515,8 @@ impl PlanView {
             let view = cx.entity();
             action_button("ade-dialog-delete")
                 .label(t(cx, space::ADE_AGENT_DIALOG_DELETE_ANYWAY_LABEL, &[]))
-                .variant(ButtonVariant::DialogDanger)
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
                 .tooltip(tooltip_card(t(
                     cx,
                     space::ADE_AGENT_DIALOG_DELETE_ANYWAY_TOOLTIP,
@@ -526,21 +526,12 @@ impl PlanView {
                     view.update(cx, |this, cx| this.delete_anyway(window, cx));
                 })
         });
-        let close = cx.entity();
-        let discard = cx.entity();
         let shell = framed("ade-dialog", title, cx)
             .size(DialogSize::Lg)
             .dirty(asking.message.is_some())
             .top(self.is_top(&self.asking_layer, cx))
             .close_testid("ade-dialog-close")
             .instance(asking.instance)
-            .on_close(move |_, cx| close.update(cx, |this, cx| this.close_asking(cx)))
-            .on_discard(move |window, cx| {
-                let view = discard.clone();
-                ask_discard(window, cx, move |cx| {
-                    view.update(cx, |this, cx| this.close_asking(cx));
-                });
-            })
             .body(body)
             .footer(
                 div()
@@ -550,6 +541,7 @@ impl PlanView {
                     .child(div().children(delete))
                     .child(footer_send),
             );
+        let shell = guarded(shell, |this, _, cx| this.close_asking(cx), cx);
         Some(shell.into_any_element())
     }
 

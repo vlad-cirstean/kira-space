@@ -34,7 +34,9 @@ use edit::Estimating;
 use kira_core::runs::RunList;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::toasts::toast_error;
+use kira_ui::list::list_row;
 use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
+use kira_ui::{Ground, pane_root};
 use kira_ui::{column, row};
 use later::ShelfDrag;
 use shell::Capture;
@@ -913,24 +915,21 @@ impl PlanView {
         let glyph = if item.merged { "check" } else { "archive" };
         let focus = self.stop(format!("history:{task_id}"), cx);
         let select = Self::press_of(cx, move |this, cx| this.select_task(&task_id, cx));
-        let id = SharedString::from(format!("ade-history-{}", item.task_id));
-        let body = pressable(id, &focus, false, Some(select))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
-            .pad_x(Space::S4)
-            .cursor_pointer()
-            .text_color(colours::FG_SUBTLE.hsla())
-            .child(icon(glyph).sized(IconSize::Sm))
-            .child(mark(
-                "ade-history-title",
-                inked(colours::FG, item.title.clone()).flex_1().truncate(),
-            ))
-            .child(clipped(item.meta.clone()).max_wide(Width::W28));
-        mark("ade-history-row", body)
-            .focus(&focus)
+        list_row("ade-history-row", item.title.clone())
+            .focus_key(format!("ade-history-{}", item.task_id))
+            .focus_handle(&focus)
             .data("task-id", item.task_id.clone())
+            .leading(
+                icon(glyph)
+                    .sized(IconSize::Sm)
+                    .ink(colours::FG_SUBTLE.hsla()),
+            )
+            .body(mark(
+                "ade-history-title",
+                inked(colours::FG, item.title.clone()).truncate(),
+            ))
+            .meta(clipped(item.meta.clone()).max_wide(Width::W28))
+            .on_press(move |window, cx| select(window, cx))
     }
 
     fn band(
@@ -1076,18 +1075,11 @@ impl Render for PlanView {
         let frame = |body: AnyElement| {
             let shell = mark(
                 "ade-shell",
-                kira_ui::column(Space::S0)
-                    .size_full()
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(shell_bar)
-                    .child(body),
+                pane_root(Ground::Chrome).child(shell_bar).child(body),
             );
             mark("ade-view", div().size_full().child(shell))
         };
-        let content = kira_ui::column(Space::S0)
-            .flex_1()
-            .min_h_0()
-            .bg(colours::BG_CHROME.hsla());
+        let content = pane_root(Ground::Chrome).flex_1().min_h_0();
         if !matches!(self.tab, Tab::Repos | Tab::Agents | Tab::Workflows) && self.no_repos(cx) {
             return self.front_door(cx).into_any_element();
         }

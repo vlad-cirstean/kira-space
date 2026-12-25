@@ -1,5 +1,7 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
+use kira_ui::controls::inked;
+use kira_ui::controls::inked_medium;
 use kira_ui::scale::{Space, Width};
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -162,7 +164,7 @@ pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
         let words = parts.iter().map(|(var, words)| match var {
-            Some(var) => mark("ade-review-var", div().medium().child(text(words.clone())))
+            Some(var) => mark("ade-review-var", inked_medium(colours::FG, words.clone()))
                 .data("var", *var)
                 .into_any_element(),
             None => text(words.clone()).into_any_element(),
@@ -424,9 +426,11 @@ impl BranchTip {
             list = list.child(line(label, value.into_any_element()));
         }
         for row in &self.rows {
-            let value = div()
-                .when(row.stale, |el| el.text_color(colours::STATUS_AMBER.hsla()))
-                .child(text(row.value.clone()));
+            let value = if row.stale {
+                inked(colours::STATUS_AMBER, row.value.clone())
+            } else {
+                div().child(text(row.value.clone()))
+            };
             let value = match row.testid {
                 Some(testid) => mark(testid, value).into_any_element(),
                 None => value.into_any_element(),

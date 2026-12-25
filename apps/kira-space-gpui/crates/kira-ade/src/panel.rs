@@ -22,7 +22,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state, error_alert,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
-use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, framed, split_panes, tabs};
+use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::lengths;
@@ -471,7 +471,7 @@ impl PlanView {
         };
         mark(
             "ade-panel",
-            framed(column(Space::S0).size_full().child(body)),
+            pane_frame(column(Space::S0).size_full().child(body)),
         )
     }
 

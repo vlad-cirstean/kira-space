@@ -1,7 +1,6 @@
 //! The gallery window: `kira-gallery [controls|forms|overlay|lists|panels]`.
 
 use gpui::{App, AppContext as _, WindowOptions};
-use gpui_component::Root;
 use kira_gallery::{Page, build};
 
 fn main() {
@@ -23,7 +22,7 @@ fn main() {
             kira_ui::theme::apply(cx);
             let opened = cx.open_window(WindowOptions::default(), move |window, cx| {
                 let view = build(page, window, cx);
-                cx.new(|cx| Root::new(view, window, cx))
+                cx.new(|cx| kira_ui::theme::window_root(view, window, cx))
             });
             cx.spawn(async move |cx| {
                 if let Err(error) = opened.await {

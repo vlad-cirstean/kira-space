@@ -15,7 +15,7 @@ mod toolbar;
 pub use detail_header::{DetailHeader, detail_header};
 pub use frames::{
     FindBar, FindLabels, FindOption, FindOptions, PANE_GAP, Panel, SettingsEntry, SettingsFrame,
-    StatusBar, WorkbenchFrame, find_bar, framed, panel, settings_frame, status_bar,
+    StatusBar, WorkbenchFrame, find_bar, pane_frame, panel, settings_frame, status_bar,
     workbench_frame,
 };
 pub use split::{SplitPane, SplitPanes, split_panes};

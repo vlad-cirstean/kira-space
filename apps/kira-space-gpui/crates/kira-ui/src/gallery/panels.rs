@@ -484,7 +484,7 @@ impl RenderOnce for Panels {
                     "gallery-find",
                     &find_input,
                     "3 of 12",
-                    FindLabels::new("Previous", "Next", "Close").toggles(
+                    FindLabels::new("Previous", "Next", "Close", "Find", "Clear search").toggles(
                         "Match case",
                         "Whole word",
                         "Regex",

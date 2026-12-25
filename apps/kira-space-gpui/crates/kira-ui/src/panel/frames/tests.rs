@@ -18,9 +18,14 @@ impl Render for Host {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let (next, previous) = (self.steps.clone(), self.steps.clone());
         div().child(
-            find_bar("find", &self.input, "1/2", FindLabels::new("p", "n", "c"))
-                .on_next(move |_, _| next.set(next.get() + 10))
-                .on_previous(move |_, _| previous.set(previous.get() - 1)),
+            find_bar(
+                "find",
+                &self.input,
+                "1/2",
+                FindLabels::new("p", "n", "c", "f", "x"),
+            )
+            .on_next(move |_, _| next.set(next.get() + 10))
+            .on_previous(move |_, _| previous.set(previous.get() - 1)),
         )
     }
 }

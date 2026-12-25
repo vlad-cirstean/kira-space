@@ -612,6 +612,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bframed\(/ },
   },
   {
+    // A window root built without the app's line height.
+    id: 'gpui-window-root',
+    rs: {
+      body: /\bRoot::new\(/,
+      notIn: /(?:^|\/)(?:crates\/kira-ui|examples|harness)\/|_tests\.rs$/,
+    },
+    lib: { rs: /\bwindow_root\(/ },
+  },
+  {
     // A dialog footer's main button built by hand, not by a shared footer.
     id: 'gpui-dialog-primary',
     rs: {

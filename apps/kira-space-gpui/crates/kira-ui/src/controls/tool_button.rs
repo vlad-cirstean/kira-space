@@ -11,7 +11,20 @@ use super::press::Press;
 use crate::overlay::tooltip_card;
 use crate::timer::Debounce;
 
-/// An icon button named by its tooltip. Set `pressed`, `tone`, `pending`, `disabled` or
+/// An icon button with no tooltip, as the web's `size="icon"` button with only an `aria-label`.
+pub fn icon_button(
+    testid: impl Into<SharedString>,
+    icon: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+) -> ActionButton {
+    action_button(testid)
+        .icon(icon)
+        .name(label)
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
+}
+
+/// An [`icon_button`] named by its tooltip. Set `pressed`, `tone`, `pending`, `disabled` or
 /// `tip_chord` on the result.
 pub fn tool_button(
     testid: impl Into<SharedString>,
@@ -19,12 +32,7 @@ pub fn tool_button(
     label: impl Into<SharedString>,
 ) -> ActionButton {
     let label = label.into();
-    action_button(testid)
-        .icon(icon)
-        .name(label.clone())
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label))
+    icon_button(testid, icon, label.clone()).tooltip(tooltip_card(label))
 }
 
 /// The "x" that closes a panel or drops a chosen item.

@@ -215,6 +215,12 @@ pub const LINK_LINE_MIN_H: f32 = 16.0;
 
 /// The inset of a history dot: `mx-[5.5px]`.
 pub const HISTORY_DOT_X: f32 = 5.5;
+/// How much of the text colour a day's rule takes over the border: today's, then any other day
+/// (the ADE tones `--color-today` and `--color-day-bar`).
+pub const TODAY_RULE_SHARE: f32 = 0.35;
+pub const DAY_RULE_SHARE: f32 = 0.18;
+/// The border's opacity on the rule of a day inside a week.
+pub const MIDWEEK_RULE_ALPHA: f32 = 0.5;
 
 /// How far down the window a plan dialog opens: `top-20`.
 pub const DIALOG_TOP: f32 = 80.0;
@@ -562,6 +568,9 @@ pub const BROWSE_LIST_MAX_W: f32 = 900.0;
 pub const DOCK_MIN_H: f32 = 120.0;
 pub const DOCK_MAX_H: f32 = 480.0;
 
+/// `w-52`: a find bar's query field.
+pub const FIND_FIELD_W: f32 = 208.0;
+
 /// The field column of a key's value in the console.
 pub const CONSOLE_FIELD_W: f32 = 208.0;
 
@@ -590,8 +599,8 @@ pub const REVIEW_RIGHT_MIN_W: f32 = 280.0;
 pub const REVIEW_LEFT_W: f32 = 260.0;
 pub const REVIEW_RIGHT_W: f32 = 380.0;
 
-/// The borders of a review pane.
-pub const REVIEW_PANE_CHROME: f32 = 2.0;
+/// The chrome beside and between the review panes: two gaps and the window's sides.
+pub const REVIEW_PANE_CHROME: f32 = 24.0;
 
 /// A removed comment's old lines scroll past this.
 pub const REMOVED_MAX_H: f32 = 160.0;

@@ -566,6 +566,7 @@ impl Render for Thread {
             .track_scroll(&self.scroll)
             .max_h((self.cap)())
             .w_full()
+            .text_scale(TextSize::Md)
             .bg(colours::BG_ELEVATED.hsla())
             // The content keeps its height, so that the thread scrolls instead of squeezing it.
             .child(
