@@ -16,9 +16,9 @@ use kira_query::client;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::icon::icon;
-use kira_ui::layout::spacer;
-use kira_ui::layout::{column, row};
+use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::detail_header;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
@@ -89,60 +89,51 @@ impl RunView {
 
     fn header(&self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
         let smart = run.kind == "smart";
-        let mut title = row(Space::S3);
+        let mut header = detail_header("script-run-header", run.script_name.clone());
         if smart {
-            title = title.child(mark("script-ai-badge", icon("sparkle").size(14.0)));
+            header = header.leading(mark("script-ai-badge", icon("sparkle").size(14.0)));
         }
-        title = title.child(
-            div()
-                .text_scale(TextSize::Lg)
-                .child(text(run.script_name.clone())),
-        );
-        let mut meta = row(Space::S4)
-            .flex_wrap()
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(status_mark(run, cx))
-            .child(elapsed_mark(div(), run, cx));
+        header = header
+            .meta(status_mark(run, cx))
+            .meta(elapsed_mark(div(), run, cx));
         if smart {
-            meta = meta.child(text(run.model.clone()));
+            header = header.meta(div().font_data().child(text(run.model.clone())));
         }
         if !run.resumed_from.is_empty() {
-            meta = meta.child(mark(
+            header = header.meta(mark(
                 "script-run-resumed-from",
                 div().child(text(t(cx, msg::RUN_RESUMED_FROM_LABEL, &[]))),
             ));
         }
-        let mut actions = row(Space::S2);
+        let mut actions = Vec::new();
         if run.state == "waiting" {
             let (review, decline) = (cx.weak_entity(), cx.weak_entity());
-            actions = actions
-                .child(
-                    action_button("run-review")
-                        .label(t(cx, msg::RUN_REVIEW_LABEL, &[]))
-                        .variant(ButtonVariant::DialogPrimary)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            review.update(cx, |this, cx| this.review(cx)).ok();
-                        }),
-                )
-                .child(
-                    action_button("run-decline")
-                        .label(t(cx, msg::RUN_DECLINE_LABEL, &[]))
-                        .variant(ButtonVariant::Dialog)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            decline
-                                .update(cx, |this, cx| {
-                                    this.call(b::SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, cx);
-                                })
-                                .ok();
-                        }),
-                );
+            actions.push(
+                action_button("run-review")
+                    .label(t(cx, msg::RUN_REVIEW_LABEL, &[]))
+                    .variant(ButtonVariant::DialogPrimary)
+                    .size(ButtonSize::Kira)
+                    .on_press(move |_, cx| {
+                        review.update(cx, |this, cx| this.review(cx)).ok();
+                    }),
+            );
+            actions.push(
+                action_button("run-decline")
+                    .label(t(cx, msg::RUN_DECLINE_LABEL, &[]))
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::Kira)
+                    .on_press(move |_, cx| {
+                        decline
+                            .update(cx, |this, cx| {
+                                this.call(b::SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, cx);
+                            })
+                            .ok();
+                    }),
+            );
         }
         if run.state == "running" {
             let stop = cx.weak_entity();
-            actions = actions.child(
+            actions.push(
                 action_button("run-stop")
                     .icon("debug-stop")
                     .label(t(cx, common::ACTION_STOP_LABEL, &[]))
@@ -154,15 +145,10 @@ impl RunView {
                     }),
             );
         }
-        mark(
-            "script-run-header",
-            column(Space::S2)
-                .flex_none()
-                .pad(Space::S4)
-                .child(row(Space::S3).child(title).child(spacer()).child(actions))
-                .child(meta),
-        )
-        .into_any_element()
+        for action in actions {
+            header = header.action(action);
+        }
+        header.into_any_element()
     }
 }
 
