@@ -11,6 +11,12 @@
       "old": "8fb1dde827755f7742213540a02fb91317c12e24",
       "new": "20689c0d23ae7a136e7c54ecbdfe7e513431a28c",
       "reason": "0ffd9cb3ed added an assertion that the git search field is at most 240px wide, the web width."
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/probe.rs",
+      "old": "dedaa7e5d555f1643c4169eb6225ac11b271f671",
+      "new": "6b1726fca3baef8531c2511caedae3a58ce250bd",
+      "reason": "kira-ui mark probe.rs: clear and hidden now share one off-group cover helper, to clear a lint:dup clone. What each records is unchanged."
     }
   ]
 }
