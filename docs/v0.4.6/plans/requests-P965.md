@@ -321,7 +321,7 @@ Medium:
   22 (result close 16), so headers and find options spread apart. `find_button`, the cell editor's `button`,
   the result close and the calendar button set no `ButtonSize::KiraIcon`. `kira-ui/src/panel/frames.rs`,
   `kira-data/src/celleditor/view.rs`, `kira-data/src/console/view/results.rs`,
-  `kira-data/src/stream/filter.rs`.
+  `kira-data/src/stream/filter.rs`. **Fixed**; result close is `ButtonSize::Inline` (no 16 px size).
 - Toolbar order differs from the web's. Grid: search sits before add and delete, web after
   (`kira-data/src/grid/tools.rs`). Documents: add sits first, web before search
   (`kira-data/src/documents/tools.rs`). Stream: add sits before the page sizes, web after

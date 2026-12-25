@@ -472,6 +472,7 @@ impl StreamView {
         let calendar = action_button("stream-filter-timestamp-calendar")
             .icon("calendar")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .name(pick_tip.clone())
             .tooltip(tooltip_card(pick_tip))
             .on_press(press(cx, Self::open_calendar));
