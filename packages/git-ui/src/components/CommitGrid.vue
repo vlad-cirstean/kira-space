@@ -533,7 +533,6 @@ function parkFocus(): void {
   if (!grid || document.activeElement !== document.body) return;
   const canvas = grid.getCanvasNode();
   canvas.tabIndex = -1;
-  canvas.classList.add('outline-none');
   canvas.focus({ preventScroll: true });
 }
 
