@@ -152,6 +152,7 @@ type LocatorMatcher =
   | 'toContainClass'
   | 'toContainText'
   | 'toHaveAccessibleName'
+  | 'toHaveRole'
   | 'toHaveAttribute'
   | 'toHaveCSS'
   | 'toHaveClass'

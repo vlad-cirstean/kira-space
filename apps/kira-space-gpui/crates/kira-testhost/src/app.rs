@@ -187,6 +187,9 @@ impl ViewContext {
             .unwrap_or("en-US")
             .parse::<Locale>()
             .map_err(|e| Error::bad(e.to_string()))?;
+        if open.mac {
+            cx.report_mac()?;
+        }
         let env = Env {
             backend: fake.clone(),
             window_key: open.window_key.clone().unwrap_or_default(),

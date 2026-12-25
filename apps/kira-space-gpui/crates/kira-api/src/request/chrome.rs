@@ -325,7 +325,6 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         if let Some((count, hint)) = unresolved {
             let count = [("count", Arg::from(count as i64))];
             let label = t(cx, common::UNRESOLVED_LABEL, &count);
-            let view = cx.weak_entity();
             head = head.child(
                 action_button(id("unresolved-chip"))
                     .icon("warning")
@@ -334,13 +333,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     .size(ButtonSize::Kira)
                     .tone(UiTone::Warn)
                     .tooltip(tooltip_card(hint))
-                    .on_press(move |_, cx| {
-                        view.update(cx, |view, cx| {
-                            let at = view.core().popover_anchor.get();
-                            view.toggle_variables(at, cx);
-                        })
-                        .ok();
-                    }),
+                    .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor)),
             );
         }
         if is_private(self.tab_id()) {
@@ -430,6 +423,12 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         ]
     }
 
+    /// Opens or closes the variables popover under the pane bar's button.
+    fn toggle_variables_at_anchor(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        let at = self.core().popover_anchor.get();
+        self.toggle_variables(at, cx);
+    }
+
     /// The filter input above a field table.
     fn filter_box(&self, id: &'static str, cx: &App) -> AnyElement {
         div()
@@ -451,17 +450,10 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         variables: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = cx.weak_entity();
         let label = t(cx, common::MODULE_VARIABLES_LABEL, &[]);
         let button = tool_button(variables, "variable-group", label)
             .pressed(self.core().popover.is_some())
-            .on_press(move |_, cx| {
-                view.update(cx, |view, cx| {
-                    let at = view.core().popover_anchor.get();
-                    view.toggle_variables(at, cx);
-                })
-                .ok();
-            });
+            .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor));
         let anchor = self.core().popover_anchor.clone();
         let button = div().relative().child(button).child(
             canvas(

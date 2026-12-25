@@ -64,7 +64,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 | `cmd` | Fields | `result` |
 |---|---|---|
-| `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
+| `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS, as a web spec's WebKit does; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
@@ -124,7 +124,7 @@ Node = { "n": 12, "testid": "grid-cell", "attrs": { "data-column": "id" },
          "scroll"?: { "left", "top", "width", "height" },
          "children": [ Node | Text ] }
 Text = { "text": string, "box": Rect, "clip": Rect | null, "runs": [ { "start", "end", "color": colour } ],
-         "font"?: { "size", "weight", "family" }, "ink"?: { "x", "w" } }
+         "font"?: { "size", "weight", "family" }, "ink"?: { "x", "w" }, "align"?: "center" | "right" }
 Rect = { "x", "y", "w", "h" }
 colour = "#rrggbb" | "#rrggbbaa"
 ```

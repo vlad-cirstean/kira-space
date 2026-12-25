@@ -275,6 +275,12 @@ const matchers = {
       return { holds, received: actual };
     });
   },
+  toHaveRole(this: MatcherState, locator: GpuiLocator, role: string, options?: MatchOptions) {
+    return onMark(this, 'toHaveRole', locator, role, options, (mark) => ({
+      holds: mark.role === role,
+      received: mark.role ?? null,
+    }));
+  },
   toHaveAccessibleName(
     this: MatcherState,
     locator: GpuiLocator,

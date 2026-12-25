@@ -14,7 +14,7 @@ use kira_wire::channels::{MENU_IMPORT_DATA_GRIP, MENU_NEW_CONNECTION};
 
 use crate::credentials_dialog::CredentialsDialog;
 use crate::datagrip::DatagripImport;
-use crate::file_dialog::FileDialog;
+use crate::file_dialog::{FileDialog, Section};
 use crate::filters_dialog::FiltersDialog;
 use crate::new_dialog::NewDialog;
 use kira_core::view::dialog_host;
@@ -50,6 +50,8 @@ pub(crate) struct Dialogs {
     new_open: bool,
     /// The connection file open in the file dialog.
     file: Option<String>,
+    /// The section the file dialog is asked to show, taken as it is applied.
+    section: Option<Section>,
     /// The connection whose credentials are being updated.
     credentials: Option<String>,
     /// The connection whose filters are open, and the row they were opened on.
@@ -72,6 +74,11 @@ impl Dialogs {
     pub(crate) fn open_file(&mut self, file: &str, cx: &mut Context<Self>) {
         self.file = Some(file.to_owned());
         cx.notify();
+    }
+
+    pub(crate) fn open_file_on(&mut self, file: &str, section: Section, cx: &mut Context<Self>) {
+        self.section = Some(section);
+        self.open_file(file, cx);
     }
 
     pub(crate) fn open_credentials(&mut self, id: &str, cx: &mut Context<Self>) {
@@ -208,6 +215,11 @@ impl ConnectHost {
                 let view = cx.new(|cx| FileDialog::new(dialogs, confirm, name.clone(), window, cx));
                 (name, view)
             });
+        }
+        if let Some((_, view)) = &self.file
+            && let Some(section) = dialogs.update(cx, |d, _| d.section.take())
+        {
+            view.update(cx, |view, cx| view.show(section, cx));
         }
         self.layers
             .sync(&mut self.new_layer, self.new.is_some(), window, cx);

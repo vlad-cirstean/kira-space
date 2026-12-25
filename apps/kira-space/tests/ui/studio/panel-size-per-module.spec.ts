@@ -1,12 +1,12 @@
 import { defaultLayout } from '@shared/domain/layout';
 import { center, openDock } from '../../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 
-const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
-const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
+const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
+const DOCK_HANDLE = `${part('workbench-shell')} [role="separator"][aria-label="Resize operations panel"]`;
 
 async function drag(page: UiPage, selector: string, dx: number, dy: number): Promise<void> {
   const at = await center(page.locator(selector).first());

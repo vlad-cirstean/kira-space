@@ -15,6 +15,7 @@ pub mod mark;
 pub mod overlay;
 pub mod panel;
 pub mod picker;
+pub mod roots;
 pub mod scroll;
 mod setters;
 pub mod style;

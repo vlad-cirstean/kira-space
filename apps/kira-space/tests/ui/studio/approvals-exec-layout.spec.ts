@@ -68,7 +68,7 @@ const NOTES: { file: string; key: string; notes: number }[] = [
 test('contract: a docker run card starts every line at one value edge', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
-  const edge = await left(page, `${t('exec-approval-field-action')} .font-data`);
+  const edge = await left(page, `${t('exec-approval-field-action')} ${part('exec-action-words')}`);
   for (const sel of [
     t('exec-approval-field-command'),
     t('exec-approval-field-ports'),

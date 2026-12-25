@@ -119,6 +119,108 @@
       "old": "6bdd849a8dcb2fbbdc49738a3928e936eb233995",
       "new": "0910b3cc004a6795d23cfe30e1ed9f7c2e1a9e84",
       "reason": "mock the run form the file dialog reads on open"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "fdc96ef15a0a57ebeb6d71176fcf39d4196dd907",
+      "new": "1a1f6b354c62f7687a74ef2a86b7c9e49410dd95",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "e4084114c360986af8f6e29335cc38be4abf5cf5",
+      "new": "0905751ef2a5468e54239cb67c111c807c8ebe63",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/e2eLeak.ts",
+      "old": "732a3c10f0f4873d6fc6e1fb84a9a35a84c1edab",
+      "new": "4297fc07413c22dee09cc4d50856abf6084dca44",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "e2e394753a2677b1740d246beeef73d9cee6a13d",
+      "new": "b462235c0c3b24fe0ed40822ec55c5fa5442e306",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "62060b684733162216f1fdba848d03606c591f7b",
+      "new": "5be1941055e62cd8869d08e037553604b871572b",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-cli.spec.ts",
+      "old": "c0e56eac98d741d14dac0d5a922ea2bd3d59382e",
+      "new": "2d4851d2cfcb93becc8c8365922ed3d3e2985354",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-layout.spec.ts",
+      "old": "c49d748e16db83b0bd19276b17d6b5a83f76bdb7",
+      "new": "958362d5b1d3a5362fda5a05f1808914147670bb",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts",
+      "old": "86b3b80af2e49c01c557d295d5d322687ff44a0d",
+      "new": "43205126ca0dc5c3574734b966558d6e5ea24ce7",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-preview.spec.ts",
+      "old": "06c229a60a05b962885e4b719a3283d83ddd3b7f",
+      "new": "d885b1b39e0c83b4913b1bf13e6933dec023da22",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-size-per-module.spec.ts",
+      "old": "abacfba235d9d18250a927d74dd47b4f31cd386a",
+      "new": "0925d67e3b505b2de6773baa873f67bc9abd21aa",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "6b8e6c4c95d45d479c2693305f1779484aecdc7d",
+      "new": "6e35fdba1cfbb5194af445dd63ab839aa54ca801",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/smoke.spec.ts",
+      "old": "d76f98f380f6f430048457c43b779cee3348b975",
+      "new": "ef603d0dc95261245a789a46014481e34174a9e7",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/studio-mcp-settings.spec.ts",
+      "old": "d0ea72ad4563838913bba7928570123b62740096",
+      "new": "840b55fdca202c35008c7131d55bbc70106a5da3",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpuiExpect.ts",
+      "old": "7c9330d1493b15659ac304e8cda309da9970bea4",
+      "new": "3edd70eadb5f887432304fc4d574e66c5c497d70",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "a36816a3dab5bb60365d0e104f9ced775f56f669",
+      "new": "547a10ae33e2d506508d89fbb22a8497bdf496d2",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "1c3219138ae49cac852b85beb5bcd4cd04a50134",
+      "new": "e71cab095cc22829e6c6dc92f570f0c69284cd10",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "2a2339748f6d419e2ef84b11eb2b099bce76fc9b",
+      "new": "ec06432977fa586e4afe36753306dcc229231248",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
     }
   ]
 }

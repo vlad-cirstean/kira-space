@@ -35,7 +35,7 @@ use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
 use kira_studio::sql::{SqlDialect, format_sql};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::Tint;
+use kira_ui::forms::{Tint, field_legend};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -945,24 +945,51 @@ fn kept_tint(range: std::ops::Range<usize>) -> Tint {
     }
 }
 
-/// Marks the `{{plain.name}}` and `{{secret.name}}` references to `names`.
+/// Each `{{plain.name}}` and `{{secret.name}}` of `text` with its name.
+fn kept_refs(text: &str) -> impl Iterator<Item = (std::ops::Range<usize>, &str)> {
+    spans(text).into_iter().filter_map(|span| {
+        let token = &text[span.range.clone()];
+        let inner = token.trim_start_matches('{').trim_end_matches('}').trim();
+        let name = inner
+            .strip_prefix("plain.")
+            .or_else(|| inner.strip_prefix("secret."))?;
+        let name = name.split('|').next().map_or("", str::trim);
+        Some((span.range, name))
+    })
+}
+
+/// Marks the kept references to `names`.
 fn name_marks(names: &[String]) -> Tints {
     let names = names.to_vec();
     Rc::new(move |text| {
-        let held = |token: &str| {
-            let inner = token.trim_start_matches('{').trim_end_matches('}').trim();
-            let name = inner
-                .strip_prefix("plain.")
-                .or_else(|| inner.strip_prefix("secret."));
-            let name = name.and_then(|n| n.split('|').next()).map(str::trim);
-            name.is_some_and(|n| names.iter().any(|held| held == n))
-        };
-        spans(text)
-            .into_iter()
-            .filter(|span| held(&text[span.range.clone()]))
-            .map(|span| kept_tint(span.range))
+        kept_refs(text)
+            .filter(|(_, name)| names.iter().any(|held| held == name))
+            .map(|(range, _)| kept_tint(range))
             .collect()
     })
+}
+
+/// A body indented as JSON with its references kept as sent, though a bare one is no JSON value:
+/// each is indented as a number no body holds, then put back.
+fn pretty_kept_json(body: &str) -> Option<String> {
+    const SENTINEL_BASE: u64 = 7_000_000_000_000_000;
+    let refs: Vec<_> = kept_refs(body).map(|(range, _)| range).collect();
+    if refs.is_empty() || body.contains("7000000000000") {
+        return beautify::indent_json(body);
+    }
+    let mut swapped = String::new();
+    let mut at = 0;
+    for (sentinel, range) in (SENTINEL_BASE..).zip(&refs) {
+        swapped.push_str(&body[at..range.start]);
+        swapped.push_str(&sentinel.to_string());
+        at = range.end;
+    }
+    swapped.push_str(&body[at..]);
+    let mut pretty = beautify::indent_json(&swapped)?;
+    for (sentinel, range) in (SENTINEL_BASE..).zip(refs) {
+        pretty = pretty.replace(&sentinel.to_string(), &body[range]);
+    }
+    Some(pretty)
 }
 
 /// Marks the placeholders of `statement` that bind kept variables; other text gets none.
@@ -1048,7 +1075,20 @@ impl Statement {
     }
 }
 
-/// A switch between two views: each side puts its value through `set`.
+/// Content with its word tabs in their own right column, so code never runs under them.
+fn with_tabs(content: impl IntoElement, tabs: Option<AnyElement>) -> gpui::Div {
+    div()
+        .flex()
+        .items_start()
+        .gap(px(lengths::S_5))
+        .child(div().min_w_0().flex_1().child(content))
+        .children(tabs)
+}
+
+/// The first code line, which the word tabs centre on.
+const TAB_LINE: f32 = 18.0;
+
+/// The word tabs that switch between two views: each side puts its value through `set`.
 fn view_switch<V: 'static>(
     sides: [(&'static str, Message, bool); 2],
     current: bool,
@@ -1056,7 +1096,12 @@ fn view_switch<V: 'static>(
     window: &mut Window,
     cx: &mut Context<V>,
 ) -> AnyElement {
-    let mut row = div().flex().gap(px(lengths::S_1));
+    let mut row = div()
+        .flex()
+        .flex_none()
+        .h(px(TAB_LINE))
+        .items_center()
+        .gap(px(lengths::S_5));
     for (testid, message, value) in sides {
         let me = cx.weak_entity();
         row = row.child(toggle_button(
@@ -1065,7 +1110,7 @@ fn view_switch<V: 'static>(
                 label: t(cx, message, &[]).into(),
                 glyph: None,
                 pressed: current == value,
-                variant: ToggleVariant::Default,
+                variant: ToggleVariant::Text,
                 size: ToggleSize::Sm,
                 on_press: Some(Rc::new(move |_, cx| {
                     me.update(cx, |this, cx| {
@@ -1085,6 +1130,7 @@ fn view_switch<V: 'static>(
 impl Render for Statement {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut tabbed = None;
         let code = match &self.formatted {
             Some(formatted) => {
                 let tabs = view_switch(
@@ -1101,7 +1147,7 @@ impl Render for Statement {
                     window,
                     cx,
                 );
-                column = column.child(tabs);
+                tabbed = Some(tabs);
                 if self.show_formatted {
                     formatted
                 } else {
@@ -1110,7 +1156,7 @@ impl Render for Statement {
             }
             None => &self.as_sent,
         };
-        column = column.child(code.element(cx));
+        column = column.child(with_tabs(code.element(cx), tabbed));
         if !self.params.is_empty() {
             let rows = self
                 .params
@@ -1449,7 +1495,7 @@ impl RequestView {
                 return Err(String::new());
             }
             let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
-                .then(|| beautify::indent_json(&body.text))
+                .then(|| pretty_kept_json(&body.text))
                 .flatten();
             match json {
                 Some(pretty) => {
@@ -2144,7 +2190,11 @@ pub(super) fn request_box(
         .size(ButtonSize::Inline)
         .pressed(open)
         .on_press(toggle);
-    let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(toggle);
+    let mut column = div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_2))
+        .child(div().flex().child(toggle));
     if let Some(content) = content {
         column = column.child(mark(format!("{testid}-content"), div().child(content)));
     }
@@ -2167,9 +2217,7 @@ fn loading(cx: &App) -> impl IntoElement {
 }
 
 fn heading(label: String) -> gpui::Div {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(label))
+    field_legend(label).pt_0()
 }
 
 /// A card's variables in their box, above what reads them, so they are seen before the answer.
@@ -2571,7 +2619,7 @@ impl Render for ResponseBody {
                 column = column.child(boxed("db-review-box-result", sent));
             }
             Some(Ok(held)) => {
-                let mut view = div().flex().flex_col().gap(px(lengths::S_1)).children(tabs);
+                let mut view = div().flex().flex_col().gap(px(lengths::S_1));
                 if self.show_raw {
                     view = view.children(held.raw.clone());
                 } else if held.reply.is_error {
@@ -2581,7 +2629,7 @@ impl Render for ResponseBody {
                     view = view.child(code.element(cx));
                 }
                 column = column
-                    .child(boxed("db-review-box-result", view))
+                    .child(boxed("db-review-box-result", with_tabs(view, tabs)))
                     .children(exec::filter("db-review", &self.filter, cx));
                 if !held.keep.is_empty() {
                     let list = staged_list("db-review-keep", &held.keep, cx);
@@ -3358,9 +3406,7 @@ impl Render for Preview {
             column = column.child(failure("db-mcp-preview-error", error.clone()));
             return mark("db-mcp-preview", column);
         }
-        if self.grid.is_some() {
-            column = column.child(self.view_tabs(window, cx));
-        }
+        let tabs = self.grid.is_some().then(|| self.view_tabs(window, cx));
         if self.unreadable {
             let hint = t(cx, studio::DB_MCP_PREVIEW_UNREADABLE_HINT, &[]);
             column = column.child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));
@@ -3373,18 +3419,27 @@ impl Render for Preview {
                     .child(text(words)),
             )
         };
-        match self.grid.take() {
+        let body = match self.grid.take() {
             Some(grid) if !self.show_raw => {
-                column = column
+                let body = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(1.5 * lengths::S_1))
                     .child(self.table(&grid, window, cx))
                     .children(self.popover(&grid, cx));
                 self.grid = Some(grid);
+                body
             }
             grid => {
-                column = column.children(self.raw.as_ref().map(|code| code.element(cx)));
+                let body = div().children(self.raw.as_ref().map(|code| code.element(cx)));
                 self.grid = grid;
+                body
             }
-        }
+        };
+        // A row of their own: the grid's fixed columns need the whole width.
+        column = column
+            .children(tabs.map(|tabs| div().flex().justify_end().child(tabs)))
+            .child(body);
         if !self.footnote.is_empty() {
             column = column.child(muted("db-mcp-preview-summary", self.footnote.join(" · ")));
         }

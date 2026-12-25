@@ -1,9 +1,9 @@
-import { expect as playwrightExpect } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { appNow, webLocator } from '@workbench/testing/ui/webOnly';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { appNow } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot } from '../mockRuntime';
 import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
@@ -357,7 +357,9 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       .toEqual([]);
 
     const select = dialog.locator('[data-testid="run-param-input-region"]');
-    await playwrightExpect(webLocator(select)).toHaveJSProperty('tagName', 'SELECT');
+    await expect(
+      dialog.locator(`[data-testid="run-param-input-region"]${part('select-control')}`),
+    ).toHaveCount(1);
     await select.selectOption('eu-west-1');
     await expect
       .poll(

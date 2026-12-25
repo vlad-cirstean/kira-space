@@ -13,11 +13,10 @@ use super::overlays::OverlayRegistry;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CornerSlot {
     Prompts,
-    Shared,
     Toasts,
 }
 
-const BLOCKS: usize = 3;
+const BLOCKS: usize = 2;
 
 #[derive(Default)]
 pub struct Corner {

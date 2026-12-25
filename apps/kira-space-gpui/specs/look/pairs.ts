@@ -283,6 +283,12 @@ function node(
   children(run, found.web, found.gpui, roots, off);
 }
 
+/** Grids recycle and reorder their row nodes, so a row that names its record pairs by it. */
+const alike = (web: LookNode, gpui: LookNode): boolean => {
+  const [a, b] = [web.attrs['data-row'], gpui.attrs['data-row']];
+  return web.testid === gpui.testid && (a === undefined || b === undefined || a === b);
+};
+
 function children(
   run: Run,
   web: LookNode,
@@ -292,7 +298,7 @@ function children(
 ): void {
   const rest = [...gpui.children];
   for (const child of web.children) {
-    const at = rest.findIndex((other) => other.testid === child.testid);
+    const at = rest.findIndex((other) => alike(child, other));
     if (at < 0) putter(run, child)('present', 'yes', 'no');
     else node(run, child, rest.splice(at, 1)[0] as LookNode, [web, gpui], roots, drifted);
   }

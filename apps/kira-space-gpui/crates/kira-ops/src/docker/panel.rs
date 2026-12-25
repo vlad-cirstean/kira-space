@@ -369,6 +369,9 @@ impl DockerPanel {
             let (rows, store) = (rows.clone(), store.clone());
             move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
                 if let Some(Row::Container { container, .. }) = rows.get(index) {
+                    store.update(cx, |s, cx| {
+                        s.open_container(&container.id, DetailTab::Overview, cx)
+                    });
                     let items = container_menu(container, &store, cx);
                     open_menu(window, at, items, cx);
                 }
@@ -654,7 +657,10 @@ fn list_loading(cx: &App) -> AnyElement {
 }
 
 fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
-    let mut state = empty_state(error).icon("warning").fill(true);
+    let mut state = empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
+        .icon("warning")
+        .description(error)
+        .fill(true);
     if retryable {
         let retry = action_button("query-retry")
             .icon("refresh")

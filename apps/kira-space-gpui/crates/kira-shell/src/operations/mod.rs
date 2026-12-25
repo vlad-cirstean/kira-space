@@ -8,6 +8,7 @@ mod words;
 
 use std::collections::HashSet;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, AppContext as _, ClipboardItem, Context, Entity, FocusHandle, Focusable as _,
@@ -25,6 +26,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{automations, common, studio, workbench};
 use kira_studio::Connections;
@@ -72,6 +74,9 @@ pub(crate) struct OpsPanel {
     menu: Option<Menu>,
     tr: Translator,
     tick: Option<Interval>,
+    /// The row whose command was just copied; its button shows the check.
+    copied: Option<String>,
+    clear_copied: Debounce<Self>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -117,6 +122,8 @@ impl OpsPanel {
             menu: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
+            copied: None,
+            clear_copied: Debounce::new(Duration::from_millis(1500)),
             _subscriptions: subscriptions,
         };
         if Persisted::read(oplog::SHOW_BACKGROUND_KEY, cx) == Some(true) {
@@ -336,6 +343,17 @@ impl OpsPanel {
             kira_ui::list::NavAction::None => return,
         }
         cx.stop_propagation();
+    }
+
+    /// Copies a row's command and shows the check on its button for a moment.
+    fn copy_command(&mut self, id: String, command: String, cx: &mut Context<Self>) {
+        self.copy(command, workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE, cx);
+        self.copied = Some(id);
+        self.clear_copied.call(cx, |this, cx| {
+            this.copied = None;
+            cx.notify();
+        });
+        cx.notify();
     }
 
     fn copy(

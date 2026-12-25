@@ -2,6 +2,7 @@
 
 use gpui::{App, Context, Entity, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::content_type::content_type_for;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
@@ -139,6 +140,7 @@ impl HttpView {
         cx: &mut Context<Self>,
         apply: impl FnOnce(&mut FormRow),
     ) {
+        self.tables.promote_form(row, window, cx);
         let Some(rows) = self.tables.edit_form(row, apply, cx) else {
             return;
         };
@@ -161,6 +163,7 @@ impl HttpView {
             move |view, file, window, cx| {
                 view.set_form_row(row, window, cx, |held| {
                     held.path = file.path;
+                    content_type_for(&file.name).clone_into(&mut held.content_type);
                     held.file_name = file.name;
                     held.file_size = file.size;
                 });

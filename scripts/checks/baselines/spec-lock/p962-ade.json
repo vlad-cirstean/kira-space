@@ -59,6 +59,24 @@
       "old": "898c3ae03fa7f7ed0f83c4472dad2a0fabfc6a5f",
       "new": "b01e1a95cccc83d26aa9153198930d2f9d53ab2c",
       "reason": "mock the board reads the repos page makes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "48ba292b851e60800cf364a1e2d8f0df0d28ba66",
+      "new": "fdc96ef15a0a57ebeb6d71176fcf39d4196dd907",
+      "reason": "title bar padding and class lists answer truthfully on GPUI"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "b5fedfc82bae785d0be55f66249616cb5f841974",
+      "new": "268615aa71695a1eaa367ebd4fe9037e345ef283",
+      "reason": "title bar padding and class lists answer truthfully on GPUI"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "bae3e1dcc394324d6238bfcacfb320bf75281bd4",
+      "new": "f2fcaf5b00beda0b1fde5630746ba93732762e5f",
+      "reason": "title bar padding and class lists answer truthfully on GPUI"
     }
   ]
 }

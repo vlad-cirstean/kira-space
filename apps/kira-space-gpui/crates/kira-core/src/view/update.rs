@@ -3,7 +3,7 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
-    SharedString, Window, div,
+    SharedString, Styled as _, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -11,7 +11,9 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 
 use super::PRODUCT;
+use super::chord::chorded;
 use super::layers::{LayerHost, Opens};
+use crate::shortcuts::{ShortcutId, chord};
 use crate::stores::Shared;
 use crate::text::t;
 use crate::update::{AppUpdate, UpdateDialog};
@@ -177,6 +179,7 @@ impl Render for UpdateView {
             view = view.body(part);
         }
         let dialog = self.model.clone();
+        let install = matches!(step, Step::InstallFailed | Step::Ready).then(|| update.clone());
         let button = |id: &'static str, label: SharedString, variant: ButtonVariant| {
             action_button(id)
                 .label(label)
@@ -217,11 +220,22 @@ impl Render for UpdateView {
                         label.into(),
                         ButtonVariant::DialogPrimary,
                     )
+                    .shortcut(chord(ShortcutId::FormSubmit, cx))
                     .on_press(move |_, cx| update.update(cx, |u, cx| u.install(cx))),
                 );
             }
         }
-        view.into_any_element()
+        match install {
+            None => view.into_any_element(),
+            // The submit chord installs, as the web's.
+            Some(update) => chorded(div().absolute().inset_0(), move |approve, _, cx| {
+                if approve {
+                    update.update(cx, |u, cx| u.install(cx));
+                }
+            })
+            .child(view)
+            .into_any_element(),
+        }
     }
 }
 

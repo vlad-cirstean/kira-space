@@ -40,14 +40,22 @@ pub struct LogLine {
 
 impl LogLine {
     pub fn new(id: u64, stream: &str, line: impl Into<SharedString>) -> Self {
+        let mut text: SharedString = line.into();
+        // A chunk ends with its newline; the row is the line without it.
+        if let Some(line) = text.strip_suffix('\n') {
+            text = line.to_owned().into();
+        }
         Self {
             id,
-            text: line.into(),
+            text,
             stream: stream.to_owned().into(),
             ts: None,
         }
     }
 }
+
+/// The most lines a wrapped log measures at once.
+const MEASURED_LINES: usize = 5_000;
 
 type OnFollow = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
@@ -186,23 +194,15 @@ impl LogLines {
     }
 }
 
-fn palette(index: u8) -> Hsla {
-    match index {
-        0 => colours::FG_SUBTLE,
-        1 | 9 => colours::ERROR,
-        2 | 10 => colours::OK,
-        3 | 11 => colours::WARN,
-        4 | 12 => colours::INFO,
-        5 | 13 => colours::HUE_MAGENTA,
-        6 | 14 => colours::HUE_TEAL,
-        _ => colours::FG,
-    }
-    .hsla()
-}
+/// The sixteen colours the web's ANSI parser names, normal then bright.
+const PALETTE: [u32; 16] = [
+    0x000000, 0xbb0000, 0x00bb00, 0xbbbb00, 0x0000bb, 0xbb00bb, 0x00bbbb, 0xffffff, 0x555555,
+    0xff5555, 0x00ff00, 0xffff55, 0x5555ff, 0xff55ff, 0x55ffff, 0xffffff,
+];
 
 fn resolve(colour: AnsiColour) -> Hsla {
     match colour {
-        AnsiColour::Palette(i) => palette(i),
+        AnsiColour::Palette(i) => gpui::rgb(PALETTE[usize::from(i) % PALETTE.len()]).into(),
         AnsiColour::Rgb(r, g, b) => {
             gpui::rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)).into()
         }
@@ -330,7 +330,17 @@ impl Rows {
     fn row(&self, index: usize) -> AnyElement {
         let line = &self.lines[index];
         let body = line.text.trim_end_matches('\n');
-        let (shown, styles) = runs(&parse_ansi(body), &self.needle);
+        let segments = parse_ansi(body);
+        let (shown, styles) = runs(&segments, &self.needle);
+        // A line with escapes shows each of its segments, as the web's spans do.
+        let mut spans = Vec::new();
+        if body.contains('\u{1b}') {
+            let mut at = 0;
+            for segment in &segments {
+                spans.push(at..at + segment.text.len());
+                at += segment.text.len();
+            }
+        }
         let (state, id) = (self.state.clone(), line.id);
         let mut row = div()
             .id(("log-row", index))
@@ -389,7 +399,8 @@ impl Rows {
             .collect();
         let content = text(shown)
             .highlights(styles)
-            .mark_ranges("text-mark", hits);
+            .mark_ranges("text-mark", hits)
+            .mark_ranges("ansi-span", spans);
         row = if self.wrap {
             row.child(div().flex_1().min_w_0().child(content))
         } else {
@@ -500,7 +511,12 @@ impl LogLines {
                 list.clone()
             }
             None => {
-                let list = ListState::new(0, ListAlignment::Top, px(200.0));
+                let mut list = ListState::new(0, ListAlignment::Top, px(200.0));
+                // Unmeasured lines have no height, so the scroll's end would fall short. Past
+                // this many, measuring every line at a new width costs more than it gives.
+                if lines.len() <= MEASURED_LINES {
+                    list = list.measure_all();
+                }
                 list.set_follow_mode(FollowMode::Tail);
                 list.splice(0..0, lines.len());
                 if follow.is_none() && !lines.is_empty() {
@@ -696,6 +712,19 @@ impl RenderOnce for LogLines {
             .focus(&focus)
             .flag("following", following);
         // A wrapped list keeps its own offset.
-        if wraps { marked } else { marked.scroll(&base) }
+        match wrapped {
+            Some(list) => {
+                let view = list.viewport_bounds().size;
+                let top = -list.scroll_px_offset_for_scrollbar().y;
+                let height = view.height + list.max_offset_for_scrollbar().y;
+                marked.scroll_at(
+                    0.0,
+                    f64::from(top),
+                    f64::from(view.width),
+                    f64::from(height),
+                )
+            }
+            None => marked.scroll(&base),
+        }
     }
 }

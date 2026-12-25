@@ -190,7 +190,13 @@ impl StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut bar = NativeStatusBar::new();
+        // The web bar has no rule of its own and pads 8px at each end.
+        let mut bar = NativeStatusBar::new()
+            .border_t_0()
+            .py_0()
+            .h_full()
+            .px(px(lengths::S_4))
+            .gap(px(lengths::S_4));
         // Each side is one mark, so a spec tells which side an item sits on.
         let side = |id: &'static str, items: Vec<AnyElement>| {
             mark(
@@ -322,7 +328,8 @@ impl RenderOnce for SettingsFrame {
                     .focus(&focus)
                     .data("section", entry.id.clone())
                     .depth(entry.depth)
-                    .selected(on),
+                    .selected(on)
+                    .padded(),
             );
         }
         let mut frame = div()

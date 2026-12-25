@@ -180,9 +180,7 @@ impl Render for Setup {
             ],
         );
         let running = t(cx, common::STATE_RUNNING_STATUS, &[]);
-        let log = self
-            .log
-            .view("ade-run-log", |this: &mut Self| &mut this.log, cx);
+        let log = self.log.view("ade-run-log", cx);
         let mut block = script_progress(state, title, running)
             .elapsed(self.elapsed(cx))
             .note(self.facts.note.clone());

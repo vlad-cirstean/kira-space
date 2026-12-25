@@ -6,6 +6,5 @@ gpui-base 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for two changes. `
 and `prepaint` rewraps only when its own wrap width changes. Drop this copy and the
 `[patch.crates-io]` entry in `Cargo.toml` when a gpui-base release fixes it.
 
-`src/text/node.rs` (`render_table`): a table style with `width: auto` gets a frame as wide as its
-columns, not the whole text column. The web's prose tables are content-sized. Upstream has no
-option for this.
+`src/resizable/{mod,panel}.rs`: a handle drag keeps the boundary's distance from the press. Upstream
+moves the boundary to the pointer, so a press off the boundary changes the size by that offset.

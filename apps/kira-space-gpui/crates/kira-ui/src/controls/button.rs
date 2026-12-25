@@ -152,6 +152,9 @@ impl Look {
     }
 }
 
+/// The web's default button icon size.
+const GLYPH: f32 = 13.0;
+
 #[derive(IntoElement)]
 pub struct ActionButton {
     content: Option<AnyElement>,
@@ -184,7 +187,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         label: None,
         name: None,
         icon: None,
-        icon_size: lengths::T_MD,
+        icon_size: GLYPH,
         variant: ButtonVariant::default(),
         size: ButtonSize::default(),
         outline: None,
@@ -223,6 +226,7 @@ impl ActionButton {
         self
     }
 
+    /// The icon's box, where the web twin draws another size than 13.
     #[must_use]
     pub fn icon_size(mut self, size: f32) -> Self {
         self.icon_size = size;
@@ -473,7 +477,7 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
             ButtonSize::Title => el.size(px(lengths::H_SM)),
-            ButtonSize::TitleTab => el.size(px(lengths::H_MD)),
+            ButtonSize::TitleTab => el.size(px(lengths::CONTROL_H_LG)),
             ButtonSize::TitleLabelled => el
                 .h(px(lengths::H_SM))
                 .gap(px(lengths::S_2))
@@ -484,6 +488,9 @@ impl RenderOnce for ActionButton {
         }
         if let Some(fill) = look.fill {
             el = el.bg(fill);
+        }
+        if self.variant == ButtonVariant::LinkMeta {
+            el = el.underline().text_decoration_color(colours::BORDER.hsla());
         }
         let (hover_text, hover_fill, link) =
             (look.hover_text, look.hover_fill, self.variant.is_link());
@@ -508,7 +515,7 @@ impl RenderOnce for ActionButton {
                     | ButtonSize::Title
             );
         if self.pending {
-            el = el.child(icon("loading").spinning(true).size(lengths::T_MD));
+            el = el.child(icon("loading").spinning(true).size(self.icon_size));
         } else if let Some(name) = self.icon {
             el = el.child(icon(name).size(self.icon_size));
         }

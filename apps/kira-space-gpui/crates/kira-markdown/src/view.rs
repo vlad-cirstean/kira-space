@@ -6,11 +6,10 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Bounds, Context, ElementId, Entity, EventEmitter, FontWeight,
-    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Length, Overflow,
-    ParentElement as _, Pixels, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
-    relative, rems, transparent_black,
+    AnyElement, AppContext as _, Bounds, Context, Entity, EventEmitter, FontWeight, HighlightStyle,
+    ImageSource, InteractiveElement as _, IntoElement, Overflow, ParentElement as _, Pixels,
+    Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled as _, Subscription, Window, div, px, relative, rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
 use kira_core::text::t;
@@ -34,7 +33,12 @@ pub enum MarkdownEvent {
 }
 
 enum Shown {
-    Prose(SharedString),
+    /// Prose, or one table of a proof.
+    Part {
+        state: Entity<TextViewState>,
+        text: SharedString,
+        table: bool,
+    },
     Document {
         state: Entity<TextViewState>,
         plain: SharedString,
@@ -106,13 +110,22 @@ impl Markdown {
         self.text = Some(text.clone());
         self.ready.clear();
         self.waiting = 0;
+        // The recording build asks where words, links and headings were painted.
+        let state = |text: &str, cx: &mut Context<Self>| {
+            cx.new(|cx| TextViewState::markdown(text, cx).hit_testable(RECORDING))
+        };
+        let part = |text: String, table: bool, cx: &mut Context<Self>| Shown::Part {
+            state: state(&text, cx),
+            text: text.into(),
+            table,
+        };
         self.blocks = source::blocks(&text, self.flavour)
             .into_iter()
             .map(|block| match block {
-                Block::Prose(text) => Shown::Prose(text.into()),
+                Block::Prose(text) => part(text, false, cx),
+                Block::Table(text) => part(text, true, cx),
                 Block::Document { text, headings } => Shown::Document {
-                    // The recording build asks where links and headings were painted.
-                    state: cx.new(|cx| TextViewState::markdown(&text, cx).hit_testable(RECORDING)),
+                    state: state(&text, cx),
                     plain: text.into(),
                     headings,
                 },
@@ -163,7 +176,7 @@ impl Markdown {
     /// Scrolls the pane until a line the view asked for, out of sight, is at its top.
     fn scroll_to(&mut self, line: Bounds<Pixels>, cx: &mut Context<Self>) {
         let mut offset = self.scroll.offset();
-        offset.y -= line.top() - self.scroll.bounds().top() - px(lengths::S_4);
+        offset.y -= line.top() - self.scroll.bounds().top() - px(lengths::S_5);
         let lowest = -self.scroll.max_offset().y;
         offset.y = offset.y.max(lowest).min(px(0.0));
         self.scroll.set_offset(offset);
@@ -196,9 +209,10 @@ impl Markdown {
 /// The web's `.kira-prose`: headings scaled from the body size, tables as wide as their content
 /// with bold heads, code on the field colour.
 fn prose() -> TextViewStyle {
-    let mut table = StyleRefinement::default();
+    let mut table = StyleRefinement::default()
+        .text_size(px(lengths::T_MD))
+        .bg(transparent_black());
     table.overflow.x = Some(Overflow::Scroll);
-    table.size.width = Some(Length::Auto);
     table.corner_radii.top_left = Some(px(0.0).into());
     table.corner_radii.top_right = Some(px(0.0).into());
     table.corner_radii.bottom_left = Some(px(0.0).into());
@@ -210,11 +224,10 @@ fn prose() -> TextViewStyle {
     let cell = StyleRefinement::default()
         .px(px(lengths::S_4))
         .py(px(lengths::S_2))
-        .line_height(relative(1.5))
         .whitespace_nowrap();
     let code = StyleRefinement::default()
         .bg(colours::BG_INPUT.hsla())
-        .p(px(lengths::S_2))
+        .p(px(lengths::S_4))
         .rounded(px(lengths::RADIUS_SM));
     TextViewStyle::default()
         .paragraph_gap(rems(0.5))
@@ -262,16 +275,22 @@ impl Render for Markdown {
         let blocks: Vec<AnyElement> = self
             .blocks
             .iter()
-            .enumerate()
-            .map(|(at, block)| match block {
-                Shown::Prose(text) => {
-                    let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
-                    let view = self.view(TextView::markdown(id, text.clone()), cx);
-                    block_box(
-                        view,
-                        text,
-                        RECORDING.then(|| stated::tables(text)).flatten(),
-                    )
+            .map(|block| match block {
+                Shown::Part { state, text, table } => {
+                    let view = self.view(TextView::new(state), cx);
+                    let said = RECORDING.then(|| match table {
+                        true => stated::table(state.clone(), text),
+                        false => stated::prose(state.clone(), text),
+                    });
+                    // In a row a table takes its content's width, elsewhere it would fill the pane.
+                    let part = div().relative().max_w_full().child(view).children(said);
+                    div()
+                        .w_full()
+                        .flex_none()
+                        .pb(px(lengths::S_4))
+                        .map(|el| if *table { el.flex() } else { el })
+                        .child(part)
+                        .into_any_element()
                 }
                 Shown::Document { state, plain, .. } => {
                     let this = cx.entity().downgrade();
@@ -297,8 +316,8 @@ impl Render for Markdown {
             .flex()
             .flex_col()
             .w_full()
-            .gap(px(lengths::S_4))
-            .when(!self.flush, |el| el.p(px(lengths::S_4)))
+            .when(!self.flush, |el| el.p(px(lengths::S_5)))
+            .line_height(relative(1.5))
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
             .track_scroll(&self.scroll)

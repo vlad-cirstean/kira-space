@@ -291,7 +291,7 @@ impl ExecCard {
                 .items_center()
                 .gap(px(lengths::S_2))
                 .child(picture)
-                .child(said);
+                .child(mark("exec-action-words", said).font_data());
             line = line.child(
                 mark(format!("{}-field-action", self.prefix), said)
                     .data("field", action.field.clone())
@@ -619,7 +619,12 @@ impl ExecCard {
             if self.raw_open {
                 raw = raw.child(self.lines(cx));
             }
-            column = column.child(row(None, None, raw.into_any_element()));
+            // Under fields it lines up with their values; alone it starts at the left.
+            column = column.child(if self.view.fields.is_empty() {
+                div().child(raw)
+            } else {
+                row(None, None, raw.into_any_element())
+            });
         }
         column.into_any_element()
     }

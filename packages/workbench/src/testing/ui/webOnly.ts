@@ -169,12 +169,20 @@ export async function pasteText(target: UiLocator, text: string): Promise<void> 
 }
 
 /** Whether the topmost element at a viewport point is inside `[data-testid=testid]`. */
-export const insideAt = (page: UiPage, x: number, y: number, testid: string): Promise<boolean> =>
-  webPage(page).evaluate(
+export async function insideAt(
+  page: UiPage,
+  x: number,
+  y: number,
+  testid: string,
+): Promise<boolean> {
+  const driver = otherDriver(page);
+  if (driver) return driver.insideAt(page.locator(`[data-testid="${testid}"]`), x, y);
+  return webPage(page).evaluate(
     ([px, py, id]) =>
       !!document.elementFromPoint(px as number, py as number)?.closest(`[data-testid="${id}"]`),
     [x, y, testid] as const,
   );
+}
 
 export const parentElement = (locator: UiLocator): UiLocator =>
   webLocator(locator).locator('xpath=..');
@@ -210,6 +218,22 @@ export const fileIcon = (page: UiPage, row: UiLocator, iconPart: string) =>
     ? { icon: row.locator(`${iconPart} [data-file-icon]`), drawnBy: 'data-file-icon' }
     : { icon: row.locator(`${iconPart}[style*="mask-image"]`), drawnBy: 'style' };
 
-/** The class list on the web; GPUI marks have none, so two of them compare equal. */
+// What the classes of a control express, read off a GPUI mark. Width is the label's.
+const LOOK = [
+  'color',
+  'background-color',
+  'border-color',
+  'border-radius',
+  'height',
+  'opacity',
+  'font-size',
+  'font-weight',
+];
+
+/** The class list on the web, the painted look on GPUI: equal values mean styled alike. */
 export const classList = (page: UiPage, target: UiLocator): Promise<string | null> =>
-  otherDriver(page) ? Promise.resolve(null) : target.getAttribute('class');
+  otherDriver(page)
+    ? Promise.all(LOOK.map(async (name) => `${name}:${await style(target, name)}`)).then((look) =>
+        look.join(';'),
+      )
+    : target.getAttribute('class');

@@ -168,6 +168,10 @@ const PARTS = {
   'tree-label': { web: '.label', mark: 'tree-label' },
   'tab-title': { web: '.tab-title', mark: 'tab-title' },
   'request-splitter': { web: '.request-splitter', mark: 'request-splitter' },
+  'exec-action-words': {
+    web: '[data-testid$="-field-action"] > .font-data',
+    mark: 'exec-action-words',
+  },
   'workbench-shell': { web: '.workbench-shell', mark: 'workbench-shell' },
   'editor-token-span': { web: 'span', mark: 'editor-token' },
   'grid-host': { web: '.slick-grid-host', mark: 'grid-host' },
@@ -192,6 +196,9 @@ const PARTS = {
   'editor-background': { web: '.monaco-editor-background', mark: 'editor-background' },
   'filter-label': { web: 'span', mark: 'filter-label' },
   'console-input': { web: 'textarea', mark: 'console-input' },
+  // A select, not a toggle group.
+  'select-control': { web: ':is(select)', attr: '[role="combobox"]' },
+  'swatch-none': { web: '.swatch-none', attr: '[data-class="swatch-none"]' },
 } as const satisfies Record<string, UiPart>;
 
 export type UiPartName = keyof typeof PARTS;

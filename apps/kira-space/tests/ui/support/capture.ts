@@ -21,6 +21,8 @@ const installMocks = async (
 
 export const captureTest = createUiFixtures<{ control: ControlMockHandle }, RelaunchOptions>({
   distDir: DIST_DIR,
+  // The specs claim the Mac's chords, which the web run's browser reports.
+  mac: true,
   installMocks,
   readySelector: '[data-testid="capture-window"]',
 });

@@ -343,6 +343,15 @@ impl FieldTable {
         }
     }
 
+    /// Makes the trailing blank row real and brings the next one, when `id` names it.
+    pub fn promote(&mut self, id: u64, window: &mut Window, cx: &mut Context<Self>) {
+        if self.rows.last().is_some_and(|row| row.id == id) {
+            let made = self.row(&FieldRow::blank(), window, cx);
+            self.rows.push(made);
+            cx.notify();
+        }
+    }
+
     /// Typing in the blank row makes it real and brings the next one.
     fn typed(
         &mut self,

@@ -36,6 +36,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.role === 'group' && node.label !== undefined) attribs.label = node.label;
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
+  if (node.attrs?.['data-readonly'] === 'true') attribs.readonly = '';
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   const current = node.attrs?.['data-current'];
   if (current === 'true' || current === 'step') attribs['aria-current'] = current;
@@ -44,6 +45,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   // Only an input's kind is the web's `type`; other marks use `data-type` for their own values.
   const type = node.attrs?.['data-type'];
   if (type === 'password' || type === 'text') attribs.type = type;
+  if (node.attrs?.['data-inert'] !== undefined) attribs.inert = '';
   const keys = node.attrs?.['data-keyshortcuts'];
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
@@ -70,6 +72,7 @@ const ATTRIBUTES = new Set([
   'role',
   'value',
   'placeholder',
+  'readonly',
   'type',
   'aria-invalid',
   'aria-current',
@@ -78,6 +81,7 @@ const ATTRIBUTES = new Set([
   'aria-keyshortcuts',
   'disabled',
   'label',
+  'inert',
   'aria-label',
   'aria-selected',
   'aria-expanded',

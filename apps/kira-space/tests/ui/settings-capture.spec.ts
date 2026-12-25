@@ -36,7 +36,7 @@ test('Save writes the toggle', async ({ relaunch }) => {
 test('the recorder turns a keydown into an accelerator and reset restores the default', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch();
+  const { window: page, control } = await relaunch({ mac: true });
   await openPane(page);
   const hotkey = page.locator(id('settings-capture-hotkey'));
   await hotkey.focus();
