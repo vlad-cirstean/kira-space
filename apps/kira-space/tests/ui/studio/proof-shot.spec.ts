@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, studioTest as test } from '../fixtures';
-import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
   bigTable,
@@ -12,6 +11,7 @@ import {
   openProofWindow,
   proofControl,
   SESSION_ID,
+  shotClipboard,
   stepSnapshot,
   threeSteps,
   viewState,
@@ -86,39 +86,21 @@ function crop(
 }
 
 function difference(a: Pixels, b: Pixels): { mean: number; over: number } {
-  const width = Math.min(a.width, b.width);
-  const height = Math.min(a.height, b.height);
+  expect([a.width, a.height]).toEqual([b.width, b.height]);
+  const pixels = a.width * a.height;
   let sum = 0;
   let over = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let far = 0;
-      for (let k = 0; k < 3; k++) {
-        const one = a.data[(y * a.width + x) * a.channels + k] ?? 0;
-        const two = b.data[(y * b.width + x) * b.channels + k] ?? 0;
-        far = Math.max(far, Math.abs(one - two));
-      }
-      sum += far;
-      if (far > FAR) over++;
+  for (let i = 0; i < pixels; i++) {
+    let far = 0;
+    for (let k = 0; k < 3; k++) {
+      const one = a.data[i * a.channels + k] ?? 0;
+      far = Math.max(far, Math.abs(one - (b.data[i * b.channels + k] ?? 0)));
     }
+    sum += far;
+    if (far > FAR) over++;
   }
-  return { mean: sum / (width * height), over: over / (width * height) };
+  return { mean: sum / pixels, over: over / pixels };
 }
-
-const multiImage = () => [
-  {
-    channel: IPC.proofShotClipboard,
-    response: contract('proof', 'ProofService.ShotClipboard'),
-  },
-  {
-    channel: IPC.proofOpenShotClip,
-    response: { ...(contract('proof', 'ProofService.OpenShotClip') as Json), id: 'clip_test' },
-  },
-  {
-    channel: IPC.proofCommitShotClip,
-    response: contract('proof', 'ProofService.CommitShotClip'),
-  },
-];
 
 const added = (log: { channel: string; args: unknown }[]) =>
   log
@@ -168,7 +150,7 @@ for (const shown of CASES) {
         control: [
           ...(shown.control ?? proofControl(shown.steps)),
           { channel: IPC.proofViewState, response: shown.views },
-          ...multiImage(),
+          ...shotClipboard(),
         ],
       });
       await openProofWindow(page, uiServer.url);

@@ -1,7 +1,12 @@
 import { expect, studioTest as test } from '../fixtures';
-import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openProofWindow, proofControl, shotFolder, threeSteps } from './support/proof';
+import {
+  openProofWindow,
+  proofControl,
+  shotClipboard,
+  shotFolder,
+  threeSteps,
+} from './support/proof';
 
 const CAPTURE_MS = 60_000;
 const PNG_PREFIX = 'iVBORw0KGgo';
@@ -9,20 +14,7 @@ const PNG_PREFIX = 'iVBORw0KGgo';
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
 
-const multiImage = (
-  commit: Json = { response: contract('proof', 'ProofService.CommitShotClip') },
-) => [
-  ...threeSteps(),
-  {
-    channel: IPC.proofShotClipboard,
-    response: contract('proof', 'ProofService.ShotClipboard'),
-  },
-  {
-    channel: IPC.proofOpenShotClip,
-    response: { ...(contract('proof', 'ProofService.OpenShotClip') as Json), id: 'clip_test' },
-  },
-  { channel: IPC.proofCommitShotClip, ...commit },
-];
+const multiImage = (commit?: Json) => [...threeSteps(), ...shotClipboard(commit)];
 
 const stepsReady = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({

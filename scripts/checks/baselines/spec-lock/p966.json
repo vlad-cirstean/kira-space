@@ -47,6 +47,24 @@
       "old": null,
       "new": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
       "reason": "a native spec holds the drawn screenshot to the pane, and the fixtures let it ask for window pictures"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-copy-all.spec.ts",
+      "old": "e4586815716b41e7baec994e4317fe00e5cd4d36",
+      "new": "55aea45a4e953e2507d381beeaa0eb9367668178",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "05747dbf648f06f1cce81687d2d8ffea719c87cf",
+      "new": "ffcbdf31aa052c210e188ef6abcf34fad0e27a86",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
+      "new": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
     }
   ],
   "desktopAdded": 1

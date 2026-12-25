@@ -40,6 +40,23 @@ export const shotLocation = (custom = false): Json => {
   return { ...base, custom: true, path: '/Users/test/Shots' };
 };
 
+/** A clipboard that takes several pictures, which `commit` ends. */
+export function shotClipboard(
+  commit: Json = { response: fixture('proof', 'ProofService.CommitShotClip') },
+): ControlSnapshot[] {
+  return [
+    {
+      channel: IPC.proofShotClipboard,
+      response: fixture('proof', 'ProofService.ShotClipboard'),
+    },
+    {
+      channel: IPC.proofOpenShotClip,
+      response: { ...fixture('proof', 'ProofService.OpenShotClip'), id: 'clip_test' },
+    },
+    { channel: IPC.proofCommitShotClip, ...commit },
+  ];
+}
+
 /** Height in pixels from a PNG's IHDR chunk (bytes 20-24), given its base64. */
 export function pngHeight(b64: string): number {
   const bytes = Buffer.from(b64.slice(0, 44), 'base64');
