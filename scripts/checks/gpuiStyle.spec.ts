@@ -195,8 +195,8 @@ describe('gpui share counter', () => {
     ).toEqual({ shared: 0, layout: 0, own: 0, neutral: 4 });
   });
 
-  test('resolves a closure of the file ahead of a shared name it does not import', () => {
-    const view = crate('kira-x', 'slice', 'fn a() { let badge = |w| w; badge(1); }');
-    expect(crateShare(view, sharedExports([ui, view])).shared).toBe(0);
+  test('reads no own look into a call of a closure the file binds', () => {
+    const view = crate('kira-x', 'slice', 'fn a() { let badge = |w| w; badge(1).px(px(4.0)); }');
+    expect(crateShare(view, sharedExports([ui, view])).own).toBe(0);
   });
 });

@@ -10,7 +10,7 @@
  * is a content box and counts as layout, and so is a gapless row or column around one child. The
  * other rows and columns are neutral: they are printed apart, with the share that counting them as
  * layout would give. A bare name resolves through the file's imports, else to the crate's own free
- * function or a closure the file binds.
+ * function; a call of a closure the file binds is never own look.
  */
 import {
   type Crate,
@@ -299,7 +299,7 @@ const localNames = (crate: Crate): Local => {
   };
 };
 
-/** `local` with the closures `code` binds, which shadow a shared name as a function does. */
+/** `local` with the closures `code` binds. A call of one restyles no shared component. */
 const withClosures = (local: Local, code: string): Local => {
   const bound = [...code.matchAll(/\blet\s+(\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => m[1]);
   return bound.length === 0 ? local : { ...local, free: new Set([...local.free, ...bound]) };
@@ -319,7 +319,8 @@ export function crateShare(crate: Crate, shared: Shared, notes: Notes = {}): Sha
     const imports = fileImports(code);
     const inFile = withClosures(local, code);
     for (const call of code.matchAll(CALL)) {
-      const kind = siteKind(code, call, shared, inFile, imports);
+      const kind = siteKind(code, call, shared, local, imports);
+      if (kind === 'own' && !siteKind(code, call, shared, inFile, imports)) continue;
       if (kind === 'neutral') notes.neutral = (notes.neutral ?? 0) + 1;
       else if (kind) count[kind]++;
       if (kind === 'own' && notes.ownSites) {
@@ -344,7 +345,9 @@ export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile;
         type && /^[A-Z]/.test(type)
           ? shared.assoc.has(`${type}::${name}`)
           : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
-      return component && siteKind(file.code, call, shared, inFile, imports) === 'own'
+      return component &&
+        siteKind(file.code, call, shared, local, imports) === 'own' &&
+        siteKind(file.code, call, shared, inFile, imports) === 'own'
         ? [{ file, index: call.index }]
         : [];
     });
