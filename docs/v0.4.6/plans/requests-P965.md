@@ -579,9 +579,9 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 
 ### kira-data: what the shared list blocks still lack
 
-- `virtual_list` for `doc_list`: no `data(..)` or accessible name on its mark (specs read `data-rowcount` on
-  `virtual-list`), and no hold on its scroll handle from the host. `doc_list` keeps its own list and arrow keys.
-- `list_box` for the pending diff list (`grid/preview.rs`): `Height` has no 96 px step (`PENDING_LIST_H`).
+Done: `virtual_list` has `data`, `label`, `own_press`, `padded`, `gutter` and `ListHandle::kept_scroll`;
+`doc_list` draws through it. `list_box` has `bare`, `Height::ListShort` is 96 px; the pending diff list
+uses both.
 
 ### Request: scale steps (kira-git and review window)
 
@@ -609,8 +609,10 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
 
 ## kira-data and kira-ops: style steps left
 
-- Helpers that return `AnyElement` (`input`, `text_line`, the docker `Control`) keep their `grow`/`wide` wrapper: nothing to call `fit` on. `SecretInput` and `Field` have no `fit`.
-- No word takes a size or weight beside its colour (`Xs` muted meta, medium clipped title, `Xs` glyph line). Those lines stay hand-styled.
+Done: `Field`, `SecretInput` and `FormTextarea` have `fit`, the `ops` input helpers return the input or
+take a `fit`, and `muted_xs_of`, `clipped_medium` and `glyph_line_sm` take the three hand-styled lines.
+Kept: the Docker key and value row's key box, which also must not shrink (`Fit` has no such case).
+
 Done: `list_row` check rows have `disabled`, `before_check` and a square reporting its state,
 `list_box` has `track_scroll`, `Height::ListTall` is 256 px; the filter lists, MCP table rows and
 privacy review list use them.

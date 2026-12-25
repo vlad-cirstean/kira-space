@@ -206,10 +206,12 @@ impl StepView {
             "image" => image(step, cx),
             "document" => page::documents(data).map_or(invalid, |page| {
                 let docs = Rc::new(doc_list::docs_of(&page));
-                let mut list = ListState::new(true, cx);
+                let mut list = ListState::new(true);
                 list.nested_open = true;
                 list.selected = saved.selected_row.and_then(|row| usize::try_from(row).ok());
-                restore_offset(list.scroll.base_handle(), saved);
+                if let Some(scroll) = list.list.kept_scroll() {
+                    restore_offset(&scroll, saved);
+                }
                 Body::Documents(docs, list)
             }),
             "keyvalue" => page::entries(data).map_or(invalid, |entries| {
@@ -336,7 +338,7 @@ impl StepView {
                 kept.selected_row = list.selected.and_then(|row| i64::try_from(row).ok());
                 let open = docs.iter().filter(|d| list.is_open(&d.id));
                 kept.expanded = open.map(|d| d.id.clone()).collect();
-                Some(offset(list.scroll.base_handle()))
+                list.list.kept_scroll().as_ref().map(offset)
             }
             Some(Body::Entries {
                 scroll, selected, ..
