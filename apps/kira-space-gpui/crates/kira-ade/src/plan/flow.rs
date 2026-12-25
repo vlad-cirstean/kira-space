@@ -339,7 +339,6 @@ impl PlanView {
             .map(|t| (t.branch_id.clone(), resolved_choice(&sessions, t)))
             .collect();
         let task_id = spec.task_id;
-        let id = window.window_handle().window_id();
         self.run_asking(window, cx, async move |this, cx| {
             let mut turns = Vec::new();
             let mut failed = None;
@@ -373,7 +372,6 @@ impl PlanView {
                             ("error", Arg::Text(error)),
                         ],
                     );
-                    toast_error(id, line.clone(), cx);
                     this.task_error(task_id, line, cx);
                 })
                 .map_err(gone)?;
