@@ -27,6 +27,7 @@ import {
   WIDGETS_PATH,
   widgetsFixture,
 } from './studio/support/mongoFixture';
+import { ordersTree } from './studio/support/ordersTree';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -368,61 +369,7 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const COLLECTION_TREE = {
-    collections: [
-      {
-        id: 'col-1',
-        name: 'Orders API',
-        sortOrder: 0,
-        createdAt: NOW,
-        updatedAt: NOW,
-        file: '/home/test/api/collection.json',
-        environment: '',
-      },
-    ],
-    items: [
-      {
-        id: 'item-folder',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'folder',
-        name: 'Orders',
-        sortOrder: 0,
-        method: '',
-        url: '',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-      {
-        id: 'item-create',
-        collectionId: 'col-1',
-        parentId: 'item-folder',
-        kind: 'request',
-        name: 'Create order',
-        sortOrder: 0,
-        method: 'POST',
-        url: 'https://api.example.com/v2/orders',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-      {
-        id: 'item-health',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 1,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-    ],
-  };
+  const COLLECTION_TREE = ordersTree('/home/test/api/collection.json');
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz', { bodyMode: 'code' });
 
   studioTest(

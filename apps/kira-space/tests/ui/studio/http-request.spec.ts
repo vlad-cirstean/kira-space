@@ -298,17 +298,16 @@ test('Http request — a header description survives a tab reload', async ({ rel
   );
 });
 
-test('Http request — a new header row scrolls into view when it appears (D16)', async ({
-  relaunch,
-}) => {
+/** A restored request tab with thirty headers, the headers pane open. */
+function manyHeadersTab(id: string) {
   const headers = Array.from({ length: 30 }, (_, i) => ({
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
     description: '',
   }));
-  const RESTORED_TAB = {
-    id: 'tab-scroll-1',
+  return {
+    id,
     connectionId: null,
     workspaceId: null,
     path: 'request',
@@ -327,6 +326,12 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
       requestPaneHeight: 0,
     },
   };
+}
+
+test('Http request — a new header row scrolls into view when it appears (D16)', async ({
+  relaunch,
+}) => {
+  const RESTORED_TAB = manyHeadersTab('tab-scroll-1');
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
   });
@@ -350,32 +355,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
 
 // Growth guard: deleting the second row of forty must not scroll to the fortieth.
 test('Http request — deleting a header row does not scroll (D16 guard)', async ({ relaunch }) => {
-  const headers = Array.from({ length: 30 }, (_, i) => ({
-    name: `X-Header-${i}`,
-    value: `v${i}`,
-    enabled: true,
-    description: '',
-  }));
-  const RESTORED_TAB = {
-    id: 'tab-scroll-2',
-    connectionId: null,
-    workspaceId: null,
-    path: 'request',
-    kind: 'http-request',
-    order: 0,
-    active: true,
-    state: {
-      method: 'GET',
-      url: '',
-      headers,
-      bodyMode: 'none',
-      body: '',
-      requestPane: 'headers',
-      responsePane: 'body',
-      responseView: 'pretty',
-      requestPaneHeight: 0,
-    },
-  };
+  const RESTORED_TAB = manyHeadersTab('tab-scroll-2');
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
   });
