@@ -32,6 +32,17 @@ describe('Rust units', () => {
 
 describe('Rust families', () => {
   const rows: [string, string, string[]][] = [
+    [
+      'a.rs',
+      'fn boxed() {\n    div().p_2().rounded_sm().border_1().child(x);\n}',
+      ['gpui-card:boxed'],
+    ],
+    ['a.rs', 'fn apart() {\n    div().p_2().child(div().rounded_sm().border_1());\n}', []],
+    [
+      'a.rs',
+      'fn heads() {\n    div().bg(colours::BG_ELEVATED.hsla()).child(head(a));\n}',
+      ['gpui-table-head-fn:heads'],
+    ],
     ['a.rs', 'fn go() {\n    Command::new("git").spawn();\n}', ['spawn:go']],
     ['a.rs', 'fn go() {\n    runner.start("git");\n}', []],
     ['crates/kira-backend/src/sidecar.rs', 'fn go() {\n    Command::new(path);\n}', []],
