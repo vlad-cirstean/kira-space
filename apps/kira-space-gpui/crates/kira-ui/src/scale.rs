@@ -148,6 +148,20 @@ pub const CONSOLE_RESULTS_SHARE: f32 = 0.6;
 /// The lines of a stream cell and of its body.
 pub const STREAM_CELL_LINE: f32 = 19.0;
 pub const STREAM_BODY_LINE: f32 = 17.5;
+/// The grid: a header's sort arrow, a changed row's edge bar and a cell's line.
+pub const SORT_ARROW: f32 = 7.0;
+pub const CHANGED_BAR_W: f32 = 2.0;
+pub const GRID_LINE: f32 = 1.32;
+/// The room a diff keeps beside its hover card, its `+`/`-` column and the inset of a fold row.
+pub const DIFF_CARD_ROOM: f32 = 216.0;
+pub const DIFF_SIGN_W: f32 = 10.0;
+pub const DIFF_FOLD_INSET: f32 = 32.0;
+/// The editor: the gap before inline blame, after the gutter, and inside the number column.
+pub const BLAME_GAP: f32 = 24.0;
+pub const GUTTER_GAP: f32 = 10.0;
+/// An editor fitted to its lines: a line, and the room its longest keeps at the right.
+pub const FITTED_LINE: f32 = 20.0;
+pub const FITTED_PAD_RIGHT: f32 = 24.0;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
 /// `w-6`, `w-12`.
