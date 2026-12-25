@@ -2,11 +2,12 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Role, SharedString, div, px};
+use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
@@ -71,8 +72,9 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
     div()
         .flex_none()
         .flex()
-        .h(px(28.0))
+        .h(px(lengths::CONTROL_H_LG))
         .bg(colours::BG_ELEVATED.hsla())
+        .text_size(px(11.0))
         .child(cell(Some(GUTTER)))
         .child(cell(Some(FIELD)).child(text(field)))
         .child(cell(None).child(text(value)))
@@ -84,8 +86,15 @@ impl KeyValuePane {
             return div().into_any_element();
         };
         let line = |chunk: &Chunk| shown_text(&chunk.text(at));
-        let field = found(cell(Some(FIELD)), self.find.matched_cell(at, 0));
-        let value = found(cell(None), self.find.matched_cell(at, 1));
+        let data = cx.theme().mono_font_family.clone();
+        let data_cell = |width| cell(width).font_family(data.clone());
+        let field = found(data_cell(Some(FIELD)), self.find.matched_cell(at, 0));
+        let value = found(data_cell(None), self.find.matched_cell(at, 1));
+        let number = data_cell(Some(GUTTER))
+            .justify_end()
+            .bg(colours::BG_ELEVATED.hsla())
+            .text_size(px(11.0))
+            .text_color(colours::FG_SUBTLE.hsla());
         let mut value = value.child(mark(
             "keyvalue-value",
             div().child(text(line(&page.values))),
@@ -102,8 +111,8 @@ impl KeyValuePane {
             .track_focus(&stop.focus)
             .flex()
             .size_full()
-            .when(stop.stop, |el| el.bg(colours::SELECT.hsla()))
-            .child(cell(Some(GUTTER)).child(text((at + 1).to_string())))
+            .when(selected, |el| el.bg(colours::SELECT.hsla()))
+            .child(number.child(text((at + 1).to_string())))
             .child(field.child(mark(
                 "keyvalue-field",
                 div().child(text(line(&page.fields))),
