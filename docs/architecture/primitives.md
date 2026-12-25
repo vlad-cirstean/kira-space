@@ -239,6 +239,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Agent sessions and tab activity (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/agents.rs` | - | Whether an agent works or waits in a tab, and its usage: `AgentSessions`, `AgentActivity`; never a second reducer of hook events |
 | Record colour names (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/view/hue.rs` | - | A stored colour name drawn as tokens: `hue::resolved`, `hue`, `band`, `label`; never a second name table |
 | Prompt chords Mod+Enter and Mod+Backspace (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/view/chord.rs` | - | A prompt answered by chord: `chorded`, one press one answer |
+| Queued count in a prompt's footer (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/view/waiting.rs` | - | A prompt dialog with others queued behind it: `waiting_footer`; never a hand-built "N more waiting" footer |
 | Move to collection submenu (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/view/collection_menu.rs` | - | A tree with collections offers a move: `move_to_collection` |
 | Config form leaves to file edits (GPUI) | `apps/kira-space-gpui/crates/kira-studio/src/environments/config_form.rs` | - | A form over a config file turns model changes into node edits: `Leaf`, `KeyDefault`, `diff`, `covers`; never a second differ |
 | Object upload menu item (GPUI) | `apps/kira-space-gpui/crates/kira-studio/src/objects.rs` | - | A menu over a bucket or object row offers upload: `Uploads`, `upload_item` |

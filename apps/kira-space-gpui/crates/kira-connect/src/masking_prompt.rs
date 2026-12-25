@@ -9,6 +9,7 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::chorded;
+use kira_core::view::waiting::waiting_footer;
 use kira_core::windows::Windows;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
@@ -98,14 +99,7 @@ impl Render for MaskingPrompt {
             ))),
         ));
         if more > 0 {
-            view = view.footer(mark(
-                "masking-review-more",
-                div().flex_1().min_w_0().truncate().child(text(t(
-                    cx,
-                    common::MORE_WAITING_STATUS,
-                    &[("count", more.into())],
-                ))),
-            ));
+            view = view.footer(waiting_footer("masking-review-more", more, cx));
         }
         let view = view.footer(
             action_button("masking-review-open")
