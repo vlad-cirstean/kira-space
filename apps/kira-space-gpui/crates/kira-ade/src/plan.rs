@@ -978,7 +978,7 @@ impl PlanView {
                         } else {
                             span.hue.bands().0.hsla()
                         })
-                        .bg(span.hue.bands().0.hsla())
+                        .when(selected, |el| el.bg(colours::SELECT.hsla()))
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(
                             div()
