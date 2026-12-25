@@ -18,7 +18,7 @@ export interface ControlLogEntry {
   args: unknown;
 }
 
-export interface CanonicalOptions {
+interface CanonicalOptions {
   /** A key excluded outright: a per-window/tab/terminal id generated at runtime, never
    * reproducible from a committed fixture. */
   excludeKeys: readonly string[];
@@ -26,7 +26,7 @@ export interface CanonicalOptions {
   dropKey?: (key: string, value: unknown) => boolean;
 }
 
-export interface CallError {
+interface CallError {
   code: string;
   message: string;
   details?: unknown;
@@ -44,7 +44,7 @@ export type CallOutcome =
 
 /** A call no snapshot, responder or default answers; the matcher also returns an `E_FIXTURE_MISS`
  * error for it. */
-export interface CallMiss {
+interface CallMiss {
   channel: string;
   args: unknown;
 }
@@ -90,7 +90,7 @@ export interface CallMatcher {
 
 // Structured clone keeps a key whose value is `undefined`, JSON drops it: normalise both before
 // comparing.
-export function canonical(value: unknown, options: CanonicalOptions): string {
+function canonical(value: unknown, options: CanonicalOptions): string {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value as Record<string, unknown>).sort((a, b) =>

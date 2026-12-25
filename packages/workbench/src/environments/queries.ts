@@ -22,7 +22,7 @@ import { useEnvironmentsModule } from './module';
 // ---- keys ----
 
 export const environmentsKey = ['environments'] as const;
-export const environmentsConfigKey = ['environmentsConfig'] as const;
+const environmentsConfigKey = ['environmentsConfig'] as const;
 const agentAccessKey = ['environmentsAgentAccess'] as const;
 const effectiveRoot = ['environmentsEffective'] as const;
 
@@ -30,7 +30,7 @@ export function environmentVariablesKey(scope: VariableScope, ownerId: string) {
   return ['environmentVariables', scope, ownerId] as const;
 }
 
-export function effectiveKey(collectionId: string, environmentId: string) {
+function effectiveKey(collectionId: string, environmentId: string) {
   return [...effectiveRoot, collectionId, environmentId] as const;
 }
 
@@ -159,10 +159,6 @@ export async function applyDataChange(change: ApiDataChange): Promise<void> {
 }
 
 // ---- composables (components only, dynamic keys) ----
-
-export function useEnvironmentsList() {
-  return useQuery(environmentsQueryOptions(), queryClient);
-}
 
 export function useVariableRows(scope: VariableScope, ownerId: MaybeRefOrGetter<string>) {
   return useQuery(

@@ -5,7 +5,7 @@ import { BINDING_OFF, bindingSchema } from './environments';
 import { type HttpVersion, httpVersionSchema } from './settings';
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
-export const httpMethodSchema = /*#__PURE__*/ z.enum(HTTP_METHODS);
+const httpMethodSchema = /*#__PURE__*/ z.enum(HTTP_METHODS);
 export type HttpMethod = z.infer<typeof httpMethodSchema>;
 
 export interface HttpHeaderWire {
@@ -13,21 +13,21 @@ export interface HttpHeaderWire {
   value: string;
 }
 
-export interface HttpRedirectHop {
+interface HttpRedirectHop {
   status: number;
   url: string;
 }
 
-export type HttpBodyModeWire = 'none' | 'raw' | 'code' | 'urlencoded' | 'formdata' | 'file';
+type HttpBodyModeWire = 'none' | 'raw' | 'code' | 'urlencoded' | 'formdata' | 'file';
 
-export interface HttpFieldWire {
+interface HttpFieldWire {
   name: string;
   value: string;
 }
 
 // `kind === 'file'`: `path` is an absolute local path and `value` is ignored; file bytes never
 // cross the bridge.
-export interface HttpFormFieldWire {
+interface HttpFormFieldWire {
   name: string;
   kind: 'text' | 'file';
   value: string;
@@ -45,22 +45,12 @@ export interface HttpBodyWire {
   file: string;
 }
 
-// httpclient.Request, what `HttpService.Send` sends.
-export interface HttpRequestWire {
-  method: HttpMethod;
-  url: string;
-  headers: HttpHeaderWire[];
-  body: HttpBodyWire;
-  collectionId: string;
-  environmentId: string;
-}
-
 // Computed from resp.ProtoMajor/resp.Proto and whether a proxy applied (http.ProxyFromEnvironment).
 export type HttpWireFidelity = 'exact' | 'http2' | 'proxied';
 
 // Rendered exchange, mirroring Go's `httpclient.WireExchange`. Live-only: never stored in history,
 // so a restored entry carries none.
-export interface HttpWireExchange {
+interface HttpWireExchange {
   /**
    * The request as Go rendered it: exact bytes for `exact`, HTTP/1.1 form otherwise. Secret values
    * are masked back to `{{name}}`.
@@ -166,25 +156,20 @@ export type HttpBinaryFileState = z.infer<typeof httpBinaryFileSchema>;
 
 // Migrations 0119 and 0120 move stored timeline and cookies values, so no stored tab fails to
 // parse.
-export const httpRequestPaneSchema = /*#__PURE__*/ z.enum([
-  'params',
-  'headers',
-  'body',
-  'settings',
-]);
+const httpRequestPaneSchema = /*#__PURE__*/ z.enum(['params', 'headers', 'body', 'settings']);
 export type HttpRequestPane = z.infer<typeof httpRequestPaneSchema>;
 
 // 'raw' also names responseView's 'raw' below; never rendered together. Migrations 0119/0120 move
 // stored timeline and cookies values to body.
-export const httpResponsePaneSchema = /*#__PURE__*/ z.enum(['body', 'headers', 'history', 'raw']);
+const httpResponsePaneSchema = /*#__PURE__*/ z.enum(['body', 'headers', 'history', 'raw']);
 export type HttpResponsePane = z.infer<typeof httpResponsePaneSchema>;
 
-export const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);
+const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);
 export type HttpResponseView = z.infer<typeof httpResponseViewSchema>;
 
 // Looser than apiSettingsSchema's: an out-of-range stored value must hydrate, since repos/tabs.go
 // drops a row on a failed parse.
-export const httpRequestSettingsSchema = /*#__PURE__*/ z.object({
+const httpRequestSettingsSchema = /*#__PURE__*/ z.object({
   httpVersion: httpVersionSchema.nullable().default(null),
   requestTimeoutMs: z.number().int().min(0).nullable().default(null),
   maxResponseMb: z.number().int().min(0).nullable().default(null),
@@ -254,7 +239,7 @@ export function defaultHttpRequestTabState(): HttpRequestTabState {
 }
 
 // Catalog keys only; text lives in en.json and `t(` runs at call time. No Go mirror.
-export const STATUS_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
+const STATUS_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   200: 'shared.http.statusHint.code200.tooltip',
   201: 'shared.http.statusHint.code201.tooltip',
   202: 'shared.http.statusHint.code202.tooltip',

@@ -36,6 +36,7 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
+import { expectMarkState } from './support/reviewOverlays';
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
@@ -377,6 +378,7 @@ reviewTest(
     }
     const mark = modified.getByTestId('review-hunk-mark');
     await expect(mark).toHaveAttribute('data-review', 'actionable');
+    await expectMarkState(mark, 'actionable');
     const markBox = await boxOf(mark);
     const line99 = await boxOf(renderedLine(modified, 'line 99'));
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));

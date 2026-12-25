@@ -62,7 +62,7 @@ export async function openContainer(page: UiPage, name: string, tab?: string): P
   if (tab) await page.locator(`[data-testid="docker-tab-${tab}"]`).click();
 }
 
-export const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
+const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
 export const ENDPOINT = {
   context: 'default',
@@ -92,7 +92,7 @@ export const OK_STATUS = {
   },
 };
 
-export const IMAGES = [
+const IMAGES = [
   {
     id: 'sha256:img1',
     tags: ['alpine:3.20'],
@@ -111,7 +111,7 @@ export const IMAGES = [
   },
 ];
 
-export const VOLUMES = [
+const VOLUMES = [
   {
     name: 'pgdata',
     driver: 'local',
@@ -123,7 +123,7 @@ export const VOLUMES = [
   },
 ];
 
-export const NETWORKS = [
+const NETWORKS = [
   {
     id: 'net1',
     name: 'shop_default',

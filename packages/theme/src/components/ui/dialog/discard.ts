@@ -1,7 +1,7 @@
 import type { InjectionKey } from 'vue';
 
 /** The wording of the discard confirm; the dialog supplies it so the host stays copy-free. */
-export interface DiscardPrompt {
+interface DiscardPrompt {
   title: string;
   body: string;
   confirmLabel: string;

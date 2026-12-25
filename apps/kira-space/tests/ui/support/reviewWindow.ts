@@ -6,8 +6,8 @@ import type { ControlSnapshot } from './types';
 
 // Shared by review window UI and visual specs: the review window on the fixture board.
 
-export const t = (id: string) => `[data-testid="${id}"]`;
-export const target = adeFixture<{ gitRepoId: string; branch: string }>('review-target');
+const t = (id: string) => `[data-testid="${id}"]`;
+const target = adeFixture<{ gitRepoId: string; branch: string }>('review-target');
 
 /** Stub for a review window open that moves no agent. */
 export const OPEN: ControlSnapshot = {
@@ -17,7 +17,7 @@ export const OPEN: ControlSnapshot = {
 
 export type Wire = Record<string, unknown>;
 
-export const SHA = 'a'.repeat(40);
+const SHA = 'a'.repeat(40);
 function comment(id: number, over: Wire = {}): Wire {
   return {
     id: String(id),
@@ -36,13 +36,11 @@ function comment(id: number, over: Wire = {}): Wire {
     ...over,
   };
 }
-export const ANSWERED = [
+const ANSWERED = [
   comment(1, { state: 'addressed', reply: 'Renamed to chargeFor.', sentAt: 1 }),
   comment(2, { kind: 'question', state: 'addressed', reply: 'The API returns cents.', sentAt: 1 }),
   comment(3),
 ];
-export const ALL_ADDRESSED = ANSWERED.map((c) => ({ ...c, state: 'addressed' }));
-
 const GIT = (comments: Wire[], listed?: unknown) => ({
   repoId: target.gitRepoId,
   extraResults: {

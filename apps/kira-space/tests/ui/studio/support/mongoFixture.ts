@@ -35,12 +35,12 @@ const CAPS = {
   fileTransfer: false,
 };
 
-export const ROOT_CHILDREN = [
+const ROOT_CHILDREN = [
   { kind: 'database', name: 'kira_analytics', path: 'database:kira_analytics', hasChildren: true },
   { kind: 'database', name: 'kira_test', path: 'database:kira_test', hasChildren: true },
 ];
 
-export const DB_CHILDREN = [
+const DB_CHILDREN = [
   {
     kind: 'collection',
     name: 'big_widgets',

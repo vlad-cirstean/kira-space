@@ -3,7 +3,6 @@ import { cva } from 'class-variance-authority';
 
 export { default as Dialog } from '@theme/components/ui/dialog/Dialog.vue';
 export { default as DialogBody } from '@theme/components/ui/dialog/DialogBody.vue';
-export { default as DialogClose } from '@theme/components/ui/dialog/DialogClose.vue';
 export { default as DialogContent } from '@theme/components/ui/dialog/DialogContent.vue';
 export { default as DialogDescription } from '@theme/components/ui/dialog/DialogDescription.vue';
 export { default as DialogFooter } from '@theme/components/ui/dialog/DialogFooter.vue';
@@ -11,7 +10,7 @@ export { default as DialogHeader } from '@theme/components/ui/dialog/DialogHeade
 export { default as DialogOverlay } from '@theme/components/ui/dialog/DialogOverlay.vue';
 export { default as DialogTitle } from '@theme/components/ui/dialog/DialogTitle.vue';
 export { default as DialogTrigger } from '@theme/components/ui/dialog/DialogTrigger.vue';
-export type { ConfirmDiscard, DiscardPrompt } from '@theme/components/ui/dialog/discard';
+export type { ConfirmDiscard } from '@theme/components/ui/dialog/discard';
 export { CONFIRM_DISCARD_KEY } from '@theme/components/ui/dialog/discard';
 
 // P262 §2.2: shared class strings, also consumed by TextPromptDialog (non-portaled, own scrim).

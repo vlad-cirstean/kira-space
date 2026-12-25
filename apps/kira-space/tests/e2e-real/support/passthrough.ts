@@ -9,7 +9,7 @@ const FQN_BY_SHORT_NAME: Readonly<Record<string, string>> = Object.freeze(
   ),
 );
 
-export interface FakeCall {
+interface FakeCall {
   /** Answered verbatim as the bound call's JSON response (HTTP 200) when `error` is unset. */
   response?: unknown;
   /** Answered as a real bound-call error (HTTP 422). */

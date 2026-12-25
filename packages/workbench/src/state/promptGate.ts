@@ -5,7 +5,7 @@ import { isEditableTarget } from '../behaviour/dom';
 
 /** Idle time after the last key before a prompt may take the screen: past a sentence, short of the
  * 10 min answer wait. */
-export const PROMPT_QUIET_MS = 4000;
+const PROMPT_QUIET_MS = 4000;
 
 // Monaco 0.57 types via EditContext, not an input; xterm's helper textarea is already editable, so
 // the class check is belt and braces.

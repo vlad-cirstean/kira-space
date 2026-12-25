@@ -23,7 +23,7 @@ interface TabRecordLike {
   workspaceId?: string | null;
 }
 
-export interface TabsControl<R> {
+interface TabsControl<R> {
   tabsList(): Promise<R[]>;
   tabsSave(tabs: R[]): Promise<void>;
   onFlushBeforeClose(cb: () => void): () => void;

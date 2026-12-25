@@ -2,10 +2,10 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { savedHttpRequest } from '../../ui/studio/support/apiMode';
 import { IPC } from '../../ui/support/ipcChannels';
 
-export const NOW = '2026-01-01T00:00:00Z';
+const NOW = '2026-01-01T00:00:00Z';
 export const COL = 'col-1';
-export const STAGING = 'env-staging';
-export const LOCAL = 'env-local';
+const STAGING = 'env-staging';
+const LOCAL = 'env-local';
 
 export const row = (
   scope: string,

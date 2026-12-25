@@ -6,7 +6,7 @@ export interface ApprovalGroup {
 }
 
 /** The group of an item: its agent session, else its ADE task, else client and folder. */
-export function approvalGroupKey(item: ApprovalItem): string {
+function approvalGroupKey(item: ApprovalItem): string {
   const o = item.origin;
   if (o.session) return `session:${o.session}`;
   if (o.task) return `task:${o.task}`;

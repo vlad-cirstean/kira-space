@@ -8,9 +8,6 @@ export { default as CommandGroup } from '@theme/components/ui/command/CommandGro
 export { default as CommandInput } from '@theme/components/ui/command/CommandInput.vue';
 export { default as CommandItem } from '@theme/components/ui/command/CommandItem.vue';
 export { default as CommandList } from '@theme/components/ui/command/CommandList.vue';
-export { default as CommandSeparator } from '@theme/components/ui/command/CommandSeparator.vue';
-export { default as CommandShortcut } from '@theme/components/ui/command/CommandShortcut.vue';
-
 export const [useCommand, provideCommandContext] = createContext<{
   allItems: Ref<Map<string, string>>;
   allGroups: Ref<Map<string, Set<string>>>;

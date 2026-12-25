@@ -17,9 +17,9 @@ export interface OpLogColumn {
   align?: 'end';
 }
 
-export const COMMAND_MIN_PX = 240;
-export const COLUMN_GAP_PX = 8;
-export const PANEL_PAD_PX = 8;
+const COMMAND_MIN_PX = 240;
+const COLUMN_GAP_PX = 8;
+const PANEL_PAD_PX = 8;
 
 export interface OpLogField {
   label: string;

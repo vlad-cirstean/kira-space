@@ -1,11 +1,7 @@
 /** the four-value classification Scan can make from file reads alone. */
-export type DataGripPasswordOutlook =
-  | 'will-attempt'
-  | 'not-saved'
-  | 'from-url'
-  | 'store-unsupported';
+type DataGripPasswordOutlook = 'will-attempt' | 'not-saved' | 'from-url' | 'store-unsupported';
 
-export type DataGripReasonCode =
+type DataGripReasonCode =
   | 'unsupported-engine'
   | 'unrepresentable-url'
   | 'sqlite-path-not-absolute'

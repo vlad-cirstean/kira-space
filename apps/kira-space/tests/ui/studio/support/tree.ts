@@ -7,10 +7,7 @@ export function treeContainer(page: UiPage): UiLocator {
   return page.locator(`[data-testid="tree-background"] ${part('tree-list')}`);
 }
 
-export async function scrollAndSettle(
-  container: UiLocator,
-  mode: 'reset' | 'advance',
-): Promise<void> {
+async function scrollAndSettle(container: UiLocator, mode: 'reset' | 'advance'): Promise<void> {
   const page = container.page();
   const before = await scroll(container).read();
   const target = mode === 'reset' ? 0 : before.top + Math.max(200, before.clientHeight);

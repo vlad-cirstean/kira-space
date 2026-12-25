@@ -24,7 +24,7 @@ export const ROOT_CHILDREN = [
   { kind: 'database', name: 'postgres', path: 'database:postgres', hasChildren: true },
 ];
 
-export const DB_CHILDREN = [
+const DB_CHILDREN = [
   {
     kind: 'schema',
     name: 'analytics',
@@ -91,7 +91,7 @@ export const ANALYTICS_CHILDREN = [
   },
 ];
 
-export const ORDER_ITEMS_META = {
+const ORDER_ITEMS_META = {
   path: ORDER_ITEMS_PATH,
   kind: 'table' as const,
   name: 'order_items',
@@ -249,7 +249,7 @@ export function orderItemsFixture(connectionId: string): {
   );
 }
 
-export const APP_SCHEMA_COLUMNS_RESPONSE = {
+const APP_SCHEMA_COLUMNS_RESPONSE = {
   relations: [
     {
       name: 'order_items',
@@ -789,7 +789,7 @@ export function nullsAndUnicodeFixture(connectionId: string): {
   };
 }
 
-export function bigRowsRow(id: number): [string, string] {
+function bigRowsRow(id: number): [string, string] {
   return [String(id), createHash('md5').update(String(id)).digest('hex')];
 }
 export function bigRowsRows(count: number, startId: number): [string, string][] {

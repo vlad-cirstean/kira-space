@@ -11,7 +11,7 @@ const keptSourceSchema = /*#__PURE__*/ z.object({
   sessionId: z.string().optional(),
 });
 
-export const keptSiteSchema = /*#__PURE__*/ z.object({
+const keptSiteSchema = /*#__PURE__*/ z.object({
   field: z.enum(['url', 'header', 'query', 'form', 'body', 'contentType', 'statement', 'param']),
   index: z.number(),
   part: z.string(),
@@ -45,14 +45,12 @@ export const keptUseSchema = /*#__PURE__*/ z.object({
 });
 export type KeptUse = z.infer<typeof keptUseSchema>;
 
-export const keptEntrySchema = /*#__PURE__*/ z.object({
+const keptEntrySchema = /*#__PURE__*/ z.object({
   ...keptMetaShape,
   scopeLabel: z.string(),
   // scheme://host[:port] a user-supplied value goes to; empty for a script's value.
   origin: z.string().default(''),
 });
-export type KeptEntry = z.infer<typeof keptEntrySchema>;
-
 export const keptListSchema = /*#__PURE__*/ z.object({
   entries: z
     .array(keptEntrySchema)

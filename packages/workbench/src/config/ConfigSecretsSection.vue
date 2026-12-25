@@ -27,7 +27,7 @@ export interface ConfigSecretRow {
   referenced: boolean;
 }
 
-export interface ConfigSecretStorage {
+interface ConfigSecretStorage {
   available: boolean;
   reason?: string | null;
 }

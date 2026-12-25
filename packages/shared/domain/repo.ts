@@ -15,13 +15,13 @@ export const repoSummarySchema = /*#__PURE__*/ z.object({
 export type RepoSummary = z.infer<typeof repoSummarySchema>;
 
 // A path absent from `status` is unchanged.
-export const fileStatusCodeSchema = /*#__PURE__*/ z.enum(['M', 'A', 'D', '?']);
+const fileStatusCodeSchema = /*#__PURE__*/ z.enum(['M', 'A', 'D', '?']);
 export type FileStatusCode = z.infer<typeof fileStatusCodeSchema>;
 
-export const fileStatSchema = /*#__PURE__*/ z.object({ size: z.number(), hash: z.string() });
+const fileStatSchema = /*#__PURE__*/ z.object({ size: z.number(), hash: z.string() });
 export type FileStat = z.infer<typeof fileStatSchema>;
 
-export const fileContentSchema = /*#__PURE__*/ z.object({
+const fileContentSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing']),
   text: z.string(),
   bytes: z.number(),
@@ -39,7 +39,7 @@ export type FileRead = FileContent | { kind: 'unchanged'; stat?: FileStat };
 
 // ReadFileForEdit: FileContent's classification plus the content hash a save must present;
 // `notUtf8` for bytes JSON cannot carry, `readOnly` for a `.git` pointer file.
-export const editContentSchema = /*#__PURE__*/ z.object({
+const editContentSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing', 'notUtf8', 'readOnly']),
   text: z.string(),
   hash: z.string(),
@@ -47,7 +47,7 @@ export const editContentSchema = /*#__PURE__*/ z.object({
 });
 export type EditContent = z.infer<typeof editContentSchema>;
 
-export const writeFileResultSchema = /*#__PURE__*/ z.object({ hash: z.string() });
+const writeFileResultSchema = /*#__PURE__*/ z.object({ hash: z.string() });
 export type WriteFileResult = z.infer<typeof writeFileResultSchema>;
 
 // One file an external open brought to a window: `repoId` and `relPath` in an imported repo, else
@@ -76,9 +76,9 @@ export interface OpenedFilesTerminalOpenArgs {
 
 // Who opens an extension: Kira Space (`self`), another app (`other`), nobody (`none`), or unknown
 // to the system (`unavailable`).
-export type FileHandlerState = 'self' | 'other' | 'none' | 'unavailable';
+type FileHandlerState = 'self' | 'other' | 'none' | 'unavailable';
 
-export interface FileHandlerApp {
+interface FileHandlerApp {
   path: string;
   bundleId: string;
   name: string;
@@ -105,7 +105,7 @@ export interface FileHandlersSetResult {
   unrestored: string[];
 }
 
-export const diffSideSchema = /*#__PURE__*/ z.object({
+const diffSideSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing']),
   text: z.string(),
   bytes: z.number(),
@@ -117,7 +117,7 @@ export const diffSideSchema = /*#__PURE__*/ z.object({
 });
 export type DiffSide = z.infer<typeof diffSideSchema>;
 
-export const diffContentSchema = /*#__PURE__*/ z.object({
+const diffContentSchema = /*#__PURE__*/ z.object({
   path: z.string(),
   language: z.string(),
   head: diffSideSchema,
@@ -133,7 +133,7 @@ export type DiffRead = Omit<DiffContent, 'head' | 'worktree'> & {
 };
 
 // A repository-wide search request, in Monaco's find-widget vocabulary.
-export const searchRequestSchema = /*#__PURE__*/ z.object({
+const searchRequestSchema = /*#__PURE__*/ z.object({
   query: z.string(),
   regex: z.boolean(),
   caseSensitive: z.boolean(),
@@ -141,7 +141,7 @@ export const searchRequestSchema = /*#__PURE__*/ z.object({
 });
 export type SearchRequest = z.infer<typeof searchRequestSchema>;
 
-export const searchMatchSchema = /*#__PURE__*/ z.object({
+const searchMatchSchema = /*#__PURE__*/ z.object({
   line: z.number(),
   column: z.number(),
   endColumn: z.number(),
@@ -151,16 +151,14 @@ export const searchMatchSchema = /*#__PURE__*/ z.object({
   truncatedStart: z.boolean(),
   truncatedEnd: z.boolean(),
 });
-export type SearchMatch = z.infer<typeof searchMatchSchema>;
-
-export const fileMatchesSchema = /*#__PURE__*/ z.object({
+const fileMatchesSchema = /*#__PURE__*/ z.object({
   path: z.string(),
   matches: z.array(searchMatchSchema),
   truncated: z.boolean(),
 });
 export type FileMatches = z.infer<typeof fileMatchesSchema>;
 
-export const searchStatsSchema = /*#__PURE__*/ z.object({
+const searchStatsSchema = /*#__PURE__*/ z.object({
   filesScanned: z.number(),
   filesMatched: z.number(),
   filesSkipped: z.number(),
@@ -169,7 +167,7 @@ export const searchStatsSchema = /*#__PURE__*/ z.object({
 });
 export type SearchStats = z.infer<typeof searchStatsSchema>;
 
-export const codeSearchEventSchema = /*#__PURE__*/ z.object({
+const codeSearchEventSchema = /*#__PURE__*/ z.object({
   searchId: z.string(),
   seq: z.number(),
   files: z.array(fileMatchesSchema),

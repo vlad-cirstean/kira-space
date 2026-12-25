@@ -29,7 +29,7 @@ export const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-export const hex = (n: number): string => n.toString(16).padStart(24, '0');
+const hex = (n: number): string => n.toString(16).padStart(24, '0');
 
 export function makeDocs(n: number, padBytes = 0): { ids: string[]; bodies: string[] } {
   const ids: string[] = [];

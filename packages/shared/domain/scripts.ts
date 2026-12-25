@@ -4,10 +4,10 @@ import { type SecretStorageStatus, secretStorageStatusSchema } from './secrets';
 
 // Zod schemas mirroring internal/scripts; the Fields/full split follows mask.ts.
 
-export const scriptDirModeSchema = /*#__PURE__*/ z.enum(['kira', 'fixed']);
+const scriptDirModeSchema = /*#__PURE__*/ z.enum(['kira', 'fixed']);
 export type ScriptDirMode = z.infer<typeof scriptDirModeSchema>;
 
-export const scriptKindSchema = /*#__PURE__*/ z.enum(['script', 'smart']);
+const scriptKindSchema = /*#__PURE__*/ z.enum(['script', 'smart']);
 export type ScriptKind = z.infer<typeof scriptKindSchema>;
 
 // The Claude built-ins a smart script may tick, and the ones ticked for a new script.
@@ -23,11 +23,11 @@ export const BUILTIN_TOOLS = [
 export const BUILTIN_VARS = ['task', 'jira', 'repo', 'branch', 'base', 'worktree'] as const;
 export const DEFAULT_SMART = { maxBudgetUsd: 1, noCostCap: false, timeout: '15m' } as const;
 
-export const scriptParamTypeSchema = /*#__PURE__*/ z.enum(['text', 'select', 'multiselect']);
+const scriptParamTypeSchema = /*#__PURE__*/ z.enum(['text', 'select', 'multiselect']);
 export type ScriptParamType = z.infer<typeof scriptParamTypeSchema>;
 
 // Mirrors scripts.Param.
-export const scriptParamSchema = /*#__PURE__*/ z.object({
+const scriptParamSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   type: scriptParamTypeSchema,
   options: z.array(z.string()),
@@ -38,7 +38,7 @@ export const scriptParamSchema = /*#__PURE__*/ z.object({
 export type ScriptParam = z.infer<typeof scriptParamSchema>;
 
 // Mirrors scripts.MCPChoice.
-export const mcpChoiceSchema = /*#__PURE__*/ z.object({
+const mcpChoiceSchema = /*#__PURE__*/ z.object({
   server: z.string(),
   allTools: z.boolean(),
   tools: z.array(z.string()),
@@ -46,7 +46,7 @@ export const mcpChoiceSchema = /*#__PURE__*/ z.object({
 export type McpChoice = z.infer<typeof mcpChoiceSchema>;
 
 // Mirrors scripts.Smart.
-export const smartSettingsSchema = /*#__PURE__*/ z.object({
+const smartSettingsSchema = /*#__PURE__*/ z.object({
   model: z.string(),
   maxBudgetUsd: z.number(),
   // No cost cap: maxBudgetUsd is 0; needed on a provider that cannot cap cost.
@@ -59,7 +59,7 @@ export const smartSettingsSchema = /*#__PURE__*/ z.object({
 export type SmartSettings = z.infer<typeof smartSettingsSchema>;
 
 // Mirrors scripts.Schedule: makes a script recurring.
-export const scriptScheduleSchema = /*#__PURE__*/ z.object({
+const scriptScheduleSchema = /*#__PURE__*/ z.object({
   cron: z.string(),
   timezone: z.string(),
   enabled: z.boolean(),
@@ -73,7 +73,7 @@ export const scriptScheduleSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptSchedule = z.infer<typeof scriptScheduleSchema>;
 
-export const mcpAccessSchema = /*#__PURE__*/ z.object({
+const mcpAccessSchema = /*#__PURE__*/ z.object({
   enabled: z.boolean(),
   description: z.string(),
   // 'prompt' asks before each agent run.
@@ -81,8 +81,6 @@ export const mcpAccessSchema = /*#__PURE__*/ z.object({
   mode: /*#__PURE__*/ z.enum(['short', 'long']),
   timeout: z.string(),
 });
-export type McpAccess = z.infer<typeof mcpAccessSchema>;
-
 // Mirrors scripts.CustomScript: one run's config plus state. The file is the authority; the Go
 // validator checks it.
 export const customScriptSchema = /*#__PURE__*/ z.object({
@@ -118,16 +116,16 @@ export type CustomScriptFields = Omit<
 
 // Saved secret values by param name, as SetSecrets takes them: a string saves, null clears, an
 // absent name keeps. Write-only.
-export const secretValuesSchema = /*#__PURE__*/ z.record(z.string(), z.string().nullable());
+const secretValuesSchema = /*#__PURE__*/ z.record(z.string(), z.string().nullable());
 export type SecretValues = z.infer<typeof secretValuesSchema>;
 
-export const scriptCollectionSchema = /*#__PURE__*/ z.object({
+const scriptCollectionSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   sortOrder: z.number(),
 });
 export type ScriptCollection = z.infer<typeof scriptCollectionSchema>;
 
-export const scriptFileProblemSchema = /*#__PURE__*/ z.object({
+const scriptFileProblemSchema = /*#__PURE__*/ z.object({
   file: z.string(),
   id: z.string(),
   line: z.number(),
@@ -182,7 +180,7 @@ export type ScriptFileView = z.infer<typeof scriptFileViewSchema>;
 // Mirrors scripts.File: the decoded run file in its own keys (snake_case, omitted when empty). The
 // form edits this shape.
 const runFileStringsSchema = /*#__PURE__*/ z.union([z.string(), z.array(z.string())]);
-export const runFileSchema = /*#__PURE__*/ z.object({
+const runFileSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: z.string().optional(),
   command: z.string().optional(),
@@ -274,7 +272,7 @@ export const scriptDirSchema = /*#__PURE__*/ z.object({
 export type ScriptDir = z.infer<typeof scriptDirSchema>;
 
 // Mirrors harness.UserServer: a server `claude mcp list` reports, never its args, env or headers.
-export const scriptMcpServerSchema = /*#__PURE__*/ z.object({
+const scriptMcpServerSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   transport: z.string(),
   target: z.string(),

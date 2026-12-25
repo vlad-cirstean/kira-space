@@ -6,7 +6,7 @@ import { acquireBuildLock } from '@workbench/testing/e2eReal';
 const ROOT_DIR = resolve(__dirname, '../../../../..');
 const BINARY = resolve(ROOT_DIR, 'apps/kira-space/bin/flowservers');
 
-export interface FlowServerRequest {
+interface FlowServerRequest {
   method: string;
   path: string;
   query: string;
