@@ -526,10 +526,10 @@ impl TaskFiles {
             .child(self.mode(cx))
             .child(
                 div()
-                    .flex_1()
-                    .min_w(px(96.0))
+                    .w(px(224.0))
                     .children((!self.searching).then_some(filter)),
             )
+            .child(div().flex_1())
             .children(reveal)
             .children(editor)
             .child(
@@ -551,6 +551,8 @@ impl TaskFiles {
             }
         });
         toggle_group("ade-files-mode", mode_items(cx), vec![value.into()])
+            .variant(kira_ui::forms::ToggleVariant::Outline)
+            .size(kira_ui::forms::ToggleSize::Kira)
             .on_change(move |value, window, cx| picked(&value, window, cx))
     }
 

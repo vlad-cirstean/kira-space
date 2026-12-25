@@ -633,8 +633,11 @@ impl Render for StepView {
             (Some(step), _) => {
                 let source = badge("proof-step-source").child(text(step.source.clone()));
                 let title = div()
+                    .flex()
+                    .items_center()
                     .flex_1()
                     .min_w_0()
+                    .min_h(px(lengths::CONTROL_H_LG))
                     .text_scale(TextSize::Lg)
                     .font_weight(FontWeight::MEDIUM)
                     .child(mark(
