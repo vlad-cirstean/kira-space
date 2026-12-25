@@ -184,9 +184,7 @@ impl MobilePane {
 
     fn enabled_row(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_ENABLED_LABEL, &[]);
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(text(label.clone()))
@@ -458,9 +456,7 @@ impl MobilePane {
         } else {
             device.label.clone()
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(div().truncate().child(text(name.clone())))
@@ -628,9 +624,7 @@ impl Render for MobilePane {
                         }),
                 )
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
+                    column(Space::S0)
                         .flex_1()
                         .min_w_0()
                         .child(text(label))

@@ -303,10 +303,8 @@ const GUTTER_W: f32 = 36.0;
 /// Two sample rows at the chosen density; sample data, not wording.
 fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
     let cell = move |width: Option<f32>, value: &'static str| {
-        let el = div()
+        let el = kira_ui::row(Space::S0)
             .h(px(height))
-            .flex()
-            .items_center()
             .truncate()
             .pad_x(Space::S4)
             .border_r(px(HAIRLINE))
@@ -341,9 +339,7 @@ fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
             .child(cell(Some(kira_ui::scale::DENSITY_ID_W), id))
             .child(cell(None, email))
     };
-    let rows = div()
-        .flex()
-        .flex_col()
+    let rows = column(Space::S0)
         .radius()
         .overflow_hidden()
         .child(head)

@@ -10,6 +10,7 @@ use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
@@ -436,9 +437,7 @@ fn resolved(preview: &PromptPreview) -> AnyElement {
             put(Some(chip.into_any_element()), false);
         }
     }
-    div()
-        .flex()
-        .flex_col()
+    column(Space::S0)
         .children(lines.into_iter().map(|line| {
             div()
                 .flex()
@@ -517,10 +516,7 @@ impl LlmPane {
             if rows.is_empty() {
                 continue;
             }
-            let mut section = div()
-                .flex()
-                .flex_col()
-                .child(muted(t(cx, label, &[])).into_any_element());
+            let mut section = column(Space::S0).child(muted(t(cx, label, &[])).into_any_element());
             for view in rows {
                 let arguments = arguments_of(all, &view.id);
                 section = section.child(self.row(view, &arguments, view.id == selected, cx));
@@ -683,9 +679,7 @@ impl LlmPane {
         // The text area measures with this run; nothing of it is drawn.
         kira_ui::mark::painted(&"0".repeat(4096));
         let problems = self.problems(&view.id);
-        let head = div()
-            .flex()
-            .items_center()
+        let head = row(Space::S0)
             .justify_between()
             .child(data_text(view.name.clone()))
             .child(self.reset(view, cx));
@@ -874,14 +868,14 @@ impl Render for LlmPane {
                 .divider_label(t(cx, prompts::RESIZE_LABEL, &[])),
             SplitPane::new(detail),
         ];
-        let mut column = div().size_full().flex().flex_col().pad(Space::S3);
+        let mut column = column(Space::S0).size_full().pad(Space::S3);
         if !list.store_error.is_empty() {
             column = column.child(mark(
                 "llm-prompts-store-error",
                 alert(AlertVariant::Error).child(text(list.store_error.clone())),
             ));
         }
-        let split = div().flex_1().min_h_0().child(split_panes(
+        let split = spacer().min_h_0().child(split_panes(
             "llm-prompts-split",
             gpui::Axis::Horizontal,
             panes,

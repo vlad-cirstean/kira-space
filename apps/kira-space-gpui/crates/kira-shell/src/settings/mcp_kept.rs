@@ -24,6 +24,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     KEPT_VARS_SERVICE_CLEAR_ALL, KEPT_VARS_SERVICE_LIST, KeptEntryView, KeptList,
@@ -165,7 +166,7 @@ impl KeptPane {
                 .map(|(_, row)| mark("settings-kept-entry", div().min_w_0().child(row.clone())));
             let list = mark(
                 "settings-kept-list",
-                div().flex().flex_col().min_w_0().children(rows),
+                column(Space::S0).min_w_0().children(rows),
             );
             return (list.into_any_element(), true);
         }
@@ -210,8 +211,7 @@ impl KeptPane {
                 .ok();
             },
         );
-        let words = div()
-            .flex_1()
+        let words = spacer()
             .min_w_0()
             .child(text(t(cx, studio::SETTINGS_KEPT_RETENTION_LABEL, &[])))
             .child(hint(t(
@@ -245,7 +245,7 @@ impl KeptPane {
 impl Render for KeptPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (body, any) = self.body(cx);
-        let mut head = div().flex().justify_between().items_center().child(text(t(
+        let mut head = row(Space::S0).justify_between().child(text(t(
             cx,
             common::TEMPORARY_VARIABLES_LABEL,
             &[],
