@@ -66,21 +66,24 @@ export interface Report {
   unsettled: string[];
 }
 
-const change = (finding: Finding): string =>
+/** What the two sides of a finding are called. */
+export type Labels = readonly [left: string, right: string];
+
+const change = (finding: Finding, [left, right]: Labels): string =>
   typeof finding.web === 'number' && typeof finding.gpui === 'number'
     ? `${finding.gpui - finding.web > 0 ? '+' : ''}${Math.round((finding.gpui - finding.web) * 100) / 100}`
-    : `web ${finding.web}, GPUI ${finding.gpui}`;
+    : `${left} ${finding.web}, ${right} ${finding.gpui}`;
 
 const cell = (text: string): string =>
   text.replaceAll('\n', '\\n').replaceAll('|', '\\|').slice(0, 60);
 
-function group(findings: Finding[]) {
+function group(findings: Finding[], labels: Labels) {
   const groups = new Map<
     string,
     { head: string; count: number; states: Set<string>; texts: Set<string> }
   >();
   for (const finding of findings) {
-    const head = `${finding.testid} | ${finding.prop} | ${cell(change(finding))}`;
+    const head = `${finding.testid} | ${finding.prop} | ${cell(change(finding, labels))}`;
     const found = groups.get(head) ?? { head, count: 0, states: new Set(), texts: new Set() };
     found.count += 1;
     found.states.add(finding.state);
@@ -108,7 +111,7 @@ export function summary({ judged, states, missing, unsettled }: Report): string 
   return `${states.length} states compared, ${nodes} paired nodes, ${values} values compared: ${judged.failed.length} differ, ${judged.accepted.length} accepted, ${judged.dead.length} dead accepted rows; ${missing.length} dumps missing, ${unsettled.length} unsettled`;
 }
 
-export function markdown(report: Report): string {
+export function markdown(report: Report, labels: Labels = ['web', 'GPUI']): string {
   const { judged, states, missing, unsettled } = report;
   const lines = ['# Look compare', '', summary(report), ''];
   for (const row of judged.dead) lines.push(`Dead accepted row: ${row.prop} (${row.reason})`);
@@ -121,7 +124,7 @@ export function markdown(report: Report): string {
   lines.push('## Differences', '');
   lines.push('| count | test id | property | difference | texts | states |');
   lines.push('|---|---|---|---|---|---|');
-  for (const found of group(judged.failed)) {
+  for (const found of group(judged.failed, labels)) {
     lines.push(
       `| ${found.count} | ${found.head} | ${some(found.texts, cell)} | ${some(found.states, (s) => s)} |`,
     );
