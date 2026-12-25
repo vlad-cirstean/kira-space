@@ -9,7 +9,6 @@ use gpui::{
     Window, div, px,
 };
 use gpui_component::IndexPath;
-use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::t;
 use kira_editor::{Editor, EditorEvent, EditorLanguage as Language, EditorOptions};
@@ -18,7 +17,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_studio::beautify;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Choice, SelectSize, ToggleVariant, form_select};
+use kira_ui::forms::{Pick, ToggleVariant, pick_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
@@ -33,6 +32,15 @@ const CODE_LANGUAGES: [(&str, &str); 3] = [
     ("xml", "XML"),
 ];
 
+fn language_picks() -> Vec<Pick> {
+    let pick = |&(value, label): &(&'static str, &'static str)| Pick {
+        value: value.into(),
+        label: label.into(),
+        disabled: false,
+    };
+    CODE_LANGUAGES.iter().map(pick).collect()
+}
+
 fn language_row(code_language: &str) -> Option<IndexPath> {
     CODE_LANGUAGES
         .iter()
@@ -41,7 +49,7 @@ fn language_row(code_language: &str) -> Option<IndexPath> {
 }
 
 pub(super) struct Editors {
-    pub languages: Entity<SelectState<SearchableVec<Choice>>>,
+    pub languages: Entity<SelectState<Vec<Pick>>>,
     pub body: Entity<Editor>,
     shown: String,
     language: Language,
@@ -92,26 +100,17 @@ impl Editors {
                 });
             }
         });
-        let choices = CODE_LANGUAGES
-            .iter()
-            .map(|l| Choice(l.1.into()))
-            .collect::<Vec<_>>();
         let row = language_row(&state.code_language);
-        let languages = cx.new(|cx| SelectState::new(SearchableVec::new(choices), row, window, cx));
+        let languages = cx.new(|cx| SelectState::new(language_picks(), row, window, cx));
         let picked = cx.subscribe_in(
             &languages,
             window,
-            |view, languages, _: &SelectEvent<SearchableVec<Choice>>, window, cx| {
-                let label = languages.read(cx).selected_value().cloned();
-                let Some(language) = CODE_LANGUAGES
-                    .iter()
-                    .find(|l| label.as_deref() == Some(l.1))
-                else {
+            |view, languages, _: &SelectEvent<Vec<Pick>>, window, cx| {
+                let Some(language) = languages.read(cx).selected_value().cloned() else {
                     return;
                 };
-                let language = language.0;
                 view.change(window, cx, |state| {
-                    language.clone_into(&mut state.code_language);
+                    state.code_language = language.to_string();
                 });
             },
         );
@@ -268,15 +267,12 @@ impl HttpView {
             .py(px(lengths::S_2))
             .child(group);
         if shown == "code" {
-            let listed: Vec<SharedString> = CODE_LANGUAGES.iter().map(|l| l.1.into()).collect();
-            bar = bar.child(form_select(
+            bar = bar.child(pick_select(
                 "http-body-code-language",
                 &self.editors.languages,
                 t(cx, studio::HTTP_BODY_CODE_LANGUAGE_LABEL, &[]),
-                SelectSize::Kira,
-                false,
-                false,
-                &listed,
+                &language_picks(),
+                cx,
             ));
         }
         if mode == BodyMode::Code && matches!(state.code_language.as_str(), "json" | "xml") {
