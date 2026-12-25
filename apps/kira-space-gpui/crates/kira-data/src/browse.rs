@@ -8,12 +8,14 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::run_state::{observe_ops, run_state};
 use gpui::prelude::*;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Axis, Context, Entity, SharedString, Subscription, Task,
     Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::MenuItem;
@@ -22,6 +24,7 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_i18n::Arg;
+use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
@@ -37,7 +40,7 @@ use kira_ui::forms::search_field;
 use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
-use kira_ui::timer::Debounce;
+use kira_ui::timer::{Debounce, Interval};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -132,6 +135,9 @@ pub(crate) struct BrowseView {
     refresh_key: Option<Registration>,
     /// Dropping it discards a listing a newer one replaced.
     loading: Option<Task<()>>,
+    tr: Translator,
+    /// Redraws the running time.
+    tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -149,7 +155,7 @@ impl BrowseView {
         let width = tab.state.get("listWidth").and_then(Json::as_f64);
         let filter = cx.new(|cx| InputState::new(window, cx));
         let connections = Connections::shared(cx);
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
             cx.subscribe(&filter, |_, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -157,6 +163,7 @@ impl BrowseView {
                 }
             }),
         ];
+        subscriptions.extend(observe_ops(cx));
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),
@@ -185,6 +192,8 @@ impl BrowseView {
             reconnecting: false,
             refresh_key: None,
             loading: None,
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
             _subscriptions: subscriptions,
         };
         view.load_if_due(cx);
@@ -402,7 +411,7 @@ impl BrowseView {
         )
     }
 
-    fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let refresh = view.clone();
         let refresh = action_button("browse-refresh")
@@ -442,6 +451,7 @@ impl BrowseView {
             .child(refresh)
             .child(filter)
             .children(upload)
+            .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx))
             .into_any_element()
     }
 

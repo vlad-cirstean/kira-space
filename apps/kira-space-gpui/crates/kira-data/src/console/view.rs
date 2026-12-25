@@ -18,10 +18,12 @@ use std::rc::Rc;
 use crate::celleditor::{self, CellPanel, Selected};
 use crate::doc_list::ListState;
 use crate::field_sample::FieldSample;
+use crate::run_state::{observe_ops, run_state};
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
 };
+use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::ShortcutId;
@@ -33,6 +35,7 @@ use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
 use kira_studio::tree::Tree;
+use kira_ui::timer::Interval;
 
 use kira_core::shortcuts::chord;
 use kira_studio::sql::{Formatted, SqlDialect, split_statements, statement_at_offset};
@@ -159,6 +162,9 @@ pub(crate) struct ConsoleView {
     keys: Vec<Registration>,
     /// The check ahead of a run. Dropping it stops waiting for the reply.
     checking: Option<Task<()>>,
+    tr: Translator,
+    /// Redraws the running time.
+    tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -198,7 +204,7 @@ impl ConsoleView {
         let cell_panel = cx.new(|cx| CellPanel::new(tab.id.clone(), true, window, cx));
         let find = Find::new(window, cx);
         let tree = Tree::shared(cx);
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             find.subscribe(window, cx),
             cx.observe_self(Self::schema_answered),
             cx.observe(&connections, |view, _, cx| {
@@ -229,6 +235,7 @@ impl ConsoleView {
             }),
             cx.observe(&layout, |_, _, cx| cx.notify()),
         ];
+        subscriptions.extend(observe_ops(cx));
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id,
@@ -260,6 +267,8 @@ impl ConsoleView {
             schema: schema::Schema::default(),
             keys: Vec::new(),
             checking: None,
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
             _subscriptions: subscriptions,
         };
         view.read_ddl(cx);
@@ -588,6 +597,7 @@ impl ConsoleView {
                     .label(say(studio::CONSOLE_SAVED_MENU_TITLE, cx))
                     .on_press(press(|view, window, cx| view.toggle_saved(window, cx))),
             )
+            .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx))
     }
 
     fn strips(&self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
