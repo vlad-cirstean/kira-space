@@ -1,10 +1,10 @@
 //! A container's live log: the stream it opens, the lines it keeps and the toolbar over them.
 
 use gpui_component::v_flex;
-use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::panel::toolbar;
 use kira_ui::scale::LOG_SEARCH_W;
-use kira_ui::scale::{Height, Space};
+use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -348,12 +348,8 @@ impl LogsView {
                 })
                 .ok();
             });
-        row(Space::S3)
-            .flex_none()
-            .flex_wrap()
-            .min_h(Height::Bar.px())
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
+        toolbar()
+            .wrap()
             .child(follow)
             .child(timestamps)
             .child(wrap)

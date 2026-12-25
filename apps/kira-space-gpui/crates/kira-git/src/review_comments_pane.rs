@@ -20,6 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::toolbar;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -50,9 +51,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
     let clear = cx.listener(|this, (): &(), _, cx| {
         this.comments.update(cx, ReviewComments::clear);
     });
-    let mut bar = kira_ui::row(Space::S2)
-        .flex_none()
-        .pad(Space::S2)
+    let mut bar = toolbar()
         .child(mark(
             "review-comments-count",
             div()
