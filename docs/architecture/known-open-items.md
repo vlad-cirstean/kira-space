@@ -377,3 +377,6 @@ Performance:
 - **GPUI look: some accepted rows name no value or bound.** In `apps/kira-space-gpui/specs/look/accepted.ts` the rows
   for `editor-list`, `menu-item-(open|remove)-shortcut`, `run-start`, `docker-row-(name|image)`, `diagram-(bar|slice)`
   places and the second `proof-markdown` accept any later drift of their props. The values need a look run.
+- **GPUI test host: an unmarked one-character label can go unseen (P970).** `width_probe` in `kira-testhost/src/shaped.rs`
+  accepts a lone character that any recorded line holds: GPUI's line wrapper measures characters through the same
+  `layout_line` call, once per font and size, and the text system gets no flag telling a measurement from a label.
