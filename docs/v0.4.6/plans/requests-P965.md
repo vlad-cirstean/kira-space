@@ -388,6 +388,162 @@ Not covered:
   menus. Settings screens were not re-read. `shortcut-tooltip-console-run` was not run.
 - Web editor text uses another monospace face than GPUI's; glyph shapes were not compared.
 
+### Git, review window, ADE, terminal and notes
+
+Paths under `apps/kira-space-gpui/crates/`. States named `eye:` came from temporary, uncommitted capture
+specs; `states.ts` does not list them. ADE lines are recorded for another session.
+
+#### Review window
+
+High:
+
+- `eye:review-window-files`: "changed since review" is absent. Web shows amber "1 changed since review" in
+  the Committed header and an amber `moved.ts` with a dot; GPUI shows neither.
+  `kira-git/src/review_files_pane.rs`. Fix: draw the section count and the row attention state.
+- `eye:review-window-files`, `task-tint-review`: the left toolbar overflows. Toggles print their labels, the
+  tree toggle clips to "Tre", the list toggle is off screen. Web uses icon-only bordered groups.
+  `kira-git/src/review_files_pane.rs` (known `toggle_button` cause, L2). Fix: icon-only toggles.
+
+Medium:
+
+- `eye:review-window-files`: "Never reviewed, showing the full range diff" is absent, and "Since review" is
+  selected. `kira-git/src/review_files_pane.rs`.
+- Branch header cuts names to `fea…` and `..` while the summary stays full; web cuts the summary instead.
+  Branch names use the UI font, web uses mono (title bar too). `kira-git/src/review.rs`.
+- `ade-review*`: panes are flush with thick grey dividers; web draws rounded cards with 6px gaps.
+  `kira-review-window/src/review/panes.rs`.
+- `review-diff-gutter`: thread body text is about 14px on 22px lines (web 12 on 18); `Change` and `Open`
+  chips are boxed. `kira-review/src/review/thread.rs`.
+- `review-uncommitted-only`: left pane text has no side padding (about 5px) and is larger than web's.
+  `kira-git/src/review_working.rs`.
+- `eye:review-comments`: comment body indent 9px (web 24), `L10` refs blue (web grey mono), file path not
+  mono and dimmer. `kira-git/src/review_comments_pane.rs`.
+
+Low:
+
+- Collapsed rows say "96 unchanged lines" (web "95 hidden lines") and web also keeps line 1 as context. No
+  hatched filler beside the thread. Previous and next change arrows are enabled; web disables them.
+  `kira-review`.
+- The diff tab strip has a `+` button; web has none. Title bar `Files` uses another icon.
+  `kira-review-window/src/review/header.rs`, `panes.rs`.
+- `task-tint-review`: the Committed header has no commit icon. `kira-git/src/review_files_pane.rs`.
+
+#### Git
+
+Graph, detail pane, row menu, stash, split and inline diff, blame, compare and uncommitted detail match
+closely.
+
+Medium:
+
+- `eye:git-search`: the input spans the pane (about 730px, web 228) and draws a second inner box; the branch
+  picker filter has the same double box. `kira-git/src/search_box.rs`. Fix: cap the width, drop one border.
+- `eye:git-search`: matches are not highlighted in commit subjects; web marks them amber.
+  `kira-git/src/columns.rs`, `kira-graph/src/paint.rs`.
+- `eye:git-uncommitted`: the selected uncommitted strip has no highlight. `kira-git/src/local_pane.rs`
+  (`uncommitted_strip`).
+- `git-repo-settings-dialog`, `git-stash-dialog`: checkbox labels are bright semibold (web muted regular,
+  same as the privacy tab line above); `-u` and `--keep-index` are not mono; the settings textarea is not in
+  the data font; section spacing differs. `kira-ui` checkbox, `kira-git/src/repo_settings.rs`,
+  `stash_dialog.rs`.
+
+Low:
+
+- Branch trigger text is 14px (web 12) and about 13px wider; "Search message bodies" is centred (web left);
+  the Both, Commits, Refs group has no border; detail pane adds a divider line.
+- Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`.
+- Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`.
+- Loading footer lacks the double-chevron icon; compare file label sits 9px further right; split diff lacks
+  the trailing empty line and the overview ruler. `kira-git`, `kira-review`.
+- Sidebar Repositories and Review switch differs in spacing and fill.
+- Still seen: picker trigger without border, 12px text, fixed popover height (L2).
+
+#### Terminal
+
+Colours, bold, italic, underline, inverse, backgrounds, box drawing and link text match.
+
+Low:
+
+- `eye:terminal-window`: cell width about 7.0px, web 7.23px. `kira-terminal/src/view.rs`.
+- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded.
+
+#### ADE
+
+High:
+
+- Task header wraps: chips take their own line, the title moves below, and the "CI running" and "PR awaiting
+  merge" chips are missing or clipped. `kira-ade/src/header.rs`, `kira-ade-task/src/lib.rs`.
+- `eye:ade-note-composer`: plain editor with a line number and a "Preview" button; web has a rich editor,
+  "Notes" toolbar and "Write notes" placeholder. `kira-ade/src/activity.rs`, `draft_editor.rs`. The Add
+  popover notes field lacks the toolbar too.
+- `eye:ade-add-popover`: opens far right (x about 849, width 286; web 417 and 478), stacks labels, clips
+  the repositories placeholder and helper text. `kira-ade/src/plan/add.rs`. Fix: anchor under the input,
+  web width, label column.
+- `plan-day-bars`, `plan-weekend-band`: Saturday and Sunday have no hatched band. `kira-ade/src/plan.rs`
+  (`band`).
+- `eye:ade-archived`: notes show an edit pencil; web is read-only with copy only.
+  `kira-ade/src/archived.rs`, `activity.rs`.
+
+Medium:
+
+- `eye:ade-archived`: no task colour header band; "Notes and proof" sits above Links, not above the notes;
+  date field reads "YYYY-MM-DD", web shows a filled date. `kira-ade/src/archived.rs`.
+- `ade-link-target`: popover has the same position and width fault; the result row lacks "Open".
+  `kira-ade/src/plan/add_link.rs`.
+- Links: extra help line "Enter opens the link in the browser. Space shows its details."; grid order and
+  wrapping differ from web's columns (Tickets second, second PR block, Chat, Design and Other drop below);
+  single cards span the pane. `kira-ade/src/links.rs`.
+- `links-wide-details-10pr`: `Merged`, `Open`, `Pushed`, `Deployed` are all white; web colours them.
+  `kira-ade/src/links.rs`. Fix: tone the state label.
+- Panes: no rounded card background on the detail pane or Later list; a divider line and a darker fill
+  instead. Note bodies add a darker inner box. `kira-ade/src/panel.rs`.
+- Task cards: status is a small filled dot, web a ring; stopped session is a square, web a dot; repeat rows
+  take the task colour (web neutral). `kira-ade/src/plan/card.rs`, `status.rs`.
+- `ade-later-shelf`: title cuts to "Header…", the row adds a "No git tracking" chip, and the selected row
+  has no outline. `kira-ade/src/plan/later.rs`.
+- `plan-branch-tip`, `ade-branch-tip`: popover text 14px (web 12), so much taller; branch, repo, base and
+  status are not chips. `kira-ade/src/plan/tip.rs`.
+- Estimate and script switches have no border; estimate has no spin control; "Add repository…" is 14px
+  (web 12). `kira-ade/src/panel.rs`.
+- `ade-sessions-menu`: rows always show `…` (web on hover), use the UI font (web mono), menu 10px left.
+  `kira-ade/src/sessions_menu.rs`. Sessions tab labels also use the UI font. `sessions.rs`.
+- `eye:ade-agents-context`, `eye:ade-agents-settings`: editor spans the window (web caps near 896px); byte
+  count "32768" (web "32,768"); heading not highlighted; Discard unbordered; section headings not uppercase
+  or muted; taller lines cut content; `gh-token` not mono; Delete not red; URL not underlined; `mcp.json` box
+  outlined, not filled. `kira-ade/src/agents.rs`, `main_agents.rs`.
+- `ade-repos-page`: header buttons print "Hide from Git panel" and "Remove from Kira Space" (web icons);
+  paths lack `/tmp/`; values not mono; selected row has no outline. `kira-ade/src/repos.rs`.
+- `eye:ade-setup-log`: log panel about 200px tall (web 95), mostly empty. `kira-ade/src/setup.rs`.
+- `eye:task-files`: no rounded card or margins; larger tree icons; extra fold chevron on line 1; markdown
+  heading not coloured; Source and Reading unbordered. `kira-review-window/src/files/`.
+
+Still seen, listed above: CI dots, branch tree lines, `Archive` label, sentence-case section headings.
+
+#### Coverage
+
+"Wireframe": no wireframe view exists in the frontend, packages or GPUI crates.
+
+Viewed in pairs:
+
+- Review: `eye:review-window-files`, `eye:review-window-diff`, `eye:review-comments`, `review-diff-gutter`,
+  `review-uncommitted-only`, `task-tint-review`.
+- Git: `git-graph`, `git-graph-detail`, `git-refs-popover`, `git-row-menu`, `git-repo-settings-dialog`,
+  `git-stash-dialog`, `git-diff-split`, `git-diff-inline`, `git-file-blame`, `git-compare`, `git-repo-rows`,
+  `git-repo-tabs`, `eye:git-search`, `eye:git-uncommitted`, `eye:git-window-detail`.
+- Terminal: `eye:terminal-window`.
+- ADE: `eye:ade-main`, `eye:ade-activity-notes`, `eye:ade-note-composer`, `eye:ade-add-popover`,
+  `eye:ade-archived`, `eye:ade-sessions-tab`, `eye:ade-setup-log`, `eye:ade-agents-context`,
+  `eye:ade-agents-settings`, `eye:task-files`, `ade-sessions-menu`, `ade-repos-page`, `ade-branch-tip`,
+  `ade-link-target`, `ade-later-shelf`, `plan-branch-tip`, `plan-branches-review`, `plan-day-bars`,
+  `plan-weekend-band`, `links-card`, `links-wide-details-10pr`.
+
+Captured, not viewed: `ade-links`, `links-related`, `links-sections-wide`, `links-wide-details`,
+`plan-branch-plain-tip`, `plan-branches-pending`, `plan-branches-stacked`,
+`task-tint-plan`, `task-tint-details`, `ade-details-head`, `ade-plan-board`, `ade-plan-card-repo-chips`,
+colour-band `ade-repos-page`, `ade-review-bar`, `files-window-title-band`.
+
+Not compared: review commits tab (no mock data on either side), workflows, approvals in ADE, ADE context
+menus and drag states, terminal selection, link hover, search, scrollback and IME, hover states.
+
 ### Request: editor syntax colours (owner decision)
 
 The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base rules (`predefined.sql`,
