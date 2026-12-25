@@ -898,7 +898,7 @@ impl gpui::RenderOnce for TagsInput {
                 .child(
                     crate::controls::action_button(format!("{}-remove-{index}", self.testid))
                         .variant(crate::controls::ButtonVariant::Ghost)
-                        .size(crate::controls::ButtonSize::Inline)
+                        .size(crate::controls::ButtonSize::IconSm)
                         .icon("close")
                         .label(self.remove_label.clone())
                         .disabled(self.disabled)
