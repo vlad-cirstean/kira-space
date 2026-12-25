@@ -11,6 +11,12 @@
       "old": "6c7935bb4c72984882cff3b58761bf2941e5dd46",
       "new": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
       "reason": "merge of the chapter: the shared fixtures and the history read mock stand together"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "3eae248edc28cb38ea11981f18cf8bfa60641937",
+      "new": "72f86fd524bbf057a4d92b67f10eae237913a301",
+      "reason": "merge of the chapter: the review fixtures of both sides stand together"
     }
   ]
 }

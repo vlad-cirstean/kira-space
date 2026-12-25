@@ -2,7 +2,7 @@
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/support/adeV2.ts",
-      "old": "2456da4bfe5066a17fad98ed5fd3ef9622ac8be4",
+      "old": "331c1e21bae8cfce4865776fba2cec3c4eeb777d",
       "new": "3eae248edc28cb38ea11981f18cf8bfa60641937",
       "reason": "current search match ink is asserted on both drivers; token colour helper added"
     },
