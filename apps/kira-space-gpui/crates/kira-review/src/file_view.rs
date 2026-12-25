@@ -158,6 +158,13 @@ fn selected(text: &str, at: Caret) -> Range<usize> {
     from..at.end_column.map_or(from, offset).max(from)
 }
 
+fn select(editor: &Entity<Editor>, at: Caret, cx: &mut gpui::App) {
+    editor.update(cx, |editor, cx| {
+        let range = selected(&editor.text(cx), at);
+        editor.set_selection(range, cx);
+    });
+}
+
 /// The byte offset where line `line`, counted from 1, starts.
 fn line_start(text: &str, line: i64) -> usize {
     let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
@@ -304,11 +311,8 @@ impl FileView {
     pub fn reveal(&mut self, at: Caret, window: &mut Window, cx: &mut Context<Self>) {
         match &self.editor {
             Some(editor) => {
-                editor.update(cx, |editor, cx| {
-                    let range = selected(&editor.text(cx), at);
-                    editor.set_selection(range, cx);
-                    editor.focus(window, cx);
-                });
+                select(editor, at, cx);
+                editor.update(cx, |editor, cx| editor.focus(window, cx));
             }
             None => self.pending = Some(at),
         }
@@ -357,8 +361,9 @@ impl FileView {
                 cx.notify();
             });
         }
-        if let Some(at) = self.pending.take() {
-            self.reveal(at, window, cx);
+        // No focus: a restored tab has a caret line too, and must not take the keyboard.
+        if let (Some(at), Some(editor)) = (self.pending.take(), &self.editor) {
+            select(editor, at, cx);
         }
         self.sync_blame(cx);
         self.show_markdown(window, cx);
