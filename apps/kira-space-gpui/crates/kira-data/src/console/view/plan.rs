@@ -1,6 +1,7 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use std::collections::HashSet;
 
@@ -193,7 +194,7 @@ impl ConsoleView {
             let tip = say(studio::CONSOLE_PLAN_NATIVE_COST_TOOLTIP, cx);
             let cost = div()
                 .id(("explain-native-cost", seq))
-                .tooltip(tooltip(tip, None))
+                .delayed_tooltip(tooltip(tip, None))
                 .child(text(cost));
             head = head.child(mark("explain-native-cost", cost));
         }

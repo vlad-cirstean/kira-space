@@ -4,14 +4,15 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, App, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, SharedString, Stateful, Styled as _, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::{TINT, tint};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::search_match;
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -183,7 +184,7 @@ impl GridView {
             .children(hit(found))
             // The web puts the tip on the whole cell.
             .when_some(value.truncated.then(|| truncated_tip(cx)), |el, tip| {
-                el.tooltip(tooltip(tip, None))
+                el.delayed_tooltip(tooltip(tip, None))
             })
             .children(value.truncated.then(|| {
                 mark(
