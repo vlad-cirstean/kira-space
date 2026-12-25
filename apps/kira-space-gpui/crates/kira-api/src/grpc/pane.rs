@@ -18,8 +18,8 @@ use kira_ui::tokens::colours;
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
-    plain_bar, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, chip_box,
+    picker_trigger, plain_bar, pressed, tool_button,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -39,7 +39,9 @@ impl GrpcView {
                 (ShortcutId::ViewRefresh, |view, _, cx| view.call(cx)),
                 (ShortcutId::ViewFormat, Self::beautify),
                 (ShortcutId::FormSave, Self::save),
-                (ShortcutId::ViewFind, Self::toggle_find),
+                (ShortcutId::ViewFind, |view, window, cx| {
+                    view.toggle_find(Side::Response, window, cx);
+                }),
             ],
             window,
             cx,
@@ -297,6 +299,7 @@ impl Render for GrpcView {
             testid: "grpc-request-view",
             response_slot: "grpc-response-pane-slot",
             error: "grpc-request-error",
+            find: None,
             request: self.request_pane(window, cx),
             response: self.response_pane(cx).into_any_element(),
             head: self.head(cx),
