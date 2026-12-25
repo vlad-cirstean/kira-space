@@ -25,6 +25,7 @@ use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
+use kira_ui::scroll::GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -351,7 +352,7 @@ fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context
             if inset {
                 el.p(px(lengths::S_2))
             } else {
-                el.pr(px(12.0))
+                el.pr(px(GUTTER))
             }
         })
         .child(list.thumbs_of(&*scroll));

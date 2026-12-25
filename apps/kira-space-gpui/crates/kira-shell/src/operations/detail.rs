@@ -25,6 +25,7 @@ use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
+use kira_ui::scroll::GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
@@ -596,12 +597,20 @@ impl OpsPanel {
         let Some(item) = self.items.get(at).cloned() else {
             return div().into_any_element();
         };
-        if item.detail {
+        let drawn = if item.detail {
             self.detail(&item.id, cx)
         } else {
             let columns = tree::fit(self.width);
             self.op_row(&item, &columns, cx)
+        };
+        if !self.gutter {
+            return drawn;
         }
+        div()
+            .w_full()
+            .pr(px(GUTTER))
+            .child(drawn)
+            .into_any_element()
     }
 
     /// What stands where the rows would when there are none.
@@ -733,6 +742,13 @@ impl Render for OpsPanel {
                 measured.update(cx, |this: &mut Self, cx| {
                     if (this.width - width).abs() > 0.5 {
                         this.width = width;
+                        cx.notify();
+                    }
+                    let gutter = this.list.max_offset_for_scrollbar().y > px(0.0);
+                    if this.gutter != gutter {
+                        this.gutter = gutter;
+                        // Narrower rows may wrap to other heights.
+                        this.list.remeasure();
                         cx.notify();
                     }
                 });
