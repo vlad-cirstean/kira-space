@@ -33,7 +33,7 @@ use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
-use crate::tokens::{lengths, numbers};
+use crate::tokens::{colours, lengths, numbers};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -85,6 +85,7 @@ pub struct Dialog {
     close_label: SharedString,
     close_testid: Option<SharedString>,
     header_testid: Option<SharedString>,
+    description: Option<SharedString>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
@@ -118,6 +119,7 @@ pub fn dialog(
         close_label: close_label.into(),
         close_testid: None,
         header_testid: None,
+        description: None,
         size: DialogSize::Md,
         fixed_height: false,
         destructive: false,
@@ -167,6 +169,13 @@ impl Dialog {
     #[must_use]
     pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
         self.header_testid = Some(id.into());
+        self
+    }
+
+    /// A quiet line under the title.
+    #[must_use]
+    pub fn description(mut self, words: impl Into<SharedString>) -> Self {
+        self.description = Some(words.into());
         self
     }
 
@@ -321,17 +330,29 @@ impl RenderOnce for Dialog {
             .px(px(lengths::S_4))
             .py(px(lengths::S_3))
             .child(
-                div().flex_1().min_w_0().child(
-                    mark(
-                        format!("{}-title", self.testid),
-                        div()
-                            .text_scale(TextSize::Lg)
-                            .truncated(crate::Truncate::End)
-                            .child(text(self.title.clone())),
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(lengths::S_1))
+                    .child(
+                        mark(
+                            format!("{}-title", self.testid),
+                            div()
+                                .text_scale(TextSize::Lg)
+                                .truncated(crate::Truncate::End)
+                                .child(text(self.title.clone())),
+                        )
+                        .data("slot", "dialog-title")
+                        .heading(2),
                     )
-                    .data("slot", "dialog-title")
-                    .heading(2),
-                ),
+                    .children(self.description.clone().map(|words| {
+                        div()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(words))
+                    })),
             )
             .child(close_button(
                 self.close_testid

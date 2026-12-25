@@ -3,19 +3,20 @@
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, EventEmitter, FontWeight, IntoElement,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
+use kira_ui::controls::DATA_FONT;
 use kira_ui::forms::{
     ToggleItem, form_checkbox, form_input, secret_input, sync_placeholder, toggle_group,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{PickerOption, combobox, picker_popover};
-use kira_ui::tokens::lengths;
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::scripts::Param;
 
 struct Field {
@@ -265,7 +266,14 @@ impl ParamsForm {
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_1))
-                .child(text(label))
+                .child(
+                    div()
+                        .font_family(DATA_FONT)
+                        .font_weight(FontWeight::MEDIUM)
+                        .line_height(px(14.0))
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(label)),
+                )
                 .child(control),
         )
         .into_any_element()

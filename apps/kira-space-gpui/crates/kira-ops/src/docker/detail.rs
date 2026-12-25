@@ -5,8 +5,8 @@ use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
@@ -17,7 +17,7 @@ use kira_ui::controls::{
     KeyValueDensity, Tone, action_button, alert, badge, empty_state, key_value_list, skeleton,
     status_dot,
 };
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::{colours, lengths};
@@ -102,14 +102,14 @@ impl ContainerView {
                 "docker-action-start",
                 "play",
                 !running,
-                Some("ok"),
+                Some(Tone::Ok),
             ),
             (
                 Action::Stop,
                 "docker-action-stop",
                 "debug-stop",
                 running,
-                Some("error"),
+                Some(Tone::Error),
             ),
             (
                 Action::Restart,
@@ -138,22 +138,24 @@ impl ContainerView {
                     .ok();
                 });
             if let Some(tone) = tone {
-                button = button.data("tone", tone);
+                button = button.tone(tone);
             }
             buttons = buttons.child(button);
         }
         let title = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
+            .h(px(lengths::CONTROL_H_LG))
+            .gap(px(lengths::S_4))
             .child(status_dot(tone, false, None))
             .child(mark(
                 "docker-detail-name",
                 div()
-                    .flex_none()
-                    .max_w(px(480.0))
+                    .flex_1()
+                    .min_w_0()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Lg)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(text(c.name.clone())),
             ))
             .child(
@@ -161,7 +163,6 @@ impl ContainerView {
                     .variant(badge_variant(tone))
                     .label(c.state.clone()),
             )
-            .child(div().flex_1())
             .child(buttons);
         let full_id = c.id.clone();
         let copy = icon_button(
@@ -169,7 +170,7 @@ impl ContainerView {
             "copy",
             t(cx, common::ACTION_COPY_ID_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(full_id.clone()));
         });
@@ -177,9 +178,10 @@ impl ContainerView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap_x(px(lengths::S_5))
+            .gap_y(px(lengths::S_2))
             .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
+            .text_color(colours::FG_SUBTLE.hsla())
             .child(mark(
                 "docker-detail-image",
                 div()
@@ -188,17 +190,19 @@ impl ContainerView {
                     .truncated(Truncate::End)
                     .child(text(c.image.clone())),
             ))
-            .child(
+            .child(mark(
+                "docker-detail-id",
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
-                    .child(mark(
-                        "docker-detail-id",
-                        div().child(text(short_id(&c.id).to_owned())),
-                    ))
+                    .gap(px(lengths::S_2))
+                    .child(
+                        div()
+                            .font_family(DATA_FONT)
+                            .child(text(short_id(&c.id).to_owned())),
+                    )
                     .child(copy),
-            );
+            ));
         if !c.status.is_empty() {
             meta = meta.child(text(c.status.clone()));
         }
@@ -215,8 +219,9 @@ impl ContainerView {
             .flex()
             .flex_none()
             .flex_col()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_4))
+            .gap(px(lengths::S_1))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
             .child(title)
             .child(meta)
             .into_any_element()
@@ -259,6 +264,7 @@ impl ContainerView {
                     items,
                     vec![SharedString::new_static(tab_key(tab))],
                 )
+                .size(ToggleSize::Kira)
                 // A stopped container has no shell.
                 .disabled_values((!running).then(|| tab_key(DetailTab::Terminal).into()))
                 .on_change(move |values, _, cx| {
@@ -469,7 +475,7 @@ impl ContainerView {
             if shown { "eye-closed" } else { "eye" },
             t(cx, common::ACTION_REVEAL_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-reveal-{index}"))
         .pressed(shown)
         .on_press(move |_, cx| {
@@ -487,7 +493,7 @@ impl ContainerView {
             "copy",
             t(cx, common::ACTION_COPY_VALUE_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-copy-{index}"))
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(secret.clone()));
@@ -498,12 +504,16 @@ impl ContainerView {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
+                .mx(px(-lengths::S_2))
+                .pl(px(lengths::S_2))
+                .font_family(DATA_FONT)
                 .child(muted(format!("{key}=")).text_scale(TextSize::Md))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .truncated(Truncate::End)
+                        .when(!shown, |el| el.text_color(colours::FG_SUBTLE.hsla()))
                         .child(mark("docker-env-value", div().child(text(display)))),
                 )
                 .child(reveal)
