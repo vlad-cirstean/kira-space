@@ -1,4 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
@@ -81,12 +82,16 @@ test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
+  // Where the menu accelerator is the keydown itself, only the platform's modifier opens. That
+  // driver reads Meta as that modifier, so Cmd names the raw platform key.
+  const native = otherDriver(page) !== undefined;
+  const pressed = native ? 1 : 0;
   await page.keyboard.press('Control+Shift+R');
-  await page.keyboard.press('Meta+Shift+R');
-  expect(calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(0);
+  await page.keyboard.press(native ? 'Cmd+Shift+R' : 'Meta+Shift+R');
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed);
 
   await emitWailsEvent(page, IPC.reviewCode, null);
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed + 1);
 });
 
 test('the Claude usage status item is one control-sm row high', async ({ relaunch }) => {

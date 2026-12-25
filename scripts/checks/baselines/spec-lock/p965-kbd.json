@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "8fafe46403d5644f49513a6c4c2b4137164064d9",
+      "new": "d21955d1dfc52b815fd2c41d6a4b5362072acf8e",
+      "reason": "GPUI menu accelerator is the keydown: the two presses open the review once there, the web assertion is unchanged"
+    }
+  ]
+}
