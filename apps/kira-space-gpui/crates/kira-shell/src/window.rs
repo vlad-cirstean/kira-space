@@ -280,29 +280,30 @@ fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -
 
 impl Render for TitleBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let words = div()
+            .id("titlebar-app-title")
+            .min_w_0()
+            .truncate()
+            .track_scroll(&self.title_scroll)
+            .text_scale(TextSize::Md)
+            .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
+        // Icon and words share the mark, as the web's.
         let title = mark(
             "titlebar-app-title",
             div()
-                .id("titlebar-app-title")
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
                 .min_w_0()
-                .truncate()
-                .track_scroll(&self.title_scroll)
-                .text_scale(TextSize::Md)
-                .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
+                .child(
+                    img(self.icon.clone())
+                        .size(px(APP_ICON_SIZE))
+                        .flex_none()
+                        .rounded(px(APP_ICON_SIZE * 0.2237)),
+                )
+                .child(words),
         )
         .scroll(&self.title_scroll);
-        let title = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .min_w_0()
-            .child(
-                img(self.icon.clone())
-                    .size(px(APP_ICON_SIZE))
-                    .flex_none()
-                    .rounded(px(APP_ICON_SIZE * 0.2237)),
-            )
-            .child(title);
         if self.win.role(cx) == WindowRole::OpenedFiles {
             return mark(
                 "titlebar",
