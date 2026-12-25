@@ -28,8 +28,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
 };
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
-use kira_ui::style::revealed;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -685,13 +684,14 @@ struct Actions {
 
 /// The actions of the row's state. Queue after is a warning, so it stays without a hover; the
 /// rest lie over the name while the row is hovered.
-fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
+fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &App) -> Actions {
     let (shown, _) = split(&row.actions);
     let (pinned, hovered): (Vec<&RowAction>, Vec<&RowAction>) = shown
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = revealed(div().flex(), ROW_GROUP)
+    let cluster = div()
+        .flex()
         .items_center()
         .pl(px(16.0))
         .bg(colours::BG_CHROME.hsla())
@@ -715,7 +715,13 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
             .bottom_0()
             .right_0()
             .flex()
-            .child(mark("ade-branch-actions", cluster)),
+            .child(hover_actions(
+                "ade-branch-actions",
+                cluster,
+                ROW_GROUP,
+                focus,
+                false,
+            )),
     }
 }
 
@@ -924,7 +930,7 @@ pub(super) fn draw(
     let tag = tag_mark(row, cx);
     // A merged request's glyph already says so.
     let redundant = tag_redundant(row);
-    let cluster = actions(row, view, cx);
+    let cluster = actions(row, &focus, view, cx);
     // Fixed columns, so heads, branches and spans line up: repo, name, danger, request, tag.
     let repo = div()
         .flex()

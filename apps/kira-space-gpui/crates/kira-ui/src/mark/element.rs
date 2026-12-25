@@ -83,6 +83,7 @@ impl Mark<()> {
                 .as_ref()
                 .is_some_and(|handle| handle.is_focused(window)),
             focus: self.focus.clone(),
+            hidden: false,
             opacity: record::opacity() * self.alpha,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),

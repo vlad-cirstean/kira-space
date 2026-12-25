@@ -103,10 +103,14 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         case 'openInEditor':
           return await control.adeTaskFileOpenInEditor(cmd.branchId, '');
         case 'rename':
-          ui.rowEdit = { taskId, field: 'title' };
+          contextMenu.afterClose(() => {
+            ui.rowEdit = { taskId, field: 'title' };
+          });
           return;
         case 'estimate':
-          ui.rowEdit = { taskId, field: 'estimate' };
+          contextMenu.afterClose(() => {
+            ui.rowEdit = { taskId, field: 'estimate' };
+          });
           return;
         case 'addRepo':
           await addRepo.mutateAsync({ taskId, codeRepoId: cmd.codeRepoId, base: null });
