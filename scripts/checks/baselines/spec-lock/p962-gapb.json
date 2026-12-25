@@ -119,6 +119,12 @@
       "old": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
       "new": "395da34bff194850a2760edb0cbd639ea1ef0423",
       "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "7a84c50a23e0761753f3c9f1816ec7586635f573",
+      "new": "cf41f31b16a89a142f10f37d7f336ba704471e6a",
+      "reason": "lost connection assertion: stray arguments removed"
     }
   ]
 }
