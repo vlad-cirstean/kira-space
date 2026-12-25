@@ -1002,7 +1002,7 @@ impl RepoList {
                 "tree-search",
                 &self.search,
                 t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )));
         }
         // Every repository hidden: empty by choice, not for lack of imports.

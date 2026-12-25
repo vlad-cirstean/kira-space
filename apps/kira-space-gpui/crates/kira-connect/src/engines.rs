@@ -113,7 +113,7 @@ pub(crate) fn engine_grid(
                 "connection-engine-search",
                 search,
                 search_label,
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )
             .size(InputSize::KiraLg),
         )

@@ -444,7 +444,7 @@ impl HttpView {
                 "http-response-headers-filter",
                 &self.response.filter,
                 t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )),
         );
         if !query.is_empty() {

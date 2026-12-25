@@ -387,7 +387,7 @@ impl FileDialog {
                     studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
                     &[],
                 ),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )))
             .child(
                 toggle_group(

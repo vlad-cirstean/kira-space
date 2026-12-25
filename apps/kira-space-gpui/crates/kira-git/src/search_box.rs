@@ -276,7 +276,7 @@ impl SearchBox {
                 "search-box",
                 &self.input,
                 label.clone(),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )),
         )
         .text_input(value)

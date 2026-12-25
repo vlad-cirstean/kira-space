@@ -507,7 +507,7 @@ impl TaskFiles {
             "ade-files-filter",
             &self.filter,
             t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
         div()
             .flex()

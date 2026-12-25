@@ -237,7 +237,7 @@ impl FileDialog {
                 "connection-mcp-tables-search",
                 &self.tables.search,
                 t(cx, common::ACTION_FILTER_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )))
             .child(note(
                 "connection-mcp-tables-count",

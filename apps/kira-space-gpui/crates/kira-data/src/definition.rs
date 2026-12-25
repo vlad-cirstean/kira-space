@@ -528,7 +528,7 @@ impl Render for DefinitionView {
                 "definition-structure-filter",
                 &self.filter,
                 say(studio::DEFINITION_STRUCTURE_FILTER_PLACEHOLDER, cx),
-                say(common::ACTION_CLOSE_LABEL, cx),
+                say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
             root = root.child(div().flex_none().px_2().pb_1().child(field));
         }

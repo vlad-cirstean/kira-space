@@ -488,7 +488,7 @@ impl EnvironmentsView {
                         "variables-filter",
                         &self.filter,
                         t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
-                        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
                     )
                     .size(InputSize::Kira),
                 ),

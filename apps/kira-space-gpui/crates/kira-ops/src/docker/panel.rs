@@ -1011,7 +1011,7 @@ impl Render for DockerPanel {
                         "tree-search",
                         &self.search,
                         t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
                     ),
                 ));
             }

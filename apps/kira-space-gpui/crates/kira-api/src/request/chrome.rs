@@ -450,7 +450,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                 id,
                 &self.core().filter,
                 t(cx, common::ACTION_FILTER_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             ))
             .into_any_element()
     }

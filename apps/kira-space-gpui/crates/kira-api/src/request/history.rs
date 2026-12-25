@@ -369,7 +369,7 @@ pub(crate) trait HistoryHost: RequestView {
             ids.filter,
             &history.filter,
             t(cx, studio::COMMON_FILTER_HISTORY_PLACEHOLDER, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         )));
         let query = history.filter.read(cx).value().trim().to_owned();
         let shown: Vec<_> = history
