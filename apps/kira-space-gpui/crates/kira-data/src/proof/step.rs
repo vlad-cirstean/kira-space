@@ -522,7 +522,11 @@ impl StepView {
             }
             Some(Body::Documents(docs, _)) => {
                 let rows = (0..docs.len()).collect();
-                doc_list::list(self, rows, cx)
+                div()
+                    .size_full()
+                    .p(px(lengths::S_2))
+                    .child(doc_list::list(self, rows, cx))
+                    .into_any_element()
             }
             Some(Body::Image(image, width, height)) => {
                 let picture = img(gpui::ImageSource::Render(image.clone()))
@@ -688,11 +692,14 @@ impl Render for StepView {
                 column = column.child(mark("proof-step-header", header));
                 if let Some(editor) = &self.editor {
                     let lines = step.query.lines().count().max(1) as f32;
-                    let height = (lines * QUERY_LINE + QUERY_LINE / 2.0).min(QUERY_MAX_HEIGHT);
+                    // The editor's lines between the web editor's 8 px paddings.
+                    let pad = lengths::S_4;
+                    let height = (lines * QUERY_LINE + 2.0 * pad).min(QUERY_MAX_HEIGHT);
                     column = column.child(mark(
                         "proof-step-query",
                         div()
                             .h(px(height))
+                            .py(px(pad))
                             .flex_none()
                             .overflow_hidden()
                             .child(editor.clone()),

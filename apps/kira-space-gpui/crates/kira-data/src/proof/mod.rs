@@ -484,6 +484,7 @@ impl Render for ProofWindow {
             .flex()
             .flex_col()
             .line_height(gpui::relative(1.5))
+            .bg(colours::BG_CHROME.hsla())
             .child(header)
             .child(centre);
         mark("proof-window", column)
