@@ -221,7 +221,9 @@ fn marked_box(
             (false, _) => control.items_center().h_full(),
         };
         let editor = if multiline {
+            // A row, so the editor takes the control's height and a click anywhere in it lands.
             div()
+                .flex()
                 .flex_1()
                 .min_w_0()
                 .mx(px(-TEXTAREA_INSET))

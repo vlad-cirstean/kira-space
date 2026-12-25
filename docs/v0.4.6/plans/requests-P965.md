@@ -154,10 +154,11 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
   `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
   filter: no differing box left in its states. Markdown table: text within 2 px.
-- `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
-  the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
-- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
-  toolbar (`FILTER`, `SORT`) fail on GPUI, outside these crates. Open.
+- `automations-script-body.spec.ts` "the command field suggests": fixed. A multi-line grouped field drew its textarea
+  one line high inside a taller box, so a click below the text missed it and typed keys went to the dialog. The wrapper
+  in `kira-ui` `forms/input.rs` now stretches the editor.
+- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents toolbar (`FILTER`,
+  `SORT`): pass on GPUI. The stash ref is data text; the prefixes come from the catalog.
 
 ## M2 shell and app
 
