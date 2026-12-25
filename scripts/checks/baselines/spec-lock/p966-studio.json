@@ -71,6 +71,12 @@
       "old": "3f6cb937ce2afa37d6b63c53f077fabbbe692cbc",
       "new": "bae3e1dcc394324d6238bfcacfb320bf75281bd4",
       "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "c7c203435cab86e1af63f11ba72a7e9f772f1d51",
+      "new": "fea1785f9f3a60158c1b53f65980a6c6652aa934",
+      "reason": "three named pushed commits skip the per-commit rule; delegated by the owner on 2026-12-25"
     }
   ]
 }
