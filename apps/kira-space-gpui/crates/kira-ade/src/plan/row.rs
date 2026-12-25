@@ -8,9 +8,8 @@ use kira_ui::scale::{
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, MouseDownEvent, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div, point, px,
+    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -29,13 +28,14 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
+    clipped, inked, named_colour_chip,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
-use kira_ui::{icon, mark, text};
+use kira_ui::{icon, mark};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
@@ -558,15 +558,16 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
 fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
     mark(
         testid,
-        div()
-            .flex_none()
-            .text_scale(TextSize::Sm)
-            .text_color(if chip.stale {
-                colours::STATUS_AMBER.hsla()
+        inked(
+            if chip.stale {
+                colours::STATUS_AMBER
             } else {
-                colours::FG_MUTED.hsla()
-            })
-            .child(text(chip.label.clone())),
+                colours::FG_MUTED
+            },
+            chip.label.clone(),
+        )
+        .flex_none()
+        .text_scale(TextSize::Sm),
     )
 }
 
@@ -773,10 +774,7 @@ fn base_text(row: &BranchLine) -> Option<AnyElement> {
         .text_scale(TextSize::Sm)
         .text_color(colour.hsla())
         .child(icon("git-branch").sized(IconSize::Xs))
-        .children(
-            (!base.name.is_empty())
-                .then(|| div().min_w_0().truncate().child(text(base.name.clone()))),
-        );
+        .children((!base.name.is_empty()).then(|| clipped(base.name.clone())));
     let mut marked = mark("ade-base-marker", body.font_family(DATA_FONT)).font_data();
     if base.pending {
         marked = marked.data("pending", "true");
@@ -859,20 +857,19 @@ fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
     out
 }
 
-fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
+fn name_line(row: &BranchLine, colour: Colour) -> impl IntoElement + use<> {
     mark(
         "ade-branch-name",
         div()
             .min_w_0()
-            .truncate()
-            .font_family(DATA_FONT)
+            .font_data()
             .line_height(Leading::L18.px())
             .text_color(if row.draft || row.detached {
                 colours::FG_SUBTLE.hsla()
             } else {
-                colour
+                colour.hsla()
             })
-            .child(text(row.name.clone())),
+            .child(clipped(row.name.clone())),
     )
     .font_data()
 }
@@ -888,15 +885,9 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
                 .tall(Height::ControlSm)
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
+                .line_height(Leading::L18.px())
                 // Laid out of flow, so the text is shaped at its final width alone.
-                .child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .truncate()
-                        .line_height(Leading::L18.px())
-                        .child(text(row.context.clone())),
-                ),
+                .child(clipped(row.context.clone()).absolute().inset_0()),
         )
         .into_any_element()
     })
@@ -940,7 +931,7 @@ pub(super) fn draw(
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
-    let muted = colours::FG_MUTED.hsla();
+    let muted = colours::FG_MUTED;
     let base = base_text(row);
     let tag = tag_mark(row, cx);
     // A merged request's glyph already says so.
@@ -1009,13 +1000,13 @@ pub(super) fn draw(
         .group(ROW_GROUP)
         .cursor_pointer()
         .track_focus(&focus)
+        .row_menu(&focus, row_menu(&row.id, view))
         .on_click(move |_, _, cx| {
             pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
         });
     mark(
         "ade-branch-row",
-        with_row_menu(body, &row.id, view)
-            .flex()
+        body.flex()
             .flex_row()
             .items_center()
             .gap_by(Space::S3)
@@ -1049,39 +1040,18 @@ pub(super) fn draw(
     .data("depth", row.depth.to_string())
 }
 
-/// The row's menu: right click, `Shift+F10` or the menu key.
-fn with_row_menu(
-    body: gpui::Stateful<gpui::Div>,
-    row_id: &str,
-    view: &Entity<PlanView>,
-) -> gpui::Stateful<gpui::Div> {
-    let (menu_view, menu_branch) = (view.clone(), row_id.to_string());
-    let (key_view, key_branch) = (view.clone(), row_id.to_string());
-    body.on_key_down(move |event: &KeyDownEvent, window, cx| {
-        let key = &event.keystroke;
-        if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
-            cx.stop_propagation();
-            let at = point(px(kira_ui::scale::CARD_MENU_X), window.mouse_position().y);
-            key_view.update(cx, |this, cx| {
-                this.open_row_menu(&key_branch, at, window, cx);
-            });
-        }
+fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {
+    let (view, branch) = (view.clone(), row_id.to_string());
+    Rc::new(move |at, window, cx| {
+        view.update(cx, |this, cx| this.open_row_menu(&branch, at, window, cx));
     })
-    .on_mouse_down(
-        MouseButton::Right,
-        move |event: &MouseDownEvent, window, cx| {
-            cx.stop_propagation();
-            menu_view.update(cx, |this, cx| {
-                this.open_row_menu(&menu_branch, event.position, window, cx);
-            });
-        },
-    )
 }
 
 /// The row as the task panel lists it: no click, the actions always shown, `menu` last.
 pub(super) fn draw_panel(
     row: &BranchLine,
     menu: AnyElement,
+    focus: FocusHandle,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
@@ -1120,7 +1090,7 @@ pub(super) fn draw_panel(
         .child(repo_chip(row))
         .children(base_marker(row, true))
         .children(marks(row, cx))
-        .child(name_line(row, colours::FG.hsla()))
+        .child(name_line(row, colours::FG))
         .children(context_line(row))
         .children(landed_chips(row));
     let body = kira_ui::row(Space::S2)
@@ -1139,7 +1109,10 @@ pub(super) fn draw_panel(
         )
         .child(facts)
         .child(actions);
-    mark("ade-task-branch", with_row_menu(body, &row.id, view))
+    let body = body
+        .track_focus(&focus)
+        .row_menu(&focus, row_menu(&row.id, view));
+    mark("ade-task-branch", body)
         .data("branch-id", row.id.clone())
         .data("depth", row.depth.to_string())
 }

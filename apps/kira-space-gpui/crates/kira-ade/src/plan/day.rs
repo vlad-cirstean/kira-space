@@ -7,25 +7,32 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Fill, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Fill, Hsla, IntoElement, ParentElement as _, Pixels,
+    Point, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
 use kira_ade_state::board::drop::shift_args;
+use kira_core::dialogs::confirm::{Question, Run};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{ButtonVariant, action_button, tint};
+use kira_query::client;
+use kira_query::error::error_text;
+use kira_ui::controls::{
+    ButtonVariant, MenuAt, RowMenu as _, action_button, inked, pressable, tint,
+};
+use kira_ui::overlay::ConfirmIds;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
+use kira_wire::bridge;
 use kira_wire::model::{AdePatch, SettingsPatch};
 
 use super::PlanView;
 use super::model::BandModel;
-use crate::confirm::{Question, Yes};
 use crate::text::{count, day_label};
 use kira_core::view::overlays::open_menu;
 
@@ -112,7 +119,7 @@ impl PlanView {
                     .child(self.band_label(band, cx)),
             )
             .when(!sub.is_empty(), |el| {
-                el.child(div().text_color(sub_colour.hsla()).child(text(sub.clone())))
+                el.child(inked(sub_colour, sub.clone()))
             })
             .child(mark("ade-band-rule", div().h_px().flex_1().bg(rule)));
         mark("ade-band-head", body)
@@ -170,13 +177,13 @@ impl PlanView {
             label: band.label.clone(),
             starts: band.starts.clone(),
         };
-        let body = div()
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.open_day_menu(&day, event.position, window, cx);
-                }),
-            )
+        let focus = self.stop(format!("day:{}", band.key), cx);
+        let view = cx.entity();
+        let open: MenuAt = Rc::new(move |at, window, cx| {
+            view.update(cx, |this, cx| this.open_day_menu(&day, at, window, cx));
+        });
+        let body = pressable(("ade-band-label", band.key as u64), &focus, false, None)
+            .row_menu(&focus, open)
             .child(text(band.label.clone()));
         mark("ade-band-label", body)
     }
@@ -242,25 +249,25 @@ impl PlanView {
                 ("to", Arg::Text(day_label(&calendar, to, cx))),
             ],
         );
-        let ids = day.starts.clone();
-        let write = move |this: &mut Self, cx: &mut Context<Self>| {
-            let args = shift_args(&model.plan, &model.today, &ids, to);
-            this.set_plan(
-                |this| &mut this.confirm.write,
-                args,
-                |this, cx| this.close_question(cx),
-                cx,
-            );
-        };
-        self.ask(
-            Question {
-                title: t(cx, space::ADE_DAY_OFF_CONFIRM_TITLE, &[]),
+        let args = shift_args(&model.plan, &model.today, &day.starts, to);
+        let move_tasks: Run = Box::new(move |cx: &mut App| {
+            let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
+            cx.background_spawn(async move { call.await.map(drop).map_err(|e| error_text(&e)) })
+        });
+        let question = Question {
+            run: Some(move_tasks),
+            ..Question::plain(
+                t(cx, space::ADE_DAY_OFF_CONFIRM_TITLE, &[]),
                 body,
-                yes: t(cx, space::COMMON_MOVE_LABEL, &[]),
-                danger: false,
-                run: Yes::Write(Rc::new(write)),
-            },
-            cx,
-        );
+                t(cx, space::COMMON_MOVE_LABEL, &[]),
+            )
+        };
+        let ids = ConfirmIds {
+            dialog: "ade-confirm-dialog".into(),
+            confirm: "ade-confirm-yes".into(),
+            close: "ade-confirm-close".into(),
+            error: "ade-confirm-error".into(),
+        };
+        ask(question.ids(ids), self.window.window_id(), cx, |_| {});
     }
 }
