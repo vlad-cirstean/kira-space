@@ -13,11 +13,16 @@ use kira_studio::environments::matrix::{Matrix, Owner};
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::data_text;
+use kira_ui::controls::toned;
+use kira_ui::controls::toned_box;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::mark::{mark, text};
+use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
+use kira_ui::spacer;
 use kira_ui::tokens::colours;
 
 use super::actions;
@@ -250,12 +255,7 @@ impl EnvironmentsView {
         };
         let shared = owner.is_environment() && matrix.is_shared(&owner.id, name);
         let cell_id = format!("matrix-cell-{name}-{}", owner.id);
-        let mut content = div()
-            .flex()
-            .flex_1()
-            .items_center()
-            .gap_by(Space::S2)
-            .min_w_0();
+        let mut content = row(Space::S2).flex_1().min_w_0();
         let editing = self
             .editing
             .as_ref()
@@ -277,11 +277,10 @@ impl EnvironmentsView {
             );
         }
         if shared && editing.is_none() {
-            content = content.child(div().flex_1()).child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(kira_ui::icon("hubot").sized(IconSize::Xs)),
-            );
+            content = content.child(spacer()).child(toned_box(
+                Tone::Muted,
+                kira_ui::icon("hubot").sized(IconSize::Xs),
+            ));
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
         let click_focus = focus.clone();
@@ -389,7 +388,7 @@ impl EnvironmentsView {
             inherited,
             broken,
         } = shown;
-        let mono = |value: String| div().truncate().font_data().child(text(value));
+        let mono = |value: String| data_text(value).truncate();
         let variable = matrix.variable(&owner.id, name);
         let set_button = |cx: &mut Context<Self>| {
             let view = cx.entity();
@@ -428,11 +427,7 @@ impl EnvironmentsView {
                     // The mask never cuts short, as the web's does not.
                     None => mark(
                         "matrix-masked",
-                        div()
-                            .whitespace_nowrap()
-                            .font_data()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(MASK)),
+                        toned(Tone::Muted, MASK).font_data().whitespace_nowrap(),
                     )
                     .data("slot", "masked-value")
                     .into_any_element(),

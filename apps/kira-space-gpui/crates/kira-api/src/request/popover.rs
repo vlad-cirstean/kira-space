@@ -3,8 +3,15 @@
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::caption;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::controls::tool_button;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::MIN_H_9;
 use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
@@ -354,20 +361,15 @@ pub(crate) trait VarPopover: RequestView {
                 &[],
             ))))
             .child(
-                div()
+                caption(label)
                     .flex()
                     .items_center()
                     .gap_by(Space::S1)
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(label))
                     .children(chip),
             );
 
-        let mut list = div()
+        let mut list = column(Space::S0)
             .id("request-variables-rows")
-            .flex()
-            .flex_col()
             .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
             .pad_y(Space::S1);
@@ -375,11 +377,7 @@ pub(crate) trait VarPopover: RequestView {
             let note = t(cx, studio::API_VARIABLES_REQUEST_EMPTY_DESCRIPTION, &[]);
             list = list.child(mark(
                 "request-variables-empty",
-                div()
-                    .pad_x(Space::S3)
-                    .pad_y(Space::S2)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(note)),
+                toned(Tone::Muted, note).pad_x(Space::S3).pad_y(Space::S2),
             ));
         }
         for row in rows {
@@ -405,13 +403,7 @@ pub(crate) trait VarPopover: RequestView {
             .pad_y(Space::S3)
             .border_t(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
-            .child(
-                div()
-                    .flex_1()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[]))),
-            )
+            .child(hint(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[])).flex_1())
             .child(
                 action_button("request-variables-all")
                     .icon("variable-group")
@@ -476,15 +468,12 @@ pub(crate) trait VarPopover: RequestView {
             readonly,
         } = scope;
         let name = row.name.clone();
-        let mut line = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .min_h(px(36.0))
+        let mut line = kira_ui::row(Space::S2)
+            .min_h(px(MIN_H_9))
             .pad_x(Space::S5)
             .child(
                 div()
-                    .w(px(144.0))
+                    .w(Width::W36.px())
                     .font_data()
                     .flex_none()
                     .truncate()
@@ -634,10 +623,7 @@ pub(crate) trait VarPopover: RequestView {
             };
             let source = match environment.filter(|_| from_environment) {
                 Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
-                None => div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S1)
+                None => kira_ui::row(Space::S1)
                     .child(kira_ui::icon("library").sized(IconSize::Xs))
                     .child(text(collection_name.to_owned()))
                     .into_any_element(),

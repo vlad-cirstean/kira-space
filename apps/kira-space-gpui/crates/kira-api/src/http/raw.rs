@@ -11,10 +11,14 @@ use kira_i18n::{Arg, format};
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::copy_button;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, alert, empty_state};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::row;
+use kira_ui::scale::H_60;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
 use std::rc::Rc;
@@ -175,15 +179,11 @@ impl HttpView {
                        caption: AnyElement,
                        button: AnyElement,
                        editor: &Entity<Editor>| {
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S0)
                 .flex_none()
-                .h(px(240.0))
+                .h(px(H_60))
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
+                    row(Space::S0)
                         .child(div().flex_1().min_w_0().child(caption))
                         .child(button),
                 )
@@ -206,20 +206,14 @@ impl HttpView {
         );
         let caption = mark(
             "http-wire-request-caption",
-            div()
-                .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(caption)),
+            toned(Tone::Muted, caption).truncate(),
         )
         .into_any_element();
-        let mut column = div()
+        let mut column = column(Space::S2)
             .id("http-raw-scroll")
-            .flex()
-            .flex_col()
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
-            .gap_by(Space::S2)
             .pad(Space::S3)
             .children(notes)
             .child(section(

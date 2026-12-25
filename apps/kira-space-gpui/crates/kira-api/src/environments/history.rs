@@ -10,11 +10,14 @@ use kira_i18n::messages::catalog::workbench;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned_box;
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
-use kira_ui::tokens::colours;
+use kira_ui::row;
 use kira_wire::bridge::{self, VariablesHistoryArgs};
 use kira_wire::model::VariableHistoryEntry;
 
@@ -91,10 +94,15 @@ impl EnvironmentsView {
         let mut popover = point_popover("variable-history", history.at)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_history(cx)));
         if history.entries.is_empty() {
-            popover = popover.child(mark(
-                "variable-history-empty",
-                text(t(cx, workbench::ENVIRONMENTS_VARIABLE_HISTORY_EMPTY, &[])),
-            ));
+            popover = popover.child(
+                inline_state(InlineKind::Empty)
+                    .marked("variable-history-empty")
+                    .child(text(t(
+                        cx,
+                        workbench::ENVIRONMENTS_VARIABLE_HISTORY_EMPTY,
+                        &[],
+                    ))),
+            );
         }
         for (entry, when) in &history.entries {
             let key = Key::History(entry.id.clone());
@@ -108,17 +116,11 @@ impl EnvironmentsView {
                 Some(value) => mark("variable-history-value", text(value.to_owned())),
                 None => mark("variable-history-masked", text(MASK)),
             };
-            let mut row = div().flex().items_center().gap_by(Space::S2).child(
-                div()
-                    .flex()
-                    .flex_col()
+            let mut row = row(Space::S2).child(
+                column(Space::S0)
                     .flex_1()
                     .min_w_0()
-                    .child(
-                        div()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(when.clone()),
-                    )
+                    .child(toned_box(Tone::Muted, when.clone()))
                     .child(div().truncate().child(shown)),
             );
             if entry.is_secret {

@@ -11,6 +11,8 @@ use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
 use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::ToggleVariant;
@@ -256,7 +258,7 @@ impl GrpcView {
     }
 
     fn request_pane(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut pane = div().flex().flex_col().size_full().min_h_0();
+        let mut pane = column(Space::S0).size_full().min_h_0();
         match self.core.state.request_pane {
             RequestPane::Message => {
                 if let Some(error) = self.beautify_error.clone() {
