@@ -17,6 +17,7 @@ use crate::sample::{self, emit, ms};
 const VERSION: &str = "0.0.0-dev";
 
 pub(super) fn run(args: Args) {
+    let idle = args.idle;
     let backend = match backend(args) {
         Ok(backend) => backend,
         Err(error) => env::abort(&error),
@@ -43,6 +44,9 @@ pub(super) fn run(args: Args) {
             "first_call_ms",
             ms(sample::process_age()?),
         );
+        if idle {
+            sample::idle("start", window, cx).await?;
+        }
         Ok(())
     });
 }
