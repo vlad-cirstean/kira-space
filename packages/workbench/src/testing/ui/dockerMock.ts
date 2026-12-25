@@ -1,5 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { serveService } from '@workbench/testing/ui/mockRuntime';
+import type { UiPage } from './driver/api';
+import { serveService } from './mockRuntime';
 
 export interface DockerMockError {
   error: { code: string; message: string; details?: unknown };

@@ -1,5 +1,4 @@
-import type { DecorationRef } from '../model/commit.ts';
-import type { PackedCommitChunk } from '../store/commitStore.ts';
+import type { DecorationRef, PackedCommitChunk } from '@kira/git-ipc';
 
 /**
  * Fixture-only sample instant, rendered as `"2024-12-30 22:48"`, the widest absolute date git-ui's

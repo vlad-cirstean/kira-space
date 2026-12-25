@@ -1,4 +1,4 @@
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import { PORT_REPO, refRow } from './gitUiPortFixtures';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';
 
