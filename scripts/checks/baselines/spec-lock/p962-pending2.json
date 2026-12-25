@@ -31,12 +31,6 @@
       "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
     },
     {
-      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
-      "old": "c70d975904a830f4324fe76431d2e59a39a0044a",
-      "new": "68368fb39aa64fe685cf635b6fc3f63f8137daee",
-      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
-    },
-    {
       "path": "apps/kira-space/tests/ui/ade-v2-task-files-window.spec.ts",
       "old": "d8e9362b1e0d47d31d38617b041d7032a8f43d9a",
       "new": "d4f836c0455d7c22123a4575aee660c16a57a5ee",
