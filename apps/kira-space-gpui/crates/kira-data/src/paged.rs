@@ -38,8 +38,8 @@ use kira_wire::model::TabRecord;
 
 use crate::filter_history::HistoryHost;
 use crate::find::{self, Find, FindHost};
-use crate::run_state::observe_ops;
 use crate::view::{self, say};
+use kira_core::view::run_state::observe_ops;
 
 /// What every page view holds besides its page.
 pub(crate) struct Chrome {

@@ -333,6 +333,8 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
             list_key(view, &rows, event, window, cx);
         }))
         .size_full()
+        // The web's list keeps its scrollbar's gutter.
+        .pr(px(12.0))
         .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
@@ -463,8 +465,12 @@ fn draw_row<V: DocList>(
                 .font_family(cx.theme().mono_font_family.clone())
                 .child(text(doc.id_label.clone())),
         ))
-        .child(badge("document-field-count").label(fields))
-        .child(badge("document-byte-badge").label(format::bytes(doc.body.len() as f64)))
+        .child(badge("document-field-count").data_font(true).label(fields))
+        .child(
+            badge("document-byte-badge")
+                .data_font(true)
+                .label(format::bytes(doc.body.len() as f64)),
+        )
         .children(doc.truncated.then(|| {
             badge("document-truncated")
                 .label(say(studio::COMMON_TRUNCATED_STATUS, cx))

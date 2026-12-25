@@ -20,7 +20,7 @@ use crate::graph::{Frontier, LayoutInput, LayoutStore, layout_append, project_la
 use crate::graph_order::GraphOrder;
 use crate::graph_stream::{GraphMessage, GraphPlane, credit_message, open_message};
 use crate::packed_stream::{Applied, PackedStream, Walk};
-use crate::scope::on_repo_changed;
+use crate::scope::{follows_refs, on_refs_changed};
 use crate::store::CommitStore;
 
 /// On top of the backend's own debounce.
@@ -77,7 +77,7 @@ pub enum RevealStart {
 
 /// Laying out this many rows with an appended page stays within a frame on the UI thread; past it
 /// the work leaves that thread.
-const OFF_THREAD_ROWS: u32 = 20_000;
+const OFF_THREAD_ROWS: u32 = 5_000;
 
 /// The rows the plan on screen was built from, while a newer plan is being built.
 struct Shown {
@@ -133,17 +133,11 @@ pub struct GraphView {
 
 impl EventEmitter<Published> for GraphView {}
 
+follows_refs!(GraphView => schedule_refresh);
+
 impl GraphView {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.repo_id.as_deref(),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.schedule_refresh(cx);
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             streams: cx.new(|_| Streams::default()),

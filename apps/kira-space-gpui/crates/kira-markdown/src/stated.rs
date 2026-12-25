@@ -1,10 +1,15 @@
 //! What a recording build states of content that draws no marks of its own: a table's rows and
 //! cells, and a diagram's shapes and labels.
 
+use std::ops::Range;
+
 use gpui::{
-    AnyElement, IntoElement as _, ParentElement as _, Role, SharedString, Styled as _, div, px,
+    AnyElement, Bounds, Entity, IntoElement as _, ParentElement as _, Role, SharedString,
+    Styled as _, div, px,
 };
+use gpui_component::text::{CaretAffinity, TextViewState};
 use kira_ui::mark::{mark, text, unseen};
+use kira_ui::roots::roots_at;
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
 
@@ -65,6 +70,63 @@ pub(crate) fn tables(source: &str) -> Option<AnyElement> {
             .into_any_element()
     });
     Some(over(tables.collect()))
+}
+
+/// A link or heading of a read document: its role, its text and the source bytes of that text.
+pub(crate) type Anchor = (Role, SharedString, Range<usize>);
+
+fn find_anchors(node: &Node, out: &mut Vec<Anchor>) {
+    let role = match node {
+        Node::Link(_) => Some(Role::Link),
+        Node::Heading(_) => Some(Role::Heading),
+        _ => None,
+    };
+    let inner = node.children().and_then(|children| {
+        let start = children.first()?.position()?.start.offset;
+        let end = children.last()?.position()?.end.offset;
+        Some(start..end)
+    });
+    if let (Some(role), Some(range)) = (role, inner) {
+        out.push((role, node.to_string().into(), range));
+    }
+    for child in node.children().into_iter().flatten() {
+        find_anchors(child, out);
+    }
+}
+
+pub(crate) fn anchors(source: &str) -> Vec<Anchor> {
+    let mut found = Vec::new();
+    if let Ok(tree) = to_mdast(source, &ParseOptions::gfm()) {
+        find_anchors(&tree, &mut found);
+    }
+    found
+}
+
+/// Unseen boxes where the text view painted `anchors`, so a click on one lands on the real text.
+pub(crate) fn placed(state: Entity<TextViewState>, anchors: Vec<Anchor>) -> AnyElement {
+    roots_at(move |_, _, cx| {
+        let state = state.read(cx);
+        anchors
+            .into_iter()
+            .filter_map(|(role, name, range)| {
+                let from =
+                    state.bounds_for_source_offset(range.start, CaretAffinity::Downstream)?;
+                let to = state.bounds_for_source_offset(range.end, CaretAffinity::Upstream)?;
+                let right = to.right().max(from.right() + px(1.0));
+                let bounds = Bounds::from_corners(from.origin, gpui::point(right, from.bottom()));
+                let id = match role {
+                    Role::Link => "markdown-link",
+                    _ => "markdown-heading",
+                };
+                let spot = div().w(bounds.size.width).h(bounds.size.height);
+                let element = mark(id, spot).role(role, name).into_any_element();
+                Some((element, bounds))
+            })
+            .collect()
+    })
+    .absolute()
+    .size_full()
+    .into_any_element()
 }
 
 #[derive(Default)]

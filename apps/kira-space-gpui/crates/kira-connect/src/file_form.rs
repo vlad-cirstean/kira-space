@@ -272,7 +272,7 @@ impl FileDialog {
                 glyph: None,
                 pressed: self.section == section,
                 variant: ToggleVariant::Default,
-                size: ToggleSize::Default,
+                size: ToggleSize::Kira,
                 on_press: Some(Rc::new(move |_, cx| {
                     this.update(cx, |this, cx| this.show(section, cx)).ok();
                 })),

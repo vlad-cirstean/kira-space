@@ -1023,8 +1023,6 @@ impl EnvironmentsView {
                     .flex_1()
                     .h_full()
                     .min_w(px(COLUMN_MIN))
-                    .border_r_1()
-                    .border_color(colours::BORDER.hsla())
                     .on_key_down(Self::cell_keys((row, index + 1), names_for_key, total, cx))
                     .on_action(Self::cell_chords(
                         chord_focus,

@@ -13,11 +13,11 @@ use gpui::{
     rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
-use gpui_component::tooltip::Tooltip;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::mark::{RECORDING, mark, unseen};
+use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::diagram::{Diagram, DiagramReady};
@@ -111,7 +111,8 @@ impl Markdown {
             .map(|block| match block {
                 Block::Prose(text) => Shown::Prose(text.into()),
                 Block::Document { text, headings } => Shown::Document {
-                    state: cx.new(|cx| TextViewState::markdown(&text, cx)),
+                    // The recording build asks where links and headings were painted.
+                    state: cx.new(|cx| TextViewState::markdown(&text, cx).hit_testable(RECORDING)),
                     plain: text.into(),
                     headings,
                 },
@@ -185,7 +186,7 @@ impl Markdown {
                         this.update(cx, |this, cx| this.reveal(anchor, cx)).ok();
                     }
                 })
-                .link_tooltip(|url, window, cx| Tooltip::new(url.clone()).build(window, cx))
+                .link_tooltip(|url, window, cx| tooltip_of(tooltip_card(url.clone()))(window, cx))
             }
         }
         .into_any_element()
@@ -235,8 +236,8 @@ fn prose() -> TextViewStyle {
         })
 }
 
-/// A text view records no text, so a recording build also states it, unseen, with its tables.
-fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
+/// A text view records no text, so a recording build also states it, unseen, with `extra`.
+fn block_box(view: AnyElement, text: &str, extra: Option<AnyElement>) -> AnyElement {
     let block = div().relative().w_full().flex_none().child(view);
     if !RECORDING {
         return block.into_any_element();
@@ -251,10 +252,7 @@ fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
         .child(kira_ui::mark::text(
             source::plain(text).trim_end().to_owned(),
         ));
-    block
-        .child(said)
-        .children(tables.and_then(stated::tables))
-        .into_any_element()
+    block.child(said).children(extra).into_any_element()
 }
 
 impl Render for Markdown {
@@ -267,7 +265,11 @@ impl Render for Markdown {
                 Shown::Prose(text) => {
                     let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
                     let view = self.view(TextView::markdown(id, text.clone()), cx);
-                    block_box(view, text, Some(text))
+                    block_box(
+                        view,
+                        text,
+                        RECORDING.then(|| stated::tables(text)).flatten(),
+                    )
                 }
                 Shown::Document { state, plain, .. } => {
                     let this = cx.entity().downgrade();
@@ -275,7 +277,9 @@ impl Render for Markdown {
                         this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
                     });
                     let view = self.view(view, cx);
-                    block_box(view, plain, None)
+                    let spots =
+                        RECORDING.then(|| stated::placed(state.clone(), stated::anchors(plain)));
+                    block_box(view, plain, spots)
                 }
                 Shown::Diagram(diagram) => div()
                     .w_full()

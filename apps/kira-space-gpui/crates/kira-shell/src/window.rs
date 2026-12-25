@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
+    App, AppContext as _, Context, Div, Entity, FontWeight, Image, ImageFormat,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -24,6 +24,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -129,8 +130,11 @@ impl TitleBar {
         let tabs = MODES.map(|(id, label, glyph)| {
             let (store, label) = (self.mode.clone(), SharedString::from(t(cx, label, &[])));
             div().id(id).child(
-                title_button("mode-tab", label.clone(), glyph)
+                action_button("mode-tab")
+                    .name(label.clone())
+                    .variant(ButtonVariant::Title)
                     .size(ButtonSize::TitleTab)
+                    .content(mark("mode-tab-icon", title_glyph(glyph)))
                     .focus_key(format!("mode-tab-{id}"))
                     .data("mode", id)
                     .pressed(active == id)
@@ -272,10 +276,19 @@ fn keep_awake(cx: &App) -> Option<ActionButton> {
 fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -> ActionButton {
     action_button(testid)
         .name(name)
-        .icon(glyph)
         .variant(ButtonVariant::Title)
         .size(ButtonSize::Title)
-        .glyph(lengths::ICON_BOX)
+        .content(title_glyph(glyph))
+}
+
+/// The title bar draws its glyphs at their design size, as the web's.
+fn title_glyph(glyph: &'static str) -> Div {
+    div()
+        .size(px(lengths::ICON_BOX))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(icon(glyph).size(lengths::ICON_BOX))
 }
 
 impl Render for TitleBar {
@@ -286,6 +299,7 @@ impl Render for TitleBar {
             .truncate()
             .track_scroll(&self.title_scroll)
             .text_scale(TextSize::Md)
+            .font_weight(FontWeight::MEDIUM)
             .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
         // Icon and words share the mark, as the web's.
         let title = mark(

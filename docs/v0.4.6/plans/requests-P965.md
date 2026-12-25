@@ -6,14 +6,13 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 - `kira-ui` `SuggestField`, `form_input`, `search_field`: data font and placeholder size and inset as the web's; placeholder of the matrix new-name and filter inputs draws 1.5 px smaller and 10 px right. Looks `*variables*`, `http-request-view`. Open.
 - `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Open.
-- `kira-ui` `FieldTable`: row height (web params row 20 px, GPUI about 33 px). Look `http-request-view`. Open.
+- `kira-ui` `FieldTable`: cells mark the bordered box where the web marks the inner textarea under `field-box`. Look `http-request-view`. Open (row height, data font fixed).
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
-- `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
+- L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
+  matrix env picker and column chips, request view root 3 px taller than web (shell).
 - L4 pictures: all 16 states read. Further open differences, by owner:
   `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
-  variables view target picker (caret before label, no border), variables popover anchored at the
-  pointer where the web anchors at the variables button; `kira-ui` `FieldTable` cells also use the UI
-  font; `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
+  variables view target picker (caret before label, no border); `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
 
 ## L1 data
 
@@ -50,24 +49,20 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 ## L5 operations and special windows
 
-Read by eye: all 18 L5 states. Look at last run: 773 paired nodes, 20574 values, 3736 differ,
-211 accepted, 0 missing. Most of the rest is below or shell chrome in page dumps (L6).
+Read by eye: all 18 L5 states. Look now: 867 paired nodes, 22657 values, 869 differ, 2026 accepted,
+0 missing. Fixed: uppercase titles, data fonts, log box and line toggles, endpoint picker, section
+counts, operations dock and detail, proof tabs, frame, header and grid, files mode toggle.
 
-- `kira-ui` `panel`, `Card` section titles, `SectionHeading`: draw uppercase as the web's (mark keeps the text). Looks `docker-module*`, `automations-panel*`. Open.
-- `kira-ui` `key_value_list`: data font for values, web row step. Looks `docker-module--docker-container`, `proof` headers. Open.
-- `kira-ui` `virtual_list`: per-row height; web group rows are single height, container rows double. Look `docker-module*`. Open.
-- `kira-ui` `log_lines`: borderless, elevated-fill variant; toggle group bordered (see L4 `segmented`). Look `docker-module--docker-logs`. Open.
-- `kira-ui` `form_checkbox`: box is 16 px (web 14) and its colours differ; both set inside vendored `gpui-component`. Looks `docker-module*`, restore dialogs. Open.
-- `kira-ui` `SecondaryTabs`: no count beside a label, so section counts join the label text. Look `docker-module*`. Open.
-- `kira-ui` picker trigger: bordered field (Docker endpoint chip is a ghost button). Look `docker-module*`. Open.
-- `kira-ui` tab strip: a scroll thumb shows over the Docker section tabs; the web hides it. Look `docker-module--docker-images`. Open.
-- `kira-ui` `ActionButton`: no full-width, left-aligned form ("Not restored" row). Look restore dialogs. Open.
-- `kira-ui`: a module start view as the web's `ModuleStart` (large title at the top); `empty_state` is centred and small. Look `automations-panel--runs-panel`. Open.
-- `gpui-base` (vendored) text table: tables take the content width, as the web's; they fill the width now. Look `proof-window--proof-markdown-table-bar`. Open.
-- `kira-shell` operations dock: data font for op rows and detail, segmented filter border, header cells marked. Looks `operations--*`, `colour-band--operations-connection-chips`. Open.
-- `kira-connect`/shell connection tree: generic database icon, web shows the engine brand icon. Look `colour-band--operations-connection-chips`. Open.
-- `kira-data` proof window: no "Save screenshots" button; step tabs underlined and not truncated at long titles; step description size and weight; console grid borders, sort arrows hide the first `id` header; `NULL` not italic; table step opens the value viewer where the web does not. Looks `proof-window*`. Open.
-- shell approvals: header lacks the web's teal band and position badge. Look `colour-band--approvals-header`. Open.
+Open:
+
+- Restore dialog (`restore-*`): row heights, y places, "Not restored" row width. Shell closure.
+- Shell chrome in page dumps (window, title bar, status bar, panes, module start view). Shell closure.
+- `kira-data` proof window: no "Save screenshots" button; the feature is not ported.
+- `gpui-base` (vendored) text table: tables fill the width, the web's take the content width.
+- Connection tree: generic database icon, web shows the engine brand icon.
+- Small metric gaps: `toggle_group` items and docker tabs 2 to 3 px wider, operations filter field 4 px
+  taller, a few icon sizes and places.
+- Shell approvals: header lacks the web's teal band and position badge (`colour-band--approvals-header`).
 
 ## L2 git
 

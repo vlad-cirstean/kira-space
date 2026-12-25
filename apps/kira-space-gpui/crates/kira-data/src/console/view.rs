@@ -18,7 +18,6 @@ use std::rc::Rc;
 use crate::celleditor::{self, CellPanel, Selected};
 use crate::doc_list::ListState;
 use crate::field_sample::FieldSample;
-use crate::run_state::{observe_ops, run_state};
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
@@ -29,6 +28,7 @@ use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
+use kira_core::view::run_state::{observe_ops, run_state};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_grid::{GridEvent, GridMarks, GridView};
 use kira_i18n::format::system_locale;

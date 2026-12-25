@@ -4,7 +4,7 @@ Known open items: real, currently-true limitations, one list.
 
 ## Known open items
 
-- **GPUI: `gpui-component` is vendored with one patch (P959).** `apps/kira-space-gpui/vendor/gpui-component` is 1.1.0 plus small patches listed in its `KIRA-PATCH.md` (the `WeakEntity` fix in `table/state.rs` among them), wired by `[patch.crates-io]`. Drop both when a release fixes the table leak.
+- **GPUI: two crates are vendored (P959).** `apps/kira-space-gpui/vendor/gpui-component` and `vendor/gpui-base` are 1.1.0 plus the patches listed in each `KIRA-PATCH.md`, wired by `[patch.crates-io]`. Drop a copy when a release covers its changes.
 - **GPUI seam: four big results in flight delay small calls past 2 ms (P958).** With four 1 MiB file reads in flight on a 4-core Linux box, an empty call's p95 is 5.6 to 6.1 ms (p50 1.0 ms); with one it is 0.7 ms, idle 0.4 ms. The cost is per result, spread over Go (producing and encoding it) and Rust (decoding it); the four cores are busy. The latency test asserts one in flight and only prints four (`crates/kira-backend/tests/sidecar/latency.rs`, `--nocapture`), so a regression with four fails nothing. The limit for four is undecided.
 - **GPUI: a 5 MB diff holds about 980 MiB (P965).** `bench-gpui.sh` `diff-split` RSS 980 MiB, `diff-unified` 970 MiB; `editor-large` on 5 MB holds 444 MiB. `limits.json` has no diff RSS limit. Lines, highlight spans and rows stay in the vendored `gpui-component` `DiffState`; share per part not measured.
 - **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
@@ -377,3 +377,6 @@ Performance:
 - **GPUI look: some accepted rows name no value or bound.** In `apps/kira-space-gpui/specs/look/accepted.ts` the rows
   for `editor-list`, `menu-item-(open|remove)-shortcut`, `run-start`, `docker-row-(name|image)`, `diagram-(bar|slice)`
   places and the second `proof-markdown` accept any later drift of their props. The values need a look run.
+- **GPUI test host: an unmarked one-character label can go unseen (P970).** `width_probe` in `kira-testhost/src/shaped.rs`
+  accepts a lone character that any recorded line holds: GPUI's line wrapper measures characters through the same
+  `layout_line` call, once per font and size, and the text system gets no flag telling a measurement from a label.

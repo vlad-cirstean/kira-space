@@ -2,25 +2,30 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, list, px,
+    StatefulInteractiveElement as _, Styled as _, Window, div, list, px, relative,
 };
 use kira_core::actions::{Actions, RunAction, RunVerb};
 use kira_core::clock::Clock;
 use kira_core::runs::state_label;
 use kira_core::text::t;
+use kira_core::view::hue;
 use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
-use kira_ui::controls::{ButtonSize, ButtonVariant, TINT, action_button, tint};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
+    action_button, key_value_list, named_colour_chip, tint,
+};
+use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
-use kira_ui::style::revealed;
+use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
 
@@ -47,6 +52,13 @@ fn heading(column: Column) -> Option<kira_i18n::message::Message> {
         Column::Rows => common::FIELD_ROWS_LABEL,
         Column::Command => common::FIELD_COMMAND_LABEL,
     })
+}
+
+fn muted_value(value: String) -> gpui::Div {
+    div()
+        .flex_none()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(value))
 }
 
 /// A cell of `column`'s track.
@@ -83,8 +95,11 @@ impl OpsPanel {
             .child(
                 div()
                     .flex_none()
-                    .px(px(lengths::S_1))
+                    .px(px(lengths::S_2))
+                    .radius_sm()
                     .bg(colours::BG_ELEVATED.hsla())
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
                     .child(text(words::module_name(&record.module, cx))),
             )
             .child(mark("op-source-cell", div().child(text(source))))
@@ -115,9 +130,16 @@ impl OpsPanel {
             return text(words).into_any_element();
         }
         let id = record.connection_id.as_deref().unwrap_or_default();
-        let name = words::connection_name(id, self.connections.read(cx))
-            .unwrap_or_else(|| format::display_value(Some(&record.subject)));
-        mark("op-connection-cell", div().child(text(name))).into_any_element()
+        let Some(connection) = self.connections.read(cx).record(id) else {
+            let name = format::display_value(Some(&record.subject));
+            return mark("op-connection-cell", div().child(text(name))).into_any_element();
+        };
+        let hue = Hue::from_name(hue::resolved(&connection.color));
+        let name = format::display_value(Some(&connection.name));
+        div()
+            .flex()
+            .child(named_colour_chip("op-connection-cell", hue, name).data_font(false))
+            .into_any_element()
     }
 
     fn command_cell(&self, record: &Record, depth: usize, cx: &Context<Self>) -> AnyElement {
@@ -157,7 +179,7 @@ impl OpsPanel {
                 ))))
                 .into_any_element(),
         };
-        mark("op-command-cell", line.child(body))
+        mark("op-command-cell", line.font_family(DATA_FONT).child(body))
             .font_data()
             .into_any_element()
     }
@@ -221,7 +243,8 @@ impl OpsPanel {
                         .into_any_element()
                 }
                 Column::Time => {
-                    mark("op-time-cell", div().child(text(clock.clone()))).into_any_element()
+                    let cell = div().font_family(DATA_FONT).child(text(clock.clone()));
+                    mark("op-time-cell", cell).into_any_element()
                 }
                 Column::Source => self.source_cell(&record, item.row.via_parent, cx),
                 Column::Subject => self.subject_cell(&record, cx),
@@ -231,17 +254,24 @@ impl OpsPanel {
                     } else {
                         record.kind.clone()
                     };
-                    let cell = div().text_color(colours::FG_MUTED.hsla()).child(text(kind));
+                    let cell = div()
+                        .font_family(DATA_FONT)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(kind));
                     mark("op-kind-cell", cell).font_data().into_any_element()
                 }
                 Column::Duration if running => {
                     let age = words::float_ms(Clock::now(cx).as_millisecond() - at);
-                    mark("op-elapsed", div().child(text(format::elapsed(age)))).into_any_element()
+                    let age = div()
+                        .font_family(DATA_FONT)
+                        .child(text(format::elapsed(age)));
+                    mark("op-elapsed", age).into_any_element()
                 }
                 Column::Duration => {
                     let words =
                         words::millis(record.duration_ms).map(|ms| format::duration(&self.tr, ms));
-                    text(format::display_value(words.as_deref())).into_any_element()
+                    let words = text(format::display_value(words.as_deref()));
+                    div().font_family(DATA_FONT).child(words).into_any_element()
                 }
                 Column::Rows => {
                     let rows = words::is_db(&record).then(|| {
@@ -290,22 +320,13 @@ impl OpsPanel {
             );
         }
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
-            let copy = cx.listener(move |this: &mut Self, (), _, cx| {
-                this.copy(
-                    command.clone(),
-                    workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
-                    cx,
-                );
-            });
-            let button = action_button("op-copy")
-                .icon("copy")
-                .name(t(cx, common::COPY_COMMAND_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Inline)
-                .on_press(move |w, cx| {
-                    cx.stop_propagation();
-                    copy(&(), w, cx);
-                });
+            let button = self.copy_button(
+                "op-copy",
+                command,
+                common::COPY_COMMAND_LABEL,
+                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
+                cx,
+            );
             hover = hover.child(revealed(div(), "op-row").child(button));
         }
         let press = id.clone();
@@ -346,6 +367,30 @@ impl OpsPanel {
         }
     }
 
+    /// A copy button that says what it copied.
+    fn copy_button(
+        &self,
+        testid: &'static str,
+        value: String,
+        label: kira_i18n::message::Message,
+        done: kira_i18n::message::Message,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let copy = cx.listener(move |this: &mut Self, (), _, cx| {
+            this.copy(value.clone(), done, cx);
+        });
+        action_button(testid)
+            .icon("copy")
+            .name(t(cx, label, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Inline)
+            .on_press(move |w, cx| {
+                cx.stop_propagation();
+                copy(&(), w, cx);
+            })
+            .into_any_element()
+    }
+
     fn detail(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
         let Some(record) = self.record(id).cloned() else {
             return div().into_any_element();
@@ -368,52 +413,87 @@ impl OpsPanel {
                 format::display_value(duration.as_deref()),
             ),
         ];
-        match self.run_of(&record, cx) {
-            Some(run) => fields.extend(runs::fields(&run, cx)),
-            None => fields.extend(words::fields(&record, connections, cx)),
-        }
-        let title = |words: String| {
-            div()
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words))
+        let run = self.run_of(&record, cx);
+        let code = match &run {
+            Some(run) => {
+                fields.extend(runs::fields(run, cx));
+                vec![t(cx, space::OPERATIONS_FIELD_CWD_LABEL, &[])]
+            }
+            None => {
+                fields.extend(words::fields(&record, connections, cx));
+                words::code_labels(cx)
+            }
         };
+        // Time and duration, then the values that are code.
+        let data: Vec<usize> = fields
+            .iter()
+            .enumerate()
+            .filter(|(at, (label, _))| *at < 2 || code.contains(label))
+            .map(|(at, _)| at)
+            .collect();
         let mut body = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_1))
+            .gap(px(lengths::S_3))
             .w_full()
-            .py(px(lengths::S_1))
-            .pr(px(lengths::S_2))
+            .py(px(lengths::S_3))
+            .pr(px(lengths::S_4))
             .pl(px(52.0))
             .bg(colours::BG_ELEVATED.hsla())
             .text_size(px(11.0))
-            .children(fields.into_iter().map(|(label, value)| {
-                div()
-                    .flex()
-                    .gap(px(lengths::S_2))
-                    .child(
-                        div()
-                            .w(px(100.0))
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(label)),
-                    )
-                    .child(div().min_w_0().child(text(value)))
-            }));
+            .line_height(relative(1.5))
+            .child(
+                key_value_list(KeyValueDensity::Compact, KeyValueColumns::Auto, fields)
+                    .data_rows(data),
+            );
+        let heading = |words: String, copy: Option<AnyElement>| {
+            section_heading(words)
+                .px(px(0.0))
+                .justify_between()
+                .children(copy)
+        };
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
             let language = words::code_language(&record, self.connections.read(cx));
-            let colours = language
+            let highlights = language
                 .map(|language| language.highlights(&command, cx))
                 .unwrap_or_default();
-            body = body
-                .child(title(t(cx, common::FIELD_COMMAND_LABEL, &[])))
-                .child(op_log_code_block("op-detail-command", command).highlights(colours));
+            let copy = self.copy_button(
+                "op-detail-copy-command",
+                command.clone(),
+                common::COPY_COMMAND_LABEL,
+                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
+                cx,
+            );
+            let code = op_log_code_block("op-detail-command", command).highlights(highlights);
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_1))
+                    .child(heading(t(cx, common::FIELD_COMMAND_LABEL, &[]), Some(copy)))
+                    .child(code),
+            );
         }
         if let Some(error) = record.error.clone().filter(|e| !e.is_empty()) {
-            body = body
-                .child(title(t(cx, workbench::OP_LOG_ERROR_STATUS, &[])))
-                .child(op_log_code_block("op-detail-error", error).error(true));
+            let copy = self.copy_button(
+                "op-detail-copy-error",
+                error.clone(),
+                workbench::OP_LOG_COPY_ERROR_LABEL,
+                workbench::OP_LOG_COPIED_ERROR_ANNOUNCE,
+                cx,
+            );
+            let code = op_log_code_block("op-detail-error", error).error(true);
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_1))
+                    .child(heading(
+                        t(cx, workbench::OP_LOG_ERROR_STATUS, &[]),
+                        Some(copy),
+                    ))
+                    .child(code),
+            );
         }
         for (index, step) in record.steps.iter().enumerate() {
             let (name, tone) = status_glyph(&step.status);
@@ -427,9 +507,10 @@ impl OpsPanel {
                 .items_center()
                 .gap(px(lengths::S_2))
                 .child(div().text_color(tone).child(icon(name).size(12.0)))
+                .font_family(DATA_FONT)
                 .child(div().flex_1().truncate().child(text(step.argv.clone())))
-                .children(exit.map(|e| div().flex_none().child(text(e))))
-                .children(spent.map(|s| div().flex_none().child(text(s))));
+                .children(exit.map(muted_value))
+                .children(spent.map(muted_value));
             let mut block = div()
                 .id(("op-step", index))
                 .flex()
@@ -442,9 +523,9 @@ impl OpsPanel {
             }
             body = body.child(block);
         }
-        if let Some(run) = self.run_of(&record, cx) {
+        if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
-                let mut row = div().child(text(line));
+                let mut row = div().font_family(DATA_FONT).child(text(line));
                 if output {
                     row = row.text_color(colours::ERROR.hsla());
                 }
@@ -603,6 +684,9 @@ impl Render for OpsPanel {
                 .gap(px(8.0))
                 .px(px(8.0))
                 .h(px(18.0))
+                .items_center()
+                .bg(colours::BG_ELEVATED.hsla())
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla());
             for column in &columns {
                 let words = heading(*column).map(|m| t(cx, m, &[])).unwrap_or_default();

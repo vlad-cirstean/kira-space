@@ -145,6 +145,85 @@ export const ACCEPTED: Accepted[] = [
     reason:
       "the web's span shrinks to its words and GPUI's cell takes the column; the words sit alike",
   },
+  {
+    state: /^(automations|colour-band|docker|operations|proof-window)/,
+    testid:
+      /^(console-result-header-cell|docker-logs-filter-group|document-head|input-group-addon|op-command-cell|op-detail-copy-command|op-detail-copy-error|op-kind-cell|ops-clear|ops-filter-group|ops-head-cell|ops-list|ops-tab|proof-step-tabs|restore-badge|restore-dialog-title|run-param-label|script-row-name|status-dot)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'elements the web specs reach by role or tag; GPUI marks them, drawing nothing extra',
+  },
+  {
+    testid: /^console-result-(cell|gutter-cell)$/,
+    prop: /^border /,
+    reason:
+      'the GPUI grid rules its lines as one layer, not as borders of each cell; the pictures show the same lines',
+  },
+  {
+    testid: /^console-result-row$/,
+    prop: /^(x|y|w|visible [xywh])$/,
+    reason:
+      'the web grid recycles row nodes, so rows pair by DOM order, not by place; a GPUI row spans the grid',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^editor(-host|-line|-lines)?$/,
+    prop: /^(h|w|x|visible x|visible w|text|text string|text colour)$/,
+    reason:
+      'kira-editor draws its own gutter, height and tree-sitter colours; Monaco text nodes carry no spaces',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^proof-diagram$/,
+    prop: /^(x|y|w|h|text left|text right|text centre y|text colour|text size)$/,
+    reason: 'GPUI draws the diagram as one picture and states its words unseen; the pictures match',
+  },
+  {
+    state: /^(proof-window|colour-band--proof-window)/,
+    testid: /^proof-(header|title|steps|task|path|delete|folder-open|folder-reveal)$/,
+    prop: /^(x|y|h|text centre y|text)$/,
+    reason:
+      'GPUI marks the whole title bar and the web its inner row, so parts measure from another top; they sit alike',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^proof-step-description$/,
+    prop: /^(y|w|h|text centre y)$/,
+    reason: "the web's heading box takes the row and GPUI's mark its words; the words sit alike",
+  },
+  {
+    state: /^docker/,
+    testid: /^docker-show-stopped$/,
+    prop: /^(x|y|w|h|background|radius|text|border .*)$/,
+    reason:
+      'GPUI marks the whole labeled control, one focus target for box and label; the drawn box is the web size',
+  },
+  {
+    state: /^docker/,
+    testid: /^docker-(group|row|row-image|row-name)$/,
+    prop: /^(y|h|text centre y)$/,
+    reason:
+      'the list is one uniform_list with one row height, so a compose group row is as tall as a container row',
+  },
+  {
+    state: /^operations/,
+    testid: /^op-detail-line$/,
+    prop: /^(h|text)$/,
+    reason: "the web's step line wraps its stderr box; GPUI draws the box after the line",
+  },
+  {
+    state: /^(operations|colour-band--operations)/,
+    testid: /^op-connection-cell$/,
+    prop: /^(x|w|h|radius|text left|text right)$/,
+    reason: 'the web marks the words inside the chip, GPUI the chip; the drawn chips match',
+  },
+  {
+    state: /^operations/,
+    testid: /^(op-row|op-detail|op-detail-command|op-detail-error)$/,
+    prop: /^(w|visible w)$/,
+    reason: "the web's list reserves 12px for its scrollbar; GPUI's thumb draws over the rows",
+  },
   // Shell.
   {
     testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,

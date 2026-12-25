@@ -1,6 +1,7 @@
 //! The variables this request uses, where each comes from, and an input to add a missing one.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -319,16 +320,27 @@ pub(crate) trait VarPopover: RequestView {
         let readonly = super::is_private(self.tab_id());
         let rows = self.variable_rows(&collection_id, &environment_id, cx);
 
-        let chip = match &environment {
-            Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
-            None => text(t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])).into_any_element(),
+        // One run of text with no environment, as the web's.
+        let label = t(cx, studio::API_VARIABLES_REQUEST_RESOLVED_WITH_LABEL, &[]);
+        let (label, chip) = match &environment {
+            Some(e) => (
+                label,
+                Some(colour_chip(Hue::from_name(&e.color), e.name.clone())),
+            ),
+            None => (
+                format!(
+                    "{label} {}",
+                    t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
+                ),
+                None,
+            ),
         };
         let head = div()
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
             .border_b_1()
             .border_color(colours::BORDER.hsla())
             .child(div().flex_1().child(text(t(
@@ -341,13 +353,10 @@ pub(crate) trait VarPopover: RequestView {
                     .flex()
                     .items_center()
                     .gap(px(lengths::S_1))
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(
-                        cx,
-                        studio::API_VARIABLES_REQUEST_RESOLVED_WITH_LABEL,
-                        &[],
-                    )))
-                    .child(chip),
+                    .child(text(label))
+                    .children(chip),
             );
 
         let mut list = div()
@@ -387,13 +396,14 @@ pub(crate) trait VarPopover: RequestView {
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_3))
             .border_t_1()
             .border_color(colours::BORDER.hsla())
             .child(
                 div()
                     .flex_1()
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[]))),
             )
@@ -419,6 +429,7 @@ pub(crate) trait VarPopover: RequestView {
 
         let mut popover = point_popover("request-variables", at)
             .width(480.0)
+            .align_end(true)
             .flush(true)
             .child(head);
         if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
@@ -465,7 +476,7 @@ pub(crate) trait VarPopover: RequestView {
             .items_center()
             .gap(px(lengths::S_2))
             .min_h(px(36.0))
-            .px(px(lengths::S_3))
+            .px(px(lengths::S_5))
             .child(
                 div()
                     .w(px(144.0))

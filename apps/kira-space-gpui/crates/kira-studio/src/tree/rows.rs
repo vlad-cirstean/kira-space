@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kira_core::behaviour::query::matches_query;
 use kira_wire::model::{ConnectionState, ConnectionSummary, TreeNode, TreeVisibility};
 
 /// Kinds that get their own folder, in render order.
@@ -86,7 +87,7 @@ impl View<'_> {
     }
 
     fn matches(&self, name: &str) -> bool {
-        !self.query.is_empty() && name.to_lowercase().contains(self.query)
+        !self.query.is_empty() && matches_query(name, self.query)
     }
 
     /// Appends the children of `parent`; true when one of them or below matched.

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, Div, FontWeight, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, px,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
@@ -325,7 +325,6 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         if let Some((count, hint)) = unresolved {
             let count = [("count", Arg::from(count as i64))];
             let label = t(cx, common::UNRESOLVED_LABEL, &count);
-            let view = cx.weak_entity();
             head = head.child(
                 action_button(id("unresolved-chip"))
                     .icon("warning")
@@ -334,11 +333,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     .size(ButtonSize::Kira)
                     .tone(UiTone::Warn)
                     .tooltip(tooltip_card(hint))
-                    .on_press(move |window, cx| {
-                        let at = window.mouse_position();
-                        view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                            .ok();
-                    }),
+                    .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor)),
             );
         }
         if is_private(self.tab_id()) {
@@ -428,6 +423,12 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         ]
     }
 
+    /// Opens or closes the variables popover under the pane bar's button.
+    fn toggle_variables_at_anchor(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        let at = self.core().popover_anchor.get();
+        self.toggle_variables(at, cx);
+    }
+
     /// The filter input above a field table.
     fn filter_box(&self, id: &'static str, cx: &App) -> AnyElement {
         div()
@@ -449,15 +450,19 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         variables: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = cx.weak_entity();
         let label = t(cx, common::MODULE_VARIABLES_LABEL, &[]);
         let button = tool_button(variables, "variable-group", label)
             .pressed(self.core().popover.is_some())
-            .on_press(move |window, cx| {
-                let at: gpui::Point<Pixels> = window.mouse_position();
-                view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                    .ok();
-            });
+            .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor));
+        let anchor = self.core().popover_anchor.clone();
+        let button = div().relative().child(button).child(
+            canvas(
+                move |b, _, _| anchor.set(b.bottom_right()),
+                |_, (), _, _| {},
+            )
+            .absolute()
+            .size_full(),
+        );
         bar.child(button)
             .child(div().flex_1())
             .child(self.environment_picker(cx))
@@ -481,14 +486,17 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         );
         let view = cx.weak_entity();
         let panes = split_panes(
-            "request-splitter",
+            "request-split",
             Axis::Vertical,
             vec![
                 SplitPane::new(parts.request)
+                    // The web's splitter names its panes after itself.
+                    .testid("request-splitter-pane-0")
                     .size(height)
                     .range(PANE_RANGE.0, PANE_RANGE.1)
                     .fixed()
-                    .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[])),
+                    .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[]))
+                    .divider_testid("request-splitter"),
                 SplitPane::new(response),
             ],
         )

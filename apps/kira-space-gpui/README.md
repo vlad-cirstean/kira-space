@@ -1,8 +1,8 @@
 # Kira Space, GPUI app
 
-Cargo workspace of the GPUI desktop UI that replaces the web renderer. It started as a proof of concept: `harness/`
-and `examples/` are that PoC and leave the tree as their crates land under `crates/`. Nothing in the shipped app
-builds or imports it yet.
+Cargo workspace of the GPUI desktop app: its crates are under `crates/`
+([`gpui-ui.md`](../../docs/architecture/gpui-ui.md)). `harness/` and `examples/` are the proof of concept it started
+from. Build, run and test commands: `docs/DEV_ENVIRONMENT.md` "GPUI app".
 
 ## Linux setup
 
@@ -160,31 +160,9 @@ colour, size or radius into Rust.
 
 ## Pins and licences
 
-| Crate | Pin | Licence |
-|---|---|---|
-| `gpui` | `=0.3.0`, features `font-kit`, `x11` | Apache-2.0 |
-| `gpui_platform` | `=0.3.0`, features `font-kit`, `x11` | Apache-2.0 |
-| `gpui-component` | `=1.1.0` | Apache-2.0 |
-| `gpui-kit-assets` | `=1.1.0` | Apache-2.0 |
-| `serde_json` | `1.0.157` (harness, hook) | MIT OR Apache-2.0 |
-| `async-channel` | `2.5.0` (harness, hook) | Apache-2.0 OR MIT |
-| Rust | `1.100.1` | MIT OR Apache-2.0 |
-
-`gpui-component` 1.0.0 and 1.1.0 are the newest versions that depend on `gpui` 0.3.0; later ones need the fork
-`gpui-pre`. Fonts (Inter, JetBrains Mono) come from the Debian packages, OFL-1.1; none is committed, and the app
-itself ships neither. Without them the harness prints a line and uses the system font.
-
-`lint:licenses` reads Go and JS only. Whole-graph check, all targets (752 crates, all from crates.io; 753 in `Cargo.lock`, the `bench` feature adds `hdrhistogram`):
-
-```sh
-cargo metadata --locked --format-version 1 |
-  jq -r '.packages[] | select(.source) | .license // "NONE"' | sort | uniq -c | sort -rn
-```
-
-Everything is MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, 0BSD, CC0, Unlicense or offers one of them as an
-`OR` choice, except: `option-ext` 0.2.0 (MPL-2.0, Linux and macOS, via `dirs`), `cbindgen` 0.28.0 (MPL-2.0,
-macOS build tool), `dwrote` 0.11.5 (MPL-2.0, Windows only), `xxhash-rust` 0.8.21 (BSL-1.0, Boost, not BUSL). MPL-2.0
-is `review` in `scripts/checks/licensePolicy.json`.
+Pins live in `Cargo.toml`; why a crate is pinned or vendored: [`gpui-ui.md`](../../docs/architecture/gpui-ui.md).
+`lint:licenses` covers the Rust graph. Fonts (Inter, JetBrains Mono) for the examples come from the Debian packages,
+OFL-1.1; without them the harness prints a line and uses the system font.
 
 ## Build cost
 

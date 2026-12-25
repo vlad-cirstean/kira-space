@@ -6,9 +6,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Toggled, Window,
-    div, px,
+    App, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Toggled, Window, div, px,
 };
 
 use crate::controls::{BadgeVariant, badge};
@@ -16,6 +16,7 @@ use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
+use gpui::prelude::FluentBuilder as _;
 
 #[derive(Clone, Debug)]
 pub struct TabSpec {
@@ -67,6 +68,10 @@ impl TabSpec {
     }
 }
 
+/// As the tab strip's chips.
+const CHIP_MAX_W: f32 = 208.0;
+const TAB_GLYPH: f32 = 13.0;
+
 type OnTab = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 #[derive(IntoElement)]
@@ -75,6 +80,7 @@ pub struct Tabs {
     tabs: Vec<TabSpec>,
     selected: SharedString,
     on_select: Option<OnTab>,
+    chips: bool,
 }
 
 /// Tabs with `selected` chosen. Tabs are `<id>-tab`.
@@ -88,11 +94,20 @@ pub fn tabs(
         tabs,
         selected: selected.into(),
         on_select: None,
+        chips: false,
     }
 }
 
 impl Tabs {
     on_select_method!();
+
+    /// A window's tab strip: chips on the chrome ground, long labels cut. Without it the tabs are
+    /// the web's secondary tabs, a toggle row.
+    #[must_use]
+    pub fn chips(mut self) -> Self {
+        self.chips = true;
+        self
+    }
 }
 
 impl RenderOnce for Tabs {
@@ -128,7 +143,17 @@ impl RenderOnce for Tabs {
             }
             cx.stop_propagation();
         };
-        let mut row = div().flex().items_center().gap(px(lengths::S_1));
+        let chips = self.chips;
+        let mut row = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_1))
+            .when(chips, |el| {
+                el.h(px(lengths::TABBAR_H))
+                    .px(px(lengths::S_2))
+                    .overflow_hidden()
+                    .bg(colours::BG_CHROME.hsla())
+            });
         for tab in &self.tabs {
             let on = tab.id == self.selected;
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
@@ -136,11 +161,8 @@ impl RenderOnce for Tabs {
                 .id(ElementId::Name(format!("tab-{}", tab.id).into()))
                 .role(Role::Button)
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
-                .px(px(lengths::S_3))
-                .h(px(lengths::CONTROL_H_LG))
+                .flex_none()
                 .radius_sm()
-                .border_1()
-                .border_color(gpui::transparent_black())
                 .text_scale(TextSize::Md)
                 .text_color(if tab.disabled {
                     colours::FG_SUBTLE.hsla()
@@ -152,18 +174,33 @@ impl RenderOnce for Tabs {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .children(tab.icon.map(crate::icon))
-                .child(text(tab.label.clone()))
+                .children(tab.icon.map(|name| crate::icon(name).size(TAB_GLYPH)))
+                .child(div().min_w_0().truncate().child(text(tab.label.clone())))
                 .children(tab.count.map(|count| {
                     badge(format!("{}-count", tab.id))
                         .variant(BadgeVariant::Count)
                         .attr("slot", "badge")
                         .label(count.to_string())
                 }));
-            if on {
-                item = item.bg(colours::BG_ELEVATED.hsla());
-            } else if !disabled {
-                item = item.hover(|style| style.bg(colours::BG_INPUT.hsla()));
+            item = if chips {
+                item.h(px(lengths::CONTROL_H_LG))
+                    .max_w(px(CHIP_MAX_W))
+                    .px(px(lengths::S_3))
+                    .border_1()
+                    .border_color(gpui::transparent_black())
+                    .when(on, |el| el.bg(colours::BG_ELEVATED.hsla()))
+            } else {
+                item.h(px(lengths::CONTROL_H))
+                    .px(px(lengths::S_4))
+                    .font_weight(FontWeight::MEDIUM)
+                    .when(on, |el| el.bg(colours::SELECT.hsla()))
+            };
+            if !on && !disabled {
+                item = item.hover(|style| {
+                    style
+                        .bg(colours::BG_INPUT.hsla())
+                        .text_color(colours::FG.hsla())
+                });
             }
             if !disabled {
                 item = item.on_click(move |_, window, cx| {

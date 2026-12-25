@@ -17,8 +17,8 @@ use kira_ui::{mark, text};
 use super::KeyValuePane;
 use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
 use crate::pager;
-use crate::run_state::run_state;
 use crate::view::{say, say_with};
+use kira_core::view::run_state::run_state;
 
 pub(super) fn type_name(kind: RedisType) -> &'static str {
     match kind {

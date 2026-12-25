@@ -36,6 +36,8 @@ pub enum ButtonVariant {
     DialogDeny,
     DialogDanger,
     Title,
+    /// The bordered trigger of a picker, as a select looks.
+    Field,
 }
 
 impl ButtonVariant {
@@ -52,6 +54,7 @@ impl ButtonVariant {
             Self::DialogDeny => "dialog-deny",
             Self::DialogDanger => "dialog-danger",
             Self::Title => "title",
+            Self::Field => "field",
         }
     }
 
@@ -71,8 +74,10 @@ pub enum ButtonSize {
     Touch,
     TouchIcon,
     Inline,
+    /// A button that reads as a chip badge.
+    Chip,
     Title,
-    /// A title button at the tab height: the module switcher's.
+    /// A module switcher tab: square, one step taller than the bar's other buttons.
     TitleTab,
     TitleLabelled,
 }
@@ -88,6 +93,7 @@ impl ButtonSize {
             Self::Touch => "touch",
             Self::TouchIcon => "touch-icon",
             Self::Inline => "inline",
+            Self::Chip => "chip",
             Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
         }
@@ -156,7 +162,7 @@ pub struct ActionButton {
     label: Option<SharedString>,
     name: Option<SharedString>,
     icon: Option<SharedString>,
-    glyph: f32,
+    icon_size: f32,
     variant: ButtonVariant,
     size: ButtonSize,
     outline: Option<Outline>,
@@ -181,7 +187,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         label: None,
         name: None,
         icon: None,
-        glyph: GLYPH,
+        icon_size: GLYPH,
         variant: ButtonVariant::default(),
         size: ButtonSize::default(),
         outline: None,
@@ -222,8 +228,8 @@ impl ActionButton {
 
     /// The icon's box, where the web twin draws another size than 13.
     #[must_use]
-    pub fn glyph(mut self, size: f32) -> Self {
-        self.glyph = size;
+    pub fn icon_size(mut self, size: f32) -> Self {
+        self.icon_size = size;
         self
     }
 
@@ -332,6 +338,11 @@ impl ActionButton {
         let field = Some(colours::BG_INPUT.hsla());
         let mut look = match self.variant {
             ButtonVariant::Ghost => Look::plain(colours::FG, colours::FG, field),
+            ButtonVariant::Field => Look {
+                fill: Some(colours::BG_INPUT.hsla()),
+                border: Some(colours::BORDER.hsla()),
+                ..Look::plain(colours::FG, colours::FG, None)
+            },
             ButtonVariant::Link => Look::plain(colours::ACCENT, colours::ACCENT, None),
             ButtonVariant::LinkMeta => Look::plain(colours::FG_MUTED, colours::FG_MUTED, None),
             ButtonVariant::Toolbar => {
@@ -426,13 +437,19 @@ impl RenderOnce for ActionButton {
             .border_1()
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
-            .font_weight(if self.variant == ButtonVariant::LinkMeta {
-                FontWeight::NORMAL
-            } else {
-                FontWeight::MEDIUM
-            })
+            .font_weight(
+                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field)
+                    || matches!(size, ButtonSize::Chip | ButtonSize::Status)
+                {
+                    FontWeight::NORMAL
+                } else {
+                    FontWeight::MEDIUM
+                },
+            )
             .text_scale(match (self.variant, size) {
-                (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status) => TextSize::Sm,
+                (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status | ButtonSize::Chip) => {
+                    TextSize::Sm
+                }
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
                 _ => TextSize::Md,
             })
@@ -455,6 +472,10 @@ impl RenderOnce for ActionButton {
             ButtonSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_6)),
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
             ButtonSize::Inline => el,
+            ButtonSize::Chip => el
+                .h(px(lengths::CONTROL_H_SM))
+                .gap(px(lengths::S_2))
+                .px(px(lengths::S_2)),
             ButtonSize::Title => el.size(px(lengths::H_SM)),
             ButtonSize::TitleTab => el.size(px(lengths::CONTROL_H_LG)),
             ButtonSize::TitleLabelled => el
@@ -462,6 +483,9 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
         };
+        if self.variant == ButtonVariant::Field {
+            el = el.px(px(lengths::S_4));
+        }
         if let Some(fill) = look.fill {
             el = el.bg(fill);
         }
@@ -489,12 +513,11 @@ impl RenderOnce for ActionButton {
                     | ButtonSize::KiraIcon
                     | ButtonSize::TouchIcon
                     | ButtonSize::Title
-                    | ButtonSize::TitleTab
             );
         if self.pending {
-            el = el.child(icon("loading").spinning(true).size(self.glyph));
+            el = el.child(icon("loading").spinning(true).size(self.icon_size));
         } else if let Some(name) = self.icon {
-            el = el.child(icon(name).size(self.glyph));
+            el = el.child(icon(name).size(self.icon_size));
         }
         if let Some(label) = label.clone().filter(|_| !icon_only) {
             el = el.child(text(label));
@@ -552,6 +575,10 @@ impl RenderOnce for ActionButton {
         }
         if let Some(aria) = aria {
             marked = marked.data("keyshortcuts", aria);
+        }
+        // The web's button carries this slot unless its caller names another.
+        if !self.data.iter().any(|(name, _)| name == "slot") {
+            marked = marked.data("slot", "button");
         }
         for (name, value) in self.data {
             marked = marked.data(&name, value);
