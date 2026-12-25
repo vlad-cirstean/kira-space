@@ -17,7 +17,7 @@ use super::press::{Press, focus_for, pressable};
 use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, tint};
 use crate::icon::icon;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Widget, caps, mark, text};
 use crate::setters::setters;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
@@ -385,6 +385,7 @@ pub struct Disclosure {
     label: Option<SharedString>,
     glyph: Option<(SharedString, Hsla)>,
     meta: bool,
+    heading: bool,
     open: bool,
     fill: bool,
     shrink: bool,
@@ -399,6 +400,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         label: None,
         glyph: None,
         meta: false,
+        heading: false,
         open: false,
         fill: false,
         shrink: false,
@@ -426,6 +428,13 @@ impl Disclosure {
     #[must_use]
     pub fn meta(mut self, meta: bool) -> Self {
         self.meta = meta;
+        self
+    }
+
+    /// A collapsible section heading: an uppercase subtle label, the aside at the right.
+    #[must_use]
+    pub fn heading(mut self) -> Self {
+        self.heading = true;
         self
     }
 
@@ -482,15 +491,20 @@ impl RenderOnce for Disclosure {
             .w_full()
             .min_w_0()
             .cursor_default()
-            .text_scale(if self.meta {
+            .text_scale(if self.meta || self.heading {
                 TextSize::Sm
             } else {
                 TextSize::Md
             })
-            .text_color(if self.meta {
+            .text_color(if self.heading {
+                colours::FG_SUBTLE.hsla()
+            } else if self.meta {
                 colours::FG_MUTED.hsla()
             } else {
                 colours::FG.hsla()
+            })
+            .when(self.heading, |el| {
+                el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
             .focus_ring()
             .child(
@@ -512,7 +526,13 @@ impl RenderOnce for Disclosure {
                         .when_some(self.glyph, |el, (name, colour)| {
                             el.child(div().text_color(colour).child(icon(name).size(13.0)))
                         })
-                        .when_some(self.label, |el, label| el.child(text(label))),
+                        .when_some(self.label, |el, label| {
+                            el.child(if self.heading {
+                                caps(label).into_any_element()
+                            } else {
+                                text(label).into_any_element()
+                            })
+                        }),
                 )
                 .data("slot", "collapsible-trigger"),
             )

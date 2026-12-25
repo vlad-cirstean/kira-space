@@ -14,8 +14,9 @@ use kira_i18n::format::{bytes, display_value, percent};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::Tone;
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, InlineKind, KeyValueColumns, KeyValueDensity, SpinnerIcon,
-    action_button, badge, empty_state, inline_state, key_value_list, spinner, status_dot,
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, KeyValueColumns, KeyValueDensity,
+    SpinnerIcon, action_button, badge, empty_state, inline_state, key_value_list, spinner,
+    status_dot,
 };
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
@@ -306,11 +307,13 @@ impl OverviewView {
                     action_button(testid)
                         .name(label.clone())
                         .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::KiraLg)
                         .content(
                             div()
                                 .flex()
+                                .w_full()
                                 .items_center()
-                                .gap(px(lengths::S_3))
+                                .gap(px(lengths::S_4))
                                 .child(icon(glyph).size(13.0))
                                 .child(div().flex_1().child(text(label)))
                                 .child(muted(count.to_string()))
