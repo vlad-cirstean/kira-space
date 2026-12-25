@@ -13,6 +13,6 @@ Helper session writes here.
 - P965 queue: join, after all areas land.
 - P969 open: `pr.yml` review waits for P968; owner adds 4 required checks (`docs/PACKAGING.md` §7).
 - `scripts/checks/crates.ts` allows `kira-backend` as a dev-dependency in view crates: `kira-terminal`'s view test drives the view on the fake backend and failed `lint:crates`, so `rust (Linux)`. A `test-support` helper in `kira-query` is forbidden by N26.
-- P964 not Done: `check:phase` running.
+- P964 Done (`check:phase` green from 27eba6f40e); its 14-item Mac list moves to P967.
 - P967 packet D held on local `stream/p967` until P964 and P965 are Done.
 - `lint:dup` green, limits unchanged.
