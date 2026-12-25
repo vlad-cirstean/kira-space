@@ -1,6 +1,7 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::icon::engine_icon;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -81,8 +82,8 @@ const KEPT_SECTION: &str = "Studio MCP variables";
 /// [`ApprovalKind::target_icon`] of a request on a database connection.
 macro_rules! database_target {
     () => {
-        fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
-            Some(database_icon())
+        fn target_icon(&self, item: &Item) -> Option<AnyElement> {
+            engine_icon(&item.target.kind).map(IntoElement::into_any_element)
         }
     };
 }
@@ -100,14 +101,6 @@ macro_rules! held_result {
     };
 }
 pub(super) use held_result;
-
-/// The connection tree's engine mark, in the muted text colour.
-fn database_icon() -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(icon("database").size(16.0))
-        .into_any_element()
-}
 
 pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
     vec![

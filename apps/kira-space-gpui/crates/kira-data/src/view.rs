@@ -35,6 +35,7 @@ use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
+use kira_ui::icon::engine_icon;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
@@ -414,6 +415,17 @@ pub(crate) fn view_head(
             .text_color(colour)
             .child(icon(glyph).size(13.0))
     };
+    if let Some(mark) = record.and_then(|r| engine_icon(&r.kind)) {
+        head = head.child(
+            div()
+                .flex()
+                .flex_none()
+                .size(px(16.0))
+                .items_center()
+                .justify_center()
+                .child(mark.size(13.0)),
+        );
+    }
     match &tinted {
         Some((name, colour, rest)) => {
             head = head
