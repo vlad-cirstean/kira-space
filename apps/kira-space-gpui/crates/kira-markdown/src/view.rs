@@ -7,10 +7,10 @@ use std::sync::Arc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, ElementId, Entity, EventEmitter, FontWeight,
-    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Overflow,
+    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Length, Overflow,
     ParentElement as _, Pixels, Render, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
-    rems, transparent_black,
+    relative, rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
 use kira_core::text::t;
@@ -198,6 +198,7 @@ impl Markdown {
 fn prose() -> TextViewStyle {
     let mut table = StyleRefinement::default();
     table.overflow.x = Some(Overflow::Scroll);
+    table.size.width = Some(Length::Auto);
     table.corner_radii.top_left = Some(px(0.0).into());
     table.corner_radii.top_right = Some(px(0.0).into());
     table.corner_radii.bottom_left = Some(px(0.0).into());
@@ -207,8 +208,9 @@ fn prose() -> TextViewStyle {
         .text_color(colours::FG.hsla())
         .font_weight(FontWeight::BOLD);
     let cell = StyleRefinement::default()
-        .px(px(lengths::S_2))
-        .py(px(lengths::S_1))
+        .px(px(lengths::S_4))
+        .py(px(lengths::S_2))
+        .line_height(relative(1.5))
         .whitespace_nowrap();
     let code = StyleRefinement::default()
         .bg(colours::BG_INPUT.hsla())

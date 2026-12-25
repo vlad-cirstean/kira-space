@@ -8,7 +8,7 @@ use std::{
 use gpui::{
     AnyElement, App, Axis, Bounds, DefiniteLength, Div, Element, ElementId, FontStyle, FontWeight,
     GlobalElementId, HighlightStyle, Hsla, Image, ImageFormat, ImageSource, InspectorElementId,
-    InteractiveElement as _, IntoElement, IsZero as _, LayoutId, Overflow, ParentElement, Pixels,
+    InteractiveElement as _, IntoElement, IsZero as _, LayoutId, Length, Overflow, ParentElement, Pixels,
     Point, Refineable as _, Rems, ScrollHandle, SharedString, SharedUri,
     StatefulInteractiveElement, StyleRefinement, Styled, TextAlign, TextStyleRefinement,
     WhiteSpace, Window, div, img, prelude::FluentBuilder as _, px, relative, rems,
@@ -4413,6 +4413,14 @@ impl BlockNode {
             .border_1()
             .border_color(style.border())
             .refine_style(style.table());
+        // A table style of `width: auto` asks for a frame no wider than its columns.
+        let content_w = matches!(style.table().size.width, Some(Length::Auto)).then(|| {
+            columns
+                .iter()
+                .map(|column| column.max + column.divider)
+                .sum::<f32>()
+                + TABLE_BORDER_PX
+        });
         let body = if scroll {
             let scroll_handle = window
                 .use_keyed_state(
@@ -4458,6 +4466,11 @@ impl BlockNode {
                 .refine_style(&frame)
                 .children(rows)
                 .into_any_element()
+        };
+
+        let body = match content_w {
+            Some(width) => div().w(px(width)).max_w_full().child(body).into_any_element(),
+            None => body,
         };
 
         div()
