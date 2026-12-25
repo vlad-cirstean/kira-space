@@ -58,6 +58,11 @@ describe('crateHits', () => {
     }
   });
 
+  test('a view may drive the fake backend in its tests', () => {
+    const fake = dep('kira-backend', { kind: 'dev', features: ['fake'] });
+    expect(messages(crate('v', 'widget', [fake]))).toEqual([]);
+  });
+
   test('test-support outside a test crate fails, by dependency or by feature', () => {
     const on = dep('gpui', { features: ['test-support'] });
     expect(messages(crate('v', 'slice', [on]))).toHaveLength(1);
