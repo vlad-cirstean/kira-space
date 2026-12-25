@@ -44,10 +44,10 @@ fetching until the next scroll.
 
 ## Shots
 
-`apps/kira-space-gpui/shots/`: `grid-top.png`, `grid-middle.png`, `grid-bottom.png` (1M rows, rows 1, 500,001 and 999,980 to
+Written to `apps/kira-space-gpui/shots/` (git-ignored): `grid-top.png`, `grid-middle.png`, `grid-bottom.png` (1M rows, rows 1, 500,001 and 999,980 to
 1,000,000 at the top), `grid-selection.png`, `grid-editor.png`, `grid-sidecar.png` (rows from 500,001 through the
 sidecar), `grid-sidecar-down.png` (sidecar stopped after the first page: `…` cells and the error in the status
-line). All opened and checked by eye. The two sidecar shots predate the restyle and are not refreshed.
+line).
 
 Seen: header stays put; gutter stays put when scrolling right; NULL in muted italics; selection fill sits under the
 text and stays legible; last row of 1M rows reachable. Styled from the app's tokens and measured against the web
@@ -154,15 +154,15 @@ phase's scenario). Cost to close: small, medium or large.
 | Long text cut | 2,000 characters | cut at 2,000 plus `…`, line breaks as a space | own | source `display_text`; cut not visible (column at most 480 px) | none |
 | Dirty marker | 2 px warn rail on the gutter, staged values drawn | rail on the gutter and warn-coloured text | own | source; no shot of an edited row | small to verify |
 | Truncated and masked markers | yes | no | missing | none | medium |
-| Key badges in header | yes | yes, `PK` badge in the key colour | own | `shots/compare/side-grid.png`, source `grid.rs` header cell | none |
+| Key badges in header | yes | yes, `PK` badge in the key colour | own | source `grid.rs` header cell | none |
 | Foreign key navigation | yes | no | missing | none | medium |
 | Sort | yes | no (library supports header sort) | missing | none | medium: sort through the sidecar |
 | Filter with staged inserts | yes | no | missing | none | large |
 | Context menu | yes | no (library has a row menu hook) | missing | none | medium |
 | Compact row height | 22 px | row height read from `--kira-row-height` (28); compact not wired | own | source | small |
-| Type colours | yes | number, boolean and temporal colours from the app tokens | own | `shots/compare/side-grid.png`, source `grid.rs` `type_color` | none |
+| Type colours | yes | number, boolean and temporal colours from the app tokens | own | source `grid.rs` `type_color` | none |
 | Screen reader roles | grid roles | not checked; selection is our own state, so the table cannot expose it | own | not tried | unknown |
-| Text shaping at 13 px | browser | looks fine at scale 2 in lavapipe; scale 1 and real GPUs not seen | library | all shots at scale 2 (`GPUI_X11_SCALE_FACTOR=2`) | unknown |
+| Text shaping at 13 px | browser | looks fine at scale 2 in lavapipe; scale 1 and real GPUs not seen | library | shots taken at scale 2 (`GPUI_X11_SCALE_FACTOR=2`) | unknown |
 
 Other differences found: the table's own hover highlight paints a row under the pointer (visible in every shot);
 the library's built-in cell selection is switched off because it paints an opaque layer over the text in this
