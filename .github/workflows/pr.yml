@@ -57,7 +57,7 @@ jobs:
   checks-linux:
     name: checks (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # Full history: the GPUI pending list is compared with the merge base.
       - uses: actions/checkout@v7
