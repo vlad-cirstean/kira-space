@@ -597,6 +597,8 @@ click by hand. Wanted beside `row_action`: `row_editor(element) -> Div`, which s
 and leaves every key to the box. Both rows then use it. Until then `lint:dup` counts the
 collection row in `gpui-hand-press`.
 
+Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo row (`kira-git`).
+
 ## N4 and N5 screens
 
 - `kira-ui` `list_row` check rows: a disabled state, a slot before the box (depth and twisty), and the
