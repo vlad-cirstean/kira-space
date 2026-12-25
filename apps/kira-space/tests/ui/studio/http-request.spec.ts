@@ -5,7 +5,6 @@ import {
   parentElement,
   part,
   scroll,
-  style,
   apiTest as test,
   type UiLocator,
   webEval,

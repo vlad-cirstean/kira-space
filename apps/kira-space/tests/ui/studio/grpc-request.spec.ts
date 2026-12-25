@@ -1,14 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  apiTest,
-  codicon,
-  dividerDrawn,
-  expect,
-  part,
-  scroll,
-  style,
-  type UiPage,
-} from '../fixtures';
+import { apiTest, codicon, dividerDrawn, expect, part, scroll, type UiPage } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
