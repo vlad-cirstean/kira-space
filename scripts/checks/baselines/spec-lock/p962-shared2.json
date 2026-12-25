@@ -41,6 +41,12 @@
       "old": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
       "new": "6c7935bb4c72984882cff3b58761bf2941e5dd46",
       "reason": "list-keyboard: answer the history read the http history test asks for"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "fd0662ff0bbd7dfacfd7d8d77aaedc9fc2480bb4",
+      "new": "df8c0cfe0e0aca780dcd5518db0da967b9d7f924",
+      "reason": "shortcut-hints: mock the git open and docker calls the module tour makes"
     }
   ]
 }
