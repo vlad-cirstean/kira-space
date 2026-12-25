@@ -71,6 +71,24 @@
       "old": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
       "new": "dd59c0717dc202bc487eb8c8f3136ed2237e8eca",
       "reason": "preview failure case: unguarded delete payload"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "d50c614a4e3b92351f746d7e2d5bbcedeb27b3df",
+      "new": "7a84c50a23e0761753f3c9f1816ec7586635f573",
+      "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-preview.spec.ts",
+      "old": "f10d4f51ecd670c235b737d699e4bba0f67f0958",
+      "new": "aa86e9f8b4ddb06135d299b9ee8b4ffc92317aef",
+      "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tooltip.ts",
+      "old": "0dc7290b7e4c6199ed6dbbce038b9a3007ec714e",
+      "new": "5f52c05cecf12fac4bf50132504113e37d144c64",
+      "reason": "delete row reason assertions"
     }
   ]
 }
