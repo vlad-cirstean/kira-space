@@ -1,17 +1,18 @@
 //! What a task's agents are doing and said last, as its card shows it.
 
+use crate::sessions::activity_icon;
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use kira_ade_state::activity::ActivityKind;
 use kira_ade_state::task_sessions::{TaskSessionState, TaskSessions};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::colour_dot;
 use kira_ui::controls::{
     ActionButton, ButtonSize, ButtonVariant, Tone, action_button, inked, toned_icon,
 };
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::row;
-use kira_ui::scale::{Dot, Height, IconSize, Leading, SAID_H, Space};
+use kira_ui::scale::{Height, IconSize, Leading, SAID_H, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -103,27 +104,10 @@ fn tip(sessions: TaskSessions, cx: &App) -> String {
 
 /// `!` needs input, a dot working or unseen, a check open and idle, a ring with no agent.
 fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
-    let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
     let (name, drawn) = match state {
-        TaskSessionState::Input => (
-            "input",
-            kira_ui::row(Space::S0)
-                .size(Dot::Lg.px())
-                .justify_center()
-                .rounded_full()
-                .bg(colours::WARN.hsla())
-                .text_color(colours::BG_CHROME.hsla())
-                .child(text("!"))
-                .into_any_element(),
-        ),
-        TaskSessionState::Running => ("working", dot(colours::OK).into_any_element()),
-        TaskSessionState::Unseen => (
-            "unseen",
-            dot(colours::INFO)
-                .framed()
-                .border_color(colours::INFO.hsla())
-                .into_any_element(),
-        ),
+        TaskSessionState::Input => ("input", activity(ActivityKind::Input)),
+        TaskSessionState::Running => ("working", activity(ActivityKind::Working)),
+        TaskSessionState::Unseen => ("unseen", activity(ActivityKind::Unseen)),
         TaskSessionState::Open => (
             "check",
             toned_icon(Tone::Ok, "check", size).into_any_element(),
@@ -134,6 +118,10 @@ fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
         ),
     };
     mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
+}
+
+fn activity(kind: ActivityKind) -> AnyElement {
+    activity_icon(kind).into_any_element()
 }
 
 /// The newest reply in a box two lines tall, so no row moves as the text changes. A running agent

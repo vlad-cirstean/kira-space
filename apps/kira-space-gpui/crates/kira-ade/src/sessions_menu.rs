@@ -1,5 +1,6 @@
 //! The Sessions dropdown of a task: every session in scope, Running then Stopped, and Take over.
 
+use kira_ui::controls::inked;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -509,7 +510,7 @@ fn view_rows(
 
 fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> AnyElement {
     let session = &row.session;
-    let muted = colours::FG_MUTED.hsla();
+    let muted = colours::FG_MUTED;
     let warn = session.state == "running" && row.kind == ActivityKind::Input;
     let head = kira_ui::row(Space::S2)
         .child(activity_icon(row.kind))
@@ -533,39 +534,35 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .flex_none()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .child(more);
+    let state_ink = if warn { colours::WARN } else { muted };
     let meta = kira_ui::row(Space::S2)
-        .text_color(muted)
         .child(mark(
             "ade-sessions-row-state",
-            div()
-                .flex_none()
-                .when(warn, |d| d.text_color(colours::WARN.hsla()))
-                .child(text(row.state.clone())),
+            inked(state_ink, row.state.clone()).flex_none(),
         ))
-        .child(div().min_w_0().truncate().child(text(row.place.clone())))
+        .child(inked(muted, row.place.clone()).min_w_0().truncate())
         .children((!row.waiting.is_empty()).then(|| {
             mark(
                 "ade-session-status",
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(colours::FG.hsla())
-                    .child(text(row.waiting.clone())),
+                inked(colours::FG, row.waiting.clone()).min_w_0().truncate(),
             )
         }))
         .children((!row.tool.is_empty()).then(|| {
             mark(
                 "ade-session-last-tool",
-                div().min_w_0().truncate().child(text(row.tool.clone())),
+                inked(muted, row.tool.clone()).min_w_0().truncate(),
             )
         }))
         .children(row.chip.map(|kind| crate::ops::chip(kind, cx)))
         .child(div().flex_1())
-        .children(row.pending.then(|| icon("loading").sized(IconSize::Sm)))
+        .children(
+            row.pending
+                .then(|| icon("loading").sized(IconSize::Sm).ink(muted.hsla())),
+        )
         .children((active && !row.pending).then(|| {
             mark(
                 "ade-sessions-row-hint",
-                div().flex_none().child(text(row.hint.clone())),
+                inked(muted, row.hint.clone()).flex_none(),
             )
         }))
         .child(if active {

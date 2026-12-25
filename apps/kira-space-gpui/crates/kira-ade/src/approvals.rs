@@ -1,6 +1,8 @@
 //! The board's own approval kinds.
 
 use kira_ui::controls::muted;
+use kira_ui::controls::{data_of, sized};
+use kira_ui::data_line;
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -15,9 +17,8 @@ use kira_core::view::approval::detail_row;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_markdown::{Fit, Flavour, Markdown};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 use kira_wire::approvals::Item;
 use serde_json::Value;
 
@@ -257,20 +258,15 @@ impl ApprovalKind for WorktreePrepare {
 impl Render for Body {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let repos = self.repos.iter().map(|r| {
-            let head = row(Space::S4)
+            let head = data_line(Space::S4)
                 .items_baseline()
-                .min_w_0()
-                .font_family(DATA_FONT)
                 .child(div().child(text(r.repo.clone())))
                 .child(
                     kira_ui::controls::muted(r.branch.clone())
                         .min_w_0()
                         .truncate(),
                 );
-            let script = div()
-                .font_family(DATA_FONT)
-                .text_scale(TextSize::Sm)
-                .child(text(r.script.clone()));
+            let script = data_of(sized(TextSize::Sm, r.script.clone()));
             mark(
                 "ade-worktree-prepare-repo",
                 column(Space::S1)

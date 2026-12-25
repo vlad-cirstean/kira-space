@@ -2,6 +2,7 @@
 
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
+use kira_ui::{Ground, pane_root};
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -25,7 +26,6 @@ use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AttachWorktreeArgs, Board, Task as TaskRecord, TaskPatch, UpdateTaskArgs,
@@ -462,13 +462,7 @@ impl PlanView {
                 .fill(true)
                 .into_any_element(),
         };
-        mark(
-            "ade-panel",
-            kira_ui::column(Space::S0)
-                .size_full()
-                .bg(colours::BG_CHROME.hsla())
-                .child(body),
-        )
+        mark("ade-panel", pane_root(Ground::Chrome).child(body))
     }
 
     fn task_header(

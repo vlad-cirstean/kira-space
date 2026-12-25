@@ -3,11 +3,12 @@
 
 use kira_ui::row;
 use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Leading, Space};
+use kira_ui::scale::{DAY_RULE_SHARE, MIDWEEK_RULE_ALPHA, TODAY_RULE_SHARE};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Fill, Hsla, IntoElement, ParentElement as _, Pixels,
+    AnyElement, App, AppContext as _, Context, Fill, IntoElement, ParentElement as _, Pixels,
     Point, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
@@ -45,7 +46,11 @@ struct Day {
 
 /// `--color-today` and `--color-day-bar` of the ADE tones.
 fn rule_colour(today: bool) -> Fill {
-    let share = if today { 0.35 } else { 0.18 };
+    let share = if today {
+        TODAY_RULE_SHARE
+    } else {
+        DAY_RULE_SHARE
+    };
     colours::BORDER
         .hsla()
         .blend(tint(colours::FG, share))
@@ -101,7 +106,7 @@ impl PlanView {
         } else if band.monday || band.key == LATER {
             colours::BORDER.hsla().into()
         } else {
-            tint(colours::BORDER, 0.5).into()
+            tint(colours::BORDER, MIDWEEK_RULE_ALPHA).into()
         };
         let body = row(Space::S4)
             .pad_x(Space::S2)
@@ -130,11 +135,7 @@ impl PlanView {
         band: &BandModel,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        let line = |colour: Hsla, note: &str| {
-            row(Space::S4)
-                .text_color(colour)
-                .child(text(note.to_string()))
-        };
+        let line = |colour, note: &str| row(Space::S4).child(inked(colour, note.to_string()));
         let mut lines = Vec::new();
         if let Some((ids, note)) = &band.overdue {
             let (view, ids) = (cx.entity(), ids.clone());
@@ -144,7 +145,7 @@ impl PlanView {
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| this.shift_tasks(&ids, None, cx));
                 });
-            let body = line(colours::STATUS_AMBER.hsla(), note).child(button);
+            let body = line(colours::STATUS_AMBER, note).child(button);
             lines.push(body.into_any_element());
         }
         if let Some(over) = &band.overflow {
@@ -155,7 +156,7 @@ impl PlanView {
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| this.shift_tasks(&ids, Some(to), cx));
                 });
-            let body = line(colours::STATUS_RED.hsla(), &over.note).child(button);
+            let body = line(colours::STATUS_RED, &over.note).child(button);
             lines.push(body.into_any_element());
         }
         lines

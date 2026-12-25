@@ -1,16 +1,16 @@
 //! A proof session in the task chain: its summary, then its steps, markdown drawn in place.
 
-use super::entry_card;
+use super::entry_body;
 use kira_ui::controls::muted;
+use kira_ui::controls::{CardVariant, card};
 use kira_ui::scale::{IconSize, Radius, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
-    div,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Role, SharedString, Styled as _, Subscription, Window, WindowId, div,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
@@ -25,7 +25,7 @@ use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, focus_for, pressable};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{TaskProof, TaskProofStep};
@@ -173,14 +173,12 @@ impl PlanView {
         &self,
         proof: &TaskProof,
         task_id: &str,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = expand_key(proof);
         let open = self.panel.activity.expanded.contains(&key);
         let readonly = self.archived_task(task_id, cx).is_some();
         let id = SharedString::from(format!("ade-proof-toggle-{}", proof.proof_id));
-        let focus = focus_for(&id, window, cx);
         let words = if open {
             common::ACTION_COLLAPSE_LABEL
         } else {
@@ -203,14 +201,15 @@ impl PlanView {
         } else {
             "chevron-right"
         };
-        let toggle = pressable(id, &focus, false, Some(press))
-            .role(Role::Button)
-            .aria_expanded(open)
-            .aria_label(SharedString::from(t(cx, words, &[])))
-            .flex_none()
-            .cursor_pointer()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(icon(chevron).sized(IconSize::Sm));
+        let toggle = action_button("ade-proof-toggle")
+            .focus_key(id.clone())
+            .icon(chevron)
+            .icon_size(f32::from(IconSize::Sm.px()))
+            .name(t(cx, words, &[]))
+            .variant(ButtonVariant::LinkMuted)
+            .size(ButtonSize::Inline)
+            .expanded(open)
+            .on_press(move |window, cx| press(window, cx));
 
         let slug = proof.slug.clone();
         let task = task_id.to_string();
@@ -234,7 +233,7 @@ impl PlanView {
             open_window(task.clone(), slug.clone(), id, cx);
         });
         let mut head = row(Space::S4)
-            .child(mark("ade-proof-toggle", toggle).focus(&focus))
+            .child(div().id(id).flex_none().child(toggle))
             .child(icon("beaker").sized(IconSize::Xs))
             .child(mark("ade-proof-open", div().min_w_0().child(open_proof)))
             .child(mark(
@@ -258,14 +257,14 @@ impl PlanView {
             .on_press(move |window, cx| ask_delete(&gone, window, cx));
             head = head.child(mark("ade-proof-remove", div().flex_none().child(remove)));
         }
-        let mut card = entry_card(head);
+        let mut body = entry_body(head);
         if !proof.summary.is_empty() {
             let summary = mark(
                 "ade-proof-summary",
                 div().child(text(proof.summary.clone())),
             )
             .role(Role::Paragraph, proof.summary.clone());
-            card = card.child(summary);
+            body = body.child(summary);
         }
         if open {
             let steps = proof.steps.iter().map(|step| {
@@ -286,9 +285,9 @@ impl PlanView {
                 };
                 mark("ade-proof-step", div().child(row)).data("view", step.view.clone())
             });
-            card = card.child(column(Space::S2).children(steps));
+            body = body.child(column(Space::S2).children(steps));
         }
-        mark("ade-proof-entry", card)
+        mark("ade-proof-entry", card(CardVariant::Inset).child(body))
             .data("kind", "proof")
             .data("slug", proof.slug.clone())
             .into_any_element()

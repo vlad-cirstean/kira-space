@@ -3,6 +3,7 @@
 use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
+use kira_ui::controls::icon_button;
 use kira_ui::controls::{Tone, clipped, error_alert, subtle, toned};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
@@ -30,7 +31,7 @@ use kira_query::{
     key::{Key, Prefix},
     query::Query,
 };
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
 use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
@@ -734,12 +735,9 @@ impl PlanView {
     pub(super) fn card_add_button(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let task_id = card.task_id.clone();
-        action_button("ade-card-add")
+        let label = t(cx, space::ADE_PLAN_CARD_ADD_ARIA, &[]);
+        icon_button("ade-card-add", "add", label)
             .focus_key(format!("ade-card-add-{}", card.task_id))
-            .icon("add")
-            .name(t(cx, space::ADE_PLAN_CARD_ADD_ARIA, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
             .on_press(move |window, cx| {
                 let at = window.mouse_position();
                 view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));

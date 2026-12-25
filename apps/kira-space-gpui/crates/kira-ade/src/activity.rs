@@ -8,9 +8,7 @@ mod steps;
 pub(crate) use line::tool_label;
 
 use kira_ui::controls::muted_sm;
-use kira_ui::scale::{
-    COMPOSER_H, ENTRY_CLAMP, INSET_PAD_X, IconSize, Space, TAG_CELL_W, TIME_COL_W,
-};
+use kira_ui::scale::{COMPOSER_H, ENTRY_CLAMP, IconSize, Space, TAG_CELL_W, TIME_COL_W};
 use kira_ui::{column, row};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -39,7 +37,6 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     AddNoteArgs, DbAuditArgs, DbAuditEntry, DbAuditResult, Handover, HandoversResult, TaskArgs,
@@ -293,15 +290,9 @@ fn open_review_button(
     Some(div().id(own).flex_none().child(button).into_any_element())
 }
 
-/// The box of one entry under a task, headed by `head`.
-pub(super) fn entry_card(head: impl IntoElement) -> gpui::Div {
-    column(Space::S2)
-        .min_w_0()
-        .px(gpui::px(INSET_PAD_X))
-        .pad_y(Space::S4)
-        .radius()
-        .bg(colours::BG_INPUT.hsla())
-        .child(head)
+/// The body of one entry under a task, headed by `head`; the caller puts it in an inset card.
+pub(super) fn entry_body(head: impl IntoElement) -> gpui::Div {
+    column(Space::S2).min_w_0().child(head)
 }
 
 /// The two labels of a clamped text's toggle.
@@ -569,7 +560,7 @@ impl PlanView {
             body = body.child(match entry {
                 Entry::Handover(h) => self.handover_entry(&h, cx),
                 Entry::Event(e) => self.event_entry(&e, task_id, cx),
-                Entry::Proof(p) => self.proof_entry(&p, task_id, window, cx),
+                Entry::Proof(p) => self.proof_entry(&p, task_id, cx),
                 Entry::Audit(a) => self.audit_entry(&a, task_id, cx),
             });
         }
@@ -990,13 +981,7 @@ impl PlanView {
                 .on_press(move |window, cx| edit_note(&view, &id, window, cx));
             head = head.child(mark("ade-handover-edit", div().child(edit)));
         }
-        let mut body = column(Space::S3)
-            .min_w_0()
-            .px(px(INSET_PAD_X))
-            .pad_y(Space::S4)
-            .radius()
-            .bg(colours::BG_INPUT.hsla())
-            .child(head);
+        let mut body = column(Space::S3).min_w_0().child(head);
         if let Some(editing) = editing {
             for part in self.editor_box(&editing.draft, "ade-handover-text", &h.task_id, true, cx) {
                 body = body.child(part);
@@ -1066,7 +1051,7 @@ impl PlanView {
             "note" => "ade-note-row",
             _ => "ade-handover-row",
         };
-        mark(testid, body)
+        mark(testid, card(CardVariant::Inset).child(body))
             .data("kind", "handover")
             .data("author", who)
             .data("source", h.source.clone())
