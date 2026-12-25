@@ -71,6 +71,30 @@
       "old": "5eb88484b85a24af82679287bbf8fba510d58e11",
       "new": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
       "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-deleted.spec.ts",
+      "old": "5c301a316dc84280abd5d823151a98c9782081e6",
+      "new": "0683f43d5a17cb26476e82ccf942fcc2595b13e3",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts",
+      "old": "e28339bd4b0ef307be323557d1f425171a08ccd7",
+      "new": "a2d700d4c5bcfc7f96b7b63f50d98f4c5674320d",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "987af3f8efd32310a18b04069de8c320be62c736",
+      "new": "6130294196529a3cbaf22b85a5ca44600e58e5e1",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
+      "new": "11e5d863ccf00e4f6a5cf2c4f2f2bc848354215b",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
     }
   ]
 }
