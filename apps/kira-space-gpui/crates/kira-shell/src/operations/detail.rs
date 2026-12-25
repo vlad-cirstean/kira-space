@@ -320,22 +320,13 @@ impl OpsPanel {
             );
         }
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
-            let copy = cx.listener(move |this: &mut Self, (), _, cx| {
-                this.copy(
-                    command.clone(),
-                    workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
-                    cx,
-                );
-            });
-            let button = action_button("op-copy")
-                .icon("copy")
-                .name(t(cx, common::COPY_COMMAND_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Inline)
-                .on_press(move |w, cx| {
-                    cx.stop_propagation();
-                    copy(&(), w, cx);
-                });
+            let button = self.copy_button(
+                "op-copy",
+                command,
+                common::COPY_COMMAND_LABEL,
+                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
+                cx,
+            );
             hover = hover.child(revealed(div(), "op-row").child(button));
         }
         let press = id.clone();
