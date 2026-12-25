@@ -95,6 +95,12 @@
       "old": "fac38c93239efdb76698b5f0488ee8c648b96b18",
       "new": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
       "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/contract.ts",
+      "old": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
+      "new": "792c38cddff74ae52e6367e9756ea0a035e019ea",
+      "reason": "type the send answer helper's options"
     }
   ]
 }
