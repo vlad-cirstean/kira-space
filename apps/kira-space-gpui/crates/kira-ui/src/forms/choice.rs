@@ -19,7 +19,7 @@ use gpui_component::select::{Select, SelectState};
 use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
 use crate::forms::framed;
 use crate::icon::icon;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Widget, mark, selectable, text};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
@@ -942,7 +942,16 @@ impl gpui::RenderOnce for TagsInput {
                 .bg(tint(colours::FG, 0.1))
                 .font_family(crate::controls::DATA_FONT)
                 .text_scale(TextSize::Sm)
-                .child(text(tag.clone()))
+                .child(
+                    mark(
+                        "tags-input-item-text",
+                        div().child(selectable(
+                            SharedString::from(format!("{}-text-{index}", self.testid)),
+                            tag.clone(),
+                        )),
+                    )
+                    .data("slot", "tags-input-item-text"),
+                )
                 .child(
                     crate::controls::action_button(format!("{}-remove-{index}", self.testid))
                         .variant(crate::controls::ButtonVariant::Ghost)

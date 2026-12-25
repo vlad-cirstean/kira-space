@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyView, App, SharedString, Subscription};
+use gpui::{AnyView, App, AppContext as _, SharedString, Subscription, Window};
 use kira_core::repos::CodeRepos;
 use kira_core::runs::RunList;
 use kira_core::slices::SliceWindow;
@@ -14,6 +14,8 @@ use kira_core::tabs::state::TerminalState;
 use kira_core::terminals::{Launch, Status, TerminalStore};
 use kira_terminal::TerminalView;
 use kira_wire::model::TabRecord;
+
+use crate::prepared_bar::PreparedTerminal;
 
 pub(crate) struct Hooks;
 
@@ -76,7 +78,12 @@ impl SpaceTabHooks for Hooks {
 }
 
 /// A terminal tab: the view starts the launch at its first layout when no session exists.
-pub(crate) fn terminal_view(tab: &TabRecord, win: &SliceWindow, cx: &mut App) -> Option<AnyView> {
+pub(crate) fn terminal_view(
+    tab: &TabRecord,
+    win: &SliceWindow,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
     if tab.kind != TERMINAL {
         return None;
     }
@@ -95,7 +102,14 @@ pub(crate) fn terminal_view(tab: &TabRecord, win: &SliceWindow, cx: &mut App) ->
         launch_token: state.launch_token,
     };
     view.update(cx, |view, _| view.set_launch(launch));
-    Some(view.into())
+    if state.prepared.is_empty() {
+        return Some(view.into());
+    }
+    let id = tab.id.clone();
+    Some(
+        cx.new(|cx| PreparedTerminal::new(id, win, view, window, cx))
+            .into(),
+    )
 }
 
 pub(crate) fn hooks() -> Rc<dyn SpaceTabHooks> {

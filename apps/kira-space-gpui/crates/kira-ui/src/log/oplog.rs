@@ -10,7 +10,7 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 
 use crate::icon::icon;
-use crate::mark::{mark, text};
+use crate::mark::{mark, selectable, text};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -178,6 +178,16 @@ impl RenderOnce for OpLogCodeBlock {
             colours::FG
         };
         let scroll_id = ElementId::Name(format!("{}-scroll", self.testid).into());
+        // The web's `pre` is selectable; a highlighted block keeps its marks instead.
+        let content = if self.highlights.is_empty() {
+            let id = ElementId::Name(format!("{}-text", self.testid).into());
+            selectable(id, self.content).into_any_element()
+        } else {
+            text(self.content)
+                .highlights(self.highlights)
+                .mark_highlights("editor-token")
+                .into_any_element()
+        };
         mark(
             self.testid,
             div()
@@ -192,11 +202,7 @@ impl RenderOnce for OpLogCodeBlock {
                 .font_family(cx.theme().mono_font_family.clone())
                 .text_scale(TextSize::Sm)
                 .text_color(colour.hsla())
-                .child(
-                    text(self.content)
-                        .highlights(self.highlights)
-                        .mark_highlights("editor-token"),
-                )
+                .child(content)
                 .thumbs(),
         )
         // The web's `pre`.

@@ -293,6 +293,60 @@
       "old": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
       "new": "bd84a84f627ea99424d180f4f137c69c7018fae5",
       "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "9feefef9637c19760b5fdec6b1e638c6a5bba088",
+      "new": "9298f403af696d1e032b6012c5096336c0c96131",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "926775b35dd5df906803989c53d82b15dcee69d1",
+      "new": "a1c2a3a3c950d493a9de4b4fef52998445a0ada4",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "9e450bf8d8d72dc841ce6d94c35177fb939446b7",
+      "new": "235b0532c2a4fd9427e3fa516a3eff0aa4300845",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "1a1f6b354c62f7687a74ef2a86b7c9e49410dd95",
+      "new": "9b9deb8cdd001adc575a285b4cba47f4e94f61e0",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/selection.ts",
+      "old": "16dbdc4010e66a6a4dcb42c379bf6d8c4807f817",
+      "new": "a35b0611e8c1b82fead5d3e4ab6710c211c43a86",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "ba25b7b586282beb2354588a23f9a1af121ffeb9",
+      "new": "c050f90aecf1f9ee4aff826e080490183884bddd",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "dc4ca1b06199e293a84d8ab4de1a53ac87e54ae2",
+      "new": "7908d0dd8bf77b4fa60685817f12c3cc382f4c25",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "731f3db9f8328407a5054d0f706595357f2d2185",
+      "new": "214a0325c77d15dc3e596f0bc6d3811082e246a7",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/selectable.rs",
+      "old": null,
+      "new": "a25b31528abaf6295235fa0e997ca83e0ac9a29b",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
     }
   ]
 }

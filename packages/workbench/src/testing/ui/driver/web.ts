@@ -35,6 +35,8 @@ export interface UiDriverOps {
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
   blurFocused(page: UiPage): Promise<void>;
+  /** The text the pointer has selected, as copy would take it. */
+  selectedText(page: UiPage): Promise<string>;
   /** Whether the pointer at the point is on something `locator` holds; its own box passes it on. */
   insideAt(locator: UiLocator, x: number, y: number): Promise<boolean>;
   /** Forgets what was copied, so a later read shows only a later copy. */
@@ -85,6 +87,7 @@ type WebOps = Pick<
   | 'clipboardRead'
   | 'clipboardWrite'
   | 'blurFocused'
+  | 'selectedText'
   | 'settle'
 >;
 
@@ -166,6 +169,7 @@ const webDriver: WebOps = {
     asPage(page).evaluate((value) => navigator.clipboard.writeText(value), text),
   blurFocused: (page) =>
     asPage(page).evaluate(() => (document.activeElement as HTMLElement | null)?.blur()),
+  selectedText: (page) => asPage(page).evaluate(() => window.getSelection()?.toString() ?? ''),
   async settle(page, _reason, ms) {
     if (ms !== undefined) {
       await asPage(page).waitForTimeout(ms);
@@ -210,6 +214,8 @@ export const clipboard = {
 
 /** Takes the focus from whatever holds it, for an editor whose focused node a spec cannot name. */
 export const blurFocused = (page: UiPage): Promise<void> => driverOf(page).blurFocused(page);
+
+export const selectedText = (page: UiPage): Promise<string> => driverOf(page).selectedText(page);
 
 /** Without `ms`: until no call is unanswered and the screen caught up. With `ms`: that much time
  * passes, only for a claim that nothing happens in it. */

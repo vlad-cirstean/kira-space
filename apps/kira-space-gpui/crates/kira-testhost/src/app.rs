@@ -16,6 +16,7 @@ use gpui::{
     PlatformTextSystem, Point, Render, ScrollDelta, ScrollEvent, TouchPhase, Window, div, point,
     px, size,
 };
+use gpui_base::TextSelection;
 use gpui_component::Root;
 use harness::{hook, keys};
 use jiff::Timestamp;
@@ -442,6 +443,11 @@ impl ViewContext {
             Command::Screenshot { path } => self.screenshot(&path),
             Command::Storage {} => Ok(Some(json!(written(&*self.storage)))),
             Command::Focus { node } => self.focus(node),
+            Command::Selection {} => {
+                let text =
+                    self.with_window(|window, cx| TextSelection::selected_text(window, cx))?;
+                Ok(Some(json!({ "text": text })))
+            }
             Command::Blur {} => {
                 self.with_window(|window, cx| window.blur(cx))?;
                 self.settle()?;

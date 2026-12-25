@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    px,
+    Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    div, px,
 };
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
@@ -266,6 +266,7 @@ impl PlanView {
                     external::open_url(&url, cx);
                 })
                 .child(text(pr.title.clone()));
+            let link = mark("ade-task-branch-pr-link", link).role(Role::Link, pr.title.clone());
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);

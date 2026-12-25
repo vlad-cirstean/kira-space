@@ -21,7 +21,7 @@ use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::per_window::PerWindow;
 use kira_core::shortcuts::ShortcutId;
-use kira_core::slices::{ModuleDef, Slice, SliceWindow, StatusItem, StatusSide};
+use kira_core::slices::{ModuleDef, PreparedOpener, Slice, SliceWindow, StatusItem, StatusSide};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
@@ -29,6 +29,7 @@ use kira_core::view::palette::PaletteCommand;
 use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{shared, studio};
 use kira_wire::model::TabRecord;
+use kira_wire::prepared;
 
 use crate::panel::CollectionsPanel;
 
@@ -88,6 +89,10 @@ pub struct ApiSlice;
 impl Slice for ApiSlice {
     fn name(&self) -> &'static str {
         "api"
+    }
+
+    fn prepared_openers(&self) -> Vec<(prepared::Kind, PreparedOpener)> {
+        vec![(prepared::Kind::CURL, Rc::new(http::open_prepared_curl))]
     }
 
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {

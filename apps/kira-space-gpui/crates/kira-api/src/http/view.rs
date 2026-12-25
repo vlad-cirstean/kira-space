@@ -24,7 +24,7 @@ use super::settings::SettingsInputs;
 use super::tables::Tables;
 use super::title_of;
 use crate::http::Draft as SaveDraft;
-use crate::request::{RequestView, TabCore};
+use crate::request::{Find, RequestView, TabCore};
 
 pub(crate) struct HttpView {
     pub(super) core: TabCore<HttpState>,
@@ -38,6 +38,7 @@ pub(crate) struct HttpView {
     pub(super) settings_scroll: gpui::ScrollHandle,
     /// The response area's editor and its own choices.
     pub(super) response: super::response::ResponseArea,
+    pub(super) request_find: Find,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -84,6 +85,7 @@ impl HttpView {
             jar_error: None,
             settings_scroll: gpui::ScrollHandle::new(),
             response,
+            request_find: Find::new(window, cx),
             _subscriptions: subscriptions,
         };
         view.started(window, cx);

@@ -305,17 +305,6 @@ macro_rules! look_core {
     };
 }
 
-/// Only the two form fields that `suggest_field` wraps offer suggestions.
-macro_rules! suggests_method {
-    () => {
-        #[must_use]
-        pub(crate) fn suggests(mut self) -> Self {
-            self.look.suggests = true;
-            self
-        }
-    };
-}
-
 macro_rules! look_methods {
     () => {
         look_core!();
@@ -336,6 +325,17 @@ macro_rules! look_methods {
         #[must_use]
         pub fn label(mut self, label: impl Into<SharedString>) -> Self {
             self.label = Some(label.into());
+            self
+        }
+    };
+}
+
+/// The box of a field that offers completions, read by assistive technology as a combo box.
+macro_rules! suggests_method {
+    () => {
+        #[must_use]
+        pub(crate) fn suggests(mut self) -> Self {
+            self.look.suggests = true;
             self
         }
     };

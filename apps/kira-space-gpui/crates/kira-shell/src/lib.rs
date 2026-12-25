@@ -16,6 +16,7 @@ mod tabs;
 mod window;
 
 // Settings, approvals, restore, operations.
+mod prepared_bar;
 mod prompts;
 mod restore;
 mod running_ops;
@@ -29,11 +30,14 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::approvals::ApprovalKind;
-use kira_core::slices::{SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory};
+use kira_core::slices::{
+    PreparedOpener, SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory,
+};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::kinds::SpaceKind;
 use kira_core::windows::WindowRole;
 use kira_wire::model::TabRecord;
+use kira_wire::prepared;
 
 pub struct ShellSlice;
 
@@ -50,10 +54,17 @@ impl Slice for ShellSlice {
         &self,
         tab: &TabRecord,
         win: &SliceWindow,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        tabs::terminal_view(tab, win, cx)
+        tabs::terminal_view(tab, win, window, cx)
+    }
+
+    fn prepared_openers(&self) -> Vec<(prepared::Kind, PreparedOpener)> {
+        vec![(
+            prepared::Kind::SCRIPT,
+            Rc::new(prompts::open_prepared_script),
+        )]
     }
 
     fn title_bar(&self) -> Option<ViewFactory> {

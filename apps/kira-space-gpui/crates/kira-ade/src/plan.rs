@@ -1073,7 +1073,7 @@ impl Render for PlanView {
         // The shell bar sits above the plan, outside its mark.
         let shell_bar = self.shell_bar(cx).into_any_element();
         let frame = |body: AnyElement| {
-            mark(
+            let shell = mark(
                 "ade-shell",
                 div()
                     .flex()
@@ -1082,7 +1082,8 @@ impl Render for PlanView {
                     .bg(colours::BG_CHROME.hsla())
                     .child(shell_bar)
                     .child(body),
-            )
+            );
+            mark("ade-view", div().size_full().child(shell))
         };
         let content = div()
             .flex()
