@@ -54,6 +54,8 @@ export interface MarkNode {
   checked?: 'true' | 'false' | 'mixed';
   disabled?: boolean;
   focused?: boolean;
+  /** GPUI: laid out, but hidden from the user, as the web's `display: none`. */
+  hidden?: boolean;
   box: Rect;
   clip: Rect | null;
   background?: string;

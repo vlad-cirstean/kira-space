@@ -248,6 +248,7 @@ impl Build {
         );
         put("disabled", node.disabled.then_some(Value::Bool(true)));
         put("focused", node.focused.then_some(Value::Bool(true)));
+        put("hidden", node.hidden.then_some(Value::Bool(true)));
         put(
             "opacity",
             (node.opacity < 1.0).then(|| Value::from(round2(node.opacity))),

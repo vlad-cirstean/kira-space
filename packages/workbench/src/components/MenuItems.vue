@@ -95,7 +95,8 @@ async function onItemClick(item: MenuItem): Promise<void> {
         <span class="flex-1 min-w-0 truncate">{{ item.label }}</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuPortal>
-        <DropdownMenuSubContent data-testid="context-submenu">
+        <!-- One px past the parent's padding and border, so it covers none of the parent. -->
+        <DropdownMenuSubContent data-testid="context-submenu" :side-offset="1">
           <MenuItems :items="item.items" />
         </DropdownMenuSubContent>
       </DropdownMenuPortal>
