@@ -11,7 +11,9 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline (timeline_test.go). The rail
@@ -31,6 +33,8 @@ interface TimelineFx {
     decision?: string;
     finishOf?: string;
     text?: string;
+    to?: string;
+    branchId?: string;
   }[];
   steps: Record<string, unknown>[];
   playbook?: string;
@@ -159,6 +163,28 @@ test('contract: an enter off the declared route shows an off route badge and no 
   await expect(off).toHaveCount(1);
   await expect(off.locator(t('ade-timeline-off-route'))).toBeVisible();
   await expect(off).toContainText('No reason given');
+  await off.locator(t('ade-timeline-off-route')).hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
+    'Not the step the declared route names',
+  );
+});
+
+test('contract: a message to the user about a branch opens its review', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    OPEN,
+    timelineSnapshot((tl) => {
+      for (const e of tl.events) if (e.to === 'user') e.branchId = 'd_alerts_api';
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const open = page.locator(t('ade-timeline-open-review'));
+  await expect(open).toHaveCount(1);
+  await open.click();
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskOpenReviewWindow)[0]?.args).toMatchObject({
+    branchId: 'd_alerts_api',
+  });
 });
 
 test('contract: queued and delivered messages are told apart', async ({ relaunch }) => {

@@ -834,3 +834,10 @@ Stays open:
   width, icon tone ink and size, PR glyph 16 against 18, status cell and repos row radius, tooltip text size; states
   board narrow, session header with composer and launch dialog; screenshot pairs not all read by eye.
 
+
+## Lane ADE: the three pending cases
+
+Served: `repo-services` "adding a service" and `repo-script-picker` "an environment row" scroll their target into view;
+`modules` round trip mocks the git and agent calls (both apps make them; only the GPUI driver fails on a miss). Banded
+title bar `background-color`: no case fails on it now; `proof-task-band` passes it and stops later at the missing
+`proof-shot` button.

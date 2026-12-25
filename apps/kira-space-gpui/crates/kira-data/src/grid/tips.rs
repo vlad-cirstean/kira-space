@@ -1,15 +1,16 @@
-//! The second line of a header tip: the column's facts, what its type means, and its comment.
+//! A header tip under its title: the column's facts, what its type means, and its comment.
 
 use std::collections::HashMap;
 
 use gpui::{App, SharedString};
 use kira_i18n::messages::catalog::{common, studio};
+use kira_ui::overlay::tooltip::Attribute;
 use kira_wire::model::{ColumnMeta, ObjectMeta};
 
 use super::DataView;
 use crate::view::{say, type_text};
 
-fn tip(meta: &ObjectMeta, column: &ColumnMeta, generated: bool, cx: &App) -> String {
+fn tip(meta: &ObjectMeta, column: &ColumnMeta, generated: bool, cx: &App) -> Attribute {
     let foreign = meta
         .foreign_keys
         .iter()
@@ -31,24 +32,26 @@ fn tip(meta: &ObjectMeta, column: &ColumnMeta, generated: bool, cx: &App) -> Str
     if generated {
         tags.push(say(studio::CELL_EDITOR_READ_ONLY_GENERATED_LABEL, cx));
     }
-    let mut lines = vec![
-        tags.iter()
-            .map(SharedString::as_ref)
-            .collect::<Vec<_>>()
-            .join(" · "),
-    ];
-    lines.extend(type_text(&column.data_type, cx));
-    if let Some(comment) = column.comment.as_deref().map(str::trim)
-        && !comment.is_empty()
-    {
-        lines.push(format!("{}: {comment}", say(common::COMMENT_LABEL, cx)));
+    let note = column
+        .comment
+        .as_deref()
+        .map(str::trim)
+        .filter(|comment| !comment.is_empty())
+        .map(|comment| {
+            let label = say(common::COMMENT_LABEL, cx);
+            (label, SharedString::from(comment.to_owned()))
+        });
+    Attribute {
+        meta: None,
+        tags,
+        body: type_text(&column.data_type, cx).map(Into::into),
+        note,
     }
-    lines.join("\n")
 }
 
 impl DataView {
     /// By column name. A column the description does not cover gets its type's meaning only.
-    pub(super) fn column_tips(&self, cx: &App) -> HashMap<String, SharedString> {
+    pub(super) fn column_tips(&self, cx: &App) -> HashMap<String, Attribute> {
         let Some(rows) = &self.rows else {
             return HashMap::new();
         };
@@ -60,8 +63,13 @@ impl DataView {
                     let found = meta.columns.iter().find(|c| c.name == column.name)?;
                     Some(tip(meta, found, column.generated, cx))
                 });
-                let text = described.or_else(|| type_text(&column.data_type, cx))?;
-                Some((column.name.clone(), text.into()))
+                let tip = described.or_else(|| {
+                    type_text(&column.data_type, cx).map(|body| Attribute {
+                        body: Some(body.into()),
+                        ..Attribute::default()
+                    })
+                })?;
+                Some((column.name.clone(), tip))
             })
             .collect()
     }

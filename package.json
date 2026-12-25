@@ -56,6 +56,7 @@
     "lint:deps": "bun scripts/checks/deps.ts boundaries",
     "lint:cycles": "bun scripts/checks/deps.ts cycles",
     "lint:crates": "bun scripts/checks/crates.ts",
+    "lint:gpui-style": "bun scripts/checks/gpuiStyle.ts",
     "lint:rust": "sh scripts/rust-check.sh --quick",
     "rust-check": "sh scripts/rust-check.sh",
     "dup:primitives": "bun scripts/dedup/primitives.ts",

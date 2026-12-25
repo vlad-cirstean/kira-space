@@ -20,13 +20,9 @@ use kira_studio::api::headers::{REQUEST_HEADERS, value_completions};
 use kira_studio::api::reference::{ReferenceKind, Transform, classify, parse_reference, spans};
 use kira_studio::api::template::{Values, apply_pipeline};
 use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, rank};
-use kira_ui::tokens::colours;
 use kira_wire::environments::EffectiveVariable;
 
 const HOVER_VALUE_MAX: usize = 200;
-const TINT_ALPHA: f32 = 0.22;
-const UNKNOWN_ALPHA: f32 = 0.18;
-
 /// The variables the request reads, shared by every field of its view.
 #[derive(Default)]
 pub(crate) struct Scope {
@@ -95,22 +91,12 @@ impl Scope {
             .into_iter()
             .filter_map(|span| {
                 let parsed = span.reference?;
-                let (colour, alpha, part) = match self.kind(&parsed.name) {
-                    ReferenceKind::Resolved => (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var"),
-                    ReferenceKind::Deferred => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var-secret")
-                    }
-                    ReferenceKind::Dynamic if is_catalogued(&parsed.name) => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var")
-                    }
-                    _ => (colours::WARN, UNKNOWN_ALPHA, "editor-var-unknown"),
-                };
-                let mut colour = colour.hsla();
-                colour.a = alpha;
-                Some(Tint {
-                    range: span.range,
-                    colour,
-                    part,
+                let resolved = |part| Tint::variable(span.range.clone(), part);
+                Some(match self.kind(&parsed.name) {
+                    ReferenceKind::Resolved => resolved("editor-var"),
+                    ReferenceKind::Deferred => resolved("editor-var-secret"),
+                    ReferenceKind::Dynamic if is_catalogued(&parsed.name) => resolved("editor-var"),
+                    _ => Tint::unknown(span.range.clone()),
                 })
             })
             .collect()

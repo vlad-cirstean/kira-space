@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
+      "old": "7f2f5f8c475531960f2721af0f0606238fecff49",
+      "new": "00fe1b1a50cbc082fc675b8ff89d2172ea52b1e4",
+      "reason": "cases for the ADE port rows: off-route tooltip, open review from a message, Alt+Up and Alt+Down on the shelves, the cut-file mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "59fdf7540324109553078a1bc240bda7c9605288",
+      "new": "87cebe7569686fd1002584f4e821f38413faac09",
+      "reason": "cases for the ADE port rows: off-route tooltip, open review from a message, Alt+Up and Alt+Down on the shelves, the cut-file mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "07bc9fea9aceadfce0c2f98ab3d14aa80c23bd8b",
+      "new": "1070a2cdd927445f0b54148bb1547144cbd7d72c",
+      "reason": "cases for the ADE port rows: off-route tooltip, open review from a message, Alt+Up and Alt+Down on the shelves, the cut-file mark"
+    }
+  ]
+}

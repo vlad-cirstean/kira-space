@@ -1,4 +1,6 @@
 import { expect, test, type UiPage } from './fixtures';
+import { adeV2Control } from './support/adeV2';
+import { repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -95,7 +97,12 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   relaunch,
 }) => {
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }, TERMINAL_OPEN_OK],
+    control: adeV2Control([
+      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      TERMINAL_OPEN_OK,
+    ]),
+    gitStream: { repoId: REPO.repoId, extraResults: { 'repo.open': repoOpenOk(REPO) } },
   });
 
   // Git is the boot mode; opening the repo shows its pinned graph tab alone.

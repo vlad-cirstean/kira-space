@@ -8,7 +8,7 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::ButtonVariant;
-use crate::forms::form_input;
+use crate::forms::{form_input, pair_wrapping};
 use crate::overlay::{
     Callback,
     dialog::{DialogSize, dialog},
@@ -84,7 +84,10 @@ impl RenderOnce for TextPrompt {
                     submit(window, cx);
                 }
             })
-            .child(form_input(format!("{ID}-input"), &self.input).label(self.title));
+            .child(pair_wrapping(
+                &self.input,
+                form_input(format!("{ID}-input"), &self.input).label(self.title),
+            ));
         dialog
             .body(field)
             .footer(action_button(Action {

@@ -8,7 +8,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, HighlightStyle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::tabs::repo::Reveal;
@@ -447,7 +447,8 @@ impl Search {
                 let marked = match drawn[at.index] {
                     Row::File(file) => {
                         let group = &files[file];
-                        file_row(group, !collapsed.contains(&group.path), body)
+                        let tip = t(cx, space::ADE_FILES_SEARCH_TRUNCATED_TOOLTIP, &[]);
+                        file_row(group, !collapsed.contains(&group.path), tip, body)
                     }
                     Row::Match(file, n) => match_row(&files[file], n, body),
                 };
@@ -504,7 +505,12 @@ impl Search {
     }
 }
 
-fn file_row(group: &FileMatches, open: bool, body: gpui::Div) -> kira_ui::mark::Mark<gpui::Div> {
+fn file_row(
+    group: &FileMatches,
+    open: bool,
+    cut_tip: String,
+    body: gpui::Div,
+) -> kira_ui::mark::Mark<gpui::Div> {
     let name = group.path.rsplit('/').next().unwrap_or(&group.path);
     let chevron = if open {
         "chevron-down"
@@ -512,6 +518,14 @@ fn file_row(group: &FileMatches, open: bool, body: gpui::Div) -> kira_ui::mark::
         "chevron-right"
     };
     let count = text(SharedString::from(group.matches.len().to_string()));
+    let cut = group.truncated.then(|| {
+        let plus = div()
+            .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
+            .text_color(colours::FG_MUTED.hsla())
+            .tooltip(kira_ui::overlay::tooltip(cut_tip, None))
+            .child(text("+"));
+        mark("ade-files-search-cut", plus)
+    });
     let row = body
         .pl(px(lengths::S_3))
         .pr(px(lengths::S_3))
@@ -528,11 +542,7 @@ fn file_row(group: &FileMatches, open: bool, body: gpui::Div) -> kira_ui::mark::
             "ade-files-search-count",
             div().text_color(colours::FG_MUTED.hsla()).child(count),
         ))
-        .children(
-            group
-                .truncated
-                .then(|| div().text_color(colours::FG_MUTED.hsla()).child(text("+"))),
-        );
+        .children(cut);
     mark("ade-files-search-file-row", row).data("path", group.path.clone())
 }
 

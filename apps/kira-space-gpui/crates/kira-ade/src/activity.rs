@@ -265,6 +265,30 @@ pub(crate) fn relative(at_ms: i64, cx: &App) -> String {
     format::relative(&translator, at_ms, Clock::now(cx).as_millisecond())
 }
 
+/// A message to the user about a branch opens its review.
+fn open_review_button(
+    r: &TimelineEvent,
+    view: WeakEntity<PlanView>,
+    cx: &App,
+) -> Option<AnyElement> {
+    if r.kind != "message" || r.to != "user" || r.branch_id.is_empty() {
+        return None;
+    }
+    let branch = r.branch_id.clone();
+    let button = action_button("ade-timeline-open-review")
+        .icon("comment-discussion")
+        .label(keyed("space.ade.timeline.openReview.label", cx))
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::Kira)
+        .on_press(move |window, cx| {
+            view.update(cx, |this, cx| this.open_review(&branch, window, cx))
+                .ok();
+        });
+    // Every entry's button has the testid as its id, so each needs its own parent id.
+    let own = SharedString::from(r.id.clone());
+    Some(div().id(own).flex_none().child(button).into_any_element())
+}
+
 fn muted(label: impl Into<SharedString>) -> gpui::Div {
     div()
         .text_scale(TextSize::Sm)
@@ -1100,7 +1124,13 @@ impl PlanView {
                 let chip = badge(SharedString::from(format!("ade-off-route-{}", r.id)))
                     .variant(kira_ui::controls::BadgeVariant::Warn)
                     .child(text(label));
-                content = content.child(mark("ade-timeline-off-route", div().child(chip)));
+                let tip = keyed("space.ade.timeline.offRoute.tooltip", cx);
+                let chip = div()
+                    .id(SharedString::from(format!("ade-off-route-tip-{}", r.id)))
+                    .flex_none()
+                    .tooltip(kira_ui::overlay::tooltip(tip, None))
+                    .child(chip);
+                content = content.child(mark("ade-timeline-off-route", chip));
             }
             if r.kind == "message" {
                 let key = if r.delivered_at > 0 {
@@ -1129,6 +1159,7 @@ impl PlanView {
                     .child(muted(relative(e.at, cx)).truncate()),
             )
             .child(content)
+            .children(record.and_then(|r| open_review_button(r, cx.weak_entity(), cx)))
             .children(record.and_then(|r| self.undo_child(r, cx)))
             .children(self.origin_session(&e.key, task_id, &e.session_id, cx));
         let mut entry = mark("ade-details-timeline-entry", row)

@@ -21,6 +21,15 @@ test('a single click opens one preview diff tab', async ({ relaunch }) => {
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
 });
 
+test('a double click on a preview tab keeps it open', async ({ relaunch }) => {
+  const { page, fileRow } = await fileTreeRows(relaunch);
+  await fileRow.click();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
+
+  await diffTabs(page).dblclick();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
+});
+
 test('a double click event opens a pinned diff tab', { tag: '@web' }, async ({ relaunch }) => {
   const { page, fileRow } = await fileTreeRows(relaunch);
 

@@ -110,6 +110,7 @@ async function expectDraft(page: UiPage, text: string): Promise<void> {
 
 test('adding a service through the picker edits the services list', async ({ relaunch }) => {
   const { window: page, control } = await open(relaunch);
+  await page.locator(t('repo-services-empty')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('repo-services-empty'))).toBeVisible();
   await page.locator(t('repo-add-service')).click();
   await page.locator(t('repo-service-run-script')).selectOption('Dev DB');

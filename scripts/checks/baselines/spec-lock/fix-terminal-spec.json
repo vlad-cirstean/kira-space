@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "c12f262efeca42c7bd1395a2fd79a277c9ca4f2f",
+      "new": "df7fb9782b51774032e48525f30c179231871a50",
+      "reason": "click the terminal screen: xterm gives its rows pointer-events none, so a click on them never lands on web"
+    }
+  ]
+}
