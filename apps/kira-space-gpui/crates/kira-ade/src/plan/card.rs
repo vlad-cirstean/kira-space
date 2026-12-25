@@ -24,6 +24,7 @@ use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
 use super::said;
+use super::status::CellPlace;
 
 impl PlanView {
     pub(super) fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -129,7 +130,7 @@ impl PlanView {
                 )
             });
         let second = kira_ui::row(Space::S4)
-            .child(self.status_cell(card, cx))
+            .child(self.status_cell(card, CellPlace::Card, cx))
             .child(mark(
                 "ade-card-meta",
                 kira_ui::column(Space::S0)

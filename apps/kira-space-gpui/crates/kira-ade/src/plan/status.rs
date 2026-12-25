@@ -89,10 +89,24 @@ impl TaskTag {
     }
 }
 
+/// Where a status cell stands: a card holds a column for it; a shelf row does not say that a
+/// parked task has no tracking.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum CellPlace {
+    Card,
+    Panel,
+    Shelf,
+}
+
 impl PlanView {
     /// The step, the wait chips, the untracked badge of a parked task and the waiting mark; the
     /// card under it tells every wait.
-    pub(crate) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(crate) fn status_cell(
+        &self,
+        card: &Card,
+        place: CellPlace,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let chips = card.chips.iter().enumerate().map(|(i, kind)| {
             let testid = if i == 0 {
                 "ade-task-status"
@@ -104,20 +118,23 @@ impl PlanView {
         let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
             .flex_none()
-            .wide(Width::W20)
+            .when(place == CellPlace::Card, |cell| cell.wide(Width::W20))
             .overflow_hidden()
             .when(!card.step.is_empty(), |cell| {
                 cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
             })
             .children(chips)
-            .when(card.chips.is_empty() && card.parked, |cell| {
-                cell.child(
-                    badge("ade-task-status")
-                        .attr("kind", "parked")
-                        .attr("tone", "")
-                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                )
-            })
+            .when(
+                card.chips.is_empty() && card.parked && place != CellPlace::Shelf,
+                |cell| {
+                    cell.child(
+                        badge("ade-task-status")
+                            .attr("kind", "parked")
+                            .attr("tone", "")
+                            .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
+                    )
+                },
+            )
             .when(card.more_chips > 0, |cell| {
                 cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
             })

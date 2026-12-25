@@ -33,6 +33,7 @@ use super::PlanView;
 use super::card::menu_on_right_click;
 use super::drag::Dragged;
 use super::model::{Card, PlanModel};
+use super::status::CellPlace;
 
 type Row = (String, Bounds<Pixels>);
 
@@ -262,7 +263,7 @@ impl PlanView {
                 ))
             })
             .child(self.estimate_chip(card, cx))
-            .child(self.status_cell(card, cx))
+            .child(self.status_cell(card, CellPlace::Shelf, cx))
             .when(!facts.is_empty(), |row| {
                 row.child(mark(
                     "ade-shelf-facts",

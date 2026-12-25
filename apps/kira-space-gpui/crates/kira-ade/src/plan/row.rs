@@ -1,7 +1,10 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::{Height, IconSize, LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width};
+use kira_ui::scale::{
+    ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, Height, IconSize, LEAD_INDENT, Leading,
+    PR_GLYPH, Space, TAG_CELL_W, Width,
+};
 use std::rc::Rc;
 
 use gpui::{
@@ -1024,7 +1027,14 @@ pub(super) fn draw(
             })
             .child(mark(
                 "ade-branch-indent",
-                div().flex_none().w(Space::S6.px() * row.depth as f32),
+                div()
+                    .relative()
+                    .flex_none()
+                    .h_full()
+                    .w(Space::S6.px() * row.depth as f32)
+                    .children(
+                        (row.depth > 0).then(|| kira_ui::elbow(ELBOW_W).right(px(ELBOW_INSET))),
+                    ),
             ))
             .child(mark(
                 "ade-branch-grid",
@@ -1117,7 +1127,16 @@ pub(super) fn draw_panel(
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
         .pr(Space::S2.px())
         .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
-        .child(div().flex_none().w(px(TAG_CELL_W)).child(tag_mark(row, cx)))
+        .child(
+            div()
+                .relative()
+                .flex_none()
+                .w(px(TAG_CELL_W))
+                .children(
+                    (row.depth > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_OUT))),
+                )
+                .child(tag_mark(row, cx)),
+        )
         .child(facts)
         .child(actions);
     mark("ade-task-branch", with_row_menu(body, &row.id, view))

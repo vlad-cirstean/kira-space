@@ -166,6 +166,14 @@ pub const SHELF_MIN_H: f32 = 64.0;
 pub const TAG_CELL_W: f32 = 20.0;
 /// `size-4.5`: the box of a pull request glyph.
 pub const PR_GLYPH: f32 = 18.0;
+
+/// The elbow that ties a stacked branch to its parent: `h-4.5`, `w-2` in a plan row and `w-1.5`
+/// in a panel row, `-top-1`, `-left-1`, `right-0.5`.
+pub const ELBOW_H: f32 = 18.0;
+pub const ELBOW_W: f32 = 8.0;
+pub const ELBOW_PANEL_W: f32 = 6.0;
+pub const ELBOW_OUT: f32 = 4.0;
+pub const ELBOW_INSET: f32 = 2.0;
 pub const LEAD_INDENT: f32 = 86.0;
 
 /// The column of a card's head: `w-6`.

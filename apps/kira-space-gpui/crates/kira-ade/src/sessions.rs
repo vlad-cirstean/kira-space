@@ -2,7 +2,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::muted;
-use kira_ui::scale::{Dot, Space, Width};
+use kira_ui::scale::{Dot, Radius, Space, Width};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -136,7 +136,10 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
             .rounded_full()
             .framed_thick()
             .border_color(colours::FG_SUBTLE.hsla()),
-        ActivityKind::Stopped => div().size(Dot::Sm.px()).bg(colours::FG_SUBTLE.hsla()),
+        ActivityKind::Stopped => div()
+            .size(Dot::Sm.px())
+            .round(Radius::Sm)
+            .bg(colours::FG_SUBTLE.hsla()),
     };
     mark("ade-activity", div().flex_none().child(drawn)).data("activity", kind.name())
 }

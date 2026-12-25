@@ -6,7 +6,7 @@ use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
 use crate::mark::mark;
-use crate::scale::{HAIRLINE, Height, Space};
+use crate::scale::{ELBOW_H, ELBOW_OUT, HAIRLINE, Height, Radius, Space};
 use crate::style::KiraStyle as _;
 use crate::tokens::colours;
 
@@ -28,6 +28,20 @@ pub fn grow() -> Div {
 /// Takes the free space of a row or column; it holds nothing.
 pub fn spacer() -> Div {
     div().flex_1()
+}
+
+/// The left and bottom edge that ties a child row to the one above, just over its top; the caller
+/// sets the side it hangs on.
+pub fn elbow(width: f32) -> Div {
+    div()
+        .absolute()
+        .top(px(-ELBOW_OUT))
+        .w(px(width))
+        .h(px(ELBOW_H))
+        .border_l_2()
+        .border_b_2()
+        .rounded_bl(Radius::Sm.px())
+        .border_color(colours::BORDER.hsla())
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

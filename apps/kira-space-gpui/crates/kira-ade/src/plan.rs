@@ -25,6 +25,7 @@ pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
 mod status;
+pub(crate) use status::CellPlace;
 pub(crate) mod tip;
 
 use add::{AddForm, CardAdd};

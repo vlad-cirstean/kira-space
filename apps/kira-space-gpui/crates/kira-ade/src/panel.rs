@@ -36,6 +36,7 @@ use crate::activity::Activity;
 use crate::archived::Archived;
 use crate::forward::Forward;
 use crate::links::{LinkWrites, Links};
+use crate::plan::CellPlace;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
 use crate::plan::card::menu_on_right_click;
@@ -505,9 +506,9 @@ impl PlanView {
             .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
             .child(
-                kira_ui::row(Space::S4)
+                kira_ui::row(Space::S3)
+                    .child(self.status_cell(card, CellPlace::Panel, cx))
                     .child(host_badge("panel", &card.host_id, cx))
-                    .child(self.status_cell(card, cx))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
                     )
