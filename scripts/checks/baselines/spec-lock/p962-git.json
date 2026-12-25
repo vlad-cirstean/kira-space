@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "c799012a16f34c6e325bd594a74dde0074d0a423",
+      "new": "d3a2e8d0d2f65ccaf593af3b9b08a8167444052f",
+      "reason": "Add branch picker rows: change request badge, inline rename, tag and stash details"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "0496714e54b42e45e7d9cf172d137ffd734738bd",
+      "new": "9d1f138d6a2bb9d5b386a745c08a901ce83d67ee",
+      "reason": "Add branch picker rows: change request badge, inline rename, tag and stash details"
+    }
+  ]
+}
