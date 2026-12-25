@@ -1,8 +1,13 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::{CardVariant, card};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::row;
+use kira_ui::scale::RAW_PLAN_H;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Space, column};
 use std::collections::HashSet;
 
 use gpui::{
@@ -86,10 +91,8 @@ fn flatten<'a>(
 }
 
 fn line(warn: bool, glyph: &'static str, words: String) -> gpui::Div {
-    div()
-        .flex()
+    row(Space::S2)
         .items_start()
-        .gap_1()
         .child(icon(if warn { "warning" } else { glyph }))
         .child(text(words))
 }
@@ -143,12 +146,9 @@ impl ConsoleView {
                     });
                 })
         });
-        let mut row = div()
-            .flex()
+        let mut row = row(Space::S4)
             .flex_wrap()
-            .items_center()
-            .gap_2()
-            .pl(px(16.0 * depth as f32))
+            .pl(Space::S6.px() * depth as f32)
             .children(twisty)
             .child(text(node.label.clone()));
         if let Some(rows) = node.estimated_rows {
@@ -186,7 +186,7 @@ impl ConsoleView {
     ) -> AnyElement {
         let plan = &result.plan;
         let verdict = line(plan.over_threshold, "check", verdict(result, cx));
-        let mut head = div().flex().flex_wrap().items_center().gap_2().child(
+        let mut head = row(Space::S4).flex_wrap().child(
             mark("explain-verdict", verdict)
                 .data("over-threshold", plan.over_threshold.to_string()),
         );
@@ -206,13 +206,13 @@ impl ConsoleView {
                 .issues
                 .iter()
                 .map(|i| line(i.severity == "warn", "info", i.message.clone()));
-            let list = div().flex().flex_col().gap_1().children(rows);
+            let list = column(Space::S2).children(rows);
             mark("explain-issues", list).into_any_element()
         };
         let closed = |id: &str| self.plan.collapsed.contains(&(seq, id.to_owned()));
         let mut nodes = Vec::new();
         flatten(&plan.root, "0".into(), 0, &closed, &mut nodes);
-        let mut tree = div().flex().flex_col();
+        let mut tree = column(Space::S0);
         for (node, depth, id) in nodes {
             tree = tree.child(self.plan_node(seq, node, depth, id, cx));
         }
@@ -232,34 +232,30 @@ impl ConsoleView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_raw(seq, &raw, window, cx));
             });
-        let body =
-            div()
-                .id(("explain-result", seq))
-                .size_full()
-                .overflow_y_scroll()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .p_2()
-                .child(head)
-                .child(mark(
-                    "explain-statement",
-                    div().child(text(result.statement.clone())),
-                ))
-                .child(issues)
-                .child(mark("explain-tree", tree))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .child(toggle)
-                        .child(text(say(common::RAW_LABEL, cx))),
+        let body = column(Space::S4)
+            .id(("explain-result", seq))
+            .size_full()
+            .overflow_y_scroll()
+            .pad(Space::S4)
+            .child(head)
+            .child(mark(
+                "explain-statement",
+                div().child(text(result.statement.clone())),
+            ))
+            .child(issues)
+            .child(card(CardVariant::List).testid("explain-tree").child(tree))
+            .child(
+                row(Space::S2)
+                    .child(toggle)
+                    .child(text(say(common::RAW_LABEL, cx))),
+            )
+            .children(shown.map(|editor| {
+                mark(
+                    "explain-raw",
+                    div().h(px(RAW_PLAN_H)).flex_none().child(editor),
                 )
-                .children(shown.map(|editor| {
-                    mark("explain-raw", div().h(px(256.0)).flex_none().child(editor))
-                }))
-                .thumbs();
+            }))
+            .thumbs();
         mark("explain-result-view", div().size_full().child(body)).into_any_element()
     }
 }

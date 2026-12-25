@@ -177,6 +177,21 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
 
+## M5 data screens
+
+- `kira-ui` `table`: the row height is fixed; the web's `h-row` follows the density setting. Blocks
+  `table` in `kira-data` definition tables (content widths) and the referenced-row preview. Open.
+- `kira-ui` `find_bar`: the web's input has a search icon and a clear button, is narrower, and the
+  host's note sits before the counter (`console--console-find`). Open.
+- `kira-ui` `SuggestField`: an error border for the filter box of a failed read
+  (`studio-tabs-hover`). Open.
+- `kira-editor` look, not done by M5: suggest widget rows and kind icons, query ligature `<=`, diff
+  hatched filler and added or removed colours and markers, inline blame. Open.
+- `kira-data` S3 object pane has no download button; the web's has one. Feature gap, not look. Open.
+- `kira-data`: share 67.8 % (89.8 % without layout-only), target 75 % not reached; `own/kira-data` 102
+  (was 167). Still hand-built: definition tables (need the `table` density), grid-like key, stream and
+  document rows, view roots, the console result chip (no `kira-ui` chip with a close button). Open.
+
 ## P965p2 M review
 
 The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a method of the same name
@@ -198,7 +213,21 @@ the baseline stays.
   `status.rs`. Open.
 - `kira-ops` `docker/panel.rs` resource rows (M4 writer): `list_row` has no screen caller. It needs a
   caller-supplied focus handle and a note beside the title, then the image, volume and network rows move
-  onto it. Open.
+  onto it. The rows now use `row_box`, which takes a focus handle; `list_row` still has no caller. Open.
 - `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
   `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
   Their callers are under edit. Open.
+
+
+
+## M4 follow-up: Docker tables and panel rows
+
+`kira-ops` share 72.8 to 76.9 % (90.7 to 94.0 % without layout-only), own look 37 to 24, by the counter
+at push time. `quiet.rs` gains `sized` and `toned_icon`, `Cell` gains `medium`. The disk table landed first
+from the review fixer.
+
+- Container table uses `table_head` and `table_line` over the same virtual list; disk table uses `table`,
+  its volume list `section_heading`. Panel rows use `row_box` (web `rowVariants` twin, adds the row hover).
+  Changed look, each toward the web: table head row, cell padding, right-aligned CPU and memory, ports in
+  the data font, row hover.
+- Engine overview has no look state: read by one picture, no web compare.

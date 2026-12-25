@@ -1,5 +1,6 @@
 //! What the data views share.
 
+use kira_ui::{Space, row};
 use std::rc::Rc;
 
 use gpui::{
@@ -38,7 +39,9 @@ use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::panel::toolbar;
+use kira_ui::scale::{ICON_BOX, IconSize};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
@@ -209,7 +212,7 @@ pub(crate) fn reconnect<V: 'static>(
 /// Runs `run` on the view for the shortcut `id` while the registration is held.
 pub(crate) fn command<V: 'static>(
     id: ShortcutId,
-    run: fn(&mut V, &mut Window, &mut Context<V>),
+    run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
     window: &Window,
     cx: &mut Context<V>,
 ) -> Registration {
@@ -218,6 +221,20 @@ pub(crate) fn command<V: 'static>(
         view.update(cx, |view, cx| run(view, window, cx)).ok();
     };
     Commands::register(window, id, handler, cx)
+}
+
+/// The view's answer to the refresh shortcut.
+pub(crate) fn refresh_command<V: 'static>(
+    refresh: fn(&mut V, &mut Context<V>),
+    window: &Window,
+    cx: &mut Context<V>,
+) -> Registration {
+    command(
+        ShortcutId::ViewRefresh,
+        move |view, _, cx| refresh(view, cx),
+        window,
+        cx,
+    )
 }
 
 /// Hands `reply` to the view in the window that sent it, then redraws.
@@ -398,17 +415,6 @@ impl Title {
     }
 }
 
-/// The web's `ViewToolbar`: the band every view's controls sit in.
-pub(crate) fn toolbar_row() -> gpui::Div {
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap_1p5()
-        .px_2()
-        .h(px(lengths::BAR_H))
-}
-
 pub(crate) fn view_head(
     connection_id: &str,
     path: &str,
@@ -418,13 +424,7 @@ pub(crate) fn view_head(
     actions: Vec<AnyElement>,
     cx: &App,
 ) -> AnyElement {
-    let mut head = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap_1p5()
-        .px_2()
-        .h(px(lengths::BAR_H));
+    let mut head = toolbar();
     let all = Shared::<Connections>::try_get(cx);
     let record = all
         .as_ref()
@@ -436,31 +436,28 @@ pub(crate) fn view_head(
     });
     let brand = record.and_then(|r| engine_icon(&r.kind));
     head = head.children(brand.map(|brand| {
-        div()
-            .flex()
+        let side = IconSize::Sm.px();
+        row(Space::S0)
             .flex_none()
-            .size(px(16.0))
-            .items_center()
+            .size(px(ICON_BOX))
             .justify_center()
             .child(mark(
                 "kind-icon",
-                div().size(px(13.0)).child(brand.size(13.0)),
+                div().size(side).child(brand.size(f32::from(side))),
             ))
     }));
     let slot = |colour: gpui::Hsla| {
-        div()
-            .flex()
+        row(Space::S0)
             .flex_none()
-            .size(px(16.0))
-            .items_center()
+            .size(px(ICON_BOX))
             .justify_center()
             .text_color(colour)
-            .child(icon(glyph).size(13.0))
+            .child(icon(glyph).sized(IconSize::Sm))
     };
     match &tinted {
         Some((name, colour, rest)) => {
             head = head
-                .bg(rest.hsla())
+                .band(rest.hsla())
                 .child(mark(format!("hue-icon-{name}"), slot(colour.hsla())));
         }
         None => head = head.child(slot(colours::FG_MUTED.hsla())),
@@ -478,16 +475,8 @@ pub(crate) fn view_head(
     head = head
         .child(mark(title.testid, div().min_w_0().truncate().child(shown)))
         .children(rest);
-    if !actions.is_empty() {
-        head = head.child(
-            div()
-                .ml_auto()
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap_1()
-                .children(actions),
-        );
+    for action in actions {
+        head = head.end(action);
     }
     let hue = tinted.map_or_else(String::new, |(name, ..)| name);
     mark("view-head", head).data("hue", hue).into_any_element()

@@ -1,6 +1,8 @@
 //! What a host draws over the modified side of a diff: cards under lines and marks on line numbers.
 
+use kira_ui::Space;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::style::KiraStyle as _;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -16,7 +18,7 @@ use kira_ui::overlay::tooltip;
 
 use super::DiffView;
 
-const ROW_HEIGHT: f32 = 18.0;
+const ROW_HEIGHT: f32 = kira_ui::tokens::lengths::CONTROL_H_SM;
 
 /// The test ids a spec reads the marks by.
 #[derive(Clone, Copy, Default)]
@@ -159,7 +161,7 @@ fn row_above(
             .flex_1()
             .flex()
             .items_center()
-            .px_2()
+            .pad_x(Space::S4)
             .cursor_pointer()
             .delayed_tooltip(tooltip(row.hint.clone(), None))
             .on_click(move |_: &ClickEvent, _, cx| {

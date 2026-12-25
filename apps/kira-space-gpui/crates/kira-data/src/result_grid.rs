@@ -1,10 +1,10 @@
 //! A read-only result grid's copy menus and the cell its editor shows: the console's and the
 //! proof window's.
 
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{App, Div, Entity, ParentElement as _, Styled as _, div};
-use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_grid::{
     GridView, RowSnapshot, Selection, disambiguate_names, rows_to_csv, rows_to_json, rows_to_tsv,
@@ -18,11 +18,8 @@ use crate::celleditor::Selected;
 use crate::view::{copy_item, say};
 
 /// The grid in the data font, which its cells and header inherit.
-pub(crate) fn framed(grid: &Entity<GridView>, cx: &App) -> Div {
-    div()
-        .size_full()
-        .font_family(cx.theme().mono_font_family.clone())
-        .child(grid.clone())
+pub(crate) fn framed(grid: &Entity<GridView>) -> Div {
+    div().size_full().font_data().child(grid.clone())
 }
 
 fn snapshots(

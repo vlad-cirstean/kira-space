@@ -3,6 +3,7 @@
 mod marks;
 mod probes;
 
+use kira_ui::scale::{DIFF_CARD_ROOM, DIFF_FOLD_INSET, DIFF_SIGN_W};
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::ops::Range;
@@ -33,7 +34,7 @@ use crate::{EditorLanguage, Find, FindQuery};
 pub(crate) const CONTEXT: &str = "KiraDiff";
 const CARD_SHARE: f32 = 0.8;
 /// Twelve lines of the diff's text.
-const CARD_ROOM: Pixels = px(216.0);
+const CARD_ROOM: Pixels = px(DIFF_CARD_ROOM);
 
 actions!(kira_editor, [CaretUp, CaretDown]);
 
@@ -645,7 +646,7 @@ impl DiffView {
         diff.line_suffix(at, move |_, _| {
             let text = div()
                 .flex_shrink_0()
-                .pl_8()
+                .pl(px(DIFF_FOLD_INSET))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(kira_ui::mark::text(blame.clone()));
             mark("editor-blame", text)
@@ -664,7 +665,7 @@ impl DiffView {
             } else {
                 px(0.)
             },
-            sign_width: px(10.),
+            sign_width: px(DIFF_SIGN_W),
             sign: colours::DIFF_SIGN.hsla(),
             removed_line: colours::DIFF_REMOVED_LINE.hsla(),
             added_line: colours::DIFF_ADDED_LINE.hsla(),

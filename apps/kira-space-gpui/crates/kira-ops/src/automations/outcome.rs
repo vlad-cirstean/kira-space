@@ -13,7 +13,9 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::layout::column;
 use kira_ui::layout::row;
@@ -21,7 +23,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::agentsvc;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, ResumeCommandArgs, Run};
@@ -231,13 +232,7 @@ impl RunResult {
                 ("run-outcome-tail", &out.output_tail),
             ] {
                 if !body.is_empty() {
-                    block = block.child(mark(
-                        testid,
-                        div()
-                            .font_data()
-                            .text_color(colours::ERROR.hsla())
-                            .child(text(body.clone())),
-                    ));
+                    block = block.child(mark(testid, toned(Tone::Error, body.clone()).font_data()));
                 }
             }
         }

@@ -38,10 +38,11 @@ use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
 use kira_ui::tokens::colours;
+use kira_ui::tree::row_box;
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
-    RowCtl, RowFocus, action_label, endpoint_chip, group_key, origin_icon, row_body, row_height,
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, name_words, origin_icon, row_height,
 };
 use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
@@ -438,12 +439,9 @@ impl DockerPanel {
                 let row = &rows[at.index];
                 let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
                 let on = selected.as_deref() == Some(row.id.as_str());
-                let body = layout::row(Space::S3)
-                    .id(SharedString::from(row.id.clone()))
+                let body = row_box(SharedString::from(row.id.clone()), 0, on)
                     .track_focus(&row_focus)
-                    .size_full()
-                    .pad_x(Space::S3)
-                    .when(on, |el| el.bg(colours::SELECT.hsla()))
+                    .gap_by(Space::S3)
                     .child(
                         div()
                             .flex_none()
@@ -745,10 +743,10 @@ fn group_row(
     ] {
         actions = actions.child(action(testid, glyph, tone, t(cx, label, &[]), group));
     }
-    let body = row_body(group_key(project), focus)
+    let body = row_box(SharedString::from(group_key(project)), 0, false)
+        .track_focus(focus)
         .group(ROW_GROUP)
         .gap_by(Space::S2)
-        .pad_x(Space::S3)
         .child(
             h_flex()
                 .items_stretch()
@@ -815,52 +813,40 @@ fn container_row(
             .into_any_element()
     };
     let ports = port_label(container);
+    let title = name_words(container, running);
     let name = layout::row(Space::S2)
         .min_w_0()
         .child(mark(
             "docker-row-name",
-            div()
-                .flex_1()
-                .truncated(Truncate::End)
-                .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
-                .child(text(container.name.clone())),
+            title.flex_1().truncated(Truncate::End),
         ))
         .when(shows_origin(container, grouped), |el| {
             el.child(origin_icon("docker-origin-icon", container, cx))
         })
         .when(!running, |el| {
-            el.child(mark(
-                "docker-row-state",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(container.state.clone())),
-            ))
+            el.child(mark("docker-row-state", muted_sm(container.state.clone())))
         });
-    let meta = div()
-        .flex()
-        .gap_by(Space::S2)
+    let meta = layout::row(Space::S2)
+        .items_stretch()
         .min_w_0()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
         .child(mark(
             "docker-row-image",
-            grow()
-                .truncated(Truncate::End)
-                .child(text(container.image.clone())),
+            muted_sm(container.image.clone())
+                .flex_1()
+                .min_w_0()
+                .truncated(Truncate::End),
         ))
         .when(!ports.is_empty(), |el| {
             el.child(mark(
                 "docker-row-ports",
-                div().flex_none().child(text(ports)),
+                muted_sm(ports).font_data().flex_none(),
             ))
         });
-    let body = row_body(container.id.clone(), focus)
+    let id = SharedString::from(container.id.clone());
+    let body = row_box(id, usize::from(grouped), selected)
+        .track_focus(focus)
         .group(ROW_GROUP)
         .gap_by(Space::S2)
-        .pl(Space::S3.px() + px(if grouped { GROUP_INDENT } else { 0.0 }))
-        .pr(Space::S3.px())
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
         .child(
             v_flex()

@@ -12,9 +12,12 @@ use kira_studio::data::{self, Scope};
 use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::view_op::Move;
+use kira_ui::Space;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{column, row};
 use kira_wire::model::MutationRowOp;
 
 use crate::celleditor::reason;
@@ -24,7 +27,7 @@ use crate::view::{self, detail, row_values, say, say_with};
 use crate::{committed, dirty};
 
 const NEW_DOCUMENT: &str = "{\n  \n}";
-pub(super) const EDITOR_HEIGHT: f32 = 220.0;
+pub(super) const EDITOR_HEIGHT: f32 = kira_ui::scale::DOCUMENT_BODY_H;
 
 /// The text being written: a new document, or the replacement of a loaded one.
 pub(super) struct Draft {
@@ -360,13 +363,10 @@ impl DocumentView {
             studio::EDIT_BUFFER_REVERTED_TOOLTIP
         };
         let bytes = kira_i18n::format::bytes(editor.read(cx).text(cx).len() as f64);
-        let actions = div()
-            .flex()
+        let actions = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .py_1()
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .children(changed.then(|| {
                 badge(format!("{prefix}-modified"))
                     .label(say(studio::EDIT_BUFFER_MODIFIED_STATUS, cx))
@@ -399,10 +399,8 @@ impl DocumentView {
                     .variant(ButtonVariant::Dialog)
                     .on_press(press(|view, new, _, cx| view.close_draft(new, cx))),
             );
-        div()
+        column(Space::S0)
             .key_context(KeyScope::Form.key_context().unwrap_or_default())
-            .flex()
-            .flex_col()
             .h(px(EDITOR_HEIGHT))
             .child(div().flex_1().min_h_0().child(editor))
             .child(actions)

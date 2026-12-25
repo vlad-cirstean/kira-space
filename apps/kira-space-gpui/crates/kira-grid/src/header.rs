@@ -1,6 +1,7 @@
 //! The header row: select zone, name, key badge, sort control, resize handle and the corner.
 
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::{HAIRLINE, SORT_ARROW};
 use std::ops::Range;
 
 use gpui::{
@@ -15,7 +16,7 @@ use crate::rows::{cell_box, lined};
 use crate::view::{Drag, GUTTER, GridView, Resize, row_height};
 use crate::{GridEvent, KeyMark};
 
-const RESIZE_HANDLE: f32 = 6.0;
+const RESIZE_HANDLE: f32 = lengths::S_3;
 
 impl GridView {
     pub(crate) fn header(
@@ -25,7 +26,7 @@ impl GridView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // Its bottom rule adds to a row's height.
-        let height = row_height() as f32 + 1.0;
+        let height = row_height() as f32 + HAIRLINE;
         let mut x = GUTTER + start - self.left;
         let mut cells = Vec::with_capacity(shown.len());
         for column in shown.clone() {
@@ -43,7 +44,7 @@ impl GridView {
             .w(px(GUTTER as f32))
             .h_full()
             .bg(colours::BG_ELEVATED.hsla())
-            .border_r_1()
+            .border_r(px(HAIRLINE))
             .border_color(self.line())
             .on_mouse_down(
                 MouseButton::Left,
@@ -60,7 +61,7 @@ impl GridView {
             .flex_none()
             .overflow_hidden()
             .bg(colours::BG_ELEVATED.hsla())
-            .border_b_1()
+            .border_b(px(HAIRLINE))
             .border_color(self.line())
             .text_scale(TextSize::Sm)
             .children(cells)
@@ -178,9 +179,9 @@ impl GridView {
                         .flex()
                         .flex_col()
                         .items_center()
-                        .gap(px(1.0))
-                        .child(icon("arrow-up").size(7.0))
-                        .child(icon("arrow-down").size(7.0))
+                        .gap(px(HAIRLINE))
+                        .child(icon("arrow-up").size(SORT_ARROW))
+                        .child(icon("arrow-down").size(SORT_ARROW))
                         .into_any_element(),
                 })
                 .children(

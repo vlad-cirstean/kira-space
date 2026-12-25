@@ -76,6 +76,9 @@ scale!(
 scale!(
     /// Fixed widths: the web's default `w-<step>` classes, four pixels a step.
     Width {
+        W11 = 44.0,
+        W14 = 56.0,
+        W18 = 72.0,
         W24 = 96.0,
         W30 = 120.0,
         W36 = 144.0,
@@ -86,6 +89,7 @@ scale!(
         W60 = 240.0,
         W72 = 288.0,
         W80 = 320.0,
+        W120 = 480.0,
     }
 );
 
@@ -121,6 +125,45 @@ pub const BODY_MAX_H: f32 = 288.0;
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
 pub const SCHEMA_H: f32 = 256.0;
+/// `h-8`: the filter bar over a grid or a document list.
+pub const FILTER_BAR_H: f32 = 32.0;
+/// `w-10`: the row number column of a list of rows.
+pub const NUMBER_GUTTER_W: f32 = 40.0;
+/// `w-55`: the timestamp field of the cell editor.
+pub const TIMESTAMP_FIELD_W: f32 = 220.0;
+/// `h-55`: a document's text where it does not parse, and its editor.
+pub const DOCUMENT_BODY_H: f32 = 220.0;
+/// `max-h-24`: the changed cells over their diff.
+pub const PENDING_LIST_H: f32 = 96.0;
+/// `h-60`: a diff or statement preview, and `max-h-60`: a proof summary.
+pub const PREVIEW_BOX_H: f32 = 240.0;
+/// `max-h-70`: the row of a referenced record.
+pub const RECORD_PREVIEW_H: f32 = 280.0;
+/// `h-64`: the raw text under a query plan.
+pub const RAW_PLAN_H: f32 = 256.0;
+/// Where the saved queries menu opens.
+pub const SAVED_MENU_X: f32 = 160.0;
+pub const SAVED_MENU_Y: f32 = 80.0;
+/// `basis-2/5` and `basis-3/5`: a console's editor over its results.
+pub const CONSOLE_EDITOR_SHARE: f32 = 0.4;
+pub const CONSOLE_RESULTS_SHARE: f32 = 0.6;
+/// The lines of a stream cell and of its body.
+pub const STREAM_CELL_LINE: f32 = 19.0;
+pub const STREAM_BODY_LINE: f32 = 17.5;
+/// The grid: a header's sort arrow, a changed row's edge bar and a cell's line.
+pub const SORT_ARROW: f32 = 7.0;
+pub const CHANGED_BAR_W: f32 = 2.0;
+pub const GRID_LINE: f32 = 1.32;
+/// The room a diff keeps beside its hover card, its `+`/`-` column and the inset of a fold row.
+pub const DIFF_CARD_ROOM: f32 = 216.0;
+pub const DIFF_SIGN_W: f32 = 10.0;
+pub const DIFF_FOLD_INSET: f32 = 32.0;
+/// The editor: the gap before inline blame, after the gutter, and inside the number column.
+pub const BLAME_GAP: f32 = 24.0;
+pub const GUTTER_GAP: f32 = 10.0;
+/// An editor fitted to its lines: a line, and the room its longest keeps at the right.
+pub const FITTED_LINE: f32 = 20.0;
+pub const FITTED_PAD_RIGHT: f32 = 24.0;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
 /// `w-6`, `w-12`.

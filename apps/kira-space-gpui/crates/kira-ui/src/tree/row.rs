@@ -54,34 +54,50 @@ pub fn row_shell_marked(
 
 /// [`row_shell`] without the chevron column, for a list whose leaves align with the rows' own edge.
 pub fn row_surface(shell: &RowShell) -> Stateful<Div> {
-    let mut row = div()
-        .id(ElementId::Name(format!("row:{}", shell.key).into()))
+    let id = ElementId::Name(format!("row:{}", shell.key).into());
+    let mut row = filled_box(id, shell.depth, shell.selected, shell.band)
         .role(Role::TreeItem)
         .aria_level(shell.depth + 1)
         .aria_selected(shell.selected)
-        .aria_label(shell.label.clone())
+        .aria_label(shell.label.clone());
+    if shell.has_children {
+        row = row.aria_expanded(shell.expanded);
+    }
+    row
+}
+
+/// The indent and fills of a side panel's row, for a row that is no tree item: the host sets the
+/// role and adds its cells.
+pub fn row_box(id: impl Into<ElementId>, depth: usize, selected: bool) -> Stateful<Div> {
+    filled_box(id.into(), depth, selected, None)
+}
+
+fn filled_box(
+    id: ElementId,
+    depth: usize,
+    selected: bool,
+    band: Option<(Colour, Colour)>,
+) -> Stateful<Div> {
+    let row = div()
+        .id(id)
         .relative()
         .flex()
         .items_center()
         .gap(px(lengths::S_1))
         .size_full()
-        .pl(px(INDENT_BASE + INDENT * shell.depth as f32))
+        .pl(px(INDENT_BASE + INDENT * depth as f32))
         .pr(px(INDENT_BASE))
         .whitespace_nowrap()
         .overflow_hidden();
-    if shell.has_children {
-        row = row.aria_expanded(shell.expanded);
-    }
-    row = match shell.band {
-        Some((_, hover)) if shell.selected => row
+    match band {
+        Some((_, hover)) if selected => row
             .bg(hover.hsla())
             .border_1()
             .border_color(colours::FG.hsla()),
         Some((rest, hover)) => row.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
-        None if shell.selected => row.bg(colours::SELECT.hsla()),
+        None if selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
-    };
-    row
+    }
 }
 
 /// The expand control before a row's name. A press stays off the row under it.

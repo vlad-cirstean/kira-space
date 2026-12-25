@@ -5,6 +5,7 @@ mod menu;
 mod projection;
 mod tools;
 
+use kira_ui::{Space, column};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -558,12 +559,10 @@ impl Render for DocumentView {
                 cx,
             )
         });
-        let mut root = div()
+        let mut root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)
             .relative()
-            .flex()
-            .flex_col()
             .size_full()
             .child(self.head(cx))
             .child(self.toolbar(cx))

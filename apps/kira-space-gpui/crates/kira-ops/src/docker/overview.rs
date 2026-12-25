@@ -4,9 +4,13 @@ use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_i18n::message::Message;
+use kira_ui::controls::data_text;
 use kira_ui::controls::meter;
+use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
+use kira_ui::forms::section_heading;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::layout::{grow, row};
@@ -20,14 +24,17 @@ use kira_ui::scale::SHARE_BAR_H;
 use kira_ui::scale::SPARK_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
-use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row as cells_row};
+use kira_ui::table::{
+    Cell, ColumnWidth, TableColumn, table, table_column, table_head, table_line,
+    table_row as cells_row,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, Render, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::collate::natural_cmp;
@@ -47,7 +54,7 @@ use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
-    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, measured_section, row_body,
+    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, measured_section, name_words,
     row_height, section, sparkline, usage_bar,
 };
 use super::detail::scroller;
@@ -150,11 +157,7 @@ impl OverviewView {
             .flex_none()
             .flex_wrap()
             .pad(Space::S4)
-            .child(div().text_scale(TextSize::Lg).child(text(t(
-                cx,
-                docker::ENGINE_TITLE_TITLE,
-                &[],
-            ))))
+            .child(sized(TextSize::Lg, t(cx, docker::ENGINE_TITLE_TITLE, &[])))
             .child(
                 badge("docker-engine-version")
                     .variant(BadgeVariant::Info)
@@ -411,7 +414,7 @@ impl OverviewView {
                 let row_focus = focus.claim(&container.id, at.active, &handle, window, cx);
                 // The one row in the tab order: the active one, else the first.
                 let stop = at.active || (handle.active().is_none() && at.index == 0);
-                table_row(
+                container_line(
                     container,
                     stats.get(&container.id),
                     stop,
@@ -440,48 +443,34 @@ impl OverviewView {
             .on_open(show(DetailTab::Logs))
             .into_any_element();
         let list = focus.watch(list);
-        let head = |label: String, width: Option<f32>| {
-            let cell = muted_sm(label);
-            match width {
-                Some(width) => cell.w(px(width)).flex_none(),
-                None => cell.flex_1().min_w_0(),
-            }
-        };
         v_flex()
-            .child(
-                row(Space::S4)
-                    .items_stretch()
-                    .pad_x(Space::S4)
-                    .child(div().w(px(DOT_W)).flex_none())
-                    .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
-                    .child(head(
-                        t(cx, docker::FIELD_IMAGE_LABEL, &[]),
-                        Some(CONTAINER_NAME_W),
-                    ))
-                    .child(head(
-                        t(cx, docker::FIELD_PORTS_LABEL, &[]),
-                        Some(Width::W24.px().into()),
-                    ))
-                    .child(head(
-                        t(cx, common::METRIC_CPU_LABEL, &[]),
-                        Some(Width::W24.px().into()),
-                    ))
-                    .child(head(
-                        t(cx, common::METRIC_MEMORY_LABEL, &[]),
-                        Some(CONTAINER_MEM_W),
-                    ))
-                    .child(div().w(px(CONTAINER_ACTIONS_W)).flex_none()),
-            )
+            .child(table_head(container_columns(cx)))
             .child(div().h(height * visible as f32).child(list))
             .into_any_element()
     }
+}
+
+/// The columns of the container table: its head and every row read these.
+fn container_columns(cx: &App) -> [TableColumn; 7] {
+    let pad = Space::S4.px() * 2.0;
+    let column =
+        |label: String, width: Pixels| table_column(label).width(ColumnWidth::Fixed(width));
+    [
+        column(String::new(), px(DOT_W) + pad),
+        table_column(t(cx, common::FIELD_NAME_LABEL, &[])),
+        column(t(cx, docker::FIELD_IMAGE_LABEL, &[]), px(CONTAINER_NAME_W)),
+        column(t(cx, docker::FIELD_PORTS_LABEL, &[]), Width::W24.px()),
+        column(t(cx, common::METRIC_CPU_LABEL, &[]), Width::W24.px()).align_end(),
+        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), px(CONTAINER_MEM_W)).align_end(),
+        column(String::new(), px(CONTAINER_ACTIONS_W) + pad).align_end(),
+    ]
 }
 
 fn inline(kind: InlineKind, words: String) -> AnyElement {
     mark("docker-table-state", inline_state(kind).child(text(words))).into_any_element()
 }
 
-fn table_row(
+fn container_line(
     container: &Container,
     sample: Option<&StatsSample>,
     stop: bool,
@@ -528,9 +517,11 @@ fn table_row(
     };
     let usage = |value: String, share: f64| {
         v_flex()
+            .w_full()
             .items_end()
             .child(text(value))
             .child(usage_bar(share))
+            .into_any_element()
     };
     let dash = || {
         muted_sm(if running {
@@ -538,65 +529,56 @@ fn table_row(
         } else {
             display_value(None)
         })
+        .into_any_element()
     };
     let (cpu, mem) = match sample.filter(|_| running) {
         Some(s) => (
-            usage(percent(s.cpu_percent), s.cpu_percent).into_any_element(),
-            usage(bytes(s.mem_usage as f64), s.mem_percent).into_any_element(),
+            usage(percent(s.cpu_percent), s.cpu_percent),
+            usage(bytes(s.mem_usage as f64), s.mem_percent),
         ),
-        None => (dash().into_any_element(), dash().into_any_element()),
+        None => (dash(), dash()),
     };
     let ports = published_ports(container).join(" ");
+    let title = name_words(container, running);
     let name = layout::row(Space::S2)
+        .min_w_0()
         .items_baseline()
         .child(
-            div()
+            title
                 .flex_none()
                 // A name sizes to its text up to here: a shrinking one is measured at passing
                 // widths.
                 .max_w(px(CONTAINER_NAME_W))
-                .truncated(Truncate::End)
-                .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
-                .child(text(container.name.clone())),
+                .truncated(Truncate::End),
         )
         .when(!container.compose_project.is_empty(), |el| {
             el.child(muted_sm(container.compose_project.clone()))
         });
-    let body = row_body(container.id.clone(), focus)
-        .gap_by(Space::S4)
-        .pad_x(Space::S4)
-        .child(div().w(px(DOT_W)).flex_none().child(status_dot(
-            state_tone(&container.state),
-            false,
-            None,
-        )))
-        // One column only may grow: a list measures a row unbounded, where two split their content.
-        .child(grow().child(name))
-        .child(
-            div()
-                .w(px(CONTAINER_NAME_W))
-                .flex_none()
-                .truncated(Truncate::End)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(container.image.clone())),
-        )
-        .child(
-            div()
-                .wide(Width::W24)
-                .flex_none()
-                .truncated(Truncate::End)
-                .child(muted_sm(display_value(Some(&ports)))),
-        )
-        .child(div().wide(Width::W24).flex_none().child(cpu))
-        .child(div().w(px(CONTAINER_MEM_W)).flex_none().child(mem))
-        .child(
-            h_flex()
-                .items_stretch()
-                .w(px(CONTAINER_ACTIONS_W))
-                .flex_none()
-                .justify_end()
-                .child(trailing),
-        );
+    // One column only may grow: a list measures a row unbounded, where two split their content.
+    let body = table_line(
+        container.id.clone(),
+        container_columns(cx),
+        [
+            Cell::element(status_dot(state_tone(&container.state), false, None)),
+            Cell::element(name),
+            Cell::element(
+                muted(container.image.clone())
+                    .min_w_0()
+                    .truncated(Truncate::End),
+            ),
+            Cell::element(
+                muted_sm(display_value(Some(&ports)))
+                    .font_data()
+                    .min_w_0()
+                    .truncated(Truncate::End),
+            ),
+            Cell::element(cpu),
+            Cell::element(mem),
+            Cell::element(h_flex().items_stretch().child(trailing)),
+        ],
+        false,
+    )
+    .track_focus(focus);
     mark("docker-table-row", body)
         .focus(focus)
         .data("name", container.name.clone())
@@ -626,8 +608,10 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
         })
         .collect();
     lines.push(cells_row([
-        Cell::text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])),
-        Cell::data(bytes(usage.total as f64)).testid("docker-disk-total"),
+        Cell::text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])).medium(),
+        Cell::data(bytes(usage.total as f64))
+            .testid("docker-disk-total")
+            .medium(),
         Cell::text(""),
         Cell::text(""),
     ]));
@@ -644,7 +628,11 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     let mut out = column(Space::S1).child(categories);
     let volumes = volume_sizes(usage);
     if !volumes.shown.is_empty() {
-        out = out.child(muted_sm(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
+        out = out.child(section_heading(t(
+            cx,
+            docker::DISK_VOLUMES_BY_SIZE_LABEL,
+            &[],
+        )));
         for volume in volumes.shown {
             let body = layout::row(Space::S4)
                 .items_baseline()
@@ -653,7 +641,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                         .truncated(Truncate::End)
                         .child(text(volume.name.clone())),
                 )
-                .child(text(disk_size_text(volume.size)));
+                .child(data_text(disk_size_text(volume.size)));
             out = out.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
         }
         if volumes.more > 0 {

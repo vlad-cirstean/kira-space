@@ -1,6 +1,7 @@
 //! The cell editor under a grid: the selected cell's value in the format it reads as, staged back
 //! through the host's edits.
 
+use kira_ui::{Space, column};
 use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -658,7 +659,7 @@ pub(crate) fn dock(
         .data("tab-id", state.tab_id.clone());
     let store = layout.clone();
     let panes = vec![
-        SplitPane::new(div().size_full().flex().flex_col().child(content)),
+        SplitPane::new(column(Space::S0).size_full().child(content)),
         SplitPane::new(docked)
             .size(height)
             .range(DOCK_MIN, DOCK_MAX)
