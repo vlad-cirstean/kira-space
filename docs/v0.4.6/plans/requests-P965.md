@@ -721,3 +721,18 @@ Each is a site `kira-api` keeps until the owner adds the seam. All Open.
   matrix cell (`environments/cells.rs`, still its own `on_click`).
 - `kira-ui` `table`: a head-less form for the folded rows of the compare dialog (listed above).
 - `kira-core` `SaveFooter`: the chord on Save, as the web's (listed above).
+
+## P965 Part 2: kira-shell, kira-app
+
+- `kira-ui` `scale.rs`: no names for these lengths, so `kira-shell` keeps them as typed constants. Operations columns
+  84, 170, 150, 110, 240 (command minimum), beside 44, 64, 56 which have steps. Approval result table: cell advance 7.5
+  and pad 20, column 64 to 360, resized up to 1200, row up to 480, key step 16. Mono advance 8.4 (`approvals/panels.rs`).
+  Density preview rows 22 and 28. Prompt list 180 to 480. Open.
+- `kira-ui`: named alphas for the card edge (0.5) and the kept-variable chip (0.2). Open.
+- `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open.
+- `kira-core` `dialog_host`: a primary footer button without the Mod+Enter chord. The web settings dialog has none,
+  so its Save stays hand-built (`gpui-dialog-primary`, one hit). Open.
+- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
+  only split the held-key latch. One hit stays. Open.
+- `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
+  The operations row stays (`gpui-hand-row`). Open.

@@ -28,7 +28,7 @@ pub use window::open_window;
 
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Window};
+use gpui::{AnyView, App, AppContext as _, Div, ParentElement as _, SharedString, Window, div};
 use kira_core::approvals::ApprovalKind;
 use kira_core::slices::{
     PreparedOpener, SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory,
@@ -36,8 +36,15 @@ use kira_core::slices::{
 use kira_core::tabs::TabKind;
 use kira_core::tabs::kinds::SpaceKind;
 use kira_core::windows::WindowRole;
+use kira_ui::forms::error_text;
+use kira_ui::mark::{Mark, mark};
 use kira_wire::model::TabRecord;
 use kira_wire::prepared;
+
+/// The web's `FieldError` under its own test id: `error_text` takes none.
+fn field_error(testid: impl Into<SharedString>, message: String) -> Mark<Div> {
+    mark(testid, div().children(error_text([message])))
+}
 
 pub struct ShellSlice;
 

@@ -1,6 +1,7 @@
 //! Settings > Temporary variables: what the backend holds in memory, clearing it, and how long a
 //! new value lasts. The agent never sees a value.
 
+use crate::field_error;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -17,9 +18,7 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
-use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::number_stepper;
 use kira_ui::grow;
@@ -215,10 +214,7 @@ impl KeptPane {
         if invalid {
             let range = [("min", RETENTION.0.into()), ("max", RETENTION.1.into())];
             let words = t(cx, studio::SETTINGS_KEPT_RETENTION_ERROR, &range);
-            column = column.child(mark(
-                "settings-kept-retention-error",
-                toned(Tone::Error, words),
-            ));
+            column = column.child(field_error("settings-kept-retention-error", words));
         }
         column = column.children(error_alert(
             "settings-kept-retention-fail",

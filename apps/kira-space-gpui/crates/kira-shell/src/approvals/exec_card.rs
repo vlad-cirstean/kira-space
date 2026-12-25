@@ -14,8 +14,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, ClipboardItem, Context, IntoElement, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, TextRun, Window, canvas, div, point, px,
+    AnyElement, Bounds, Context, IntoElement, ParentElement as _, Pixels, Render, SharedString,
+    Styled as _, TextRun, Window, canvas, div, point, px,
 };
 use kira_core::approvals::Tone;
 use kira_core::text::t;
@@ -24,7 +24,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::disclosure;
 use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button, copy_button, tool_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::popover::point_popover;
@@ -198,19 +198,19 @@ impl ExecCard {
         }
         let (open, at, key) = (cx.weak_entity(), self.triggers.clone(), key.to_owned());
         let stored = key.clone();
-        let button = action_button(format!("{}-note-trigger", self.prefix))
-            .focus_key(format!("note-{key}"))
-            .icon(exec::glyph(found))
-            .name(t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTE_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |_, cx| {
-                open.update(cx, |card, cx| {
-                    card.note_open = Some(key.clone());
-                    cx.notify();
-                })
-                .ok();
-            });
+        let button = tool_button(
+            format!("{}-note-trigger", self.prefix),
+            exec::glyph(found),
+            t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTE_LABEL, &[]),
+        )
+        .focus_key(format!("note-{key}"))
+        .on_press(move |_, cx| {
+            open.update(cx, |card, cx| {
+                card.note_open = Some(key.clone());
+                cx.notify();
+            })
+            .ok();
+        });
         let holder = div()
             .flex_none()
             .ml(Space::S3.px())
@@ -559,14 +559,11 @@ impl ExecCard {
             column = column.child(mark(format!("{}-line", self.prefix), row));
         }
         let copied = self.raw.clone();
-        let copy = action_button(format!("{}-raw-copy", self.prefix))
-            .icon("copy")
-            .name(t(cx, common::COPY_COMMAND_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |_, cx: &mut App| {
-                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-            });
+        let copy = copy_button(
+            format!("{}-raw-copy", self.prefix),
+            t(cx, common::COPY_COMMAND_LABEL, &[]),
+            move |_| copied.clone(),
+        );
         let row = kira_ui::row(Space::S3)
             .items_start()
             .child(column)

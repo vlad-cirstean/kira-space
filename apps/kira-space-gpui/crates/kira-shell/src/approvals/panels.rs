@@ -4,7 +4,7 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::grow;
 use kira_ui::row;
-use kira_ui::scale::Space;
+use kira_ui::scale::{Space, Width};
 use std::collections::HashSet;
 
 use gpui::{
@@ -23,8 +23,6 @@ use super::kinds::{Input, manage_kept};
 
 /// The advance of one monospaced character at the panel's text size.
 const MONO_ADVANCE: f32 = 8.4;
-/// A longer name breaks inside its column.
-const NAME_MAX: f32 = 192.0;
 
 struct Typed {
     name: String,
@@ -139,7 +137,9 @@ impl InputsPanel {
     /// One label column, as wide as the longest name in the monospaced face.
     fn label_width(&self) -> f32 {
         let longest = self.fields.iter().map(|f| f.name.chars().count()).max();
-        longest.map_or(0.0, |chars| (chars as f32 * MONO_ADVANCE).min(NAME_MAX))
+        longest.map_or(0.0, |chars| {
+            (chars as f32 * MONO_ADVANCE).min(f32::from(Width::W48.px()))
+        })
     }
 
     fn row(&self, field: &Typed, cx: &mut Context<Self>) -> impl IntoElement + use<> {
