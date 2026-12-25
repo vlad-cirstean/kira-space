@@ -4,6 +4,7 @@ use gpui::{
     App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
+use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::list::{ListRow, virtual_list};
 use crate::mark::{mark, text};
@@ -268,7 +269,8 @@ impl RenderOnce for Lists {
                         .on_select(move |_, window, cx| close.close(window, cx))
                         .into_any_element()
                     },
-                ),
+                )
+                .size(InputSize::KiraLg),
             ))
             .child(section(
                 "Tree, compact density",

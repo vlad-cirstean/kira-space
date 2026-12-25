@@ -304,7 +304,9 @@ export const FAMILIES: readonly Family[] = [
     // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
     rs: {
       body: /\b(?:empty_state|inline_state)\((?:(?!;)[\s\S]){0,120}?STATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\baction_button\(\s*"query-retry"/,
-      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/query_state\.rs$/,
+      // The drawing, and the adapter that fills in its words.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/query_state|kira-ui\/src\/controls\/query)\.rs$/,
     },
     lib: { rs: /\bquery_state\(/ },
   },
