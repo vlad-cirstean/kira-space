@@ -3,6 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
+import { gridCell } from '../../ui/studio/support/grid';
 import {
   DB_PATH,
   mariadbConnectionSummary,
@@ -49,4 +50,14 @@ test('data grid with a filter typed', async ({ relaunch }) => {
   await page.locator('[data-testid="filter-where-input"]').fill('id <= 5');
   await settleFonts(page);
   await look(page, 'data-grid-filtered.png', { picture: false });
+});
+
+test('data grid with a cell open in the editor', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndOpenGrid(page);
+
+  await gridCell(page, 0, 'quantity').click();
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
+  await settleFonts(page);
+  await look(page, 'data-grid-cell-editor.png', { picture: false });
 });
