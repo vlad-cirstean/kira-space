@@ -132,10 +132,11 @@ impl PlanView {
             .child(self.status_cell(card, cx))
             .child(mark(
                 "ade-card-meta",
-                kira_ui::controls::hint(card.meta.clone())
+                kira_ui::column(Space::S0)
                     .flex_1()
-                    .truncate()
-                    .line_height(Leading::L14.px()),
+                    .min_w_0()
+                    .line_height(Leading::L14.px())
+                    .child(kira_ui::controls::hint(card.meta.clone()).truncate()),
             ))
             .child(mark(
                 "ade-head-chips",
