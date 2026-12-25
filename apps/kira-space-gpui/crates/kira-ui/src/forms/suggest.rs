@@ -29,7 +29,7 @@ use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
 
-pub use pairs::closing;
+pub use pairs::{closing, pair_wrapping};
 #[cfg(test)]
 mod tests;
 
@@ -452,16 +452,8 @@ impl<M: SuggestMode> SuggestField<M> {
             cx.stop_propagation();
             return;
         }
-        let held = event.keystroke.modifiers;
-        if held.control || held.alt || held.platform {
+        let Some(key) = pairs::typed_key(event) else {
             return;
-        }
-        let key = match event.keystroke.key.as_str() {
-            "backspace" => "backspace",
-            _ => match event.keystroke.key_char.as_deref() {
-                Some(key) => key,
-                None => return,
-            },
         };
         let input = self.input.read(cx);
         // Wrapping a selection stays where typed openers must not pair.
@@ -471,15 +463,7 @@ impl<M: SuggestMode> SuggestField<M> {
         let Some(edit) = pairs::paired(&input.value(), input.selected_range(), key) else {
             return;
         };
-        self.input.update(cx, |input, cx| {
-            if let Some((range, text)) = edit.replace {
-                input.set_selected_range(range, cx);
-                input.replace(text, window, cx);
-            }
-            input.set_selected_range(edit.selected, cx);
-        });
-        window.prevent_default();
-        cx.stop_propagation();
+        pairs::apply(&self.input, edit, window, cx);
     }
 
     fn close_hover(&mut self, cx: &mut Context<Self>) {
