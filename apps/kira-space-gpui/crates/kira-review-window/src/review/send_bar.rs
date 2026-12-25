@@ -20,8 +20,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::controls::{ButtonVariant, action_button, error_alert};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::adewire::{BranchArgs, ForwardReviewArgs, ReviewWindowTarget};
 use kira_wire::bridge::{
@@ -228,10 +228,13 @@ impl Render for SendBar {
                     .on_press(move |window, cx| copy(&(), window, cx)),
             );
         let failure = (!self.error.is_empty()).then(|| {
-            div().pad_x(Space::S2).pb(Space::S2.px()).child(mark(
-                "ade-review-send-error",
-                div().child(alert(AlertVariant::Error).child(text(self.error.clone()))),
-            ))
+            div()
+                .pad_x(Space::S2)
+                .pb(Space::S2.px())
+                .children(error_alert(
+                    "ade-review-send-error",
+                    Some(self.error.clone()),
+                ))
         });
         mark(
             "ade-review-forward-bar",

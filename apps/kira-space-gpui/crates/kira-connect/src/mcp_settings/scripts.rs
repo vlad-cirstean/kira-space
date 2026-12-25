@@ -13,7 +13,7 @@ use kira_query::client;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::muted;
-use kira_ui::controls::{AlertVariant, BadgeVariant, alert, badge};
+use kira_ui::controls::{BadgeVariant, badge, error_alert};
 use kira_ui::forms::form_switch;
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
@@ -170,10 +170,10 @@ impl Render for ScriptsPane {
             ));
         }
         let failed = self.toggle.error().map(str::to_owned);
-        if let Some(error) = failed.or_else(|| self.refusal.clone()) {
-            let error = alert(AlertVariant::Error).child(text(error));
-            body = body.child(mark("db-mcp-scripts-error", error));
-        }
+        body = body.children(error_alert(
+            "db-mcp-scripts-error",
+            failed.or_else(|| self.refusal.clone()),
+        ));
         body
     }
 }

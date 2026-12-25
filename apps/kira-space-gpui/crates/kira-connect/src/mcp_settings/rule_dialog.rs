@@ -2,27 +2,26 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, WeakEntity, Window,
+    Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::run_later;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
+use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::row;
+use kira_ui::mark::mark;
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
 use kira_wire::execcmd::Action;
 use kira_wire::execrules::Rule;
@@ -307,7 +306,7 @@ impl RuleDialog {
                 .checked(checked)
                 .disabled(disabled)
         };
-        let mut row = row(Space::S4).items_stretch().flex_wrap();
+        let mut row = div().flex().flex_wrap().gap_by(Space::S4);
         for value in values {
             let dialog = cx.weak_entity();
             let held = value.clone();
@@ -339,7 +338,12 @@ impl RuleDialog {
                 })
                 .ok();
         });
-        column(Space::S2).child(row).child(any)
+        div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S2)
+            .child(row)
+            .child(any)
     }
 }
 
@@ -386,7 +390,7 @@ impl Render for RuleDialog {
         let targets = self.targets(cx);
         let label = |message: Message| t(cx, message, &[]);
         let weak = cx.weak_entity();
-        let mut view = dialog("exec-rule-dialog", title, label(common::ACTION_CLOSE_LABEL))
+        let mut view = framed("exec-rule-dialog", title, cx)
             .close_testid("exec-rule-close")
             .size(DialogSize::Lg)
             .top(self.top)
@@ -406,9 +410,8 @@ impl Render for RuleDialog {
             .body(targets)
             .body(field(label(studio::SETTINGS_EXEC_RULE_VERBS_LABEL)).child(verbs))
             .body(field(label(studio::SETTINGS_EXEC_RULE_EFFECTS_LABEL)).child(effects));
-        if let Some(error) = self.saving.error() {
-            let error = alert(AlertVariant::Error).child(text(error.to_owned()));
-            view = view.body(mark("exec-rule-error", error));
+        for error in error_alert("exec-rule-error", self.saving.error().map(str::to_owned)) {
+            view = view.body(error);
         }
         view.footer(
             action_button("exec-rule-save")

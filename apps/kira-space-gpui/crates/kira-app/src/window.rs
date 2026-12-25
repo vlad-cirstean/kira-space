@@ -20,7 +20,6 @@ use kira_core::announce;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::confirm::Choice;
 use kira_core::log;
 use kira_core::per_window;
 use kira_core::shortcuts::ShortcutId;
@@ -29,7 +28,7 @@ use kira_core::tabs::access::TabStores;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::PRODUCT;
 use kira_core::view::boot_failure::{boot_failure, launch_failure};
-use kira_core::view::confirm::ConfirmHost;
+use kira_core::view::confirm::{ConfirmHost, ask};
 use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
 use kira_core::view::overlays::{OverlayRegistry, WindowOverlays};
@@ -149,23 +148,11 @@ pub fn quit(cx: &mut App) {
     };
     let count = dirty.iter().map(|(_, count)| count).sum();
     raise(first, cx);
-    let Some(overlays) =
-        Registry::handle(first, cx).and_then(|handle| OverlayRegistry::of(handle.window_id(), cx))
-    else {
+    let Some(handle) = Registry::handle(first, cx) else {
         return;
     };
     let question = unsaved::discard_question(count, cx);
-    overlays.confirm.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    end(cx);
-                }
-            },
-            cx,
-        );
-    });
+    ask(question, handle.window_id(), cx, move |cx| end(cx));
 }
 
 fn ask_backend_to_quit(cx: &mut App) {
@@ -707,7 +694,7 @@ impl Shell {
         }
         // Layers of one priority paint in tree order: confirm, menu and toasts go over a slice's
         // dialog.
-        let unsaved = unsaved::Unsaved::watch(&win, self.overlays.confirm.clone(), window, cx);
+        let unsaved = unsaved::Unsaved::watch(&win, window, cx);
         self._unsaved = Some(unsaved);
         let mut hosts = slices.window_hosts(&win, window, cx);
         hosts.extend(self.hosts.iter().cloned());

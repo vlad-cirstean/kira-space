@@ -30,7 +30,6 @@ mod recent;
 mod row;
 mod start;
 mod uri;
-mod virtual_box;
 
 use std::rc::Rc;
 

@@ -15,6 +15,7 @@ use kira_studio::engine::EngineError;
 use kira_studio::objects::Upload;
 use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
+use kira_ui::controls::error_alert;
 use kira_ui::controls::{ButtonVariant, action_button, alert};
 use kira_ui::forms::{form_input, form_textarea};
 use kira_ui::overlay::point_popover;
@@ -483,12 +484,6 @@ impl KeyValuePane {
         let mut popover = point_popover(testid, at)
             .on_close(move |_, cx| close.update(cx, Self::close_draft))
             .child(text(say(title, cx)));
-        let strip = |id: &'static str, message: String| {
-            mark(
-                id,
-                alert(kira_ui::controls::AlertVariant::Error).child(text(message)),
-            )
-        };
         let (cancel_id, save_id, error_id, save): (
             _,
             _,
@@ -535,8 +530,8 @@ impl KeyValuePane {
                 )
             }
         };
-        if let Some(error) = &self.draft_error {
-            popover = popover.child(strip(error_id, error.clone()));
+        for strip in error_alert(error_id, self.draft_error.clone()) {
+            popover = popover.child(strip);
         }
         let buttons = div()
             .flex()

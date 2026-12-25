@@ -23,8 +23,8 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
 - `kira-data` definition tables: fixed column widths; the web's table sizes columns by content.
 - `kira-data` console result pane opens about 100 px higher, its result tab has no chip, find input has no
   search icon and clear button; a failed read gives the web's filter box a red border (`studio-tabs-hover`).
-- `kira-connect` privacy tab: rule and review labels are muted with a 6 px gap on the web; `FormCheckbox`
-  has one label look.
+- `kira-connect` privacy tab: review labels are muted with a 6 px gap on the web. Rule checkboxes use
+  `field_label`.
 - `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
 - `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
   disabled toolbar buttons report opacity 1.
@@ -207,8 +207,6 @@ used to hide. `own/kira-shell` is back within its baseline. Done.
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
   `status.rs`. Open.
-
-
 
 ## M4 follow-up: Docker tables and panel rows
 
@@ -579,3 +577,33 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 - Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
   GPUI then needs no change for these.
 - GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+
+### kira-data: what the shared list blocks still lack
+
+- `virtual_list` for `doc_list`: no `data(..)` or accessible name on its mark (specs read `data-rowcount` on
+  `virtual-list`), and no hold on its scroll handle from the host. `doc_list` keeps its own list and arrow keys.
+- `list_box` for the pending diff list (`grid/preview.rs`): `Height` has no 96 px step (`PENDING_LIST_H`).
+
+### Request: scale steps (kira-git and review window)
+
+Raw lengths left for want of a step: badge 3px inset and 190px label cap, ref picker 10px dot, repo settings 128px field,
+toolbar 260px cap and 384px width, review window 256px error line, removed list 160px cap and 32px column, submit
+field 96px floor, review commit 44px head, prompts 160px path list, and the relative shares 0.4, 0.7, 0.2, 5/12.
+
+### Request: an inline editor inside a pressed row (kira-ui)
+
+`row_action` stops Enter and Space, so a text box inside it takes no space. The rename box of a
+collection row (`kira-api/src/row.rs`) and of a repo row (`kira-git/src/repo_rows.rs`) each stop the
+click by hand. Wanted beside `row_action`: `row_editor(element) -> Div`, which stops the left press
+and leaves every key to the box. Both rows then use it. Until then `lint:dup` counts the
+collection row in `gpui-hand-press`.
+
+Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo row (`kira-git`).
+
+## N4 and N5 screens
+
+- `kira-ui` `list_row` check rows: a disabled state, a slot before the box (depth and twisty), and the
+  square reporting its checked state. Filter object rows and MCP table rows keep their own box and name
+  click until then. Open.
+- `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Open.
+- `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Open.

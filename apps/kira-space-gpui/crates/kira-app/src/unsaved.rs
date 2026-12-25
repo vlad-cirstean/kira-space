@@ -1,16 +1,17 @@
 //! The window's unsaved file edits: the shell hears their count, so closing or quitting asks
 //! first, and a held close is answered with the discard prompt.
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AnyWindowHandle, App, AppContext as _, Context, Entity, Subscription, Window};
 use kira_backend::{Call, CallError};
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::access::TabStores;
 use kira_core::tabs::buffers::FileBuffers;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_core::windows::Windows;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::space;
 use kira_query::{client, hub};
 use kira_wire::bridge::{
     LIFECYCLE_SERVICE_CLOSE_DISCARDING, LIFECYCLE_SERVICE_SET_UNSAVED, LifecycleSetUnsavedArgs,
@@ -71,18 +72,15 @@ pub(crate) async fn answered(calls: Vec<Call<()>>) -> Result<(), CallError> {
 }
 
 pub(crate) fn discard_question(count: usize, cx: &App) -> Question {
-    Question {
-        title: t(cx, space::WINDOW_CLOSE_DISCARD_TITLE, &[]),
-        message: t(
+    Question::discard(
+        t(cx, space::WINDOW_CLOSE_DISCARD_TITLE, &[]),
+        t(
             cx,
             space::WINDOW_CLOSE_DISCARD_BODY,
             &[("count", count.into())],
         ),
-        confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    }
+        cx,
+    )
 }
 
 pub(crate) struct Unsaved {
@@ -94,12 +92,7 @@ pub(crate) struct Unsaved {
 }
 
 impl Unsaved {
-    pub(crate) fn watch(
-        win: &SliceWindow,
-        confirm: Entity<ConfirmDialog>,
-        window: &Window,
-        cx: &mut App,
-    ) -> Entity<Self> {
+    pub(crate) fn watch(win: &SliceWindow, window: &Window, cx: &mut App) -> Entity<Self> {
         let buffers = FileBuffers::shared(cx);
         let handle = window.window_handle();
         cx.new(|cx| {
@@ -109,7 +102,7 @@ impl Unsaved {
                 if !push.reaches(&key, handle, cx) {
                     return;
                 }
-                me.update(cx, |this: &mut Self, cx| this.ask(&confirm, cx))
+                me.update(cx, |this: &mut Self, cx| this.ask(handle, cx))
                     .ok();
             });
             let resync = {
@@ -152,19 +145,11 @@ impl Unsaved {
         kira_core::log::fire(call, "window", "cannot report unsaved files", cx);
     }
 
-    fn ask(&mut self, confirm: &Entity<ConfirmDialog>, cx: &mut Context<Self>) {
+    fn ask(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) {
         let question = discard_question(self.dirty(cx).len(), cx);
         let me = cx.weak_entity();
-        confirm.update(cx, |dialog, cx| {
-            dialog.ask(
-                question,
-                move |choice, cx| {
-                    if choice == Choice::Confirm {
-                        me.update(cx, Self::discard).ok();
-                    }
-                },
-                cx,
-            );
+        ask(question, window.window_id(), cx, move |cx| {
+            me.update(cx, Self::discard).ok();
         });
     }
 

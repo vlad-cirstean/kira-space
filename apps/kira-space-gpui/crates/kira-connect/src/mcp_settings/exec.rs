@@ -22,7 +22,8 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, ErrorAlert, action_button, alert, badge,
+    error_alert,
 };
 use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -129,10 +130,9 @@ impl ExecPane {
             .collect()
     }
 
-    fn failure(&self, what: &Write, testid: String) -> Option<AnyElement> {
-        let error = self.writing.error().filter(|_| self.wrote == *what)?;
-        let error = alert(AlertVariant::Error).child(text(error.to_owned()));
-        Some(mark(testid, error).into_any_element())
+    fn failure(&self, what: &Write, testid: String) -> ErrorAlert {
+        let error = self.writing.error().filter(|_| self.wrote == *what);
+        error_alert(testid, error.map(str::to_owned))
     }
 
     fn edit(&mut self, tool: ExecTool, index: Option<usize>, window: &mut Window, cx: &mut App) {
@@ -585,13 +585,9 @@ impl Render for ExecPane {
             .child(muted(t(cx, studio::SETTINGS_EXEC_DESCRIPTION, &[])).min_w_0());
         if settings.exec_rules_invalid {
             let words = t(cx, studio::SETTINGS_EXEC_INVALID_BODY, &[]);
-            let invalid = alert(AlertVariant::Error).child(text(words));
-            body = body.child(mark("settings-exec-rules-invalid", invalid));
+            body = body.children(error_alert("settings-exec-rules-invalid", Some(words)));
         }
-        if let Some(error) = failed {
-            let error = alert(AlertVariant::Error).child(text(error));
-            body = body.child(mark("settings-exec-tools-error", error));
-        }
+        body = body.children(error_alert("settings-exec-tools-error", failed));
         body = body.child(self.unknown(&settings, cx));
         let sections: Vec<AnyElement> = tools
             .iter()

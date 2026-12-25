@@ -11,10 +11,9 @@ use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::toned;
-use kira_ui::controls::{
-    AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, chip, path_chip,
-};
+use kira_ui::controls::{CardVariant, ChipVariant, DATA_FONT, branch_chip, card, chip, path_chip};
 use kira_ui::icon::icon;
 use kira_ui::layout::column;
 use kira_ui::mark::{Mark, mark, text};
@@ -42,17 +41,18 @@ pub(crate) fn script_title(
 
 /// The failed call of a dialog, under its preview.
 pub(crate) fn failure_alert(testid: &'static str, error: Option<&String>) -> Option<AnyElement> {
-    let error = error?.clone();
-    Some(mark(testid, alert(AlertVariant::Error).child(text(error))).into_any_element())
+    error_alert(testid, error.cloned())
+        .into_iter()
+        .map(gpui::IntoElement::into_any_element)
+        .next()
 }
 
 /// What a dialog shows of a script that was deleted while it was open.
 pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
-    vec![
-        alert(AlertVariant::Error)
-            .child(text(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
-            .into_any_element(),
-    ]
+    error_alert("script-gone", Some(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
+        .into_iter()
+        .map(gpui::IntoElement::into_any_element)
+        .collect()
 }
 
 /// A failed preview keeps the last one and says why.

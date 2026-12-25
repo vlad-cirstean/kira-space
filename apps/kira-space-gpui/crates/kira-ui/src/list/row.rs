@@ -33,6 +33,13 @@ pub fn row_action(element: impl IntoElement) -> Div {
         .child(element)
 }
 
+/// Holds a row's inline editor: its press does not reach the row, its keys all reach the box.
+pub fn row_editor(element: impl IntoElement) -> Div {
+    div()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(element)
+}
+
 #[derive(IntoElement)]
 pub struct ItemRow {
     testid: SharedString,

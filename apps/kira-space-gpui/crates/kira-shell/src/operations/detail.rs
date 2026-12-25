@@ -2,9 +2,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, list, px, relative,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
+    SharedString, Styled as _, Window, div, list, px, relative,
 };
 use kira_core::actions::{Actions, RunAction, RunVerb};
 use kira_core::clock::Clock;
@@ -18,6 +17,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::badge;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
@@ -25,9 +25,9 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
 };
+use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
-use kira_ui::grow;
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -44,6 +44,7 @@ use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::table::column_heads;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
+use std::rc::Rc;
 
 use super::tree::{self, Column};
 use super::{Item, OpsPanel, runs, words};
@@ -174,11 +175,7 @@ impl OpsPanel {
                     .truncate()
                     .into_any_element()
             }
-            None => div()
-                .truncate()
-                .child(text(one_line(&format::display_value(
-                    record.command.as_deref(),
-                ))))
+            None => clipped(one_line(&format::display_value(record.command.as_deref())))
                 .into_any_element(),
         };
         mark("op-command-cell", line.font_family(DATA_FONT).child(body))
@@ -209,7 +206,28 @@ impl OpsPanel {
         let active = self.active.as_deref() == Some(id.as_str());
         let running = record.status == "running";
         let (at, clock) = words::started(&record, cx);
-        let mut row = div()
+        let focus = self.roving(cx).stop(&id, cx);
+        let (pressed, menued) = (cx.weak_entity(), cx.weak_entity());
+        let (press, secondary) = (id.clone(), id.clone());
+        let press: Press = Rc::new(move |window, cx| {
+            pressed
+                .update(cx, |this: &mut Self, cx| {
+                    this.select(&press, window, cx);
+                    this.toggle(&press, cx);
+                })
+                .ok();
+        });
+        let menu: MenuAt = Rc::new(move |at, window, cx| {
+            menued
+                .update(cx, |this: &mut Self, cx| {
+                    this.select(&secondary, window, cx);
+                    this.open_menu(Some(secondary.clone()), at, cx);
+                })
+                .ok();
+        });
+        let row_id = SharedString::from(format!("op-row-{id}"));
+        let mut row = pressable(row_id, &focus, false, Some(press))
+            .row_menu(&focus, menu)
             .flex()
             .items_center()
             .gap_by(Space::S4)
@@ -323,39 +341,16 @@ impl OpsPanel {
             );
             hover = hover.child(revealed(div(), "op-row").child(button));
         }
-        let press = id.clone();
-        let secondary = id.clone();
-        let row = row
-            .child(hover)
-            .id(SharedString::from(format!("op-row-{id}")))
-            .on_click(
-                cx.listener(move |this: &mut Self, event: &ClickEvent, window, cx| {
-                    // The panel's keys toggle: a keyboard click would toggle back.
-                    if event.is_keyboard() {
-                        return;
-                    }
-                    this.select(&press, window, cx);
-                    this.toggle(&press, cx);
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this: &mut Self, event: &MouseDownEvent, window, cx| {
-                    this.select(&secondary, window, cx);
-                    this.open_menu(Some(secondary.clone()), event.position, cx);
-                }),
-            )
-            .when(active, |d| d.track_focus(&self.focus).tab_index(0));
+        let row = row.child(hover);
         let row = mark("op-row", row)
             .data("status", record.status.clone())
             .data("op-id", id.clone())
             .data("depth", item.row.depth.to_string())
             .data("tabindex", if active { "0" } else { "-1" })
-            .flag("expanded", self.expanded.contains(&id));
+            .flag("expanded", self.expanded.contains(&id))
+            .focus(&focus);
         if active {
-            row.data("tabstop", "true")
-                .focus(&self.focus)
-                .into_any_element()
+            row.data("tabstop", "true").into_any_element()
         } else {
             row.into_any_element()
         }
@@ -499,7 +494,7 @@ impl OpsPanel {
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
                 .font_family(DATA_FONT)
-                .child(grow().truncate().child(text(step.argv.clone())))
+                .child(clipped(step.argv.clone()).flex_1().min_w_0())
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
@@ -514,10 +509,11 @@ impl OpsPanel {
         }
         if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
-                let mut row = data_text(line);
-                if output {
-                    row = row.text_color(colours::ERROR.hsla());
-                }
+                let row = if output {
+                    toned(Tone::Error, line).font_data()
+                } else {
+                    data_text(line)
+                };
                 body = body.child(mark("op-detail-line", row));
             }
         }
@@ -685,7 +681,7 @@ impl Render for OpsPanel {
                 .child(mark("virtual-list", div().flex_1().min_h_0().child(rows)))
                 .into_any_element()
         };
-        let keys = cx.listener(Self::keys);
+        let keys = self.roving(cx);
         let measured = cx.entity();
         let panel = column(Space::S0)
             .size_full()
@@ -717,7 +713,7 @@ impl Render for OpsPanel {
                     .flex_col()
                     .flex_1()
                     .min_h_0()
-                    .on_key_down(keys)
+                    .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
                     .child(body),
             )
             .children(self.menu_layer(cx));

@@ -14,6 +14,7 @@ mod suggest;
 mod tips;
 mod tools;
 
+use kira_ui::controls::error_alert;
 use kira_ui::{Space, column};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -744,17 +745,12 @@ impl Render for DataView {
             let strip = alert(AlertVariant::Info).strip(true).child(text(why));
             root = root.child(mark("mask-preview-strip", strip));
         }
-        if let Some(error) = &self.state.error {
-            let strip = alert(AlertVariant::Error)
-                .strip(true)
-                .child(text(error.message.clone()));
-            root = root.child(mark("error-strip", strip));
-        }
-        if let Some(error) = &self.edit.error {
-            let strip = alert(AlertVariant::Error)
-                .strip(true)
-                .child(text(error.clone()));
-            root = root.child(mark("data-action-error", strip));
+        let failed = self.state.error.as_ref().map(|e| e.message.clone());
+        for (testid, message) in [
+            ("error-strip", failed),
+            ("data-action-error", self.edit.error.clone()),
+        ] {
+            root = root.children(error_alert(testid, message).strip());
         }
         // The described table allows editing, so a requested edit waits for it.
         if self.meta.is_some() && self.rows.is_some() && fk::EditRequests::take(&self.tab_id, cx) {

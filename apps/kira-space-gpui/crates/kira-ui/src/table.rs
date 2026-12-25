@@ -6,13 +6,14 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Div, InteractiveElement, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
-    px,
+    AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
+    Window, div, px,
 };
 
 use crate::ScrollThumbs as _;
 use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable};
+use crate::list::Roving;
 use crate::mark::{Widget, mark, text};
 use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
@@ -208,6 +209,8 @@ pub struct TableRow {
     testid: Option<SharedString>,
     name: Option<SharedString>,
     data: Vec<(&'static str, SharedString)>,
+    /// The focus handle the table's `keys` hand this row.
+    stop: Option<FocusHandle>,
 }
 
 pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
@@ -220,6 +223,7 @@ pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
         testid: None,
         name: None,
         data: Vec::new(),
+        stop: None,
     }
 }
 
@@ -288,6 +292,7 @@ pub struct Table {
     compact: bool,
     ruled: bool,
     row_height: Option<Pixels>,
+    keys: Option<Roving>,
 }
 
 pub fn table(
@@ -305,6 +310,7 @@ pub fn table(
         compact: false,
         ruled: false,
         row_height: None,
+        keys: None,
     }
 }
 
@@ -354,6 +360,14 @@ impl Table {
     #[must_use]
     pub fn row_height(mut self, height: Pixels) -> Self {
         self.row_height = Some(height);
+        self
+    }
+
+    /// Arrow, Home and End move the focus between rows, and one row is the Tab stop. `keys` lists
+    /// the rows by their `key`.
+    #[must_use]
+    pub fn keys(mut self, keys: Roving) -> Self {
+        self.keys = Some(keys);
         self
     }
 
@@ -684,7 +698,7 @@ fn row_element(
 ) -> AnyElement {
     let selected = row.selected;
     let interactive = row.on_press.is_some() || row.on_menu.is_some();
-    let focus = interactive.then(|| focus_for(&id, window, cx));
+    let focus = interactive.then(|| row.stop.unwrap_or_else(|| focus_for(&id, window, cx)));
     let base = match &focus {
         Some(focus) => pressable(id, focus, false, row.on_press),
         None => div().id(id),
@@ -746,9 +760,10 @@ impl RenderOnce for Table {
             .rows
             .into_iter()
             .enumerate()
-            .map(|(index, row)| {
+            .map(|(index, mut row)| {
                 let key = row.key.clone().unwrap_or_else(|| index.to_string().into());
                 let id = SharedString::from(format!("{testid}-row-{key}"));
+                row.stop = self.keys.as_ref().map(|keys| keys.stop(&key, cx));
                 row_element(row, id, &slots, size, ruled, window, cx)
             })
             .collect();
@@ -771,6 +786,9 @@ impl RenderOnce for Table {
             .min_w_0()
             .when(self.fill, |el| el.size_full().min_h_0())
             .when(!compact, |el| el.text_scale(TextSize::Md))
+            .when_some(self.keys, |el, keys| {
+                el.on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
+            })
             .children(head)
             .child(body);
         mark(testid, el).data("slot", "table")

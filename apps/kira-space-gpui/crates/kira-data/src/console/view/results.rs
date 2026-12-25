@@ -1,5 +1,8 @@
 //! The result strip over one grid, and what the grid copies.
 
+use std::rc::Rc;
+
+use gpui::SharedString;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
@@ -18,7 +21,9 @@ use kira_ui::column;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, tool_button,
 };
+use kira_ui::controls::{MenuAt, Press, RowMenu as _, focus_for, pressable};
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
+use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Height, Space, Width, row};
@@ -81,7 +86,14 @@ impl ConsoleView {
         open_menu(window, at, items, cx);
     }
 
-    fn chip(&self, at: usize, seq: u64, shown: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn chip(
+        &self,
+        at: usize,
+        seq: u64,
+        shown: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let view = cx.entity();
         let select = view.clone();
         let label = say_with(
@@ -126,17 +138,22 @@ impl ConsoleView {
         } else {
             "table"
         };
-        let name = row(Space::S2)
-            .id(("console-result", seq))
+        let id = SharedString::from(format!("console-result:{seq}"));
+        let stop = focus_for(&id, window, cx);
+        let press: Press = Rc::new(move |_, cx| {
+            select.update(cx, |view, cx| {
+                view.run.results.select(seq);
+                view.show_active(cx);
+            });
+        });
+        let name = pressable(("console-result", seq), &stop, false, Some(press))
+            .focus_ring()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
             .min_w_0()
             .child(icon(glyph).sized(IconSize::Sm))
-            .child(text(label))
-            .on_click(move |_, _, cx| {
-                select.update(cx, |view, cx| {
-                    view.run.results.select(seq);
-                    view.show_active(cx);
-                });
-            });
+            .child(text(label));
         let chip = row(Space::S2)
             .tall(Height::ControlLg)
             .max_wide(Width::W36)
@@ -159,6 +176,9 @@ impl ConsoleView {
             chip
         };
         let (middle, menu) = (cx.entity(), cx.entity());
+        let open: MenuAt = Rc::new(move |at, window, cx| {
+            menu.update(cx, |view, cx| view.chip_menu(seq, at, window, cx));
+        });
         div()
             .id(("console-result-chip", seq))
             .flex_none()
@@ -167,17 +187,12 @@ impl ConsoleView {
                     view.close_results(|results| results.close(seq), cx);
                 });
             })
-            .on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                cx.stop_propagation();
-                menu.update(cx, |view, cx| {
-                    view.chip_menu(seq, event.position, window, cx);
-                });
-            })
+            .row_menu(&stop, open)
             .child(chip)
             .into_any_element()
     }
 
-    pub(super) fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn results(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let active = self.run.results.active().map(|r| r.seq);
         let items: Vec<u64> = self.run.results.items().iter().map(|r| r.seq).collect();
         let mut strip = row(Space::S1)
@@ -186,7 +201,7 @@ impl ConsoleView {
             .min_w_0()
             .overflow_x_scroll();
         for (at, &seq) in items.iter().enumerate() {
-            strip = strip.child(self.chip(at, seq, Some(seq) == active, cx));
+            strip = strip.child(self.chip(at, seq, Some(seq) == active, window, cx));
         }
         let status = match self.run.status() {
             Status::Loading => Some(say(common::STATE_RUNNING_STATUS, cx).to_string()),

@@ -11,9 +11,9 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, ElementId, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels, Point, Role, Size,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels,
+    Point, Role, Size, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px, size,
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
@@ -23,6 +23,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::overlays;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_git_state::commit_detail::Detail;
 use kira_git_state::host::CommitFile;
 use kira_git_state::review::Review;
@@ -31,9 +32,9 @@ use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, NavAction, NavRow, navigate};
+use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
@@ -285,12 +286,19 @@ impl ReviewView {
         .with_scroll_handle(&self.commits.scroll)
         .track_scroll(&self.commits.scroll);
         list.style().overflow.y = Some(Overflow::Scroll);
+        let view = cx.weak_entity();
         let viewport = div()
             .id("review-commit-rows")
             .role(Role::Tree)
             .aria_label(t(cx, common::MODULE_COMMITS_LABEL, &[]))
             .track_focus(&self.commits.focus)
-            .on_key_down(cx.listener(Self::commit_key))
+            .on_key_down(move |event, window, cx| {
+                let keys = view.update(cx, |this, cx| this.commit_key(event, window, cx));
+                // Run outside the update: the callbacks update this view.
+                if let Some(keys) = keys.ok().flatten() {
+                    keys.key_down(event, window, cx);
+                }
+            })
             .flex_1()
             .min_h_0()
             .relative()
@@ -410,14 +418,12 @@ impl ReviewView {
                 .update(cx, |review, cx| review.toggle(&toggled, cx));
             cx.notify();
         };
-        let press = cx.listener({
-            let toggle = toggle.clone();
-            let focus = focus.clone();
-            move |this, _: &gpui::ClickEvent, window, cx| {
-                focus.focus(window, cx);
-                toggle(this, cx);
-            }
-        });
+        let press = {
+            let this = cx.weak_entity();
+            Rc::new(move |_: &mut Window, cx: &mut App| {
+                this.update(cx, |this, cx| toggle(this, cx)).ok();
+            }) as Press
+        };
         let all = {
             let sha = sha.clone();
             cx.listener(move |this, (): &(), _, cx| {
@@ -457,11 +463,8 @@ impl ReviewView {
                     .child(text(short)),
             );
         let actions = div()
-            .id(ElementId::Name(format!("{testid}-actions").into()))
             .flex()
             .flex_none()
-            // A button's press is not the row's.
-            .on_click(|_, _, cx| cx.stop_propagation())
             .child(
                 action_button(format!("{testid}-open-all"))
                     .size(ButtonSize::KiraIcon)
@@ -483,14 +486,14 @@ impl ReviewView {
             .pad_x(Space::S2)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-            .on_click(press)
+            .on_click(move |_, window, cx| press(window, cx))
             .child(icon(if open {
                 "chevron-down"
             } else {
                 "chevron-right"
             }))
             .child(lines)
-            .child(mark("review-row-actions", actions));
+            .child(row_action(mark("review-row-actions", actions)));
         let expanded = body.map(|height| {
             let detail = self.review.read(cx).expanded(&sha).cloned();
             let (read, error) = detail.map_or((false, None), |detail| {
@@ -504,30 +507,43 @@ impl ReviewView {
                     .get(&sha)
                     .map(|open| open.files.clone().into_any_element()),
                 (false, Some(error)) => Some(
-                    inline_state(InlineKind::Error)
-                        .child(text(t(
-                            cx,
-                            git::DETAIL_LOAD_ERROR_ERROR,
-                            &[("error", error.into())],
-                        )))
-                        .into_any_element(),
+                    query_state(
+                        QueryVariant::Inline,
+                        QueryState::Failed {
+                            message: t(
+                                cx,
+                                git::DETAIL_LOAD_ERROR_ERROR,
+                                &[("error", error.into())],
+                            )
+                            .into(),
+                            retry: None,
+                        },
+                        cx,
+                    )
+                    .element(),
                 ),
-                (false, None) => Some(
-                    inline_state(InlineKind::Loading)
-                        .child(text(t(cx, common::STATE_LOADING_LOADING, &[])))
-                        .into_any_element(),
-                ),
+                (false, None) => {
+                    Some(query_state(QueryVariant::Inline, QueryState::Loading, cx).element())
+                }
             };
-            div().h(px(height)).pl(Space::S4.px()).children(content)
+            // A press in the files is not the row's.
+            row_action(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .h(px(height))
+                    .pl(Space::S4.px())
+                    .children(content),
+            )
         });
         let item = div()
             .id(ElementId::Name(testid.clone().into()))
+            .track_focus(&focus)
             .role(Role::TreeItem)
             .aria_label(subject)
             .aria_expanded(open)
             .aria_position_in_set(row as usize + 1)
             .aria_size_of_set(count as usize)
-            .track_focus(&focus)
             .flex()
             .flex_col()
             .w_full()
@@ -546,43 +562,60 @@ impl ReviewView {
             .into_any_element()
     }
 
-    fn commit_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    /// Arrows, Home, End and the tree keys among the commits; Escape closes the focused one.
+    fn commit_key(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Roving> {
+        // A key inside an open tree is the tree's.
+        let focused = self.commits.handle.focused_row(window)?;
         let review = self.review.read(cx);
         let store = review.store();
-        let focused = (0..store.len()).find_map(|row| {
-            let sha = store.sha(row);
-            let focus = self.commits.handle.row_focus(&sha, false, cx);
-            focus.is_focused(window).then_some(row as usize)
-        });
-        // A key inside an open tree is the tree's.
-        let Some(at) = focused else { return };
-        let rows: Vec<NavRow> = (0..store.len())
-            .map(|row| NavRow {
-                has_children: true,
-                expanded: review.expanded(&store.sha(row)).is_some(),
-                ..NavRow::default()
+        if event.keystroke.key == "escape" {
+            if review.expanded(&focused).is_some() {
+                self.review
+                    .update(cx, |review, cx| review.toggle(&focused, cx));
+                cx.stop_propagation();
+            }
+            return None;
+        }
+        let rows: Vec<ListRow> = (0..store.len())
+            .map(|row| {
+                let sha = store.sha(row);
+                let mut item = ListRow::new(sha.clone(), "review-row-header");
+                item.has_children = true;
+                item.expanded = review.expanded(&sha).is_some();
+                item
             })
             .collect();
-        let sha_at = |row: usize| store.sha(row as u32);
-        match navigate(&rows, Some(at), event.keystroke.key.as_str(), true) {
-            NavAction::Move(to) => {
-                let sha = sha_at(to);
-                self.commits
-                    .scroll
-                    .scroll_to_item(to, gpui::ScrollStrategy::Nearest);
-                self.commits
-                    .handle
-                    .row_focus(&sha, true, cx)
-                    .focus(window, cx);
-                self.commits.active = Some(sha);
-            }
-            NavAction::Expand(row) | NavAction::Collapse(row) => {
-                let sha = sha_at(row);
-                self.review.update(cx, |review, cx| review.toggle(&sha, cx));
-            }
-            _ => return,
-        }
-        cx.stop_propagation();
-        cx.notify();
+        let (moved, view) = (cx.weak_entity(), cx.weak_entity());
+        let toggle_at = Rc::new(move |at: usize, cx: &mut App| {
+            view.update(cx, |this, cx| {
+                let sha = this.review.read(cx).store().sha(at as u32);
+                this.review.update(cx, |review, cx| review.toggle(&sha, cx));
+                cx.notify();
+            })
+            .ok();
+        });
+        let toggled = toggle_at.clone();
+        let keys = roving(rows, &self.commits.handle)
+            .on_move(move |to, _, cx| {
+                moved
+                    .update(cx, |this, cx| {
+                        let sha = this.review.read(cx).store().sha(to as u32);
+                        this.commits
+                            .scroll
+                            .scroll_to_item(to, gpui::ScrollStrategy::Nearest);
+                        this.commits.active = Some(sha);
+                        cx.notify();
+                    })
+                    .ok();
+            })
+            // Enter alone toggles, as on web: Space does nothing on a commit row.
+            .on_open(move |at, _, cx| toggle_at(at, cx))
+            .on_toggle(move |at, _, _, cx| toggled(at, cx));
+        Some(keys)
     }
 }

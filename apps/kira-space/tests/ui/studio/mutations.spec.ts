@@ -185,6 +185,9 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   const diffItems = diffPanel.locator('[data-testid="pending-diff-item"]');
   await expect(diffItems).toHaveCount(1);
   await expect(diffItems).toHaveAttribute('data-column', 'name');
+  await diffItems.focus();
+  await page.keyboard.press('Enter');
+  await expect(diffItems).toBeFocused();
   expect(await diffEditorText(diffPanel.locator('[data-testid="pending-diff"]'))).toEqual({
     original: originalName,
     modified: 'edited via UI',

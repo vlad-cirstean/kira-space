@@ -17,6 +17,7 @@ use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
@@ -35,7 +36,6 @@ use kira_ui::tokens::{colours, numbers};
 
 /// Rows a section draws; the rest is counted.
 const SECTION_CAP: usize = 50;
-const PANEL_WIDTH: f32 = 480.0;
 
 pub(crate) enum SearchEvent {
     /// Show this commit.
@@ -420,13 +420,9 @@ impl SearchBox {
                     _ => "tag",
                 };
                 let name = found.row.short_name.clone();
-                let body = div().child(icon(glyph)).child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(name.clone())),
-                );
+                let body = div()
+                    .child(icon(glyph))
+                    .child(clipped(name.clone()).flex_1());
                 (body, &found.fields, name)
             }
             Hit::Commit(found) => {
@@ -438,13 +434,7 @@ impl SearchBox {
                 );
                 let body = div()
                     .child(muted(short))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(found.subject.clone())),
-                    )
+                    .child(clipped(found.subject.clone()).flex_1())
                     .child(muted(found.author_name.clone()))
                     .child(muted(age));
                 (body, &found.fields, found.subject.clone())
@@ -613,7 +603,7 @@ impl Render for SearchBox {
             div().absolute().top_full().left(Space::S4.px()).child(
                 deferred(
                     div()
-                        .w(px(PANEL_WIDTH))
+                        .wide(Width::W120)
                         .floating_surface()
                         .occlude()
                         .child(panel),

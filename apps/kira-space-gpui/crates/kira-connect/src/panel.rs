@@ -2,10 +2,8 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::toned;
-use kira_ui::scale::MAX_H_50;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -21,7 +19,7 @@ use kira_core::mode::ModeStore;
 use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays::{OverlayRegistry, open_menu};
+use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
@@ -83,8 +81,6 @@ impl ProjectPanel {
     ) -> Self {
         let tree = Tree::shared(cx);
         let connections = Connections::shared(cx);
-        let confirm =
-            OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm);
         let (search, typed) = SearchField::new(
             window,
             cx,
@@ -113,7 +109,7 @@ impl ProjectPanel {
                 dialogs,
                 tabs,
                 uploads,
-                confirm,
+                window: window.window_handle().window_id(),
             },
             mode,
             search,
@@ -394,15 +390,12 @@ impl ProjectPanel {
         Some(
             point_popover("error-popover", at)
                 .on_close(move |window, cx| dismiss(&(), window, cx))
+                .child(toned(Tone::Error, message).max_h(px(200.0)).pad(Space::S2))
                 .child(
-                    toned(Tone::Error, message)
-                        .max_h(px(MAX_H_50))
-                        .pad(Space::S2),
-                )
-                .child(
-                    kira_ui::row(Space::S2)
-                        .items_stretch()
+                    div()
+                        .flex()
                         .justify_end()
+                        .gap_by(Space::S2)
                         .child(
                             action_button("error-popover-copy")
                                 .label(t(cx, common::ACTION_COPY_LABEL, &[]))
@@ -609,14 +602,16 @@ impl Render for ProjectPanel {
                 .fill(true)
                 .into_any_element()
         } else {
-            let mut column = column(Space::S0).size_full();
+            let mut column = div().flex().flex_col().size_full();
             column = column.children(self.search.field("tree-search", cx));
             column
                 .child(div().flex_1().min_h_0().child(self.tree(cx)))
                 .into_any_element()
         };
         let popover = self.popover(cx);
-        let body = column(Space::S0)
+        let body = div()
+            .flex()
+            .flex_col()
             .size_full()
             .child(div().flex_1().min_h_0().child(body))
             .children(self.broken_files(cx));

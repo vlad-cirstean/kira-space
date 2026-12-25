@@ -1,14 +1,13 @@
 //! Column review: a live column no rule masks and the user did not allow is hidden from the agent.
 //! "Allowed" is `mask_review.columns`.
 
+use kira_ui::Fit;
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::tool_button;
-use kira_ui::row;
+use kira_ui::list::list_box;
 use std::rc::Rc;
 
 use gpui::{
@@ -16,11 +15,14 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
-use kira_query::key::Key;
+use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::mask::review::{
     ColumnRule, Filter, State, Status, allow, allow_all, applies, effective_filter, rows, shown,
@@ -37,14 +39,11 @@ use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REVIEW_COLUMNS, MaskReviewColumnsArgs};
 use kira_wire::maskreview::{ListedColumn, Listing};
 
-use crate::file_dialog::{FileDialog, danger_question};
+use crate::file_dialog::FileDialog;
 use crate::file_form::note;
 use crate::listing::{Listed, Memo};
-use crate::paint::mark;
+use crate::paint::{mark, text};
 use crate::privacy_tab::kind_button;
-use crate::virtual_box::virtual_box;
-
-const LIST_HEIGHT: f32 = 256.0;
 
 /// The listing, the chosen filter and the refresh in flight.
 pub(crate) struct ReviewView {
@@ -130,13 +129,13 @@ impl FileDialog {
             .unwrap_or_default()
     }
 
-    fn review_switch(&mut self, on: bool, cx: &mut Context<Self>) {
+    fn review_switch(&mut self, on: bool, window: &Window, cx: &mut Context<Self>) {
         if on {
             let live = self.live_columns(cx);
             self.set_reviewed(live.into_iter().map(|c| c.r#ref).collect(), cx);
             return;
         }
-        let question = danger_question(
+        let question = Question::danger(
             t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFF_CONFIRM_TITLE,
@@ -153,7 +152,7 @@ impl FileDialog {
                 &[],
             ),
         );
-        self.confirm_then(question, Self::drop_review, cx);
+        ask_view(question, window, cx, |this, _, cx| this.drop_review(cx));
     }
 
     fn drop_review(&mut self, cx: &mut Context<Self>) {
@@ -181,7 +180,7 @@ impl FileDialog {
     }
 
     pub(crate) fn mask_review(&mut self, kind: &str, cx: &mut Context<Self>) -> AnyElement {
-        let mut view = column(Space::S4);
+        let mut view = div().flex().flex_col().gap_by(Space::S4);
         let title = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_TITLE,
@@ -224,8 +223,8 @@ impl FileDialog {
             .as_ref()
             .and_then(|s| s.data)
             .is_some_and(|l| l.applicable);
-        let failed = state.as_ref().is_some_and(|s| s.error.is_some());
-        let pending = state.as_ref().is_some_and(|s| s.data.is_none()) && !failed;
+        let failed = state.as_ref().and_then(|s| s.error).cloned();
+        let pending = state.as_ref().is_some_and(|s| s.data.is_none()) && failed.is_none();
         let incomplete = state
             .as_ref()
             .and_then(|s| s.data)
@@ -236,21 +235,27 @@ impl FileDialog {
         let on = self.leaf_of(&["mask_review"]).is_some();
         let filter = effective_filter(self.privacy.review.filter, open);
         view = view.child(self.review_head(on, loaded, open, id.is_some(), cx));
-        if id.is_none() || failed || (!pending && !loaded) {
+        let offline = studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFFLINE_BODY;
+        if id.is_none() || (!pending && failed.is_none() && !loaded) {
             view = view.child(note(
                 "connection-privacy-review-offline",
-                t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFFLINE_BODY,
-                    &[],
-                ),
+                t(cx, offline, &[]),
             ));
-        } else if pending {
-            view = view.child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_REFRESH_TOOLTIP,
-                &[],
-            )));
+        } else if pending || failed.is_some() {
+            let loading = studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_REFRESH_TOOLTIP;
+            let retry = |_: &mut Window, cx: &mut App| {
+                let method = Prefix::method(MASK_RULES_SERVICE_REVIEW_COLUMNS);
+                client::invalidate(&method, cx);
+            };
+            let read = match &failed {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            let state = query_state(QueryVariant::Inline, read, cx)
+                .loading_label(t(cx, loading, &[]))
+                .error_label(t(cx, offline, &[]))
+                .error_testid("connection-privacy-review-offline");
+            view = view.child(state.element());
         } else {
             view = view.child(self.review_bar(filter, on, open, cx));
             view = view.child(self.review_list(derived, on, cx));
@@ -296,9 +301,15 @@ impl FileDialog {
             ),
         };
         let refresh = cx.listener(|this, _: &(), _, cx| this.refresh_columns(cx));
-        column(Space::S4)
+        div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S4)
             .child(
-                column(Space::S1)
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_by(Space::S1)
                     .child(
                         form_checkbox(
                             "connection-privacy-review-on",
@@ -310,8 +321,9 @@ impl FileDialog {
                         )
                         .checked(on)
                         .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
-                        .on_change(move |on, _, cx| {
-                            this.update(cx, |this, cx| this.review_switch(on, cx)).ok();
+                        .on_change(move |on, window, cx| {
+                            this.update(cx, |this, cx| this.review_switch(on, window, cx))
+                                .ok();
                         }),
                     )
                     .child(div().pl(Height::Inline.px() + Space::S3.px()).child(hint(t(
@@ -321,7 +333,10 @@ impl FileDialog {
                     )))),
             )
             .child(
-                row(Space::S4)
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_by(Space::S4)
                     .child(
                         div()
                             .flex_1()
@@ -388,17 +403,23 @@ impl FileDialog {
             let next = allow_all(&this.reviewed(), &live);
             this.set_reviewed(next, cx);
         });
-        row(Space::S4)
-            .child(div().flex_1().child(search_field(
-                "connection-privacy-review-search",
-                &self.privacy.review.list.search,
-                t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
-                    &[],
-                ),
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            )))
+        div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S4)
+            .child(
+                search_field(
+                    "connection-privacy-review-search",
+                    &self.privacy.review.list.search,
+                    t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
+                        &[],
+                    ),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .fit(Fit::Grow),
+            )
             .child(
                 toggle_group(
                     "connection-privacy-review-filter",
@@ -509,7 +530,9 @@ impl FileDialog {
                     .unwrap_or_else(|_| div().into_any_element())
             },
         );
-        virtual_box(list, count, height, LIST_HEIGHT).into_any_element()
+        list_box("connection-privacy-review-box", Height::ListMd)
+            .virtual_rows(list, count, height)
+            .into_any_element()
     }
 
     /// Allows or takes back one column.
@@ -568,10 +591,19 @@ impl FileDialog {
         if let Some(kind) = &line.rule_kind {
             label = format!("{label} · {kind}");
         }
-        let mut row = row(Space::S4)
+        let mut row = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S4)
             .pad_x(Space::S4)
             .size_full()
-            .child(data_text(key.clone()).flex_1().min_w_0())
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .font_data()
+                    .child(text(key.clone())),
+            )
             .child(hint(column.data_type.clone()))
             .child(
                 badge("connection-privacy-review-state")

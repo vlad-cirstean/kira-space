@@ -9,16 +9,17 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::chorded;
+use kira_core::view::dialog_host::framed;
 use kira_core::view::waiting::waiting_footer;
 use kira_core::windows::Windows;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::studio;
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{
     MASK_RULES_SERVICE_REVIEW_PENDING, MaskReviewPending, MaskReviewPendingArgs,
 };
@@ -80,24 +81,21 @@ impl Render for MaskingPrompt {
         let close = hide.clone();
         let dialogs = self.dialogs.clone();
         let (press_id, press_dialogs, press_hide) = (id.clone(), dialogs.clone(), hide.clone());
-        let mut view = dialog(
-            "masking-review-dialog",
-            self.prompt.prompt.title.clone(),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("masking-review-close")
-        .top(self.prompt.top.get())
-        .size(DialogSize::Sm)
-        .prompt(true)
-        .on_close(move |_, cx| close(cx))
-        .description(mark(
-            "masking-review-body",
-            div().child(text(t(
-                cx,
-                studio::PROMPT_MASKING_REVIEW_BODY,
-                &[("count", count.into())],
-            ))),
-        ));
+        let title = self.prompt.prompt.title.clone();
+        let mut view = framed("masking-review-dialog", title, cx)
+            .close_testid("masking-review-close")
+            .top(self.prompt.top.get())
+            .size(DialogSize::Sm)
+            .prompt(true)
+            .on_close(move |_, cx| close(cx))
+            .description(mark(
+                "masking-review-body",
+                div().child(text(t(
+                    cx,
+                    studio::PROMPT_MASKING_REVIEW_BODY,
+                    &[("count", count.into())],
+                ))),
+            ));
         if more > 0 {
             view = view.footer(waiting_footer("masking-review-more", more, cx));
         }

@@ -2,24 +2,22 @@
 
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::reset_button;
 use kira_ui::controls::toned;
 use kira_ui::layout::spacer;
-use kira_ui::row;
 use kira_ui::scale::BODY_MAX_H;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Styled as _, WeakEntity, Window, div, px,
+    AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Window, div, px,
 };
-use gpui_component::input::Enter;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::dialog_host::{framed, submits};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
@@ -28,19 +26,19 @@ use kira_query::client;
 use kira_query::key::Prefix;
 use kira_studio::connections::mcp;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, save_error,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert, save_error,
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_checkbox, form_input,
     form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::Json;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
 
-use crate::dialogs::{frame, guarded};
+use crate::dialogs::guarded;
 use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
@@ -84,19 +82,6 @@ fn link(
         .into_any_element()
 }
 
-/// Mod+Enter and Mod+S save from whatever holds the focus.
-fn save_chord(
-    dialog: WeakEntity<FileDialog>,
-) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + Clone + 'static {
-    move |event, _, cx| {
-        let key = &event.keystroke;
-        if key.modifiers.secondary(cx) && matches!(key.key.as_str(), "enter" | "s") {
-            cx.stop_propagation();
-            dialog.update(cx, |this, cx| this.save(cx)).ok();
-        }
-    }
-}
-
 impl FileDialog {
     pub(crate) fn dialog_view(
         &mut self,
@@ -108,10 +93,8 @@ impl FileDialog {
             studio::CONNECTIONS_FILE_TITLE,
             &[("name", self.name(cx).into())],
         );
-        let submit = cx.entity().downgrade();
-        let chord = save_chord(submit.clone());
         let body = self.body_view(window, cx);
-        let view = frame("connection-file-dialog", title, cx);
+        let view = framed("connection-file-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Xxl)
             .fixed_height(true)
@@ -119,47 +102,31 @@ impl FileDialog {
             .top(self.top)
             .close_testid("connection-file-close")
             .keep_on_outside_click()
-            .body(
-                column(Space::S3)
-                    .capture_action(move |enter: &Enter, _, cx| {
-                        if enter.secondary {
-                            cx.stop_propagation();
-                            submit.update(cx, |this, cx| this.save(cx)).ok();
-                        }
-                    })
-                    .on_key_down(chord.clone())
-                    .child(body),
-            );
+            .body(div().flex().flex_col().gap_by(Space::S3).child(body));
         let (left, right) = self.footer_view(cx);
-        let keyed = |item| div().on_key_down(chord.clone()).child(item);
         for item in left {
-            view = view.footer(keyed(item));
+            view = view.footer(item);
         }
         view = view.footer(spacer());
         for item in right {
-            view = view.footer(keyed(item));
+            view = view.footer(item);
         }
-        view
+        submits(view, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 
     fn body_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut body = column(Space::S3);
+        let mut body = div().flex().flex_col().gap_by(Space::S3);
         let Some(detail) = self.detail(cx) else {
-            let Some(error) = self.load_error(cx) else {
-                return body.into_any_element();
+            let retry = |_: &mut Window, cx: &mut App| {
+                client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_FILE), cx);
             };
-            return body
-                .child(mark(
-                    "connection-file-error",
-                    alert(AlertVariant::Error).child(text(error)).child(link(
-                        "connection-file-retry",
-                        t(cx, common::ACTION_RETRY_LABEL, &[]),
-                        |_, cx| {
-                            client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_FILE), cx);
-                        },
-                    )),
-                ))
-                .into_any_element();
+            let state = match self.load_error(cx) {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            return query_state(QueryVariant::Inline, state, cx)
+                .error_testid("connection-file-error")
+                .element();
         };
         let (editable, last_good, problem) =
             (detail.editable, detail.last_good, detail.problem.clone());
@@ -181,15 +148,12 @@ impl FileDialog {
             body = body.child(self.tabs(window, cx));
         }
         if file_problem.is_some() {
-            let mut row = alert(AlertVariant::Error).child(text(t(
-                cx,
-                common::CONFIG_FORM_UNREADABLE_STATUS,
-                &[],
-            )));
+            let words = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+            let mut problem = error_alert("config-file-problem", Some(words));
             if editable && !yaml {
-                row = row.child(self.show_yaml("config-file-problem-show-yaml", cx));
+                problem = problem.action(self.show_yaml("config-file-problem-show-yaml", cx));
             }
-            body = body.child(mark("config-file-problem", row));
+            body = body.children(problem);
         }
         if !editable {
             return body
@@ -209,10 +173,8 @@ impl FileDialog {
                 ],
             );
             let show = self.show_yaml("connection-file-problem-show-yaml", cx);
-            body = body.child(mark(
-                "connection-file-problem",
-                alert(AlertVariant::Error).child(text(message)).child(show),
-            ));
+            body =
+                body.children(error_alert("connection-file-problem", Some(message)).action(show));
         }
         if yaml {
             body = body.child(mark(
@@ -225,7 +187,7 @@ impl FileDialog {
                 Section::Preconnect => self.preconnect(cx),
                 Section::Mcp => self.mcp(cx),
                 Section::Privacy => self.privacy(cx),
-                _ => self.general(cx),
+                _ => self.general(window, cx),
             });
         }
         body.children(self.save_failure(cx)).into_any_element()
@@ -245,7 +207,12 @@ impl FileDialog {
 
     fn tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         // The web's tab bar is its own strip between the header and the body.
-        let mut bar = row(Space::S1).mt(-Space::S3.px()).mb(Space::S5.px());
+        let mut bar = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S1)
+            .mt(-Space::S3.px())
+            .mb(Space::S5.px());
         for section in Section::ALL {
             let label = match section {
                 Section::General => t(cx, studio::PROJECT_CONNECTION_DIALOG_TAB_GENERAL_LABEL, &[]),
@@ -325,6 +292,7 @@ impl FileDialog {
                 .size(ButtonSize::KiraLg)
         };
         let this = cx.entity().downgrade();
+        let asks = this.clone();
         let press = |run: fn(&mut Self, &mut Context<Self>)| {
             let this = this.clone();
             move |_: &mut Window, cx: &mut gpui::App| {
@@ -340,7 +308,9 @@ impl FileDialog {
             button("connection-delete", common::ACTION_DELETE_LABEL, cx)
                 .icon("trash")
                 .disabled(!loaded)
-                .on_press(press(Self::ask_delete))
+                .on_press(move |window, cx| {
+                    asks.update(cx, |this, cx| this.ask_delete(window, cx)).ok();
+                })
                 .into_any_element(),
         ];
         if saved && dirty {
@@ -393,9 +363,9 @@ impl FileDialog {
         (items, actions)
     }
 
-    fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn general(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
-        let mut view = column(Space::S3);
+        let mut view = div().flex().flex_col().gap_by(Space::S3);
         if self.picking {
             let this = cx.entity().downgrade();
             let pick: Pick = Rc::new(move |next, _, cx| {
@@ -416,8 +386,10 @@ impl FileDialog {
             name = name.child(failure("connection-name-error", error.to_owned()));
         }
         view = view.child(
-            row(Space::S2)
+            div()
+                .flex()
                 .items_start()
+                .gap_by(Space::S2)
                 .child(div().flex_1().child(name))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(self.swatches(cx))),
         );
@@ -426,7 +398,7 @@ impl FileDialog {
             cx.notify();
         });
         view = view.child(
-            row(Space::S0).items_stretch().child(
+            div().flex().child(
                 action_button("connection-change-engine")
                     .label(t(
                         cx,
@@ -456,8 +428,10 @@ impl FileDialog {
             view = view.child(self.database_file(cx));
         } else if is_aws(&kind) {
             view = view.child(
-                row(Space::S2)
+                div()
+                    .flex()
                     .items_start()
+                    .gap_by(Space::S2)
                     .child(div().flex_1().child(self.text_field(
                         "connection-database",
                         studio::PROJECT_CONNECTION_DIALOG_REGION_LABEL,
@@ -542,7 +516,7 @@ impl FileDialog {
             });
         }
         field(t(cx, common::MODE_LABEL, &[]))
-            .child(row(Space::S0).items_stretch().child(group))
+            .child(div().flex().child(group))
             .into_any_element()
     }
 
@@ -603,17 +577,24 @@ impl FileDialog {
         );
         let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_PASSWORD_LABEL, &[]);
         let password = self.secret_field(SecretKind::Password, label, cx);
-        column(Space::S3)
+        div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S3)
             .child(
-                row(Space::S2)
+                div()
+                    .flex()
                     .items_start()
+                    .gap_by(Space::S2)
                     .child(div().flex_1().child(host))
-                    .child(div().w(Width::W30.px()).child(port)),
+                    .child(div().w(px(120.0)).child(port)),
             )
             .child(database)
             .child(
-                row(Space::S2)
+                div()
+                    .flex()
                     .items_start()
+                    .gap_by(Space::S2)
                     .child(div().flex_1().child(username))
                     .child(div().flex_1().child(password)),
             )
@@ -702,7 +683,7 @@ impl FileDialog {
 
     fn advanced(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
-        let mut view = column(Space::S3).child(self.check(
+        let mut view = div().flex().flex_col().gap_by(Space::S3).child(self.check(
             "connection-readonly",
             common::STATE_READ_ONLY_STATUS,
             studio::PROJECT_CONNECTION_DIALOG_READ_ONLY_DESCRIPTION,
@@ -737,7 +718,7 @@ impl FileDialog {
             self.pointer_error("/throttle_per_sec").map(str::to_owned)
         };
         let throttle = field(label.clone()).child(
-            div().w(Width::W30.px()).child(
+            div().w(px(120.0)).child(
                 number_stepper("connection-throttle", &self.inputs.throttle)
                     .label(label)
                     .disabled(self.form.undecodable)
@@ -768,7 +749,10 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let this = cx.entity().downgrade();
-        column(Space::S1)
+        div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S1)
             .child(
                 form_checkbox(testid, t(cx, label, &[]))
                     .checked(self.flag_of(path))
@@ -808,7 +792,10 @@ impl FileDialog {
             this.form.stale = true;
         });
         let mut view = field(label.clone()).child(
-            row(Space::S1)
+            div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S1)
                 .child(
                     div().wide(Width::W50).child(
                         number_stepper("connection-explain-threshold", &self.inputs.threshold)
@@ -884,7 +871,7 @@ impl FileDialog {
         if let Some(error) = self.pointer_error("/preconnect") {
             command = command.error(error.to_owned());
         }
-        let mut view = column(Space::S3).child(command);
+        let mut view = div().flex().flex_col().gap_by(Space::S3).child(command);
         if has_command {
             view = view.child(self.check(
                 "connection-preconnect-sidecar",
@@ -901,7 +888,7 @@ impl FileDialog {
                 &[],
             );
             let mut delay = field(label.clone()).child(
-                div().w(Width::W30.px()).child(
+                div().w(px(120.0)).child(
                     number_stepper("connection-preconnect-delay", &self.inputs.delay)
                         .label(label)
                         .disabled(self.form.undecodable)

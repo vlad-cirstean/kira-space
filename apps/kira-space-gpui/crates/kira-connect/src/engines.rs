@@ -58,7 +58,7 @@ pub(crate) fn engine_grid(
     search: &Entity<InputState>,
     selected: &str,
     pick: &Pick,
-    cx: &App,
+    cx: &mut App,
 ) -> impl IntoElement {
     let needle = Needle::new(&search.read(cx).value());
     let search_label: SharedString = t(

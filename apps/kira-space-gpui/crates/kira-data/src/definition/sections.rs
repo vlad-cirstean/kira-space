@@ -1,5 +1,7 @@
 //! The Structure pane: properties, columns, indexes, constraints and validation.
 
+use std::rc::Rc;
+
 use gpui::prelude::*;
 use gpui::{AnyElement, ClipboardItem, Context, Div, Pixels, Point, SharedString, Window, div, px};
 use kira_core::announce::announce;
@@ -19,6 +21,7 @@ use kira_ui::controls::{
     inline_state, note, toned_icon,
 };
 use kira_ui::forms::{SectionHeading, section_heading};
+use kira_ui::list::{ListRow, Roving, roving};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::style::KiraStyle as _;
@@ -232,8 +235,32 @@ impl DefinitionView {
             .iter()
             .map(|column| self.column_row(column, foreign, cx))
             .collect();
-        let columns = rows_table("definition-columns-table", headed, rows, cx).dividers();
+        let columns = rows_table("definition-columns-table", headed, rows, cx)
+            .dividers()
+            .keys(self.column_roving(columns, cx));
         framed("definition-columns", body.child(heading).child(columns))
+    }
+
+    /// Arrows move the stop through the columns and choose the one they reach.
+    fn column_roving(&self, columns: &[&ColumnMeta], cx: &mut Context<Self>) -> Roving {
+        let names: Rc<Vec<String>> = Rc::new(columns.iter().map(|c| c.name.clone()).collect());
+        let listed: Vec<ListRow> = columns
+            .iter()
+            .map(|c| ListRow::new(c.name.clone(), "definition-row").label(c.name.clone()))
+            .collect();
+        let view = cx.entity();
+        let pick = move |index: usize, _: &mut Window, cx: &mut gpui::App| {
+            let Some(name) = names.get(index).cloned() else {
+                return;
+            };
+            view.update(cx, |view, cx| {
+                view.selected_column = Some(name);
+                cx.notify();
+            });
+        };
+        roving(listed, &self.column_keys)
+            .on_move(pick.clone())
+            .on_select(pick)
     }
 
     fn column_row(

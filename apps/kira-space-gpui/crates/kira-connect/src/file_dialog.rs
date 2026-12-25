@@ -12,14 +12,14 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
 use kira_editor::{Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, Severity};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::{self, Keep};
-use kira_query::error::error_text;
+use kira_query::client::{self, CallError, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
@@ -151,7 +151,6 @@ fn absent_number(path: &[&str]) -> Option<f64> {
 pub(crate) struct FileDialog {
     dialogs: Entity<Dialogs>,
     pub(crate) connections: Entity<Connections>,
-    pub(crate) confirm: Option<Entity<ConfirmDialog>>,
     pub(crate) file: String,
     query: Option<Query<FileDetail>>,
     view: Option<Query<View>>,
@@ -189,7 +188,6 @@ pub(crate) struct FileDialog {
 impl FileDialog {
     pub(crate) fn new(
         dialogs: Entity<Dialogs>,
-        confirm: Option<Entity<ConfirmDialog>>,
         file: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -238,7 +236,6 @@ impl FileDialog {
         let mut dialog = Self {
             dialogs,
             connections: Connections::shared(cx),
-            confirm,
             file,
             query,
             view,
@@ -356,8 +353,8 @@ impl FileDialog {
         self.query.as_ref()?.state(cx).data
     }
 
-    pub(crate) fn load_error(&self, cx: &gpui::App) -> Option<String> {
-        self.query.as_ref()?.state(cx).error.map(error_text)
+    pub(crate) fn load_error<'a>(&'a self, cx: &'a gpui::App) -> Option<&'a CallError> {
+        self.query.as_ref()?.state(cx).error
     }
 
     pub(crate) fn storage_available(&self, cx: &gpui::App) -> bool {
@@ -679,41 +676,19 @@ impl FileDialog {
         );
     }
 
-    /// Asks, then runs `then` on a yes.
-    pub(crate) fn confirm_then(
-        &mut self,
-        question: Question,
-        then: fn(&mut Self, &mut Context<Self>),
-        cx: &mut Context<Self>,
-    ) {
-        let Some(dialog) = self.confirm.clone() else {
-            return;
-        };
-        let this = cx.entity().downgrade();
-        let answer = move |choice: Choice, cx: &mut gpui::App| {
-            if choice == Choice::Confirm {
-                // The confirm dialog is mid-update here.
-                cx.defer(move |cx| {
-                    this.update(cx, then).ok();
-                });
-            }
-        };
-        dialog.update(cx, |d, cx| d.ask(question, answer, cx));
-    }
-
-    pub(crate) fn ask_delete(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn ask_delete(&mut self, window: &Window, cx: &mut Context<Self>) {
         let name = self.name(cx);
         let body = t(
             cx,
             studio::PROJECT_DELETE_CONNECTION_CONFIRM_BODY,
             &[("name", name.into())],
         );
-        let question = danger_question(
+        let question = Question::delete(
             t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]),
             format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
-            t(cx, common::ACTION_DELETE_LABEL, &[]),
+            cx,
         );
-        self.confirm_then(question, Self::delete, cx);
+        ask_view(question, window, cx, |this, _, cx| this.delete(cx));
     }
 
     fn delete(&mut self, cx: &mut Context<Self>) {
@@ -995,17 +970,6 @@ fn line_span(text: &str, line: i64) -> Range<usize> {
         end += each.len();
     }
     span
-}
-
-pub(crate) fn danger_question(title: String, message: String, confirm_label: String) -> Question {
-    Question {
-        title,
-        message,
-        confirm_label,
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    }
 }
 
 impl Layered for FileDialog {

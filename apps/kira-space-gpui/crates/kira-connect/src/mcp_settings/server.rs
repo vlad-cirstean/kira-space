@@ -17,7 +17,7 @@ use kira_query::query::Query;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::muted;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -226,8 +226,7 @@ impl ServerPane {
     fn server(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let mut body = column(Space::S2).min_w_0();
         if !self.status.error.is_empty() {
-            let error = alert(AlertVariant::Error).child(text(self.status.error.clone()));
-            body = body.child(mark("db-mcp-error", error));
+            body = body.children(error_alert("db-mcp-error", Some(self.status.error.clone())));
         } else if self.status.running {
             body = body.child(self.command_block(cx));
         }
@@ -309,10 +308,10 @@ impl Render for ServerPane {
         if settings.server_enabled {
             body = body.child(self.server(cx));
         }
-        if let Some(error) = self.acting.error() {
-            let error = alert(AlertVariant::Error).child(text(error.to_owned()));
-            body = body.child(mark("settings-action-error", error));
-        }
+        body = body.children(error_alert(
+            "settings-action-error",
+            self.acting.error().map(str::to_owned),
+        ));
         body
     }
 }

@@ -2,11 +2,8 @@
 //! a password is drawn only when asked for.
 
 use kira_ui::Space;
-use kira_ui::Width;
-use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::row;
 use kira_ui::scale::{HAIRLINE, SHORT_MAX_H};
 use std::rc::Rc;
 use std::time::Duration;
@@ -295,12 +292,15 @@ impl PastePanel {
 
     fn found(&self, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.rows();
-        let mut view = column(Space::S2);
+        let mut view = div().flex().flex_col().gap_by(Space::S2);
         for (field, list) in rows {
             let at = self.pick(field, list.len());
             let chosen = &list[at];
-            let mut row =
-                row(Space::S2).child(muted(t(cx, field_label(field), &[])).w(Width::W30.px()));
+            let mut row = div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S2)
+                .child(muted(t(cx, field_label(field), &[])).w(px(120.0)));
             if list.len() > 1 {
                 let items = list
                     .iter()
@@ -427,9 +427,14 @@ impl Render for PastePanel {
         .variant(ButtonVariant::Ghost)
         .on_press(move |window, cx| toggle(&(), window, cx));
         let heading = t(cx, studio::PROJECT_CREDENTIAL_PASTE_HEADING_LABEL, &[]);
-        let mut view = column(Space::S2)
+        let mut view = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S2)
             .child(
-                row(Space::S0)
+                div()
+                    .flex()
+                    .items_center()
                     .justify_between()
                     .child(text(heading))
                     .child(eye),
@@ -460,7 +465,7 @@ impl Render for PastePanel {
         }
         let apply = cx.listener(|this, _: &(), _, cx| this.submit(cx));
         let view = view.child(
-            row(Space::S0).items_stretch().justify_end().child(
+            div().flex().justify_end().child(
                 action_button("paste-credentials-apply")
                     .label(t(cx, common::ACTION_APPLY_LABEL, &[]))
                     .variant(ButtonVariant::DialogPrimary)

@@ -6,12 +6,9 @@ use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::column;
-use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned_icon;
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::spacer;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
@@ -22,6 +19,7 @@ use gpui::{
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -29,7 +27,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, error_alert,
 };
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::engine_icon;
@@ -40,7 +38,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
-use crate::dialogs::{Layered, frame};
+use crate::dialogs::Layered;
 use crate::paint::{colours, icon, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
@@ -312,10 +310,7 @@ impl DatagripImport {
             .when(!row.importable, |el| {
                 el.text_color(colours::FG_MUTED.hsla())
             });
-        let mut check = kira_ui::row(Space::S0)
-            .items_stretch()
-            .w(IconSize::Md.px())
-            .justify_center();
+        let mut check = div().w(IconSize::Md.px()).flex().justify_center();
         if row.importable {
             let this = cx.entity().downgrade();
             let id = uuid.clone();
@@ -345,15 +340,15 @@ impl DatagripImport {
         }
         let brand = match engine_icon(&row.kind).filter(|_| row.importable) {
             Some(engine) => engine.size(15.0).into_any_element(),
-            None => toned_icon(Tone::Muted, "circle-slash", IconSize::Sm).into_any_element(),
+            None => icon("circle-slash")
+                .sized(IconSize::Sm)
+                .ink(colours::FG_SUBTLE.hsla())
+                .into_any_element(),
         };
-        line = line.child(check).child(brand).child(
-            div()
-                .min_w_0()
-                .max_wide(Width::W56)
-                .truncate()
-                .child(text(row.name.clone())),
-        );
+        line = line
+            .child(check)
+            .child(brand)
+            .child(clipped(row.name.clone()).min_w_0().max_wide(Width::W56));
         if row.importable {
             let mut address = match (&row.host, row.port) {
                 (Some(host), Some(port)) => format!("{host}:{port}"),
@@ -388,7 +383,7 @@ impl DatagripImport {
                         ),
                 );
             }
-            line = line.child(spacer());
+            line = line.child(div().flex_1());
             if !row.password_outlook.0.is_empty() {
                 let (label, variant) = outlook(&row.password_outlook);
                 line = line.child(badge("datagrip-row-outlook").variant(variant).label(t(
@@ -399,7 +394,7 @@ impl DatagripImport {
             }
         } else {
             line = line
-                .child(spacer())
+                .child(div().flex_1())
                 .child(mark("datagrip-row-skip-reason", muted(skip_label(row, cx))));
         }
         for code in &row.warnings {
@@ -417,9 +412,14 @@ impl DatagripImport {
                 _ => code.clone(),
             };
             line = line.child(
-                toned_icon(Tone::Warn, "warning", IconSize::Xs)
+                div()
                     .id(gpui::SharedString::from(code.clone()))
-                    .delayed_tooltip(tooltip(label, None)),
+                    .delayed_tooltip(tooltip(label, None))
+                    .child(
+                        icon("warning")
+                            .sized(IconSize::Xs)
+                            .ink(colours::WARN.hsla()),
+                    ),
             );
         }
         mark(format!("datagrip-row-{uuid}"), line)
@@ -451,15 +451,11 @@ impl DatagripImport {
             .error()
             .or_else(|| self.scan.error())
             .or_else(|| self.confirm.error());
-        if let Some(error) = error {
-            out.push(
-                mark(
-                    "datagrip-import-error",
-                    alert(AlertVariant::Error).child(text(error.to_owned())),
-                )
-                .into_any_element(),
-            );
-        }
+        out.extend(
+            error_alert("datagrip-import-error", error.map(str::to_owned))
+                .into_iter()
+                .map(IntoElement::into_any_element),
+        );
         if let Some(preview) = self.preview.as_ref().filter(|_| !self.failed()) {
             let mut rows: Vec<AnyElement> = preview
                 .rows
@@ -471,7 +467,11 @@ impl DatagripImport {
                 rows.push(div().child(text(empty)).into_any_element());
             }
             out.push(
-                mark("datagrip-preview-rows", column(Space::S0).children(rows)).into_any_element(),
+                mark(
+                    "datagrip-preview-rows",
+                    div().flex().flex_col().children(rows),
+                )
+                .into_any_element(),
             );
         }
         out
@@ -520,18 +520,15 @@ impl DatagripImport {
             } else {
                 ("error", colours::ERROR)
             };
-            let line = kira_ui::row(Space::S2)
+            let line = div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S2)
                 .tall(Height::ControlLg)
                 .pad_x(Space::S3)
-                .child(icon(glyph).sized(IconSize::Sm).ink(colour))
-                .child(
-                    div()
-                        .min_w_0()
-                        .max_wide(Width::W56)
-                        .truncate()
-                        .child(text(row.name.clone())),
-                )
-                .child(spacer())
+                .child(icon(glyph).sized(IconSize::Sm).ink(colour.hsla()))
+                .child(clipped(row.name.clone()).min_w_0().max_wide(Width::W56))
+                .child(div().flex_1())
                 .child(
                     badge("datagrip-report-row-outcome")
                         .variant(variant)
@@ -541,7 +538,11 @@ impl DatagripImport {
         });
         vec![
             summary.into_any_element(),
-            mark("datagrip-report-rows", column(Space::S0).children(rows)).into_any_element(),
+            mark(
+                "datagrip-report-rows",
+                div().flex().flex_col().children(rows),
+            )
+            .into_any_element(),
         ]
     }
 }
@@ -560,7 +561,7 @@ impl Render for DatagripImport {
             studio::PROJECT_DATA_GRIP_IMPORT_DIALOG_TITLE
         };
         let close = cx.entity().downgrade();
-        let mut view = frame("datagrip-import-dialog", t(cx, title, &[]), cx)
+        let mut view = framed("datagrip-import-dialog", t(cx, title, &[]), cx)
             .size(DialogSize::Xl)
             .fixed_height(true)
             .top(self.top)
@@ -577,13 +578,7 @@ impl Render for DatagripImport {
         for item in self.review(cx) {
             view = view.body(item);
         }
-        view = view.footer(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .child(text(self.path.clone())),
-        );
+        view = view.footer(clipped(self.path.clone()).flex_1().min_w_0());
         if self.preview.is_none() || self.failed() {
             let choose = cx.listener(|this, _: &(), _, cx| this.choose(cx));
             view = view.footer(

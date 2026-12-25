@@ -6,9 +6,10 @@ use gpui::{
 };
 use gpui_component::v_flex;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
@@ -17,7 +18,7 @@ use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scale::Space;
 
 use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight, PullPreflight};
@@ -92,14 +93,14 @@ fn body(preflight: &CheckoutPreflight, cx: &App) -> Vec<AnyElement> {
 
 fn checkout_dialog(ops: &Entity<Ops>, preflight: &CheckoutPreflight, cx: &App) -> Dialog {
     let closed = ops.clone();
-    let mut view = dialog(
+    let mut view = framed(
         "checkout-dialog",
         t(
             cx,
             git::DIALOG_CHECKOUT_TITLE,
             &[("name", Arg::from(preflight.target.name.as_str()))],
         ),
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        cx,
     )
     .size(DialogSize::Md)
     .on_close(move |_, cx| closed.update(cx, |ops, cx| ops.resolve_checkout(None, cx)));
@@ -177,7 +178,7 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
 
 /// A small dialog that asks before an operation goes on.
 fn question(testid: &'static str, title: String, cx: &App) -> Dialog {
-    dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[])).size(DialogSize::Sm)
+    framed(testid, title, cx).size(DialogSize::Sm)
 }
 
 /// The footer button that goes ahead.

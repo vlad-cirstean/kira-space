@@ -241,6 +241,10 @@ case "$PACKAGE_SCRIPT" in
   *"wails3 task darwin:package:dmg"*) ;;
   *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
 esac
+# The GPUI bundle outlives the Wails toolchain, so its script must not call it.
+if grep -v '^[[:space:]]*#' scripts/package-app.sh | grep -q 'wails3'; then
+  fail "package script uses wails3" "scripts/package-app.sh calls wails3"
+fi
 
 # plist_value <plist> <key>: the <string> after the key; works without PlistBuddy.
 plist_value() {
@@ -311,6 +315,10 @@ check_bundle() {
   [ "$_kb" -lt 307200 ] || fail "bundle too large" "$_app is $((_kb / 1024)) MB, the budget is 300 MB"
 
   [ "$_kind" = release ] || return 0
+  for _bin in "$_app/Contents/MacOS/$_exe" "$_backend"; do
+    [ ! -f "$_bin" ] || [ "$(binary_format "$_bin")" = macho-arm64 ] ||
+      fail "wrong binary format" "$_bin is not macho-arm64"
+  done
   if command -v codesign >/dev/null 2>&1; then
     codesign -dv "$_backend" 2>&1 | grep -qx "Identifier=$_id.backend" ||
       fail "backend not signed" "$_backend is not signed as $_id.backend"
@@ -367,19 +375,23 @@ else
     note "skipped A5 — PlistBuddy not available on this runner"
   fi
 
-  # A6: minos 26.0 and SDK >= 26; a smaller SDK fails on CI (macos-26), a note locally.
+  # A6: minos 26.0 and SDK >= 26 on every binary; a smaller SDK fails on CI (macos-26), a note
+  # locally. The Wails bundle holds no kira-backend.
   if command -v vtool >/dev/null 2>&1; then
-    LINKED_SDK="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="sdk"{print $2}')"
-    LINKED_MINOS="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="minos"{print $2}')"
-    if [ "${LINKED_SDK%%.*}" -ge 26 ] 2>/dev/null; then
-      if [ "$LINKED_MINOS" != "26.0" ]; then
-        fail "linked minos wrong" "linked minos is '$LINKED_MINOS' in $APP, expected 26.0"
+    for _bin in "$APP/Contents/MacOS/Kira Space" "$APP/Contents/MacOS/kira-backend"; do
+      [ -f "$_bin" ] || continue
+      LINKED_SDK="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="sdk"{print $2}')"
+      LINKED_MINOS="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="minos"{print $2}')"
+      if [ "${LINKED_SDK%%.*}" -ge 26 ] 2>/dev/null; then
+        if [ "$LINKED_MINOS" != "26.0" ]; then
+          fail "linked minos wrong" "linked minos is '$LINKED_MINOS' in $_bin, expected 26.0"
+        fi
+      elif [ "${CI:-}" = "true" ]; then
+        fail "linked SDK too old" "$_bin links SDK '$LINKED_SDK' (< 26), minos '$LINKED_MINOS'; CI runs macos-26"
+      else
+        note "A6 warning — $_bin links SDK '$LINKED_SDK' (< 26): minos '$LINKED_MINOS', smaller traffic lights; build with Xcode 26+ (CI runs macos-26)"
       fi
-    elif [ "${CI:-}" = "true" ]; then
-      fail "linked SDK too old" "$APP links SDK '$LINKED_SDK' (< 26), minos '$LINKED_MINOS'; CI runs macos-26"
-    else
-      note "A6 warning — $APP links SDK '$LINKED_SDK' (< 26): minos '$LINKED_MINOS', smaller traffic lights; build with Xcode 26+ (CI runs macos-26)"
-    fi
+    done
   else
     note "skipped A6 — vtool not available on this runner"
   fi
@@ -407,6 +419,12 @@ else
   else
     note "skipped N2 — codesign not available on this runner"
   fi
+
+  # The GPUI bundle: a backend in it, or a package script that must put one there.
+  _gpui=""
+  [ ! -e "$APP/Contents/MacOS/kira-backend" ] || _gpui=1
+  case "$PACKAGE_SCRIPT" in *scripts/package-app.sh*) _gpui=1 ;; esac
+  [ -z "$_gpui" ] || check_bundle "$APP" release
 fi
 
 if [ ! -f "$DMG" ]; then

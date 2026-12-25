@@ -1,25 +1,31 @@
 //! The Privacy tab: the file's masking rules and what they change for the agent.
 
+use kira_ui::Fit;
 use kira_ui::IconSize;
+use kira_ui::Side;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::close_button;
+use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
-use kira_ui::scale::{HAIRLINE, PICKER_GLYPH};
+use kira_ui::ruled;
+use kira_ui::scale::PICKER_GLYPH;
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -29,7 +35,7 @@ use kira_studio::mask::review::applies;
 use kira_studio::mask::{MaskKind, MaskingRule, visible};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
-    detail_section, disclosure, empty_state,
+    detail_section, disclosure, empty_state, error_alert,
 };
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::icon;
@@ -37,7 +43,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REGENERATE_KEY, MaskRulesRegenerateKeyArgs};
 
-use crate::file_dialog::{FileDialog, danger_question};
+use crate::file_dialog::FileDialog;
 use crate::file_form::failure;
 use crate::mask_review::ReviewView;
 use crate::paint::{colours, mark, text};
@@ -527,14 +533,9 @@ impl FileDialog {
                         data(output).text_color(colours::FG.hsla()),
                     )),
             );
-        let row = div()
+        let row = ruled(Side::Bottom, Space::S2, None)
             .id(("mask-rule", index))
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
             .pad_y(Space::S3)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(head)
             .child(options);
         mark("mask-rule", row).into_any_element()
@@ -550,12 +551,11 @@ impl FileDialog {
         let add = cx.listener(|this, _: &(), window, cx| this.add_typed_rule(window, cx));
         let row = row(Space::S4)
             .child(
-                div().flex_1().child(
-                    form_input("mask-rule-add-column", &self.privacy.column)
-                        .font_data()
-                        .label(placeholder)
-                        .disabled(self.form.undecodable),
-                ),
+                form_input("mask-rule-add-column", &self.privacy.column)
+                    .font_data()
+                    .label(placeholder)
+                    .disabled(self.form.undecodable)
+                    .fit(Fit::Grow),
             )
             .child(kind_button(
                 "mask-rule-add-kind",
@@ -631,7 +631,7 @@ impl FileDialog {
                 &[],
             )));
         } else {
-            let ask = cx.listener(|this, _: &(), _, cx| this.ask_regenerate(cx));
+            let ask = cx.listener(|this, _: &(), window, cx| this.ask_regenerate(window, cx));
             view = view.child(
                 row(Space::S0).items_stretch().child(
                     action_button("mask-regenerate-key")
@@ -647,12 +647,10 @@ impl FileDialog {
                 ),
             );
         }
-        if let Some(error) = self.privacy.regenerate.error() {
-            view = view.child(mark(
-                "mask-key-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        view = view.children(error_alert(
+            "mask-key-error",
+            self.privacy.regenerate.error().map(str::to_owned),
+        ));
         let fallback = self
             .connections
             .read(cx)
@@ -671,13 +669,13 @@ impl FileDialog {
         view.into_any_element()
     }
 
-    fn ask_regenerate(&mut self, cx: &mut Context<Self>) {
+    fn ask_regenerate(&mut self, window: &Window, cx: &mut Context<Self>) {
         let body = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_REGENERATE_CONFIRM_BODY,
             &[],
         );
-        let question = danger_question(
+        let question = Question::danger(
             t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_REGENERATE_CONFIRM_TITLE,
@@ -686,7 +684,7 @@ impl FileDialog {
             format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
             t(cx, studio::COMMON_REGENERATE_LABEL, &[]),
         );
-        self.confirm_then(question, Self::regenerate_key, cx);
+        ask_view(question, window, cx, |this, _, cx| this.regenerate_key(cx));
     }
 
     fn regenerate_key(&mut self, cx: &mut Context<Self>) {
@@ -716,13 +714,11 @@ impl FileDialog {
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_LIMITS_SCOPE_BODY,
         ]
         .map(|m| {
-            let dot = div()
+            let size = f32::from(Space::S2.px());
+            let dot = colour_dot(size, Some(colours::FG_SUBTLE))
                 .absolute()
                 .left(-Space::S4.px())
-                .top(Space::S3.px())
-                .size(Space::S2.px())
-                .rounded_full()
-                .bg(colours::FG_SUBTLE.hsla());
+                .top(Space::S3.px());
             div()
                 .relative()
                 .ml(Space::S6.px())
