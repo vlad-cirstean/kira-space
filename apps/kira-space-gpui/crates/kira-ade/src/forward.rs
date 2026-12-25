@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Subscription, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -11,8 +11,11 @@ use kira_i18n::messages::catalog::space;
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scale::{Extent, Space};
 use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{PanelForward, TaskArgs};
 use kira_wire::bridge;
@@ -160,10 +163,7 @@ impl PlanView {
             .size(ButtonSize::IconSm)
             .disabled(state.dismissing.pending())
             .on_press(move |_, cx| view.update(cx, Self::dismiss_edits));
-        let head = div()
-            .flex()
-            .items_center()
-            .gap_2()
+        let head = row(Space::S4)
             .child(icon("send"))
             .child(mark(
                 "ade-panel-forward-text",
@@ -174,18 +174,15 @@ impl PlanView {
         let items = offer.items.iter().enumerate().map(|(at, item)| {
             badge(format!("ade-panel-forward-item-{at}")).label(item.label.clone())
         });
-        let items = div().flex().flex_wrap().gap(px(4.)).children(items);
+        let items = div().flex().flex_wrap().gap_by(Space::S2).children(items);
         let dropped = (offer.dropped > 0).then(|| {
             let words = t(cx, space::ADE_PANEL_FORWARD_DROPPED_BODY, &[]);
             mark("ade-panel-forward-dropped", div().child(text(words)))
         });
         let open = state.preview;
         let label = t(cx, space::ADE_PANEL_FORWARD_PREVIEW_LABEL, &[]);
-        let toggle = div()
+        let toggle = row(Space::S2)
             .id("ade-panel-forward-toggle")
-            .flex()
-            .items_center()
-            .gap_1()
             .cursor_pointer()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.panel.forward.preview = !this.panel.forward.preview;
@@ -200,18 +197,15 @@ impl PlanView {
         let preview = open.then(|| {
             let body = div()
                 .id("ade-panel-forward-preview-scroll")
-                .max_h(px(240.))
+                .max_h(Extent::H60.px())
                 .overflow_y_scroll()
-                .p_2()
+                .pad(Space::S4)
                 .bg(colours::BG_CHROME.hsla())
                 .child(text(offer.preview.clone()))
                 .thumbs();
             mark("ade-panel-forward-preview", body).font_data()
         });
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_1()
+        let body = column(Space::S2)
             .child(head)
             .child(mark("ade-panel-forward-items", items))
             .children(dropped)

@@ -10,7 +10,7 @@ pub trait Surface: Styled + Sized {
     /// Popover, menu and toast.
     fn floating_surface(self) -> Self {
         self.radius()
-            .border_1()
+            .framed()
             .edge()
             .bg(colours::BG_ELEVATED.hsla())
             .text_color(colours::FG.hsla())
@@ -20,7 +20,7 @@ pub trait Surface: Styled + Sized {
     /// Dialog, command palette and text prompt.
     fn dialog_surface(self) -> Self {
         self.radius()
-            .border_1()
+            .framed()
             .edge()
             .bg(colours::BG_DIALOG.hsla())
             .text_color(colours::FG.hsla())

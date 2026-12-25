@@ -4,7 +4,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -14,11 +14,14 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
+use kira_ui::mark;
 use kira_ui::overlay::point_popover;
+use kira_ui::scale::{Space, Width};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::style::revealed;
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{column, row};
 use kira_wire::adewire::{TaskPatch, UpdateTaskArgs};
 use kira_wire::bridge;
 
@@ -366,14 +369,10 @@ impl PlanView {
                 )],
             )
         });
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_1p5()
+        row(Space::S3)
             .child(
                 div()
-                    .w(px(96.))
+                    .wide(Width::W24)
                     .child(form_input("ade-estimate-num", &open.input)),
             )
             // A press on a unit must not blur the number first, which would save the old unit.
@@ -387,11 +386,7 @@ impl PlanView {
             )
             .children(clear)
             .when_some(hint, |line, hint| {
-                line.child(
-                    div()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(hint)),
-                )
+                line.child(kira_ui::controls::subtle(hint))
             })
     }
 
@@ -400,14 +395,9 @@ impl PlanView {
             EstSlot::Popover => &self.estimate,
             EstSlot::Panel => &self.panel.estimating,
         };
-        action.error().map(|error| {
-            mark(
-                "ade-estimate-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
-            )
-        })
+        action
+            .error()
+            .map(|error| mark("ade-estimate-error", toned(Tone::Error, error.to_string())))
     }
 
     pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -415,13 +405,7 @@ impl PlanView {
         let line = self.estimate_line(EstSlot::Popover, open, cx);
         let error = self.estimate_error(EstSlot::Popover);
         let view = cx.entity();
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_0p5()
-            .p_2()
-            .child(line)
-            .children(error);
+        let body = column(Space::S1).pad(Space::S4).child(line).children(error);
         Some(
             point_popover("ade-row-est-popover", open.at)
                 .on_close(move |_, cx| {

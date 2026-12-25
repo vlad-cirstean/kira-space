@@ -1,10 +1,13 @@
 //! A branch's worktree setup: the prepare script's state, its log and Retry.
 
+use kira_ui::column;
+use kira_ui::controls::muted;
+use kira_ui::scale::{Extent, Space};
 use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, div, px,
+    Subscription, Task, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
@@ -20,7 +23,6 @@ use kira_query::hub;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, ScriptState, action_button, alert, script_progress,
 };
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{BranchArgs, LogChunk, ReadLogArgs};
 use kira_wire::bridge;
@@ -199,7 +201,7 @@ impl Render for Setup {
             );
         }
         if state != ScriptState::Ready {
-            block = block.child(div().flex().flex_col().h(px(160.)).child(log));
+            block = block.child(kira_ui::column(Space::S0).h(Extent::H40.px()).child(log));
         }
         let error = self.retry.error().map(|error| {
             mark(
@@ -207,16 +209,11 @@ impl Render for Setup {
                 alert(AlertVariant::Error).child(text(error.to_string())),
             )
         });
-        let progress = div().flex().flex_col().gap_1().child(block).children(error);
-        let heading = div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-            cx,
-            space::ADE_SETUP_TITLE_LABEL,
-            &[],
-        )));
-        let body =
-            div().flex().flex_col().gap_0p5().child(heading).child(
-                mark("ade-setup-progress", progress).data("branch-id", self.branch_id.clone()),
-            );
+        let progress = column(Space::S2).child(block).children(error);
+        let heading = muted(t(cx, space::ADE_SETUP_TITLE_LABEL, &[]));
+        let body = column(Space::S1)
+            .child(heading)
+            .child(mark("ade-setup-progress", progress).data("branch-id", self.branch_id.clone()));
         mark("ade-worktree-setup", body)
     }
 }

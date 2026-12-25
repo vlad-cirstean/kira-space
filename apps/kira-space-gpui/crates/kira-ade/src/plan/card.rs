@@ -2,8 +2,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, ClickEvent, Context, FontWeight, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
+    AnyElement, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
 use kira_core::hosts::host_badge;
@@ -12,8 +12,9 @@ use kira_i18n::messages::catalog::common;
 use kira_ui::controls::DATA_FONT;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::{CARD_GRIP_W, CARD_MENU_X, Height, Leading, Space};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use super::PlanView;
@@ -23,6 +24,7 @@ use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
 use super::said;
+use super::status::CellPlace;
 
 impl PlanView {
     pub(super) fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -51,12 +53,10 @@ impl PlanView {
                 view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
             })
         });
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .bg(colours::BG_CHROME.hsla())
             .radius()
-            .border_1()
+            .framed()
             .border_color(if selected {
                 colours::FG.hsla()
             } else {
@@ -82,7 +82,7 @@ impl PlanView {
         }
         // Its own box: the card's border and corners are not the task's.
         let mut task_mark =
-            mark("ade-task", div().flex().flex_col().child(card_mark)).data("task-id", task_id);
+            mark("ade-task", kira_ui::column(Space::S0).child(card_mark)).data("task-id", task_id);
         if selected {
             task_mark = task_mark.data("selected", "true");
         }
@@ -95,33 +95,24 @@ impl PlanView {
         let head_focus = self.focus_mark(format!("card:{task_id}"), cx);
         let adding = self.card_add.as_ref().is_some_and(|a| a.task_id == task_id);
         // The add button lies over the title's end, so it covers neither the key nor reflows.
-        let named = div()
+        let named = kira_ui::row(Space::S3)
             .relative()
-            .flex()
             .flex_1()
             .min_w_0()
-            .items_center()
-            .gap(px(6.0))
             .child(self.card_title(card, cx))
             .child(hover_actions(
                 "ade-card-actions",
-                div()
+                kira_ui::row(Space::S0)
                     .absolute()
                     .top_0()
                     .bottom_0()
                     .right_0()
-                    .flex()
-                    .items_center()
                     .child(self.card_add_button(card, cx)),
                 HEAD_GROUP,
                 &head_focus,
                 adding,
             ));
-        let title = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(6.0))
+        let title = kira_ui::row(Space::S3)
             .child(named)
             .when(!card.key.is_empty(), |line| {
                 line.child(
@@ -138,31 +129,21 @@ impl PlanView {
                     .font_data(),
                 )
             });
-        let second = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .child(self.status_cell(card, cx))
+        let second = kira_ui::row(Space::S4)
+            .child(self.status_cell(card, CellPlace::Card, cx))
             .child(mark(
                 "ade-card-meta",
-                div()
+                kira_ui::column(Space::S0)
                     .flex_1()
-                    .truncate()
-                    .text_scale(TextSize::Sm)
-                    .line_height(px(14.0))
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(card.meta.clone())),
+                    .min_w_0()
+                    .line_height(Leading::L14.px())
+                    .child(kira_ui::controls::hint(card.meta.clone()).truncate()),
             ))
             .child(mark(
                 "ade-head-chips",
-                div()
-                    .flex()
-                    .flex_row()
+                kira_ui::row(Space::S2)
                     .min_w_0()
                     .overflow_hidden()
-                    .items_center()
-                    .gap_1()
                     .children(card.tag.map(|tag| tag.draw(card, cx)))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
@@ -188,7 +169,7 @@ impl PlanView {
                     .flex_none()
                     .justify_end()
                     .overflow_hidden()
-                    .w(px(2.0 * lengths::CONTROL_H + 6.0))
+                    .w(Height::Control.px() * 2. + Space::S3.px())
                     .child(self.estimate_chip(card, cx)),
             ));
         let key_task = task_id.clone();
@@ -198,14 +179,10 @@ impl PlanView {
         } else {
             band
         };
-        let head = div()
+        let head = kira_ui::row(Space::S3)
             .id(SharedString::from(format!("ade-card-head-{task_id}")))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(6.0))
-            .px_2()
-            .h(px(44.))
+            .pad_x(Space::S4)
+            .tall(Height::BoardRow)
             .cursor_pointer()
             .bg(ground.hsla())
             .hover(move |style| style.bg(lifted.hsla()))
@@ -215,7 +192,7 @@ impl PlanView {
                 let key = &event.keystroke;
                 if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
                     cx.stop_propagation();
-                    let at = point(px(HEAD_MENU_X), window.mouse_position().y);
+                    let at = point(px(CARD_MENU_X), window.mouse_position().y);
                     this.open_card_menu(&key_task, at, window, cx);
                 }
             }))
@@ -227,14 +204,12 @@ impl PlanView {
                 "ade-row-lead",
                 div()
                     .flex_none()
-                    .w(px(24.))
+                    .w(px(CARD_GRIP_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
             .child(mark(
                 "ade-head-lines",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .child(mark("ade-head-title", title))
@@ -260,7 +235,7 @@ impl PlanView {
             .flex_1()
             .truncate()
             .text_scale(TextSize::Lg)
-            .font_weight(FontWeight::MEDIUM)
+            .medium()
             .delayed_tooltip(tooltip(card.title.clone(), None))
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {
@@ -274,9 +249,6 @@ impl PlanView {
 }
 
 pub(super) const HEAD_GROUP: &str = "ade-card-head";
-/// Where the menu opens from the keyboard.
-pub(super) const HEAD_MENU_X: f32 = 48.;
-
 type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
 
 /// Opens the task's menu at the pointer.

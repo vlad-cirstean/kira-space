@@ -3,16 +3,18 @@
 
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window, div,
+    Window,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, tool_button};
 use kira_ui::mark;
 use kira_ui::overlay::{TooltipCard, tooltip_card};
+use kira_ui::row;
+use kira_ui::scale::Space;
 use kira_wire::adewire::{FilesWindowArgs, Task};
 use kira_wire::bridge;
 
@@ -42,11 +44,8 @@ impl PlanView {
         let task = self
             .board(cx)
             .and_then(|board| board.tasks.iter().find(|t| t.id == card.task_id).cloned());
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_1()
             .children(task.as_ref().and_then(|task| self.start_button(task, cx)))
             .child(self.archive_button(card, cx))
             .children(self.review_action(card, cx))
@@ -91,9 +90,9 @@ impl PlanView {
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
         action_button("ade-panel-archive")
             .icon("archive")
-            .name(label.clone())
+            .label(label.clone())
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+            .size(ButtonSize::Kira)
             .tooltip(tooltip_card(label))
             .disabled(self.running(OpKind::Archive, &card.task_id))
             .on_press(move |window, cx| {
@@ -194,16 +193,10 @@ impl PlanView {
         let view = cx.entity();
         let task_id = card.task_id.clone();
         let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
-        action_button("ade-panel-more")
-            .icon("ellipsis")
-            .name(label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(label))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
-            })
+        tool_button("ade-panel-more", "ellipsis", label).on_press(move |window, cx| {
+            let at = window.mouse_position();
+            view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
+        })
     }
 }
 

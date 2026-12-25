@@ -1,9 +1,13 @@
 //! The hover card of a pull request glyph: title, state and each part the host reports.
 
+use kira_ui::column;
+use kira_ui::controls::muted;
+use kira_ui::scale::{Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyView, App, FontWeight, Hsla, ParentElement as _, Styled as _, Window, div, px};
+use gpui::{AnyView, App, Hsla, ParentElement as _, Styled as _, Window, div};
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::tags::PrLook;
 use kira_core::text::t;
@@ -129,16 +133,9 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
                     .flex_1()
                     .when_some(line.colour, |el, colour| el.text_color(colour))
                     .child(text(line.value.clone()));
-                div()
-                    .flex()
-                    .gap_3()
-                    .child(
-                        div()
-                            .flex_none()
-                            .w(px(80.))
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(line.label.clone())),
-                    )
+                kira_ui::row(Space::S5)
+                    .items_start()
+                    .child(muted(line.label.clone()).flex_none().wide(Width::W20))
                     .child(
                         mark("pr-glyph-part", value)
                             .role(gpui::Role::Definition, line.value.clone())
@@ -147,15 +144,10 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
             });
             let title = mark(
                 "tooltip-details-title",
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(text(tip.title.clone())),
+                div().medium().child(text(tip.title.clone())),
             );
-            let body = div()
-                .flex()
-                .flex_col()
-                .gap_0p5()
-                .max_w(px(360.))
+            let body = column(Space::S1)
+                .max_wide(Width::W90)
                 .child(title)
                 .children(rows);
             mark("tooltip", mark("pr-glyph-tip", body)).data("slot", "tooltip-content")

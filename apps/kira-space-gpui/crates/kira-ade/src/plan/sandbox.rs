@@ -1,18 +1,20 @@
 //! The task's sandbox as a card chip, with its settings, enforcement and denial in a popover.
 
-use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _, div,
-};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, SharedString};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity,
     action_button, alert, badge, key_value_list,
 };
 use kira_ui::overlay::point_popover;
-use kira_ui::tokens::colours;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{AckSandboxDenialArgs, Board, Task};
 use kira_wire::bridge;
@@ -158,7 +160,6 @@ impl PlanView {
         let board = self.board(cx)?;
         let task = board.tasks.iter().find(|task| task.id == task_id)?;
         let model = chip(task, &board, cx)?;
-        let muted = |line: String| div().text_color(colours::FG_MUTED.hsla()).child(text(line));
         let denial = task.sandbox_denial.as_ref().map(|denial| {
             let line = t(
                 cx,
@@ -168,10 +169,7 @@ impl PlanView {
                     ("target", Arg::Text(denial.target.clone())),
                 ],
             );
-            let body = div()
-                .flex()
-                .flex_col()
-                .gap_1()
+            let body = column(Space::S2)
                 .child(text(line))
                 .child(muted(relative(denial.at, cx)));
             mark("ade-sandbox-denial", alert(AlertVariant::Warn).child(body))
@@ -203,11 +201,8 @@ impl PlanView {
             "ade-sandbox-exec-note",
             muted(t(cx, space::ADE_SANDBOX_EXEC_NOTE_BODY, &[])),
         );
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .p_2()
+        let body = column(Space::S4)
+            .pad(Space::S4)
             .children(denial)
             .child(key_value_list(
                 KeyValueDensity::Compact,
@@ -221,7 +216,7 @@ impl PlanView {
         let view = cx.entity();
         Some(
             point_popover("ade-sandbox-popover", at)
-                .width(320.)
+                .width(f32::from(Width::W80.px()))
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         this.sandbox_popover_at = None;

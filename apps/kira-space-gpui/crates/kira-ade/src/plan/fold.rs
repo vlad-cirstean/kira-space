@@ -5,6 +5,8 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 use kira_ui::controls::{Press, focus_for, pressable};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
@@ -39,8 +41,8 @@ impl RenderOnce for FoldToggle {
         let body = pressable(id, &focus, false, Some(self.press))
             .role(Role::Button)
             .aria_expanded(self.open)
-            .px_2()
-            .py_1()
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .cursor_pointer()
             .text_color(colours::ACCENT.hsla())
             .child(text(self.label));

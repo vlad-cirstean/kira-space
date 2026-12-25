@@ -210,7 +210,13 @@ test('Main tab has no notes rows; notes live in the Activity tab', async ({ rela
 });
 
 test('a note typed in the composer is sent once, as AddNote', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  const [added] = contract<{ handovers: object[] }>(
+    'ade-notes',
+    'AdeTaskService.Handovers#chain',
+  ).handovers;
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskAddNote, response: added },
+  ]);
   await openTask(page, 'T_notif');
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-note-add"]').click();
