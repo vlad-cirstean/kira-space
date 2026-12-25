@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Subscription, WeakEntity, Window, div, px,
+    ParentElement as _, Render, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
