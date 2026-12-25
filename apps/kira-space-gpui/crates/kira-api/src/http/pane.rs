@@ -118,7 +118,9 @@ impl HttpView {
         let curl = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
         let core = &mut self.core;
         let state = run_state(&core.tab_id, &core.tr, &mut core.tick, cx);
-        bar.child(state)
+        // The web's `ml-auto` spacer: it takes a gap of its own.
+        bar.child(div())
+            .child(state)
             .child(
                 tool_button("http-copy-as-curl", "terminal", curl.clone())
                     .tooltip(tooltip_card(curl).shortcut(chord(ShortcutId::ApiCopyAsCurl, cx)))

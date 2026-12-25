@@ -290,6 +290,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .justify_center()
             .items_center()
             .size(px(GLYPH_BOX))
+            .text_color(colours::FG_MUTED.hsla())
             .child(icon(glyph_name).size(GLYPH));
         if let Some((colour, rest, _)) = &tint {
             head = head.bg(rest.hsla());

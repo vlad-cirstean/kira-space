@@ -198,6 +198,8 @@ impl GrpcView {
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
+            // The web's `ml-auto` spacer: it takes a gap of its own.
+            .child(div())
             .child({
                 let core = &mut self.core;
                 run_state(&core.tab_id, &core.tr, &mut core.tick, cx)

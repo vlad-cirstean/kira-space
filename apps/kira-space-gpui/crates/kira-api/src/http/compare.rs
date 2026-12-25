@@ -211,13 +211,19 @@ impl CompareDialog {
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(px(lengths::S_3))
+                .gap(px(lengths::S_4))
+                .px(px(lengths::S_4))
+                .py(px(lengths::S_3))
                 .child(side(
                     "http-diff-status-a",
                     &loaded.before.entry,
                     &loaded.times[0],
                 ))
-                .child(kira_ui::icon("arrow-right"))
+                .child(
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(kira_ui::icon("arrow-right").size(12.0)),
+                )
                 .child(side(
                     "http-diff-status-b",
                     &loaded.after.entry,
@@ -233,6 +239,7 @@ impl CompareDialog {
             div()
                 .flex_1()
                 .min_w_0()
+                .px(px(lengths::S_4))
                 .font_family(DATA_FONT)
                 .child(text(value.to_owned()))
         };
@@ -243,12 +250,11 @@ impl CompareDialog {
                 .items_center()
                 .flex_none()
                 .min_h(px(HEADER_ROW))
-                .gap(px(lengths::S_3))
-                .px(px(lengths::S_4))
                 .child(
                     div()
                         .flex_none()
-                        .w(px(80.0))
+                        .w(px(72.0))
+                        .px(px(lengths::S_4))
                         .text_scale(TextSize::Sm)
                         .text_color(colour)
                         .child(text(t(cx, status, &[]))),
@@ -257,6 +263,7 @@ impl CompareDialog {
                     div()
                         .flex_none()
                         .w(px(160.0))
+                        .px(px(lengths::S_4))
                         .font_family(DATA_FONT)
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(row.name.clone())),
@@ -268,18 +275,22 @@ impl CompareDialog {
     }
 
     fn column_heads(cx: &App) -> AnyElement {
-        let head = |message| div().flex_1().min_w_0().child(text(t(cx, message, &[])));
+        let head = |message| {
+            div()
+                .flex_1()
+                .min_w_0()
+                .px(px(lengths::S_4))
+                .child(text(t(cx, message, &[])))
+        };
         div()
             .flex()
             .flex_none()
             .items_center()
             .min_h(px(HEADER_ROW))
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_4))
             .bg(colours::BG_ELEVATED.hsla())
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(div().flex_none().w(px(80.0)))
+            .child(div().flex_none().w(px(72.0)))
             .child(div().flex_none().w(px(160.0)))
             .child(head(studio::HTTP_DIFF_BEFORE_LABEL))
             .child(head(studio::HTTP_DIFF_AFTER_LABEL))
@@ -296,6 +307,8 @@ impl CompareDialog {
             .flex_col()
             .flex_none()
             .max_h(px(160.0))
+            .px(px(lengths::S_4))
+            .py(px(lengths::S_2))
             .overflow_y_scroll()
             .child(Self::column_heads(cx))
             .children(
@@ -333,7 +346,8 @@ impl CompareDialog {
         let mut column = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_3))
+            .size_full()
+            .min_h_0()
             .line_height(relative(1.5))
             .child(self.summary(loaded, cx))
             .child(self.headers(loaded, cx));
@@ -355,7 +369,7 @@ impl CompareDialog {
                 }
                 column = column.child(mark(
                     "http-diff-merge",
-                    div().h(px(320.0)).child(diff.clone()),
+                    div().flex_1().min_h_0().child(diff.clone()),
                 ));
             }
         }
@@ -369,7 +383,9 @@ impl Render for CompareDialog {
         let view = self
             .frame
             .dialog("http-diff-dialog", title, cx)
-            .size(DialogSize::Xxl);
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .flush_body();
         match self.loaded.take() {
             None => view.body(div()),
             Some(Err(error)) => {
