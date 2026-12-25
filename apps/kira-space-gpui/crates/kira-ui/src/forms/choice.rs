@@ -10,8 +10,8 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
@@ -25,6 +25,7 @@ use crate::forms::input::frame;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
+use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
@@ -1212,13 +1213,30 @@ pub fn pick_select(
     label: impl Into<SharedString>,
     picks: &[Pick],
     cx: &App,
-) -> AnyElement {
+) -> FormSelect {
     let listed = Listed {
         picks,
         picked: state.read(cx).selected_index(cx).map(|at| at.row),
         ..Listed::default()
     };
-    form_select(testid, state, label, SelectSize::Kira, false, false, listed).into_any_element()
+    form_select(testid, state, label, SelectSize::Kira, false, false, listed)
+}
+
+/// The element [`form_select`] builds.
+#[derive(IntoElement)]
+pub struct FormSelect {
+    body: AnyElement,
+    fit: Option<Fit>,
+}
+
+impl FormSelect {
+    fit_method!();
+}
+
+impl RenderOnce for FormSelect {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        fitted(self.fit, self.body)
+    }
 }
 
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here
@@ -1231,7 +1249,7 @@ pub fn form_select<'a, D>(
     invalid: bool,
     disabled: bool,
     listed: impl Into<Listed<'a>>,
-) -> impl IntoElement
+) -> FormSelect
 where
     D: gpui_component::searchable_list::SearchableListDelegate + 'static,
     <D::Item as gpui_component::searchable_list::SearchableListItem>::Value: PartialEq + Clone,
@@ -1295,7 +1313,7 @@ where
     } else {
         el.into_any_element()
     };
-    mark(testid, el).flag("invalid", invalid).widget(Widget {
+    let marked = mark(testid, el).flag("invalid", invalid).widget(Widget {
         disabled,
         role: Some(Role::ComboBox),
         label: Some(label),
@@ -1304,5 +1322,9 @@ where
             .and_then(|at| listed.picks.get(at))
             .map(|p| p.value.clone()),
         ..Widget::default()
-    })
+    });
+    FormSelect {
+        body: marked.into_any_element(),
+        fit: None,
+    }
 }

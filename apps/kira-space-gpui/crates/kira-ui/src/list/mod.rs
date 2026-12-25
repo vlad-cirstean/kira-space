@@ -11,7 +11,7 @@ mod row;
 mod sticky;
 mod virtual_list;
 
-pub use edge::edge_scroll;
+pub use edge::{drag_ghost, drop_line, edge_scroll};
 pub use keys::{NavAction, NavRow, Typeahead, navigate};
 pub use row::{ItemRow, list_row};
 pub use sticky::STICKY_MAX_ROWS;

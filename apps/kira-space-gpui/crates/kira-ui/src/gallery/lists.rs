@@ -6,7 +6,7 @@ use gpui::{
 
 use crate::forms::InputSize;
 use crate::icon::icon;
-use crate::list::{ListRow, virtual_list};
+use crate::list::{ListRow, drag_ghost, drop_line, virtual_list};
 use crate::mark::{mark, text};
 use crate::picker::{
     BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker, combobox,
@@ -169,6 +169,14 @@ impl RenderOnce for Lists {
                 )
                 .step(5)
                 .placeholder("Search"),
+            ))
+            .child(section(
+                "Drag label and drop line",
+                div()
+                    .relative()
+                    .h(Density::Compact.row_height())
+                    .child(mark("gallery-drag-ghost", drag_ghost("main.rs")))
+                    .child(mark("gallery-drop-line", drop_line(true, colours::ACCENT))),
             ))
             .child(section(
                 "Combobox, loading",

@@ -19,11 +19,12 @@ use gpui::{
 };
 
 use crate::icon::{file_icon, icon};
+use crate::list::drag_ghost;
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
 use crate::style::sr_only;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, drag_ghost};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Debug)]

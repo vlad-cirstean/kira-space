@@ -7,13 +7,16 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_of, data_text, field_help, hint, hint_of, inked,
-    inked_medium, inked_semibold, muted, muted_sm, note, reset_button, show_more, sized, tint,
-    toned, toned_icon, tool_button,
+    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, glyph_line,
+    hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note, reset_button,
+    show_more, sized, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
-use crate::layout::{Separator, Side, column, data_line, row, ruled, separator, title_band};
+use crate::layout::{
+    Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
+    title_band,
+};
 use crate::list::list_row;
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
@@ -22,8 +25,8 @@ use crate::panel::{
     detail_header, find_bar, panel, settings_frame, split_panes, status_bar, tab_strip, tabs,
     toolbar, workbench_frame,
 };
-use crate::scale::{IconSize, Space};
-use crate::style::TextSize;
+use crate::scale::{Height, IconSize, Space, Width};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{Colour, colours};
 
 /// One page: every panel, bar, frame, tab and log widget in every state.
@@ -141,6 +144,15 @@ fn quiet_text() -> impl IntoElement {
             "gallery-inked-semibold",
             inked_semibold(colours::SYNTAX_KEYWORD, "GET"),
         ))
+        .child(mark(
+            "gallery-clipped",
+            clipped("A path too long for its box: crates/kira-ui/src/controls/quiet.rs")
+                .wide(Width::W120),
+        ))
+        .child(mark(
+            "gallery-glyph-line",
+            glyph_line("error", "Connection refused", colours::ERROR),
+        ))
 }
 
 fn bands() -> impl IntoElement {
@@ -153,6 +165,24 @@ fn bands() -> impl IntoElement {
             "gallery-ruled",
             ruled(Side::Bottom, Space::S1, None).child(text("Ruled off")),
         ))
+        .child(mark(
+            "gallery-ruled-row",
+            ruled_row(Side::Top, Space::S2, colours::BG_CHROME.hsla())
+                .child(text("Ruled off"))
+                .child(muted("in a row")),
+        ))
+        .children(
+            [
+                ("gallery-pane-base", Ground::Base),
+                ("gallery-pane-chrome", Ground::Chrome),
+                ("gallery-pane-elevated", Ground::Elevated),
+            ]
+            .map(|(id, ground)| {
+                div()
+                    .tall(Height::Row)
+                    .child(mark(id, pane_root(ground).child(text("A pane"))))
+            }),
+        )
         .child(mark(
             "gallery-data-line",
             data_line(Space::S2)
@@ -476,8 +506,8 @@ impl RenderOnce for Panels {
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
             .child(section("Tool buttons", 60.0, buttons()))
-            .child(section("Quiet text and separators", 148.0, quiet_text()))
-            .child(section("Bands and data lines", 100.0, bands()))
+            .child(section("Quiet text and separators", 192.0, quiet_text()))
+            .child(section("Bands and data lines", 220.0, bands()))
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
             .child(section("List rows", 80.0, list_rows()))

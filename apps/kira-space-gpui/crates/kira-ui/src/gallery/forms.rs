@@ -22,6 +22,7 @@ use crate::forms::{
 use crate::icon::icon;
 use crate::mark::text;
 use crate::tokens::{colours, lengths};
+use crate::{Fit, Width};
 
 /// The widgets this page draws, one name per public widget of `forms`.
 pub const WIDGETS: &[&str] = &[
@@ -681,13 +682,11 @@ impl Render for FormsGallery {
             ))
             .child(section(
                 "pick_select",
-                row(vec![pick_select(
-                    "pick",
-                    &self.picks,
-                    "Branch",
-                    &gallery_picks(),
-                    cx,
-                )]),
+                row(vec![
+                    pick_select("pick", &self.picks, "Branch", &gallery_picks(), cx)
+                        .fit(Fit::Wide(Width::W40))
+                        .into_any_element(),
+                ]),
             ))
             .child(section(
                 "pair_wrapping",

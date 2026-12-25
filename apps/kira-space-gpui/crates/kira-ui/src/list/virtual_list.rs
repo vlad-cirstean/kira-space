@@ -18,11 +18,11 @@ use gpui::{
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 
+use super::edge::drag_ghost;
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use super::sticky::{Band, RenderPinned};
 use super::text_input_focused;
 use crate::mark::{Widget, mark};
-use crate::style::drag_ghost;
 use crate::tokens::lengths;
 
 /// Builds the row at an index.
