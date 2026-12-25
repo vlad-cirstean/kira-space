@@ -335,6 +335,46 @@ pub fn alert(variant: AlertVariant) -> Alert {
     }
 }
 
+/// A red alert holding one message, under `testid`; nothing at all without one. Pass it to
+/// `children`, which then takes no room for an absent error.
+pub fn error_alert(
+    testid: impl Into<SharedString>,
+    message: Option<impl Into<SharedString>>,
+) -> ErrorAlert {
+    ErrorAlert(message.map(|message| {
+        let message: SharedString = message.into();
+        alert(AlertVariant::Error)
+            .testid(testid)
+            .child(text(message))
+    }))
+}
+
+pub struct ErrorAlert(Option<Alert>);
+
+impl ErrorAlert {
+    /// Flush across its container, as a band under a toolbar.
+    #[must_use]
+    pub fn strip(mut self) -> Self {
+        self.0 = self.0.map(|alert| alert.strip(true));
+        self
+    }
+
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.0 = self.0.map(|alert| alert.action(action));
+        self
+    }
+}
+
+impl IntoIterator for ErrorAlert {
+    type Item = Alert;
+    type IntoIter = std::option::IntoIter<Alert>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
 impl Alert {
     /// A named region in place of an alert, for a box that must not interrupt.
     #[must_use]

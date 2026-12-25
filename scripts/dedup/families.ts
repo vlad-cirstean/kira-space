@@ -540,6 +540,13 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
   },
   {
+    id: 'gpui-error-alert',
+    rs: {
+      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)\s*\.child\(\s*(?:\w+::)*text\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
