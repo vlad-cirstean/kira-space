@@ -1,5 +1,6 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
+use kira_ui::forms::section_heading;
 use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
@@ -126,11 +127,9 @@ impl Panel {
 
 /// A part of the task panel under a muted heading.
 pub(crate) fn section(heading: String) -> gpui::Div {
-    column(Space::S2).pt(Space::S5.px()).child(
-        div()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(heading)),
-    )
+    column(Space::S2)
+        .pt(Space::S5.px())
+        .child(section_heading(heading).flush())
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -522,9 +521,16 @@ impl PlanView {
                     .child(self.status_cell(card, cx))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
-                    ),
-            )
-            .children(title.map(|field| div().flex().text_scale(TextSize::Lg).child(field)));
+                    )
+                    .children(title.map(|field| {
+                        div()
+                            .flex()
+                            .flex_1()
+                            .min_w_0()
+                            .text_scale(TextSize::Lg)
+                            .child(field)
+                    })),
+            );
         // Empty notes take no padding: the tab row then sits right under the band.
         let mut notes: Vec<AnyElement> = runs
             .into_iter()

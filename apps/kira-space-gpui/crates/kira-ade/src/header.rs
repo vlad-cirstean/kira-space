@@ -90,9 +90,9 @@ impl PlanView {
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
         action_button("ade-panel-archive")
             .icon("archive")
-            .name(label.clone())
+            .label(label.clone())
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+            .size(ButtonSize::Kira)
             .tooltip(tooltip_card(label))
             .disabled(self.running(OpKind::Archive, &card.task_id))
             .on_press(move |window, cx| {

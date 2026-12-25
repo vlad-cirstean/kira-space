@@ -3,7 +3,8 @@
 
 use kira_ui::column;
 use kira_ui::controls::{Tone, subtle, toned};
-use kira_ui::scale::{Extent, Space};
+use kira_ui::forms::section_heading;
+use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -167,15 +168,13 @@ impl PlanView {
             .flex()
             .flex_col()
             .child(
-                kira_ui::row(Space::S4)
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(t(cx, common::MODULE_BRANCHES_LABEL, &[]))),
+                add_repo
+                    .into_iter()
+                    .fold(
+                        section_heading(t(cx, common::MODULE_BRANCHES_LABEL, &[])).flush(),
+                        |heading, add| heading.action(add),
                     )
-                    .children(add_repo)
-                    .child(add_branch),
+                    .action(add_branch),
             )
             .children(error)
             .into_any_element()
@@ -218,13 +217,20 @@ impl PlanView {
         }
         let lead = lead_session_of(&mine).to_string();
         let view = cx.entity();
-        let button = sessions_button("ade-branch-sessions", &row.id, found, !lead.is_empty(), cx)
-            .on_press(move |_, cx| {
-                view.update(cx, |this, cx| {
-                    this.panel.show_session(&task_id, &lead);
-                    cx.notify();
-                });
+        let button = sessions_button(
+            "ade-branch-sessions",
+            &row.id,
+            found,
+            !lead.is_empty(),
+            IconSize::Xs,
+            cx,
+        )
+        .on_press(move |_, cx| {
+            view.update(cx, |this, cx| {
+                this.panel.show_session(&task_id, &lead);
+                cx.notify();
             });
+        });
         let id = SharedString::from(format!("ade-branch-sessions-{}", row.id));
         Some(div().id(id).child(button).into_any_element())
     }
