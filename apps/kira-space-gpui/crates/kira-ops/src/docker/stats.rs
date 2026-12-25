@@ -1,5 +1,7 @@
 //! A container's live usage: the header cells and the Stats tab.
 
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
@@ -11,7 +13,7 @@ use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{KeyValueColumns, KeyValueDensity, key_value_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::StatsSample;
 
 use super::common::{Measurement, measured_section, muted, section, sparkline, usage_bar};
@@ -42,10 +44,7 @@ pub(super) fn stats_pane(
         .unwrap_or_default();
     let taken_at = measured.as_ref().map(|s| s.taken_at.clone());
     let size_body = measured.map(|s| {
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        column(Space::S2)
             .child(fact(
                 t(cx, docker::SIZE_WRITABLE_LAYER_LABEL, &[]),
                 "docker-size-rw",
@@ -76,7 +75,7 @@ pub(super) fn stats_pane(
         window,
         cx,
     );
-    let mut body = div().flex().flex_col().gap(px(lengths::S_4)).child(size);
+    let mut body = column(Space::S4).child(size);
     match latest {
         _ if !running => {
             body = body.child(mark(
@@ -98,20 +97,14 @@ pub(super) fn stats_pane(
 /// CPU and memory of a running container, in the detail header.
 pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
     let cell = |label: String, value: String, share: f64| {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        row(Space::S2)
             .child(text(label))
             .child(div().text_color(colours::FG.hsla()).child(text(value)))
             .child(div().w(px(40.0)).child(usage_bar(share)))
     };
     mark(
         "docker-detail-live",
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_4))
+        row(Space::S4)
             .child(cell(
                 t(cx, common::METRIC_CPU_LABEL, &[]),
                 percent(sample.cpu_percent),
@@ -129,7 +122,7 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
 fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
     div()
         .flex()
-        .gap(px(lengths::S_4))
+        .gap_by(Space::S4)
         .child(muted(label))
         .child(mark(testid, div().child(text(value))))
         .into_any_element()
@@ -148,10 +141,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
             ))
             .child(muted(note))
     };
-    let cpu = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_2))
+    let cpu = column(Space::S2)
         .child(big(
             "docker-stats-cpu",
             percent(latest.cpu_percent),
@@ -167,10 +157,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
             colours::ACCENT.hsla(),
             px(96.0),
         ));
-    let mem = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_2))
+    let mem = column(Space::S2)
         .child(big(
             "docker-stats-mem",
             bytes(latest.mem_usage as f64),
@@ -209,10 +196,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
         ],
     )
     .data_values();
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_4))
+    column(Space::S4)
         .child(section(t(cx, common::METRIC_CPU_LABEL, &[]), cpu))
         .child(section(t(cx, common::METRIC_MEMORY_LABEL, &[]), mem))
         .child(section(t(cx, docker::STATS_IO_TITLE, &[]), io))

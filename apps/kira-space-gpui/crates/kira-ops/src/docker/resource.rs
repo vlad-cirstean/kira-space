@@ -12,9 +12,10 @@ use kira_ui::controls::{
     key_value_list, status_dot,
 };
 use kira_ui::icon;
+use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
-use kira_ui::tokens::lengths;
 
 use super::common::{date_time, icon_button, muted, section};
 use super::detail::scroller;
@@ -34,10 +35,7 @@ pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyEleme
     });
     mark(
         "docker-inspect",
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        column(Space::S2)
             .child(div().flex().justify_end().child(copy))
             .child(mark(
                 "docker-inspect-json",
@@ -178,10 +176,7 @@ pub(super) fn resource_detail(
         .inspect()
         .and_then(|query| query.state(cx).data.map(|r| r.raw.clone()));
 
-    let header = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
+    let header = row(Space::S3)
         .child(icon(found.glyph).size(16.0))
         .child(mark(
             "docker-resource-title",
@@ -211,10 +206,7 @@ pub(super) fn resource_detail(
                 .name(name.clone())
                 .variant(ButtonVariant::Ghost)
                 .content(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
+                    row(Space::S3)
                         .child(status_dot(tone, false, None))
                         .child(text(SharedString::from(name))),
                 )
@@ -230,10 +222,7 @@ pub(super) fn resource_detail(
         });
         div().flex().flex_col().children(rows).into_any_element()
     };
-    let mut body = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_4))
+    let mut body = column(Space::S4)
         .child(header)
         .child(section(
             t(cx, common::DETAILS_TITLE, &[]),

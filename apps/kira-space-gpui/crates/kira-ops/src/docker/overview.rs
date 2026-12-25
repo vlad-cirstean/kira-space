@@ -1,5 +1,7 @@
 //! The engine overview: counts, live usage, disk, the container table and the engine's facts.
 
+use kira_ui::layout::{self, column};
+use kira_ui::scale::Space;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -22,7 +24,7 @@ use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
@@ -125,13 +127,10 @@ impl OverviewView {
             .variant(ButtonVariant::Toolbar)
             .pending(self.store.read(cx).refreshing(cx))
             .on_press(|_, cx| Docker::reread(cx));
-        div()
-            .flex()
+        layout::row(Space::S3)
             .flex_none()
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_4))
+            .pad(Space::S4)
             .child(div().text_scale(TextSize::Lg).child(text(t(
                 cx,
                 docker::ENGINE_TITLE_TITLE,
@@ -199,10 +198,8 @@ impl OverviewView {
             0.0
         };
         let amount = |testid: &'static str, value: String, note: String| {
-            div()
-                .flex()
+            layout::row(Space::S2)
                 .items_baseline()
-                .gap(px(lengths::S_2))
                 .child(mark(
                     testid,
                     div().text_scale(TextSize::Lg).child(text(value)),
@@ -218,10 +215,7 @@ impl OverviewView {
                 .w(gpui::relative(count as f32 / total))
                 .bg(colour.hsla())
         };
-        let status = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let status = column(Space::S2)
             .child(amount(
                 "docker-engine-count",
                 engine.running.to_string(),
@@ -251,10 +245,7 @@ impl OverviewView {
                 )),
             ));
         let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
+            column(Space::S2)
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
                 .child(sparkline(values, Some(top), colour.hsla(), px(32.0)))
@@ -309,11 +300,8 @@ impl OverviewView {
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::KiraLg)
                         .content(
-                            div()
-                                .flex()
+                            layout::row(Space::S4)
                                 .w_full()
-                                .items_center()
-                                .gap(px(lengths::S_4))
                                 .child(icon(glyph).size(13.0))
                                 .child(div().flex_1().child(text(label)))
                                 .child(muted(count.to_string()))
@@ -330,7 +318,7 @@ impl OverviewView {
         div()
             .flex()
             .flex_wrap()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .child(cell(
                 t(cx, common::FIELD_STATUS_LABEL, &[]),
                 status.into_any_element(),
@@ -465,8 +453,8 @@ impl OverviewView {
             .child(
                 div()
                     .flex()
-                    .gap(px(lengths::S_4))
-                    .px(px(lengths::S_4))
+                    .gap_by(Space::S4)
+                    .pad_x(Space::S4)
                     .child(div().w(px(8.0)).flex_none())
                     .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
                     .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), Some(IMAGE_W)))
@@ -557,10 +545,8 @@ fn table_row(
         None => (dash().into_any_element(), dash().into_any_element()),
     };
     let ports = published_ports(container).join(" ");
-    let name = div()
-        .flex()
+    let name = layout::row(Space::S2)
         .items_baseline()
-        .gap(px(lengths::S_2))
         .child(
             div()
                 .flex_none()
@@ -573,8 +559,8 @@ fn table_row(
             el.child(muted(container.compose_project.clone()))
         });
     let body = row_body(container.id.clone(), focus)
-        .gap(px(lengths::S_4))
-        .px(px(lengths::S_4))
+        .gap_by(Space::S4)
+        .pad_x(Space::S4)
         .child(div().w(px(8.0)).flex_none().child(status_dot(
             state_tone(&container.state),
             false,
@@ -620,7 +606,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     let row = |name: AnyElement, cells: [AnyElement; 3]| {
         div()
             .flex()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .child(div().flex_1().min_w_0().child(name))
             .children(cells.into_iter().map(|cell| {
                 div()
@@ -632,7 +618,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
             }))
     };
     let empty = || div().into_any_element();
-    let mut table = div().flex().flex_col().gap(px(lengths::S_1)).child(row(
+    let mut table = column(Space::S1).child(row(
         empty(),
         [
             docker::FIELD_SIZE_LABEL,
@@ -672,10 +658,8 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     if !volumes.shown.is_empty() {
         table = table.child(muted(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
         for volume in volumes.shown {
-            let body = div()
-                .flex()
+            let body = layout::row(Space::S4)
                 .items_baseline()
-                .gap(px(lengths::S_4))
                 .child(
                     div()
                         .flex_1()
@@ -742,10 +726,7 @@ impl Render for OverviewView {
         let cards = self.cards(&engine, cx);
         let disk = self.disk(window, cx);
         let containers = self.containers(cx);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let body = column(Space::S4)
             .child(cards)
             .child(disk)
             .child(section(

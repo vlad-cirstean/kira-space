@@ -1,5 +1,7 @@
 //! One container's detail: header with its actions and the overview, logs, stats and inspect tabs.
 
+use kira_ui::layout::{column, row};
+use kira_ui::scale::{Height, Space};
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
@@ -121,7 +123,7 @@ impl ContainerView {
                 None,
             ),
         ];
-        let mut buttons = div().flex().items_center().gap(px(lengths::S_2));
+        let mut buttons = row(Space::S2);
         for (action, testid, glyph, allowed, tone) in actions {
             let mine = busy && self.last_action == Some(action);
             let weak = cx.weak_entity();
@@ -144,11 +146,8 @@ impl ContainerView {
             }
             buttons = buttons.child(button);
         }
-        let title = div()
-            .flex()
-            .items_center()
-            .h(px(lengths::CONTROL_H_LG))
-            .gap(px(lengths::S_4))
+        let title = row(Space::S4)
+            .tall(Height::ControlLg)
             .child(status_dot(tone, false, None))
             .child(mark(
                 "docker-detail-name",
@@ -180,8 +179,8 @@ impl ContainerView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_5))
-            .gap_y(px(lengths::S_2))
+            .gap_x(Space::S5.px())
+            .gap_y(Space::S2.px())
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla())
             .child(mark(
@@ -194,10 +193,7 @@ impl ContainerView {
             ))
             .child(mark(
                 "docker-detail-id",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
+                row(Space::S2)
                     .child(
                         div()
                             .font_family(DATA_FONT)
@@ -217,13 +213,10 @@ impl ContainerView {
         if let Some(sample) = live {
             meta = meta.child(div().flex_1()).child(live_usage(&sample, cx));
         }
-        div()
-            .flex()
+        column(Space::S1)
             .flex_none()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_4))
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
             .child(title)
             .child(meta)
             .into_any_element()
@@ -259,8 +252,8 @@ impl ContainerView {
         let store = self.store.clone();
         div()
             .flex_none()
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_3))
+            .pad_x(Space::S4)
+            .pad_y(Space::S3)
             .child(
                 toggle_group(
                     "docker-tab",
@@ -338,7 +331,7 @@ impl ContainerView {
             t(cx, common::DETAILS_TITLE, &[]),
             key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts).data_values(),
         );
-        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).min_w_0();
+        let mut body = column(Space::S5).min_w_0();
         if !c.ports.is_empty() {
             let lines = c.ports.iter().map(|p| {
                 let public = (p.public_port > 0).then(|| {
@@ -368,7 +361,7 @@ impl ContainerView {
                     "docker-overview-network",
                     div()
                         .flex()
-                        .gap(px(lengths::S_3))
+                        .gap_by(Space::S3)
                         .child(text(n.network.clone()))
                         .child(muted(address)),
                 )
@@ -399,7 +392,7 @@ impl ContainerView {
                     div()
                         .flex()
                         .flex_wrap()
-                        .gap(px(lengths::S_3))
+                        .gap_by(Space::S3)
                         .child(text(format!("{from} -> {}", m.destination)))
                         .child(muted(kind)),
                 )
@@ -414,15 +407,13 @@ impl ContainerView {
                 "docker-overview-bare",
                 muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[]))
                     .text_scale(TextSize::Md)
-                    .px(px(lengths::S_2)),
+                    .pad_x(Space::S2),
             ));
         }
         // Two columns while each keeps half the web's 768 px breakpoint, else one.
-        let columns = div()
-            .flex()
+        let columns = row(Space::S5)
             .flex_wrap()
             .items_start()
-            .gap(px(lengths::S_5))
             .child(
                 div()
                     .flex_1()
@@ -431,7 +422,7 @@ impl ContainerView {
                     .child(details),
             )
             .child(body.flex_1().flex_basis(px(COLUMN_MIN)));
-        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).child(columns);
+        let mut body = column(Space::S5).child(columns);
         if !detail.env.is_empty() {
             let rows: Vec<AnyElement> = detail
                 .env
@@ -503,13 +494,10 @@ impl ContainerView {
         });
         mark(
             "docker-env-row",
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .mx(px(-lengths::S_2))
-                .pl(px(lengths::S_2))
-                .pr(px(lengths::S_3))
+            row(Space::S2)
+                .mx(-Space::S2.px())
+                .pl(Space::S2.px())
+                .pr(Space::S3.px())
                 .min_h(row_height(cx))
                 .font_family(DATA_FONT)
                 .child(muted(format!("{key}=")).text_scale(TextSize::Md))
@@ -591,7 +579,7 @@ fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Di
         .id(testid)
         .size_full()
         .overflow_y_scroll()
-        .p(px(lengths::S_5))
+        .pad(Space::S5)
         .child(body)
 }
 
@@ -625,12 +613,9 @@ impl Render for ContainerView {
             if !failed {
                 return mark(
                     "docker-container-detail",
-                    div()
+                    column(Space::S3)
                         .size_full()
-                        .flex()
-                        .flex_col()
-                        .gap(px(lengths::S_3))
-                        .p(px(lengths::S_4))
+                        .pad(Space::S4)
                         .child(skeleton(px(220.0), px(lengths::H_MD)))
                         .child(skeleton(px(420.0), px(16.0))),
                 )
