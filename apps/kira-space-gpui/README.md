@@ -150,6 +150,18 @@ dump of a state no longer listed. The limits are those above, with no accepted r
 rewritten dump beside its GPUI render (`KIRA_LOOK_PICTURES=1`) before committing it. No dump is
 committed yet.
 
+### Before and after
+
+Until dumps are committed, a change that must not alter a look is checked between two GPUI runs:
+
+```sh
+export KIRA_LOOK=$PWD/node_modules/.cache/kira-look
+sh scripts/test-ui-gpui.sh --project=look && cp -r $KIRA_LOOK/gpui /tmp/look-before
+# change, then
+sh scripts/test-ui-gpui.sh --project=look
+bun apps/kira-space-gpui/specs/look/compare.ts --before /tmp/look-before   # lists each changed value
+```
+
 ## Real window
 
 ```sh

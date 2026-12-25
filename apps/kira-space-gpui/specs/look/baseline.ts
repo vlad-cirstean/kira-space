@@ -1,12 +1,12 @@
-// The committed GPUI look: one text dump per state, the reduced tree the compare reads, one line a
-// node or text, its values as JSON. A dump is held against a run's by `compareTrees` and `judge`,
-// with no accepted rows: those speak of the web app.
+// GPUI against GPUI, by `compareTrees` and `judge` with no accepted rows: those speak of the web
+// app. The committed look is one text dump per state, the reduced tree the compare reads, one line
+// a node or text, its values as JSON. `--before` holds two runs' dumps against each other.
 
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Rect } from '@workbench/testing/ui/driver/host.ts';
 import { compareTrees, type Finding } from './pairs';
-import { judge, markdown, type StateCount, summary } from './report';
+import { judge, type Labels, markdown, type StateCount, summary } from './report';
 import { STATES } from './states';
 import { type Dump, type LookNode, type LookText, reduce, SIDES } from './tree';
 
@@ -138,6 +138,71 @@ export function against(committed: string, dump: Dump) {
   return compareTrees(dump.state, parseDump(committed), parseDump(printDump(dump)));
 }
 
+export interface Held {
+  states: string[];
+  /** The side held to; null when it has no such state. */
+  left: (state: string) => Promise<((now: Dump) => ReturnType<typeof compareTrees>) | null>;
+  right: (state: string) => Promise<Dump | null>;
+  labels: Labels;
+  /** Findings every state name brings by itself. */
+  named?: (state: string) => Finding[];
+  /** How many differences are printed; the report has them grouped. */
+  shown: number;
+  report?: string;
+  out: (text: string) => void;
+  title: string;
+}
+
+/** Holds each state's run against the other side, and says whether that failed: a value differs, or
+ * a state has no dump on a side. */
+export async function hold(held: Held): Promise<boolean> {
+  const [leftName, rightName] = held.labels;
+  const findings: Finding[] = [];
+  const counts: StateCount[] = [];
+  const missing: { state: string; side: string }[] = [];
+  const unsettled: string[] = [];
+  for (const state of held.states) {
+    findings.push(...(held.named?.(state) ?? []));
+    const [compare, dump] = [await held.left(state), await held.right(state)];
+    if (!compare) missing.push({ state, side: leftName });
+    if (!dump) missing.push({ state, side: rightName });
+    if (!compare || !dump) continue;
+    if (dump.unsettled) {
+      unsettled.push(state);
+      continue;
+    }
+    const compared = compare(dump);
+    findings.push(...compared.findings);
+    counts.push({
+      state,
+      nodes: compared.nodes,
+      values: compared.values,
+      differ: compared.findings.length,
+      unmeasured: [],
+    });
+  }
+
+  const judged = judge(findings, held.states, false, []);
+  const report = { judged, states: counts, missing, unsettled };
+  if (held.report) await Bun.write(held.report, markdown(report, held.labels));
+  for (const { state, side } of missing) held.out(`no ${side} dump: ${state}`);
+  for (const state of unsettled) held.out(`never at rest: ${state}`);
+  for (const f of judged.failed.slice(0, held.shown)) {
+    const text = f.text === undefined ? '' : ` ${JSON.stringify(f.text)}`;
+    held.out(
+      `${f.state}: ${f.testid}${text} ${f.prop}: ${leftName} ${f.web}, ${rightName} ${f.gpui}`,
+    );
+  }
+  if (judged.failed.length > held.shown) held.out(`and ${judged.failed.length - held.shown} more`);
+  const where = held.report ? `; ${held.report}` : '';
+  held.out(`${held.title}: ${summary(report)}${where}`);
+  return judged.failed.length + missing.length + unsettled.length > 0;
+}
+
+/** Two runs' dumps of one state. */
+export const changed = (before: Dump) => (now: Dump) =>
+  compareTrees(now.state, reduce(before).root, reduce(now).root);
+
 interface Run {
   /** States the run wrote a dump of. */
   dumped: string[];
@@ -150,75 +215,96 @@ interface Run {
   out: (text: string) => void;
 }
 
-const committedNames = (): string[] =>
-  existsSync(BASELINE_DIR)
-    ? readdirSync(BASELINE_DIR).flatMap((file) =>
-        file.endsWith('.txt') ? [file.slice(0, -'.txt'.length)] : [],
-      )
+const namesIn = (dir: string, ext: string): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir).flatMap((file) => (file.endsWith(ext) ? [file.slice(0, -ext.length)] : []))
     : [];
+
+const chosen = (names: string[], only: RegExp | null): string[] =>
+  [...new Set(names)].filter((state) => only?.test(state) ?? true).sort();
+
+const unlisted = (state: string): Finding[] =>
+  STATES.includes(state)
+    ? []
+    : [{ state, testid: '(state)', attrs: {}, prop: 'listed', web: 'no', gpui: 'no' }];
 
 const SHOWN = 40;
 
-/** Compares, or rewrites, and says whether that failed. */
+async function rewrite(run: Run, states: string[]): Promise<boolean> {
+  mkdirSync(BASELINE_DIR, { recursive: true });
+  let written = 0;
+  let failed = false;
+  for (const state of states) {
+    const dump = await run.dumpOf(state);
+    const why = !dump ? 'no dump' : dump.unsettled ? 'never at rest' : null;
+    if (!STATES.includes(state)) run.out(`not listed in states.ts: ${state}`);
+    if (why) run.out(`${why}: ${state}`);
+    failed ||= why !== null || !STATES.includes(state);
+    if (why) continue;
+    await Bun.write(join(BASELINE_DIR, `${state}.txt`), printDump(dump as Dump));
+    written += 1;
+  }
+  run.out(`look baseline: ${written} dumps written to ${BASELINE_DIR}`);
+  return failed;
+}
+
+/** Compares against the committed dumps, or rewrites them, and says whether that failed. */
 export async function runBaseline(run: Run): Promise<boolean> {
-  const all = run.drawn ? run.dumped : [...STATES, ...run.dumped, ...committedNames()];
-  const states = [...new Set(all)].filter((state) => run.only?.test(state) ?? true).sort();
+  const all = run.drawn ? run.dumped : [...STATES, ...run.dumped, ...namesIn(BASELINE_DIR, '.txt')];
+  const states = chosen(all, run.only);
   if (states.length === 0) {
     run.out('look baseline: no state to look at');
     return true;
   }
-  if (run.update) mkdirSync(BASELINE_DIR, { recursive: true });
+  if (run.update) return rewrite(run, states);
+  return hold({
+    states,
+    left: async (state) => {
+      const file = Bun.file(join(BASELINE_DIR, `${state}.txt`));
+      if (!(await file.exists())) return null;
+      const committed = await file.text();
+      return (now) => against(committed, now);
+    },
+    right: run.dumpOf,
+    labels: ['baseline', 'run'],
+    named: unlisted,
+    shown: SHOWN,
+    report: run.report,
+    out: run.out,
+    title: 'look baseline',
+  });
+}
 
-  const findings: Finding[] = [];
-  const counts: StateCount[] = [];
-  const missing: { state: string; side: string }[] = [];
-  const unsettled: string[] = [];
-  let written = 0;
-  for (const state of states) {
-    if (!STATES.includes(state)) {
-      findings.push({ state, testid: '(state)', attrs: {}, prop: 'listed', web: 'no', gpui: 'no' });
-    }
-    const dump = await run.dumpOf(state);
-    if (!dump) {
-      missing.push({ state, side: 'GPUI' });
-      continue;
-    }
-    if (dump.unsettled) {
-      unsettled.push(state);
-      continue;
-    }
-    const path = join(BASELINE_DIR, `${state}.txt`);
-    const file = Bun.file(path);
-    if (run.update) {
-      await Bun.write(path, printDump(dump));
-      written += 1;
-      continue;
-    }
-    if (!(await file.exists())) {
-      missing.push({ state, side: 'committed' });
-      continue;
-    }
-    const compared = against(await file.text(), dump);
-    findings.push(...compared.findings);
-    counts.push({
-      state,
-      nodes: compared.nodes,
-      values: compared.values,
-      differ: compared.findings.length,
-      unmeasured: [],
-    });
-  }
+interface Before {
+  /** A dump directory of an earlier GPUI run: a `$KIRA_LOOK` copy, or its `gpui` side. */
+  before: string;
+  dumped: string[];
+  dumpOf: (state: string) => Promise<Dump | null>;
+  only: RegExp | null;
+  report: string;
+  out: (text: string) => void;
+}
 
-  const judged = judge(findings, states, false, []);
-  const report = { judged, states: counts, missing, unsettled };
-  await Bun.write(run.report, markdown(report, ['baseline', 'now']));
-  for (const { state, side } of missing) run.out(`no ${side} dump: ${state}`);
-  for (const f of judged.failed.slice(0, SHOWN)) {
-    const text = f.text === undefined ? '' : ` ${JSON.stringify(f.text)}`;
-    run.out(`${f.state}: ${f.testid}${text} ${f.prop}: baseline ${f.web}, now ${f.gpui}`);
+/** Lists every value that changed between two GPUI runs, over the states either of them drew. */
+export async function runBefore(run: Before): Promise<boolean> {
+  const side = join(run.before, 'gpui');
+  const dir = existsSync(side) ? side : run.before;
+  const earlier = namesIn(dir, '.json');
+  if (earlier.length === 0) {
+    run.out(`no dumps under ${dir}`);
+    return true;
   }
-  if (judged.failed.length > SHOWN) run.out(`and ${judged.failed.length - SHOWN} more`);
-  if (run.update) run.out(`look baseline: ${written} dumps written to ${BASELINE_DIR}`);
-  else run.out(`look baseline: ${summary(report)}; ${run.report}`);
-  return judged.failed.length + missing.length + unsettled.length > 0;
+  return hold({
+    states: chosen([...earlier, ...run.dumped], run.only),
+    left: async (state) => {
+      const file = Bun.file(join(dir, `${state}.json`));
+      return (await file.exists()) ? changed((await file.json()) as Dump) : null;
+    },
+    right: run.dumpOf,
+    labels: ['before', 'after'],
+    shown: Number.POSITIVE_INFINITY,
+    report: run.report,
+    out: run.out,
+    title: 'look before and after',
+  });
 }
