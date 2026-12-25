@@ -18,7 +18,6 @@ use kira_wire::scripts::CustomScript;
 
 const MASKED: &str = "••••••••";
 
-/// What a dialog shows of a script that was deleted while it was open.
 /// A dialog title that names the script, else `untitled`.
 pub(crate) fn script_title(
     script: Option<&CustomScript>,
@@ -38,6 +37,7 @@ pub(crate) fn failure_alert(testid: &'static str, error: Option<&String>) -> Opt
     Some(mark(testid, alert(AlertVariant::Error).child(text(error))).into_any_element())
 }
 
+/// What a dialog shows of a script that was deleted while it was open.
 pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
     vec![
         alert(AlertVariant::Error)
