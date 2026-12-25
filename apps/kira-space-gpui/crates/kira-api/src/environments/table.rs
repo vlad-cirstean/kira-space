@@ -8,16 +8,17 @@ use kira_ui::Width;
 use kira_ui::controls::inked;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{MenuAt, RowMenu as _, measured};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, WeakEntity, Window, canvas, div, px,
+    AnyElement, App, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, canvas, div, point, px,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
@@ -27,7 +28,7 @@ use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
-use kira_ui::controls::{ActionButton, BadgeVariant, badge};
+use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::forms::{InlineEdit, InputSize, form_input, form_radio};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
@@ -67,8 +68,11 @@ fn actions_button(
     view: Entity<EnvironmentsView>,
     items: impl Fn(&mut EnvironmentsView, &mut Context<EnvironmentsView>) -> Vec<MenuItem> + 'static,
     cx: &App,
-) -> ActionButton {
-    tool_button(
+) -> Div {
+    // Under the button's left edge, as the web's menu button opens.
+    let under = Rc::new(Cell::new(Bounds::default()));
+    let held = under.clone();
+    let button = tool_button(
         testid,
         "ellipsis",
         t(
@@ -78,10 +82,11 @@ fn actions_button(
         ),
     )
     .on_press(move |window, cx| {
-        let at = window.mouse_position();
+        let at = under.get().bottom_left() + point(px(0.0), Space::S1.px());
         let rows = view.update(cx, |this, cx| items(this, cx));
         open_menu(window, at, rows, cx);
-    })
+    });
+    measured(held, button)
 }
 
 /// A radio row of a picker menu.

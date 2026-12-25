@@ -125,6 +125,11 @@ pub trait KiraStyle: Styled + Sized {
         self.font_family(DATA_FONT)
     }
 
+    /// The UI font, for a control inside a data cell.
+    fn font_ui(self) -> Self {
+        self.font_family(crate::theme::UI_FONT)
+    }
+
     /// A one-pixel border all round: `border`.
     fn framed(self) -> Self {
         self.border_1()

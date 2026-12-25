@@ -4,9 +4,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, KeyDownEvent, Keystroke,
-    MouseButton, ParentElement as _, Pixels, Point, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
+    App, Bounds, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, SharedString,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
 
 /// What a press runs.
@@ -49,6 +49,17 @@ pub fn pressable(
             press(window, cx);
         }
     })
+}
+
+/// `child` in a box of its own, that box written to `held` as drawn: where a menu opened under it
+/// goes.
+pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div {
+    let watch = canvas(move |bounds, _, _| held.set(bounds), |_, (), _, _| {})
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full();
+    div().relative().child(child).child(watch)
 }
 
 /// What opens a row's menu at a point, in window coordinates.

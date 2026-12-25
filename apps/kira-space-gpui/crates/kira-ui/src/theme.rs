@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::tokens::{Colour, colours, lengths};
 
-const UI_FONT: &str = "Inter";
+pub(crate) const UI_FONT: &str = "Inter";
 const MONO_FONT: &str = "JetBrains Mono";
 /// The web editor's colour of a JSON literal: its dark base theme's, not one of the tokens.
 const JSON_LITERAL: &str = "#ce9178";
