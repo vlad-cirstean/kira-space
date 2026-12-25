@@ -1,5 +1,5 @@
 {
-  "base": "b8ea78c79fcf1e56a6720bd342d61c8fa196a2c6",
+  "base": "77d3aae4e9071b73b563ca43ea71a844cf052256",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -86,8 +86,6 @@
     "studio/studio-mcp-copy.spec.ts › a host tag in the rule dialog can be selected": 1,
     "studio/studio-mcp-copy.spec.ts › the MCP command in Settings can be selected": 1,
     "studio/studio-mcp-copy.spec.ts › the target of an exec approval can be selected": 1,
-    "studio/tab-multi-select.spec.ts › a dirty API tab in the set asks its own question; Cancel closes nothing": 1,
-    "studio/tab-window-move.spec.ts › a tab with unsaved work asks before leaving; Cancel keeps it": 1,
     "studio/tab-window-move.spec.ts › an opened-files tab offers no move and does not tear off": 1,
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
