@@ -1,5 +1,8 @@
 //! The editor view.
 
+use kira_ui::controls::DATA_FONT;
+use kira_ui::scale;
+use kira_ui::tokens::lengths;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
@@ -55,9 +58,9 @@ impl Global for Keys {}
 
 const FOUND_MARGIN: usize = 200;
 /// Space between a line's end and its blame.
-const BLAME_GAP: Pixels = px(24.);
+const BLAME_GAP: Pixels = px(scale::BLAME_GAP);
 /// Between a line number and its line, as on web.
-const GUTTER_GAP: Pixels = px(10.);
+const GUTTER_GAP: Pixels = px(scale::GUTTER_GAP);
 
 /// Find, comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new`
 /// reads no `secondary-`.
@@ -70,7 +73,7 @@ const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
 /// Monaco's gutter: the numbers end five characters from the edge and the text starts
 /// `GUTTER_GAP` after them. The library adds its own inset before the column.
 fn gutter(window: &Window, cx: &App) -> GutterStyle {
-    const INSET: Pixels = px(6.);
+    const INSET: Pixels = px(lengths::S_3);
     GutterStyle::default()
         .with_gap(GUTTER_GAP)
         .with_min_number_width(digit_width(window, cx) * 5. - INSET)
@@ -79,7 +82,7 @@ fn gutter(window: &Window, cx: &App) -> GutterStyle {
 /// The width of one digit of the code face.
 pub(crate) fn digit_width(window: &Window, cx: &App) -> Pixels {
     let text = window.text_system();
-    let font = gpui::font(cx.theme().mono_font_family.clone());
+    let font = gpui::font(DATA_FONT);
     text.layout_width(text.resolve_font(&font), cx.theme().mono_font_size, '0')
 }
 
@@ -499,7 +502,7 @@ impl Editor {
                 let size = cx.theme().mono_font_size;
                 let run = TextRun {
                     len: blame.len(),
-                    font: gpui::font(cx.theme().mono_font_family.clone()).italic(),
+                    font: gpui::font(DATA_FONT).italic(),
                     color: colours::FG.hsla(),
                     background_color: None,
                     underline: None,
@@ -533,7 +536,7 @@ impl Editor {
         let numbered = self.line_numbers;
         canvas(
             move |area: Bounds<Pixels>, window, cx| {
-                let font = cx.theme().mono_font_family.clone();
+                let font: SharedString = DATA_FONT.into();
                 let size = cx.theme().mono_font_size;
                 let text = state.read(cx).text().clone();
                 let mut shown = Vec::new();
