@@ -182,6 +182,8 @@ impl RenderOnce for Tabs {
                 item.h(px(lengths::CONTROL_H_LG))
                     .max_w(px(208.0))
                     .px(px(lengths::S_3))
+                    .border_1()
+                    .border_color(gpui::transparent_black())
                     .radius_sm()
                     .when(on, |el| el.bg(colours::BG_ELEVATED.hsla()))
             } else {

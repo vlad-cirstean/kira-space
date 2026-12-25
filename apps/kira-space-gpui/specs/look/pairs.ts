@@ -38,7 +38,9 @@ interface Run extends Compared {
   state: string;
 }
 
-const isColour = (v: Value): v is string => typeof v === 'string' && v.startsWith('#');
+// A label such as "#1 Orders" is text, not a colour.
+const isColour = (v: Value): v is string =>
+  typeof v === 'string' && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?~?$/i.test(v);
 
 const colourEqual = (a: string, b: string): boolean => {
   const slack = a.endsWith(BLENDED) || b.endsWith(BLENDED) ? 1 : 0;
