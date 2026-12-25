@@ -33,7 +33,7 @@ test('config sync toast', async ({ relaunch }) => {
       },
     ],
   });
-  const toast = page.locator(part('config-sync-toast'));
+  const toast = page.locator('[data-testid="config-sync-toast"]');
   await expect(toast).toBeVisible();
   await look(toast, 'toast.png', { picture: false });
 });
