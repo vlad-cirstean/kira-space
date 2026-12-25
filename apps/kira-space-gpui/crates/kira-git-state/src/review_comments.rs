@@ -1,6 +1,6 @@
 //! The review comments of a branch.
 
-use gpui::{Context, Entity, EventEmitter, Subscription, Task};
+use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -16,6 +16,120 @@ use crate::scope::{follows_refs, on_refs_changed, reading, request};
 pub struct Target {
     pub repo_id: String,
     pub branch: String,
+}
+
+/// The review comments of one file-bearing branch, resolved against `at` when it is set.
+pub fn list(
+    window: &Entity<GitWindow>,
+    target: Target,
+    at: String,
+    cx: &mut App,
+) -> Task<Result<Vec<CommentEntry>, CallError>> {
+    let params = gitrpc::ReviewCommentListParams {
+        repo_id: target.repo_id,
+        branch: target.branch,
+        at,
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_COMMENT_LIST,
+        GitReviewCommentListArgs,
+        params,
+        cx
+    );
+    cx.spawn(async move |_| Ok(call.await?.comments))
+}
+
+/// A write that tells every open surface of `target` once it lands.
+fn written<T: 'static>(
+    call: Task<Result<T, CallError>>,
+    target: Target,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    cx.spawn(async move |cx| {
+        call.await?;
+        cx.update(|cx| {
+            let Target { repo_id, branch } = target;
+            ReviewRepaint::emit(Repaint::Comments { repo_id, branch }, cx);
+        });
+        Ok(())
+    })
+}
+
+pub fn add(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewCommentAddParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let target = Target {
+        repo_id: params.repo_id.clone(),
+        branch: params.branch.clone(),
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_COMMENT_ADD,
+        GitReviewCommentAddArgs,
+        params,
+        cx
+    );
+    written(call, target, cx)
+}
+
+pub fn edit(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewCommentEditParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let target = Target {
+        repo_id: params.repo_id.clone(),
+        branch: params.branch.clone(),
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_COMMENT_EDIT,
+        GitReviewCommentEditArgs,
+        params,
+        cx
+    );
+    written(call, target, cx)
+}
+
+pub fn set_state(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewCommentSetStateParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let target = Target {
+        repo_id: params.repo_id.clone(),
+        branch: params.branch.clone(),
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
+        GitReviewCommentSetStateArgs,
+        params,
+        cx
+    );
+    written(call, target, cx)
+}
+
+pub fn remove(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewCommentRemoveParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let target = Target {
+        repo_id: params.repo_id.clone(),
+        branch: params.branch.clone(),
+    };
+    let call = request!(
+        window,
+        GIT_SERVICE_REVIEW_COMMENT_REMOVE,
+        GitReviewCommentRemoveArgs,
+        params,
+        cx
+    );
+    written(call, target, cx)
 }
 
 /// Something was said; the view announces `ReviewComments::announcement`.

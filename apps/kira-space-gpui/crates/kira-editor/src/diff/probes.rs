@@ -11,6 +11,8 @@ use gpui::{
 use gpui_component::diff::{DiffBox, DiffBoxKind, DiffSide};
 use kira_ui::mark::{mark, text};
 
+use super::DiffMarks;
+
 /// What the diff reported in the frame being drawn.
 pub(super) type Boxes = Rc<RefCell<Vec<DiffBox>>>;
 
@@ -20,6 +22,9 @@ pub(super) struct Sides {
     pub(super) inline: bool,
     /// The caret's line, when it is on the modified side.
     pub(super) active: Option<usize>,
+    pub(super) marks: Rc<DiffMarks>,
+    /// The line whose number shows the add mark.
+    pub(super) offered: Option<usize>,
 }
 
 impl Sides {
@@ -44,6 +49,22 @@ fn placed(at: Bounds<Pixels>, within: Bounds<Pixels>) -> gpui::Div {
 /// The box around every line, so its middle is on one.
 fn around(boxes: &[Bounds<Pixels>]) -> Option<Bounds<Pixels>> {
     boxes.iter().copied().reduce(|all, next| all.union(&next))
+}
+
+/// A line number's text, under the mark its line carries.
+fn marked(sides: &Sides, side: DiffSide, number: usize) -> AnyElement {
+    let label = text(number.to_string());
+    let testid = match side {
+        DiffSide::Original => None,
+        DiffSide::Modified if sides.marks.numbers.contains_key(&number) => {
+            Some(sides.marks.ids.number)
+        }
+        DiffSide::Modified => (sides.offered == Some(number)).then_some(sides.marks.ids.add),
+    };
+    match testid {
+        Some(testid) => mark(testid, div().size_full().child(label)).into_any_element(),
+        None => label.into_any_element(),
+    }
 }
 
 fn lines(
@@ -93,12 +114,12 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                     continue;
                 }
                 let number = position.line();
-                let label = text(number.to_string());
+                let label = marked(sides, side, number);
                 let label = match sides.active == Some(number) && side == DiffSide::Modified {
                     true => {
                         mark("editor-line-number-active", div().child(label)).into_any_element()
                     }
-                    false => label.into_any_element(),
+                    false => label,
                 };
                 let cell = placed(found.bounds, within).child(label);
                 other.push(mark("editor-line-numbers", cell).into_any_element());

@@ -10,6 +10,7 @@ mod language;
 pub mod model;
 pub mod multi_diff;
 mod parts;
+pub mod review;
 pub mod tree;
 
 // Declared ahead of their first use: Cargo denies an unused dependency.

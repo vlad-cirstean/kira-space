@@ -12,6 +12,7 @@ mod submit;
 pub(crate) mod sync;
 mod working;
 
+use kira_review::review::{WindowReview, set_window_review};
 use std::rc::Rc;
 
 use crate::queries;
@@ -232,6 +233,13 @@ impl ReviewWindow {
             };
             cx.new(|cx| ReviewRequest::new(window, asked, cx))
         };
+        let reviewed = WindowReview {
+            code_repo_id: target.code_repo_id.clone(),
+            branch_id: target.branch_id.clone(),
+            branch: target.branch.clone(),
+            requests: requests.downgrade(),
+        };
+        set_window_review(&self.win.key, reviewed, cx);
         let marked = [
             cx.observe(&uncommitted, |_, _, cx| cx.notify()),
             cx.observe(&requests, |_, _, cx| cx.notify()),
