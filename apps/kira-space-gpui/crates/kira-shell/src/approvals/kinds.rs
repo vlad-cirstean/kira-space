@@ -8,8 +8,10 @@ use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::tint;
+use kira_ui::controls::{Press, pressable};
 use kira_ui::grow;
 use kira_ui::icon::engine_icon;
+use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale;
@@ -3063,13 +3065,12 @@ impl Preview {
                     })
                     .ok();
                 });
-            let holder = div()
+            let holder = row_action(button)
                 .id("db-mcp-preview-expand-holder")
                 .absolute()
                 .top_0()
                 .right_0()
                 .bg(colours::BG_ELEVATED.hsla())
-                .on_click(|_, _, cx| cx.stop_propagation())
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
                     match event.keystroke.key.as_str() {
                         "left" => this.rove(row, at, false, cx),
@@ -3077,8 +3078,7 @@ impl Preview {
                         _ => return,
                     }
                     cx.stop_propagation();
-                }))
-                .child(button);
+                }));
             out = out.child(holder);
         }
         let marked = mark("db-mcp-preview-value", out).data("col", at.to_string());
@@ -3161,6 +3161,8 @@ impl Preview {
                 let step = match event.keystroke.key.as_str() {
                     "down" => KEY_STEP,
                     "up" => -KEY_STEP,
+                    // Not the row's press.
+                    "enter" | "space" => return cx.stop_propagation(),
                     _ => return,
                 };
                 cx.stop_propagation();
@@ -3184,15 +3186,16 @@ impl Preview {
             .enumerate()
             .map(|(col, cell)| self.cell(at, col, cell.as_ref(), target == Some(col), window, cx))
             .collect();
-        let row = div()
-            .id(("db-mcp-preview-row", at))
+        let pressed = cx.weak_entity();
+        let press: Press = Rc::new(move |_, cx| {
+            pressed.update(cx, |this, cx| this.toggle_row(at, cx)).ok();
+        });
+        let row = pressable(("db-mcp-preview-row", at), &state.focus, false, Some(press))
             .flex()
             .min_h(px(scale::ARGV_ROW))
-            .track_focus(&state.focus)
             .focus_ring()
             .aria_expanded(open)
             .when_some(state.height, |el, h| el.h(px(h)))
-            .on_click(cx.listener(move |this, _, _, cx| this.toggle_row(at, cx)))
             .on_hover(cx.listener(move |this, over: &bool, _, cx| {
                 if !*over && this.hover.is_some_and(|(row, _)| row == at) && this.shown.is_none() {
                     this.hover = None;
@@ -3203,15 +3206,6 @@ impl Preview {
                     this.over = None;
                 }
                 cx.notify();
-            }))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                // A key on the row's own controls is theirs.
-                if this.rows[at].focus.is_focused(window)
-                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                {
-                    cx.stop_propagation();
-                    this.toggle_row(at, cx);
-                }
             }))
             .child(first)
             .children(expand_cells);

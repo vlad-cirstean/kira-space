@@ -7,6 +7,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
 use kira_ui::grow;
+use kira_ui::list::list_row;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
@@ -39,7 +40,6 @@ use kira_query::hub;
 use kira_ui::controls::{AlertVariant, InlineKind, error_alert};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
-    tint,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
@@ -475,27 +475,21 @@ impl LlmPane {
             add(BadgeVariant::Error, prompts::BADGE_INVALID_LABEL);
         }
         let id = view.id.clone();
-        let row = row(Space::S2)
-            .id(SharedString::from(format!("llm-prompt-{}", view.id)))
-            .justify_between()
-            .pad_x(Space::S3)
-            .pad_y(Space::S1)
-            .rounded(Space::S1.px())
-            .bg(if selected {
-                colours::SELECT.hsla()
-            } else {
-                tint(colours::SELECT, 0.0)
-            })
-            .child(div().min_w_0().truncate().child(text(title(view, cx))))
-            .child(badges)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(id.clone());
-                this.tab = Tab::Edit;
-                cx.notify();
-            }));
-        mark("llm-prompt-row", row)
-            .data("id", view.id.clone())
+        let this = cx.weak_entity();
+        list_row("llm-prompt-row", title(view, cx))
+            .focus_key(format!("llm-prompt-{}", view.id))
+            .inset(Space::S3)
+            .meta(badges)
             .selected(selected)
+            .data("id", view.id.clone())
+            .on_press(move |_, cx| {
+                this.update(cx, |this, cx| {
+                    this.selected = Some(id.clone());
+                    this.tab = Tab::Edit;
+                    cx.notify();
+                })
+                .ok();
+            })
             .into_any_element()
     }
 
