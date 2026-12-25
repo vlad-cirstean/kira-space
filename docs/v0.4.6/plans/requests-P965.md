@@ -207,7 +207,8 @@ the baseline stays.
 
 ## M4 follow-up: Docker tables and panel rows
 
-`kira-ops` share 76.9 to 80.3 % (92.5 % without layout-only), own look 39 to 30.
+`kira-ops` share 75.6 to 80.3 % (92.1 % without layout-only), own look 48 to 32, by the counter
+with the review fixes (76.9 %, 39 by the old one). `quiet.rs` gains `sized` and `toned_icon`, `Cell` gains `medium`.
 
 - Container table uses `table_head` and `table_line` over the same virtual list; disk table uses `table`,
   its volume list `section_heading`. Panel rows use `row_box` (web `rowVariants` twin, adds the row hover).
