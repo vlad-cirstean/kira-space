@@ -95,6 +95,12 @@
       "old": "f25388b23edf3746310bea6cd7a5847f8c7fa9d5",
       "new": "03ec0390c349c749bb9846e45be8a8a20c666f81",
       "reason": "links strip: no row focused is asserted row by row, the pseudo-class being web only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "d1b8ef2b7a9d585167b6d2e0ad34492570e4080c",
+      "new": "4c3f670ff6b098c8a529b89600fee0d30a4cda9b",
+      "reason": "workflow playbooks: focus read as the named textbox being focused, the focused class being Monaco's"
     }
   ]
 }
