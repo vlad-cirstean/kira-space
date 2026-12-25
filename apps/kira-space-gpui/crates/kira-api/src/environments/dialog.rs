@@ -5,6 +5,7 @@
 use kira_core::view::dialog_host::framed;
 use kira_ui::Height;
 use kira_ui::Space;
+use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{inked, toned};
@@ -707,20 +708,25 @@ impl FileDialog {
                     }
                 });
             });
-            block = block.child(div().pl(px(32.0)).flex().flex_col().child(tags).children(
-                error.map(|error| {
-                    mark(
-                        format!("api-agent-hosts-error-{name}"),
-                        toned(Tone::Error, error),
-                    )
-                }),
-            ));
+            block = block.child(
+                div()
+                    .pl(Width::W8.px())
+                    .flex()
+                    .flex_col()
+                    .child(tags)
+                    .children(error.map(|error| {
+                        mark(
+                            format!("api-agent-hosts-error-{name}"),
+                            toned(Tone::Error, error),
+                        )
+                    })),
+            );
             block = block.child(
                 inked(
                     colours::FG_SUBTLE,
                     t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]),
                 )
-                .pl(px(32.0)),
+                .pl(Width::W8.px()),
             );
         }
         mark(format!("api-agent-row-{name}"), block).into_any_element()

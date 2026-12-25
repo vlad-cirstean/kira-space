@@ -3,8 +3,8 @@
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    IntoElement, KeyDownEvent, ParentElement as _, SharedString, Styled as _, Subscription, Window,
+    div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -18,8 +18,8 @@ use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::forms::{InlineEdit, secret_input};
+use kira_ui::layout::focus_cell;
 use kira_ui::mark::{mark, text};
-use kira_ui::scale::HAIRLINE;
 use kira_ui::tokens::colours;
 
 use super::actions;
@@ -291,19 +291,10 @@ impl EnvironmentsView {
         let click_focus = focus.clone();
         let clickable = kind != "secret" && editing.is_none();
         let editing_here = editing.is_some();
-        let cell = div()
-            .id(SharedString::from(cell_id.clone()))
-            .track_focus(focus)
-            .flex()
-            .flex_1()
-            .items_center()
-            .h_full()
-            .min_w_0()
-            .pad_x(Space::S4)
-            .border_r(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .focus_visible(|s| s.border(px(HAIRLINE)).border_color(colours::ACCENT.hsla()))
-            .on_click(cx.listener(move |this, _, window, cx| {
+        let cell = focus_cell(
+            SharedString::from(cell_id.clone()),
+            focus,
+            cx.listener(move |this, _, window, cx| {
                 // A click inside the open field bubbles here; moving focus would close it.
                 if editing_here {
                     return;
@@ -312,8 +303,9 @@ impl EnvironmentsView {
                 if clickable {
                     this.begin_cell(&owner_id, &name_owned, window, cx);
                 }
-            }))
-            .child(content);
+            }),
+        )
+        .child(content);
         let cell = mark(cell_id, cell).focus(focus).data("kind", kind);
         let cell = if shared {
             cell.data("shared", "true")

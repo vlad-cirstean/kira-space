@@ -12,6 +12,7 @@ use kira_ui::controls::{MenuAt, RowMenu as _, measured};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::MATRIX_COLUMN_MIN;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -40,7 +41,6 @@ use super::dialog::open_file;
 use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 
 pub(super) const NAME_WIDTH: Width = Width::W56;
-pub(super) const COLUMN_MIN: f32 = 176.0;
 const MENU_WIDTH: Width = Width::W10;
 /// Shows a row's lock switch while the pointer is over its name.
 const NAME_GROUP: &str = "matrix-name";
@@ -785,7 +785,7 @@ impl EnvironmentsView {
             .map(|owner| {
                 let mut cell = ruled_row(Side::Right, Space::S2, None)
                     .flex_1()
-                    .min_w(px(COLUMN_MIN))
+                    .min_w(px(MATRIX_COLUMN_MIN))
                     .pad_x(Space::S4)
                     .text_scale(TextSize::Sm);
                 if owner.is_environment() {
@@ -1046,7 +1046,7 @@ impl EnvironmentsView {
                     .flex()
                     .flex_1()
                     .h_full()
-                    .min_w(px(COLUMN_MIN))
+                    .min_w(px(MATRIX_COLUMN_MIN))
                     .on_key_down(Self::cell_keys((row, index + 1), names_for_key, total, cx))
                     .on_action(Self::cell_chords(
                         chord_focus,
@@ -1093,7 +1093,7 @@ impl EnvironmentsView {
             .map(|owner| {
                 let mut cell = ruled_row(Side::Right, Space::S0, None)
                     .flex_1()
-                    .min_w(px(COLUMN_MIN))
+                    .min_w(px(MATRIX_COLUMN_MIN))
                     .pad_x(Space::S4);
                 if named && target.as_deref() == Some(owner.id.as_str()) {
                     let label = t(
@@ -1150,7 +1150,7 @@ impl EnvironmentsView {
         );
         let width = f32::from(NAME_WIDTH.px())
             + f32::from(MENU_WIDTH.px())
-            + COLUMN_MIN * columns.len() as f32;
+            + MATRIX_COLUMN_MIN * columns.len() as f32;
         let add = (!self.narrow).then(|| {
             let view = cx.entity();
             tool_button(
