@@ -60,6 +60,7 @@ jobs:
           - { job: ui-gpui-shard, os: ubuntu-24.04 }
           - { job: gpui-window, os: ubuntu-24.04 }
           - { job: app-macos, os: macos-26 }
+          - { job: app-stage, os: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust

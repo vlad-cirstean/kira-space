@@ -327,7 +327,7 @@ jobs:
   app-macos:
     name: app (macOS)
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -339,6 +339,27 @@ jobs:
       - name: Fetch the Metal compiler when Xcode lacks it
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - run: sh scripts/package-app.sh
+      - run: bun run verify:packaging
+      # Linux clippy never reads the macOS-only code. kira-app's graph holds every shipped crate.
+      - name: clippy, shipped crates, macOS code included
+        run: sh scripts/cargo.sh lint --locked --all-targets --all-features -p kira-app@0.0.0
+
+  # The staged Linux bundle, started on a virtual X server.
+  app-stage:
+    name: app-stage (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+        with:
+          bindings: "false"
+          gtk: "true"
+      - uses: ./.github/actions/rust
+      - run: sh scripts/ci-apt-install.sh xdotool
+      - run: sh scripts/package-app.sh --stage
+      - run: sh scripts/package-smoke.sh
       - run: bun run verify:packaging
 
   # Shard list for `go-shard`, read from scripts/go-test-split.sh so a shard cannot be omitted
