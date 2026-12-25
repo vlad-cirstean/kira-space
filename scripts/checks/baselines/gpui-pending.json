@@ -1,5 +1,5 @@
 {
-  "base": "87eddae15a4fae9436afeb0702c2093ededacc54",
+  "base": "30f46377b83771395c13787fcae4f0abdac55080",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -84,8 +84,6 @@
     "settings-capture.spec.ts › the recorder turns a keydown into an accelerator and reset restores the default": 1,
     "single-select-toggles.spec.ts › RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a re-click changes nothing": 1,
     "studio/api-agent-access.spec.ts › contract: the matrix marks the variables agents may use": 1,
-    "studio/api-cross-window-sync.spec.ts › a tree change removes an open request item, and Save falls back to Save as (D14 orphan)": 1,
-    "studio/api-cross-window-sync.spec.ts › an environments change adds an environment, and the selector lists it without a reload": 1,
     "studio/api-ui-consistency.spec.ts › the environment select opens an app-drawn menu carrying each environment’s colour, and its closed height matches the controls beside it (P18 D19)": 1,
     "studio/api-variables-matrix.spec.ts › an import report lists unset secrets and opens the Variables tab": 1,
     "studio/approvals-exec-cli.spec.ts › contract: a docker run card shows the image, command, mounts, endpoint and context": 1,
