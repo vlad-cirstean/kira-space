@@ -619,7 +619,22 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
-    control: reviewControl([...withWorking, ...webAppRepoControl()]),
+    control: reviewControl([
+      ...withWorking,
+      // The diff's review layer reads the file's hunks and comments.
+      {
+        channel: IPC.adeTaskReviewWorkingFile,
+        response: {
+          path: 'keep.txt',
+          body: { kind: 'text', hunks: [] },
+          reviewedRanges: [],
+          lineCount: 0,
+          contentKind: 'text',
+        },
+      },
+      { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
+      ...webAppRepoControl(),
+    ]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();

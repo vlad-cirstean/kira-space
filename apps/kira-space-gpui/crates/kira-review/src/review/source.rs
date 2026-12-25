@@ -9,12 +9,20 @@ use kira_git_state::review_files;
 use kira_git_state::review_ranges::{self, hunk_change_block, normalize_ranges};
 use kira_git_state::review_repaint::{MarkScope, Repaint};
 use kira_wire::bridge;
+use kira_wire::codeworkspace::DiffContent;
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
 use kira_wire::porcelain::{DiffLineKind, FileDiffBody, FileDiffBodyKind};
 
 pub type Write = Task<Result<(), String>>;
+
+/// Why a mark was not taken.
+pub struct MarkError {
+    pub message: String,
+    /// The file moved on since it was read, so the mark spoke of other lines.
+    pub moved: bool,
+}
 
 pub struct Draft {
     pub range: LineRange,
@@ -104,10 +112,12 @@ pub trait ReviewSource {
     /// The commit a change request comment must match; `None` for uncommitted lines.
     fn tip(&self) -> Option<&str>;
     fn path(&self) -> &str;
+    /// The diff now on screen.
+    fn shown(&self, _diff: &DiffContent) {}
     /// The reviewed state of this file.
     fn diff(&self, cx: &mut App) -> Task<Result<Loaded, String>>;
     /// Marks lines of the right side.
-    fn mark(&self, range: LineRange, reviewed: bool, cx: &mut App) -> Write;
+    fn mark(&self, range: LineRange, reviewed: bool, cx: &mut App) -> Task<Result<(), MarkError>>;
     /// The comments of this file.
     fn comments(&self, cx: &mut App) -> Task<Result<Vec<CommentEntry>, String>>;
     fn add(&self, draft: Draft, cx: &mut App) -> Write;
@@ -130,7 +140,10 @@ pub struct CommittedSource {
     pub path: String,
 }
 
-fn said<E: std::fmt::Display + Send + 'static>(task: Task<Result<(), E>>, cx: &mut App) -> Write {
+pub(super) fn said<E: std::fmt::Display + Send + 'static>(
+    task: Task<Result<(), E>>,
+    cx: &mut App,
+) -> Write {
     cx.background_executor()
         .spawn(async move { task.await.map_err(|error| error.to_string()) })
 }
@@ -205,7 +218,7 @@ impl ReviewSource for CommittedSource {
         })
     }
 
-    fn mark(&self, range: LineRange, reviewed: bool, cx: &mut App) -> Write {
+    fn mark(&self, range: LineRange, reviewed: bool, cx: &mut App) -> Task<Result<(), MarkError>> {
         let params = gitrpc::ReviewMarkParams {
             repo_id: self.repo_id.clone(),
             branch: self.branch.clone(),
@@ -214,7 +227,12 @@ impl ReviewSource for CommittedSource {
             ranges: Some(vec![range]),
         };
         let marked = review_files::mark_lines(&self.git, params, cx);
-        said(marked, cx)
+        cx.background_executor().spawn(async move {
+            marked.await.map_err(|error| MarkError {
+                message: error.to_string(),
+                moved: false,
+            })
+        })
     }
 
     fn comments(&self, cx: &mut App) -> Task<Result<Vec<CommentEntry>, String>> {
