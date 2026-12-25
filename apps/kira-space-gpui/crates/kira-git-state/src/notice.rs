@@ -204,6 +204,11 @@ pub fn stash_label(entry: &StashEntry) -> &str {
         .map_or(entry.message.as_str(), |(_, label)| label)
 }
 
+/// Whether the app stashed it for a checkout, by the backend's `AutoStashMessagePrefix`.
+pub fn is_auto_stash(entry: &StashEntry) -> bool {
+    stash_label(entry).starts_with("auto-stash: ")
+}
+
 /// The branch a stash came from, when it is not the current one.
 pub fn origin_label<'a>(entry: &'a StashEntry, current: Option<&str>) -> Option<&'a str> {
     entry

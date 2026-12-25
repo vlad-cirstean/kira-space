@@ -1,11 +1,15 @@
 import { expect, part, test } from './fixtures';
 import { contract } from './support/contract';
+import { gitStreamParams } from './support/gitStreamMock';
 import {
   openPortGraph,
   openRefsPopover,
   PICKER_RESULTS,
+  PORT_REPO,
+  refRow,
   rootRow,
   SHA_A,
+  SHA_B,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
@@ -77,4 +81,124 @@ test('contract: the Stashes tab lists the entry an auto-stash leaves', async ({ 
       '[data-testid="branch-section"][aria-label="Stashes"] [data-testid="stash-message"]',
     ),
   ).toHaveText(entry.message.replace(/^On [^:]+: /, ''));
+});
+
+const branchRow = 'feature-auth';
+
+test('a branch row carries its pull request and where it is checked out', async ({ relaunch }) => {
+  const page = await openRefsPopover(relaunch, {
+    'refs.list': {
+      ...PICKER_RESULTS['refs.list'],
+      branches: [refRow('main'), refRow(branchRow, { checkedOutIn: '/tmp/port-wt' })],
+    },
+    'branch.changeRequestIndex': {
+      complete: true,
+      syncedAt: 1,
+      branches: [
+        {
+          name: branchRow,
+          changeRequest: {
+            number: 42,
+            title: 'Add login',
+            url: 'https://github.com/acme/widgets/pull/42',
+            state: 'open',
+            headRef: branchRow,
+            headSha: SHA_A,
+            baseRef: 'main',
+            updatedAt: 0,
+          },
+        },
+      ],
+    },
+    'branch.syncChangeRequests': {},
+    'changeRequest.browserUrl': { url: null },
+  });
+  const row = page.locator(`[data-row-id="branch:refs/heads/${branchRow}"]`);
+  await expect(row.locator('[data-kira-tip="Checked out in /tmp/port-wt"]')).toHaveText('Worktree');
+
+  await row.getByRole('button', { name: '#42' }).click();
+  await expect
+    .poll(async () => gitStreamParams(page, 'changeRequest.browserUrl'))
+    .toEqual([{ repoId: PORT_REPO.repoId, number: 42 }]);
+});
+
+test('Rename on a branch row edits the name in place', async ({ relaunch }) => {
+  const page = await openRefsPopover(relaunch, {
+    'op.run': { ok: true, head: { kind: 'branch', name: 'main' }, inProgress: null },
+  });
+  const row = page.locator(`[data-row-id="branch:refs/heads/${branchRow}"]`);
+  await row.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('[data-testid="menu-item-renameRef"]').click();
+
+  const field = page.locator('[data-testid="branch-rename-input"]');
+  await expect(field).toHaveValue(branchRow);
+  await field.fill('feature-login');
+  await field.press('Enter');
+
+  await expect
+    .poll(async () => gitStreamParams(page, 'op.run'))
+    .toEqual([
+      expect.objectContaining({
+        op: expect.objectContaining({
+          kind: 'branchRename',
+          from: branchRow,
+          to: 'feature-login',
+        }),
+      }),
+    ]);
+});
+
+test('a tag row says what kind it is, its subject and its commit', async ({ relaunch }) => {
+  const page = await openRefsPopover(relaunch, {
+    'refs.list': {
+      ...PICKER_RESULTS['refs.list'],
+      tags: [
+        refRow('v1', { refname: 'refs/tags/v1', kind: 'tag' }),
+        refRow('v2', {
+          refname: 'refs/tags/v2',
+          kind: 'tag',
+          peeledObjectId: SHA_B,
+          annotation: { tagger: 'Fake Author', date: 0, subject: 'Release two', body: '' },
+        }),
+      ],
+    },
+  });
+  await page.getByRole('button', { name: /^Tags/ }).click();
+
+  const light = page.locator('[data-row-id="tag:refs/tags/v1"]');
+  await expect(light).toContainText('Lightweight');
+  await expect(light).toContainText(SHA_A.slice(0, 7));
+  const annotated = page.locator('[data-row-id="tag:refs/tags/v2"]');
+  await expect(annotated).toContainText('Annotated');
+  await expect(annotated).toContainText('Release two');
+  await expect(annotated.locator(`[data-kira-tip="Release two"]`)).toBeVisible();
+  await expect(annotated).toContainText(SHA_B.slice(0, 7));
+});
+
+test('a stash row names its entry, origin, auto flag, untracked flag and file count', async ({
+  relaunch,
+}) => {
+  const [entry] = PICKER_RESULTS['stash.list'].entries;
+  const page = await openRefsPopover(relaunch, {
+    'stash.list': {
+      entries: [
+        {
+          ...entry,
+          message: 'On feature-auth: auto-stash: checkout main',
+          branch: branchRow,
+          fileCount: 3,
+          includedUntracked: true,
+        },
+      ],
+    },
+  });
+  await page.getByRole('button', { name: /^Stashes/ }).click();
+
+  const row = page.locator(`[data-row-id="stash:${entry.sha}"]`);
+  await expect(row).toContainText('stash@{0}');
+  await expect(row).toContainText(`Auto`);
+  await expect(row.locator(`[data-kira-tip="Stashed from ${branchRow}"]`)).toHaveText(branchRow);
+  await expect(row.locator('[data-kira-tip="Includes untracked files."]')).toHaveText('-u');
+  await expect(row).toContainText('3 files');
+  await expect(row).toHaveAttribute('data-kira-tip', `Base: ${SHA_A.slice(0, 7)} A commit`);
 });

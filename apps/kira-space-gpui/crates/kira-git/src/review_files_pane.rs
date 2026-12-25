@@ -12,6 +12,7 @@ use kira_git_state::review::Review;
 use kira_git_state::review_files::DiffMode;
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
@@ -90,6 +91,16 @@ pub(crate) fn review_tree(
     (tree, subscriptions)
 }
 
+fn delta_status(source: &str) -> Option<Message> {
+    match source {
+        "noSnapshot" => Some(git::REVIEW_FILES_NEVER_REVIEWED_STATUS),
+        "unchanged" => Some(git::REVIEW_FILES_UNCHANGED_STATUS),
+        "fast" | "slow" => Some(git::REVIEW_CHANGED_SINCE_HINT),
+        "snapshotUnavailable" => Some(git::REVIEW_FILES_SNAPSHOT_UNAVAILABLE_STATUS),
+        _ => None,
+    }
+}
+
 pub(crate) fn attention(status: &ReviewFileStatus) -> Attention {
     if status.kind == "none" {
         Attention::Unreviewed
@@ -135,6 +146,11 @@ impl ReviewView {
         let states: Vec<Attention> = store.files().iter().map(|e| attention(&e.review)).collect();
         let loading = store.loading();
         let mode = store.mode();
+        // What the open file's diff compares.
+        let compared = store
+            .diff()
+            .filter(|diff| !working_only && store.selected() == Some(diff.path.as_str()))
+            .and_then(|diff| delta_status(&diff.delta_source));
         let errors = [
             (store.diff_error(), git::REVIEW_FILES_DIFF_ERROR_ERROR),
             (store.mark_error(), git::REVIEW_FILES_MARK_ERROR_ERROR),
@@ -209,6 +225,13 @@ impl ReviewView {
                     git::REVIEW_CHANGED_COUNT_LABEL,
                     &params,
                 ))),
+            ));
+        }
+        if let Some(message) = compared {
+            let line = div().ml_auto().text_color(colours::FG_MUTED.hsla());
+            bar = bar.child(mark(
+                "review-delta-status",
+                line.child(text(t(cx, message, &[]))),
             ));
         }
         let counted = t(
