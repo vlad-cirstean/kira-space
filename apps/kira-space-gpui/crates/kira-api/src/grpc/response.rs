@@ -1,6 +1,7 @@
 //! The response area: status line, messages, metadata and history of a call.
 
 use kira_ui::Space;
+use kira_ui::controls::{hint, inked, muted};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
 use kira_ui::layout::row;
@@ -285,20 +286,14 @@ impl GrpcView {
             .w_full()
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(mark(
-                "grpc-message-offset",
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(offset)),
-            ))
+            .child(mark("grpc-message-offset", muted(offset)))
             .child(div().child(text(size)));
         if message.truncated {
             let size = [("size", Arg::from(format::bytes(STORED_MESSAGE_CAP)))];
             let tip = t(cx, studio::GRPC_RESPONSE_MESSAGE_CUT_TOOLTIP, &size);
             let warning = div()
                 .id(gpui::SharedString::from(format!("grpc-truncated-{seq}")))
-                .text_color(colours::WARN.hsla())
-                .child(icon("warning"))
+                .child(icon("warning").ink(colours::WARN))
                 .delayed_tooltip(kira_ui::overlay::tooltip_of(
                     kira_ui::overlay::tooltip_card(tip),
                 ));
@@ -360,23 +355,14 @@ impl GrpcView {
                 .gap_by(Space::S2)
                 .child(section_heading(t(cx, title, &[])).flush());
             if rows.is_empty() {
-                column = column.child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                    cx,
-                    none,
-                    &[],
-                ))));
+                column = column.child(inked(colours::FG_SUBTLE, t(cx, none, &[])));
             }
             column.children(rows.into_iter().map(|(name, value)| {
                 div()
                     .flex()
                     .gap_by(Space::S5)
                     .font_data()
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(name)),
-                    )
+                    .child(muted(name).flex_none())
                     .child(div().flex_1().min_w_0().child(text(value)))
             }))
         };
@@ -434,16 +420,8 @@ impl GrpcView {
                 ("size", Arg::from(format::bytes(bytes as f64))),
             ],
         );
-        let subtle = |testid: &'static str, value: String| {
-            mark(
-                testid,
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(value)),
-            )
-            .into_any_element()
-        };
+        let subtle =
+            |testid: &'static str, value: String| mark(testid, hint(value)).into_any_element();
         vec![
             status_chip("grpc-status-chip", code, &name, cx),
             div().flex_1().into_any_element(),
@@ -471,10 +449,7 @@ impl GrpcView {
             notes.push(
                 mark(
                     "grpc-status-message",
-                    div()
-                        .pad_x(Space::S3)
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(status)),
+                    inked(colours::FG_SUBTLE, status).pad_x(Space::S3),
                 )
                 .into_any_element(),
             );

@@ -7,6 +7,8 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{clipped, data_of};
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
@@ -824,9 +826,11 @@ impl EnvironmentsView {
                 }
                 if owner.broken {
                     cell = cell.child(
-                        div()
-                            .text_color(colours::WARN.hsla())
-                            .child(kira_ui::icon("warning").sized(IconSize::Xs)),
+                        div().child(
+                            kira_ui::icon("warning")
+                                .sized(IconSize::Xs)
+                                .ink(colours::WARN),
+                        ),
                     );
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
@@ -908,17 +912,20 @@ impl EnvironmentsView {
                     Lock::All => workbench::ENVIRONMENTS_VARIABLES_ROW_UNLOCK_LABEL,
                     Lock::Mixed => workbench::ENVIRONMENTS_VARIABLES_ROW_LOCK_MIXED_LABEL,
                 };
-                inner = inner.child(div().truncate().font_data().child(text(name.clone())));
+                inner = inner.child(data_of(clipped(name.clone())));
                 if !matrix.description(&name).is_empty() {
                     let description: SharedString = matrix.description(&name).to_owned().into();
                     inner = inner.child(
                         div()
                             .id(SharedString::from(format!("note-{name}")))
-                            .text_color(colours::FG_SUBTLE.hsla())
                             .delayed_tooltip(kira_ui::overlay::tooltip_of(
                                 kira_ui::overlay::tooltip_card(description),
                             ))
-                            .child(kira_ui::icon("note").sized(IconSize::Xs)),
+                            .child(
+                                kira_ui::icon("note")
+                                    .sized(IconSize::Xs)
+                                    .ink(colours::FG_SUBTLE),
+                            ),
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());
@@ -1157,13 +1164,10 @@ impl EnvironmentsView {
                 .children(add)
                 .into_any_element(),
         );
-        let head = div()
-            .flex()
+        let head = ruled_row(Side::Bottom, Space::S0, colours::BG_ELEVATED.hsla())
+            .items_stretch()
             .flex_none()
             .tall(Height::Row)
-            .border_b(px(HAIRLINE))
-            .edge()
-            .bg(colours::BG_ELEVATED.hsla())
             .child(
                 self.pinned()
                     .bg(colours::BG_ELEVATED.hsla())
