@@ -85,6 +85,27 @@ test('contract: the Stashes tab lists the entry an auto-stash leaves', async ({ 
 
 const branchRow = 'feature-auth';
 
+test('keys alone walk the branches, open a row menu and check a branch out', async ({
+  relaunch,
+}) => {
+  const page = await openRefsPopover(relaunch);
+  const row = page.locator(`[data-row-id="branch:refs/heads/${branchRow}"]`);
+  await expect(page.locator('[aria-label="Filter branches"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(row).toBeFocused();
+
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator('[data-testid="menu-item-renameRef"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(async () => gitStreamParams(page, 'preflight.checkout'))
+    .toEqual([expect.objectContaining({ target: branchRow })]);
+});
+
 test('a branch row carries its pull request and where it is checked out', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch, {
     'refs.list': {

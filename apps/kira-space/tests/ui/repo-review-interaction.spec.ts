@@ -133,6 +133,20 @@ test('the back button returns to branch selection', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="review-no-branch"]')).toBeVisible();
 });
 
+test('keys alone expand and collapse a commit row', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  const row = reviewRow(page);
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('600 commits mount only the viewport rows; End scrolls to and focuses the last', async ({
   relaunch,
 }) => {
