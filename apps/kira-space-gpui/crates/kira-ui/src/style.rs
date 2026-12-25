@@ -191,6 +191,11 @@ where
         .group_hover(group, |style| style.opacity(1.0))
 }
 
+/// The hover fill of a pressable row that is no list, tree or table row.
+pub fn row_hover<E: InteractiveElement>(element: E) -> E {
+    element.hover(|style| style.bg(colours::BG_INPUT.hsla()))
+}
+
 /// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`
 /// holds them open: the web `hidden group-hover:flex`. Unlike [`revealed`], a spec finds them
 /// hidden otherwise. They are marked `testid`, which carries that state.

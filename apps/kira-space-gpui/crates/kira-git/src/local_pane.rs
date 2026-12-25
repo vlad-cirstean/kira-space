@@ -25,8 +25,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
+use kira_ui::style::{KiraStyle as _, row_hover};
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
@@ -248,14 +247,14 @@ impl RepoGraphView {
         }
         let focus = focus_for(&"uncommitted-strip".into(), window, cx);
         let view = cx.weak_entity();
-        let strip = pressable(
+        let strip = row_hover(pressable(
             "uncommitted-strip",
             &focus,
             false,
             Some(std::rc::Rc::new(move |_: &mut Window, cx: &mut App| {
                 view.update(cx, |this, cx| this.select_working(cx)).ok();
             })),
-        )
+        ))
         .role(Role::Button)
         .aria_label(label.clone())
         .flex()
@@ -264,7 +263,6 @@ impl RepoGraphView {
         .gap_by(Space::S2)
         .w_full()
         .h(px(row_metrics(cx).compact))
-        .hover(|s| s.bg(colours::BG_INPUT.hsla()))
         .child(node)
         .child(mark(
             "uncommitted-strip-label",
