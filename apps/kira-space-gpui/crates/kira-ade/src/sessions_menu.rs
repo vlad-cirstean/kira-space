@@ -515,6 +515,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
                 .flex_1()
                 .min_w_0()
                 .truncate()
+                .font_data()
                 .child(text(row.name.clone())),
         )
         .child(kira_ui::controls::muted(row.ago.clone()).flex_none());
@@ -570,12 +571,18 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             div()
                 .id(ElementId::Name(format!("more-{}", session.id).into()))
                 .flex_none()
+                // Shown for the highlighted or hovered row.
+                .when(!active, |d| {
+                    d.opacity(0.0)
+                        .group_hover("ade-sessions-row", |style| style.opacity(1.0))
+                })
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(more),
         );
     let said =
         crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
     kira_ui::column(Space::S0)
+        .group("ade-sessions-row")
         .text_scale(TextSize::Sm)
         .child(head)
         .child(meta)

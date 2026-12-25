@@ -336,6 +336,7 @@ impl PlanView {
                 .tooltip(tooltip_card(tip).testid("ade-session-tip"))
                 .content(
                     kira_ui::row(Space::S2)
+                        .font_data()
                         .child(activity_icon(kind))
                         .child(div().truncate().child(text(name)))
                         .children(phones.contains(&session.terminal_id).then(|| {
