@@ -17,6 +17,30 @@
       "old": "8b9afc1318d3fdf22b965e3e50a9e6e1695e8bc4",
       "new": "91cd2a02ea279d918e67770b9a1f22bf8d715d3a",
       "reason": "agent settings pages mock the port providers list they ask for"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "d888acd57e7bc7b45440dcb33623de7dbb63fa2c",
+      "new": "53e0c4874497db25327914a3032e259e6c562973",
+      "reason": "test driver inserts a whole string in one commit, as a browser's insertText does"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "646ca8cec72cc817d7be139c851107422251dc4c",
+      "new": "ffba4156b816637759fb3d81a91866877768d6e4",
+      "reason": "test driver inserts a whole string in one commit, as a browser's insertText does"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "e78b5674cd6a97f623af67063bd4f38db8149979",
+      "new": "ab7594b30306f198c016b03bf6bfbe696b46fd44",
+      "reason": "test driver inserts a whole string in one commit, as a browser's insertText does"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "1e07758c3a6d6c61161ba69825873e7cd4789df4",
+      "new": "731f3db9f8328407a5054d0f706595357f2d2185",
+      "reason": "test driver inserts a whole string in one commit, as a browser's insertText does"
     }
   ]
 }
