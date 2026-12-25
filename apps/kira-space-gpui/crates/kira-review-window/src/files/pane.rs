@@ -1,5 +1,8 @@
 //! The files of one branch row: the tree beside the viewer, the name filter and the launchers.
 
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -29,7 +32,7 @@ use kira_ui::forms::{search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{TreeNode, tree};
 use kira_wire::Method;
 use kira_wire::adewire::BranchArgs;
@@ -509,12 +512,9 @@ impl TaskFiles {
             t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]),
             t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
-        div()
-            .flex()
+        row(Space::S2)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_2))
+            .pad(Space::S2)
             .children(main.then(|| {
                 hinted(
                     "ade-files-main",

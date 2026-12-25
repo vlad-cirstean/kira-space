@@ -4,6 +4,7 @@
 use gpui::{
     AnyElement, AnyView, App, Axis, IntoElement, ParentElement as _, Styled as _, Window, div, px,
 };
+use gpui_component::v_flex;
 use kira_core::log;
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
@@ -74,17 +75,10 @@ pub(super) fn panes(
             .children(left_parts.banner)
             .child(mark(
                 "ade-review-files",
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .child(left_parts.files),
+                v_flex().flex_1().min_h_0().child(left_parts.files),
             ))
             .child(
-                div()
-                    .flex()
-                    .flex_col()
+                v_flex()
                     .flex_none()
                     .max_h(gpui::relative(0.4))
                     .child(left_parts.below),
@@ -106,7 +100,7 @@ pub(super) fn panes(
         "ade-review-centre",
         frame()
             .child(mark("ade-review-tabs", div().flex_none().child(strip)))
-            .child(div().flex_1().min_h_0().flex().flex_col().child(body)),
+            .child(v_flex().flex_1().min_h_0().child(body)),
     );
     let right_pane = mark("ade-review-right", frame().child(agent));
     let panes = vec![
