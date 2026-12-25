@@ -8,7 +8,9 @@ use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::MAX_H_56;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -267,10 +269,7 @@ impl FiltersDialog {
                 .on_press(move |window, cx| press(&(), window, cx))
         };
         let (on, off) = (button(true, cx), button(false, cx));
-        div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        row(Space::S2)
             .child(div().flex_1().child(text(label)))
             .child(on)
             .child(off)
@@ -278,10 +277,8 @@ impl FiltersDialog {
     }
 
     fn empty(cx: &Context<Self>) -> AnyElement {
-        div()
+        muted(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHE_EMPTY, &[]))
             .pad(Space::S2)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHE_EMPTY, &[])))
             .into_any_element()
     }
 
@@ -303,7 +300,7 @@ impl FiltersDialog {
             .id("filter-kinds")
             .flex()
             .flex_col()
-            .max_h(px(224.0))
+            .max_h(px(MAX_H_56))
             .overflow_y_scroll()
             .border(px(HAIRLINE))
             .border_color(colours::BORDER.hsla());
@@ -324,10 +321,7 @@ impl FiltersDialog {
                 .bare()
                 .checked(on)
                 .on_change(move |_, _, cx| toggle(cx));
-            let row = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
+            let row = row(Space::S2)
                 .tall(Height::ControlLg)
                 .pad_x(Space::S2)
                 .child(check)
@@ -340,11 +334,7 @@ impl FiltersDialog {
                         .on_click(move |_, _, cx| pressed(cx))
                         .child(text(label)),
                 )
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(count(found))),
-                );
+                .child(muted(count(found)));
             list = list.child(
                 mark(format!("filter-kind-row-{kind}"), row)
                     .data("check", if on { "on" } else { "off" }),
@@ -417,13 +407,10 @@ impl FiltersDialog {
         .indeterminate(state == Check::Partial)
         .disabled(disabled)
         .on_change(move |_, _, cx| toggle(cx));
-        let label = div()
+        let label = kira_ui::row(Space::S2)
             .id(SharedString::from(format!("filter-label:{}", row.path)))
-            .flex()
             .flex_1()
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S2)
             .when_some(reason, |el, reason| {
                 el.delayed_tooltip(tooltip(reason, None))
             })
@@ -437,21 +424,14 @@ impl FiltersDialog {
                     .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx)))
                     .child(text(row.name.clone())),
             );
-        let line = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let line = kira_ui::row(Space::S2)
             .tall(Height::ControlLg)
             .pl(Space::S2.px() + Height::Inline.px() * row.depth as f32)
             .pr(Space::S2.px())
             .child(self.twisty(row, cx))
             .child(mark("object-checkbox-label", label))
             .when(row.has_children, |el| {
-                el.child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(count(row.child_count))),
-                )
+                el.child(muted(count(row.child_count)))
             });
         mark("filter-object-row", line)
             .data("path", row.path.clone())
@@ -499,7 +479,7 @@ impl FiltersDialog {
             .id("filter-objects")
             .flex()
             .flex_col()
-            .max_h(px(224.0))
+            .max_h(px(MAX_H_56))
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .border(px(HAIRLINE))

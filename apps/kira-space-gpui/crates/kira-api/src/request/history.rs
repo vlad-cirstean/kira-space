@@ -3,6 +3,10 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
 use kira_ui::spacer;
@@ -30,7 +34,7 @@ use kira_ui::controls::{
 use kira_ui::forms::search_field;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
@@ -335,12 +339,7 @@ pub(crate) trait HistoryHost: RequestView {
                 );
             });
         toolbar()
-            .child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(count)),
-            )
+            .child(hint(count))
             .child(spacer())
             .children(self.history_bar_extra(cx))
             .child(clear)
@@ -350,9 +349,7 @@ pub(crate) trait HistoryHost: RequestView {
     fn history_pane(&self, cx: &mut Context<Self>) -> AnyElement {
         let ids = Self::IDS;
         let history = self.history();
-        let mut column = div()
-            .flex()
-            .flex_col()
+        let mut column = column(Space::S0)
             .size_full()
             .min_h_0()
             .child(self.history_bar(cx));
@@ -525,11 +522,7 @@ fn cap_note(testid: &'static str, note: Message, held: usize, cx: &App) -> Optio
     Some(
         mark(
             testid,
-            div()
-                .flex_none()
-                .pad_x(Space::S3)
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(note)),
+            toned(Tone::Muted, note).flex_none().pad_x(Space::S3),
         )
         .into_any_element(),
     )

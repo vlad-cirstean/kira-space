@@ -1,5 +1,7 @@
 //! The Collections panel: header, search, the strips and the tree.
 
+use kira_ui::Space;
+use kira_ui::column;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -680,7 +682,7 @@ impl CollectionsPanel {
         let empty = self.collections(cx).is_empty();
         let weak = cx.weak_entity();
         let strips = report::strips(self, &weak, self.window, load_error, cx);
-        let column = div().flex().flex_col().size_full();
+        let column = column(Space::S0).size_full();
         if empty {
             let mut column = column.children(strips);
             if loaded {

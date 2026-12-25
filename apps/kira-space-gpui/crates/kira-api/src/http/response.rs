@@ -17,15 +17,21 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
 };
 use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
+use kira_ui::row;
 use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
 use std::ops::Deref;
@@ -283,21 +289,11 @@ impl HttpView {
         );
         vec![
             status_chip("http-status", response.status, status, cx),
-            div().flex_1().into_any_element(),
-            mark(
-                "http-elapsed",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(elapsed)),
-            )
-            .into_any_element(),
+            spacer().into_any_element(),
+            mark("http-elapsed", muted_sm(elapsed)).into_any_element(),
             mark(
                 "http-body-bytes",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format::bytes(response.body_bytes as f64))),
+                hint(format::bytes(response.body_bytes as f64)),
             )
             .into_any_element(),
             views,
@@ -372,14 +368,7 @@ impl HttpView {
                     studio::HTTP_RESPONSE_BINARY_STATUS,
                     &[("size", size.into())],
                 );
-                mark(
-                    "http-response-binary",
-                    div()
-                        .pad(Space::S3)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(note)),
-                )
-                .into_any_element()
+                mark("http-response-binary", muted(note).pad(Space::S3)).into_any_element()
             }
             (Some(_), _)
                 if self.response.formatting.is_some()
@@ -397,7 +386,7 @@ impl HttpView {
             )
             .into_any_element(),
         };
-        let mut column = div().flex().flex_col().size_full().min_h_0();
+        let mut column = column(Space::S0).size_full().min_h_0();
         if let Some(error) = self.run.error.clone() {
             column = column.child(mark(
                 "http-send-error",
@@ -426,13 +415,7 @@ impl HttpView {
                     ("url", Arg::from(response.final_url.as_str())),
                 ];
                 let caption = t(cx, studio::HTTP_RESPONSE_REDIRECTS_STATUS, &args);
-                column = column.child(mark(
-                    "http-redirects",
-                    div()
-                        .pad_x(Space::S3)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(caption)),
-                ));
+                column = column.child(mark("http-redirects", muted(caption).pad_x(Space::S3)));
             }
         }
         column = column.child(div().flex_1().min_h_0().child(content));
@@ -476,9 +459,7 @@ impl HttpView {
                 view.update(cx, |view, cx| view.back_to_latest(cx)).ok();
             });
         let mut notes = vec![
-            div()
-                .flex()
-                .items_center()
+            row(Space::S0)
                 .child(div().flex_1().min_w_0().child(note(
                     "http-history-band",
                     AlertVariant::Info,
@@ -520,14 +501,16 @@ impl HttpView {
             .iter()
             .filter(|h| matches_query(&h.name, &query) || matches_query(&h.value, &query))
             .collect();
-        let mut column = div().flex().flex_col().size_full().min_h_0().child(
-            div().flex_none().pad(Space::S2).child(search_field(
-                "http-response-headers-filter",
-                &self.response.filter,
-                t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            )),
-        );
+        let mut column =
+            column(Space::S0)
+                .size_full()
+                .min_h_0()
+                .child(div().flex_none().pad(Space::S2).child(search_field(
+                    "http-response-headers-filter",
+                    &self.response.filter,
+                    t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )));
         if !query.is_empty() {
             let args = [
                 ("shown", Arg::from(shown.len() as i64)),
@@ -536,10 +519,7 @@ impl HttpView {
             let count = t(cx, studio::HTTP_RESPONSE_HEADERS_COUNT_STATUS, &args);
             column = column.child(mark(
                 "http-response-headers-count",
-                div()
-                    .pad_x(Space::S3)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(count)),
+                toned(Tone::Muted, count).pad_x(Space::S3),
             ));
         }
         let rows = shown.into_iter().map(|h| {
@@ -550,13 +530,7 @@ impl HttpView {
                     .gap_by(Space::S3)
                     .text_scale(TextSize::Sm)
                     .font_data()
-                    .child(
-                        div()
-                            .flex_none()
-                            .min_wide(Width::W40)
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(h.name.clone())),
-                    )
+                    .child(muted(h.name.clone()).flex_none().min_wide(Width::W40))
                     .child(div().flex_1().min_w_0().child(text(h.value.clone()))),
             )
         });

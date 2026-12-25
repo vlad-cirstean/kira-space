@@ -2,7 +2,9 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::hint;
+use kira_ui::row;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -91,10 +93,7 @@ impl FileDialog {
         enabled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let mut view = column(Space::S2)
             .child(hint(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LABEL,
@@ -213,10 +212,7 @@ impl FileDialog {
         let (on, selected, total) = (*on, *selected, *total);
         let every = derived.clone();
         let this = cx.entity().downgrade();
-        let bar = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let bar = row(Space::S2)
             .child(
                 form_checkbox(
                     "connection-mcp-tables-select-all",
@@ -343,10 +339,7 @@ impl FileDialog {
                 let checked = derived.chosen.contains(&row.name);
                 let this_name = this.clone();
                 let (this, name) = (this.clone(), row.name.clone());
-                let line = div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
+                let line = kira_ui::row(Space::S2)
                     .pad_x(Space::S3)
                     .size_full()
                     .child(

@@ -16,18 +16,21 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client::{self, CallError};
 use kira_studio::environments::matrix::history_at;
-use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::column;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
+use kira_ui::controls::{Tone, muted, muted_sm, note};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::row;
+use kira_ui::scale::MAX_H_40;
 use kira_ui::scale::{BODY_LINE, STATUS_CELL_W};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
 
@@ -70,12 +73,12 @@ struct HeaderRow {
 }
 
 impl HeaderRow {
-    fn status(&self) -> (Message, gpui::Hsla) {
+    fn status(&self) -> (Message, Option<Tone>) {
         match (&self.before, &self.after) {
-            (None, _) => (common::ADDED_STATUS, colours::OK.hsla()),
-            (_, None) => (common::REMOVED_STATUS, colours::ERROR.hsla()),
-            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG_MUTED.hsla()),
-            _ => (common::CHANGED_STATUS, colours::WARN.hsla()),
+            (None, _) => (common::ADDED_STATUS, Some(Tone::Ok)),
+            (_, None) => (common::REMOVED_STATUS, Some(Tone::Error)),
+            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, None),
+            _ => (common::CHANGED_STATUS, Some(Tone::Warn)),
         }
     }
 }
@@ -195,37 +198,28 @@ impl CompareDialog {
         let side =
             |testid: &'static str, entry: &ResponseHistoryEntry, at: &Entity<RelativeTime>| {
                 let status = format!("{} {}", entry.status, entry.status_text);
-                let muted = colours::FG_MUTED.hsla();
                 div()
                     .flex()
                     .flex_col()
                     .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
-                    .child(div().text_color(muted).child(at.clone()))
+                    .child(muted_box(at.clone()))
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_by(Space::S2)
+                        row(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))
-                            .child(div().text_color(muted).child(text(format::duration(
+                            .child(kira_ui::controls::muted(format::duration(
                                 &translator,
                                 entry.elapsed_ms as f64,
-                            ))))
-                            .child(
-                                div()
-                                    .text_color(muted)
-                                    .child(text(format::bytes(entry.body_bytes as f64))),
-                            ),
+                            )))
+                            .child(kira_ui::controls::muted(format::bytes(
+                                entry.body_bytes as f64,
+                            ))),
                     )
             };
         mark(
             "http-diff-summary",
-            div()
-                .flex()
+            row(Space::S4)
                 .flex_none()
-                .items_center()
-                .gap_by(Space::S4)
                 .pad_x(Space::S4)
                 .pad_y(Space::S3)
                 .child(side(
@@ -233,11 +227,7 @@ impl CompareDialog {
                     &loaded.before.entry,
                     &loaded.times[0],
                 ))
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("arrow-right").sized(IconSize::Xs)),
-                )
+                .child(muted_box(kira_ui::icon("arrow-right").sized(IconSize::Xs)))
                 .child(side(
                     "http-diff-status-b",
                     &loaded.after.entry,
@@ -247,73 +237,29 @@ impl CompareDialog {
         .into_any_element()
     }
 
-    fn changed_row(row: &HeaderRow, cx: &App) -> TableRow {
-        let (status, colour) = row.status();
+    fn header_row(row: &HeaderRow, cx: &App) -> TableRow {
+        let (status, tone) = row.status();
+        let status = t(cx, status, &[]);
         table_row([
-            Cell::element(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colour)
-                    .child(text(t(cx, status, &[]))),
-            ),
-            Cell::element(
-                div()
-                    .font_data()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(row.name.clone())),
-            ),
+            Cell::element(match tone {
+                Some(tone) => note(tone, status),
+                None => muted_sm(status),
+            }),
+            Cell::element(muted(row.name.clone()).font_data()),
             Cell::data(display_value(row.before.as_deref())),
             Cell::data(display_value(row.after.as_deref())),
         ])
-        .testid("http-diff-header-row")
     }
 
-    /// The rows under the fold have no head, so they are not a `table`.
-    fn unchanged_row(row: &HeaderRow, cx: &App) -> AnyElement {
-        let (status, colour) = row.status();
-        let cell = |value: &str| {
-            div()
-                .flex_1()
-                .min_w_0()
-                .pad_x(Space::S4)
-                .font_data()
-                .child(text(value.to_owned()))
-        };
-        mark(
-            "http-diff-header-row-unchanged",
-            div()
-                .flex()
-                .items_center()
-                .flex_none()
-                .min_h(Height::Row.px())
-                .child(
-                    div()
-                        .flex_none()
-                        .w(px(STATUS_CELL_W))
-                        .pad_x(Space::S4)
-                        .text_scale(TextSize::Sm)
-                        .text_color(colour)
-                        .child(text(t(cx, status, &[]))),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .wide(Width::W40)
-                        .pad_x(Space::S4)
-                        .font_data()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(row.name.clone())),
-                )
-                .child(cell(&display_value(row.before.as_deref())))
-                .child(cell(&display_value(row.after.as_deref()))),
-        )
-        .into_any_element()
-    }
-
-    fn changed_table<'a>(rows: impl IntoIterator<Item = &'a HeaderRow>, cx: &App) -> Table {
+    fn header_table<'a>(
+        testid: &'static str,
+        row_testid: &'static str,
+        rows: impl IntoIterator<Item = &'a HeaderRow>,
+        cx: &App,
+    ) -> Table {
         let value = |message| table_column(t(cx, message, &[])).wrap();
         table(
-            "http-diff-header-table",
+            testid,
             [
                 table_column("").width(ColumnWidth::Fixed(px(STATUS_CELL_W))),
                 table_column("").width(ColumnWidth::Fixed(Width::W40.px())),
@@ -321,23 +267,29 @@ impl CompareDialog {
                 value(studio::HTTP_DIFF_AFTER_LABEL),
             ],
         )
-        .rows(rows.into_iter().map(|row| Self::changed_row(row, cx)))
+        .rows(
+            rows.into_iter()
+                .map(|row| Self::header_row(row, cx).testid(row_testid)),
+        )
     }
 
     fn headers(&self, loaded: &Loaded, cx: &mut Context<Self>) -> AnyElement {
         let (changed, unchanged): (Vec<_>, Vec<_>) = header_rows(&loaded.before, &loaded.after)
             .into_iter()
             .partition(|r| r.before != r.after);
-        let mut column = div()
+        let mut column = column(Space::S0)
             .id("http-diff-headers-scroll")
-            .flex()
-            .flex_col()
             .flex_none()
-            .max_h(px(160.0))
+            .max_h(px(MAX_H_40))
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .overflow_y_scroll()
-            .child(Self::changed_table(&changed, cx));
+            .child(Self::header_table(
+                "http-diff-header-table",
+                "http-diff-header-row",
+                &changed,
+                cx,
+            ));
         if !unchanged.is_empty() {
             let args = [("count", Arg::from(unchanged.len() as i64))];
             let this = cx.weak_entity();
@@ -353,7 +305,15 @@ impl CompareDialog {
                     .ok();
                 });
             if self.unchanged_open {
-                folded = folded.children(unchanged.iter().map(|r| Self::unchanged_row(r, cx)));
+                folded = folded.child(
+                    Self::header_table(
+                        "http-diff-unchanged-table",
+                        "http-diff-header-row-unchanged",
+                        &unchanged,
+                        cx,
+                    )
+                    .headless(),
+                );
             }
             column = column.child(folded);
         }

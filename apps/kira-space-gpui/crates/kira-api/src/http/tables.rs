@@ -6,6 +6,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
+use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -25,9 +26,8 @@ use kira_ui::forms::SuggestSource;
 use kira_ui::forms::{
     FieldRow, FieldTable, FieldTableSpec, FieldsChanged, ToggleItem, form_input, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
 
 use super::body::file_caption;
 use super::view::HttpView;
@@ -387,24 +387,18 @@ fn file_cell(
         return None;
     }
     let choose = view.clone();
-    let mut cell = div()
-        .flex()
-        .flex_1()
-        .items_center()
-        .gap_by(Space::S2)
-        .min_w_0()
-        .child(
-            action_button("http-formdata-choose-file")
-                .icon("folder-opened")
-                .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .on_press(move |window, cx| {
-                    choose
-                        .update(cx, |view, cx| view.choose_form_file(row, window, cx))
-                        .ok();
-                }),
-        );
+    let mut cell = kira_ui::row(Space::S2).flex_1().min_w_0().child(
+        action_button("http-formdata-choose-file")
+            .icon("folder-opened")
+            .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .on_press(move |window, cx| {
+                choose
+                    .update(cx, |view, cx| view.choose_form_file(row, window, cx))
+                    .ok();
+            }),
+    );
     if !held.file_name.is_empty() {
         let caption = file_caption(&held.file_name, held.file_size);
         let path = SharedString::from(held.path.clone());
@@ -412,12 +406,10 @@ fn file_cell(
         cell = cell
             .child(mark(
                 "http-formdata-file-caption",
-                div()
+                muted(caption)
                     .id(SharedString::from(format!("formdata-caption-{row}")))
                     .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .delayed_tooltip(tooltip_of(tooltip_card(path)))
-                    .child(text(caption)),
+                    .delayed_tooltip(tooltip_of(tooltip_card(path))),
             ))
             .child(
                 close_button(
@@ -463,28 +455,23 @@ fn kind_cell(
         "text"
     };
     let pick = view.clone();
-    let mut cell = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap_by(Space::S2)
-        .child(
-            toggle_group("http-formdata-kind", items, vec![chosen.into()]).on_change(
-                move |values, window, cx| {
-                    let file = values.iter().any(|v| v.as_ref() == "file");
-                    pick.update(cx, |view, cx| {
-                        view.set_form_row(row, window, cx, |held| {
-                            held.kind = if file {
-                                FieldKind::File
-                            } else {
-                                FieldKind::Text
-                            };
-                        });
-                    })
-                    .ok();
-                },
-            ),
-        );
+    let mut cell = kira_ui::row(Space::S2).flex_none().child(
+        toggle_group("http-formdata-kind", items, vec![chosen.into()]).on_change(
+            move |values, window, cx| {
+                let file = values.iter().any(|v| v.as_ref() == "file");
+                pick.update(cx, |view, cx| {
+                    view.set_form_row(row, window, cx, |held| {
+                        held.kind = if file {
+                            FieldKind::File
+                        } else {
+                            FieldKind::Text
+                        };
+                    });
+                })
+                .ok();
+            },
+        ),
+    );
     if let Some((input, _)) = types.borrow().get(&row) {
         cell = cell.child(div().wide(Width::W40).child(
             form_input("http-formdata-content-type", input).label(t(

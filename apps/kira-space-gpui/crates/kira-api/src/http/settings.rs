@@ -3,7 +3,7 @@
 use crate::request::RequestView as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, div,
+    SharedString, Styled as _, Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -18,10 +18,12 @@ use kira_query::error::error_text;
 use kira_studio::api::request::{HttpState, Settings};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::row;
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
 use kira_wire::model::ApiSettings;
 
@@ -134,10 +136,7 @@ impl SettingsInputs {
 }
 
 fn muted(value: String) -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
-        .into_any_element()
+    kira_ui::controls::muted(value).into_any_element()
 }
 
 impl HttpView {
@@ -209,16 +208,13 @@ impl HttpView {
             t(cx, message, &[])
         };
         let header = |label: String, inherit: AnyElement| {
-            div()
-                .flex()
-                .items_center()
+            row(Space::S2)
                 .justify_between()
-                .gap_by(Space::S2)
                 .child(text(label))
                 .child(inherit)
         };
-        let field = || div().flex().flex_col().gap_by(Space::S1);
-        let mut pane = div().flex().flex_col().gap_by(Space::S3).pad(Space::S3);
+        let field = || column(Space::S1);
+        let mut pane = column(Space::S3).pad(Space::S3);
 
         let items = HTTP_VERSIONS
             .iter()
@@ -341,7 +337,13 @@ impl HttpView {
         let note = on_off(global.ssl_verify, cx);
         pane = pane.child(
             field()
-                .child(div().flex().justify_between().child(verify).child(inherit))
+                .child(
+                    row(Space::S0)
+                        .items_stretch()
+                        .justify_between()
+                        .child(verify)
+                        .child(inherit),
+                )
                 .child(muted(note)),
         );
 
@@ -362,7 +364,13 @@ impl HttpView {
         let note = on_off(global.follow_redirects, cx);
         pane = pane.child(
             field()
-                .child(div().flex().justify_between().child(follow).child(inherit))
+                .child(
+                    row(Space::S0)
+                        .items_stretch()
+                        .justify_between()
+                        .child(follow)
+                        .child(inherit),
+                )
                 .child(muted(note)),
         );
 
@@ -408,7 +416,13 @@ impl HttpView {
         let note = on_off(!global.disable_cookie_jar, cx);
         pane = pane.child(
             field()
-                .child(div().flex().justify_between().child(jar).child(inherit))
+                .child(
+                    row(Space::S0)
+                        .items_stretch()
+                        .justify_between()
+                        .child(jar)
+                        .child(inherit),
+                )
                 .child(muted(note)),
         );
 
@@ -416,9 +430,8 @@ impl HttpView {
         let view = cx.weak_entity();
         let win_key = self.core.win_key.clone();
         pane = pane.child(
-            div()
-                .flex()
-                .gap_by(Space::S3)
+            row(Space::S3)
+                .items_stretch()
                 .child(
                     action_button("http-settings-clear-jar")
                         .label(t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_LABEL, &[]))
@@ -442,7 +455,7 @@ impl HttpView {
         if let Some(error) = self.jar_error.clone() {
             pane = pane.child(mark(
                 "http-settings-clear-jar-error",
-                div().text_color(colours::ERROR.hsla()).child(text(error)),
+                toned(kira_ui::controls::Tone::Error, error),
             ));
         }
         mark("http-settings-pane", pane).into_any_element()

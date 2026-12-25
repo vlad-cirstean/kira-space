@@ -11,10 +11,11 @@ use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
 use kira_ui::Space;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::{EmptyState, empty_state};
-use kira_ui::mark::text;
+use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -171,20 +172,9 @@ impl GrpcView {
                 &entry.code_name,
                 cx,
             ))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .font_data()
-                    .child(text(entry.method.clone())),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(at.clone()),
-            )
-            .child(div().flex_1())
+            .child(data_text(entry.method.clone()).min_w_0().truncate())
+            .child(muted_box(at.clone()).flex_none())
+            .child(spacer())
             .child(self.entry_delete(&entry.id, cx));
         self.entry_row(&entry.id, row, cx)
     }

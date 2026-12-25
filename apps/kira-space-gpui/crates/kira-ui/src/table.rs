@@ -281,7 +281,7 @@ impl Table {
         self
     }
 
-    /// Rows alone, with no head row.
+    /// Rows alone, with no head row, as rows that continue a table above them.
     #[must_use]
     pub fn headless(mut self) -> Self {
         self.headless = true;

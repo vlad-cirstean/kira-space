@@ -12,12 +12,14 @@ use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::controls::muted_box;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::MIN_W_5;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
 use kira_ui::tokens::colours;
@@ -53,7 +55,7 @@ impl Render for DragPreview {
                 .aria_label(label)
                 .ml(Space::S5.px())
                 .mt(Space::S5.px())
-                .min_w(px(20.0))
+                .min_w(px(MIN_W_5))
                 .pad_x(Space::S2)
                 .rounded_full()
                 .bg(colours::FG.hsla())
@@ -102,10 +104,8 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
                 _ if row.expanded => "folder-opened",
                 _ => "folder",
             };
-            div()
+            muted_box(icon(glyph).sized(IconSize::Sm))
                 .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon(glyph).sized(IconSize::Sm))
                 .into_any_element()
         }
     }

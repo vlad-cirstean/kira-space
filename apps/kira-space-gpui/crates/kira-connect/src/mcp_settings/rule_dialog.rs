@@ -2,7 +2,7 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, WeakEntity, Window, div,
+    Subscription, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -13,14 +13,16 @@ use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::colours;
+use kira_ui::row;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
 use kira_wire::execcmd::Action;
 use kira_wire::execrules::Rule;
@@ -282,10 +284,7 @@ impl RuleDialog {
         if let Some(target) = bad {
             let target = [("target", target.clone().into())];
             let words = t(cx, studio::SETTINGS_EXEC_RULE_TARGET_INVALID_ERROR, &target);
-            block = block.child(mark(
-                "exec-rule-target-error",
-                div().text_color(colours::ERROR.hsla()).child(text(words)),
-            ));
+            block = block.child(mark("exec-rule-target-error", toned(Tone::Error, words)));
         }
         block.child(mark(
             "exec-rule-target-forms",
@@ -308,7 +307,7 @@ impl RuleDialog {
                 .checked(checked)
                 .disabled(disabled)
         };
-        let mut row = div().flex().flex_wrap().gap_by(Space::S4);
+        let mut row = row(Space::S4).items_stretch().flex_wrap();
         for value in values {
             let dialog = cx.weak_entity();
             let held = value.clone();
@@ -340,12 +339,7 @@ impl RuleDialog {
                 })
                 .ok();
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
-            .child(row)
-            .child(any)
+        column(Space::S2).child(row).child(any)
     }
 }
 

@@ -4,7 +4,11 @@ use crate::request::filter_input;
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
+use kira_ui::scale::MAX_H_105;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -40,7 +44,6 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
     COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
@@ -477,10 +480,7 @@ impl Render for SaveDialog {
             .body(form_input("save-request-name", &self.name).label(name_label));
         if empty_name {
             let error = t(cx, studio::API_SAVE_REQUEST_NAME_REQUIRED_ERROR, &[]);
-            view = view.body(mark(
-                "save-request-name-error",
-                div().text_color(colours::ERROR.hsla()).child(text(error)),
-            ));
+            view = view.body(mark("save-request-name-error", toned(Tone::Error, error)));
         }
         if self.places.is_empty() {
             let note = t(cx, studio::API_SAVE_REQUEST_NO_TARGET_BODY, &[]);
@@ -582,7 +582,7 @@ pub(super) fn warning_list(
             .data("kind", warning_kind(w.kind))
             .role(gpui::Role::ListItem, "")
     });
-    mark(testid, div().flex().flex_col().children(rows)).into_any_element()
+    mark(testid, column(Space::S0).children(rows)).into_any_element()
 }
 
 struct ImportDialog {
@@ -1002,11 +1002,7 @@ impl Render for DynamicDialog {
                         ))
                         .child(mark(
                             "dynamic-values-sample",
-                            div()
-                                .min_w_0()
-                                .truncate()
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(sample.clone())),
+                            muted(sample.clone()).min_w_0().truncate(),
                         )),
                 )
                 .data("name", *name)
@@ -1031,12 +1027,10 @@ impl Render for DynamicDialog {
             view = view.body(mark("dynamic-values-filter-empty", div().child(text(note))));
         }
         view.body(
-            div()
+            column(Space::S0)
                 .id("dynamic-values-rows")
-                .max_h(px(420.0))
+                .max_h(px(MAX_H_105))
                 .overflow_y_scroll()
-                .flex()
-                .flex_col()
                 .children(rows)
                 .thumbs(),
         )

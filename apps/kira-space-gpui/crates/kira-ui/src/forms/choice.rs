@@ -92,6 +92,7 @@ pub struct FormCheckbox {
     invalid: bool,
     bare: bool,
     secondary: bool,
+    muted: bool,
     on_change: Option<Change>,
 }
 
@@ -108,6 +109,7 @@ pub fn form_checkbox(
         invalid: false,
         bare: false,
         secondary: false,
+        muted: false,
         on_change: None,
     }
 }
@@ -126,6 +128,14 @@ impl FormCheckbox {
     #[must_use]
     pub fn secondary(mut self) -> Self {
         self.secondary = true;
+        self
+    }
+
+    /// A muted label at body size, a tighter gap from the box: the web's `FieldLabel` beside a
+    /// checkbox.
+    #[must_use]
+    pub fn muted(mut self) -> Self {
+        self.muted = true;
         self
     }
 
@@ -211,11 +221,16 @@ impl gpui::RenderOnce for FormCheckbox {
                 .text_scale(TextSize::Md)
                 .line_height(px(lengths::T_MD))
                 .font_weight(FontWeight::MEDIUM)
+                .when(self.muted, |el| el.text_color(colours::FG_MUTED.hsla()))
         };
         let checkbox = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap(px(if self.muted {
+                lengths::S_3
+            } else {
+                lengths::S_4
+            }))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
             .child(label.child(text(self.label)));

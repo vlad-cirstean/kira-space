@@ -3,7 +3,15 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::close_button;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
+use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::panel::toolbar;
+use kira_ui::row;
+use kira_ui::scale::MAX_H_32;
 use std::time::Duration;
 
 use gpui::{
@@ -357,14 +365,7 @@ impl GrpcView {
                 .ok();
             },
         );
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap_by(Space::S2)
-            .pad_x(Space::S3)
-            .pad_y(Space::S1)
-            .child(toggle);
+        let mut bar = toolbar().child(toggle);
         if proto {
             let view = cx.weak_entity();
             bar = bar
@@ -407,14 +408,11 @@ impl GrpcView {
     }
 
     fn import_paths(&self, cx: &mut Context<Self>) -> AnyElement {
-        let subtle = colours::FG_SUBTLE.hsla();
-        let mut list = div().flex().flex_col();
+        let mut list = column(Space::S0);
         for (i, path) in self.core.state.import_paths.iter().enumerate() {
             let view = cx.weak_entity();
             list = list.child(
-                div()
-                    .flex()
-                    .items_center()
+                row(Space::S0)
                     .child(
                         div()
                             .flex_1()
@@ -442,7 +440,7 @@ impl GrpcView {
         }
         if self.core.state.import_paths.is_empty() {
             let none = t(cx, studio::GRPC_SCHEMA_NO_IMPORT_PATHS_EMPTY, &[]);
-            list = list.child(div().text_color(subtle).child(text(none)));
+            list = list.child(inline_state(InlineKind::Empty).child(text(none)));
         }
         let view = cx.weak_entity();
         let add = action_button("grpc-add-import-path")
@@ -456,29 +454,23 @@ impl GrpcView {
             });
         mark(
             "grpc-import-paths",
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S0)
                 .flex_none()
                 .pad_x(Space::S3)
-                .child(div().text_color(subtle).child(text(t(
-                    cx,
-                    studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL,
-                    &[],
-                ))))
+                .child(toned(
+                    Tone::Muted,
+                    t(cx, studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL, &[]),
+                ))
                 .child(
                     div()
                         .id("grpc-import-path-list")
-                        .max_h(px(128.0))
+                        .max_h(px(MAX_H_32))
                         .overflow_y_scroll()
                         .child(list)
                         .thumbs(),
                 )
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_by(Space::S2)
+                    row(Space::S2)
                         .child(div().flex_1().min_w_0().child(form_input(
                             "grpc-new-import-path",
                             &self.schema_inputs.import_path,
@@ -560,15 +552,7 @@ impl GrpcView {
             if methods.is_empty() {
                 continue;
             }
-            rows.push(
-                mark(
-                    "grpc-service-name",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(service.name.clone())),
-                )
-                .into_any_element(),
-            );
+            rows.push(mark("grpc-service-name", muted(service.name.clone())).into_any_element());
             for method in methods {
                 rows.push(self.method_row(service, method, cx));
             }
@@ -600,9 +584,7 @@ impl GrpcView {
     }
 
     pub(super) fn schema_pane(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut column = div()
-            .flex()
-            .flex_col()
+        let mut column = column(Space::S0)
             .size_full()
             .min_h_0()
             .child(self.source_bar(window, cx));
