@@ -3,6 +3,7 @@
 
 use gpui::{App, Context, Task};
 use kira_i18n::messages::catalog::common;
+use kira_ui::overlay::ConfirmIds;
 
 use crate::text::t;
 
@@ -48,6 +49,28 @@ impl Question {
         }
     }
 
+    /// A primary confirm button, for a step that destroys nothing.
+    pub fn plain(title: String, message: String, confirm_label: String) -> Self {
+        Self {
+            tone: Tone::Primary,
+            ..Self::danger(title, message, confirm_label)
+        }
+    }
+
+    /// Adds the second button. Only [`ConfirmDialog::ask`] reports its press.
+    pub fn secondary(mut self, label: String) -> Self {
+        self.secondary_label = label;
+        self
+    }
+
+    /// Draws the dialog under these test ids.
+    pub fn ids(self, ids: ConfirmIds) -> Asked {
+        Asked {
+            question: self,
+            ids: Some(ids),
+        }
+    }
+
     /// Asks before deleting: the button reads Delete.
     pub fn delete(title: String, message: String, cx: &App) -> Self {
         Self::danger(title, message, t(cx, common::ACTION_DELETE_LABEL, &[]))
@@ -56,6 +79,21 @@ impl Question {
     /// Asks before unsaved edits are dropped: the button reads Discard.
     pub fn discard(title: String, message: String, cx: &App) -> Self {
         Self::danger(title, message, t(cx, common::ACTION_DISCARD_LABEL, &[]))
+    }
+}
+
+/// A [`Question`] with the test ids its dialog is drawn under, where they are not the shared ones.
+pub struct Asked {
+    question: Question,
+    ids: Option<ConfirmIds>,
+}
+
+impl From<Question> for Asked {
+    fn from(question: Question) -> Self {
+        Self {
+            question,
+            ids: None,
+        }
     }
 }
 
@@ -70,6 +108,7 @@ pub struct ConfirmDialog {
     tone: Tone,
     confirm_label: String,
     secondary_label: String,
+    ids: Option<ConfirmIds>,
     run: Option<Run>,
     answer: Option<Answer>,
     busy: bool,
@@ -107,6 +146,10 @@ impl ConfirmDialog {
         &self.secondary_label
     }
 
+    pub fn ids(&self) -> Option<&ConfirmIds> {
+        self.ids.as_ref()
+    }
+
     pub fn busy(&self) -> bool {
         self.busy
     }
@@ -118,10 +161,11 @@ impl ConfirmDialog {
     /// Shows `question`; `answer` gets the choice. A question still open is declined first.
     pub fn ask(
         &mut self,
-        question: Question,
+        question: impl Into<Asked>,
         answer: impl FnOnce(Choice, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
+        let Asked { question, ids } = question.into();
         let previous = self.answer.take();
         self.question += 1;
         self.title = question.title;
@@ -129,6 +173,7 @@ impl ConfirmDialog {
         self.tone = question.tone;
         self.confirm_label = question.confirm_label;
         self.secondary_label = question.secondary_label;
+        self.ids = ids;
         self.run = question.run;
         self.error = None;
         self.busy = false;

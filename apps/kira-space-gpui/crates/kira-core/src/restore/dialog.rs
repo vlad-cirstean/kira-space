@@ -20,12 +20,13 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
     icon::icon,
     mark::{mark, text},
-    overlay::{DialogSize, dialog},
+    overlay::DialogSize,
     tokens::{colours, lengths},
 };
 
 use super::{Row, RowState};
 use crate::text::t;
+use crate::view::dialog_host::framed;
 
 /// Where a row's label starts: the checkbox and its gap.
 const UNDER_LABEL: f32 = 22.0;
@@ -142,16 +143,12 @@ pub fn restore_dialog<V: RestoreDialog>(
         workbench::RESTORE_SUBMIT_LABEL,
         &[("count", Arg::Count(count))],
     );
-    let mut out = dialog(
-        "restore-dialog",
-        sheet.title,
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
-    )
-    .close_testid("restore-close")
-    .size(DialogSize::Lg)
-    .ring_close(sheet.unasked)
-    .on_close(move |w, cx| close(&(), w, cx))
-    .description(text(sheet.description));
+    let mut out = framed("restore-dialog", sheet.title, cx)
+        .close_testid("restore-close")
+        .size(DialogSize::Lg)
+        .ring_close(sheet.unasked)
+        .on_close(move |w, cx| close(&(), w, cx))
+        .description(text(sheet.description));
     if !ready.is_empty() {
         out = out.body(selection_bar(&ready, chosen, cx));
     }
