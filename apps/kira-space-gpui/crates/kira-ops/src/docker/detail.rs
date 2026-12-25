@@ -5,14 +5,15 @@ use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
-use kira_ui::scale::{Height, Space};
+use kira_ui::panel::detail_header;
+use kira_ui::scale::Space;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, FontWeight,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
@@ -126,7 +127,7 @@ impl ContainerView {
                 None,
             ),
         ];
-        let mut buttons = row(Space::S2);
+        let mut buttons = Vec::new();
         for (action, testid, glyph, allowed, tone) in actions {
             let mine = busy && self.last_action == Some(action);
             let weak = cx.weak_entity();
@@ -147,27 +148,8 @@ impl ContainerView {
             if let Some(tone) = tone {
                 button = button.tone(tone);
             }
-            buttons = buttons.child(button);
+            buttons.push(button);
         }
-        let title = row(Space::S4)
-            .tall(Height::ControlLg)
-            .child(status_dot(tone, false, None))
-            .child(mark(
-                "docker-detail-name",
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncated(Truncate::End)
-                    .text_scale(TextSize::Lg)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(text(c.name.clone())),
-            ))
-            .child(
-                badge("docker-detail-state")
-                    .variant(badge_variant(tone))
-                    .label(c.state.clone()),
-            )
-            .child(buttons);
         let full_id = c.id.clone();
         let copy = tool_button(
             "docker-detail-copy-id",
@@ -213,13 +195,19 @@ impl ContainerView {
         if let Some(sample) = live {
             meta = meta.child(spacer()).child(live_usage(&sample, cx));
         }
-        column(Space::S1)
-            .flex_none()
-            .pad_x(Space::S5)
-            .pad_y(Space::S4)
-            .child(title)
-            .child(meta)
-            .into_any_element()
+        let mut header = detail_header("docker-detail-header", c.name.clone())
+            .title_testid("docker-detail-name")
+            .leading(status_dot(tone, false, None))
+            .meta(
+                badge("docker-detail-state")
+                    .variant(badge_variant(tone))
+                    .label(c.state.clone()),
+            )
+            .description(meta);
+        for button in buttons {
+            header = header.action(button);
+        }
+        header.into_any_element()
     }
 
     fn tabs(&self, tab: DetailTab, running: bool, cx: &mut Context<Self>) -> AnyElement {
