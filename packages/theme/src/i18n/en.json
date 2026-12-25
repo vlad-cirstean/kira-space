@@ -12394,7 +12394,6 @@
       },
       "empty": "No documents",
       "filter": {
-        "prefix": "FILTER",
         "tooltip": "Filter document passed to find()"
       },
       "gate": {
@@ -12437,7 +12436,6 @@
       },
       "sort": {
         "label": "Sort",
-        "prefix": "SORT",
         "tooltip": "Sort document: 1 is ascending, -1 is descending"
       }
     },

@@ -141,8 +141,8 @@ impl Filters {
         let search = input(search.to_owned(), SEARCH_EXAMPLE);
         let order = input(document::sort_text(sort), SORT_EXAMPLE);
         let view = cx.entity().downgrade();
-        let filter_prefix = say(studio::DOCUMENTS_FILTER_PREFIX, cx);
-        let sort_prefix = say(studio::DOCUMENTS_SORT_PREFIX, cx);
+        let filter_prefix = say(common::ACTION_FILTER_LABEL, cx).to_uppercase().into();
+        let sort_prefix = say(studio::DOCUMENTS_SORT_LABEL, cx).to_uppercase().into();
         let mut query_box =
             |id: &'static str, prefix: SharedString, field: Field, input: &Entity<InputState>| {
                 let source = Rc::new(FieldSource {
