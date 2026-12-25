@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{Along, Axis, Bounds, Context, ElementId, EventEmitter, IsZero, Pixels, Window, px};
+use gpui::{Along, Axis, Bounds, Context, ElementId, EventEmitter, IsZero, Pixels, Point, Window, px};
 
 mod panel;
 mod resize_handle;
@@ -37,6 +37,10 @@ pub struct ResizableState {
     sizes: Vec<Pixels>,
     resizing_panel_ix: Option<usize>,
     bounds: Bounds<Pixels>,
+    /// Where the last mouse press landed.
+    pressed_at: Point<Pixels>,
+    /// How far past the boundary a drag took hold of it.
+    grab: Pixels,
 }
 
 impl Default for ResizableState {
@@ -47,6 +51,8 @@ impl Default for ResizableState {
             sizes: vec![],
             resizing_panel_ix: None,
             bounds: Bounds::default(),
+            pressed_at: Point::default(),
+            grab: Pixels::ZERO,
         }
     }
 }

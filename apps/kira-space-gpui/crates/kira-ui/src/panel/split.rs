@@ -171,7 +171,7 @@ struct Divider {
 }
 
 /// The pointer handle's line by drag state: nothing at rest, where the pane's border shows. It
-/// starts a pixel back, on that border and under the divider's mark.
+/// starts back on that border, the size of the divider's mark, so a spec reads its colour there.
 fn hairline() -> ResizeHandleRenderer {
     Rc::new(|handle, _, _| {
         let colour = match handle.state() {
@@ -186,7 +186,7 @@ fn hairline() -> ResizeHandleRenderer {
             .when_some(colour, |line, colour| line.bg(colour.hsla()));
         let line = match handle.axis() {
             Axis::Horizontal => line.w(px(1.0)).h_full().ml(px(-1.0)),
-            Axis::Vertical => line.h(px(1.0)).w_full().mt(px(-1.0)),
+            Axis::Vertical => line.h(px(2.0)).w_full().mt(px(-2.0)),
         };
         Some(line.into_any_element())
     })
