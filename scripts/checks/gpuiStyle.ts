@@ -12,8 +12,16 @@
  * - `preset`: library size names (`rounded_sm`, `border_1`, `shadow_md`, `text_xs`, font weights).
  * - `font`: typed `font_family("..")` names. `mono`: the theme's font read in place of a named one.
  * - `override`: a `kira-ui`, `core` or `widget` component restyled on its chain, outside `kira-ui`.
+ * - `override-let`: the same restyle written later on the component's `let`.
  * - `token`: `px(lengths::..)` in a screen, where the scales of `kira-ui` belong.
- * - `own`: each screen's own-look sites in parts per thousand of its shared and own-look sites.
+ * - `colour`: a raw colour: `rgb`, `rgba`, `hsla`, a named gpui colour, an `Hsla`/`Rgba` literal, a
+ *   six or eight digit hex number or a `"#.."` string.
+ * - `alpha`: a typed transparency in `tint`, `faded`, `opacity`, `alpha` or `fade_out`.
+ * - `literal`: any other typed non-zero float in a screen, arithmetic left out, so a size passed
+ *   indirectly (an argument, array, match arm or unread constant) counts.
+ * - `look`: each screen's own-look sites in parts per thousand of its shared and own-look sites.
+ * - `floor`: how far a screen's `look` stands above 100 (under a 90 % component share). A screen
+ *   without an entry is held to 90 %; an entry goes away once the screen reaches it.
  *
  * `kira-ui/src/scale.rs` is the only place that may name values: there is no comment escape.
  * The component share (gpuiShare.ts) is reported beside them.
@@ -23,18 +31,28 @@ import { join } from 'node:path';
 import { git, ROOT, readJson } from '../dedup/config';
 import {
   crateShare,
+  floorExcess,
   isScreen,
   type OwnSite,
   ownRate,
   restyledCalls,
+  type Share,
   type Shared,
   screenShares,
+  screensOf,
   sharedExports,
   summary,
   total,
   UI_CRATE,
 } from './gpuiShare';
-import { type Crate, closing, lineAt, loadCrates, type SourceFile } from './gpuiSource';
+import {
+  type Crate,
+  closing,
+  lineAt,
+  loadCrates,
+  type SourceFile,
+  statementEnd,
+} from './gpuiSource';
 import { type Baseline, type Metrics, runRatchet } from './ratchet';
 
 const SCOPE = new Set(['slice', 'app', 'core', 'widget']);
@@ -50,7 +68,11 @@ export type Kind =
   | 'font'
   | 'mono'
   | 'override'
-  | 'token';
+  | 'override-let'
+  | 'token'
+  | 'colour'
+  | 'alpha'
+  | 'literal';
 export interface Site {
   kind: Kind;
   crate: string;
@@ -165,15 +187,6 @@ function lengthConstants(crates: readonly Crate[], calls: RegExp): Constant[] {
   return all.filter((k) => k.reaches && typed(k, new Set()));
 }
 
-/** Index after the `;` that ends the statement starting at `from`. */
-function statementEnd(code: string, from: number): number {
-  for (let i = from; i < code.length; i++) {
-    if ('([{'.includes(code[i])) i = closing(code, i) - 1;
-    else if (code[i] === ';') return i;
-  }
-  return code.length;
-}
-
 /**
  * Numbers that are arithmetic, not a look: integers (indices and counts) unless one is a setter's
  * whole argument, halving
@@ -229,8 +242,67 @@ function typedNumbers(code: string): number[] {
   return [...found].sort((a, b) => a - b);
 }
 
+const COLOUR =
+  /(?<![\w.])(?<!\bfn )(?:(?:rgb|rgba|hsla)\((?=\s*\d)(?!\s*0x)|(?:red|green|blue|yellow|white|black)\(\)|0x(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})(?![0-9a-fA-F_])|(?:Hsla|Rgba)\s*\{(?=\s*[hr]\s*[:,]))/g;
+const HEX_STRING = /"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})"/g;
+const ALPHA_CALL = /(?:(?<![\w.])(?<!\bfn )(?:tint|faded)|\.(?:opacity|alpha|fade_out))\(/g;
+const FLOAT =
+  /(?<![\w.])(?=[\d_.]*[1-9])(?:\d[\d_]*\.(?![.A-Za-z_])[\d_]*?(?=(?:_?f(?:32|64))?(?![\w]))|\d[\d_]*(?=_?f(?:32|64)\b))/g;
+
+/** Where the last argument of the call opened at `open` starts. */
+function lastArgument(code: string, open: number, end: number): number {
+  let from = open + 1;
+  for (let i = from; i < end - 1; i++) {
+    if ('([{'.includes(code[i])) i = closing(code, i) - 1;
+    else if (code[i] === ',' && /\S/.test(code.slice(i + 1, end - 1))) from = i + 1;
+  }
+  return from;
+}
+
+/** Typed transparencies: a number other than 1 in the alpha argument of a call. */
+function alphaNumbers(code: string): number[] {
+  return [...code.matchAll(ALPHA_CALL)].flatMap((m) => {
+    const open = m.index + m[0].length - 1;
+    const end = closing(code, open);
+    const from = lastArgument(code, open, end);
+    const typed = [...code.slice(from, end - 1).matchAll(NUMBER)];
+    const found = typed.find((n) => Number(n[0].replaceAll('_', '')) !== 1);
+    return found ? [from + found.index] : [];
+  });
+}
+
+/** `"#rrggbb"` strings of the source, comments and tests left out: the mask keeps their quotes. */
+function hexStrings(file: SourceFile): number[] {
+  return [...file.lines.join('\n').matchAll(HEX_STRING)]
+    .map((m) => m.index)
+    .filter((i) => file.code[i] === '"' && file.code[i + 1] === ' ');
+}
+
+/** Factors of a unit conversion, a percent or a tolerance, none of them a size beside an operator. */
+const FACTORS = new Set([1, 100, 1000, 1024, 60_000]);
+
+function factor(code: string, from: number, to: number): boolean {
+  if (!FACTORS.has(Number(code.slice(from, to).replaceAll('_', '')))) return false;
+  return (
+    /[*/+<>=-]\s*$/.test(code.slice(Math.max(0, from - 8), from)) ||
+    /^(?:_?f(?:32|64))?\s*[*/+<>-]/.test(code.slice(to, to + 12))
+  );
+}
+
+/** Typed floats that are neither arithmetic nor a factor. */
+function literalIndexes(code: string): number[] {
+  return [...code.matchAll(FLOAT)]
+    .filter((m) => {
+      const end = m.index + m[0].length;
+      return !arithmetic(code, m.index, end) && !factor(code, m.index, end);
+    })
+    .map((m) => m.index);
+}
+
 const NAMED = 'a token, or a named value in kira-ui/src/scale.rs';
 const NAMED_FONT = 'DATA_FONT, or a named font in kira-ui';
+const NAMED_COLOUR = 'colours::, or a named colour in kira-ui';
+const NAMED_ALPHA = 'a named alpha in kira-ui';
 
 interface Hit {
   kind: Kind;
@@ -250,7 +322,38 @@ function fileHits(code: string, token: (value: number) => string): Hit[] {
     ...all('mono', THEME_FONT, () => NAMED_FONT),
     ...all('preset', PRESET, () => 'a component variant, or a named value in kira-ui'),
     ...typedNumbers(code).map((index): Hit => ({ kind: 'num', index, hint: NAMED })),
+    ...all('colour', COLOUR, () => NAMED_COLOUR),
+    ...alphaNumbers(code).map((index): Hit => ({ kind: 'alpha', index, hint: NAMED_ALPHA })),
   ];
+}
+
+/** Restyled components of a crate, on the chain or later on the `let`. */
+function overrides(crate: Crate, shared: Shared) {
+  const onChain = restyledCalls(crate, shared);
+  const seen = new Set(onChain.map((r) => `${r.file.path}:${r.index}`));
+  const later = restyledCalls(crate, shared, true).filter(
+    (r) => !seen.has(`${r.file.path}:${r.index}`),
+  );
+  return [
+    ...onChain.map((r) => ({ ...r, kind: 'override' as const })),
+    ...later.map((r) => ({ ...r, kind: 'override-let' as const })),
+  ];
+}
+
+/** Typed floats of `screens` on lines that no other size or alpha site of `sites` stands on. */
+function literals(screens: readonly Crate[], sites: readonly Site[]) {
+  const shown = new Set(
+    sites
+      .filter((s) => ['px', 'const', 'num', 'alpha'].includes(s.kind))
+      .map((s) => `${s.file}:${s.line}`),
+  );
+  return screens.flatMap((c) =>
+    c.files.flatMap((file) =>
+      literalIndexes(file.code)
+        .filter((i) => !shown.has(`${file.path}:${lineAt(file.code, i)}`))
+        .map((index) => ({ crate: c.name, file, index })),
+    ),
+  );
 }
 
 export function styleSites(
@@ -274,13 +377,14 @@ export function styleSites(
     for (const file of c.files) {
       for (const { kind, index, hint } of fileHits(file.code, token))
         add(kind, c.name, file, index, hint);
+      for (const index of hexStrings(file)) add('colour', c.name, file, index, NAMED_COLOUR);
       if (!isScreen(c)) continue;
       for (const m of file.code.matchAll(TOKEN))
         add('token', c.name, file, m.index, 'a scale of kira-ui/src/scale.rs, or a component');
     }
     if (c.name === UI_CRATE) continue;
-    for (const { file, index } of restyledCalls(c, shared))
-      add('override', c.name, file, index, 'a variant of the component, or layout on a wrapper');
+    for (const { kind, file, index } of overrides(c, shared))
+      add(kind, c.name, file, index, 'a variant of the component, or layout on a wrapper');
   }
   const lengths = new Set(
     lengthConstants(scoped, LENGTH_CALL)
@@ -295,19 +399,23 @@ export function styleSites(
       k.index,
       NAMED,
     );
+  for (const { crate, file, index } of literals(scoped.filter(isScreen), sites))
+    add('literal', crate, file, index, NAMED);
   return sites;
 }
 
 export const metricKey = (s: Pick<Site, 'kind' | 'crate'>): string => `${s.kind}/${s.crate}`;
 
-/** The own-look rate of each screen crate, with the sites behind it. */
-export function ownLook(crates: readonly Crate[]): Map<string, { rate: number; sites: OwnSite[] }> {
+/** The own-look rate of each screen, with the sites behind it. */
+export function ownLook(
+  crates: readonly Crate[],
+): Map<string, { rate: number; excess: number; sites: OwnSite[] }> {
   const shared = sharedExports(crates);
   return new Map(
-    crates.filter(isScreen).map((c) => {
+    screensOf(crates).map((c) => {
       const sites: OwnSite[] = [];
-      const rate = ownRate(crateShare(c, shared, { ownSites: sites }));
-      return [c.name, { rate, sites }];
+      const share: Share = crateShare(c, shared, { ownSites: sites });
+      return [c.name, { rate: ownRate(share), excess: floorExcess(share), sites }];
     }),
   );
 }
@@ -339,9 +447,13 @@ async function main(): Promise<number> {
       const metrics: Metrics = {};
       for (const s of sites) metrics[metricKey(s)] = (metrics[metricKey(s)] ?? 0) + 1;
       const owned = ownLook(crates);
-      for (const [name, { rate }] of owned) metrics[`own/${name}`] = rate;
+      for (const [name, { rate, excess }] of owned) {
+        metrics[`look/${name}`] = rate;
+        if (excess > 0) metrics[`floor/${name}`] = excess;
+      }
       const detail = (key: string) => {
-        const own = key.startsWith('own/') ? owned.get(key.slice('own/'.length)) : undefined;
+        const name = /^(?:look|floor)\/(.*)$/.exec(key)?.[1];
+        const own = name ? owned.get(name) : undefined;
         if (own) return own.sites.map((s) => `${s.file}:${s.line}: ${s.text}  -> a component`);
         const changed = changedSinceBaseline();
         return sites

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { crateShare, sharedExports } from './gpuiShare';
+import { crateShare, floorExcess, sharedExports } from './gpuiShare';
 import { type Crate, sourceFile } from './gpuiSource';
 import { lengthTokens, metricKey, ownLook, styleSites } from './gpuiStyle';
 
@@ -38,6 +38,11 @@ describe('gpui style guard', () => {
     ['a shadow preset', 'fn a() { div().shadow_md(); }', 'preset/kira-x'],
     ['a text size preset', 'fn a() { div().text_xs(); }', 'preset/kira-x'],
     ['a weight preset', 'fn a() { div().font_weight(FontWeight::BOLD); }', 'preset/kira-x'],
+    ['a raw colour', 'fn a() { div().bg(hsla(0., 0., 0., a)); }', 'colour/kira-x'],
+    ['a hex colour', 'fn a() { x(rgb(0xff0000)); }', 'colour/kira-x'],
+    ['a hex string', 'fn a() { x("#fff"); }', 'colour/kira-x'],
+    ['a typed alpha', 'fn a() { tint(colours::ACCENT, 0.5); }', 'alpha/kira-x'],
+    ['a size passed indirectly', 'fn a() { spinner(13.0); }', 'literal/kira-x'],
     [
       'the theme font',
       'fn a() { div().font_family(cx.theme().mono_font_family.clone()); }',
@@ -73,7 +78,8 @@ describe('gpui style guard', () => {
         sleep(wait);
       }
     `;
-    expect(screen(text)).toEqual([]);
+    // `wait` reaches no style, yet may be a size passed on.
+    expect(screen(text)).toEqual(['literal/kira-x']);
   });
 
   test('skips zero, flex, token aliases and constants that reach no length', () => {
@@ -82,7 +88,7 @@ describe('gpui style guard', () => {
       const LIMIT: f32 = 40.;
       fn a() { div().w(px(0.)).min_w_0().flex_1().border_0().rounded_full().w_full().h(px(ROW)); LIMIT; }
     `;
-    expect(screen(text)).toEqual([]);
+    expect(screen(text)).toEqual(['literal/kira-x']);
   });
 
   test('follows a constant into the one that reaches a length', () => {
@@ -181,6 +187,25 @@ describe('gpui share counter', () => {
     const notes = { neutral: 0 };
     return { ...crateShare(view, sharedExports([ui, view]), notes), neutral: notes.neutral };
   };
+
+  test('reads a look set later on the let of a call', () => {
+    expect(
+      count(`let mut a = badge(); if on { a = a.bg(c); }
+             let b = row(Space::S2); let b = if on { b.rounded(r) } else { b };
+             let c = badge(); let c = other; c.bg(x);`),
+    ).toEqual({ shared: 1, layout: 0, own: 2, neutral: 0 });
+  });
+
+  test('does not share a name that a crate without shared owners defines', () => {
+    const query = crate('kira-query', 'query', 'pub fn badge() -> String {}');
+    const view = crate('kira-x', 'slice', 'use kira_query::badge;\nfn a() { badge(); }');
+    expect(crateShare(view, sharedExports([ui, query, view])).shared).toBe(0);
+  });
+
+  test('holds a screen under 90 % to the distance it has left', () => {
+    expect(floorExcess({ shared: 9, layout: 0, own: 1 })).toBe(0);
+    expect(floorExcess({ shared: 4, layout: 0, own: 1 })).toBe(100);
+  });
 
   test('counts a gapless box around one child as layout', () => {
     expect(

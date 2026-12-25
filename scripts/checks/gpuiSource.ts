@@ -192,6 +192,15 @@ export async function loadCrates(): Promise<Crate[]> {
   });
 }
 
+/** Index of the `;` that ends the statement going on at `from`, else the end of `code`. */
+export function statementEnd(code: string, from: number): number {
+  for (let i = from; i < code.length; i++) {
+    if ('([{'.includes(code[i])) i = closing(code, i) - 1;
+    else if (code[i] === ';') return i;
+  }
+  return code.length;
+}
+
 export const lineAt = (code: string, index: number): number =>
   code.slice(0, index).split('\n').length;
 

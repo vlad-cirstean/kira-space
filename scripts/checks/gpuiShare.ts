@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Component share of the GPUI screens. Usage: bun scripts/checks/gpuiShare.ts
- * Screens are the `slice` and `app` crates; shared owners are `kira-ui` and the `core` and `widget`
- * layers. A shared site calls an element constructor an owner exports. A hand-styled site is a
+ * Screens are the `slice` and `app` crates, and `kira-review` and `kira-core` for their views; shared
+ * owners are `kira-ui` and the `core` and `widget` layers. A shared site calls an element constructor an owner exports. A hand-styled site is a
  * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
  * only or as own look. A shared call that restyles its component on the chain is own look, not
  * shared. Share = shared / (shared + hand-styled).
@@ -10,7 +10,9 @@
  * is a content box and counts as layout, and so is a gapless row or column around one child. The
  * other rows and columns are neutral: they are printed apart, with the share that counting them as
  * layout would give. A bare name resolves through the file's imports, else to the crate's own free
- * function; a call of a closure the file binds is never own look.
+ * function; a call of a closure the file binds is never own look. A `kira_x::` name the crate
+ * `kira-x` defines itself, `kira-x` being no owner, is not shared. A look set later on the `let` a
+ * call is bound to counts as set on the call.
  */
 import {
   type Crate,
@@ -20,6 +22,7 @@ import {
   lineAt,
   loadCrates,
   type SourceFile,
+  statementEnd,
 } from './gpuiSource';
 
 const SCREEN_LAYERS = new Set(['slice', 'app']);
@@ -126,6 +129,8 @@ export interface Shared {
   assoc: Set<string>;
   /** Exports of `kira-ui` that are layout, not components. */
   layout: Set<string>;
+  /** Functions and types of the crates that own nothing shared, by crate as a path writes it. */
+  foreign: Map<string, Set<string>>;
 }
 
 /** The return type written after the parameter list of the `fn` named just before `from`. */
@@ -147,7 +152,15 @@ export function sharedExports(crates: readonly Crate[]): Shared {
       ),
     ),
   );
-  const shared: Shared = { free: new Set(), assoc: new Set(), layout: new Set() };
+  const foreign = new Map(
+    crates
+      .filter((c) => !owners.includes(c))
+      .map((c) => {
+        const { free, types } = localNames(c);
+        return [c.name.replaceAll('-', '_'), new Set([...free, ...types])];
+      }),
+  );
+  const shared: Shared = { free: new Set(), assoc: new Set(), layout: new Set(), foreign };
   for (const { path, code } of files) {
     for (const m of code.matchAll(FREE_FN)) {
       const ret = returnType(code, m.index + m[0].length);
@@ -235,36 +248,77 @@ const EXTERNAL = new Set(['std', 'gpui', 'gpui_component']);
  * Whether the name a call writes, `path` before it, is the crate's own and not a shared one. A
  * `crate::` import of a name the crate does not define is a re-export of a shared one.
  */
-function isLocal(path: string, name: string, own: Set<string>, imports: Imports): boolean {
+function isLocal(
+  path: string,
+  name: string,
+  own: Set<string>,
+  imports: Imports,
+  shared: Shared,
+): boolean {
   const first = path.split('::')[0] || name;
   const root = imports.get(first) ?? first;
-  if (root.startsWith('kira_')) return false;
+  if (root.startsWith('kira_')) return shared.foreign.get(root)?.has(name) ?? false;
   return EXTERNAL.has(root) || own.has(name);
 }
 
-/** What one call of a screen counts as. */
+const BOUND = /\blet\s+(?:mut\s+)?(\w+)\s*(?::[^=;{}]+)?=\s*$/;
+
+/** Index of the bracket that closes the block `from` stands in. */
+function blockEnd(code: string, from: number): number {
+  for (let i = from; i < code.length; i++) {
+    if ('([{'.includes(code[i])) i = closing(code, i) - 1;
+    else if (')]}'.includes(code[i])) return i;
+  }
+  return code.length;
+}
+
+/**
+ * The chains written later on the `let` the call at `index` starts. A new `let` of the name ends
+ * them, unless it is built from the old one.
+ */
+function laterLinks(code: string, index: number): Link[] {
+  const name = BOUND.exec(code.slice(Math.max(0, index - 200), index))?.[1];
+  if (!name || name === '_') return [];
+  const from = statementEnd(code, index);
+  const scope = code.slice(0, blockEnd(code, from));
+  const uses = new RegExp(`\\blet\\s+(?:mut\\s+)?${name}\\b|(?<![\\w.])${name}(?=\\s*\\.)`, 'g');
+  const reads = new RegExp(`=[\\s\\S]*?(?<![\\w.])${name}\\b`);
+  uses.lastIndex = from;
+  const links: Link[] = [];
+  for (let m = uses.exec(scope); m; m = uses.exec(scope)) {
+    if (!m[0].startsWith('let')) links.push(...chain(scope, m.index + name.length));
+    else if (!reads.test(scope.slice(uses.lastIndex, statementEnd(scope, uses.lastIndex)))) break;
+  }
+  return links;
+}
+
+/** What one call of a screen counts as. `follow` reads the later chains of its `let` too. */
 function siteKind(
   code: string,
   call: RegExpExecArray,
   shared: Shared,
   local: Local,
   imports: Imports,
+  follow = true,
 ): keyof Share | 'neutral' | undefined {
   const [, path, name] = call;
   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
   const type = /(\w+)::$/.exec(path)?.[1];
-  const reused = (): keyof Share => (restyles(code, linksOf(code, call), name) ? 'own' : 'shared');
+  const later = () => (follow ? laterLinks(code, call.index) : []);
+  const reused = (): keyof Share =>
+    restyles(code, [...linksOf(code, call), ...later()], name) ? 'own' : 'shared';
   if (type && /^[A-Z]/.test(type))
-    return shared.assoc.has(`${type}::${name}`) && !isLocal('', type, local.types, imports)
+    return shared.assoc.has(`${type}::${name}`) && !isLocal('', type, local.types, imports, shared)
       ? reused()
       : undefined;
-  const look = () => chainLook(code, linksOf(code, call));
+  const look = (): Look =>
+    chainLook(code, later()) === 'own' ? 'own' : chainLook(code, linksOf(code, call));
   if (RAW.has(name)) {
     const added = look();
     return added === 'none' ? undefined : added;
   }
   // A crate's own function shadows a shared one of the same name.
-  if (isLocal(path, name, local.free, imports)) return;
+  if (isLocal(path, name, local.free, imports, shared)) return;
   if (shared.layout.has(name) || LIBRARY_HELPER.has(name)) {
     if (look() === 'own') return 'own';
     if (name === 'grow' || boxesOne(code, name, call, linksOf(code, call))) return 'layout';
@@ -335,8 +389,12 @@ export function crateShare(crate: Crate, shared: Shared, notes: Notes = {}): Sha
   return count;
 }
 
-/** Calls of a shared component that restyle it on the chain. */
-export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile; index: number }[] {
+/** Calls of a shared component that restyle it on the chain, or with `follow` on its `let` too. */
+export function restyledCalls(
+  crate: Crate,
+  shared: Shared,
+  follow = false,
+): { file: SourceFile; index: number }[] {
   const local = localNames(crate);
   return crate.files.flatMap((file) => {
     const imports = fileImports(file.code);
@@ -349,8 +407,8 @@ export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile;
           ? shared.assoc.has(`${type}::${name}`)
           : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
       return component &&
-        siteKind(file.code, call, shared, local, imports) === 'own' &&
-        siteKind(file.code, call, shared, inFile, imports) === 'own'
+        siteKind(file.code, call, shared, local, imports, follow) === 'own' &&
+        siteKind(file.code, call, shared, inFile, imports, follow) === 'own'
         ? [{ file, index: call.index }]
         : [];
     });
@@ -359,13 +417,25 @@ export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile;
 
 export const isScreen = (crate: Crate): boolean => SCREEN_LAYERS.has(crate.layer);
 
+/** Shared owners that draw views of their own: the share counts them beside the screens. */
+const VIEW_OWNERS = new Set(['kira-review', 'kira-core']);
+
+export const screensOf = (crates: readonly Crate[]): Crate[] =>
+  crates.filter((c) => isScreen(c) || VIEW_OWNERS.has(c.name));
+
+/** Own-look parts per thousand a screen may have: a component share of 90 % (`floorExcess`). */
+const OWN_LIMIT = 100;
+
 /** Own-look sites of a share, in parts per thousand of the shared and own-look sites. */
 export const ownRate = (s: Share): number =>
   s.shared + s.own === 0 ? 0 : Math.round((1000 * s.own) / (s.shared + s.own));
 
+/** Parts per thousand a share stands under the 90 % floor. */
+export const floorExcess = (s: Share): number => Math.max(0, ownRate(s) - OWN_LIMIT);
+
 export function screenShares(crates: readonly Crate[]): Map<string, Share> {
   const shared = sharedExports(crates);
-  return new Map(crates.filter(isScreen).map((c) => [c.name, crateShare(c, shared)]));
+  return new Map(screensOf(crates).map((c) => [c.name, crateShare(c, shared)]));
 }
 
 export function total(shares: Iterable<Share>): Share {
@@ -406,7 +476,7 @@ async function main(): Promise<number> {
   const shares: Share[] = [];
   let neutral = 0;
   // Rows keep the workspace member order.
-  for (const crate of crates.filter(isScreen)) {
+  for (const crate of screensOf(crates)) {
     const notes: Notes = {};
     const share = crateShare(crate, shared, notes);
     shares.push(share);
