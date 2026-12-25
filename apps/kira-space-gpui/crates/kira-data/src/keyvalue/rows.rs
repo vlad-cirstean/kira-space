@@ -1,9 +1,9 @@
 //! The field and value rows of the shown page.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Role, SharedString, div, px};
+use gpui::{AnyElement, AnyWindowHandle, App, Context, Role, SharedString, Window, div, px};
 use gpui_component::ActiveTheme as _;
-use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
@@ -15,7 +15,7 @@ use super::KeyValuePane;
 use crate::find;
 use crate::find::FindHost as _;
 use crate::paged::{RowActs, RowStop, found, row_list};
-use crate::view::{copy_item, say};
+use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
 const GUTTER: f32 = 40.0;
 const FIELD: f32 = 224.0;
@@ -114,8 +114,8 @@ impl KeyValuePane {
             .text_color(colours::FG_SUBTLE.hsla());
         let mut value = value.child(text(line(&page.values)));
         if page.values.is_truncated(at) {
-            let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
-            value = value.child(badge("keyvalue-truncated").label(status));
+            let id = "keyvalue-truncated";
+            value = value.child(truncated_badge(id, at, badge(id), cx));
         }
         // The web centres the two cells as one line of text each, not the row's height.
         let (field, value) = (
@@ -136,7 +136,12 @@ impl KeyValuePane {
             .into_any_element()
     }
 
-    fn row_menu(&self, row: usize, cx: &App) -> Vec<MenuItem> {
+    fn row_menu(
+        &mut self,
+        row: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
         let Some(page) = self.shown.clone() else {
             return Vec::new();
         };
@@ -157,7 +162,64 @@ impl KeyValuePane {
             move || page.values.text(row).into_owned(),
             cx,
         );
-        vec![field, value]
+        let mut items = vec![field, value];
+        items.extend(self.write_items(window.window_handle(), cx));
+        items
+    }
+
+    /// Download, edit and delete, each where the connection allows it. An edit that cannot run
+    /// stays, saying why.
+    fn write_items(&mut self, handle: AnyWindowHandle, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        let gates = self.gates(cx);
+        let object = self.is_object();
+        let stale = self.stale(cx);
+        let id = self.host.connection_id.clone();
+        let mut items = Vec::new();
+        if gates.download {
+            let entry = Entry::new(
+                "download-object",
+                say(common::ACTION_DOWNLOAD_LABEL, cx),
+                "cloud-download",
+            );
+            items.push(MenuItem::Separator);
+            items.push(view_action(entry, false, handle, cx, Self::download));
+        }
+        let can_update = view::write_gate(&id, "canUpdate", stale, cx).is_none();
+        let can_delete = view::write_gate(&id, "canDelete", stale, cx).is_none();
+        if !can_update && !can_delete {
+            return items;
+        }
+        items.push(MenuItem::Separator);
+        if can_update {
+            let text = self
+                .shown
+                .as_ref()
+                .is_some_and(|p| p.redis_type == RedisType::String);
+            let off = match (object, text) {
+                (true, _) => gates.edit,
+                (false, true) => None,
+                (false, false) => Some(say(studio::KEY_VALUE_EDIT_STRING_ONLY_TOOLTIP, cx)),
+            };
+            let entry = Entry {
+                disabled: off.is_some(),
+                ..Entry::new(
+                    "edit-value",
+                    off.unwrap_or_else(|| say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx)),
+                    "edit",
+                )
+            };
+            items.push(view_action(entry, false, handle, cx, Self::edit_value));
+        }
+        if can_delete {
+            let label = if object {
+                studio::KEY_VALUE_DELETE_OBJECT_LABEL
+            } else {
+                studio::KEY_VALUE_DELETE_KEY_LABEL
+            };
+            let entry = Entry::new("delete-key", say(label, cx), "trash");
+            items.push(view_action(entry, true, handle, cx, Self::delete_key));
+        }
+        items
     }
 
     pub(super) fn table(&mut self, cx: &mut Context<Self>) -> AnyElement {

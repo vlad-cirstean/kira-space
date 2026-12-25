@@ -1,13 +1,14 @@
 //! What a commit would do: each staged cell as a diff, or the statements as SQL.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
 use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::pending::CellDiff;
 use kira_studio::{beautify, data};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -23,7 +24,16 @@ pub(crate) struct Preview {
     tab: &'static str,
     selected: Option<String>,
     diff: Option<Diff>,
+    sql: Sql,
     editor: Entity<Editor>,
+}
+
+/// What the SQL view shows; `Ready` is the editor.
+enum Sql {
+    Loading,
+    None,
+    Failed(SharedString),
+    Ready,
 }
 
 /// The diff of one cell, rebuilt when the cell or its values change.
@@ -60,30 +70,41 @@ impl DataView {
             flush: true,
             ..EditorOptions::default()
         };
+        let ops = self.pending.plan(false);
         self.edit.preview = Some(Preview {
+            sql: if ops.is_empty() {
+                Sql::None
+            } else {
+                Sql::Loading
+            },
             tab: CHANGES,
             selected: None,
             diff: None,
             editor: Editor::new(options, String::new(), window, cx),
         });
         cx.notify();
-        let ops = self.pending.plan(false);
         if ops.is_empty() {
             return;
         }
         let reply = data::preview(&self.connection_id, &self.path, &ops, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let shown = match reply.await {
-                Ok(statements) if statements.is_empty() => String::new(),
-                Ok(statements) => format!("{};", statements.join(";\n\n")),
-                Err(error) => error.message,
-            };
+            let reply = reply.await;
             this.update_in(cx, |view, window, cx| {
-                if let Some(preview) = &view.edit.preview {
-                    preview
-                        .editor
-                        .update(cx, |editor, cx| editor.set_text(shown, window, cx));
-                }
+                let Some(preview) = &mut view.edit.preview else {
+                    return;
+                };
+                preview.sql = match reply {
+                    Ok(statements) if statements.is_empty() => Sql::None,
+                    Ok(statements) => {
+                        let shown = format!("{};", statements.join(";\n\n"));
+                        preview
+                            .editor
+                            .update(cx, |editor, cx| editor.set_text(shown, window, cx));
+                        Sql::Ready
+                    }
+                    Err(error) => Sql::Failed(error.message.into()),
+                };
+                cx.notify();
             })
             .ok();
         })
@@ -143,10 +164,32 @@ impl DataView {
         let body = if tab == CHANGES {
             self.changes(&cells, cx)
         } else {
-            let editor = self.edit.preview.as_ref()?.editor.clone();
-            div().h(px(240.0)).child(editor).into_any_element()
+            self.sql_body(cx)?
         };
         Some(mark("preview-command-panel", panel.child(body)).into_any_element())
+    }
+
+    fn sql_body(&self, cx: &App) -> Option<AnyElement> {
+        let preview = self.edit.preview.as_ref()?;
+        let note = |kind, message: SharedString| {
+            inline_state(kind).child(text(message)).into_any_element()
+        };
+        Some(match &preview.sql {
+            Sql::Loading => note(InlineKind::Loading, say(common::STATE_LOADING_LOADING, cx)),
+            Sql::None => note(
+                InlineKind::Empty,
+                say(studio::GRID_PREVIEW_COMMAND_EMPTY, cx),
+            ),
+            Sql::Failed(error) => mark(
+                "preview-command-error",
+                div().child(note(InlineKind::Error, error.clone())),
+            )
+            .into_any_element(),
+            Sql::Ready => div()
+                .h(px(240.0))
+                .child(preview.editor.clone())
+                .into_any_element(),
+        })
     }
 
     fn changes(&mut self, cells: &[CellDiff], cx: &mut Context<Self>) -> AnyElement {

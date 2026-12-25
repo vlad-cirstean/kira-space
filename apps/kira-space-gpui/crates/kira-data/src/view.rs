@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
-    HighlightStyle, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
-    WeakEntity, Window, div, px,
+    HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
+    Styled as _, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::announce::announce;
@@ -28,9 +28,11 @@ use kira_studio::engine::EngineError;
 use kira_studio::glossary::{Described, describe};
 use kira_studio::path;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
+    AlertVariant, Badge, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
 use kira_ui::icon::engine_icon;
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::overlay::{TextPrompt, text_prompt};
 use kira_wire::Json;
 use kira_wire::RowValues;
@@ -295,9 +297,25 @@ pub(crate) fn view_item<V: 'static>(
     cx: &mut Context<V>,
     run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
 ) -> MenuItem {
+    let entry = Entry {
+        id: id.into(),
+        label,
+        ..Entry::default()
+    };
+    view_action(entry, false, handle, cx, run)
+}
+
+/// [`view_item`] for an entry with an icon or a disabled state, red when `danger`.
+pub(crate) fn view_action<V: 'static>(
+    entry: Entry,
+    danger: bool,
+    handle: AnyWindowHandle,
+    cx: &mut Context<V>,
+    run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+) -> MenuItem {
     let view = cx.entity().downgrade();
     let run = Rc::new(run);
-    menu_item(id, label, move |cx| {
+    MenuItem::action(entry, None, danger, move |cx| {
         let run = run.clone();
         on_view(view.clone(), handle, cx, move |view, window, cx| {
             run(view, window, cx);
@@ -539,6 +557,23 @@ pub(crate) fn save_prompt(title: Message, input: &Entity<InputState>, cx: &App) 
 
 pub(crate) fn say(message: Message, cx: &App) -> SharedString {
     t(cx, message, &[]).into()
+}
+
+/// The "cut" badge of a value the engine cut, saying at what size.
+pub(crate) fn truncated_badge(
+    testid: &'static str,
+    at: usize,
+    badge: Badge,
+    cx: &App,
+) -> AnyElement {
+    let tip = kira_grid::truncated_tip(cx);
+    let badge = badge.label(say(studio::COMMON_TRUNCATED_STATUS, cx));
+    div()
+        .id((testid, at))
+        .flex_none()
+        .delayed_tooltip(tooltip(tip, None))
+        .child(badge)
+        .into_any_element()
 }
 
 /// The text of a message with one `count` parameter.

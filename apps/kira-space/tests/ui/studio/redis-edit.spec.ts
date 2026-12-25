@@ -5,6 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
+import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
@@ -108,6 +109,14 @@ test('saving a key that expired shows the engine failure and keeps the draft', a
   await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue(UI_VALUE);
 });
 
+test('a cut value says why it is cut', async ({ relaunch }) => {
+  const read = readOf('hash', ['1']);
+  (read.response as { page: { cutRows?: number[] } }).page.cutRows = [0];
+  const { window: page } = await relaunch({ control: redisControl, stream: [read, read] });
+  await openKey(page);
+  await assertTooltipShows(page, page.locator('[data-testid="keyvalue-truncated"]'), CUT_TIP);
+});
+
 test('a key of another type has its edit disabled and sends nothing', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: redisControl,
@@ -116,4 +125,36 @@ test('a key of another type has its edit disabled and sends nothing', async ({ r
   await openKey(page);
   await expect(page.locator('[data-testid="keyvalue-edit"]')).toBeDisabled();
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(0);
+});
+
+async function openRowMenu(page: import('@workbench/testing/ui/driver/api').UiPage) {
+  await page.locator('[data-testid="keyvalue-row"]').first().click({ button: 'right' });
+}
+
+test('the row menu edits a string and asks before deleting its key', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: redisControl,
+    stream: [readOf('string', ['token-abc']), readOf('string', ['token-abc'])],
+  });
+  await openKey(page);
+  await openRowMenu(page);
+  await page.click('[data-testid="menu-item-edit-value"]');
+  await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue('token-abc');
+  await page.keyboard.press('Escape');
+
+  await openRowMenu(page);
+  await page.click('[data-testid="menu-item-delete-key"]');
+  await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText(KEY_NAME);
+});
+
+test('the row menu of a hash says why its value cannot be edited', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: redisControl,
+    stream: [readOf('hash', ['1']), readOf('hash', ['1'])],
+  });
+  await openKey(page);
+  await openRowMenu(page);
+  await expect(page.locator('[data-testid="menu-item-edit-value"]')).toContainText(
+    'string keys only',
+  );
 });

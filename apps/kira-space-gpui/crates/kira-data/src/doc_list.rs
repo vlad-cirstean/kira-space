@@ -31,7 +31,7 @@ use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
 use kira_ui::{mark, text};
 
-use crate::view::{copy_item, counted, say};
+use crate::view::{copy_item, counted, say, truncated_badge};
 
 const HEAD: f32 = 26.0;
 const LINE: f32 = 18.0;
@@ -498,9 +498,8 @@ fn draw_row<V: DocList>(
                 .label(format::bytes(doc.body.len() as f64)),
         )
         .children(doc.truncated.then(|| {
-            badge("document-truncated")
-                .label(say(studio::COMMON_TRUNCATED_STATUS, cx))
-                .variant(BadgeVariant::Warn)
+            let id = "document-truncated";
+            truncated_badge(id, row, badge(id).variant(BadgeVariant::Warn), cx)
         }))
         .child(div().flex_1())
         .children(extras);
