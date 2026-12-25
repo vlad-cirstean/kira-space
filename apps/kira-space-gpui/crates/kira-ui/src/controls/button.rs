@@ -9,8 +9,7 @@ use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
 use super::kbd::{Chord, chip};
@@ -21,7 +20,7 @@ use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::focus_tipped;
-use crate::overlay::tooltip::tooltip_of;
+use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -592,7 +591,8 @@ impl RenderOnce for ActionButton {
         let mut tip = None;
         let tipped = self.tip.is_some();
         if let Some(card) = self.tip {
-            el = el.tooltip(tooltip_of(card.clone()));
+            let card = card.owner(self.testid.clone());
+            el = el.delayed_tooltip(tooltip_of(card.clone()));
             (el, tip) = focus_tipped(el, card, &focus, window, cx);
         }
         let mut marked = mark(self.testid, faded_if(el, disabled))

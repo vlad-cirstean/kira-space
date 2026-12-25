@@ -3,6 +3,7 @@
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::tint;
 use kira_ui::icon::engine_icon;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -527,7 +528,7 @@ fn review_option(
                 &[("mode", review.mode.into())],
             )
         };
-        holder = holder.tooltip(tooltip(why, None));
+        holder = holder.delayed_tooltip(tooltip(why, None));
     }
     Some(holder.into_any_element())
 }
@@ -2099,7 +2100,7 @@ impl Render for KeptRow {
             .rounded(px(lengths::S_1))
             .bg(colours::SELECT.hsla())
             .font_family("JetBrains Mono")
-            .tooltip(tooltip_of(card))
+            .delayed_tooltip(tooltip_of(card))
             .child(text(name));
         let (kind, variant, label) = if self.u.secret {
             ("kept-kind-secret", BadgeVariant::Warn, common::SECRET_LABEL)
@@ -3008,7 +3009,7 @@ impl Preview {
                 let title = label.clone();
                 let mut card = tooltip_card(title);
                 card = card.details(tip.join(" · "));
-                name = name.tooltip(tooltip_of(card));
+                name = name.delayed_tooltip(tooltip_of(card));
             }
             let aria = [("column", label.into())];
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);

@@ -3,6 +3,7 @@
 //! gpui-component's `Badge` is a count or dot overlay on another element and `Tag` has no token
 //! tints, so the inline pill of the web's `Badge` is drawn here.
 
+use crate::overlay::DelayedTooltip as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -228,7 +229,7 @@ fn remove_control(
         .cursor_default()
         .focus_ring()
         .child(icon("close").size(lengths::T_MD))
-        .tooltip(tooltip_of(tooltip_card(label.clone())));
+        .delayed_tooltip(tooltip_of(tooltip_card(label.clone())));
     mark(testid, control).focus(&focus).widget(Widget {
         role: Some(Role::Button),
         label: Some(label),
@@ -297,7 +298,7 @@ impl RenderOnce for Badge {
         let el = match self.tip {
             Some(tip) => el
                 .id(self.testid.clone())
-                .tooltip(tooltip_of(tooltip_card(tip)))
+                .delayed_tooltip(tooltip_of(tooltip_card(tip)))
                 .into_any_element(),
             None => el.into_any_element(),
         };

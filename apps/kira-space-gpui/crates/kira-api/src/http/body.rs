@@ -1,12 +1,12 @@
 //! The body pane: mode choice, the text editor of raw, JSON and code bodies, and the file body.
 
 use crate::request::RequestView as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -366,7 +366,7 @@ impl HttpView {
                     div()
                         .id("http-binary-caption")
                         .text_color(colours::FG_MUTED.hsla())
-                        .tooltip(tooltip_of(tooltip_card(path)))
+                        .delayed_tooltip(tooltip_of(tooltip_card(path)))
                         .child(text(caption)),
                 ))
                 .child(

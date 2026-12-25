@@ -151,6 +151,7 @@ type LocatorMatcher =
   | 'toBeVisible'
   | 'toContainClass'
   | 'toContainText'
+  | 'toHaveAccessibleDescription'
   | 'toHaveAccessibleName'
   | 'toHaveRole'
   | 'toHaveAttribute'

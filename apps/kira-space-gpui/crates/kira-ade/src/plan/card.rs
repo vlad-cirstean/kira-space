@@ -10,6 +10,7 @@ use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::DATA_FONT;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::revealed;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -253,7 +254,7 @@ impl PlanView {
             .truncate()
             .text_scale(TextSize::Lg)
             .font_weight(FontWeight::MEDIUM)
-            .tooltip(tooltip(card.title.clone(), None))
+            .delayed_tooltip(tooltip(card.title.clone(), None))
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {
                     cx.stop_propagation();

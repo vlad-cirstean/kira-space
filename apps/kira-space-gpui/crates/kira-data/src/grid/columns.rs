@@ -11,7 +11,7 @@ use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card, tooltip_of};
 use kira_ui::{mark, text};
 use serde_json::json;
 
@@ -167,6 +167,17 @@ impl DataView {
                     }
                 });
             });
+        // A disabled box takes no card of its own, so what holds it carries the reason.
+        let checkbox = if self.is_key(name) {
+            let why = say(studio::GRID_COLUMNS_PRIMARY_KEY_TOOLTIP, cx);
+            div()
+                .id("columns-menu-key")
+                .delayed_tooltip(tooltip_of(tooltip_card(why)))
+                .child(checkbox)
+                .into_any_element()
+        } else {
+            checkbox.into_any_element()
+        };
         // Display only: a hidden column has no cells to scroll to.
         let rendered =
             (0..self.order().len()).any(|at| self.column_name(at).as_deref() == Some(name));
@@ -181,7 +192,7 @@ impl DataView {
             .icon("eye")
             .variant(ButtonVariant::Toolbar)
             .disabled(!rendered)
-            .tooltip(kira_ui::overlay::tooltip_card(tip))
+            .tooltip(tooltip_card(tip))
             .on_press(move |_, cx| {
                 reveal.update(cx, |view, cx| view.reveal_column(&target, cx));
             });

@@ -1,5 +1,6 @@
 //! The radio row of record colours.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -51,7 +52,7 @@ pub fn swatch_row(
             })
             .aria_label(label.clone())
             .tab_index(0)
-            .tooltip(tooltip(label, None))
+            .delayed_tooltip(tooltip(label, None))
             .on_click(move |_, window, cx| pick(name, window, cx));
         mark(format!("color-{name}"), face)
     });

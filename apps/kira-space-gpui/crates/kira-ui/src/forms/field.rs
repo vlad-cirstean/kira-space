@@ -1,8 +1,9 @@
 //! The labelled field: label, control, description and errors.
 
+use crate::overlay::DelayedTooltip as _;
 use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
 use super::input::error_text;
@@ -134,7 +135,7 @@ impl RenderOnce for Field {
             div()
                 .id(name.clone())
                 .child(status_dot(Tone::Warn, false, Some(name.clone())))
-                .tooltip(tooltip_of(tooltip_card(name)))
+                .delayed_tooltip(tooltip_of(tooltip_card(name)))
         });
         let label = self.label.map(|label| {
             div()

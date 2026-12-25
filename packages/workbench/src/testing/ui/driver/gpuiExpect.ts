@@ -3,6 +3,7 @@
  * marks throws, which also fails it under `not`. */
 import { expect as playwrightExpect } from '@playwright/test';
 import type { UiExpect } from '@workbench/testing/ui/driver/api';
+import { selectAll } from 'css-select';
 import { CLIPPED, type GpuiLocator, type GpuiSession } from './gpui.ts';
 import type { MarkNode } from './host.ts';
 import {
@@ -290,6 +291,32 @@ const matchers = {
     return onMark(this, 'toHaveAccessibleName', locator, name, options, (mark) => {
       const actual = mark.label ?? textContent(mark);
       return { holds: textIs(actual, name, false, options?.ignoreCase), received: actual };
+    });
+  },
+  /** The text of what the control names in `aria-describedby`, else of the hover card drawn for
+   * it. */
+  toHaveAccessibleDescription(
+    this: MatcherState,
+    locator: GpuiLocator,
+    description: Expected,
+    options?: TextOptions,
+  ) {
+    return assert(this, 'toHaveAccessibleDescription', locator, description, options, () => {
+      const found = locator.single();
+      if (!found) return { holds: this.isNot, received: 'no element' };
+      const { doc, element } = found;
+      const named = element.attribs['aria-describedby'];
+      const testid = element.attribs['data-testid'];
+      const selector = named
+        ? `[data-testid="${named}"]`
+        : `[data-slot="tooltip-content"][data-for="${testid}"]`;
+      const actual = selectAll(selector, doc.root)
+        .map((node) => textContent(doc.mark(node)))
+        .join(' ');
+      return {
+        holds: textIs(actual, description, false, options?.ignoreCase),
+        received: actual,
+      };
     });
   },
   toHaveClass: unsupported(

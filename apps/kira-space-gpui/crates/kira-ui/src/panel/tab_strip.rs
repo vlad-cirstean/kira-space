@@ -6,6 +6,7 @@
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
 //! scroll handle are gpui's.
 
+use crate::overlay::DelayedTooltip as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -621,7 +622,7 @@ impl TabStrip {
         };
         // A pinned tab is its icon alone; the title is its name and tooltip.
         let activate_body = if tab.pinned {
-            body = body.tooltip(tooltip_of(tooltip_card(tab.title.clone())));
+            body = body.delayed_tooltip(tooltip_of(tooltip_card(tab.title.clone())));
             div().children(glyph)
         } else {
             body = body.children(glyph);
@@ -661,7 +662,7 @@ impl TabStrip {
             body = body.child(
                 div()
                     .id(ElementId::Name(format!("badge-{id}").into()))
-                    .tooltip(tooltip_of(card))
+                    .delayed_tooltip(tooltip_of(card))
                     .child(
                         mark("tab-badge", div().child(icon(glyph.clone())))
                             .data("tooltip", tip.clone()),
@@ -686,7 +687,7 @@ impl TabStrip {
             body = body.child(
                 div()
                     .id(ElementId::Name(format!("close-{id}").into()))
-                    .when_some(tip, |el, card| el.tooltip(tooltip_of(card)))
+                    .when_some(tip, |el, card| el.delayed_tooltip(tooltip_of(card)))
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
                         if let Some(f) = &close {

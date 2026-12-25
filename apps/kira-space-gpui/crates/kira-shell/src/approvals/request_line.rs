@@ -3,12 +3,13 @@
 
 use super::kinds::KEPT_ALPHA;
 use kira_ui::controls::tint;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::ops::Range;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
+    ParentElement as _, Styled as _, div, px,
 };
 use kira_core::view::method::method_colour;
 use kira_studio::api::reference::spans;
@@ -249,7 +250,7 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .tooltip(tooltip(whole, None))
+                .delayed_tooltip(tooltip(whole, None))
                 .children(pair.value.iter().map(|t| token(url, t, kept, false)));
             mark("api-approval-query-value", cut)
         });

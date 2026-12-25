@@ -386,15 +386,23 @@ impl DataView {
         }
         let writable = self.writable(cx);
         let marked = self.selected_rows(cx);
+        // A disabled Add row says why.
+        let add_label = say(studio::GRID_ADD_ROW_LABEL, cx);
+        let add_tip = if self.stale(cx) {
+            say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx)
+        } else if !self.connection_writable(cx) {
+            say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx)
+        } else if self.privacy.on() {
+            say(studio::GRID_MASKED_EDIT_TOOLTIP, cx)
+        } else {
+            add_label.clone()
+        };
         bar = bar
             .child(
-                tool_button(
-                    "toolbar-add-row",
-                    "add",
-                    say(studio::GRID_ADD_ROW_LABEL, cx),
-                )
-                .disabled(!(writable && has_page) || self.edit.committing)
-                .on_press(press(cx, |view, _, cx| view.add_row(cx))),
+                tool_button("toolbar-add-row", "add", add_tip)
+                    .name(add_label)
+                    .disabled(!(writable && has_page) || self.edit.committing)
+                    .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
             .child(
                 tool_button(
