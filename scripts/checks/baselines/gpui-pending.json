@@ -1,5 +1,5 @@
 {
-  "base": "9616cb41c7e79bfcb9664a13e673637ecd946dec",
+  "base": "52c6fa7e533154d2adc174162018f5b4a658f03c",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -138,11 +138,6 @@
     "repo-script-picker.spec.ts › with no normal scripts the picker says so": 1,
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
-    "selection-colour.spec.ts › a selected plan card holds its hover band inside a same-width fg edge, hover is lighter than idle": 1,
-    "selection-colour.spec.ts › an unchecked switch keeps a dim edge and grey knob on the field fill": 1,
-    "selection-colour.spec.ts › checked switches and checkboxes fill dark grey with a light edge and bright mark": 1,
-    "selection-colour.spec.ts › environment radios: checked is dark filled with a light edge and bright dot, unchecked has a dim edge": 1,
-    "selection-colour.spec.ts › grid cell and row selection paint grey, a hovered row stays lighter": 1,
     "settings-capture.spec.ts › the recorder turns a keydown into an accelerator and reset restores the default": 1,
     "shortcut-hints.spec.ts › contract: shortcut hints, Mac UA › HTTP request controls and the active tab close button show their chords": 1,
     "shortcut-hints.spec.ts › contract: shortcut hints, Mac UA › automations, ADE and git: the module chord shows on each New control": 1,

@@ -16,6 +16,9 @@ use crate::selection::Selection;
 use crate::view::{GUTTER, GridMarks, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
 
+/// A hovered row lifts its untinted cells.
+const ROW_GROUP: &str = "grid-row";
+
 impl GridView {
     fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
         let meta = &self.source.columns()[at.column];
@@ -148,6 +151,9 @@ impl GridView {
             }));
         let cell = match tint {
             Some(tint) => cell.bg(tint),
+            None if state != RowState::Insert && state != RowState::Deleted => {
+                cell.group_hover(ROW_GROUP, |s| s.bg(colours::BG_INPUT.hsla()))
+            }
             None => cell,
         };
         let cell = mark(cell_mark(self.marks, state), cell)
@@ -247,6 +253,7 @@ impl GridView {
             .child(text(self.source.gutter(row)));
         let line = div()
             .id(("row", row))
+            .group(ROW_GROUP)
             .absolute()
             .left_0()
             .top(px(y as f32))
