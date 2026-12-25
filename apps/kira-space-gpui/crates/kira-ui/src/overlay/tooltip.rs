@@ -59,9 +59,14 @@ const SHOW_DELAY: Duration = Duration::from_millis(400);
 /// A hover card after the app's own delay, not GPUI's.
 pub trait DelayedTooltip: StatefulInteractiveElement {
     #[must_use]
-    #[allow(clippy::disallowed_methods)]
-    fn delayed_tooltip(self, build: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
-        self.tooltip_show_delay(SHOW_DELAY).tooltip(build)
+    fn delayed_tooltip(
+        mut self,
+        build: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
+    ) -> Self {
+        let element = self.interactivity();
+        element.tooltip_show_delay(SHOW_DELAY);
+        element.tooltip(build);
+        self
     }
 }
 
