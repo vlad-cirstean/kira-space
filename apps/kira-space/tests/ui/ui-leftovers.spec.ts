@@ -9,6 +9,7 @@ import {
   apiTest,
   codicon,
   expect,
+  holdWork,
   part,
   settle,
   studioTest,
@@ -610,6 +611,7 @@ studioTest.describe('databases module', () => {
           { channel: IPC.httpSend, response: httpResponseOf(big) },
         ],
       });
+      await holdWork(page);
       await page.click('[data-testid="http-send"]');
       const pending = page.locator('[data-testid="http-response-formatting"]');
       // Behavior under test: the formatting indicator shows only after a delay.

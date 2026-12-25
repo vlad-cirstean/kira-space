@@ -141,8 +141,10 @@ impl Filters {
         let search = input(search.to_owned(), SEARCH_EXAMPLE);
         let order = input(document::sort_text(sort), SORT_EXAMPLE);
         let view = cx.entity().downgrade();
+        let filter_prefix = say(common::ACTION_FILTER_LABEL, cx).to_uppercase().into();
+        let sort_prefix = say(studio::DOCUMENTS_SORT_LABEL, cx).to_uppercase().into();
         let mut query_box =
-            |id: &'static str, prefix: &'static str, field: Field, input: &Entity<InputState>| {
+            |id: &'static str, prefix: SharedString, field: Field, input: &Entity<InputState>| {
                 let source = Rc::new(FieldSource {
                     view: view.clone(),
                     field,
@@ -150,8 +152,8 @@ impl Filters {
                 cx.new(|cx| SuggestField::new(id, input, source, window, cx).prefix(prefix))
             };
         Self {
-            search_box: query_box("document-search", "FILTER", Field::Search, &search),
-            sort_box: query_box("document-sort", "SORT", Field::Sort, &order),
+            search_box: query_box("document-search", filter_prefix, Field::Search, &search),
+            sort_box: query_box("document-sort", sort_prefix, Field::Sort, &order),
             search,
             sort: order,
         }

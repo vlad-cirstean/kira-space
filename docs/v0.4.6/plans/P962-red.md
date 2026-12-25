@@ -68,9 +68,9 @@ Main GPUI rows, rerun on the chapter tip (line numbers have moved since the run 
   text), `ade-v2-links-strip` 261 (`id`, `aria-describedby`), `ade-v2-proof-chain` 157 (`aria-roledescription`),
   `ade-v2-task-files-window` 22 (`class`), `ade-v2-last-said` 129 (line clamp), `ade-v2-task-title-line` 61 (line height).
 - Open, `webPage`: `ade-v2-details-links` 193,206, `ade-v2-later` 72, `ade-v2-notes` 274, `ade-v2-task-file-edit` 183.
-- Open, `ui-leftovers` 601: the test host finishes the formatting inside the click, so the indicator never shows. The
-  200,000-row body then costs seconds a frame (the editor's line probe colours the whole document each frame) and the
-  soft wrap outlasts the 120-frame settle.
+- Closed, green: `ui-leftovers` 601. The spec holds the format pass (`holdWork`), so the indicator shows. The frame
+  cost was the test host's line probe, which re-highlighted the whole document each frame; the product draws no probe.
+  It now parses once per text and styles the lines on screen.
 
 ## Web driver (15 failed)
 
