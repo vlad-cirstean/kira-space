@@ -6,14 +6,13 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::column;
+use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::field_legend;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
 
 use kira_wire::bridge::{APP_SERVICE_INFO, AppInfo};
-
-use super::muted;
 
 pub(crate) struct AboutPane {
     info: super::Followed<AppInfo>,
@@ -46,12 +45,12 @@ impl Render for AboutPane {
                 cx,
             );
             view = view
-                .child(muted(t(cx, common::VERSION_LABEL, &[])))
+                .child(hint(t(cx, common::VERSION_LABEL, &[])))
                 .child(mark(
                     "settings-about-version",
                     div().child(text(info.app_version)),
                 ))
-                .child(muted(t(cx, space::SETTINGS_ABOUT_GITHUB_LABEL, &[])))
+                .child(hint(t(cx, space::SETTINGS_ABOUT_GITHUB_LABEL, &[])))
                 .child(
                     div().flex().child(
                         action_button("settings-about-github")
@@ -63,12 +62,12 @@ impl Render for AboutPane {
                     ),
                 );
         } else if let Some(failed) = failed {
-            view = view.child(muted(failed));
+            view = view.child(hint(failed));
         } else {
-            view = view.child(muted(t(cx, common::STATE_LOADING_LOADING, &[])));
+            view = view.child(hint(t(cx, common::STATE_LOADING_LOADING, &[])));
         }
         if let Some(error) = self.opening.error() {
-            view = view.child(muted(error.to_owned()));
+            view = view.child(hint(error.to_owned()));
         }
         mark("settings-about", view)
     }
