@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 /**
  * Component share of the GPUI screens. Usage: bun scripts/checks/gpuiShare.ts
- * Screens are the `slice` and `app` crates, and `kira-review` and `kira-core` for their views; shared
- * owners are `kira-ui` and the `core` and `widget` layers. A shared site calls an element constructor an owner exports. A hand-styled site is a
- * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
- * only or as own look. A shared call that restyles its component on the chain is own look, not
- * shared. Share = shared / (shared + hand-styled).
+ * Screens are the `slice` and `app` crates, and `kira-review` and `kira-core` for their views.
+ * Shared owners are `kira-ui` and the `core` and `widget` layers. A shared site calls an element
+ * constructor an owner exports. A hand-styled site is a `div`, `canvas`, `svg`, `img` or
+ * `uniform_list` with a style call on its chain, counted as layout only or as own look. A shared
+ * call that restyles its component on the chain is own look, not shared.
+ * Share = shared / (shared + hand-styled).
  * `row`, `column`, `spacer`, `h_flex` and `v_flex` count only once their chain adds a look; `grow`
  * is a content box and counts as layout, and so is a gapless row or column around one child. The
  * other rows and columns are neutral: they are printed apart, with the share that counting them as

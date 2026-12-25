@@ -278,7 +278,7 @@ function hexStrings(file: SourceFile): number[] {
     .filter((i) => file.code[i] === '"' && file.code[i + 1] === ' ');
 }
 
-/** Factors of a unit conversion, a percent or a tolerance, none of them a size beside an operator. */
+/** Factors of a unit conversion, a percent or a tolerance: no size when beside an operator. */
 const FACTORS = new Set([1, 100, 1000, 1024, 60_000]);
 
 function factor(code: string, from: number, to: number): boolean {

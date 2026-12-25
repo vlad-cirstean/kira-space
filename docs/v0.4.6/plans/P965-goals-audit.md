@@ -243,29 +243,37 @@ kira-ui, kira-terminal, kira-editor and kira-testhost, not listed below.
   `automations/run_dialog.rs`; review-window `review/submit.rs`; shell `capture_window.rs`,
   `prompts/git_credential.rs`. Some are bare search or toolbar inputs, which is fine.
 
-## Missing checks
+## Checks: landed
 
-1. `gpuiShare.ts`: resolve a shared name to its owning crate (`error_text`); follow a `let` for later
-   restyle; count kira-review and kira-core views as screens.
-2. `gpuiShare.ts`: fail below 90 % look share, per crate. Today nothing does.
-3. `gpuiStyle.ts`: add a raw-colour kind (`rgb`, `hsla`, hex). None exists, so a new raw colour passes.
-4. `gpuiStyle.ts`: add an alpha kind (`tint`, `faded`, `opacity` with a literal).
-5. `gpuiStyle.ts`: catch size literals passed indirectly. Simplest rule: any non-zero decimal literal in
-   a screen crate fails unless listed with a reason. Screen limit then becomes 0.
-6. Lower stale limits now: `scripts/checks/baselines/gpui-style.json`, `scripts/dedup/baseline.json`.
-   This alone closes the 57 free hits.
-7. New dedup families, none covered today: hand-styled `pressable` row; raw `dialog(` outside core and
-   ui; dialog primary button outside the shared footers; raw `Input`, `Textarea`, `Select` or
-   `DatePicker` constructor; hand-built label and control; dialog with a form and no `submits`; error
-   line by `toned`.
-8. Widen `list-keys` to match string arms (`"up"`, `"down"`, `"home"`, `"end"`), and `error-alert` to
-   cover the four missed sites above.
-9. Families only stop growth. They reject hand-built forms once each limit is 0, with named exceptions
-   for grips, graph and matrix.
+Missing checks 1 to 8 of this audit are in `gpuiShare.ts`, `gpuiStyle.ts` and `families.ts`. No
+screen code changed. Numbers above are from before; the baselines hold the present ones.
+
+- Screens for the share: `slice`, `app`, all of `kira-core`, `kira-review`. Total 90.7 %.
+- `look/<crate>` replaces `own/<crate>`: own look per thousand, lower-only for every screen.
+  `floor/<crate>`: per thousand under 90 %, only for the crates below it.
+- New `gpuiStyle.ts` kinds: `override-let`, `colour`, `alpha`, `literal`.
+- New families: `gpui-hand-row`, `gpui-raw-dialog`, `gpui-dialog-primary`, `gpui-raw-control`,
+  `gpui-hand-field`, `gpui-form-submit`, `gpui-toned-error`, `gpui-list-key-arms`.
+  `gpui-error-alert` now counts every `alert(AlertVariant::Error)`.
+
+## Still open
+
+- Below 90 %: kira-core 69.8 % (`floor` 202), ade 83.0 % (70), kira-review 83.9 % (61), api 88.7 %
+  (13).
+- `look` limits for ade, data, git and ops sit above the retired `own` ones (151, 55, 43, 30 then;
+  170, 62, 52, 32 now). The counter sees more; no screen changed.
+- Every new kind and family starts at today's count, so existing copies stay until converted.
+- `literal` has no per-site reason list. It counts non-size numbers too (byte caps, thresholds), and
+  skips integers and the factors 1, 100, 1000, 1024, 60000 beside an operator. Its limit reaches 0
+  only with a reasoned exception list.
+- Source heuristics, not proofs: `gpui-form-submit` reads a whole file, not one dialog;
+  `gpui-hand-field` finds only the two shapes this audit found; `gpui-toned-error` counts coloured
+  words as well as messages; the `let` follow sees method chains on the name, not a value passed on.
+- Item 9: a family rejects hand-built forms only once its limit is 0, with named exceptions for
+  grips, graph and matrix. None is named yet.
 
 ## Suggested order
 
-1. Checks 1 and 6: honest number, no new slack. Small, touches no screen.
-2. api and connect sizes, then api own looks: outside the crates in flux.
-3. Shared dialog footer sweep, then `list_row` in ade and git after their conversions land.
-4. Checks 2 to 5, 7, 8 as each count reaches 0.
+1. api and connect sizes, then api own looks: outside the crates in flux.
+2. Shared dialog footer sweep, then `list_row` in ade and git after their conversions land.
+3. kira-core views, ade, kira-review and api to 90 %.
