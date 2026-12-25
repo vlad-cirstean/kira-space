@@ -170,6 +170,7 @@ impl Approvals {
             .flex()
             .flex_col()
             .gap(px(lengths::S_5))
+            .py(px(lengths::S_5))
             .child(self.target(item, kind.as_deref(), cx))
             .child(self.verdict_line(item, kind.as_deref(), cx));
 
