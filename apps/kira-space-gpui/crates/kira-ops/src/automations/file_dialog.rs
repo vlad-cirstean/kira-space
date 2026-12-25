@@ -130,19 +130,11 @@ impl FileDialog {
         subscriptions.extend(config_draft::follow_file(
             stored.as_ref(),
             Self::load,
+            (&editor, EditorEvent::Changed, Editor::text),
+            |this, cx| this.reread.call(cx, config_draft::decode::<Self>),
             window,
             cx,
         ));
-        subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
-            if *event == EditorEvent::Changed {
-                let text = editor.read(cx).text(cx).to_string();
-                if text != *this.draft.draft() {
-                    this.draft.edit(text);
-                    this.reread.call(cx, config_draft::decode::<Self>);
-                    cx.notify();
-                }
-            }
-        }));
         Self {
             file,
             dialogs,

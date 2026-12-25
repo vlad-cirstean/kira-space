@@ -2,7 +2,9 @@
 //! node edits the server writes into it, typed text decodes back into the model. A form answer
 //! made for text the person has since replaced is dropped.
 
-use gpui::{App, AsyncApp, Context, Subscription, WeakEntity, Window};
+use gpui::{
+    App, AsyncApp, Context, Entity, EventEmitter, SharedString, Subscription, WeakEntity, Window,
+};
 use kira_backend::{Call, CallError};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -184,15 +186,24 @@ pub fn save<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
     apply(host, cx);
 }
 
-/// Reads the stored file into the host whenever it or the host changes.
-pub fn follow_file<H: 'static, R>(
+/// An editor, the event it reports typed text with, and how that text is read.
+pub type TextSource<'a, E, Ev> = (&'a Entity<E>, Ev, fn(&E, &App) -> SharedString);
+
+/// Reads the stored file into the host whenever it or the host changes. Text the editor reports
+/// as `changed` goes into the draft, then `typed` decodes it.
+pub fn follow_file<H, R, E, Ev>(
     stored: Option<&Query<R>>,
     load: fn(&mut H, &mut Window, &mut Context<H>),
+    (editor, changed, text_of): TextSource<'_, E, Ev>,
+    typed: fn(&mut H, &mut Context<H>),
     window: &mut Window,
     cx: &mut Context<H>,
 ) -> Vec<Subscription>
 where
+    H: ConfigFormHost,
     R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+    E: EventEmitter<Ev> + 'static,
+    Ev: PartialEq + 'static,
 {
     let mut subscriptions: Vec<_> = stored.map(|q| q.observe(cx)).into_iter().collect();
     subscriptions.push(
@@ -200,6 +211,19 @@ where
             load(host, window, cx);
         }),
     );
+    subscriptions.push(cx.subscribe(editor, move |host, editor, event, cx| {
+        if *event != changed {
+            return;
+        }
+        let text = text_of(editor.read(cx), cx).to_string();
+        let draft = host.form_parts().1;
+        // Showing the draft raises this too; only an edit of it is decoded again.
+        if *draft.draft() != text {
+            draft.edit(text);
+            typed(host, cx);
+            cx.notify();
+        }
+    }));
     // A cached answer sends no notify, so it is read here.
     cx.defer_in(window, load);
     subscriptions

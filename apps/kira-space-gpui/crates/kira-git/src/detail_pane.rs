@@ -15,7 +15,7 @@ use gpui_component::ActiveTheme as _;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
-use kira_git_state::host::{CommitFile, GoneTo};
+use kira_git_state::host::{CommitFile, GoneTo, Host};
 use kira_git_state::store::DecorationRef;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
@@ -160,11 +160,14 @@ impl CommitPane {
         self.announce_after(task, cx);
     }
 
+    /// The shown commit, the parent it is listed against, and where its files open.
+    fn shown_host(&self, cx: &App) -> Option<(String, i64, Host)> {
+        let (sha, parent) = self.shown_commit(cx)?;
+        Some((sha, parent, self.pane.host(cx)?))
+    }
+
     fn open_all(&mut self, cx: &mut Context<Self>) {
-        let Some((sha, parent)) = self.shown_commit(cx) else {
-            return;
-        };
-        let Some(host) = self.pane.host(cx) else {
+        let Some((sha, parent, host)) = self.shown_host(cx) else {
             return;
         };
         let open = host.open_all_changes(&sha, Some(parent), cx);
@@ -691,10 +694,7 @@ impl FilePane for CommitPane {
     }
 
     fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>) {
-        let Some((sha, parent)) = self.shown_commit(cx) else {
-            return;
-        };
-        let Some(host) = self.pane.host(cx) else {
+        let Some((sha, parent, host)) = self.shown_host(cx) else {
             return;
         };
         let open = host.open_in_editor(

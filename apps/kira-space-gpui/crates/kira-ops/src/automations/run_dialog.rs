@@ -32,7 +32,9 @@ use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{failure_alert, keep_preview, run_preview, script_gone, var_chip};
+use super::preview::{
+    failure_alert, keep_preview, run_preview, script_gone, script_title, var_chip,
+};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -444,18 +446,16 @@ impl RunDialog {
 impl Render for RunDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let script = self.script(cx);
-        let title = match &script {
-            Some(s) => t(
-                cx,
-                msg::DIALOG_RUN_TITLE,
-                &[("name", s.name.clone().into())],
-            ),
-            None => t(cx, common::RUN_UNTITLED_TITLE, &[]),
-        };
-        let smart = script.is_some_and(|s| s.kind == "smart");
+        let smart = script.as_ref().is_some_and(|s| s.kind == "smart");
         let body = self.body(cx);
         let dirty = self.one_off.is_some() || self.params.read(cx).dirty();
         let run = cx.weak_entity();
+        let title = script_title(
+            script.as_ref(),
+            msg::DIALOG_RUN_TITLE,
+            common::RUN_UNTITLED_TITLE,
+            cx,
+        );
         let surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
             .close_testid("run-close")
             .size(DialogSize::Lg)

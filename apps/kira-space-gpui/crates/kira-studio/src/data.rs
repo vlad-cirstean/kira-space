@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use crate::engine::{self, EngineError};
 use crate::frame::{self, Frame, Payload};
 use crate::page::Page;
-use crate::view_op::PagedState;
 
 /// Where a read starts.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,30 +41,6 @@ pub struct Read {
     pub sort: Option<SortSpec>,
     pub page_size: i64,
     pub cursor: Cursor,
-}
-
-impl Read {
-    /// A read of the whole object at `cursor`, marked as the view's running one in `state`.
-    pub fn begin(
-        state: &mut PagedState,
-        tab_id: &str,
-        connection_id: &str,
-        path: &str,
-        page_size: i64,
-        cursor: Cursor,
-    ) -> Self {
-        Self {
-            op_id: state.begin(),
-            tab_id: tab_id.to_owned(),
-            connection_id: connection_id.to_owned(),
-            path: path.to_owned(),
-            projection: None,
-            filter: None,
-            sort: None,
-            page_size,
-            cursor,
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

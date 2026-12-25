@@ -49,7 +49,7 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
 use crate::find::{self, Find};
-use crate::paged;
+use crate::paged::{self, whole_read};
 use crate::pager::{self, Paged, page_size_of, sync_jump, tab_page_size};
 use crate::run_state::observe_ops;
 use crate::view::say;
@@ -329,14 +329,7 @@ impl DataView {
             projection: self.projection.clone(),
             filter: self.filter.clone(),
             sort: self.sort.clone(),
-            ..Read::begin(
-                &mut self.state,
-                &self.tab_id,
-                &self.connection_id,
-                &self.path,
-                self.page_size,
-                to.cursor,
-            )
+            ..whole_read!(self, to.cursor)
         };
         let op_id = read.op_id.clone();
         let reply = data::read(&read, cx);

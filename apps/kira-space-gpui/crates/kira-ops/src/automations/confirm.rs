@@ -36,7 +36,7 @@ use super::dialogs::Dialogs;
 use super::flow::{TabKey, Win, open_run};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{failure_alert, keep_preview, run_preview, script_gone};
+use super::preview::{failure_alert, keep_preview, run_preview, script_gone, script_title};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -433,14 +433,12 @@ impl ScheduleConfirm {
 impl Render for ScheduleConfirm {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let script = self.script(cx);
-        let title = match &script {
-            Some(s) => t(
-                cx,
-                msg::DIALOG_SCHEDULE_CONFIRM_TITLE,
-                &[("name", s.name.clone().into())],
-            ),
-            None => t(cx, msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE, &[]),
-        };
+        let title = script_title(
+            script.as_ref(),
+            msg::DIALOG_SCHEDULE_CONFIRM_TITLE,
+            msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE,
+            cx,
+        );
         let mut due = div()
             .flex()
             .items_center()

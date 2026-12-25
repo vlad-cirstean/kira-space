@@ -85,6 +85,24 @@ pub(crate) fn keys<H: FindHost + PageHost>(
     chrome.refresh_key = refresh;
 }
 
+/// A read of the view's whole object at `$cursor`, marked as its running one.
+macro_rules! whole_read {
+    ($view:ident, $cursor:expr) => {
+        kira_studio::data::Read {
+            op_id: $view.state.begin(),
+            tab_id: $view.tab_id.clone(),
+            connection_id: $view.connection_id.clone(),
+            path: $view.path.clone(),
+            projection: None,
+            filter: None,
+            sort: None,
+            page_size: $view.page_size,
+            cursor: $cursor,
+        }
+    };
+}
+pub(crate) use whole_read;
+
 /// The fields a [`PageHost`] keeps, under their own names.
 macro_rules! page_fields {
     () => {

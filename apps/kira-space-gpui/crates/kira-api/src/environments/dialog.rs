@@ -144,21 +144,11 @@ impl FileDialog {
         subscriptions.extend(config_draft::follow_file(
             stored.as_ref(),
             Self::load,
+            (&editor, EditorEvent::Changed, Editor::text),
+            |this, cx| this.decode.call(cx, Self::read_draft_form),
             window,
             cx,
         ));
-        subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
-            if *event == EditorEvent::Changed {
-                let text = editor.read(cx).text(cx).to_string();
-                // Showing the draft raises this too; only an edit of it is decoded again.
-                if *this.draft.draft() == text {
-                    return;
-                }
-                this.draft.edit(text);
-                this.decode.call(cx, Self::read_draft_form);
-                cx.notify();
-            }
-        }));
         subscriptions.push(cx.subscribe(&name, |this, input, event, cx| {
             if matches!(event, InputEvent::Change) {
                 let value = input.read(cx).value().to_string();

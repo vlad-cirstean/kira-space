@@ -34,7 +34,7 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::keyvalue::value_column;
-use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields};
+use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields, whole_read};
 use crate::pager::{page_size_of, sizes_up_to, tab_page_size};
 use crate::view::{self, counted, patch_tab, say, say_with};
 
@@ -229,14 +229,7 @@ impl StreamView {
         let filter = self.read_filter(cx);
         let read = Read {
             filter,
-            ..Read::begin(
-                &mut self.state,
-                &self.tab_id,
-                &self.connection_id,
-                &self.path,
-                self.page_size,
-                to.cursor,
-            )
+            ..whole_read!(self, to.cursor)
         };
         let op_id = read.op_id.clone();
         self.send_read(&read, cx, move |view, reply, cx| {

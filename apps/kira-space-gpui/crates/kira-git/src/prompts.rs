@@ -159,12 +159,11 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
             ("upstream", Arg::from(pending.upstream_short_name.as_str())),
         ],
     );
-    dialog(
+    question(
         "post-checkout-pull-dialog",
         t(cx, git::DIALOG_POST_CHECKOUT_PULL_CONFIRM_TITLE, &[]),
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        cx,
     )
-    .size(DialogSize::Sm)
     .on_close(move |_, cx| {
         closed.update(cx, |ops, cx| ops.resolve_post_checkout_pull(false, cx));
     })
@@ -176,6 +175,11 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
                 pulled.update(cx, |ops, cx| ops.resolve_post_checkout_pull(true, cx));
             }),
     )
+}
+
+/// A small dialog that asks before an operation goes on.
+fn question(testid: &'static str, title: String, cx: &App) -> Dialog {
+    dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[])).size(DialogSize::Sm)
 }
 
 /// The footer button that goes ahead.
@@ -195,23 +199,18 @@ fn blocked_pull_dialog(ops: &Entity<Ops>, pending: &PullPreflight, cx: &App) -> 
         .gap(px(lengths::S_4))
         .child(text(t(cx, git::DIALOG_PULL_BODY, &strategy)))
         .child(alert(AlertVariant::Warn).child(text(t(cx, git::DIALOG_PULL_STASH_HINT, &[]))));
-    dialog(
-        "pull-dialog",
-        t(cx, git::DIALOG_PULL_TITLE, &[]),
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
-    )
-    .size(DialogSize::Sm)
-    .on_close(move |_, cx| {
-        closed.update(cx, |ops, cx| ops.resolve_pull(false, cx));
-    })
-    .body(body)
-    .footer(
-        primary("pull-stash-and-carry")
-            .label(t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]))
-            .on_press(move |_, cx| {
-                carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));
-            }),
-    )
+    question("pull-dialog", t(cx, git::DIALOG_PULL_TITLE, &[]), cx)
+        .on_close(move |_, cx| {
+            closed.update(cx, |ops, cx| ops.resolve_pull(false, cx));
+        })
+        .body(body)
+        .footer(
+            primary("pull-stash-and-carry")
+                .label(t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]))
+                .on_press(move |_, cx| {
+                    carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));
+                }),
+        )
 }
 
 impl RepoGraphView {
