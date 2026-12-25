@@ -1,8 +1,8 @@
 //! Choice controls: checkbox, radio group, switch, toggles, tags and select.
 //!
 //! Radio and select come from gpui-component; the checkbox and the switch are drawn here (the
-//! switch over its headless base) with the web's toggle colours. Also here: the invalid border, pressed toggles and toggle groups, and the
-//! tag chips of a tags input.
+//! switch over its headless base) with the web's toggle colours. Also here: the invalid border,
+//! pressed toggles and toggle groups, and the tag chips of a tags input.
 
 use std::rc::Rc;
 
