@@ -6,7 +6,7 @@
  * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
  * only or as own look. Share = shared / (shared + hand-styled).
  */
-import { type Crate, chain, closing, type Link, loadCrates } from './gpuiSource';
+import { type Crate, chain, closing, type Link, lineAt, loadCrates } from './gpuiSource';
 
 const SCREEN_LAYERS = new Set(['slice', 'app']);
 const OWNER_LAYERS = new Set(['core', 'widget']);
@@ -135,24 +135,39 @@ function siteKind(
   return shared.free.has(name) && !NEUTRAL.has(name) ? 'shared' : undefined;
 }
 
-export function crateShare(crate: Crate, shared: Shared): Share {
+export interface OwnSite {
+  file: string;
+  line: number;
+  text: string;
+}
+
+/** `ownSites` collects where the own look of `crate` stands. */
+export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): Share {
   const count: Share = { shared: 0, layout: 0, own: 0 };
   const all = crate.files.map((f) => f.code).join('\n');
   const local = new Set([...all.matchAll(/\b(?:fn|struct|enum)\s+(\w+)/g)].map((m) => m[1]));
-  for (const { code } of crate.files) {
+  for (const { path, code, lines } of crate.files) {
     for (const call of code.matchAll(CALL)) {
       const kind = siteKind(code, call, shared, local);
       if (kind) count[kind]++;
+      if (kind === 'own' && ownSites) {
+        const line = lineAt(code, call.index);
+        ownSites.push({ file: path, line, text: lines[line - 1].trim() });
+      }
     }
   }
   return count;
 }
 
+export const isScreen = (crate: Crate): boolean => SCREEN_LAYERS.has(crate.layer);
+
+/** Own-look sites of a share, in parts per thousand of the shared and own-look sites. */
+export const ownRate = (s: Share): number =>
+  s.shared + s.own === 0 ? 0 : Math.round((1000 * s.own) / (s.shared + s.own));
+
 export function screenShares(crates: readonly Crate[]): Map<string, Share> {
   const shared = sharedExports(crates);
-  return new Map(
-    crates.filter((c) => SCREEN_LAYERS.has(c.layer)).map((c) => [c.name, crateShare(c, shared)]),
-  );
+  return new Map(crates.filter(isScreen).map((c) => [c.name, crateShare(c, shared)]));
 }
 
 export function total(shares: Iterable<Share>): Share {

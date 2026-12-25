@@ -21,6 +21,14 @@
     "font/kira-connect": 2,
     "font/kira-ops": 2,
     "font/kira-shell": 31,
+    "own/kira-ade": 395,
+    "own/kira-api": 347,
+    "own/kira-connect": 210,
+    "own/kira-data": 169,
+    "own/kira-git": 224,
+    "own/kira-ops": 228,
+    "own/kira-review-window": 282,
+    "own/kira-shell": 367,
     "px/kira-ade": 93,
     "px/kira-api": 29,
     "px/kira-app": 12,
@@ -44,6 +52,14 @@
     "step/kira-ops": 1,
     "step/kira-review": 3,
     "step/kira-terminal": 5,
-    "step/kira-ui": 2
+    "step/kira-ui": 2,
+    "token/kira-ade": 24,
+    "token/kira-api": 127,
+    "token/kira-connect": 96,
+    "token/kira-data": 21,
+    "token/kira-git": 108,
+    "token/kira-ops": 169,
+    "token/kira-review-window": 29,
+    "token/kira-shell": 219
   }
 }

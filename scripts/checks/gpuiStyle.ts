@@ -3,14 +3,26 @@
  * GPUI style guard, lower-only per crate. Usage: bun run lint:gpui-style [--update]
  * Counts hand-typed values in non-test code of screens, `core`, `widget` and `kira-ui`: `px(<n>)`
  * and `rems(<n>)` with zero skipped (`px`), `f32` and `Pixels` constants that reach a length
- * (`const`), numeric style steps (`step`) and typed `font_family("..")` names (`font`).
+ * (`const`), numeric style steps (`step`) and typed `font_family("..")` names (`font`). In screens
+ * it also counts `px(lengths::..)` (`token`), where the scales of `kira-ui` belong, and holds each
+ * screen's own-look sites in parts per thousand of its shared and own-look sites (`own`).
  * `kira-ui/src/scale.rs` is the only place that may name values: there is no comment escape.
- * The component share (gpuiShare.ts) is reported, not held.
+ * The component share (gpuiShare.ts) is reported beside them.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, ROOT, readJson } from '../dedup/config';
-import { screenShares, summary, total, UI_CRATE } from './gpuiShare';
+import {
+  crateShare,
+  isScreen,
+  type OwnSite,
+  ownRate,
+  screenShares,
+  sharedExports,
+  summary,
+  total,
+  UI_CRATE,
+} from './gpuiShare';
 import { type Crate, closing, lineAt, loadCrates, type SourceFile } from './gpuiSource';
 import { type Baseline, type Metrics, runRatchet } from './ratchet';
 
@@ -18,7 +30,7 @@ const SCOPE = new Set(['slice', 'app', 'core', 'widget']);
 const SCALE = '/kira-ui/src/scale.rs';
 const TOKENS = 'packages/theme/src/tokens.css';
 
-export type Kind = 'px' | 'const' | 'step' | 'font';
+export type Kind = 'px' | 'const' | 'step' | 'font' | 'token';
 export interface Site {
   kind: Kind;
   crate: string;
@@ -31,6 +43,7 @@ export interface Site {
 const PX = /(?<![\w.])(?:px|rems)\(\s*-?\s*(\d[\d_]*(?:\.\d*)?)(?:_?f32)?\s*\)/g;
 const STEP =
   /(?:\.|::)(?:(?:p|m)[trblxy]?|gap(?:_[xy])?|[wh]|size|(?:min|max)_(?:w|h|size)|top|left|right|bottom|inset)_(?:neg_)?([1-9]\d*(?:p\d)?|0p\d)\b/g;
+const TOKEN = /(?<![\w.])px\(\s*(?:\w+::)*lengths::(\w+)/g;
 const FONT = /\.font_family\(\s*(?:SharedString::from\(\s*)?"/g;
 const CONST = /\bconst\s+([A-Z_][A-Z0-9_]*)\s*:\s*(f32|Pixels)\s*=\s*([^;]*);/g;
 /** Calls whose arguments are lengths. */
@@ -142,6 +155,9 @@ export function styleSites(
         add('step', c.name, file, m.index, token(Number(m[1].replace('p', '.')) * 4));
       for (const m of file.code.matchAll(FONT))
         add('font', c.name, file, m.index, 'DATA_FONT, or a named font in kira-ui');
+      if (!isScreen(c)) continue;
+      for (const m of file.code.matchAll(TOKEN))
+        add('token', c.name, file, m.index, 'a scale of kira-ui/src/scale.rs, or a component');
     }
   }
   for (const k of lengthConstants(scoped))
@@ -150,6 +166,18 @@ export function styleSites(
 }
 
 export const metricKey = (s: Pick<Site, 'kind' | 'crate'>): string => `${s.kind}/${s.crate}`;
+
+/** The own-look rate of each screen crate, with the sites behind it. */
+export function ownLook(crates: readonly Crate[]): Map<string, { rate: number; sites: OwnSite[] }> {
+  const shared = sharedExports(crates);
+  return new Map(
+    crates.filter(isScreen).map((c) => {
+      const sites: OwnSite[] = [];
+      const rate = ownRate(crateShare(c, shared, sites));
+      return [c.name, { rate, sites }];
+    }),
+  );
+}
 
 const BASELINE = join(ROOT, 'scripts', 'checks', 'baselines', 'gpui-style.json');
 
@@ -177,7 +205,11 @@ async function main(): Promise<number> {
       const sites = styleSites(crates, tokens);
       const metrics: Metrics = {};
       for (const s of sites) metrics[metricKey(s)] = (metrics[metricKey(s)] ?? 0) + 1;
+      const owned = ownLook(crates);
+      for (const [name, { rate }] of owned) metrics[`own/${name}`] = rate;
       const detail = (key: string) => {
+        const own = key.startsWith('own/') ? owned.get(key.slice('own/'.length)) : undefined;
+        if (own) return own.sites.map((s) => `${s.file}:${s.line}: ${s.text}  -> a component`);
         const changed = changedSinceBaseline();
         return sites
           .filter((s) => metricKey(s) === key)
