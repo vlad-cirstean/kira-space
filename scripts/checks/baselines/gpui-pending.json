@@ -1,5 +1,5 @@
 {
-  "base": "a30e67f1cba5bb869f2403fde44bda0ee17ee19b",
+  "base": "b8ea78c79fcf1e56a6720bd342d61c8fa196a2c6",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -70,7 +70,6 @@
     "studio/api-agent-access.spec.ts › contract: the matrix marks the variables agents may use": 1,
     "studio/api-ui-consistency.spec.ts › the environment select opens an app-drawn menu carrying each environment’s colour, and its closed height matches the controls beside it (P18 D19)": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
-    "studio/http-request-body.spec.ts › Http request body — form-data with a real file field sends a path, never bytes": 1,
     "studio/mcp-prepare.spec.ts › prepared curl opens in a new request tab, parsed and unsent": 1,
     "studio/mcp-prepare.spec.ts › prepared script opens in a new terminal tab, shown above it and never run": 1,
     "studio/mcp-prepare.spec.ts › prepared sql opens unrun in a new console tab of its connection": 1,
