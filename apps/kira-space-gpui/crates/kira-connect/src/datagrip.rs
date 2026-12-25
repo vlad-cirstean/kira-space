@@ -7,7 +7,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::clipped;
-use kira_ui::controls::muted;
+use kira_ui::controls::{muted_sm, path_line};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::ENGINE_ROW_ICON;
 use std::collections::HashSet;
@@ -361,9 +361,9 @@ impl DatagripImport {
             if let Some(database) = row.database.as_deref().filter(|d| !d.is_empty()) {
                 address = format!("{address}/{database}");
             }
-            line = line.child(muted(address));
+            line = line.child(muted_sm(address));
             if let Some(user) = row.username.clone().filter(|u| !u.is_empty()) {
-                line = line.child(muted(user));
+                line = line.child(muted_sm(user));
             }
             if already_imported(row, self.connections.read(cx)) {
                 let tip = t(
@@ -396,9 +396,10 @@ impl DatagripImport {
                 )));
             }
         } else {
-            line = line
-                .child(div().flex_1())
-                .child(mark("datagrip-row-skip-reason", muted(skip_label(row, cx))));
+            line = line.child(div().flex_1()).child(mark(
+                "datagrip-row-skip-reason",
+                muted_sm(skip_label(row, cx)),
+            ));
         }
         for code in &row.warnings {
             let label = match code.as_str() {
@@ -472,7 +473,7 @@ impl DatagripImport {
             out.push(
                 mark(
                     "datagrip-preview-rows",
-                    div().flex().flex_col().children(rows),
+                    div().flex().flex_col().py(Space::S2.px()).children(rows),
                 )
                 .into_any_element(),
             );
@@ -581,7 +582,7 @@ impl Render for DatagripImport {
         for item in self.review(cx) {
             view = view.body(item);
         }
-        view = view.footer(clipped(self.path.clone()).flex_1().min_w_0());
+        view = view.footer(div().flex_1().min_w_0().child(path_line(self.path.clone())));
         if self.preview.is_none() || self.failed() {
             let choose = cx.listener(|this, _: &(), _, cx| this.choose(cx));
             view = view.footer(

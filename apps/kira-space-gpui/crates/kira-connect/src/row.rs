@@ -20,6 +20,7 @@ use kira_ui::list::drop_line;
 use kira_ui::mark::mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::ENGINE_TREE_ICON;
 use kira_ui::sr_only;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, roomy_row, row_shell};
@@ -241,7 +242,7 @@ pub(crate) fn render(
     }
     if connection {
         el = el.child(status(under));
-        el = el.children(engine_icon(&under.engine));
+        el = el.children(engine_icon(&under.engine).map(|mark| mark.size(ENGINE_TREE_ICON)));
     } else {
         el = el.child(
             icon(node_icon(row))

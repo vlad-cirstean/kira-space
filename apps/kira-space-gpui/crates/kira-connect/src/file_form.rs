@@ -393,7 +393,7 @@ impl FileDialog {
             div()
                 .flex()
                 .items_start()
-                .gap_by(Space::S2)
+                .gap_by(Space::S4)
                 .child(div().flex_1().child(name))
                 .child(
                     field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(
@@ -443,7 +443,7 @@ impl FileDialog {
                 div()
                     .flex()
                     .items_start()
-                    .gap_by(Space::S2)
+                    .gap_by(Space::S4)
                     .child(div().flex_1().child(self.text_field(
                         "connection-database",
                         studio::PROJECT_CONNECTION_DIALOG_REGION_LABEL,
@@ -600,7 +600,7 @@ impl FileDialog {
                 div()
                     .flex()
                     .items_start()
-                    .gap_by(Space::S2)
+                    .gap_by(Space::S4)
                     .child(div().flex_1().child(host))
                     .child(div().wide(Width::W24).child(port)),
             )
@@ -609,7 +609,7 @@ impl FileDialog {
                 div()
                     .flex()
                     .items_start()
-                    .gap_by(Space::S2)
+                    .gap_by(Space::S4)
                     .child(div().flex_1().child(username))
                     .child(div().flex_1().child(password)),
             )

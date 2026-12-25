@@ -87,7 +87,7 @@ pub(crate) fn engine_grid(
                 ))
                 .child(text(engine.label))
         });
-    column(Space::S4)
+    column(Space::S5)
         .child(
             search_field(
                 "connection-engine-search",

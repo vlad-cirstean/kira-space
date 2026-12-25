@@ -277,3 +277,199 @@ screen code changed. Numbers above are from before; the baselines hold the prese
 1. api and connect sizes, then api own looks: outside the crates in flux.
 2. Shared dialog footer sweep, then `list_row` in ade and git after their conversions land.
 3. kira-core views, ade, kira-review and api to 90 %.
+
+## Second pass
+
+Read at `3ac3ac1b4a` on `chapter/v0.4.6`. Sources were read at `fd0e39b334`; four small commits
+landed since. Share counter, style check and family scan rerun on the new tip give the same numbers.
+Same method: source, committed checks, throwaway scans. No build, test or running app.
+
+Not landed, so not counted: `stream/p965-listrow` (ade Later shelf row, pending user decision) and
+`stream/p965-parity` (web and GPUI visual differences). Later shelf row counts as hand-built below.
+
+### Verdict
+
+| Goal | Met | Measured |
+| --- | --- | --- |
+| (a) 90 % of looks shared, per crate | Yes for app and every slice; no for kira-core and kira-review | Counter 93.5 %, corrected 92.5 %. Lowest slice ade 90.8 %, corrected 90.2 %. kira-core 69.8 %, kira-review 83.9 % |
+| (b) No typed sizes or colours in screens | Nearly | Raw colours 0. 3 typed sizes in slices, 4 typed font weights, 4 typed sizes in kira-core |
+| (c) Lists, dialogs, forms from shared blocks | Dialog frame yes; rest no | No hand-drawn modal, no hand confirm. 114 guard hits, 16 hand-built rows, 9 form dialogs without `submits` |
+| Mouse-only controls | No | 4 without any keyboard path, 4 more partly |
+
+### (a) Look share
+
+Counter: 2,768 shared, 824 layout, 191 own (first pass: 222 own, over fewer crates).
+
+| Crate | Shared | Own | Counter % | Corrected % |
+| --- | --- | --- | --- | --- |
+| app | 6 | 0 | 100 | 100 |
+| ade | 506 | 51 | 90.8 | 90.2 |
+| api | 332 | 13 | 96.2 | 94.1 |
+| connect | 284 | 12 | 95.9 | 95.9 |
+| data | 338 | 18 | 94.9 | 92.8 |
+| git | 316 | 16 | 95.2 | 94.0 |
+| ops | 358 | 12 | 96.8 | 95.2 |
+| review-window | 86 | 2 | 97.7 | 97.7 |
+| shell | 430 | 31 | 93.3 | 92.5 |
+| kira-review | 52 | 10 | 83.9 | 83.9 |
+| kira-core | 60 | 26 | 69.8 | 69.8 |
+| All | 2,768 | 191 | 93.5 | 92.5 |
+
+ade passes by under one point: 6 more own sites put the counter below 90 %, 2 more the corrected
+figure. ade-task has no look calls.
+
+To reach 90 %: kira-core own must fall from 26 to 6, kira-review from 10 to 5.
+
+- **kira-core own**: `restore/dialog.rs:211,267,295,303,309,319,335,348,394,439,452`;
+  `view/agent_start.rs:248,276,315`; `view/approval.rs:38`; `view/config_secrets.rs:357,393,404`;
+  `view/run_state.rs:74`; `view/swatch.rs:34,42`; `view/task_bar.rs:94,102,114,159,182`.
+- **kira-review own**: `file_view.rs:1006`; `review/thread.rs:345,351,361,484,558`;
+  `tree.rs:267,304,308,322`.
+
+Counter holes, all now in the corrected column:
+
+- **`h_flex` and `v_flex` of `gpui_component`** count as local, not as library helpers. 100 calls in
+  screens, 6 with own look: ops `docker/detail.rs:165,415`, `docker/exec.rs:233`,
+  `docker/restore.rs:52`, `automations/preview.rs:208`, `automations/run_dialog.rs:440`.
+- **Look on something the counter does not follow** (local function result, passed element, `self.x()`),
+  about 19 sites: ade `sessions.rs:127,132,134`; api `environments/cells.rs:412,477,480`,
+  `environments/table.rs:790,956,1124,1182`; data `keyvalue/rows.rs:109,124,128`, `paged.rs:553`,
+  `proof/step.rs:752`, `stream/rows.rs:174,197,202`; git `search_box.rs:445`.
+- **Surface setters missing from the look list** (`floating_surface`, `rule_*`, `section_head`):
+  git `review_files_pane.rs:251`, `search_box.rs:607`; shell `config_sync/toast.rs:107`,
+  `prompts/typing.rs:88`.
+- **Closures counted as shared**: 68 calls (shell 23, git 20, api 13, ade 7, data 5), plus 5 names that
+  do not resolve.
+
+Not corrected, since they are judgement:
+
+- 8 `RowLook { .. }` values count as shared although the screen picks the fills: ade
+  `plan/card.rs:188`, `plan/row.rs:1002`, `links.rs:1001`; data `proof/step.rs:533`,
+  `grid/preview.rs:309`, `console/view/results.rs:152`; git `local_pane.rs:252`; ops
+  `automations/live.rs:99`.
+- 53 shared names have one use in screens. Look moved there, not reused.
+
+Limits are stale: `floor/kira-ade` still allows 59 and `look/kira-ade` 159 (now 92). ade can fall well
+under 90 % and stay green.
+
+### (b) Typed sizes and colours
+
+Style check in slices and app: `px` 0, `step` 0, `const` 0, raw `colour` 0, `alpha` 0. Scan for
+`rgb`, `hsla(`, `Hsla {`, typed `.alpha(` and `.opacity(` finds none. Typed alphas of the first
+pass are gone.
+
+Real sizes left:
+
+- **Allowed by a limit**: data `doc_list.rs:41` (padding 8), `celleditor/view.rs:501` (7/12 of the
+  width); git `badges.rs:187` (font minus 1).
+- **Missed by the check**: integer font weights 400, 500, 700 at data `proof/shot/frame.rs:97,330` and
+  `proof/shot/prose.rs:89,173`. This is the picture painter, which has no kira-ui element to call.
+- **kira-core, which `literal` skips**: `restore/dialog.rs:273` (`spinner(13.0, ..)`; `SPINNER`
+  exists), `layout.rs:25,28,37` (default panel sizes 260, 200, 180).
+
+Looks picked in screens without a number, also not seen:
+
+- `.rounded_full()`: ade `activity/steps.rs:210`, `sessions.rs:122,140`, `plan/day.rs:68`,
+  `plan/row.rs:913`; core `view/swatch.rs:37`.
+- `.h_px()`: ade `plan/day.rs:128`. `.border_dashed()`: ade `plan/drag.rs:271`.
+- Bare `lengths::` tokens instead of the scale types: data about 41 (35 in `proof/shot`), core about
+  33, git 5, shell 4. Tokens, not typed numbers.
+
+22 of the `literal` limit are mostly byte caps, thresholds and tolerances. Only the data sites above
+are sizes. Counts such as `line_clamp(2)`, `grid_cols(3)` and textarea rows are not sizes.
+
+Caveat: numbers moved more than they merged. `kira-ui/src/scale.rs` held 140 constants at the first
+pass and 236 at `fd0e39b334`. 196 of those are used by one file, 12 by none outside it. Goal is met by
+location, not by a smaller scale. 420 px alone has five constants beside its two scale steps.
+
+### (c) Shared blocks
+
+Guard hits, tree-wide (limit in brackets where it is higher): bar 3, card 3, confirm 0, raw-dialog 0,
+dialog-primary 0 (3), error-alert 0, quiet-text 0, raw-control 2 (examples), hand-field 1,
+form-submit 11, hand-press 19 (21), hand-row 2 (4), list-key-arms 12, query-state 8, row-menu 6,
+submit-chord 4, table-head 2, toned-error 24 (26), tool-button 17 (20). Total 114, plus
+library-tooltip 2. New families were added after the first pass, so 100 then is not comparable.
+Limits still let 12 new copies land.
+
+**Lists.** `list_row` now has 23 calls in screens (11 before); only review-window has none.
+
+Rows still built by hand over `pressable`:
+
+- ade `plan.rs:965` (span row, own border and fill); `plan/later.rs:212` (pending user decision);
+  `automations.rs:165` (run summary); `forward.rs:207` (`disclosure` fits; toggle has no role or name);
+  `plan/branches.rs:257` (link button fits); `plan/day.rs:185` (label with a menu)
+- git `refs_popover.rs:445`; shell `config_sync/review.rs:200`, `operations/detail.rs:229`
+
+Over a plain `div`:
+
+- ade `plan/shell.rs:247` (tab button; shared `tabs` exists)
+- data `doc_list.rs:416`, `keyvalue/rows.rs:63`, `stream/rows.rs:197`. The last two draw their own head
+  and columns too (table-head); need is a selectable, resizable table.
+- git `search_box.rs:445`, `review_commits.rs:525,582`
+
+Named exceptions: git `list.rs:293` (graph row), shell `approvals/kinds.rs:3184` (matrix). Neither is
+named in a family yet.
+
+List keys by hand where shared list keys (`overlay/nav.rs`) look like a fit: ade `links.rs:380`, git `search_box.rs:219`. Rest of the
+family is reorder, matrix, graph, resize or no list at all (git-state `graph_stream.rs:138`, ops
+`automations/preview.rs:134` are false hits).
+
+**Loading and error states.** query-state: git `repo_list.rs:557`, `review.rs:763`,
+`review_commits.rs:256`, `view.rs:774,1475,1713`; ops `docker/unavailable.rs:17`; review
+`diff_view.rs:457`. git `view.rs:774` is an action's retry, not a read state.
+
+**Dialogs.** Every one uses `framed`. No raw `dialog(..)`, scrim or modal layer in a screen.
+Primary footer buttons use `primary_button`, `SubmitFooter` or `SaveFooter`.
+
+- No `submits`, so no shared Mod+Enter, in a dialog with fields: ade `launch.rs:523`,
+  `plan/ask.rs:529`, `port.rs:387`; data `objects.rs:305`; git `force_push.rs:210`,
+  `name_dialog.rs:319`, `repo_settings.rs:417`, `stash_dialog.rs:111`, `worktree_dialog.rs:492`.
+- Other two form-submit hits are fine: data `grid.rs` is no dialog, shell `prompts/git_credential.rs`
+  answers through `chorded`.
+- Discard question wired by hand: shell `prompts/git_credential.rs:148`, `settings/mod.rs:454`.
+- submit-chord: ade `activity.rs:720`, `links.rs:927`; data `celleditor/view.rs:633`; review
+  `review/thread.rs:301`. None is a dialog, so `submits` does not fit as it is.
+- Floating cards built by hand: git `search_box.rs:607`; shell `config_sync/toast.rs:99`,
+  `prompts/typing.rs:88`. Shared `toast` exists in kira-ui; not checked whether it takes a count and
+  own buttons.
+
+**Forms.** Raw library control: 0 in screens (3 before). hand-field: api `environments/dialog.rs:419`
+is a false hit now; it wraps the shared `field`. Forms are built from shared controls.
+
+### Mouse-only controls
+
+First pass named three. connect `row.rs` and ade `workflows.rs` are fixed. git `review_commits.rs:539`
+answers Enter through the list.
+
+No keyboard path found:
+
+- ade `plan/family.rs:68`: parent chip, `Role::Button`, no focus or keys. Used on card, panel and archived
+  page.
+- shell `operations/toolbar.rs:190`: module filter. Press sits on a wrapper's `on_mouse_down`; the button
+  inside has no `on_press`, so Enter does nothing.
+- data `stream/rows.rs:120`: column resize grip, drag only.
+- shell `approvals/kinds.rs:2937`: column resize grip, drag and double click only. Row grip at 3126 and git
+  `columns.rs:132` take keys, so a shared grip has a model.
+
+Partly:
+
+- ade `plan/row.rs:519`: PR glyph, `Role::Button`, no focus. Row menu copies the PR link, does not open
+  it.
+- data `stream/rows.rs:214`: a cell press picks the column; row keys do not.
+- ade `panel.rs:541`: task menu on the panel head, right click only. Board card offers the same menu.
+- editor `diff/marks.rs:154,190`: line marks and numbers, no focus. Keyboard route not verified.
+
+Has another route: ade `links.rs:1117` (link title; Open button in same card), ade
+`plan/card.rs:238` (double-click rename; menu has it), git `list.rs:293` (grid keys), data
+`console/view/results.rs:190` (middle click closes; close button exists).
+
+### Still to do, in order
+
+1. Four mouse-only controls. One shared resize grip with keys covers two.
+2. `submits` in the nine form dialogs, then `gpui-form-submit` to 0 with two named exceptions.
+3. kira-core `restore/dialog.rs` and `view/task_bar.rs` (16 of 26 own sites), then kira-review
+   `review/thread.rs` and `tree.rs`.
+4. Lower the style and family limits. Drop `floor/kira-ade`.
+5. Counter: treat `h_flex` and `v_flex` as library, skip closures, add surface setters. Style check: add
+   integer weights, `rounded_full`, `h_px`, and `literal` for kira-core.
+6. ade hand rows, git search options, data keyvalue and stream tables.

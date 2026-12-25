@@ -298,6 +298,10 @@ pub const KEPT_ALPHA: f32 = 0.2;
 
 /// The engine mark beside an import row: `size-[15px]`.
 pub const ENGINE_ROW_ICON: f32 = 15.0;
+/// The engine mark in a connection's tree row.
+pub const ENGINE_TREE_ICON: f32 = 13.0;
+/// The pasted-text box: `min-h-16`.
+pub const PASTE_BOX_H: f32 = 64.0;
 
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;

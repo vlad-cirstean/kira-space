@@ -47,7 +47,12 @@ impl NewDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx));
+        let placeholder = t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_ENGINE_SEARCH_PLACEHOLDER,
+            &[],
+        );
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let name = cx.new(|cx| InputState::new(window, cx));
         let database = cx.new(|cx| InputState::new(window, cx));
         let subscriptions = [&search, &name, &database]
