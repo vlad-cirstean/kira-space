@@ -688,10 +688,6 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
     let cluster = revealed(div().flex(), ROW_GROUP)
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .right_0()
         .items_center()
         .pl(px(16.0))
         .bg(colours::BG_CHROME.hsla())
@@ -709,7 +705,13 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
     );
     Actions {
         pinned,
-        hovered: div().child(mark("ade-branch-actions", cluster)),
+        hovered: div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_0()
+            .flex()
+            .child(mark("ade-branch-actions", cluster)),
     }
 }
 
@@ -880,21 +882,36 @@ pub(super) fn draw(
         .w(px(80.0))
         .overflow_hidden()
         .child(repo_chip(row));
-    let facts = div()
+    // The row's card opens from the name and its marks only, clear of the actions at the end.
+    let tipped = div()
         .id(tip::part_id("facts", &row.id))
         .tooltip(tip::builder(&row.tip))
-        .relative()
-        .flex_1()
-        .min_w_0()
-        .h(px(lengths::CONTROL_H))
         .flex()
         .flex_row()
+        .min_w_0()
         .items_center()
         .gap(px(6.0))
         .children(marks(row, cx))
         .child(name_line(row, muted))
-        .children(base)
-        .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()))
+        .children(base);
+    let facts = div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .child(tipped)
+        .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
+    // The actions lie beside the facts, not in them: hovering one opens its own card only.
+    let named = div()
+        .relative()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .h(px(lengths::CONTROL_H))
+        .child(facts)
         .child(cluster.hovered);
     let main = div()
         .flex()
@@ -902,7 +919,7 @@ pub(super) fn draw(
         .items_center()
         .gap(px(6.0))
         .child(mark("ade-branch-repo-cell", repo))
-        .child(mark("ade-branch-cell", facts))
+        .child(mark("ade-branch-cell", named))
         .child(mark("ade-branch-danger", cluster.pinned))
         .child(slot(
             "ade-branch-pr-slot",
