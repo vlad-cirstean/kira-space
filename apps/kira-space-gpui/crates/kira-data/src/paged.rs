@@ -296,7 +296,6 @@ pub(crate) fn tool_button(
         .tooltip(tooltip_card(label))
 }
 
-/// Runs `run` on the view of `cx` when a control is pressed.
 /// The button that opens and closes the search over the loaded page.
 pub(crate) fn search_toggle<H: FindHost>(
     id: &'static str,
@@ -310,6 +309,7 @@ pub(crate) fn search_toggle<H: FindHost>(
         .on_press(press(cx, toggle_find))
 }
 
+/// Runs `run` on the view of `cx` when a control is pressed.
 pub(crate) fn press<V: 'static>(
     cx: &mut Context<V>,
     run: fn(&mut V, &mut Window, &mut Context<V>),

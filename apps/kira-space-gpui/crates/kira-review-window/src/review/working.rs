@@ -117,7 +117,6 @@ impl Uncommitted {
         client::invalidate(&Prefix::method(ADE_TASK_SERVICE_REVIEW_WORKING_DIFF), cx);
     }
 
-    /// A board push reads again only when it moved this branch's tip or dirty paths.
     /// What of `board` the uncommitted files come from.
     pub(crate) fn signature(&self, board: &Board) -> Option<String> {
         let branch = board
@@ -131,6 +130,7 @@ impl Uncommitted {
         Some(signature)
     }
 
+    /// A board push reads again only when it moved this branch's tip or dirty paths.
     pub(crate) fn board_read(&mut self, signature: String, cx: &mut Context<Self>) {
         let was = self.signature.replace(signature);
         if was.is_some() && was != self.signature {

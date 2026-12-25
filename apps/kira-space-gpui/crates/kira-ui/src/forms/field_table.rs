@@ -157,13 +157,13 @@ impl FieldTable {
         table
     }
 
-    /// The rows without the trailing blank one.
     /// Takes a spec with new words; the rows and their inputs stay.
     pub fn respec(&mut self, spec: FieldTableSpec, cx: &mut Context<Self>) {
         self.spec = spec;
         cx.notify();
     }
 
+    /// The rows without the trailing blank one.
     pub fn rows(&self, cx: &App) -> Vec<FieldRow> {
         let real = self.rows.len().saturating_sub(1);
         self.rows[..real].iter().map(|row| row.read(cx)).collect()

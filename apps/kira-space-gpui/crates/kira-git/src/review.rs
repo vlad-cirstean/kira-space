@@ -311,7 +311,6 @@ impl ReviewView {
         self.review.update(cx, Review::clear_target);
     }
 
-    /// Brings the files and comments stores in line with what is under review.
     /// One announcement per phase entered, so a screen reader hears "nothing to review".
     fn announce_phase(&mut self, cx: &mut Context<Self>) {
         let review = self.review.read(cx);
@@ -351,6 +350,7 @@ impl ReviewView {
         announce(self.live.clone(), cx);
     }
 
+    /// Brings the files and comments stores in line with what is under review.
     fn reviewed(&mut self, cx: &mut Context<Self>) {
         self.announce_phase(cx);
         let review = self.review.read(cx);

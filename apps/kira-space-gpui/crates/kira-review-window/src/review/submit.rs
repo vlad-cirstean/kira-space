@@ -76,7 +76,6 @@ pub(crate) fn blocked(
     ))
 }
 
-/// The short id of a commit.
 /// Said after a post succeeded.
 pub(crate) type Posted = std::rc::Rc<dyn Fn(Mode, &mut gpui::App)>;
 
