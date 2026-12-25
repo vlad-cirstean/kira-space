@@ -25,6 +25,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::ContainerDetail;
 
 use super::common::{action_label, date_time, icon_button, instant_ms, muted, section};
+use super::edit_diff::Section;
 use super::edit_view::EditView;
 use super::exec::exec_pane;
 use super::logs::LogsView;
@@ -597,6 +598,20 @@ fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Di
 impl Render for ContainerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let docker_store = self.store.read(cx);
+        // The old container goes while the engine replaces it.
+        if docker_store.edits.applying.get(&self.id) == Some(&Section::Recreate) {
+            self.logs = None;
+            self.edit = None;
+            let title = t(cx, docker::DETAIL_RECREATING_LOADING, &[]);
+            let busy = empty_state(title).loading(true).fill(true);
+            return mark(
+                "docker-container-detail",
+                div()
+                    .size_full()
+                    .child(busy.testid("docker-detail-recreating")),
+            )
+            .into_any_element();
+        }
         let tab = docker_store.tab;
         let action_error = docker_store.errors.get(&self.id).cloned();
         let (data, failed) = docker_store.detail().map_or((None, false), |query| {
