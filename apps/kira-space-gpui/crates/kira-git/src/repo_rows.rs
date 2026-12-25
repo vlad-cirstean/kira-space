@@ -18,6 +18,7 @@ use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{Mark, mark, text};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
@@ -162,7 +163,7 @@ pub(crate) fn repo_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .tooltip(tooltip(repo.root.clone(), None))
+                .delayed_tooltip(tooltip(repo.root.clone(), None))
                 .child(text(repo.name.clone()));
             if repo.hidden {
                 name = name.text_color(colours::FG_MUTED.hsla());
@@ -232,7 +233,7 @@ pub(crate) fn worktree_row(
         .flex_1()
         .min_w_0()
         .truncate()
-        .tooltip(tooltip(entry.path.clone(), None))
+        .delayed_tooltip(tooltip(entry.path.clone(), None))
         .child(text(label));
     if !(entry.is_current || open || selected) {
         body = body.text_color(colours::FG_MUTED.hsla());
@@ -244,7 +245,7 @@ pub(crate) fn worktree_row(
                 .id("badge")
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
-                .tooltip(tooltip(t(cx, common::MAIN_WORKTREE_TOOLTIP, &[]), None))
+                .delayed_tooltip(tooltip(t(cx, common::MAIN_WORKTREE_TOOLTIP, &[]), None))
                 .child(mark(
                     "worktree-badge",
                     div().child(text(t(cx, common::MAIN_LABEL, &[]))),
@@ -256,7 +257,7 @@ pub(crate) fn worktree_row(
         let reason = lock.reason.clone();
         let mut glyph = div().id("lock").child(icon("lock").size(ICON_SM));
         if !reason.is_empty() {
-            glyph = glyph.tooltip(tooltip(reason, None));
+            glyph = glyph.delayed_tooltip(tooltip(reason, None));
         }
         body = body.child(glyph);
     }
@@ -289,7 +290,7 @@ fn terminals(
         div()
             .id("terminals")
             .flex_none()
-            .tooltip(tooltip(tip, None))
+            .delayed_tooltip(tooltip(tip, None))
             .child(mark(
                 "repo-terminal-indicator",
                 div().child(icon("terminal-bash").size(ICON_SM)),

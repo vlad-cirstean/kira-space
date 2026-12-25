@@ -3,6 +3,7 @@
 use gpui_component::input::MoveDown;
 use kira_ui::ThumbsOf as _;
 use kira_ui::forms::section_heading;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -488,7 +489,7 @@ impl RefsPopover {
             .child(mark("branch-row-main", main))
             .children(parts.control);
         let row = match &parts.tip {
-            Some(tip) => row.tooltip(tooltip_of(tooltip_card(tip.clone()))),
+            Some(tip) => row.delayed_tooltip(tooltip_of(tooltip_card(tip.clone()))),
             None => row,
         };
         let row = match target {
@@ -967,7 +968,7 @@ impl RefsPopover {
                 .flex_none()
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
-                .tooltip(tooltip_of(tooltip_card(tip)))
+                .delayed_tooltip(tooltip_of(tooltip_card(tip)))
                 .child(child)
                 .into_any_element()
         };
@@ -1206,7 +1207,7 @@ pub(crate) fn tipped(
 ) -> AnyElement {
     let body: Stateful<Div> = body
         .id(SharedString::from(id))
-        .tooltip(tooltip_of(tooltip_card(tip.clone())))
+        .delayed_tooltip(tooltip_of(tooltip_card(tip.clone())))
         .child(child);
     mark(testid, body).data("kira-tip", tip).into_any_element()
 }

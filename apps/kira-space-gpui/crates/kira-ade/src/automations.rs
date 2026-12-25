@@ -10,6 +10,7 @@ use kira_core::runs::{RunList, elapsed_text, mark_seen, seen_runs, state_label, 
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scroll::ScrollThumbs as _;
@@ -96,7 +97,7 @@ impl PlanView {
             .items_center()
             .gap_1()
             .cursor_pointer()
-            .tooltip(tooltip_of(tip))
+            .delayed_tooltip(tooltip_of(tip))
             .children((run.kind == "smart").then(|| icon("sparkle").size(12.)))
             .child(chip)
             .children(elapsed.map(|elapsed| {

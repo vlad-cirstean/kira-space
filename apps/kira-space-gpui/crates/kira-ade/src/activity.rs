@@ -7,6 +7,7 @@ mod proof;
 mod steps;
 pub(crate) use line::tool_label;
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -1129,7 +1130,7 @@ impl PlanView {
                 let chip = div()
                     .id(SharedString::from(format!("ade-off-route-tip-{}", r.id)))
                     .flex_none()
-                    .tooltip(kira_ui::overlay::tooltip(tip, None))
+                    .delayed_tooltip(kira_ui::overlay::tooltip(tip, None))
                     .child(chip);
                 content = content.child(mark("ade-timeline-off-route", chip));
             }

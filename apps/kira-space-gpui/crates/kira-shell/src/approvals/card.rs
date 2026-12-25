@@ -1,6 +1,7 @@
 //! One item's card: what it targets, what it does, the kind's body, the risks and the asker.
 
 use kira_ui::column;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
@@ -9,8 +10,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _,
+    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _,
 };
 use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -86,7 +86,7 @@ fn pill(
     };
     let mut wrap = div().id(testid).flex().child(pill.large());
     if let Some(tip) = tip {
-        wrap = wrap.tooltip(tooltip(tip, None));
+        wrap = wrap.delayed_tooltip(tooltip(tip, None));
     }
     wrap.into_any_element()
 }
@@ -132,7 +132,7 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
         .child(icon(glyph(risk.tone)).sized(IconSize::Sm))
         .child(text(risk.text.clone()));
     if let Some(tip) = risk.tooltip {
-        line = line.tooltip(tooltip(tip, None));
+        line = line.delayed_tooltip(tooltip(tip, None));
     }
     let said = risk.text.clone();
     let mut marked = mark(testid, line).data("tone", risk.tone.name());
