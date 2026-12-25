@@ -2,14 +2,14 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::Tone;
-use kira_ui::controls::toned;
+use kira_ui::controls::full_error;
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Empty, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, Point, Render, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Pixels, Point, Render, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block_beside;
@@ -35,6 +35,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::panel::panel;
+use kira_ui::scale::Extent;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
 use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
@@ -390,7 +391,12 @@ impl ProjectPanel {
         Some(
             point_popover("error-popover", at)
                 .on_close(move |window, cx| dismiss(&(), window, cx))
-                .child(toned(Tone::Error, message).max_h(px(200.0)).pad(Space::S2))
+                .child(
+                    full_error(message)
+                        .max_h(Extent::H50.px())
+                        .id("error-popover-body")
+                        .overflow_y_scroll(),
+                )
                 .child(
                     div()
                         .flex()

@@ -11,7 +11,9 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, tool_button};
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, ROW_CONTROL, action_button, tool_button,
+};
 use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
@@ -209,7 +211,12 @@ pub fn tree_scope<V: TreePanel>(
         .flex_col()
         .size_full()
         .on_action(cx.listener(|view, chord: &Shortcut, window, cx| {
-            if text_input_focused(window) {
+            let row_control = chord.id == ShortcutId::TreeOpen
+                && window
+                    .context_stack()
+                    .iter()
+                    .any(|context| context.contains(ROW_CONTROL));
+            if text_input_focused(window) || row_control {
                 cx.propagate();
             } else {
                 view.chord(chord, window, cx);

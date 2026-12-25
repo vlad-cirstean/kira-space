@@ -6,19 +6,20 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Tone;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::run_later;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
+};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -29,6 +30,7 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
 use super::exec::{action_items, repositories_or};
 use super::exec_rules::target_ok;
+use crate::file_form::failure;
 
 const MAX_TARGETS: usize = 50;
 
@@ -283,7 +285,7 @@ impl RuleDialog {
         if let Some(target) = bad {
             let target = [("target", target.clone().into())];
             let words = t(cx, studio::SETTINGS_EXEC_RULE_TARGET_INVALID_ERROR, &target);
-            block = block.child(mark("exec-rule-target-error", toned(Tone::Error, words)));
+            block = block.child(failure("exec-rule-target-error", words));
         }
         block.child(mark(
             "exec-rule-target-forms",
@@ -413,16 +415,22 @@ impl Render for RuleDialog {
         for error in error_alert("exec-rule-error", self.saving.error().map(str::to_owned)) {
             view = view.body(error);
         }
-        view.footer(
-            action_button("exec-rule-save")
-                .label(label(studio::SETTINGS_EXEC_RULE_SAVE_LABEL))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .pending(self.saving.pending())
-                .disabled(!self.valid())
-                .on_press(move |window, cx| {
-                    weak.update(cx, |this, cx| this.save(window, cx)).ok();
-                }),
+        let view = view.footer(
+            primary_button(
+                "exec-rule-save",
+                label(studio::SETTINGS_EXEC_RULE_SAVE_LABEL),
+                Tone::Primary,
+            )
+            .pending(self.saving.pending())
+            .disabled(!self.valid())
+            .on_press(move |window, cx| {
+                weak.update(cx, |this, cx| this.save(window, cx)).ok();
+            }),
+        );
+        submits(
+            view,
+            |this: &mut Self, window, cx| this.save(window, cx),
+            cx,
         )
     }
 }

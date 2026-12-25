@@ -196,7 +196,7 @@ impl FileDialog {
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_TITLE,
             &[],
         );
-        let framed = move |view: gpui::Div| {
+        let section = move |view: gpui::Div| {
             detail_section(Some("connection-privacy-review"), title, None, view)
         };
         if !applies(kind) {
@@ -208,7 +208,7 @@ impl FileDialog {
                     &[],
                 ),
             ));
-            return framed(view);
+            return section(view);
         }
         let id = self.connection_id(cx);
         if let Some(id) = &id {
@@ -280,7 +280,7 @@ impl FileDialog {
                 ));
             }
         }
-        framed(view)
+        section(view)
     }
 
     /// The switch, what it leaves waiting, and the refresh button.

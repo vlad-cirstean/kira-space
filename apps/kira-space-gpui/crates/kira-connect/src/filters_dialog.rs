@@ -19,8 +19,9 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::capped::CappedList;
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button, submits};
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
 use kira_studio::Connections;
@@ -182,7 +183,7 @@ impl FiltersDialog {
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
-        if !self.loaded || self.save.pending() {
+        if !self.loaded || self.load.error().is_some() || self.save.pending() {
             return;
         }
         let args = FiltersReplaceArgs {
@@ -569,22 +570,25 @@ impl Render for FiltersDialog {
         // The connection's name is data text, as the web's `font-data` span.
         let at = scope.find(&name).filter(|_| !name.is_empty());
         let scope = text(scope).data_ranges(at.map(|at| at..at + name.len()));
-        view.footer(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(scope),
-        )
-        .footer(
-            action_button("filters-save")
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
+        let view = view
+            .footer(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(scope),
+            )
+            .footer(
+                primary_button(
+                    "filters-save",
+                    t(cx, common::ACTION_SAVE_LABEL, &[]),
+                    Tone::Primary,
+                )
                 .disabled(failed)
                 .pending(self.load.pending() || self.save.pending())
                 .on_press(move |window, cx| save(&(), window, cx)),
-        )
+            );
+        submits(view, |this: &mut Self, _, cx| this.submit(cx), cx)
     }
 }

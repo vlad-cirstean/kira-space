@@ -112,6 +112,7 @@ scale!(
         W90 = 360.0,
         W96 = 384.0,
         W100 = 400.0,
+        W105 = 420.0,
         W120 = 480.0,
         W224 = 896.0,
     }
@@ -124,6 +125,7 @@ scale!(
         H32 = 128.0,
         H40 = 160.0,
         H48 = 192.0,
+        H50 = 200.0,
         H60 = 240.0,
         H64 = 256.0,
         H70 = 280.0,
@@ -281,6 +283,9 @@ pub const PROMPT_NAV_RANGE: (f32, f32) = (180.0, 480.0);
 /// The border of a hue chip against its fill, and the fill behind a saved variable's name.
 pub const CHIP_EDGE_ALPHA: f32 = 0.5;
 pub const KEPT_ALPHA: f32 = 0.2;
+
+/// The engine mark beside an import row: `size-[15px]`.
+pub const ENGINE_ROW_ICON: f32 = 15.0;
 
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;

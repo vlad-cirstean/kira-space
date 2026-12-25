@@ -9,6 +9,7 @@ use kira_ui::Width;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::ENGINE_ROW_ICON;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
@@ -17,9 +18,10 @@ use gpui::{
     Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Tone;
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button, submits};
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -256,6 +258,7 @@ impl DatagripImport {
 
     fn import(&mut self, cx: &mut Context<Self>) {
         if self.failed()
+            || self.report.is_some()
             || self.preview.is_none()
             || self.selected.is_empty()
             || self.confirm.pending()
@@ -339,7 +342,7 @@ impl DatagripImport {
             );
         }
         let brand = match engine_icon(&row.kind).filter(|_| row.importable) {
-            Some(engine) => engine.size(15.0).into_any_element(),
+            Some(engine) => engine.size(ENGINE_ROW_ICON).into_any_element(),
             None => icon("circle-slash")
                 .sized(IconSize::Sm)
                 .ink(colours::FG_SUBTLE.hsla())
@@ -573,7 +576,7 @@ impl Render for DatagripImport {
             for item in self.results(report, cx) {
                 view = view.body(item);
             }
-            return view;
+            return submits(view, |this: &mut Self, _, cx| this.import(cx), cx);
         }
         for item in self.review(cx) {
             view = view.body(item);
@@ -595,18 +598,20 @@ impl Render for DatagripImport {
             );
         }
         let import = cx.listener(|this, _: &(), _, cx| this.import(cx));
-        view.footer(
-            action_button("datagrip-import-confirm")
-                .label(t(
+        let view = view.footer(
+            primary_button(
+                "datagrip-import-confirm",
+                t(
                     cx,
                     studio::PROJECT_DATA_GRIP_IMPORT_IMPORT_LABEL,
                     &[("count", count_arg(self.selected.len()))],
-                ))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(self.selected.is_empty())
-                .pending(self.confirm.pending())
-                .on_press(move |window, cx| import(&(), window, cx)),
-        )
+                ),
+                Tone::Primary,
+            )
+            .disabled(self.selected.is_empty())
+            .pending(self.confirm.pending())
+            .on_press(move |window, cx| import(&(), window, cx)),
+        );
+        submits(view, |this: &mut Self, _, cx| this.import(cx), cx)
     }
 }

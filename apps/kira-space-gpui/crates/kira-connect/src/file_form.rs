@@ -25,16 +25,20 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_query::client;
 use kira_query::key::Prefix;
-use kira_studio::connections::mcp;
+use kira_studio::connections::{
+    EXPLAIN_THRESHOLD_RANGE, PRECONNECT_DELAY_MAX_S, THROTTLE_RANGE, mcp,
+};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert, save_error,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_checkbox, form_input,
-    form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button, toggle_group,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
+    form_input, form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button,
+    toggle_group,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
+use kira_ui::scale::Extent;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::Json;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
@@ -43,10 +47,6 @@ use crate::dialogs::guarded;
 use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
-
-const THROTTLE_RANGE: (f64, f64) = (0.01, 1000.0);
-const THRESHOLD_RANGE: (f64, f64) = (1_000.0, 1_000_000_000.0);
-const DELAY_MAX: f64 = 300.0;
 
 fn min_version(kind: &str) -> Option<Message> {
     Some(match kind {
@@ -67,7 +67,7 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
 }
 
 pub(crate) fn failure(testid: &str, body: String) -> impl IntoElement {
-    mark(testid.to_owned(), toned(Tone::Error, body))
+    mark(testid.to_owned(), div().children(error_text([body])))
 }
 
 /// A link button inside a line of a problem.
@@ -96,7 +96,7 @@ impl FileDialog {
         );
         let tabbed = self.detail(cx).is_some_and(|detail| detail.editable);
         let tabs = tabbed.then(|| self.tabs(window, cx));
-        let body = self.body_view(window, cx);
+        let body = self.body_view(cx);
         let view = framed("connection-file-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Xxl)
@@ -120,7 +120,7 @@ impl FileDialog {
         submits(view, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 
-    fn body_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn body_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut body = div().flex().flex_col().gap_by(Space::S3);
         let Some(detail) = self.detail(cx) else {
             let retry = |_: &mut Window, cx: &mut App| {
@@ -190,7 +190,7 @@ impl FileDialog {
                 Section::Preconnect => self.preconnect(cx),
                 Section::Mcp => self.mcp(cx),
                 Section::Privacy => self.privacy(cx),
-                _ => self.general(window, cx),
+                _ => self.general(cx),
             });
         }
         body.children(self.save_failure(cx)).into_any_element()
@@ -367,7 +367,7 @@ impl FileDialog {
         (items, actions)
     }
 
-    fn general(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let mut view = div().flex().flex_col().gap_by(Space::S5);
         if self.picking {
@@ -789,15 +789,22 @@ impl FileDialog {
         let default = SettingsStore::get(cx).advanced.expensive_query_rows;
         let set = self.number_of(&["explain_threshold_rows"]);
         let out_of_range = set.is_some_and(|v| {
-            v.fract() != 0.0 || !(THRESHOLD_RANGE.0..=THRESHOLD_RANGE.1).contains(&v)
+            v.fract() != 0.0
+                || !(EXPLAIN_THRESHOLD_RANGE.0..=EXPLAIN_THRESHOLD_RANGE.1).contains(&v)
         });
         let error = if out_of_range {
             Some(t(
                 cx,
                 studio::SETTINGS_RANGE_PLAIN_STATUS,
                 &[
-                    ("min", count(&locale, 1_000).into()),
-                    ("max", count(&locale, 1_000_000_000).into()),
+                    (
+                        "min",
+                        count(&locale, EXPLAIN_THRESHOLD_RANGE.0 as i64).into(),
+                    ),
+                    (
+                        "max",
+                        count(&locale, EXPLAIN_THRESHOLD_RANGE.1 as i64).into(),
+                    ),
                 ],
             ))
         } else {
@@ -873,7 +880,7 @@ impl FileDialog {
                 )
                 .flex()
                 .flex_col()
-                .h(px(128.0)),
+                .h(Extent::H32.px()),
             )
             .description(t(
                 cx,
@@ -906,7 +913,7 @@ impl FileDialog {
                 cx,
             ));
             let value = self.number_of(&["preconnect", "delay_sec"]).unwrap_or(0.0);
-            let out = value.fract() != 0.0 || !(0.0..=DELAY_MAX).contains(&value);
+            let out = value.fract() != 0.0 || !(0.0..=PRECONNECT_DELAY_MAX_S).contains(&value);
             let label = t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DELAY_LABEL,

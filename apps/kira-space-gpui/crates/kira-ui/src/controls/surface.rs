@@ -1114,10 +1114,15 @@ impl RenderOnce for KeyValueRow {
 pub struct KeyValueList {
     density: KeyValueDensity,
     columns: KeyValueColumns,
-    rows: Vec<(SharedString, SharedString)>,
+    rows: Vec<(SharedString, KeyValue)>,
     data: Vec<bool>,
     data_keys: bool,
     wrap: bool,
+}
+
+enum KeyValue {
+    Text(SharedString),
+    Element(AnyElement),
 }
 
 pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
@@ -1125,9 +1130,9 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
     columns: KeyValueColumns,
     rows: impl IntoIterator<Item = (K, V)>,
 ) -> KeyValueList {
-    let rows: Vec<(SharedString, SharedString)> = rows
+    let rows: Vec<(SharedString, KeyValue)> = rows
         .into_iter()
-        .map(|(k, v)| (k.into(), v.into()))
+        .map(|(k, v)| (k.into(), KeyValue::Text(v.into())))
         .collect();
     KeyValueList {
         density,
@@ -1140,6 +1145,15 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
 }
 
 impl KeyValueList {
+    /// Adds a row whose value is an element rather than text.
+    #[must_use]
+    pub fn element(mut self, key: impl Into<SharedString>, value: impl IntoElement) -> Self {
+        self.rows
+            .push((key.into(), KeyValue::Element(value.into_any_element())));
+        self.data.push(false);
+        self
+    }
+
     /// Draws every value in the data font.
     #[must_use]
     pub fn data_values(mut self) -> Self {
@@ -1175,7 +1189,7 @@ impl KeyValueList {
 
 /// The widest key as the `Auto` column sizes itself.
 fn widest_key(
-    rows: &[(SharedString, SharedString)],
+    rows: &[(SharedString, KeyValue)],
     size: TextSize,
     data: bool,
     window: &mut Window,
@@ -1232,10 +1246,14 @@ impl RenderOnce for KeyValueList {
                 let value_cell = div()
                     .min_w_0()
                     .flex_1()
-                    .when(!wrap, |el| el.truncated(Truncate::End))
                     .text_color(colours::FG.hsla())
-                    .when(data, |el| el.font_family(super::tone::DATA_FONT))
-                    .child(text(value));
+                    .when(data, |el| el.font_family(super::tone::DATA_FONT));
+                let value_cell = match value {
+                    KeyValue::Text(value) => value_cell
+                        .when(!wrap, |el| el.truncated(Truncate::End))
+                        .child(text(value)),
+                    KeyValue::Element(value) => value_cell.child(value),
+                };
                 mark(
                     "key-value-row",
                     div()
