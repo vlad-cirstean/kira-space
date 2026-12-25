@@ -78,7 +78,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
 | P969: CI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
-| P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
+| P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
 
 ## Results
 

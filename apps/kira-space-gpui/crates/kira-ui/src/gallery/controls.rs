@@ -1,5 +1,7 @@
 //! Gallery page of the `controls` family: every widget in every state.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
     Window, div, px,
@@ -7,15 +9,16 @@ use gpui::{
 
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
-    InlineKind, KeyValueColumns, KeyValueDensity, Outline, ScriptState, SpinnerIcon, Tone,
-    action_button, alert, badge, branch_chip, card, clamped, code_block, colour_chip, colour_dot,
-    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, key_value_row,
-    module_start, path_chip, progress, progress_toned, save_error, script_progress, skeleton,
+    InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
+    QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
+    clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
+    flush_detail_section, inline_state, kbd, key_value_list, key_value_row, module_start,
+    path_chip, progress, progress_toned, query_view, save_error, script_progress, skeleton,
     spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
-use crate::table::{Cell, ColumnWidth, column, table, table_row};
+use crate::table::{Cell, ColumnWidth, table, table_column, table_row};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -36,6 +39,8 @@ pub const WIDGETS: &[&str] = &[
     "skeleton",
     "card",
     "detail_section",
+    "flush_detail_section",
+    "query_view",
     "alert",
     "save_error",
     "empty_state",
@@ -430,6 +435,12 @@ impl Render for ControlsGallery {
                                     text("Body"),
                                 ))
                                 .into_any_element(),
+                            flush_detail_section(
+                                Some("gallery-flush-detail"),
+                                "Flush",
+                                None,
+                                text("Body"),
+                            ),
                         ],
                     ))
                     .child(section(
@@ -576,13 +587,42 @@ impl Render for ControlsGallery {
                         "key_value_row, code_block",
                         vec![
                             key_value_row(KeyValueColumns::Approval, "Command", text("git push"))
+                                .density(KeyValueDensity::Approval)
+                                .testid("gallery-kv-row")
                                 .into_any_element(),
                             code_block("gallery-code", "kubectl get pods\n  -n default")
                                 .into_any_element(),
                         ],
-                    )),
+                    ))
+                    .child(section("query_view", query_states())),
             )
     }
+}
+
+fn query_states() -> Vec<AnyElement> {
+    let labels = || QueryLabels {
+        loading: "Loading…".into(),
+        failed: "Couldn’t load".into(),
+        retry: "Retry".into(),
+    };
+    let retry: Press = Rc::new(|_, _| {});
+    let pane = QueryState::Failed {
+        message: "No engine yet.".into(),
+        retry: Some(retry),
+    };
+    let empty = QueryState::Empty {
+        glyph: "inbox",
+        title: "No rows".into(),
+        hint: None,
+        testid: "gallery-query-empty",
+    };
+    vec![
+        query_view(QueryVariant::Inline, QueryState::Loading, labels()).element(),
+        query_view(QueryVariant::Inline, empty, labels()).element(),
+        query_view(QueryVariant::Pane, pane, labels())
+            .error_testid("gallery-query-error")
+            .element(),
+    ]
 }
 
 fn extra_badges() -> Vec<AnyElement> {
@@ -593,7 +633,6 @@ fn extra_badges() -> Vec<AnyElement> {
             .tip("The request succeeded")
             .into_any_element(),
         badge("badge-removable")
-            .variant(BadgeVariant::Chip)
             .label("status:open")
             .removable("Remove filter", |_, _| {})
             .into_any_element(),
@@ -620,8 +659,8 @@ fn sample_table() -> AnyElement {
     table(
         "gallery-table",
         [
-            column("Branch").width(ColumnWidth::Content),
-            column("State"),
+            table_column("Branch").width(ColumnWidth::Content),
+            table_column("State"),
         ],
     )
     .dividers()
@@ -629,8 +668,7 @@ fn sample_table() -> AnyElement {
         rows.into_iter()
             .enumerate()
             .map(|(index, (branch, state))| {
-                table_row([Cell::Data(branch.into()), Cell::Text(state.into())])
-                    .selected(index == 1)
+                table_row([Cell::data(branch), Cell::text(state)]).selected(index == 1)
             }),
     )
     .into_any_element()

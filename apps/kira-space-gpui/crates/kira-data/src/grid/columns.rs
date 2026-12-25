@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
@@ -11,7 +12,7 @@ use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card, tooltip_of};
+use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use serde_json::json;
 
@@ -152,9 +153,10 @@ impl DataView {
         let view = cx.entity();
         let (toggle, reveal, moved) = (view.clone(), view.clone(), view);
         let owned = name.to_owned();
+        let key = self.is_key(name);
         let checkbox = form_checkbox("columns-menu-item", owned.clone())
             .checked(shown)
-            .disabled(self.is_key(name))
+            .disabled(key)
             .on_change(move |checked, _, cx| {
                 toggle.update(cx, |view, cx| {
                     if let Some(draft) = &mut view.columns {
@@ -167,17 +169,14 @@ impl DataView {
                     }
                 });
             });
-        // A disabled box takes no card of its own, so what holds it carries the reason.
-        let checkbox = if self.is_key(name) {
-            let why = say(studio::GRID_COLUMNS_PRIMARY_KEY_TOOLTIP, cx);
-            div()
-                .id("columns-menu-key")
-                .delayed_tooltip(tooltip_of(tooltip_card(why)))
-                .child(checkbox)
-                .into_any_element()
-        } else {
-            checkbox.into_any_element()
-        };
+        // A disabled box takes no hover of its own, so its wrapper carries the tip.
+        let checkbox = div()
+            .id(("column-check", at))
+            .when(key, |el| {
+                let tip = say(studio::GRID_COLUMNS_PRIMARY_KEY_TOOLTIP, cx);
+                el.delayed_tooltip(kira_ui::overlay::tooltip(tip, None))
+            })
+            .child(checkbox);
         // Display only: a hidden column has no cells to scroll to.
         let rendered =
             (0..self.order().len()).any(|at| self.column_name(at).as_deref() == Some(name));

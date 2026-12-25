@@ -29,6 +29,8 @@ pub enum ButtonVariant {
     Ghost,
     Link,
     LinkMeta,
+    /// A link in the muted text colour.
+    LinkMuted,
     #[default]
     Toolbar,
     Dialog,
@@ -46,7 +48,7 @@ impl ButtonVariant {
     pub fn name(self) -> &'static str {
         match self {
             Self::Ghost => "ghost",
-            Self::Link => "link",
+            Self::Link | Self::LinkMuted => "link",
             Self::LinkMeta => "link-meta",
             Self::Toolbar => "toolbar",
             Self::Dialog => "dialog",
@@ -60,7 +62,7 @@ impl ButtonVariant {
     }
 
     fn is_link(self) -> bool {
-        matches!(self, Self::Link | Self::LinkMeta)
+        matches!(self, Self::Link | Self::LinkMeta | Self::LinkMuted)
     }
 }
 
@@ -75,6 +77,8 @@ pub enum ButtonSize {
     Touch,
     TouchIcon,
     Inline,
+    /// An inline button that fills its row, as "Show more" under a list.
+    Row,
     /// A button that reads as a chip badge.
     Chip,
     Title,
@@ -93,7 +97,7 @@ impl ButtonSize {
             Self::Status => "status",
             Self::Touch => "touch",
             Self::TouchIcon => "touch-icon",
-            Self::Inline => "inline",
+            Self::Inline | Self::Row => "inline",
             Self::Chip => "chip",
             Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
@@ -292,23 +296,12 @@ impl ActionButton {
         self
     }
 
+    press_methods!();
+
     /// The chord text shown after the label.
     #[must_use]
     pub fn shortcut(mut self, chord: impl Into<Chord>) -> Self {
         self.shortcut = Some(chord.into());
-        self
-    }
-
-    #[must_use]
-    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_press = Some(std::rc::Rc::new(press));
-        self
-    }
-
-    /// Keys the focus handle by `key` instead of the test id, for buttons that repeat a test id.
-    #[must_use]
-    pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
-        self.focus_key = Some(key.into());
         self
     }
 
@@ -347,10 +340,10 @@ impl ActionButton {
         self
     }
 
-    /// A `data-*` value a spec reads.
+    /// The chord the tooltip shows after its text.
     #[must_use]
-    pub fn data(mut self, name: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
-        self.data.push((name.into(), value.into()));
+    pub fn tip_chord(mut self, chord: impl Into<Chord>) -> Self {
+        self.tip = self.tip.map(|card| card.shortcut(chord));
         self
     }
 
@@ -372,7 +365,9 @@ impl ActionButton {
                 ..Look::plain(colours::FG, colours::FG, None)
             },
             ButtonVariant::Link => Look::plain(colours::ACCENT, colours::ACCENT, None),
-            ButtonVariant::LinkMeta => Look::plain(colours::FG_MUTED, colours::FG_MUTED, None),
+            ButtonVariant::LinkMeta | ButtonVariant::LinkMuted => {
+                Look::plain(colours::FG_MUTED, colours::FG_MUTED, None)
+            }
             ButtonVariant::Toolbar => {
                 let mut look = Look::plain(colours::FG_MUTED, colours::FG, field);
                 if pressed {
@@ -504,6 +499,7 @@ impl RenderOnce for ActionButton {
             ButtonSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_6)),
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
             ButtonSize::Inline => el,
+            ButtonSize::Row => el.w_full().px(px(lengths::S_4)).py(px(lengths::S_1)),
             ButtonSize::Chip => el
                 .h(px(lengths::CONTROL_H_SM))
                 .gap(px(lengths::S_2))

@@ -23,7 +23,7 @@ pub enum DiffInlineUnit {
 }
 
 /// Paired lines sharing less than this proportion of content are emphasized as
-/// whole lines only; marking nearly every character adds noise, not signal.
+/// whole lines only in `Word` units; marking nearly every word adds noise, not signal.
 const MIN_INLINE_SIMILARITY: f32 = 0.25;
 
 /// Settings that determine prepared presentation.
@@ -287,7 +287,7 @@ pub(crate) fn changed_runs(
         DiffInlineUnit::Word => TextDiff::from_unicode_words(old, new),
         DiffInlineUnit::Character => TextDiff::from_graphemes(old, new),
     };
-    if diff.ratio() < MIN_INLINE_SIMILARITY {
+    if unit == DiffInlineUnit::Word && diff.ratio() < MIN_INLINE_SIMILARITY {
         return (Vec::new(), Vec::new());
     }
     let (mut old_runs, mut new_runs) = (Vec::new(), Vec::new());

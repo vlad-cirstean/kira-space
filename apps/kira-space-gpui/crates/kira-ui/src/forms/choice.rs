@@ -907,7 +907,11 @@ impl gpui::RenderOnce for ToggleGroup {
                             .and_then(|count| count.clone())
                             .map(|count| (count_testid.clone(), count)),
                         icon_only: self.icon_only,
-                        tooltip: tooltips.get(index).cloned(),
+                        // A bare glyph still says what it is to the pointer.
+                        tooltip: tooltips
+                            .get(index)
+                            .cloned()
+                            .or_else(|| self.icon_only.then(|| item.label.clone())),
                     },
                     window,
                     cx,

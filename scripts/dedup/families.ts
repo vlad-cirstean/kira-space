@@ -304,7 +304,9 @@ export const FAMILIES: readonly Family[] = [
     // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
     rs: {
       body: /\b(?:empty_state|inline_state)\((?:(?!;)[\s\S]){0,120}?STATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\baction_button\(\s*"query-retry"/,
-      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/query_state\.rs$/,
+      // The drawing, and the adapter that fills in its words.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/query_state|kira-ui\/src\/controls\/query)\.rs$/,
     },
     lib: { rs: /\bquery_state\(/ },
   },
@@ -490,6 +492,31 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)packages\/theme\/src\/components\//,
     },
     lib: { ts: /TooltipDetails/ },
+  },
+  {
+    id: 'gpui-tool-button',
+    rs: {
+      body: /^(?=[\s\S]*\bButtonVariant::Toolbar\b)(?=[\s\S]*\bButtonSize::KiraIcon\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btool_button\(/ },
+  },
+  {
+    id: 'gpui-bar',
+    rs: {
+      body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btoolbar\(\)/ },
+  },
+  {
+    // A helper that only returns a quiet line of text: `muted`, `hint` or `note`.
+    id: 'gpui-quiet-text',
+    rs: {
+      body: /^(?![\s\S]*\bdiv\(\)[\s\S]*\bdiv\(\))[^{]*\{\s*(?:mark\([^;{]*,\s*)?div\(\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:muted|hint|note)\(/ },
   },
 ];
 

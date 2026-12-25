@@ -2,7 +2,7 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div, px,
+    AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div,
 };
 use kira_core::text::{picker_labels, t};
 use kira_core::view::hue;
@@ -14,7 +14,9 @@ use kira_ui::{
     icon::icon,
     mark::{mark, text},
     picker::{ProjectItem, inline_picker, project_options, project_picker},
-    tokens::{colours, lengths},
+    scale::{Height, Space},
+    style::KiraStyle as _,
+    tokens::colours,
 };
 use kira_wire::gitclient::GitStatus;
 use kira_wire::gitrpc::RepoOpenResult;
@@ -151,9 +153,9 @@ impl RepoGraphView {
         let mut bar = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
+            .tall(Height::Bar)
             .flex_none()
             .child(
                 div()

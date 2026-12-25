@@ -12,14 +12,20 @@
  * - `preset`: library size names (`rounded_sm`, `border_1`, `shadow_md`, `text_xs`, font weights).
  * - `font`: typed `font_family("..")` names. `mono`: the theme's font read in place of a named one.
  * - `override`: a `kira-ui`, `core` or `widget` component restyled on its chain, outside `kira-ui`.
+ * - `token`: `px(lengths::..)` in a screen, where the scales of `kira-ui` belong.
+ * - `own`: each screen's own-look sites in parts per thousand of its shared and own-look sites.
  *
  * `kira-ui/src/scale.rs` is the only place that may name values: there is no comment escape.
- * The component share (gpuiShare.ts) is reported, not held.
+ * The component share (gpuiShare.ts) is reported beside them.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, ROOT, readJson } from '../dedup/config';
 import {
+  crateShare,
+  isScreen,
+  type OwnSite,
+  ownRate,
   restyledCalls,
   type Shared,
   screenShares,
@@ -35,7 +41,16 @@ const SCOPE = new Set(['slice', 'app', 'core', 'widget']);
 const SCALE = '/kira-ui/src/scale.rs';
 const TOKENS = 'packages/theme/src/tokens.css';
 
-export type Kind = 'px' | 'const' | 'step' | 'num' | 'preset' | 'font' | 'mono' | 'override';
+export type Kind =
+  | 'px'
+  | 'const'
+  | 'step'
+  | 'num'
+  | 'preset'
+  | 'font'
+  | 'mono'
+  | 'override'
+  | 'token';
 export interface Site {
   kind: Kind;
   crate: string;
@@ -48,6 +63,7 @@ export interface Site {
 const PX = /(?<![\w.])(?:px|rems)\(\s*-?\s*(\d[\d_]*(?:\.\d*)?)(?:_?f32)?\s*\)/g;
 const STEP =
   /(?:\.|::)(?:(?:p|m)[trblxy]?|gap(?:_[xy])?|[wh]|size|(?:min|max)_(?:w|h|size)|top|left|right|bottom|inset)_(?:neg_)?([1-9]\d*(?:p\d)?|0p\d)\b/g;
+const TOKEN = /(?<![\w.])px\(\s*(?:\w+::)*lengths::(\w+)/g;
 const FONT = /\.font_family\(\s*(?:SharedString::from\(\s*)?"/g;
 const CONST =
   /\bconst\s+([A-Z_][A-Z0-9_]*)\s*:\s*(f32|Pixels|\([^=;]*\b(?:f32|Pixels)\b[^=;]*\)|\[\s*(?:f32|Pixels)\s*;[^\]]*\])\s*=\s*([^;]*);/g;
@@ -255,9 +271,13 @@ export function styleSites(
     tokens.get(value)?.slice(0, 3).join(' or ') ??
     `a named value in kira-ui/src/scale.rs (${value} px)`;
   for (const c of scoped) {
-    for (const file of c.files)
+    for (const file of c.files) {
       for (const { kind, index, hint } of fileHits(file.code, token))
         add(kind, c.name, file, index, hint);
+      if (!isScreen(c)) continue;
+      for (const m of file.code.matchAll(TOKEN))
+        add('token', c.name, file, m.index, 'a scale of kira-ui/src/scale.rs, or a component');
+    }
     if (c.name === UI_CRATE) continue;
     for (const { file, index } of restyledCalls(c, shared))
       add('override', c.name, file, index, 'a variant of the component, or layout on a wrapper');
@@ -279,6 +299,18 @@ export function styleSites(
 }
 
 export const metricKey = (s: Pick<Site, 'kind' | 'crate'>): string => `${s.kind}/${s.crate}`;
+
+/** The own-look rate of each screen crate, with the sites behind it. */
+export function ownLook(crates: readonly Crate[]): Map<string, { rate: number; sites: OwnSite[] }> {
+  const shared = sharedExports(crates);
+  return new Map(
+    crates.filter(isScreen).map((c) => {
+      const sites: OwnSite[] = [];
+      const rate = ownRate(crateShare(c, shared, sites));
+      return [c.name, { rate, sites }];
+    }),
+  );
+}
 
 const BASELINE = join(ROOT, 'scripts', 'checks', 'baselines', 'gpui-style.json');
 
@@ -306,7 +338,11 @@ async function main(): Promise<number> {
       const sites = styleSites(crates, tokens);
       const metrics: Metrics = {};
       for (const s of sites) metrics[metricKey(s)] = (metrics[metricKey(s)] ?? 0) + 1;
+      const owned = ownLook(crates);
+      for (const [name, { rate }] of owned) metrics[`own/${name}`] = rate;
       const detail = (key: string) => {
+        const own = key.startsWith('own/') ? owned.get(key.slice('own/'.length)) : undefined;
+        if (own) return own.sites.map((s) => `${s.file}:${s.line}: ${s.text}  -> a component`);
         const changed = changedSinceBaseline();
         return sites
           .filter((s) => metricKey(s) === key)

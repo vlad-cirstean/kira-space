@@ -378,7 +378,7 @@ impl PlanView {
                 .entry(h.id.clone())
                 .or_insert_with(|| {
                     let prefix = format!("ade-handover-body-{}", h.id);
-                    cx.new(|_| Markdown::new(prefix, "", Flavour::Reading, Fit::Content).flush())
+                    cx.new(|_| Markdown::new(prefix, "", Flavour::Note, Fit::Content).flush())
                 })
                 .clone();
             view.update(cx, |view, cx| view.set_text(body, window, cx));
@@ -787,12 +787,13 @@ impl PlanView {
             activity.composers.get_mut(task_id)
         };
         if let Some(draft) = draft {
-            draft.preview = match draft.preview {
-                Some(_) => None,
-                None => Some(cx.new(|_| {
-                    Markdown::new("ade-note-preview", "", Flavour::Reading, Fit::Content)
-                })),
-            };
+            draft.preview =
+                match draft.preview {
+                    Some(_) => None,
+                    None => Some(cx.new(|_| {
+                        Markdown::new("ade-note-preview", "", Flavour::Note, Fit::Content)
+                    })),
+                };
             cx.notify();
         }
     }

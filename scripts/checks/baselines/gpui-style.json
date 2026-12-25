@@ -1,5 +1,5 @@
 {
-  "base": "f8401b26deaa5f56c761e1114b145693f657d899",
+  "base": "d1045263d9b03e563735be90e153428d58304707",
   "metrics": {
     "const/kira-ade": 7,
     "const/kira-api": 10,
@@ -44,6 +44,14 @@
     "num/kira-ui": 32,
     "override/kira-ade": 2,
     "override/kira-core": 1,
+    "own/kira-ade": 404,
+    "own/kira-api": 347,
+    "own/kira-connect": 209,
+    "own/kira-data": 167,
+    "own/kira-git": 231,
+    "own/kira-ops": 228,
+    "own/kira-review-window": 282,
+    "own/kira-shell": 369,
     "preset/kira-ade": 28,
     "preset/kira-api": 14,
     "preset/kira-connect": 8,
@@ -62,7 +70,7 @@
     "px/kira-api": 29,
     "px/kira-app": 12,
     "px/kira-connect": 25,
-    "px/kira-core": 7,
+    "px/kira-core": 6,
     "px/kira-data": 46,
     "px/kira-editor": 5,
     "px/kira-git": 7,
@@ -81,6 +89,14 @@
     "step/kira-ops": 1,
     "step/kira-review": 3,
     "step/kira-terminal": 5,
-    "step/kira-ui": 2
+    "step/kira-ui": 2,
+    "token/kira-ade": 24,
+    "token/kira-api": 127,
+    "token/kira-connect": 96,
+    "token/kira-data": 21,
+    "token/kira-git": 106,
+    "token/kira-ops": 170,
+    "token/kira-review-window": 29,
+    "token/kira-shell": 219
   }
 }

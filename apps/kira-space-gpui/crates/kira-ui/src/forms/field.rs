@@ -1,16 +1,21 @@
 //! The labelled field: label, control, description and errors.
 
+use std::rc::Rc;
+
 use crate::overlay::DelayedTooltip as _;
 use gpui::{
-    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, Styled as _, Window, div, px,
+    AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
 };
 
 use super::input::error_text;
-use crate::controls::{Tone, status_dot};
+use crate::controls::{Tone, focus_for, pressable, status_dot};
+use crate::icon::icon;
+use crate::layout::{row, spacer};
 use crate::mark::{caps, mark, text};
 use crate::overlay::{tooltip_card, tooltip_of};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::scale::{Height, IconSize, Space};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -40,13 +45,139 @@ fn heading_text(label: SharedString) -> gpui::Div {
         .child(caps(label))
 }
 
-/// The heading of a section of rows: small capitals on a row of its own.
-pub fn section_heading(label: impl Into<SharedString>) -> gpui::Div {
-    heading_text(label.into())
-        .flex()
-        .items_center()
-        .h(px(lengths::CONTROL_H_SM))
-        .px(px(lengths::S_3))
+type OnToggle = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// The heading of a section of rows: small capitals on a row of its own. It takes styles and
+/// trailing children as a `div` does.
+#[derive(IntoElement)]
+pub struct SectionHeading {
+    base: Div,
+    label: SharedString,
+    count: Option<usize>,
+    /// The test id and state of a heading that folds its rows.
+    fold: Option<(SharedString, bool, OnToggle)>,
+    actions: Vec<AnyElement>,
+    data: bool,
+    children: Vec<AnyElement>,
+}
+
+pub fn section_heading(label: impl Into<SharedString>) -> SectionHeading {
+    SectionHeading {
+        base: div()
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_SUBTLE.hsla())
+            .flex()
+            .items_center()
+            .tall(Height::ControlSm)
+            .pad_x(Space::S3),
+        label: label.into(),
+        count: None,
+        fold: None,
+        actions: Vec::new(),
+        data: false,
+        children: Vec::new(),
+    }
+}
+
+impl SectionHeading {
+    /// The number of rows, at the far end.
+    #[must_use]
+    pub fn count(mut self, count: usize) -> Self {
+        self.count = Some(count);
+        self
+    }
+
+    /// A press folds the section; a chevron shows which way.
+    #[must_use]
+    pub fn collapsible(
+        mut self,
+        testid: impl Into<SharedString>,
+        expanded: bool,
+        on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.fold = Some((testid.into(), expanded, Rc::new(on_toggle)));
+        self
+    }
+
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_any_element());
+        self
+    }
+
+    /// No side padding, where the section is already inset.
+    #[must_use]
+    pub fn flush(mut self) -> Self {
+        self.base = self.base.px_0();
+        self
+    }
+
+    /// A label that came from data: its own case, in the data font.
+    #[must_use]
+    pub fn data(mut self) -> Self {
+        self.data = true;
+        self
+    }
+}
+
+impl Styled for SectionHeading {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.base.style()
+    }
+}
+
+impl gpui::ParentElement for SectionHeading {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SectionHeading {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let label = if self.data {
+            div()
+                .min_w_0()
+                .font_data()
+                .child(text(self.label))
+                .into_any_element()
+        } else {
+            caps(self.label).into_any_element()
+        };
+        let mut base = self.base;
+        base = match &self.fold {
+            Some((_, expanded, _)) => {
+                let glyph = if *expanded {
+                    "chevron-down"
+                } else {
+                    "chevron-right"
+                };
+                let chevron = icon(glyph).sized(IconSize::Xs);
+                base.child(row(Space::S2).min_w_0().child(chevron).child(label))
+            }
+            None => base.child(label),
+        };
+        if let Some(count) = self.count {
+            base = base
+                .child(spacer())
+                .child(div().child(text(count.to_string())));
+        }
+        if !self.actions.is_empty() {
+            base = base
+                .child(spacer())
+                .child(row(Space::S2).flex_none().children(self.actions));
+        }
+        let base = base.children(self.children);
+        let Some((testid, expanded, on_toggle)) = self.fold else {
+            return base.into_any_element();
+        };
+        let focus = focus_for(&testid, window, cx);
+        let pressed = pressable(testid.clone(), &focus, false, Some(on_toggle))
+            .role(gpui::Role::Button)
+            .aria_expanded(expanded)
+            .focus_ring()
+            .child(base);
+        mark(testid, pressed).focus(&focus).into_any_element()
+    }
 }
 
 /// The legend over a set of fields.
@@ -66,6 +197,7 @@ pub struct Field {
     orientation: Orientation,
     narrow: bool,
     changed: Option<SharedString>,
+    key: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -78,6 +210,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         orientation: Orientation::Vertical,
         narrow: false,
         changed: None,
+        key: None,
         children: Vec::new(),
     }
 }
@@ -100,6 +233,13 @@ impl Field {
     #[must_use]
     pub fn changed(mut self, name: impl Into<SharedString>) -> Self {
         self.changed = Some(name.into());
+        self
+    }
+
+    /// Keys the changed dot's tooltip, for fields that share a label.
+    #[must_use]
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
         self
     }
 
@@ -131,9 +271,10 @@ impl gpui::ParentElement for Field {
 
 impl RenderOnce for Field {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let key = self.key.or_else(|| self.label.clone()).unwrap_or_default();
         let changed = self.changed.map(|name| {
             div()
-                .id(name.clone())
+                .id(SharedString::from(format!("{key}-changed")))
                 .child(status_dot(Tone::Warn, false, Some(name.clone())))
                 .delayed_tooltip(tooltip_of(tooltip_card(name)))
         });
@@ -143,7 +284,7 @@ impl RenderOnce for Field {
                 .items_center()
                 .gap(px(lengths::S_1))
                 .text_color(colours::FG_MUTED.hsla())
-                .font_weight(FontWeight::MEDIUM)
+                .medium()
                 .child(text(label))
                 .children(
                     self.required
