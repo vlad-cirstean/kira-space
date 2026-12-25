@@ -30,7 +30,27 @@ pub fn spacer() -> Div {
     div().flex_1()
 }
 
-/// The side of a [`ruled`] column that carries its hairline.
+/// The fill a [`pane_root`] stands on.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Ground {
+    #[default]
+    Base,
+    Chrome,
+    Elevated,
+}
+
+/// The root of a view: a column that fills its pane, on a ground colour. The view adds its key
+/// context and focus.
+pub fn pane_root(ground: Ground) -> Div {
+    let fill = match ground {
+        Ground::Base => colours::BG,
+        Ground::Chrome => colours::BG_CHROME,
+        Ground::Elevated => colours::BG_ELEVATED,
+    };
+    column(Space::S0).size_full().bg(fill.hsla())
+}
+
+/// The side of a [`ruled`] column or a [`ruled_row`] that carries its hairline.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Side {
     Top,
@@ -40,14 +60,22 @@ pub enum Side {
 
 /// A column set off from its neighbour by a hairline on one side, over an optional fill.
 pub fn ruled(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
-    column(gap)
-        .map(|el| match side {
-            Side::Top => el.border_t(px(HAIRLINE)),
-            Side::Right => el.border_r(px(HAIRLINE)),
-            Side::Bottom => el.border_b(px(HAIRLINE)),
-        })
-        .edge()
-        .when_some(fill.into(), |el, fill| el.bg(fill))
+    hairline(column(gap), side, fill.into())
+}
+
+/// [`ruled`] as a row of centred children.
+pub fn ruled_row(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
+    hairline(row(gap), side, fill.into())
+}
+
+fn hairline(body: Div, side: Side, fill: Option<Hsla>) -> Div {
+    body.map(|el| match side {
+        Side::Top => el.border_t(px(HAIRLINE)),
+        Side::Right => el.border_r(px(HAIRLINE)),
+        Side::Bottom => el.border_b(px(HAIRLINE)),
+    })
+    .edge()
+    .when_some(fill, |el, fill| el.bg(fill))
 }
 
 /// The band a window draws as its title bar, clear of the traffic lights.

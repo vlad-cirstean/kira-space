@@ -1,10 +1,12 @@
 //! The press seam of every clickable control: click, Enter and Space, one handler.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, KeyDownEvent,
-    SharedString, Stateful, StatefulInteractiveElement as _, Window, div,
+    App, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, KeyDownEvent, Keystroke,
+    MouseButton, ParentElement as _, Pixels, Point, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
 
 /// What a press runs.
@@ -47,6 +49,50 @@ pub fn pressable(
             press(window, cx);
         }
     })
+}
+
+/// What opens a row's menu at a point, in window coordinates.
+pub type MenuAt = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
+/// The context menu key or Shift+F10.
+pub fn is_menu_key(stroke: &Keystroke) -> bool {
+    stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift)
+}
+
+pub trait RowMenu {
+    /// A right click opens the menu at the pointer; the menu key and Shift+F10 open it under the
+    /// element. `focus` is the handle the element tracks: a right click focuses it first, so the
+    /// closing menu gives the focus back to the row.
+    #[must_use]
+    fn row_menu(self, focus: &FocusHandle, open: MenuAt) -> Self;
+}
+
+impl RowMenu for Stateful<Div> {
+    fn row_menu(self, focus: &FocusHandle, open: MenuAt) -> Self {
+        let under = Rc::new(Cell::new(Point::default()));
+        let drawn = under.clone();
+        let (focus, pointed) = (focus.clone(), open.clone());
+        self.relative()
+            .child(
+                canvas(
+                    move |bounds, _, _| drawn.set(bounds.bottom_left()),
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                cx.stop_propagation();
+                window.focus(&focus, cx);
+                pointed(event.position, window, cx);
+            })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if is_menu_key(&event.keystroke) {
+                    cx.stop_propagation();
+                    open(under.get(), window, cx);
+                }
+            })
+    }
 }
 
 #[cfg(test)]

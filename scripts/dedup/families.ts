@@ -539,6 +539,30 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
   },
+  {
+    id: 'gpui-error-alert',
+    rs: {
+      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)\s*\.child\(\s*(?:\w+::)*text\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+  },
+  {
+    id: 'gpui-hand-press',
+    rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    id: 'gpui-list-keys',
+    // `NavRow` only, not `navigate(`: git review has an unrelated one.
+    rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    id: 'gpui-row-menu',
+    rs: {
+      body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,
+      // The terminal, grid and graph canvases hit-test their own menus.
+      notIn: /(?:^|\/)crates\/kira-(?:ui|terminal|grid|graph)\//,
+    },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;

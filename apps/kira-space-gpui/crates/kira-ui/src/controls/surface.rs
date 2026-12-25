@@ -18,7 +18,7 @@ use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
-use crate::setters::setters;
+use crate::setters::{Fit, fit_method, fitted, setters};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -319,6 +319,7 @@ pub struct Alert {
     testid: Option<SharedString>,
     region: Option<SharedString>,
     children: Vec<AnyElement>,
+    fit: Option<Fit>,
 }
 
 pub fn alert(variant: AlertVariant) -> Alert {
@@ -330,6 +331,47 @@ pub fn alert(variant: AlertVariant) -> Alert {
         testid: None,
         region: None,
         children: Vec::new(),
+        fit: None,
+    }
+}
+
+/// A red alert holding one message, under `testid`; nothing at all without one. Pass it to
+/// `children`, which then takes no room for an absent error.
+pub fn error_alert(
+    testid: impl Into<SharedString>,
+    message: Option<impl Into<SharedString>>,
+) -> ErrorAlert {
+    ErrorAlert(message.map(|message| {
+        let message: SharedString = message.into();
+        alert(AlertVariant::Error)
+            .testid(testid)
+            .child(text(message))
+    }))
+}
+
+pub struct ErrorAlert(Option<Alert>);
+
+impl ErrorAlert {
+    /// Flush across its container, as a band under a toolbar.
+    #[must_use]
+    pub fn strip(mut self) -> Self {
+        self.0 = self.0.map(|alert| alert.strip(true));
+        self
+    }
+
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.0 = self.0.map(|alert| alert.action(action));
+        self
+    }
+}
+
+impl IntoIterator for ErrorAlert {
+    type Item = Alert;
+    type IntoIter = std::option::IntoIter<Alert>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
     }
 }
 
@@ -340,6 +382,8 @@ impl Alert {
         self.region = Some(label.into());
         self
     }
+
+    fit_method!();
 
     /// The alert's test id; `alert` without one.
     #[must_use]
@@ -413,7 +457,7 @@ impl RenderOnce for Alert {
             .when_some(self.action, |el, action| {
                 el.child(div().flex_none().self_center().child(action))
             });
-        mark(self.testid.unwrap_or_else(|| "alert".into()), el)
+        let marked = mark(self.testid.unwrap_or_else(|| "alert".into()), el)
             .data("slot", "alert")
             .variant(self.variant.name())
             .flag("strip", self.strip)
@@ -425,7 +469,8 @@ impl RenderOnce for Alert {
                 }),
                 label: self.region,
                 ..Widget::default()
-            })
+            });
+        fitted(self.fit, marked.into_any_element())
     }
 }
 
@@ -446,6 +491,7 @@ pub struct EmptyState {
     children: Vec<AnyElement>,
     start: bool,
     secondary: Vec<AnyElement>,
+    fit: Option<Fit>,
 }
 
 #[track_caller]
@@ -461,6 +507,7 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
         children: Vec::new(),
         start: false,
         secondary: Vec::new(),
+        fit: None,
     }
 }
 
@@ -475,6 +522,8 @@ pub fn module_start(title: impl Into<SharedString>) -> EmptyState {
 }
 
 impl EmptyState {
+    fit_method!();
+
     #[must_use]
     pub fn secondary(mut self, action: impl IntoElement) -> Self {
         self.secondary.push(action.into_any_element());
@@ -569,9 +618,10 @@ impl RenderOnce for EmptyState {
         };
         // One mark, as the web's root. A spinner not yet shown answers to no name of its own.
         let testid = self.testid.filter(|_| !self.loading || shown);
-        mark(testid.unwrap_or_else(|| "empty-state".into()), el)
+        let marked = mark(testid.unwrap_or_else(|| "empty-state".into()), el)
             .data("slot", "empty-state")
-            .flag("loading", self.loading)
+            .flag("loading", self.loading);
+        fitted(self.fit, marked.into_any_element())
     }
 }
 
