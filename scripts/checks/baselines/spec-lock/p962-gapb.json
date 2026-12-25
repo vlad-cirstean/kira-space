@@ -41,6 +41,18 @@
       "old": "091b2bf00dae4401eaa3e189066e214974e5bbba",
       "new": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
       "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-format.spec.ts",
+      "old": "0e35d8c8d460563d745a7f63c306d0de33a867b7",
+      "new": "547d20bd3c06f94e444158eae533727e064c9b4d",
+      "reason": "large-script format case; pasteText works on both drivers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
+      "new": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
+      "reason": "large-script format case; pasteText works on both drivers"
     }
   ]
 }
