@@ -75,9 +75,7 @@ impl ConnectionsPane {
         } else {
             studio::SETTINGS_DB_MCP_MODES_STATUS
         };
-        let mut words = div()
-            .flex()
-            .flex_col()
+        let mut words = column(Space::S0)
             .child(text(conn.name.clone()))
             .child(muted(t(cx, message, &modes)).min_w_0());
         if let Some(review) = review_status(conn, cx) {
@@ -146,7 +144,7 @@ impl Render for ConnectionsPane {
         });
         body.child(mark(
             "db-mcp-connections-list",
-            div().flex().flex_col().children(rows),
+            column(Space::S0).children(rows),
         ))
     }
 }

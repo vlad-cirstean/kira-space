@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    AnyElement, App, Div, FocusHandle, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString,
     StatefulInteractiveElement, Styled as _, Toggled, Window, div,
 };
@@ -15,7 +15,7 @@ use crate::controls::{
 use crate::forms::check_square;
 use crate::layout::row;
 use crate::mark::{Widget, mark, text};
-use crate::scale::{Height, Space};
+use crate::scale::{Height, Radius, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, Truncate};
 use crate::tokens::{Colour, colours};
 
@@ -51,6 +51,18 @@ pub fn row_press<E: StatefulInteractiveElement>(
     element.on_click(move |_, window, cx| press(window, cx))
 }
 
+/// The look of a row of a card or panel rather than of a list. Such a row takes no option role,
+/// label, selected fill, border ring or default height: only what is set here.
+#[derive(Clone, Copy, Default)]
+pub struct RowLook {
+    pub ground: Option<Hsla>,
+    pub hover: Option<Hsla>,
+    /// The fill while it holds the focus.
+    pub focus: Option<Hsla>,
+    pub radius: Option<Radius>,
+    pub pad_y: Option<Space>,
+}
+
 #[derive(IntoElement)]
 pub struct ItemRow {
     testid: SharedString,
@@ -66,7 +78,10 @@ pub struct ItemRow {
     fill: bool,
     ink: Option<Colour>,
     disabled: bool,
-    height: Option<Height>,
+    height: Option<Pixels>,
+    look: Option<RowLook>,
+    group: Option<SharedString>,
+    expanded: Option<bool>,
     body: Option<AnyElement>,
     check: Option<(Toggled, OnCheck)>,
     menu: Option<MenuAt>,
@@ -92,6 +107,9 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         ink: None,
         disabled: false,
         height: None,
+        look: None,
+        group: None,
+        expanded: None,
         body: None,
         check: None,
         menu: None,
@@ -143,7 +161,34 @@ impl ItemRow {
     /// Its height, in place of one row height.
     #[must_use]
     pub fn height(mut self, height: Height) -> Self {
+        self.height = Some(height.px());
+        self
+    }
+
+    /// [`ItemRow::height`] for a height the settings give.
+    #[must_use]
+    pub fn height_px(mut self, height: Pixels) -> Self {
         self.height = Some(height);
+        self
+    }
+
+    #[must_use]
+    pub fn look(mut self, look: RowLook) -> Self {
+        self.look = Some(look);
+        self
+    }
+
+    /// Names the hover group its parts reveal under.
+    #[must_use]
+    pub fn group(mut self, name: impl Into<SharedString>) -> Self {
+        self.group = Some(name.into());
+        self
+    }
+
+    /// Whether what the row opens is open.
+    #[must_use]
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
         self
     }
 
@@ -239,38 +284,48 @@ impl RenderOnce for ItemRow {
             None => Role::ListBoxOption,
         };
         let disabled = self.disabled;
-        let height = self.height.unwrap_or(Height::Row);
+        let look = self.look;
+        let height = self
+            .height
+            .or_else(|| look.is_none().then(|| Height::Row.px()));
+        let grows = has_body && self.height.is_none();
         let fill = self.fill;
         let line = pressable(key.clone(), &focus, disabled, press)
-            .role(role)
-            .aria_label(self.title.clone())
-            .map(|el| match state {
-                Some(state) => el.aria_toggled(state),
-                None => el.aria_selected(selected),
+            .map(|el| match (look, state) {
+                (Some(_), _) => el,
+                (None, Some(state)) => el
+                    .role(role)
+                    .aria_label(self.title.clone())
+                    .aria_toggled(state),
+                (None, None) => el
+                    .role(role)
+                    .aria_label(self.title.clone())
+                    .aria_selected(selected),
             })
+            .when_some(self.expanded, |el, open| el.aria_expanded(open))
+            .when_some(self.group, |el, name| el.group(name))
             .flex()
             .items_center()
             .gap_by(Space::S3)
             .w_full()
             .pad_x(self.inset)
-            .focus_ring()
-            .map(|el| {
-                if fill {
-                    el.h_full()
-                } else if has_body && self.height.is_none() {
-                    el.min_h(height.px())
-                } else {
-                    el.tall(height)
-                }
+            .map(|el| match height {
+                _ if fill => el.h_full(),
+                Some(height) if grows => el.min_h(height),
+                Some(height) => el.h(height),
+                None => el,
             })
-            .map(|el| {
-                if selected {
-                    el.bg(colours::SELECT.hsla())
-                } else if disabled {
-                    el
-                } else {
-                    el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                }
+            .map(|el| match look {
+                Some(look) => el
+                    .cursor_pointer()
+                    .when_some(look.pad_y, |el, pad| el.pad_y(pad))
+                    .when_some(look.radius, |el, radius| el.round(radius))
+                    .when_some(look.ground, |el, fill| el.bg(fill))
+                    .when_some(look.hover, |el, fill| el.hover(move |el| el.bg(fill)))
+                    .when_some(look.focus, |el, fill| el.focus(move |el| el.bg(fill))),
+                None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
+                None if disabled => el.focus_ring(),
+                None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
             })
             .children(self.before.into_iter().map(row_action))
             .children(state.map(|state| {
@@ -299,16 +354,16 @@ impl RenderOnce for ItemRow {
                 el.child(row(Space::S2).flex_none().children(actions))
             })
             .when_some(self.menu, |el, open| el.row_menu(&focus, open));
-        let mut marked = mark(self.testid, line)
-            .focus(&focus)
-            .selected(selected)
-            .widget(Widget {
+        let mut marked = mark(self.testid, line).focus(&focus);
+        if look.is_none() {
+            marked = marked.selected(selected).widget(Widget {
                 disabled,
                 role: Some(role),
                 label: Some(self.title),
                 checked: state,
                 ..Widget::default()
             });
+        }
         for (name, value) in self.data {
             marked = marked.data(&name, value);
         }

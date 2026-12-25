@@ -367,7 +367,7 @@ impl FileDialog {
         (items, actions)
     }
 
-    fn general(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn general(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let mut view = div().flex().flex_col().gap_by(Space::S5);
         if self.picking {
@@ -375,7 +375,7 @@ impl FileDialog {
             let pick: Pick = Rc::new(move |next, _, cx| {
                 this.update(cx, |this, cx| this.pick_kind(next, cx)).ok();
             });
-            view = view.child(engine_grid(&self.search, &kind, &pick, window, cx));
+            view = view.child(engine_grid(&self.search, &kind, &pick, cx));
             return mark("connection-section-general", view).into_any_element();
         }
         let disabled = self.form.undecodable;

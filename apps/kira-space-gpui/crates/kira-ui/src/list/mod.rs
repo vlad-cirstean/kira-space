@@ -15,7 +15,7 @@ mod virtual_list;
 pub use edge::{drag_ghost, drop_line, edge_scroll};
 pub use keys::{NavAction, NavRow, Roving, Typeahead, navigate, roving};
 pub use list_box::{ListBox, list_box};
-pub use row::{ItemRow, list_row, row_action, row_editor, row_press};
+pub use row::{ItemRow, RowLook, list_row, row_action, row_editor, row_press};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
 

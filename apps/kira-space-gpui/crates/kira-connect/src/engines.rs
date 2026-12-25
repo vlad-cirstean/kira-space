@@ -3,13 +3,14 @@
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::column;
+use kira_ui::controls::{CardVariant, card};
+use kira_ui::row;
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, Context, Div, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::Needle;
@@ -17,12 +18,9 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
-use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::forms::{InputSize, search_field};
 use kira_ui::icon::engine_icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::style::FocusRing as _;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
@@ -60,7 +58,6 @@ pub(crate) fn engine_grid(
     search: &Entity<InputState>,
     selected: &str,
     pick: &Pick,
-    window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement {
     let needle = Needle::new(&search.read(cx).value());
@@ -77,45 +74,20 @@ pub(crate) fn engine_grid(
             let checked = engine.kind == selected;
             let kind = engine.kind;
             let pick = pick.clone();
-            let focus = focus_for(&format!("connection-kind-{kind}").into(), window, cx);
-            let press: Press = Rc::new(move |window, cx| pick(kind, window, cx));
-            mark(
-                format!("connection-kind-{kind}"),
-                pressable(kind, &focus, false, Some(press))
-                    .focus_ring()
-                    .role(Role::RadioButton)
-                    .aria_toggled(if checked {
-                        Toggled::True
-                    } else {
-                        Toggled::False
-                    })
-                    .aria_label(engine.label)
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .pad(Space::S3)
-                    .border(px(HAIRLINE))
-                    .rounded(Space::S2.px())
-                    .border_color(if checked {
-                        colours::FG.hsla()
-                    } else {
-                        colours::BORDER.hsla()
-                    })
-                    .when(checked, |el| el.bg(colours::SELECT.hsla()))
-                    .hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                    .child(mark(
-                        "kind-icon",
-                        div().size(IconSize::Md.px()).children(engine_icon(kind)),
-                    ))
-                    .child(text(engine.label)),
-            )
-            .data("slot", "radio-group-card")
-        })
-        .collect::<Vec<_>>();
-    div()
-        .flex()
-        .flex_col()
-        .gap_by(Space::S4)
+            card(CardVariant::Radio)
+                .testid(format!("connection-kind-{kind}"))
+                .data("slot", "radio-group-card")
+                .key(kind)
+                .label(engine.label)
+                .selected(checked)
+                .on_press(move |window, cx| pick(kind, window, cx))
+                .child(mark(
+                    "kind-icon",
+                    div().size(IconSize::Md.px()).children(engine_icon(kind)),
+                ))
+                .child(text(engine.label))
+        });
+    column(Space::S4)
         .child(
             search_field(
                 "connection-engine-search",
@@ -165,10 +137,7 @@ fn sqlite_picker(cx: &App) -> FilesChooseOpenArgs {
 
 /// A SQLite file path with its Browse button.
 pub(crate) fn database_row(path: impl IntoElement, browse: impl IntoElement) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S1)
+    row(Space::S1)
         .child(div().flex_1().min_w_0().child(path))
         .child(browse)
 }

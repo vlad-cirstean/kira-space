@@ -244,6 +244,8 @@ pub const SESSIONS_MENU_MAX_H: f32 = 480.0;
 /// The line of a wrapping title or help text, as a share of its font size.
 pub(crate) const SNUG_LINE: f32 = 1.375;
 
+/// Side padding of a card drawn as a field or a choice.
+pub const CARD_PAD_X: f32 = 10.0;
 /// The narrowest a column of the variables matrix keeps, and the width under which it shows one
 /// column at a time.
 pub const MATRIX_COLUMN_MIN: f32 = 176.0;
@@ -430,6 +432,20 @@ pub const DIAGRAM_LABEL_ROOM: f32 = 600.0;
 /// The gap between two Markdown paragraphs, in rem (`space-y-2`).
 pub const PARAGRAPH_REMS: f32 = 0.5;
 
+/// `max-h-32`, `max-h-40`, `max-h-50`, `max-h-56`, `max-h-105`: the caps of boxes that scroll.
+pub const MAX_H_32: f32 = 128.0;
+pub const MAX_H_40: f32 = 160.0;
+pub const MAX_H_50: f32 = 200.0;
+pub const MAX_H_56: f32 = 224.0;
+pub const MAX_H_105: f32 = 420.0;
+/// `h-60`, `w-105`, `min-w-16`, `min-w-5`, `min-h-9`, `pl-8`.
+pub const H_60: f32 = 240.0;
+pub const W_105: f32 = 420.0;
+pub const MIN_W_16: f32 = 64.0;
+pub const MIN_W_5: f32 = 20.0;
+pub const MIN_H_9: f32 = 36.0;
+pub const PL_8: f32 = 32.0;
+
 /// The widest a tooltip's attribute layout grows.
 pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;
 
@@ -520,14 +536,6 @@ pub const DOCK_MAX_H: f32 = 480.0;
 
 /// The field column of a key's value in the console.
 pub const CONSOLE_FIELD_W: f32 = 208.0;
-
-/// The columns of a definition's tables.
-pub const DEF_ICON_W: f32 = 32.0;
-pub const DEF_NAME_W: f32 = 180.0;
-pub const DEF_LONG_NAME_W: f32 = 240.0;
-pub const DEF_KEY_W: f32 = 40.0;
-pub const DEF_TYPE_W: f32 = 200.0;
-pub const DEF_NULL_W: f32 = 80.0;
 
 /// The field column of a key's value.
 pub const KEY_FIELD_W: f32 = 224.0;

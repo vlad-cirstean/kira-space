@@ -2,6 +2,8 @@
 
 use kira_core::view::method::method_badge;
 use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{data_of, inked_medium};
 use kira_ui::panel::toolbar;
@@ -294,7 +296,7 @@ impl HttpView {
                     .into_any_element()
             }
         };
-        let mut pane = div().flex().flex_col().size_full().min_h_0();
+        let mut pane = column(Space::S0).size_full().min_h_0();
         if self.core.filter_open && self.filterable() {
             pane = pane.child(self.filter_box("http-field-filter", cx));
         }
@@ -306,12 +308,10 @@ impl HttpView {
         id: &'static str,
         content: &gpui::Entity<V>,
     ) -> AnyElement {
-        div()
+        column(Space::S0)
             .id(id)
             .flex_1()
             .min_h_0()
-            .flex()
-            .flex_col()
             .overflow_y_scroll()
             .child(content.clone())
             .thumbs()

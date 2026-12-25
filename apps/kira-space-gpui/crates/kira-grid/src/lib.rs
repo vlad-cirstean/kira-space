@@ -20,6 +20,7 @@ pub use view::{GridMarks, GridView, Metrics, drawn, metrics, natural_widths};
 
 use gpui::{Pixels, Point, SharedString};
 use kira_ui::overlay::tooltip::Attribute;
+use kira_ui::tokens::{Colour, colours};
 
 /// One column of a source.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -152,6 +153,18 @@ pub enum ColumnKind {
     Number,
     Boolean,
     Temporal,
+}
+
+impl ColumnKind {
+    /// The colour of a value of this kind, and of its name where a row names the column.
+    pub fn ink(self) -> Colour {
+        match self {
+            Self::Number => colours::SYNTAX_NUMBER,
+            Self::Boolean => colours::SYNTAX_KEYWORD,
+            Self::Temporal => colours::SYNTAX_CONTROL,
+            Self::Text => colours::FG,
+        }
+    }
 }
 
 /// What the grid reports to its host.

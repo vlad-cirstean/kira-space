@@ -6,11 +6,12 @@ use gpui::{
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::close_button;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
+use kira_ui::row;
 use kira_wire::bridge::{ImportFileResult, ImportResult, ImportWarning};
 
 use crate::panel::CollectionsPanel;
@@ -84,12 +85,10 @@ fn strip(
     body: impl IntoElement,
     dismiss: Option<(&'static str, String, Dismiss, WeakEntity<CollectionsPanel>)>,
 ) -> AnyElement {
-    let mut row = div()
-        .flex()
+    let mut row = row(Space::S2)
         .w_full()
         .items_start()
-        .gap_by(Space::S2)
-        .child(div().flex().flex_col().flex_1().min_w_0().child(body));
+        .child(column(Space::S0).flex_1().min_w_0().child(body));
     if let Some((id, label, run, panel)) = dismiss {
         row = row.child(
             close_button(id, label)
@@ -135,12 +134,10 @@ fn import_report(
         .flatten()
         .cloned()
         .collect();
-    let mut body = div().flex().flex_col().gap_by(Space::S1);
+    let mut body = column(Space::S1);
     for line in lines {
-        let mut file = div()
-            .flex()
-            .flex_col()
-            .child(mark("import-report-summary", div().child(text(line.text))));
+        let mut file =
+            column(Space::S0).child(mark("import-report-summary", div().child(text(line.text))));
         for warning in line.warnings {
             let detail = div().pl(Space::S2.px()).child(text(warning.detail));
             file = file.child(mark("import-report-warning", detail).data("kind", warning.kind));
@@ -158,10 +155,7 @@ fn import_report(
         );
         body = body.child(mark(
             "import-report-secrets",
-            div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
+            row(Space::S2)
                 .child(div().flex_1().min_w_0().child(text(note)))
                 .child(
                     action_button("import-report-open-variables")
