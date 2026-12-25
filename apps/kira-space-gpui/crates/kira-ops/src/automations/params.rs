@@ -1,12 +1,14 @@
 //! The inputs of a script's parameters, holding their values; secrets stay masked.
 
 use kira_ui::layout::column;
+use kira_ui::scale::PARAM_LABEL_LINE;
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, EventEmitter, FontWeight, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _,
+    Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
@@ -322,8 +324,8 @@ impl ParamsForm {
                         "run-param-label",
                         div()
                             .font_family(DATA_FONT)
-                            .font_weight(FontWeight::MEDIUM)
-                            .line_height(px(14.0))
+                            .medium()
+                            .line_height(px(PARAM_LABEL_LINE))
                             .text_color(colours::FG_MUTED.hsla())
                             .child(text(label)),
                     )

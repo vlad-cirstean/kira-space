@@ -1,6 +1,7 @@
 //! Asks before a scheduled run: the resolved run and the secrets the schedule never stores.
 
 use super::form_parts::error_line;
+use super::strip::smart_badge;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::cell::Cell;
@@ -24,7 +25,6 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
@@ -435,7 +435,7 @@ impl Render for ScheduleConfirm {
         );
         let mut due = row(Space::S2).text_color(colours::FG_MUTED.hsla());
         if script.as_ref().is_some_and(|s| s.kind == "smart") {
-            due = due.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
+            due = due.child(smart_badge());
         }
         let due = due.child(mark(
             "schedule-confirm-due",

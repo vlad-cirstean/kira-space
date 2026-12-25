@@ -6,8 +6,10 @@ use gpui::{
 };
 use gpui_component::v_flex;
 use kira_core::slices::SliceWindow;
+use kira_ui::icon;
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
@@ -101,4 +103,15 @@ impl Render for ScriptStrip {
         }
         out
     }
+}
+
+/// The mark of a smart script, the web's `SmartBadge`.
+pub(crate) fn smart_badge() -> impl IntoElement {
+    mark(
+        "script-ai-badge",
+        div()
+            .flex_none()
+            .text_color(colours::INFO.hsla())
+            .child(icon("sparkle").sized(IconSize::Sm)),
+    )
 }

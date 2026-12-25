@@ -1,10 +1,12 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
+use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::muted;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::scale::RUNS_MAX_SHARE;
 use kira_ui::scale::Space;
 use std::time::Duration;
 
@@ -20,7 +22,6 @@ use kira_query::client;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, action_button, badge, disclosure, inline_state,
 };
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
@@ -91,7 +92,7 @@ impl LiveRuns {
                 .label(t(cx, state_label(&run.state), &[])),
         );
         if run.kind == "smart" {
-            title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
+            title = title.child(smart_badge());
         }
         let (weak, shown) = (cx.weak_entity(), run.clone());
         let line = row(Space::S2)
@@ -168,7 +169,10 @@ impl Render for LiveRuns {
                 })
                 .ok();
             });
-        let mut section = v_flex().flex_none().max_h(relative(0.5)).child(header);
+        let mut section = v_flex()
+            .flex_none()
+            .max_h(relative(RUNS_MAX_SHARE))
+            .child(header);
         if !self.open {
             return mark("runs-section", section);
         }

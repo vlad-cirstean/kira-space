@@ -1,7 +1,9 @@
 //! A run's log: the first page read, then the pushed chunks.
 
+use gpui::px;
 use gpui_component::v_flex;
 use kira_ui::layout::spacer;
+use kira_ui::scale::LOG_MIN_H;
 use std::time::Duration;
 
 use gpui::{
@@ -130,7 +132,7 @@ impl Render for RunLog {
             "script-run-log",
             v_flex()
                 .flex_1()
-                .min_h_48()
+                .min_h(px(LOG_MIN_H))
                 .child(div().flex().flex_none().justify_end().child(copy))
                 .child(spacer().min_h_0().child(log)),
         )

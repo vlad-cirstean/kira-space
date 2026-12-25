@@ -1,5 +1,6 @@
 //! What a preview says would run.
 
+use gpui::px;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::v_flex;
 use kira_core::clock::Clock;
@@ -14,6 +15,8 @@ use kira_ui::controls::{
 use kira_ui::icon::icon;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::{Mark, mark, text};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::{Radius, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -121,12 +124,12 @@ fn outlined(value: &str) -> gpui::Div {
     row(Space::S1)
         .pad_x(Space::S2)
         .round(Radius::Sm)
-        .border_1()
+        .border(px(HAIRLINE))
         .border_color(colours::INFO.hsla())
         .bg(colours::BG_INPUT.hsla())
         .font_family(DATA_FONT)
         .text_color(colours::INFO.hsla())
-        .child(icon("symbol-variable").size(12.0))
+        .child(icon("symbol-variable").sized(IconSize::Xs))
         .child(text(value.to_owned()))
 }
 

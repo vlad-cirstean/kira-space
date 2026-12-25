@@ -1,8 +1,12 @@
 //! The side panel: the run files as rows, and the live runs under them.
 
+use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_ui::layout;
 use kira_ui::layout::spacer;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SCRIPT_ROW_EXTRA;
+use kira_ui::scale::SCRIPT_ROW_LINE;
 use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
@@ -70,8 +74,6 @@ use super::{
 
 const COLLAPSED_KEY: &str = "kira.automations.collapsedCollections";
 const SEARCH_KEY: &str = "automations:panel:search";
-/// A row with a schedule has a third line.
-const THIRD_LINE: f32 = 16.0;
 
 /// What a row is, kept for the list's callbacks.
 #[derive(Clone)]
@@ -1026,7 +1028,8 @@ impl SidePanel {
         let tall = draws
             .iter()
             .any(|d| matches!(d, Draw::Script(row) if row.scheduled.is_some()));
-        let height = row_height(cx) + px(14.5 + if tall { THIRD_LINE } else { 0.0 });
+        let height =
+            row_height(cx) + px(SCRIPT_ROW_EXTRA + if tall { SCRIPT_ROW_LINE } else { 0.0 });
         let draws = Rc::new(draws);
         let selected = self.selected.clone();
         let renaming = self.renaming.clone();
@@ -1249,7 +1252,7 @@ fn script_row(
     );
     let mut title = layout::row(Space::S1);
     if script.kind == "smart" {
-        title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
+        title = title.child(smart_badge());
     }
     title = title.child(mark(
         "script-row-name",
@@ -1258,14 +1261,14 @@ fn script_row(
             .child(text(script.name.clone())),
     ));
     if script.mcp.as_ref().is_some_and(|m| m.enabled) {
-        title = title.child(mark("script-mcp-badge", icon("plug").size(12.0)));
+        title = title.child(mark("script-mcp-badge", icon("plug").sized(IconSize::Xs)));
     }
     if row.problem {
         title = title.child(mark(
             "script-row-problem",
             div()
                 .text_color(colours::ERROR.hsla())
-                .child(icon("error").size(12.0)),
+                .child(icon("error").sized(IconSize::Xs)),
         ));
     }
     let mut lines = v_flex()
@@ -1278,7 +1281,7 @@ fn script_row(
             "script-schedule-line",
             muted(
                 layout::row(Space::S1)
-                    .child(icon("watch").size(12.0))
+                    .child(icon("watch").sized(IconSize::Xs))
                     .child(mark("script-next", div().child(text(scheduled.clone())))),
             ),
         ));
@@ -1352,7 +1355,7 @@ fn broken_row(
         .child(
             div()
                 .text_color(colours::ERROR.hsla())
-                .child(icon("error").size(13.0)),
+                .child(icon("error").sized(IconSize::Sm)),
         )
         .child(
             v_flex()
@@ -1400,7 +1403,7 @@ fn group_row(
         Some((panel.clone(), key.to_string())),
         cx,
     );
-    el = el.child(icon("folder-library").size(13.0));
+    el = el.child(icon("folder-library").sized(IconSize::Sm));
     el = match editor {
         // A click in the field must not reach the row, which would take the focus and end the edit.
         Some(editor) => el.child(

@@ -232,7 +232,7 @@ impl RunResult {
                     block = block.child(mark(
                         testid,
                         div()
-                            .font_family("monospace")
+                            .font_data()
                             .text_color(colours::ERROR.hsla())
                             .child(text(body.clone())),
                     ));

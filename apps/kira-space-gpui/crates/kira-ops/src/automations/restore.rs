@@ -3,11 +3,12 @@
 
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
@@ -102,7 +103,7 @@ impl Render for RestoreBanner {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .flex_basis(px(192.0))
+                    .flex_basis(Width::W48.px())
                     .child(text(words)),
             )
             .child(div().flex_none().ml_auto().child(review));

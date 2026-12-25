@@ -3,6 +3,7 @@
 use super::form_parts::error_line;
 use gpui_component::v_flex;
 use kira_ui::layout::column;
+use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::Space;
 use std::time::Duration;
 
@@ -460,7 +461,7 @@ impl Render for RunDialog {
             let enter = cx.weak_entity();
             surface = surface.body(
                 v_flex()
-                    .line_height(gpui::relative(1.5))
+                    .line_height(gpui::relative(BODY_LINE))
                     .capture_action(move |action: &Enter, _, cx| {
                         if action.secondary {
                             cx.stop_propagation();

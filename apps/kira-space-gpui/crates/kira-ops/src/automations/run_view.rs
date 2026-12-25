@@ -1,5 +1,6 @@
 //! The tab of one script run: status, result, command or prompt, live log.
 
+use super::strip::smart_badge;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
@@ -15,7 +16,6 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
-use kira_ui::icon::icon;
 use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::detail_header;
@@ -91,7 +91,7 @@ impl RunView {
         let smart = run.kind == "smart";
         let mut header = detail_header("script-run-header", run.script_name.clone());
         if smart {
-            header = header.leading(mark("script-ai-badge", icon("sparkle").size(14.0)));
+            header = header.leading(smart_badge());
         }
         header = header
             .meta(status_mark(run, cx))
@@ -158,7 +158,7 @@ fn code(body: String) -> gpui::Div {
         .flex_none()
         .pad(Space::S3)
         .bg(colours::SELECT.hsla())
-        .font_family("monospace")
+        .font_data()
         .text_scale(TextSize::Sm)
         .child(text(body))
 }

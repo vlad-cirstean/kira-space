@@ -1,6 +1,7 @@
 //! One run file as a form and its YAML over one draft, saved against the hash it was read at.
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
+use super::strip::smart_badge;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -28,7 +29,6 @@ use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::SuggestField;
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{TabSpec, tabs};
@@ -537,7 +537,7 @@ impl Render for FileDialog {
         .keep_on_outside_click();
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         if is_smart(&self.form.model) {
-            surface = surface.body(mark("script-ai-badge", icon("sparkle").size(12.0)));
+            surface = surface.body(smart_badge());
         }
         for child in body {
             surface = surface.body(div().pad_x(Space::S1).child(child));
