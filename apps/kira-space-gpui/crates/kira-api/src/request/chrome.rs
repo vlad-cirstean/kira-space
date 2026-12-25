@@ -450,6 +450,8 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                 |_, (), _, _| {},
             )
             .absolute()
+            .top_0()
+            .left_0()
             .size_full(),
         );
         bar.child(button)
