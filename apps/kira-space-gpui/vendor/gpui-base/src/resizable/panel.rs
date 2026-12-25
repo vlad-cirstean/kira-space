@@ -2,9 +2,9 @@ use std::{ops::Range, rc::Rc};
 
 use gpui::{
     Along, AnyElement, App, AppContext, Axis, Bounds, Context, Element, ElementId, Empty, Entity,
-    EventEmitter, InteractiveElement as _, IntoElement, IsZero as _, MouseMoveEvent, MouseUpEvent,
-    ParentElement, Pixels, Render, RenderOnce, Style, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder,
+    EventEmitter, InteractiveElement as _, IntoElement, IsZero as _, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render, RenderOnce, Style,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder,
 };
 
 use crate::{AxisExt, ElementExt, StyledExt as _, h_flex, resizable::PANEL_MIN_SIZE, v_flex};
@@ -410,10 +410,16 @@ impl RenderOnce for ResizablePanel {
                                     return;
                                 };
                                 let pointer = window.mouse_position();
+                                // The boundary keeps its distance from the pointer.
+                                let grab = match axis {
+                                    Axis::Horizontal => state.pressed_at.x - panel.bounds.right(),
+                                    Axis::Vertical => state.pressed_at.y - panel.bounds.bottom(),
+                                };
                                 let requested_size = match axis {
                                     Axis::Horizontal => pointer.x - panel.bounds.left(),
                                     Axis::Vertical => pointer.y - panel.bounds.top(),
-                                };
+                                } - grab;
+                                state.grab = grab;
                                 state.resize_panel_at_handle(ix, requested_size, window, cx);
                             });
                             cx.new(|_| drag_panel.clone())
@@ -492,6 +498,15 @@ impl Element for ResizePanelGroupElement {
 
         window.on_mouse_event({
             let state = self.state.clone();
+            move |e: &MouseDownEvent, phase, _, cx| {
+                if phase.capture() {
+                    state.update(cx, |state, _| state.pressed_at = e.position);
+                }
+            }
+        });
+
+        window.on_mouse_event({
+            let state = self.state.clone();
             let axis = self.axis;
             move |e: &MouseMoveEvent, phase, window, cx| {
                 if !phase.bubble() || !cx.has_active_drag() {
@@ -504,16 +519,17 @@ impl Element for ResizePanelGroupElement {
                 state.update(cx, |state, cx| {
                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");
 
+                    let grab = state.grab;
                     match axis {
                         Axis::Horizontal => state.resize_panel_at_handle(
                             ix,
-                            e.position.x - panel.bounds.left(),
+                            e.position.x - panel.bounds.left() - grab,
                             window,
                             cx,
                         ),
                         Axis::Vertical => state.resize_panel_at_handle(
                             ix,
-                            e.position.y - panel.bounds.top(),
+                            e.position.y - panel.bounds.top() - grab,
                             window,
                             cx,
                         ),
