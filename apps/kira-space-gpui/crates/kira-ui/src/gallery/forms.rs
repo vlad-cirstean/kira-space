@@ -12,10 +12,10 @@ use gpui_component::select::SelectState;
 
 use super::controls::section;
 use crate::forms::{
-    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, Tint,
+    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
     form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
-    form_textarea, input_group, number_stepper, save_bar, search_field, secret_input,
+    form_textarea, input_group, number_stepper, pick_select, save_bar, search_field, secret_input,
     section_heading, sync_placeholder, tags_input, tint_layer, toggle_button, toggle_group,
 };
 use crate::icon::icon;
@@ -32,6 +32,7 @@ pub const WIDGETS: &[&str] = &[
     "secret_input",
     "number_stepper",
     "form_select",
+    "pick_select",
     "form_checkbox",
     "form_radio",
     "form_radio_group",
@@ -55,6 +56,7 @@ pub struct FormsGallery {
     area_readonly: Entity<TextareaState>,
     tag_input: Entity<InputState>,
     select: Entity<SelectState<Vec<Choice>>>,
+    picks: Entity<SelectState<Vec<Pick>>>,
     inline: Entity<InlineEdit>,
     tags: Vec<SharedString>,
     checked: bool,
@@ -142,6 +144,8 @@ impl FormsGallery {
                 cx,
             )
         });
+        let picks =
+            cx.new(|cx| SelectState::new(gallery_picks(), Some(IndexPath::default()), window, cx));
         let inline = cx.new(|cx| {
             InlineEdit::new(
                 "gallery-inline-edit",
@@ -176,6 +180,7 @@ impl FormsGallery {
             area_readonly,
             tag_input,
             select,
+            picks,
             inline,
             tags: vec!["github.com".into(), "crates.io".into()],
             checked: true,
@@ -197,6 +202,16 @@ impl FormsGallery {
             });
         }
     }
+}
+
+fn gallery_picks() -> Vec<Pick> {
+    [("main", false), ("release", true)]
+        .map(|(name, disabled)| Pick {
+            value: name.into(),
+            label: name.into(),
+            disabled,
+        })
+        .to_vec()
 }
 
 fn items() -> Vec<ToggleItem> {
@@ -636,6 +651,40 @@ impl Render for FormsGallery {
                         )
                         .into_any_element(),
                 ],
+            ))
+            .child(section(
+                "field: changed; toggle_group: icon only",
+                row(vec![
+                    field("Page size")
+                        .changed("Changed")
+                        .child(text("200 rows"))
+                        .into_any_element(),
+                    toggle_group(
+                        "toggles-icon",
+                        [("list", "list-flat"), ("tree", "list-tree")]
+                            .map(|(value, icon)| ToggleItem {
+                                value: value.into(),
+                                label: value.into(),
+                                icon: Some(icon.into()),
+                            })
+                            .to_vec(),
+                        vec!["list".into()],
+                    )
+                    .icon_only()
+                    .variant(ToggleVariant::Outline)
+                    .size(ToggleSize::Kira)
+                    .into_any_element(),
+                ]),
+            ))
+            .child(section(
+                "pick_select",
+                row(vec![pick_select(
+                    "pick",
+                    &self.picks,
+                    "Branch",
+                    &gallery_picks(),
+                    cx,
+                )]),
             ))
     }
 }

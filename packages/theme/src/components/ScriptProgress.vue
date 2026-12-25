@@ -46,6 +46,7 @@ const elapsed = computed(() => {
         v-if="state === 'running'"
         :size="12"
         class="text-info"
+        data-testid="spinner"
         :label="t('common.state.running.status')"
       />
       <CodiconIcon v-else-if="state === 'ready'" name="check" :size="13" class="shrink-0 text-ok" />
