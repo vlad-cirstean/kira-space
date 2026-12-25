@@ -1,5 +1,6 @@
 //! Parts of the operation log: a step row and a code block, over plain data.
 
+use crate::ScrollThumbs as _;
 use std::ops::Range;
 
 use gpui::{
@@ -195,7 +196,8 @@ impl RenderOnce for OpLogCodeBlock {
                     text(self.content)
                         .highlights(self.highlights)
                         .mark_highlights("editor-token"),
-                ),
+                )
+                .thumbs(),
         )
         .flag("error", self.error)
     }

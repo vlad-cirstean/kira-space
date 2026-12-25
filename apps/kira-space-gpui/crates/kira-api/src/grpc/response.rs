@@ -1,5 +1,6 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
@@ -310,6 +311,7 @@ impl GrpcView {
                     .unwrap_or_else(|_| div().into_any_element())
             })
             .size_full()
+            .thumbs_of(&self.messages.list)
             .into_any_element()
         };
         mark("grpc-message-list", div().size_full().min_h_0().child(body)).into_any_element()
@@ -367,7 +369,8 @@ impl GrpcView {
                 studio::GRPC_RESPONSE_TRAILER_LABEL,
                 studio::GRPC_RESPONSE_NO_TRAILER_EMPTY,
                 trailer,
-            ));
+            ))
+            .thumbs();
         mark("grpc-response-metadata", column).into_any_element()
     }
 

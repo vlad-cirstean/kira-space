@@ -21,6 +21,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_query::{client, hub};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
@@ -359,7 +360,8 @@ impl ProofWindow {
                 .overflow_y_scroll()
                 .px_3()
                 .py_2()
-                .child(text(detail.summary.clone()));
+                .child(text(detail.summary.clone()))
+                .thumbs();
             column = column.child(mark("proof-summary", summary));
         }
         let steps = &detail.current.steps;

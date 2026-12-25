@@ -1,5 +1,6 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
+use kira_ui::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -302,6 +303,7 @@ impl HttpView {
                 .min_h_0()
                 .overflow_y_scroll()
                 .child(self.settings_pane(window, cx))
+                .thumbs()
                 .into_any_element(),
         };
         let mut pane = div().flex().flex_col().size_full().min_h_0();
@@ -324,6 +326,7 @@ impl HttpView {
             .flex_col()
             .overflow_y_scroll()
             .child(content.clone())
+            .thumbs()
             .into_any_element()
     }
 }

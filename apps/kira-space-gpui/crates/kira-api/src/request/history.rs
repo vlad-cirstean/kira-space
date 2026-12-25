@@ -1,6 +1,7 @@
 //! A request's history list: the recorded sends, one of which can be viewed. Each protocol gives
 //! its calls, its texts and its rows.
 
+use kira_ui::ScrollThumbs as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -392,7 +393,8 @@ pub(crate) trait HistoryHost: RequestView {
                 .on_key_down(cx.listener(move |view, event, window, cx| {
                     view.history_key(&order, event, window, cx);
                 }))
-                .children(rows),
+                .children(rows)
+                .thumbs(),
         );
         column = column.children(cap_note(
             ids.cap_note,

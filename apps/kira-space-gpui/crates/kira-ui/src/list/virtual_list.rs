@@ -2,6 +2,7 @@
 //! keys and Alt+Up/Down reorder. The container holds focus and names the active row, so rows are
 //! plain elements the caller marks.
 
+use crate::ThumbsOf as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -527,6 +528,7 @@ impl RenderOnce for VirtualList {
                 Some(band) => list.with_decoration(band),
                 None => list,
             }
+            .thumbs_of(&scroll)
         };
 
         let handlers = KeyContext {

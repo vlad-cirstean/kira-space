@@ -1,5 +1,6 @@
 //! The commit list: graph, message, author and date of each display row.
 
+use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -170,7 +171,11 @@ impl RepoGraphView {
         list.style().overflow.y = Some(Overflow::Scroll);
         let viewport = mark(
             "grid-viewport",
-            div().flex_1().min_h_0().relative().child(list),
+            div()
+                .flex_1()
+                .min_h_0()
+                .relative()
+                .child(list.thumbs_of(&*self.scroll)),
         )
         .scroll(self.scroll.base_handle())
         .data("pane", "top");

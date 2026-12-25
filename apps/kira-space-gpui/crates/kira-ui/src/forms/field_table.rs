@@ -2,6 +2,7 @@
 //! that becomes real when typed in, an enabled box, a filter and arrow keys between cells. Cells
 //! wrap, grow and keep the line breaks of a saved value.
 
+use crate::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -567,7 +568,8 @@ impl Render for FieldTable {
             .capture_action(cx.listener(|this, _: &OutdentInline, window, cx| {
                 this.tab(true, window, cx);
             }))
-            .children(lines);
+            .children(lines)
+            .thumbs_of(&self.scroll);
         mark(testid, table).scroll(&self.scroll)
     }
 }

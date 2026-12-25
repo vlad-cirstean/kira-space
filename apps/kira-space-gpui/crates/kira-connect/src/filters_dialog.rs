@@ -1,5 +1,7 @@
 //! "Filters": which object types and objects the project tree shows, over what it has cached.
 
+use kira_ui::ScrollThumbs as _;
+use kira_ui::ThumbsOf as _;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -325,7 +327,10 @@ impl FiltersDialog {
                     .data("check", if on { "on" } else { "off" }),
             );
         }
-        vec![heading, mark("filter-kind-list", list).into_any_element()]
+        vec![
+            heading,
+            mark("filter-kind-list", list.thumbs()).into_any_element(),
+        ]
     }
 
     fn twisty(&self, row: &NodeRow, cx: &mut Context<Self>) -> AnyElement {
@@ -514,7 +519,7 @@ impl FiltersDialog {
                 t(cx, common::ACTION_CLEAR_LABEL, &[]),
             )
             .into_any_element(),
-            mark("filter-object-list", list).into_any_element(),
+            mark("filter-object-list", list.thumbs_of(&self.scroll)).into_any_element(),
         ]
     }
 }

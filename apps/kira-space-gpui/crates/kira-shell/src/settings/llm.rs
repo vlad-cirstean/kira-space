@@ -1,5 +1,6 @@
 //! Every LLM prompt the app sends, by area. Edits stay drafts until the dialog's Save.
 
+use kira_ui::ScrollThumbs as _;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -520,7 +521,7 @@ impl LlmPane {
             }
             nav = nav.child(section);
         }
-        nav.into_any_element()
+        nav.thumbs().into_any_element()
     }
 
     fn tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -814,6 +815,7 @@ impl LlmPane {
             .overflow_y_scroll()
             .pl(px(lengths::S_3))
             .child(marked)
+            .thumbs()
             .into_any_element()
     }
 

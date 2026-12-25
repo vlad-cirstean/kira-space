@@ -1,5 +1,6 @@
 //! The side panel: engine chip, section switch and the section's list.
 
+use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -949,7 +950,8 @@ impl Render for DockerPanel {
                 .track_scroll(&self.switch_scroll)
                 .px(px(lengths::S_2))
                 .flex()
-                .child(div().flex_none().child(self.sections(cx)));
+                .child(div().flex_none().child(self.sections(cx)))
+                .thumbs_of(&self.switch_scroll);
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
             if section == Section::Containers {
                 body = body.child(self.summary(cx));

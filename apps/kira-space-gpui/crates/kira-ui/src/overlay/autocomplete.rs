@@ -4,6 +4,7 @@
 //! Focus stays in the field, so the host's key handler calls `AutocompleteState::key` and the list
 //! only draws. `gpui-component`'s completion menu is tied to its code editor.
 
+use crate::ThumbsOf as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
@@ -204,7 +205,8 @@ impl RenderOnce for Autocomplete {
                 .p(px(lengths::S_1))
                 .floating_surface()
                 .text_scale(TextSize::Md)
-                .children(rows),
+                .children(rows)
+                .thumbs_of(&scroll),
         )
         .widget(Widget {
             role: Some(Role::ListBox),

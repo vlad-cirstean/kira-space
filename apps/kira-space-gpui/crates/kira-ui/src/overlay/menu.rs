@@ -11,6 +11,7 @@
 //!
 //! A submenu opens to the right of its row, or to the left when only that side has room.
 
+use crate::ThumbsOf as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -613,7 +614,8 @@ impl RenderOnce for Menu {
                 }
                 cx.stop_propagation();
             })
-            .child(level(&ctx, &ctx.items, 0, max_height));
+            .child(level(&ctx, &ctx.items, 0, max_height))
+            .thumbs_of(&scrolls.level(0));
         mark(self.testid, panel).focus(&focus).widget(Widget {
             role: Some(Role::Menu),
             ..Widget::default()
@@ -836,6 +838,7 @@ fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> 
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
         .child(level(ctx, items, depth, max_height))
+        .thumbs_of(&ctx.scrolls.level(depth))
         .into_any_element()
 }
 

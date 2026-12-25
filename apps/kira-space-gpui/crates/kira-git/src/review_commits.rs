@@ -1,5 +1,6 @@
 //! The reviewed commits, newest first; an open one lists its files under it.
 
+use kira_ui::ThumbsOf as _;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -289,7 +290,7 @@ impl ReviewView {
             .min_h_0()
             .relative()
             .overflow_hidden()
-            .child(list)
+            .child(list.thumbs_of(&*self.commits.scroll))
             .children(kept);
         let viewport =
             mark("review-commit-rows", viewport).scroll(self.commits.scroll.base_handle());

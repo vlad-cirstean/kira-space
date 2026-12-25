@@ -15,6 +15,7 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{AlertVariant, DATA_FONT, alert, disclosure};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -324,7 +325,7 @@ impl CompareDialog {
             }
             column = column.child(folded);
         }
-        mark("http-diff-headers", column).into_any_element()
+        mark("http-diff-headers", column.thumbs()).into_any_element()
     }
 
     fn content(&self, loaded: &Loaded, cx: &mut Context<Self>) -> AnyElement {

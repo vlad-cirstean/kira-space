@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
@@ -42,6 +43,7 @@ fn paths(paths: &[String]) -> AnyElement {
         .overflow_y_scroll()
         .pl(px(lengths::S_3))
         .children(rows)
+        .thumbs()
         .into_any_element()
 }
 

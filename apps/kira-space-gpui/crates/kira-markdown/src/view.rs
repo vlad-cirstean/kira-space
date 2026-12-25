@@ -1,5 +1,6 @@
 //! A document: prose through the library's text view, diagrams between, one scroll pane.
 
+use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -253,9 +254,12 @@ impl Render for Markdown {
                 Fit::Content => el,
             })
             .children(blocks);
-        mark(format!("{}-markdown", self.prefix), pane)
-            .role(Role::Region, label)
-            .scroll(&self.scroll)
+        mark(
+            format!("{}-markdown", self.prefix),
+            pane.thumbs_of(&self.scroll),
+        )
+        .role(Role::Region, label)
+        .scroll(&self.scroll)
     }
 }
 
