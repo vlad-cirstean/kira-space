@@ -348,14 +348,24 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             );
         }
         let save_label = t(cx, common::ACTION_SAVE_LABEL, &[]);
+        let save_tip = if is_private(self.tab_id()) {
+            studio::API_COMMON_SAVE_INCOGNITO_TOOLTIP
+        } else if self.loading_saved(cx) {
+            studio::API_COMMON_SAVE_CHECKING_TOOLTIP
+        } else if self.bound(cx) {
+            studio::API_SAVE_REQUEST_TITLE
+        } else {
+            studio::API_COMMON_SAVE_TO_COLLECTION_TOOLTIP
+        };
+        let save_tip = t(cx, save_tip, &[]);
         head = head.child(div().flex_1()).child(
             action_button(id("save"))
                 .icon("save")
-                .label(save_label.clone())
+                .label(save_label)
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
                 .disabled(save_off)
-                .tooltip(tooltip_card(save_label).shortcut(chord(ShortcutId::FormSave, cx)))
+                .tooltip(tooltip_card(save_tip).shortcut(chord(ShortcutId::FormSave, cx)))
                 .on_press(pressed(cx.weak_entity(), save)),
         );
         let hue = tint.map_or_else(String::new, |(_, _, name)| name);
