@@ -2,6 +2,7 @@
 
 use kira_core::text::short_sha;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, FocusHandle,
@@ -21,6 +22,7 @@ use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::view::dialog_host::DialogView;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
@@ -40,6 +42,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
@@ -59,7 +62,7 @@ use crate::pane::PaneEvent;
 use crate::pane::PaneFiles;
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::local_name;
-use crate::refs_popover::{Close, RefsPopover};
+use crate::refs_popover::{Close, PickerAsk, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 use crate::stash_dialog::StashDialog;
@@ -133,6 +136,7 @@ pub(crate) struct RepoGraphView {
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
+    refresh_key: Option<Registration>,
     pub(crate) refs_popover: Entity<RefsPopover>,
     pub(crate) refs_open: bool,
     pane: Entity<CommitPane>,
@@ -150,6 +154,9 @@ pub(crate) struct RepoGraphView {
     slot: LayerSlot,
     /// Lives while the force-push question is open: it holds the typed branch name.
     pub(crate) force_dialog: Option<Entity<ForcePushDialog>>,
+    /// Whether the window is active with this graph shown.
+    app_focused: bool,
+    focus_sync: Debounce<Self>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -197,7 +204,28 @@ pub(crate) fn load_more_label(busy: bool, remaining: i64, page: i64, cx: &App) -
     }
 }
 
+/// A blur and a focus this close together send one sync request.
+const FOCUS_SYNC: Duration = Duration::from_millis(1000);
+
 impl RepoGraphView {
+    fn shown(&self, cx: &App) -> bool {
+        self.tabs.read(cx).active_id(&self.code_repo_id) == Some(&self.tab_id)
+    }
+
+    /// A regained focus reads change requests at once; a lost one slows the backend's polling.
+    fn focus_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focused = window.is_window_active() && self.shown(cx);
+        if focused == self.app_focused {
+            return;
+        }
+        self.app_focused = focused;
+        self.focus_sync.call(cx, |this: &mut Self, cx| {
+            let focused = this.app_focused;
+            let requests = this.session.read(cx).change_requests.clone();
+            requests.update(cx, |requests, cx| requests.sync_focus(focused, cx));
+        });
+    }
+
     /// `None` until the workspace's repository is listed.
     pub(crate) fn new(
         tab: &TabRecord,
@@ -243,11 +271,13 @@ impl RepoGraphView {
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
                 // Behind another tab the graph holds its refreshes until it shows again.
-                cx.observe(&tabs, |this: &mut Self, tabs, cx| {
-                    let shown = tabs.read(cx).active_id(&this.code_repo_id) == Some(&this.tab_id);
+                cx.observe_in(&tabs, window, |this: &mut Self, _, window, cx| {
+                    let shown = this.shown(cx);
                     let graph = this.session.read(cx).graph.clone();
                     graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+                    this.focus_changed(window, cx);
                 }),
+                cx.observe_window_activation(window, Self::focus_changed),
             ];
             let search = session.read(cx).search.clone();
             let query = SearchQuery {
@@ -268,6 +298,7 @@ impl RepoGraphView {
                 session: session.clone(),
                 asks: asks.clone(),
                 code_repo_id: code_repo_id.clone(),
+                rename: None,
             };
             let menu = ref_menu.clone();
             let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
@@ -280,6 +311,7 @@ impl RepoGraphView {
                         this.set_refs_open(false, window, cx)
                     },
                 )])
+                .chain([cx.subscribe_in(&refs_popover, window, Self::on_picker)])
                 .chain([cx.subscribe_in(&asks, window, Self::on_ask)])
                 .chain([cx.subscribe_in(&asks, window, Self::on_worktree)])
                 .collect::<Vec<_>>();
@@ -373,6 +405,7 @@ impl RepoGraphView {
                 reveal: None,
                 search_box,
                 find_key: None,
+                refresh_key: None,
                 settings_dialog: None,
                 stash_dialog: None,
                 worktree_dialog: None,
@@ -387,6 +420,8 @@ impl RepoGraphView {
                 local_pane,
                 routed: None,
                 opened_stash: None,
+                app_focused: true,
+                focus_sync: Debounce::new(FOCUS_SYNC),
                 _subscriptions: subscriptions,
             };
             this.init(cx);
@@ -1190,6 +1225,56 @@ impl RepoGraphView {
         cx.notify();
     }
 
+    fn on_picker(
+        &mut self,
+        _: &Entity<RefsPopover>,
+        ask: &PickerAsk,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match ask {
+            PickerAsk::Rename(name) => {
+                self.set_refs_open(true, window, cx);
+                let (name, popover) = (name.clone(), self.refs_popover.clone());
+                // The closing menu hands focus back first, else its blur cancels the field.
+                window.defer(cx, move |window, cx| {
+                    popover.update(cx, |popover, cx| popover.start_rename(name, window, cx));
+                });
+            }
+            PickerAsk::OpenChangeRequest(number) => self.open_change_request(*number, cx),
+        }
+    }
+
+    fn open_change_request(&mut self, number: i64, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let Some(repo_id) = session.repo_id() else {
+            return;
+        };
+        let host = session.host(self.tabs.clone(), &self.code_repo_id, repo_id);
+        let noun = session
+            .change_requests
+            .read(cx)
+            .host()
+            .map(|host| host.change_request_noun.clone())
+            .unwrap_or_else(|| t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]).to_lowercase());
+        let open = host.open_change_request(number, cx);
+        cx.spawn(async move |this, cx| {
+            let Err(error) = open.await else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                let params = [
+                    ("changeRequestNoun", Arg::from(noun.as_str())),
+                    ("error", Arg::from(error.as_str())),
+                ];
+                let message = t(cx, git::ASYNC_OPEN_CHANGE_REQUEST_ERROR, &params);
+                this.say(message, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn on_ask(&mut self, _: &Entity<Asks>, ask: &Ask, window: &mut Window, cx: &mut Context<Self>) {
         self.set_refs_open(false, window, cx);
         let (session, ask) = (self.session.clone(), ask.clone());
@@ -1418,6 +1503,7 @@ impl RepoGraphView {
                     .size(ButtonSize::Kira)
                     .icon("fold-down")
                     .label(label)
+                    .tooltip(tooltip_card(t(cx, git::LOAD_MORE_LOAD_ALL_HINT, &[])))
                     .pending(busy)
                     .on_press(press(cx, |this, window, cx| {
                         let graph = this.session.read(cx).graph.clone();
@@ -1581,7 +1667,16 @@ fn width_probe(
 
 impl Render for RepoGraphView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Only the drawn tab renders, so it is the one that holds the key.
+        // Only the drawn tab renders, so it is the one that holds the keys.
+        let refresh = cx.entity().downgrade();
+        self.refresh_key = Some(Commands::register(
+            window,
+            ShortcutId::ViewRefresh,
+            move |_, cx| {
+                refresh.update(cx, |view, cx| view.refresh(cx)).ok();
+            },
+            cx,
+        ));
         let find = cx.entity().downgrade();
         self.find_key = Some(Commands::register(
             window,

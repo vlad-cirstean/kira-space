@@ -118,6 +118,8 @@ pub struct GraphView {
     /// Counts failures, so a repeat of a dismissed one is told apart.
     failures: u64,
     auto_refreshing: bool,
+    /// Refs moved and no refresh has ended since.
+    change_pending: bool,
     suspended: bool,
     refresh_wanted: bool,
     refreshed_at: Option<std::time::Instant>,
@@ -155,6 +157,7 @@ impl GraphView {
             failure: None,
             failures: 0,
             auto_refreshing: false,
+            change_pending: false,
             suspended: false,
             refresh_wanted: false,
             refreshed_at: None,
@@ -208,6 +211,10 @@ impl GraphView {
         self.failures
     }
 
+    pub fn change_pending(&self) -> bool {
+        self.change_pending
+    }
+
     pub fn auto_refreshing(&self) -> bool {
         self.auto_refreshing
     }
@@ -235,6 +242,7 @@ impl GraphView {
         self.failure = None;
         self.repo_id = None;
         self.refresh_wanted = false;
+        self.change_pending = false;
         self.refresh_timer.cancel();
         self.job = None;
         self.shown = None;
@@ -434,6 +442,9 @@ impl GraphView {
         }
         if let Some((done, revealed)) = self.revealed.take() {
             done.try_send(revealed).ok();
+        }
+        if self.loading == Loading::Refreshing {
+            self.change_pending = false;
         }
         self.loading = Loading::Idle;
         // The gap runs from the end of a refresh, however long it took.
@@ -701,6 +712,10 @@ impl GraphView {
     }
 
     fn schedule_refresh(&mut self, cx: &mut Context<Self>) {
+        if !self.change_pending {
+            self.change_pending = true;
+            cx.notify();
+        }
         if self.suspended {
             self.refresh_wanted = true;
             return;

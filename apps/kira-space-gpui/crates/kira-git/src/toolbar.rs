@@ -5,17 +5,21 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph_view::Loading;
+use kira_git_state::notice::auto_fetch_stopped;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::picker::picker_popover;
 use kira_ui::{
-    controls::{ButtonSize, ButtonVariant, SpinnerIcon, action_button, spinner},
+    controls::{
+        ActionButton, ButtonSize, ButtonVariant, SpinnerIcon, Tone, action_button, spinner,
+    },
     mark::{mark, text},
     tokens::{colours, lengths},
 };
@@ -98,6 +102,7 @@ impl RepoGraphView {
     pub(crate) fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
         let session = self.session.read(cx);
         let loading = session.graph.read(cx).loading();
+        let change_pending = session.graph.read(cx).change_pending();
         let remote = default_remote(session.refs.read(cx).listed());
         let ops = session.ops.read(cx);
         let busy = ops.busy();
@@ -113,7 +118,7 @@ impl RepoGraphView {
         };
         let collapsed = self.view.collapse_branches;
         let search_open = self.view.search_open;
-        let stopped = ops.auto_fetch().is_some();
+        let stopped = ops.auto_fetch().map(|stopped| stopped.kind.clone());
         let auto_remote = remote.clone();
         let head = match session.refs.read(cx).head() {
             None => "\u{2026}".to_owned(),
@@ -134,6 +139,10 @@ impl RepoGraphView {
         .width(384.0)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
+            // A row's menu lies outside the popup; the popup stays under it.
+            if !open && overlays::menu_open(window, cx) {
+                return;
+            }
             this.update(cx, |this, cx| this.set_refs_open(open, window, cx))
                 .ok();
         });
@@ -147,22 +156,20 @@ impl RepoGraphView {
             .flex_none()
             .child(branches)
             .child(separator())
-            .child(
-                action_button("refresh-button")
-                    .size(ButtonSize::KiraIcon)
-                    .icon("refresh")
-                    .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-                    .pending(loading == Loading::Refreshing)
-                    .disabled(loading == Loading::LoadingMore || loading == Loading::Streaming)
-                    .on_press(press(cx, |this, _, cx| this.refresh(cx))),
-            );
+            .child(refresh_button(loading, change_pending, cx));
         if let Some(remote) = remote {
+            let hint = t(
+                cx,
+                common::FETCH_TARGET_TOOLTIP,
+                &[("name", Arg::from(remote.as_str()))],
+            );
             bar = bar.child(separator()).child(
                 action_button("fetch-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
                     .icon("cloud-download")
                     .label(t(cx, git::TOOLBAR_FETCH_LABEL, &[]))
+                    .tooltip(tip(hint))
                     .disabled(busy)
                     .on_press(press(cx, move |this, _, cx| {
                         let ops = this.session.read(cx).ops.clone();
@@ -175,7 +182,7 @@ impl RepoGraphView {
             bar = self.transfer_buttons(bar, remote, &transfer, cx);
         }
         bar = bar.child(separator());
-        if stopped {
+        if let Some(kind) = stopped {
             let remote = auto_remote.filter(|_| !busy);
             bar = bar.child(
                 action_button("autofetch-stopped")
@@ -183,6 +190,7 @@ impl RepoGraphView {
                     .size(ButtonSize::Kira)
                     .icon("warning")
                     .label(t(cx, git::TOOLBAR_AUTO_FETCH_STOPPED_LABEL, &[]))
+                    .tooltip(tip(auto_fetch_stopped(cx, &kind)))
                     .on_press(press(cx, move |this, _, cx| {
                         if let Some(remote) = remote.clone() {
                             let ops = this.session.read(cx).ops.clone();
@@ -234,6 +242,33 @@ impl RepoGraphView {
         }
         let bar = bar.id("git-toolbar").role(Role::Toolbar);
         mark("git-toolbar", bar).into_any_element()
+    }
+}
+
+/// Refresh, dotted once the refs have moved and nothing has read them again.
+fn refresh_button(
+    loading: Loading,
+    change_pending: bool,
+    cx: &mut Context<RepoGraphView>,
+) -> ActionButton {
+    let name = t(cx, common::ACTION_REFRESH_LABEL, &[]);
+    let card = if change_pending {
+        tip(t(cx, git::TOOLBAR_REFRESH_PENDING_HINT, &[]))
+    } else {
+        tip(name.clone()).shortcut(chord(ShortcutId::ViewRefresh, cx))
+    };
+    let button = action_button("refresh-button")
+        .size(ButtonSize::KiraIcon)
+        .icon("refresh")
+        .name(name)
+        .tooltip(card)
+        .pending(loading == Loading::Refreshing)
+        .disabled(matches!(loading, Loading::LoadingMore | Loading::Streaming))
+        .on_press(press(cx, |this, _, cx| this.refresh(cx)));
+    if change_pending {
+        button.dot(Tone::Info)
+    } else {
+        button
     }
 }
 
