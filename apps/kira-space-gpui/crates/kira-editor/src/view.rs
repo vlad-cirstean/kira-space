@@ -160,6 +160,7 @@ pub(crate) fn init(cx: &mut App) {
     }
     cx.set_global(Keys);
     highlight::register_sql();
+    highlight::register_json();
     set_popover_decorator(cx, Rc::new(mark_popover));
     let context = Some("KiraEditor > Input");
     let [find, comment, next, redo] = MAIN_KEYS;

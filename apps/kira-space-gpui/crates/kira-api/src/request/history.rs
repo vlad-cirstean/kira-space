@@ -366,7 +366,7 @@ pub(crate) trait HistoryHost: RequestView {
             column = column.child(mark(ids.empty, div().child(self.history_empty(cx))));
             return mark(ids.list, column).into_any_element();
         }
-        column = column.child(div().flex_none().pad(Space::S2).child(search_field(
+        column = column.child(div().flex_none().child(search_field(
             ids.filter,
             &history.filter,
             t(cx, studio::COMMON_FILTER_HISTORY_PLACEHOLDER, &[]),

@@ -17,7 +17,9 @@ use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
 use gpui_component::select::{Select, SelectState};
 
-use crate::controls::{DISABLED_ALPHA, Press, chip, focus_for, pressable, tint};
+use crate::controls::{
+    BadgeVariant, DISABLED_ALPHA, Press, badge, chip, focus_for, pressable, tint,
+};
 use crate::forms::framed;
 use crate::forms::input::frame;
 use crate::icon::icon;
@@ -719,11 +721,12 @@ fn joined_toggle(
             }
         })
         .when_some(count, |el, (testid, count)| {
-            let count = div()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(count));
-            el.child(mark(testid, count))
+            el.child(
+                badge(testid)
+                    .variant(BadgeVariant::Count)
+                    .attr("slot", "badge")
+                    .label(count),
+            )
         });
     mark(testid, el)
         .variant(match variant {
@@ -795,7 +798,7 @@ pub fn toggle_group(
 }
 
 impl ToggleGroup {
-    /// A muted count after each label, in item order, marked `testid`.
+    /// A count chip after each label, in item order, marked `testid`.
     #[must_use]
     pub fn counts(
         mut self,

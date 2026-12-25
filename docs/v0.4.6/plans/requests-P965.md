@@ -231,40 +231,55 @@ from the review fixer.
 
 Web and GPUI picture pairs read by eye, both sides built at `c95e9d89b3`. Numbers are web px, GPUI
 against web. Git and review screens skipped. Likely file is from a code read where the cause is named,
-else a guess. Paths are under `apps/kira-space-gpui/crates/`. All Open.
+else a guess. Paths are under `apps/kira-space-gpui/crates/`. Each line is Open unless it ends in Fixed or Rejected.
 
 High:
 
 - `docker-restore-dialog` (engine overview behind it): CPU and Memory cards lack the chart box. Web
   `StatsSparkline` paints `bg-field rounded`; `sparkline` paints nothing under 2 samples.
   `kira-ops/src/docker/common.rs`.
+  Fixed.
 - `docker-restore-dialog`: DISK card has no refresh button before the first measure; web always shows
   it. `measured_section` adds it only `if has_data`. `kira-ops/src/docker/common.rs`.
+  Fixed.
 - `docker-restore-dialog`: container table rows 44 px, web 30. `kira-ops/src/docker/overview.rs`.
+  Fixed.
 - `docker-restore-dialog`: every container row shows logs and stop or start buttons; web shows them
   on hover or focus only (`rowActions`). `kira-ops/src/docker/overview.rs` `container_line`.
+  Fixed.
 - `connection-privacy-*`: footer Duplicate, Delete, Test connection sit right, beside Discard; web puts
   them left. The `flex_1` spacer is wrapped in a `div` that does not grow. `kira-connect/src/file_form.rs`.
+  Fixed.
 - `schema-dialog`: intro is large body text under the header; web has small subtitle text in the
   header. `pg_dump --schema-only`, `SHOW CREATE TABLE`, `.schema` and the connection name lose the data
   font. Footer note is bright, web muted. `kira-data/src/console/schema_dialog.rs` (changed after the
   pictures, recheck size).
+  Fixed.
 - `schema-dialog`, Docker and automations restore banners: info alert body text is blue; web grey.
   `kira-ui/src/controls/surface.rs` `alert`. `http-response-headers` banner is blue on both.
+  Fixed at the three call sites. Rejected for `alert`: web draws a direct `AlertDescription` of an info
+  alert blue, and grey only for text nested in it.
 
 Medium:
 
 - `api-environment-select`, `request-variables`: unresolved `{{missing_key}}` has no wavy underline.
   `kira-ui/src/forms/suggest.rs`.
+  Fixed.
 - Same states: the `Params` count is plain text; web draws a round count chip. `kira-ui` tabs.
+  Fixed, in every toggle group count.
 - `http-response-headers`: "Viewing the response" banner is inset and rounded, `Close` sits outside
   it; web banner spans the pane with `Close` inside. `kira-api` response pane.
+  Fixed, with the HTTP and gRPC error and note banners, strips on web too.
 - `grpc-request-view`, `grpc-response-metadata`, `http-request-view-at-rest`: tab shows an unsaved dot;
   web shows none. Cause not checked (`kira-api` dirty state or tab strip).
+  Open. Cause: `kira-core/src/view/tabs.rs` sets `.dirty(kind.is_dirty_tab(..))`; web `TabStrip.vue` draws a
+  mark only from a kind's `badge` (files), never from `isDirty`. Left to the `kira-core` owner.
 - `docker-restore-dialog`: the four stat cards have unequal heights (about 95, 108, 122); web all 116.
   `kira-ops/src/docker/overview.rs` `cards`.
+  Fixed.
 - `docker-restore-dialog`: engine version chip and endpoint picker sit after the title; web puts them
   right, beside the actions. `kira-ops/src/docker/overview.rs` `header`.
+  Fixed.
 - `approvals-toast`: one 36 px line with a faint box; web is a 60 px raised card with the expiry on a
   second line. `kira-shell` approvals toast. Fixed.
 - `agent-usage-tip`: usage popover opens about 125 px right of the web's. `kira-shell/src/agent_usage.rs`. Fixed.
@@ -274,6 +289,7 @@ Medium:
   heading is mixed case, web uppercase (`approvals-review-resized-row`). `kira-shell/src/approvals/`. Fixed.
 - `approvals-exec-kubectl-select`: label column indented 28 px. Same folder. Fixed.
 - `http-response-diff`: `After` column starts 32 px left of the web's. `kira-api/src/http/compare.rs`.
+  Fixed: value columns share the width by content, as the web table does.
 
 Low:
 
@@ -282,9 +298,13 @@ Low:
 - `approvals-api-input`, `approvals-exec-curl-kept`: header and variable rows tighter (21 px, web 24),
   6 px name to value gap, web 12. `Review result` label heavier. Fixed.
 - `http-response-headers`, `http-response-history`: filter box inset 4 px; web runs edge to edge.
+  Fixed.
 - JSON `true` and `false` are blue, web orange (response body, diff, approval result). `kira-editor`.
+  Fixed, `null` with them.
 - `new-connection-dialog`: name input 8 px lower under its label. `kira-connect/src/new_dialog.rs`.
+  Fixed: every field label has no leading, as web.
 - `request-variables`: popover 10 px left; focused value input has no focus border.
+  Fixed: the first missing value takes focus. The offset followed from the plain `Params` count.
 - `settings-advanced`: description line height 18 px, web 15; stepper text inset 16 px, web 8;
   `Send test notification` not indented under its label. `kira-shell/src/settings/`. Fixed.
 

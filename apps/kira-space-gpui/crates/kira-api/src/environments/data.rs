@@ -166,6 +166,13 @@ impl EnvData {
         }
     }
 
+    /// Whether the values of `owner_id` have landed.
+    pub(crate) fn loaded(&self, owner_id: &str, cx: &App) -> bool {
+        self.variables
+            .get(owner_id)
+            .is_some_and(|q| q.state(cx).data.is_some())
+    }
+
     pub(crate) fn variables<'a>(&'a self, owner_id: &str, cx: &'a App) -> &'a [Variable] {
         self.variables
             .get(owner_id)

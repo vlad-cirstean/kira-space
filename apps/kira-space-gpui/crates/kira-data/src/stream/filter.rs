@@ -14,9 +14,9 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, tool_button};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::overlay::{point_popover, tooltip_card};
+use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_CHILDREN, TreeChildrenArgs};
@@ -478,12 +478,7 @@ impl StreamView {
             .font_data()
             .invalid(row.invalid_since);
         let pick_tip = say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx);
-        let calendar = action_button("stream-filter-timestamp-calendar")
-            .icon("calendar")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .name(pick_tip.clone())
-            .tooltip(tooltip_card(pick_tip))
+        let calendar = tool_button("stream-filter-timestamp-calendar", "calendar", pick_tip)
             .on_press(press(cx, Self::open_calendar));
         let mut bar = toolbar()
             .child(history)
