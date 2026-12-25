@@ -1,6 +1,5 @@
 //! The side panel: engine chip, section switch and the section's list.
 
-use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -186,16 +185,17 @@ impl DockerPanel {
         let items = Section::ALL
             .iter()
             .zip(labels)
-            .zip(counts)
-            .map(|((section, label), count)| ToggleItem {
+            .map(|(section, label)| ToggleItem {
                 value: SharedString::new_static(section.key()),
-                label: format!("{} {count}", t(cx, label, &[])).into(),
+                label: t(cx, label, &[]).into(),
                 icon: None,
             })
             .collect();
+        let counts = counts.iter().map(|n| n.to_string().into()).collect();
         let selected = vec![SharedString::new_static(docker_store.section.key())];
         let weak = cx.weak_entity();
         toggle_group("docker-section", items, selected)
+            .counts("docker-section-count", counts)
             .size(ToggleSize::Kira)
             .on_change(move |values, window, cx| {
                 let Some(section) = Section::ALL
@@ -1009,8 +1009,7 @@ impl Render for DockerPanel {
                 .track_scroll(&self.switch_scroll)
                 .px(px(lengths::S_2))
                 .flex()
-                .child(div().flex_none().child(self.sections(cx)))
-                .thumbs_of(&self.switch_scroll);
+                .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
             if section == Section::Containers {
                 body = body.child(self.summary(cx));

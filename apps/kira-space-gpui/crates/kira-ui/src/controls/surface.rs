@@ -567,67 +567,121 @@ pub enum KeyValueColumns {
 }
 
 /// Key and value rows in two columns.
+#[derive(IntoElement)]
+pub struct KeyValueList {
+    density: KeyValueDensity,
+    columns: KeyValueColumns,
+    rows: Vec<(SharedString, SharedString)>,
+    data: Vec<bool>,
+}
+
 pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
     density: KeyValueDensity,
     columns: KeyValueColumns,
     rows: impl IntoIterator<Item = (K, V)>,
-) -> impl IntoElement {
-    let key_width = match columns {
-        KeyValueColumns::Auto => None,
-        KeyValueColumns::Fixed => Some(px(72.0)),
-        KeyValueColumns::Approval => Some(px(96.0)),
-    };
-    let (gap, size) = match density {
-        KeyValueDensity::Default => (lengths::S_2, TextSize::Md),
-        KeyValueDensity::Compact => (lengths::S_1, TextSize::Sm),
-        KeyValueDensity::Approval => (lengths::S_3, TextSize::Md),
-    };
+) -> KeyValueList {
     let rows: Vec<(SharedString, SharedString)> = rows
         .into_iter()
         .map(|(k, v)| (k.into(), v.into()))
         .collect();
-    let widest = rows
-        .iter()
-        .map(|(k, _)| k.chars().count())
-        .max()
-        .unwrap_or(0);
-    let list = div()
-        .flex()
-        .flex_col()
-        .gap(px(gap))
-        .text_scale(size)
-        .children(rows.into_iter().map(|(key, value)| {
-            let key_cell = div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .when_some(key_width, |el, width| el.w(width))
-                // `ch` units are not available: the widest key sets an estimate of its own width.
-                .when(key_width.is_none(), |el| {
-                    el.min_w(px(widest as f32 * lengths::T_MD * 0.55))
-                })
-                .child(text(key));
-            let value_cell = div()
-                .min_w_0()
-                .flex_1()
-                .truncated(Truncate::End)
-                .text_color(colours::FG.hsla())
-                .child(text(value));
-            mark(
-                "key-value-row",
-                div()
-                    .flex()
-                    .items_baseline()
-                    .gap(px(lengths::S_5))
-                    .child(key_cell)
-                    .child(value_cell),
-            )
-        }));
-    mark("key-value-list", list).data(
-        "density",
-        match density {
-            KeyValueDensity::Default => "default",
-            KeyValueDensity::Compact => "compact",
-            KeyValueDensity::Approval => "approval",
-        },
-    )
+    KeyValueList {
+        density,
+        columns,
+        data: vec![false; rows.len()],
+        rows,
+    }
+}
+
+impl KeyValueList {
+    /// Draws every value in the data font.
+    #[must_use]
+    pub fn data_values(mut self) -> Self {
+        self.data.fill(true);
+        self
+    }
+
+    /// Draws the values of these rows in the data font.
+    #[must_use]
+    pub fn data_rows(mut self, rows: impl IntoIterator<Item = usize>) -> Self {
+        for row in rows {
+            if let Some(data) = self.data.get_mut(row) {
+                *data = true;
+            }
+        }
+        self
+    }
+}
+
+/// The widest key as the `Auto` column sizes itself.
+fn widest_key(rows: &[(SharedString, SharedString)], size: TextSize, window: &mut Window) -> f32 {
+    let font = window.text_style().font();
+    rows.iter()
+        .map(|(key, _)| {
+            let run = gpui::TextRun {
+                len: key.len(),
+                font: font.clone(),
+                color: gpui::black(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let line = window
+                .text_system()
+                .shape_line(key.clone(), size.size(), &[run], None);
+            f32::from(line.width)
+        })
+        .fold(0.0, f32::max)
+}
+
+impl RenderOnce for KeyValueList {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let (gap, size) = match self.density {
+            KeyValueDensity::Default => (lengths::S_2, TextSize::Md),
+            KeyValueDensity::Compact => (lengths::S_1, TextSize::Sm),
+            KeyValueDensity::Approval => (lengths::S_3, TextSize::Md),
+        };
+        let key_width = match self.columns {
+            KeyValueColumns::Auto => widest_key(&self.rows, size, window).ceil(),
+            KeyValueColumns::Fixed => 72.0,
+            KeyValueColumns::Approval => 96.0,
+        };
+        let data = self.data;
+        let list = div()
+            .flex()
+            .flex_col()
+            .gap(px(gap))
+            .text_scale(size)
+            .line_height(gpui::relative(1.5))
+            .children(self.rows.into_iter().zip(data).map(|((key, value), data)| {
+                let key_cell = div()
+                    .flex_none()
+                    .w(px(key_width))
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(key));
+                let value_cell = div()
+                    .min_w_0()
+                    .flex_1()
+                    .truncated(Truncate::End)
+                    .text_color(colours::FG.hsla())
+                    .when(data, |el| el.font_family(super::tone::DATA_FONT))
+                    .child(text(value));
+                mark(
+                    "key-value-row",
+                    div()
+                        .flex()
+                        .items_baseline()
+                        .gap(px(lengths::S_5))
+                        .child(key_cell)
+                        .child(value_cell),
+                )
+            }));
+        mark("key-value-list", list).data(
+            "density",
+            match self.density {
+                KeyValueDensity::Default => "default",
+                KeyValueDensity::Compact => "compact",
+                KeyValueDensity::Approval => "approval",
+            },
+        )
+    }
 }

@@ -334,7 +334,7 @@ impl ContainerView {
             .collect();
         let details = section(
             t(cx, common::DETAILS_TITLE, &[]),
-            key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts),
+            key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts).data_values(),
         );
         let mut body = div().flex().flex_col().gap(px(lengths::S_5)).min_w_0();
         if !c.ports.is_empty() {

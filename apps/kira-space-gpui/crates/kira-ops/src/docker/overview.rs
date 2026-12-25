@@ -751,7 +751,8 @@ impl Render for OverviewView {
             ))
             .child(section(
                 t(cx, docker::ENGINE_ENGINE_TITLE, &[]),
-                key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts),
+                key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts)
+                    .data_values(),
             ));
         mark(
             "docker-engine-overview",

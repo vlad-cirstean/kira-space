@@ -36,6 +36,8 @@ pub enum ButtonVariant {
     DialogDeny,
     DialogDanger,
     Title,
+    /// The bordered trigger of a picker, as a select looks.
+    Field,
 }
 
 impl ButtonVariant {
@@ -52,6 +54,7 @@ impl ButtonVariant {
             Self::DialogDeny => "dialog-deny",
             Self::DialogDanger => "dialog-danger",
             Self::Title => "title",
+            Self::Field => "field",
         }
     }
 
@@ -318,6 +321,11 @@ impl ActionButton {
         let field = Some(colours::BG_INPUT.hsla());
         let mut look = match self.variant {
             ButtonVariant::Ghost => Look::plain(colours::FG, colours::FG, field),
+            ButtonVariant::Field => Look {
+                fill: Some(colours::BG_INPUT.hsla()),
+                border: Some(colours::BORDER.hsla()),
+                ..Look::plain(colours::FG, colours::FG, None)
+            },
             ButtonVariant::Link => Look::plain(colours::ACCENT, colours::ACCENT, None),
             ButtonVariant::LinkMeta => Look::plain(colours::FG_MUTED, colours::FG_MUTED, None),
             ButtonVariant::Toolbar => {
@@ -412,11 +420,13 @@ impl RenderOnce for ActionButton {
             .border_1()
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
-            .font_weight(if self.variant == ButtonVariant::LinkMeta {
-                FontWeight::NORMAL
-            } else {
-                FontWeight::MEDIUM
-            })
+            .font_weight(
+                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field) {
+                    FontWeight::NORMAL
+                } else {
+                    FontWeight::MEDIUM
+                },
+            )
             .text_scale(match (self.variant, size) {
                 (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status) => TextSize::Sm,
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
@@ -447,6 +457,9 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
         };
+        if self.variant == ButtonVariant::Field {
+            el = el.px(px(lengths::S_4));
+        }
         if let Some(fill) = look.fill {
             el = el.bg(fill);
         }
