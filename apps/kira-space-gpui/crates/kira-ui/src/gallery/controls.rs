@@ -13,8 +13,8 @@ use crate::controls::{
     QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
     chip, clamped, clipped_medium, code_block, colour_chip, colour_dot, detail_section, disclosure,
     empty_state, error_alert, error_alert_around, error_chip, flush_detail_section, focus_for,
-    full_error, glyph_line_sm, inline_state, kbd, key_value_list, key_value_row, meter,
-    module_start, muted_xs_of, path_chip, progress, progress_toned, query_view, row_error,
+    full_error, glyph_line_sm, icon_button, inline_state, kbd, key_value_list, key_value_row,
+    meter, module_start, muted_xs_of, path_chip, progress, progress_toned, query_view, row_error,
     save_error, script_progress, skeleton, spinner, split_button, status_dot, subtle, value_button,
     value_chip,
 };
@@ -29,6 +29,7 @@ use crate::tokens::{colours, lengths};
 /// The widgets this page draws, one name per public widget of `controls`.
 pub const WIDGETS: &[&str] = &[
     "action_button",
+    "icon_button",
     "split_button",
     "badge",
     "branch_chip",
@@ -241,6 +242,7 @@ fn buttons() -> impl IntoElement {
                     .tone(Tone::Error)
                     .label("Error tone")
                     .into_any_element(),
+                icon_button("button-icon-bare", "edit", "Edit").into_any_element(),
                 split_button(
                     action_button("button-split").icon("add").label("Split"),
                     "button-split-menu",
