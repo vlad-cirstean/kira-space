@@ -100,8 +100,12 @@ const widgetColours = async (page: UiPage) => {
   ];
   return Promise.all(parts.map((part) => style(part, 'color')));
 };
+// The neighbour draws only its icon while no environment is active, so its ink is the icon's.
 const envColour = (page: UiPage) =>
-  style(page.locator('[data-testid="status-environment"]'), 'color');
+  style(
+    page.locator(`[data-testid="status-environment"] ${codicon('server-environment')}`),
+    'color',
+  );
 
 // Unhovered, every part shares one colour, equal to the neighbouring status item.
 async function expectOneColour(page: UiPage): Promise<string> {
