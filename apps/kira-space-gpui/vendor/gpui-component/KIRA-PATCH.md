@@ -33,7 +33,7 @@ control heights) at three quarters of its web twin.
 with app content, `Diff::rows_above` adds app rows before source lines (`DiffBoxKind::RowAbove`),
 `DiffAnnotation::bare` drops the card's frame, `Diff::on_line_hover_change` names the line left as well
 as the one entered, and `DiffState::unfold_line` and `selected_source_lines` unfold one line and read
-the selection.
+the selection. `DiffBoxKind::Line` says whether characters in it are painted as changed.
 
 `src/diff/mod.rs`: `Diff::line_edge` paints a bar at the leading edge of a line's gutter, taking no
 room, for the reviewed rail.
@@ -44,4 +44,4 @@ sized once. A 5 MB diff holds about 1.9 million spans, at 120 bytes each upstrea
 `src/diff/mod.rs`: `Diff::look` takes a `DiffLook` and draws as a code editor does: fixed line number
 columns (with room before the original one in a split diff), a narrow sign lane, no row padding, the
 changed line and word fills from the app over the code only, and a slash hatch where one side lacks a
-line. Without it the drawing is upstream's.
+line. Without it the drawing is upstream's. `DiffInlineUnit::Character` emphasizes runs on paired lines however little they share.

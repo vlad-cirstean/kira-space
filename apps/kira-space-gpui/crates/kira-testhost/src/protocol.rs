@@ -31,6 +31,9 @@ pub(crate) enum Command {
         clicks: Option<usize>,
         #[serde(default)]
         modifiers: Vec<String>,
+        /// The focus stays where it is, as under a DOM `element.click()`.
+        #[serde(default)]
+        hold_focus: bool,
     },
     Wheel {
         x: f32,
@@ -54,6 +57,10 @@ pub(crate) enum Command {
     },
     /// Takes the keyboard focus away from whatever holds it.
     Blur {},
+    /// Whether the app's window is the active one, as when the user leaves for another app.
+    Activate {
+        active: bool,
+    },
     /// The text selected in the window, as copy would take it.
     Selection {},
     /// Switches the app to the pseudo-locale.

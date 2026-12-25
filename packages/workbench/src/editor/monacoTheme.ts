@@ -24,9 +24,17 @@ function normalizeColor(color: string): string {
   if (!normalizeCanvasCtx) return color; // no canvas 2D support — pass through rather than throw
   normalizeCanvasCtx.fillStyle = '#000000'; // known-good reset, so an invalid `color` leaves this
   normalizeCanvasCtx.fillStyle = color;
+  const byte = (n: number): string => n.toString(16).padStart(2, '0');
+  // A painted pixel is premultiplied and reads back a step off; the serialised colour is exact.
+  const exact = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(
+    String(normalizeCanvasCtx.fillStyle),
+  );
+  if (exact) {
+    const [, red, green, blue, alpha] = exact.map(Number);
+    return `#${byte(red)}${byte(green)}${byte(blue)}${byte(Math.round(alpha * 255))}`;
+  }
   normalizeCanvasCtx.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = normalizeCanvasCtx.getImageData(0, 0, 1, 1).data;
-  const byte = (n: number): string => n.toString(16).padStart(2, '0');
   return `#${byte(r)}${byte(g)}${byte(b)}${byte(a)}`;
 }
 
