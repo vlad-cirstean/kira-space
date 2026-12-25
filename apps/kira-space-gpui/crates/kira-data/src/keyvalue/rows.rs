@@ -11,6 +11,7 @@ use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{Height, Space};
+use kira_ui::{column, row};
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
@@ -44,10 +45,7 @@ pub(crate) fn value_column(name: String, data_type: String) -> ColumnDescriptor 
 }
 
 pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
-    let cell = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
+    let cell = row(Space::S2)
         .pad_x(Space::S4)
         .h_full()
         .border_r(px(HAIRLINE))
@@ -230,7 +228,7 @@ impl KeyValuePane {
     }
 
     pub(super) fn table(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut table = div().flex().flex_col().size_full();
+        let mut table = column(Space::S0).size_full();
         table = table.child(header(self.shown.as_deref(), cx));
         let drawn = self.drawn_rows();
         let loaded = self.shown.as_ref().map_or(0, |p| p.row_count);

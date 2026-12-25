@@ -28,6 +28,7 @@ use kira_query::query::Query;
 use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
@@ -351,7 +352,7 @@ impl ProofWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut column = div().flex_1().min_h_0().flex().flex_col();
+        let mut column = column(Space::S0).flex_1().min_h_0();
         if let Some(stale) = self.stale {
             column = column.child(self.stale_strip(stale, cx));
         }
@@ -452,11 +453,9 @@ impl ProofWindow {
 
 /// The window body: a rounded pane in a chrome gutter.
 fn framed(pane: impl IntoElement) -> AnyElement {
-    div()
+    column(Space::S0)
         .flex_1()
         .min_h_0()
-        .flex()
-        .flex_col()
         .pad_x(Space::S3)
         .pb(Space::S1.px())
         .bg(colours::BG_CHROME.hsla())
@@ -469,10 +468,8 @@ impl Render for ProofWindow {
         let detail = self.detail().cloned();
         let header = self.header(detail.as_ref(), cx);
         let centre = self.centre(detail.as_ref(), window, cx);
-        let column = div()
+        let column = column(Space::S0)
             .size_full()
-            .flex()
-            .flex_col()
             .line_height(gpui::relative(BODY_LINE))
             .bg(colours::BG_CHROME.hsla())
             .child(header)

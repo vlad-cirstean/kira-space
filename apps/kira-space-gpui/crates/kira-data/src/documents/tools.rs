@@ -1,6 +1,7 @@
 //! The head, toolbar and find row of a document tab.
 
 use kira_ui::controls::tool_button;
+use kira_ui::row;
 use kira_ui::scale::{FILTER_BAR_H, HAIRLINE};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Separator, Space, Width, separator};
@@ -242,11 +243,8 @@ impl DocumentView {
             .disabled(why.is_some())
             .on_press(press(cx, |view, window, cx| view.on_add(window, cx)));
         let add = mark("document-add-wrap", div().child(add));
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .h(px(FILTER_BAR_H))
             .child(
@@ -370,10 +368,7 @@ impl DocumentView {
                     view.record_history(cx);
                 });
             });
-        let bar = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let bar = row(Space::S4)
             .pad_x(Space::S4)
             .h(px(FILTER_BAR_H))
             .border_b(px(HAIRLINE))

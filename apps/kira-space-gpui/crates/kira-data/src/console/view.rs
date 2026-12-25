@@ -13,6 +13,7 @@ mod session;
 pub(super) use schema::{Held, hold};
 
 use gpui::relative;
+use kira_ui::row;
 use kira_ui::scale::CONSOLE_EDITOR_SHARE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Height, Space, column};
@@ -548,11 +549,8 @@ impl ConsoleView {
         } else {
             studio::CONSOLE_NEW_RESULT_SET_REPLACE_TOOLTIP
         };
-        div()
-            .flex()
+        row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .min_h(Height::Bar.px())
             .child(
@@ -711,11 +709,9 @@ impl Render for ConsoleView {
             cx,
         );
         // The view's chords are bound in this context.
-        let mut root = div()
+        let mut root = column(Space::S0)
             .key_context("KiraView")
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .child(head)
             .child(self.toolbar(cx))
@@ -737,7 +733,7 @@ impl Render for ConsoleView {
         self.cell_panel
             .update(cx, |panel, cx| panel.show(selected, window, cx));
         let content = celleditor::dock(root.into_any_element(), &self.cell_panel, &self.layout, cx);
-        let frame = div().size_full().flex().flex_col().min_h_0().child(content);
+        let frame = column(Space::S0).size_full().min_h_0().child(content);
         mark("console-view", frame).data("path", self.path.clone())
     }
 }

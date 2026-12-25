@@ -16,6 +16,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::row;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{Space, Width};
 use kira_wire::Json;
@@ -196,9 +197,7 @@ pub(crate) fn pager<V: Paged>(
     let last = state.last(view.position().1);
     let input = view.jump_input();
     let value = input.read(cx).value();
-    let bar = div()
-        .flex()
-        .items_center()
+    let bar = row(Space::S0)
         .child(
             button(
                 "pager-first",

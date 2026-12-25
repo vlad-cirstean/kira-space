@@ -14,6 +14,7 @@ use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::column;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::RECORD_PREVIEW_H;
@@ -431,10 +432,8 @@ impl DataView {
     /// The first row of `page`, a line per column, masked as the grid draws it.
     fn preview_rows(&self, page: &TabularPage, targets: &[String], cx: &App) -> AnyElement {
         let masks = self.privacy.masks.as_ref();
-        let mut body = div()
+        let mut body = column(Space::S0)
             .id("fk-preview-rows")
-            .flex()
-            .flex_col()
             .max_h(gpui::px(RECORD_PREVIEW_H))
             .overflow_y_scroll();
         for (column, chunk) in page.columns.iter().zip(&page.chunks) {

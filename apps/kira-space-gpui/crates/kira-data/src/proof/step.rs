@@ -4,6 +4,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::{Height, IconSize, Space, Width};
+use kira_ui::{column, row};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -536,10 +537,8 @@ impl StepView {
                     .max_w_full()
                     .max_h_full()
                     .object_fit(ObjectFit::ScaleDown);
-                let centred = div()
+                let centred = row(Space::S0)
                     .size_full()
-                    .flex()
-                    .items_center()
                     .justify_center()
                     .overflow_hidden()
                     .child(picture);
@@ -654,13 +653,11 @@ impl Render for StepView {
         let cell = self.cell.clone();
         self.panel
             .update(cx, |panel, cx| panel.show(cell, window, cx));
-        let mut column = div().size_full().flex().flex_col().min_h_0();
+        let mut column = column(Space::S0).size_full().min_h_0();
         match (&step, failed) {
             (Some(step), _) => {
                 let source = badge("proof-step-source").child(text(step.source.clone()));
-                let title = div()
-                    .flex()
-                    .items_center()
+                let title = row(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .min_h(Height::ControlLg.px())
@@ -670,17 +667,9 @@ impl Render for StepView {
                         "proof-step-description",
                         div().child(text(step.description.clone())),
                     ));
-                let line = || {
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .tall(Height::ControlLg)
-                };
-                let header = div()
-                    .flex()
+                let line = || row(Space::S0).flex_none().tall(Height::ControlLg);
+                let header = row(Space::S4)
                     .items_start()
-                    .gap_by(Space::S4)
                     .pad_x(Space::S5)
                     .pad_y(Space::S4)
                     .child(
@@ -722,7 +711,10 @@ impl Render for StepView {
             }
         }
         let content = celleditor::dock(column.into_any_element(), &self.panel, &self.layout, cx);
-        let frame = div().size_full().flex().flex_col().min_h_0().child(content);
+        let frame = kira_ui::column(Space::S0)
+            .size_full()
+            .min_h_0()
+            .child(content);
         mark("proof-step", frame)
             .data("ready", self.ready.to_string())
             .data("step-key", self.key.clone())

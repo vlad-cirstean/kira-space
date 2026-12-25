@@ -11,6 +11,7 @@ use kira_i18n::Translator;
 use kira_i18n::format::relative;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
+use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -231,11 +232,8 @@ impl CellPanel {
                         .ok();
                 }
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_by(Space::S2)
             .child(zone)
             .child(
                 div()
@@ -264,11 +262,8 @@ impl CellPanel {
         });
         mark(
             "cell-editor-timestamp-pane",
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S2)
                 .flex_none()
-                .gap_by(Space::S2)
                 .pad_x(Space::S4)
                 .child(card)
                 .child(row)

@@ -15,6 +15,7 @@ use kira_ui::scale::{PENDING_LIST_H, PREVIEW_BOX_H};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Space, Width};
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 
 use super::DataView;
@@ -128,16 +129,14 @@ impl DataView {
                 move |window, cx| view.update(cx, |view, cx| view.toggle_preview(window, cx))
             });
         let title = text(say(common::CHANGES_PENDING_TITLE, cx));
-        let head = div()
-            .flex()
-            .items_center()
+        let head = row(Space::S0)
             .justify_between()
             .pad_x(Space::S4)
             .child(title)
             .child(close);
         let tab = self.edit.preview.as_ref().map_or(SQL, |p| p.tab);
         let tab = if cells.is_empty() { SQL } else { tab };
-        let mut panel = div().flex().flex_col().wide(Width::W120).child(head);
+        let mut panel = column(Space::S0).wide(Width::W120).child(head);
         if !cells.is_empty() {
             let item = |value: &str, label: SharedString| ToggleItem {
                 value: value.to_owned().into(),
@@ -203,19 +202,14 @@ impl DataView {
             .find(|c| Some(&c.id) == wanted.as_ref())
             .or_else(|| cells.first())
             .cloned();
-        let mut list = div()
+        let mut list = column(Space::S0)
             .id("pending-diff-list")
-            .flex()
-            .flex_col()
             .max_h(px(PENDING_LIST_H))
             .overflow_y_scroll();
         for cell in cells {
             list = list.child(self.changed_cell(cell, shown.as_ref(), cx));
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .child(mark("pending-diff-list", list.thumbs()));
+        let mut body = column(Space::S0).child(mark("pending-diff-list", list.thumbs()));
         let diff = shown.map(|cell| {
             let kept = self
                 .edit
@@ -253,11 +247,8 @@ impl DataView {
     ) -> impl IntoElement + use<> {
         let chosen = shown.is_some_and(|s| s.id == cell.id);
         let id = cell.id.clone();
-        let mut row = div()
+        let mut row = row(Space::S2)
             .id(SharedString::from(cell.id.clone()))
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
             .pad_x(Space::S4)
             .cursor_pointer()
             .child(muted(cell.key_label.clone()))

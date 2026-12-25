@@ -6,6 +6,7 @@ mod tools;
 
 pub(crate) use rows::{cell, option_row, shown_text, value_column};
 
+use kira_ui::{Space, column};
 use std::rc::Rc;
 
 use gpui::prelude::*;
@@ -355,7 +356,7 @@ impl KeyValuePane {
             );
             return mark("keyvalue-reconnect", div().size_full().child(panel)).into_any_element();
         }
-        let mut body = div().flex().flex_col().size_full();
+        let mut body = column(Space::S0).size_full();
         if !self.host.preview && self.stale(cx) {
             body = body.child(view::stale_strip(
                 "keyvalue-stale",
@@ -496,17 +497,15 @@ impl Render for KeyValuePane {
             window,
             cx,
         );
-        let mut root = div()
+        let mut root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)
-            .flex()
-            .flex_col()
             .size_full();
         if tab {
             root = root.child(self.head(cx)).child(self.chrome_bar(cx));
         }
         let body = self.body(window, cx);
-        let root = root.child(div().flex_1().min_h_0().flex().flex_col().child(body));
+        let root = root.child(column(Space::S0).flex_1().min_h_0().child(body));
         let pane = mark("keyvalue-pane", root);
         if !tab {
             return pane.into_any_element();

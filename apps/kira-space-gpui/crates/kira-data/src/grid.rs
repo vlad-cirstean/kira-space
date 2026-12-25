@@ -14,6 +14,7 @@ mod suggest;
 mod tips;
 mod tools;
 
+use kira_ui::{Space, column};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -720,12 +721,10 @@ impl Render for DataView {
             window,
             cx,
         ));
-        let mut root = div()
+        let mut root = column(Space::S0)
             .id("data-view")
             .key_context(KeyScope::View.key_context().unwrap_or_default())
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .on_key_down(cx.listener(Self::view_key))
             .child(self.head(cx))

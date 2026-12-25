@@ -1,5 +1,6 @@
 //! What the data views share.
 
+use kira_ui::{Space, row};
 use std::rc::Rc;
 
 use gpui::{
@@ -422,11 +423,9 @@ pub(crate) fn view_head(
     let brand = record.and_then(|r| engine_icon(&r.kind));
     head = head.children(brand.map(|brand| {
         let side = IconSize::Sm.px();
-        div()
-            .flex()
+        row(Space::S0)
             .flex_none()
             .size(px(ICON_BOX))
-            .items_center()
             .justify_center()
             .child(mark(
                 "kind-icon",
@@ -434,11 +433,9 @@ pub(crate) fn view_head(
             ))
     }));
     let slot = |colour: gpui::Hsla| {
-        div()
-            .flex()
+        row(Space::S0)
             .flex_none()
             .size(px(ICON_BOX))
-            .items_center()
             .justify_center()
             .text_color(colour)
             .child(icon(glyph).sized(IconSize::Sm))

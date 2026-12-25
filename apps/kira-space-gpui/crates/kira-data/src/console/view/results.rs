@@ -13,6 +13,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
 use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
+use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
@@ -112,12 +113,9 @@ impl ConsoleView {
             .items()
             .iter()
             .any(|r| r.seq == seq && matches!(r.page, Body::KeyValue(_)));
-        let name = div()
+        let name = row(Space::S2)
             .id(("console-result", seq))
-            .flex()
-            .items_center()
             .min_w_0()
-            .gap_by(Space::S2)
             .children(planned.then(|| icon("list-tree")))
             .children(listed.then(|| icon("json")))
             .children(keyed.then(|| icon("symbol-key")))
@@ -171,11 +169,8 @@ impl ConsoleView {
     pub(super) fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let active = self.run.results.active().map(|r| r.seq);
         let items: Vec<u64> = self.run.results.items().iter().map(|r| r.seq).collect();
-        let mut strip = div()
+        let mut strip = row(Space::S1)
             .id("console-result-strip")
-            .flex()
-            .items_center()
-            .gap_by(Space::S1)
             .pad_x(Space::S4)
             .min_w_0()
             .overflow_x_scroll();
@@ -246,11 +241,9 @@ impl ConsoleView {
                 mark("console-result-grid", grid).into_any_element()
             }
         };
-        let panel = div()
+        let panel = column(Space::S0)
             .flex_1()
             .flex_basis(relative(CONSOLE_RESULTS_SHARE))
-            .flex()
-            .flex_col()
             .min_h_0()
             .children(self.stale_strip(cx))
             .child(mark("console-result-strip", strip))

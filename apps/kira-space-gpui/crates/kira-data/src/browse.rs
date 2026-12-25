@@ -6,6 +6,7 @@ mod menu;
 
 use kira_ui::panel::ToolbarKind;
 use kira_ui::panel::toolbar;
+use kira_ui::{Space, column};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -588,10 +589,8 @@ impl Render for BrowseView {
             window,
             cx,
         ));
-        let mut root = div()
+        let mut root = column(Space::S0)
             .key_context("KiraView")
-            .flex()
-            .flex_col()
             .size_full()
             .child(self.head(cx))
             .child(self.toolbar(cx));

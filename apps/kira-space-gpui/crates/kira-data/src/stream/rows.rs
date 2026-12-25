@@ -312,10 +312,8 @@ impl StreamView {
         };
         let list = row_list("stream-rows", "stream-row", drawn, &self.list, acts, cx);
         let list = mark("virtual-list", div().flex_1().min_h_0().child(list));
-        div()
+        kira_ui::column(Space::S0)
             .id("stream-table")
-            .flex()
-            .flex_col()
             .size_full()
             .on_drag_move(cx.listener(|view, event, _, cx| view.drag_column(event, cx)))
             .on_drop(cx.listener(|view, _: &Resizing, _, cx| view.save(cx)))

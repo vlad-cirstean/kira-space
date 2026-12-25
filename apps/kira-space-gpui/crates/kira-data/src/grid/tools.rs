@@ -1,6 +1,7 @@
 //! The head, the data and filter toolbars, the columns popover, sorting and column order.
 
 use kira_ui::controls::tool_button;
+use kira_ui::row;
 use kira_ui::scale::FILTER_BAR_H;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Height, Separator, Space, Width, separator};
@@ -312,11 +313,8 @@ impl DataView {
         let strategy = self.rows.as_ref().map_or("offset", |rows| {
             pager::strategy_name(rows.page().position.strategy)
         });
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .tall(Height::Bar);
         bar = bar
@@ -574,10 +572,7 @@ impl DataView {
                     view.open_history(window.mouse_position(), cx)
                 });
             });
-        let bar = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let bar = row(Space::S4)
             .pad_x(Space::S4)
             .h(px(FILTER_BAR_H))
             .child(history)

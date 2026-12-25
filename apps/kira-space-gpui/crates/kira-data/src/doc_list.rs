@@ -4,6 +4,7 @@
 use gpui::relative;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
+use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
 use kira_ui::{IconSize, Space, Width};
@@ -443,17 +444,14 @@ fn draw_row<V: DocList>(
     };
     let fields = doc.root().map_or(0, |r| r.children.len());
     let fields = counted(studio::DOCUMENTS_ROW_FIELD_COUNT_STATUS, fields as i64, cx);
-    let head = div()
+    let head = kira_ui::row(Space::S3)
         .id(("document-head", row))
         .aria_selected(selected)
         .aria_label(doc.id_label.clone())
         .when_some(stop.then(|| state.focus.clone()), |el, focus| {
             el.track_focus(&focus)
         })
-        .flex()
         .flex_none()
-        .items_center()
-        .gap_by(Space::S3)
         .w_full()
         .h(px(HEAD))
         .pad_x(Space::S4)
@@ -521,9 +519,7 @@ fn draw_row<V: DocList>(
         .search_preview()
         .filter(|_| body.is_none() && matched.is_some())
         .map(|scan| preview(doc, &scan.borrow()));
-    let element = div()
-        .flex()
-        .flex_col()
+    let element = column(Space::S0)
         .w_full()
         .h_full()
         .on_mouse_down(
@@ -554,10 +550,8 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
                 .into_iter()
                 .map(|line| tree_line(row, &line, cx))
                 .collect();
-            let tree = div()
+            let tree = column(Space::S0)
                 .id(("document-tree", row))
-                .flex()
-                .flex_col()
                 .pad_y(Space::S2)
                 .overflow_x_scroll()
                 .children(lines);
@@ -615,11 +609,8 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         )
         .into_any_element()
     };
-    let element = div()
-        .flex()
+    let element = kira_ui::row(Space::S1)
         .flex_none()
-        .items_center()
-        .gap_by(Space::S1)
         .h(px(LINE))
         .pl(Space::S3.px() + px(INDENT * line.depth as f32))
         .pr(Space::S4.px())

@@ -26,6 +26,7 @@ use kira_ui::scale::HAIRLINE;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{Height, Space, Width};
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::Json;
 use kira_wire::model::{ColumnMeta, DefinitionSection, IndexMeta};
@@ -48,9 +49,7 @@ const EMPTY_COMMENT: Width = Width::W30;
 
 /// A column's box: full height, divided from the next.
 fn boxed() -> Div {
-    div()
-        .flex()
-        .items_center()
+    row(Space::S0)
         .h_full()
         .min_w_0()
         .pad_x(Space::S4)
@@ -74,7 +73,7 @@ fn data_cell(cell: Div) -> Mark<Div> {
 }
 
 fn line(cx: &gpui::App) -> Div {
-    div().flex().items_center().h(row_height(cx))
+    row(Space::S0).h(row_height(cx))
 }
 
 /// A table row a spec and a screen reader find by its role.
@@ -100,10 +99,7 @@ fn head_row(labels: Vec<(Option<f32>, SharedString)>, cx: &gpui::App) -> Div {
 
 fn section(label: SharedString, count: Option<usize>) -> (Div, Div) {
     let label = SharedString::from(label.to_uppercase());
-    let mut heading = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S3)
+    let mut heading = row(Space::S3)
         .pad_x(Space::S3)
         .tall(Height::ControlSm)
         .text_scale(TextSize::Sm)
@@ -112,7 +108,7 @@ fn section(label: SharedString, count: Option<usize>) -> (Div, Div) {
     if let Some(count) = count {
         heading = heading.child(div().ml_auto().child(text(count.to_string())));
     }
-    (div().flex().flex_col(), heading.mb(Space::S3.px()))
+    (column(Space::S0), heading.mb(Space::S3.px()))
 }
 
 /// A headed section whose body opens with the column names of its table.
@@ -294,7 +290,7 @@ impl DefinitionView {
                     .contains(&column.name.as_str())
                     .then(|| key_text(false, cx))
             };
-            let mut kind = div().flex().items_center().gap_by(Space::S2).child(
+            let mut kind = row(Space::S2).child(
                 div()
                     .text_color(type_colour(glyph).hsla())
                     .child(text(column.data_type.clone())),
@@ -591,13 +587,10 @@ impl DefinitionView {
         if let Some(loaded) = self.loaded.as_ref().filter(|_| collection) {
             parts.push(self.validation(loaded, cx));
         }
-        let body = div()
+        let body = column(Space::S6)
             .id("definition-body")
             .flex_1()
             .min_h_0()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S6)
             .pad(Space::S5)
             .overflow_y_scroll()
             .track_scroll(&self.scroll)

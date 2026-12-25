@@ -26,6 +26,7 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
 use kira_ui::{Height, Space};
+use kira_ui::{column, row};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
@@ -401,11 +402,8 @@ impl DefinitionView {
                     view.update(cx, |view, cx| view.toggle_search(window, cx));
                 })
         };
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S3)
             .flex_none()
-            .items_center()
-            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .min_h(Height::Row.px())
             .child(refresh)
@@ -503,10 +501,8 @@ impl Render for DefinitionView {
             text_find::search(self, cx);
         }
         let connected = view::connected(&self.connection_id, cx);
-        let mut root = div()
+        let mut root = column(Space::S0)
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .child(self.head(cx))
             .child(self.toolbar(cx));
@@ -518,10 +514,7 @@ impl Render for DefinitionView {
         }
         let notes = self.loaded.as_ref().map(|l| l.definition.notes.clone());
         if let Some(notes) = notes.filter(|n| self.pane == "source" && !n.is_empty()) {
-            let lines = div()
-                .flex()
-                .flex_col()
-                .children(notes.into_iter().map(text));
+            let lines = column(Space::S0).children(notes.into_iter().map(text));
             let strip = alert(AlertVariant::Info).strip(true).child(lines);
             root = root.child(mark("definition-notes", strip));
         }

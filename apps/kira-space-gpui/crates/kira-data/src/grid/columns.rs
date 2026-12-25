@@ -1,6 +1,7 @@
 //! The columns popover: a draft of shown columns and their order, applied when it closes.
 
 use kira_ui::Space;
+use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 
@@ -222,7 +223,7 @@ impl DataView {
                 reveal.update(cx, |view, cx| view.reveal_column(&target, cx));
             });
         let onto = name.to_owned();
-        let row = div()
+        let row = row(Space::S0)
             .id(SharedString::from(format!("column-{name}")))
             .key_context(Scope::List.key_context().unwrap_or_default())
             .on_action(move |chord: &Shortcut, _, cx| {
@@ -234,8 +235,6 @@ impl DataView {
                 let (view, name) = &stepped;
                 view.update(cx, |view, cx| view.step_column(name, down, cx));
             })
-            .flex()
-            .items_center()
             .justify_between()
             .child(checkbox)
             .child(eye)

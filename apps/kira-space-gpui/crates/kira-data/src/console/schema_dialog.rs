@@ -2,6 +2,7 @@
 
 use kira_ui::Space;
 use kira_ui::controls::muted;
+use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
@@ -222,11 +223,8 @@ impl SchemaDialog {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.save(window, cx)).ok();
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_1()
-            .items_center()
-            .gap_by(Space::S2)
             .child(div().flex_1().min_w_0().child(note))
             .child(save);
         [mark("dialog-footer", row)
