@@ -168,7 +168,7 @@ impl gpui::RenderOnce for FormCheckbox {
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
             .focus_ring();
-        // A bare box is the control itself: a frame round it would take room the web's ring has not.
+        // A bare box is the control itself: a frame would take room the web's ring has not.
         let el = if self.bare {
             boxed(el, on, edge, glyph).when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
         } else {
