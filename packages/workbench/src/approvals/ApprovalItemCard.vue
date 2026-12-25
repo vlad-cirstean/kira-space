@@ -200,6 +200,7 @@ const detailsOpen = ref(false);
             class="h-control-lg gap-1.5 px-2 text-kira-md font-medium [&>svg]:size-3.5"
             :class="verdict.hue && HUE_CLASS[verdict.hue]"
             data-testid="approval-operation"
+            :data-hue="verdict.hue ?? ''"
           >
             <CodiconIcon :name="verdict.icon" :size="16" />
             {{ verdict.label }}
@@ -221,6 +222,7 @@ const detailsOpen = ref(false);
             class="h-control-lg gap-1.5 px-2 text-kira-md"
             :class="FACT_CLASS[fact.tone]"
             :data-testid="fact.testid ?? 'approval-fact'"
+            :data-tone="fact.tone"
           >
             <CodiconIcon :name="fact.icon" :size="13" />
             {{ fact.text }}
@@ -274,6 +276,7 @@ const detailsOpen = ref(false);
               class="inline-flex items-center gap-1.5 text-kira-md"
               :class="TONE_TEXT[risk.tone]"
               :data-testid="risk.testid"
+              :data-tone="risk.tone"
               v-bind="risk.attrs"
             >
               <CodiconIcon :name="TONE_GLYPH[risk.tone]" :size="13" />

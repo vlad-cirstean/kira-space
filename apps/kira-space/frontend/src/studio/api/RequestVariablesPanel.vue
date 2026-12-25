@@ -198,6 +198,7 @@ function openAll(): void {
           class="grid min-h-9 grid-cols-[9rem_1fr_auto] items-center gap-2 px-3"
           :data-testid="`request-var-${row.name}`"
           :data-state="row.state"
+          :data-source="row.state"
         >
           <span
             class="min-w-0 truncate font-data text-kira-md"

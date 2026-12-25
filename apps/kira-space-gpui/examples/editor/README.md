@@ -34,7 +34,7 @@ Unknown argument or unreadable file: exit 2.
 
 ## Screenshots
 
-`shots/editor-*.png`, 2050x1305 under openbox (title bar included), `driver=llvmpipe`. Each opened and read.
+Written to `shots/` (git-ignored), 2050x1305 under openbox (title bar included), `driver=llvmpipe`.
 
 | Shot | Arguments | Shows |
 |---|---|---|

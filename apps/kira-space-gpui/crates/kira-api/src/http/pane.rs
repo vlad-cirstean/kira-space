@@ -1,6 +1,6 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
-use kira_ui::ScrollThumbs as _;
+use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::rc::Rc;
 
 use gpui::{
@@ -296,14 +296,19 @@ impl HttpView {
             RequestPane::Params => self.scrolled("http-params-scroll", &self.tables.params),
             RequestPane::Headers => self.scrolled("http-headers-scroll", &self.tables.headers),
             RequestPane::Body => self.body_pane(cx),
-            RequestPane::Settings => div()
-                .id("http-settings-scroll")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
-                .child(self.settings_pane(window, cx))
-                .thumbs()
-                .into_any_element(),
+            RequestPane::Settings => {
+                let scroller = div()
+                    .id("http-settings-scroll")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.settings_scroll)
+                    .child(self.settings_pane(window, cx))
+                    .thumbs_of(&self.settings_scroll);
+                mark("http-settings-scroll", scroller)
+                    .scroll(&self.settings_scroll)
+                    .into_any_element()
+            }
         };
         let mut pane = div().flex().flex_col().size_full().min_h_0();
         if self.core.filter_open && self.filterable() {

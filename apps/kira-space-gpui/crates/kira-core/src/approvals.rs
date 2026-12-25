@@ -206,6 +206,19 @@ pub enum Tone {
     Error,
 }
 
+impl Tone {
+    /// The name a card's `data-tone` carries.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Neutral => "neutral",
+            Self::Ok => "ok",
+            Self::Caution => "caution",
+            Self::Warn => "warn",
+            Self::Error => "error",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Fact {
     pub text: SharedString,
@@ -283,6 +296,11 @@ pub trait ApprovalKind {
     }
 
     fn verdict(&self, _item: &Item, _cx: &App) -> Option<Verdict> {
+        None
+    }
+
+    /// The mark before the target's name.
+    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
         None
     }
 

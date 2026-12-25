@@ -84,6 +84,7 @@ pub(crate) fn tone_chip(
         .child(text(label))
         .tooltip(tooltip_of(tooltip_card(SharedString::from(meaning))));
     mark(testid, chip)
+        .variant(variant.name())
         .data("tone", tone)
         .font_data()
         .into_any_element()
