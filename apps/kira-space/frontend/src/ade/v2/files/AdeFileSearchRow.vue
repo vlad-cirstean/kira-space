@@ -88,7 +88,9 @@ function onDblClick(): void {
       row.matchCount
     }}</span>
     <TextTooltip v-if="row.fileTruncated" :text="t('space.ade.files.search.truncated.tooltip')"
-      ><span class="text-kira-sm text-subtle">+</span></TextTooltip
+      ><span class="text-kira-sm text-subtle" data-testid="ade-files-search-cut"
+        >+</span
+      ></TextTooltip
     >
   </div>
   <!-- biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and the arrows come from useListNavigation on the list. -->
