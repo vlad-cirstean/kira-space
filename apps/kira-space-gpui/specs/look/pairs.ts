@@ -16,6 +16,8 @@ export interface Finding {
   state: string;
   testid: string;
   attrs: Record<string, string>;
+  /** Test id of the node's paired parent, which names a node too common to speak of alone. */
+  under?: string;
   /** The string of the text the value belongs to. */
   text?: string;
   prop: string;
@@ -280,6 +282,9 @@ function node(
     putter(run, lone)('present', side === 'web' ? 'yes' : 'no', side === 'web' ? 'no' : 'yes');
   }
   texts(run, [found.web, found.gpui]);
+  for (const finding of run.findings.slice(before)) {
+    if (finding.testid === web.testid) finding.under = a.testid;
+  }
   children(run, found.web, found.gpui, roots, off);
 }
 

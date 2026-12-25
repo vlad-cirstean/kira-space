@@ -4,6 +4,8 @@
 
 interface Row {
   state?: RegExp;
+  /** The paired parent's test id. */
+  under?: RegExp;
   /** The web value. */
   web?: RegExp;
   /** The GPUI value. */
@@ -289,7 +291,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^proof-step-description$/,
-    within: 5,
+    within: 6.5,
     prop: /^(y|h|text centre y)$/,
     reason: "the web's heading box holds its padding and GPUI's mark the words alone",
   },
@@ -305,6 +307,15 @@ export const ACCEPTED: Accepted[] = [
     web: /^(14|4|1|#33333a|#c4c4cc|no)$/,
     prop: /^(w|h|background|radius|text|border .*)$/,
     reason: 'GPUI marks the box with its label, one focus target, and the web the 14px box alone',
+  },
+  {
+    state: /^docker/,
+    testid: /^docker-show-stopped$/,
+    web: /^68$/,
+    gpui: /^65$/,
+    prop: /^y$/,
+    reason:
+      "GPUI's mark is the 20px labelled row; the 14px box inside it sits where the web's does",
   },
   {
     state: /^operations/,
@@ -347,6 +358,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^docker--docker-logs|^docker-module--docker-logs/,
     testid: /^icon$/,
+    under: /^docker-logs$/,
     web: /^493\./,
     within: 4,
     prop: /^x$/,
@@ -374,7 +386,7 @@ export const ACCEPTED: Accepted[] = [
     reason: 'the web lines are 19.5px and GPUI snaps them to 18, moving what follows',
   },
   {
-    state: /^automations/,
+    state: /^automations-panel--run-dialog$/,
     testid: /^\(root\)$/,
     web: /^225\./,
     within: 1.6,
@@ -414,6 +426,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^docker/,
     testid: /^icon$/,
+    under: /^docker-endpoint-chip$/,
     web: /^72\./,
     within: 3.1,
     prop: /^x$/,
@@ -421,7 +434,7 @@ export const ACCEPTED: Accepted[] = [
       'gpui 0.3 has no letter spacing, so words the web tracks are narrower and what follows starts sooner',
   },
   {
-    state: /^docker/,
+    state: /^docker-module--docker-images$/,
     testid: /^\(root\)$/,
     web: /^58\./,
     within: 7,
@@ -437,15 +450,6 @@ export const ACCEPTED: Accepted[] = [
     gpui: /^no$/,
     prop: /^text$/,
     reason: 'GPUI marks the labeled control, which takes the words from the panel',
-  },
-  {
-    state: /^docker/,
-    testid: /^(docker-group-icon|icon)$/,
-    web: /^7\.5$/,
-    within: 9,
-    prop: /^y$/,
-    reason:
-      'the list is one uniform_list with one row height, so a compose group row is as tall as a container row',
   },
   {
     state: /^docker/,
@@ -510,14 +514,6 @@ export const ACCEPTED: Accepted[] = [
   },
   {
     state: /^operations/,
-    testid: /^(op-copy|icon|op-detail-line)$/,
-    web: /^(1354|1357|1237\.|1283|1276\.|1316)/,
-    within: 13.1,
-    prop: /^(x|w|text left|text right)$/,
-    reason: "the web's scrollbar takes 12px of the row; GPUI's thumb draws over it",
-  },
-  {
-    state: /^operations/,
     testid: /^op-detail$/,
     within: 4,
     prop: /^text right$/,
@@ -526,13 +522,34 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^operations/,
     testid: /^op-detail-error$/,
+    web: /^204$/,
+    gpui: /^1310$/,
     prop: /^text right$/,
     reason: 'the web records the words and GPUI the wrapped text box',
   },
   {
     state: /^automations/,
     testid: /^path-chip$/,
-    prop: /^(text|text right|text string)$/,
+    text: /^rec-1$/,
+    web: /^yes$/,
+    gpui: /^no$/,
+    prop: /^text$/,
+    reason: 'the web splits the path into two text nodes and GPUI draws one',
+  },
+  {
+    state: /^automations/,
+    testid: /^path-chip$/,
+    web: /^\/kira\/automations\/$/,
+    gpui: /^\/kira\/automations\/rec-1$/,
+    prop: /^text string$/,
+    reason: 'the web splits the path into two text nodes and GPUI draws one',
+  },
+  {
+    state: /^automations/,
+    testid: /^path-chip$/,
+    text: /^\/kira\/automations\/$/,
+    within: 34,
+    prop: /^text right$/,
     reason: 'the web splits the path into two text nodes and GPUI draws one',
   },
   {
@@ -543,7 +560,7 @@ export const ACCEPTED: Accepted[] = [
       'GPUI keeps the space before the folder link in the sentence; the web ends the node there',
   },
   {
-    state: /^automations/,
+    state: /^automations-panel--runs-panel$/,
     testid: /^(runs-toggle|\(root\))$/,
     web: /^(77\.|38\.)/,
     within: 5,
@@ -554,13 +571,24 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^automations/,
     testid: /^runs-empty$/,
+    within: 19,
     prop: /^text right$/,
     reason: 'the web records the first wrapped line and GPUI the text box',
   },
   {
-    state: /^automations|^colour-band--automations/,
-    testid: /^(script-list|\(root\))$/,
-    web: /^(42\.5|127\.5)$/,
+    state: /^automations-panel--runs-panel$/,
+    testid: /^script-list$/,
+    web: /^42\.5$/,
+    gpui: /^715$/,
+    prop: /^h$/,
+    reason:
+      "the web's list is as tall as its rows and GPUI's fills the panel; nothing is drawn by it",
+  },
+  {
+    state: /^colour-band--automations-script-rows$/,
+    testid: /^\(root\)$/,
+    web: /^127\.5$/,
+    gpui: /^615$/,
     prop: /^h$/,
     reason:
       "the web's list is as tall as its rows and GPUI's fills the panel; nothing is drawn by it",
@@ -582,6 +610,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^(proof-window|colour-band--proof-window)/,
     testid: /^icon$/,
+    under: /^proof-header$/,
     web: /^3$/,
     gpui: /^9$/,
     prop: /^y$/,
@@ -645,38 +674,35 @@ export const ACCEPTED: Accepted[] = [
   },
   {
     state: /^proof-window/,
-    testid: /^console-result-gutter-cell$/,
-    web: /^#212125$/,
-    gpui: /^#1b1b1e$/,
-    prop: /^background$/,
-    reason:
-      'rows pair by DOM order in a recycling grid, pairing a gutter cell with the empty one past the last row',
+    testid: /^grid-(host|null|focus)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^(present|text)$/,
+    reason: 'the GPUI grid marks parts SlickGrid leaves unnamed; both draw them',
   },
   {
     state: /^proof-window/,
-    testid: /^console-result-cell$/,
-    prop: /^text visible [xw]$/,
-    reason: 'rows and cells pair by DOM order in a recycling grid, not by column',
+    testid: /^grid-canvas$/,
+    web: /^739$/,
+    gpui: /^751$/,
+    prop: /^h$/,
+    reason: 'SlickGrid sizes its canvas to the viewport and the GPUI grid to its rows',
   },
   {
     state: /^proof-window/,
-    testid: /^grid-(canvas|host|focus|null)$/,
-    prop: /^(h|w|y|visible w|present|text)$/,
-    reason:
-      'SlickGrid recycles and sizes its own canvas; the GPUI grid marks its parts its own way, and the pictures match',
+    testid: /^editor-lines$/,
+    web: /^736$/,
+    gpui: /^240$/,
+    prop: /^h$/,
+    reason: "Monaco's line layer is as tall as the text and kira-editor's mark as the box shown",
   },
   {
     state: /^proof-window/,
-    testid: /^editor-(native-input|lines?|host)$/,
-    prop: /^(h|w|x|y|text|visible [xywh]|text visible [yh])$/,
-    reason:
-      "Monaco's hidden textarea and line layers; kira-editor marks its whole input, and the pictures match",
-  },
-  {
-    state: /^proof-window/,
-    testid: /^proof-markdown$/,
-    prop: /^text$/,
-    reason: 'the stated copy is one run of the source, so its words split unlike those drawn',
+    testid: /^editor-line$/,
+    text: /^select13asline_13,$/,
+    within: 16,
+    prop: /^text visible [yh]$/,
+    reason: "the line the box's edge cuts, which the two clip differently",
   },
   {
     state: /^proof-window/,
@@ -686,6 +712,13 @@ export const ACCEPTED: Accepted[] = [
     prop: /^y$/,
     reason:
       "the web's proof head measures 28px and its console rows 26px, which the row height spec states; GPUI has one head height",
+  },
+  {
+    state: /^(proof-window|colour-band--proof-window)/,
+    testid: /^proof-(task|steps|path)$/,
+    within: 1.7,
+    prop: /^x$/,
+    reason: 'GPUI snaps boxes to whole pixels and the web keeps fractions, adding up along a row',
   },
   // Shell.
   {
