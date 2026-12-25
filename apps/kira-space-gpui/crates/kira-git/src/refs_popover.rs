@@ -998,7 +998,7 @@ impl Render for RefsPopover {
                 "branch-filter",
                 &self.filter,
                 filter_label,
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             ))
             .child(
                 mark(

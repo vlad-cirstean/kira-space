@@ -150,6 +150,7 @@ macro_rules! suggest_mode {
                     .size(look.size)
                     .invalid(look.invalid)
                     .disabled(look.disabled)
+                    .suggests()
                     .font_data();
                 if let Some(label) = look.label {
                     el = el.label(label);

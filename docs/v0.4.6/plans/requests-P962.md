@@ -802,17 +802,16 @@ Served:
 - Task title bar `padding-left` (driver `style.ts` reads `data-padding-left`); repos page, diff review slices, `script.run`
   approval kind, nested-scroller thumbs, live `localStorage` read, Start services gate in the review window.
 
+Served since: masking prompt (`kira-connect/src/masking_prompt.rs`); window visibility (GPUI
+`observe_window_visibility`, Docker store, no `kira-core` seam); services "Run" button (`view/agent_start.rs`);
+`FittedCode::set_tints` kept marks.
+
 Stays open:
 
-- Masking prompt "Review masking": no slice contributes `Kind::MASKING` (`kira-shell/src/prompts/mod.rs`). Needs a new prompt
-  view, not a small change. `connection-mask-review` stays pending.
-- Window-visibility seam (F1-15): no seam in `kira-core`. New design, so not done here.
-- Services "Run" button per stopped service (`kira-ade/src/services.rs`): needs a `kira-core` ask into `kira-ops`.
 - Stream filter calendar button: `kira-data/src/stream` has none. Owner: main session.
 - Repository settings form: nothing sets `RepoFileSlot`. Owner: main session. Its `ade-repos`, `repo-config-*`,
   `repo-script-picker` and `repo-services` cases stay pending.
 - HEAD-against-worktree diff tab may go stale while kept: not re-verified, needs a run.
-- `FittedCode` has no range marks (`approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp` pending).
 - `grid-commit-in-flight` dock edit, `proof-task-band`, `color-rails`, `host-offline`, notes and `contenteditable`, `webPage`
   and other driver gaps: each still has a key in `gpui-pending.json`. Owner: P966.
 - `console-large-result` huge cells is load-sensitive (393 ms of 500 ms at load 4 to 11, 578 ms in one earlier run at load 8).

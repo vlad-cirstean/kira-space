@@ -223,10 +223,10 @@ test('contract: the chevron and expand controls are buttons in the Tab order', a
   const { page, rows } = await openBig(relaunch);
   const chevron = rows.first().locator('[data-testid="db-mcp-preview-row-toggle"]');
   const expand = rows.first().locator('[data-testid="db-mcp-preview-expand"]');
-  await expect(chevron).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(chevron).toHaveRole('button');
   await chevron.focus();
   await expect(expand).toHaveCount(1);
-  await expect(expand).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(expand).toHaveRole('button');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(expand).toBeFocused();

@@ -555,8 +555,10 @@ impl FieldTable {
             .on_press(move |_, cx| {
                 table.update(cx, |this, cx| this.remove(at, cx)).ok();
             });
+        // Clipped, a cell adds no content width to the row: a growing box would otherwise be
+        // measured at a sliver and wrap its text there.
         let column = |weight: f32| {
-            let mut el = div().min_w_0().flex_basis(px(0.0));
+            let mut el = div().min_w_0().overflow_hidden().flex_basis(px(0.0));
             el.style().flex_grow = Some(weight);
             el
         };

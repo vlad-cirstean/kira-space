@@ -204,6 +204,9 @@ impl RenderOnce for Alert {
     }
 }
 
+/// The web's `w-105`.
+const START_W: f32 = 420.0;
+
 /// The one empty or unavailable view. `loading` shows a spinner after the spinner delay and stays
 /// invisible before it, so the box does not jump.
 #[derive(IntoElement)]
@@ -216,6 +219,8 @@ pub struct EmptyState {
     loading: bool,
     testid: Option<SharedString>,
     children: Vec<AnyElement>,
+    start: bool,
+    secondary: Vec<AnyElement>,
 }
 
 #[track_caller]
@@ -229,6 +234,26 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
         loading: false,
         testid: None,
         children: Vec::new(),
+        start: false,
+        secondary: Vec::new(),
+    }
+}
+
+/// The front door of a module, the web's `ModuleStart`: a large title at the top, the primary
+/// action as a child and the others in `secondary`.
+#[track_caller]
+pub fn module_start(title: impl Into<SharedString>) -> EmptyState {
+    EmptyState {
+        start: true,
+        ..empty_state(title)
+    }
+}
+
+impl EmptyState {
+    #[must_use]
+    pub fn secondary(mut self, action: impl IntoElement) -> Self {
+        self.secondary.push(action.into_any_element());
+        self
     }
 }
 
@@ -252,13 +277,14 @@ impl RenderOnce for EmptyState {
             self.icon
                 .map(|name| icon(name).size(24.0).into_any_element())
         };
+        let start = self.start;
         let el = div()
             .flex()
             .flex_col()
             .items_center()
-            .justify_center()
-            .gap(px(lengths::S_4))
-            .p(px(24.0))
+            .when(!start, |el| el.justify_center().p(px(24.0)))
+            .when(start, |el| el.p(px(lengths::S_5)))
+            .gap(px(if start { lengths::S_6 } else { lengths::S_4 }))
             .text_center()
             .when(self.fill, |el| el.size_full())
             .when_some(media, |el, media| {
@@ -267,17 +293,24 @@ impl RenderOnce for EmptyState {
             })
             .child(
                 div()
-                    .text_scale(TextSize::Md)
-                    .text_color(colours::FG_MUTED.hsla())
+                    .text_scale(if start { TextSize::Xl } else { TextSize::Md })
+                    .text_color(if start {
+                        colours::FG.hsla()
+                    } else {
+                        colours::FG_MUTED.hsla()
+                    })
                     .child(text(self.title)),
             )
             .when_some(self.description, |el, description| {
-                el.child(
-                    div()
-                        .text_scale(TextSize::Sm)
+                let line = div().child(text(description));
+                el.child(if start {
+                    line.max_w(px(START_W))
+                        .text_scale(TextSize::Md)
+                        .text_color(colours::FG_MUTED.hsla())
+                } else {
+                    line.text_scale(TextSize::Sm)
                         .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(description)),
-                )
+                })
             })
             .when(!self.children.is_empty(), |el| {
                 el.child(
@@ -285,8 +318,20 @@ impl RenderOnce for EmptyState {
                         .flex()
                         .flex_col()
                         .items_center()
-                        .gap(px(10.))
+                        .gap(px(if start { lengths::S_6 } else { 10.0 }))
                         .children(self.children),
+                )
+            })
+            .when(!self.secondary.is_empty(), |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_center()
+                        .max_w(px(START_W))
+                        .gap(px(lengths::S_3))
+                        .children(self.secondary),
                 )
             });
         // Transparent, not hidden: hidden text is shaped but never painted, which no mark records.
@@ -554,13 +599,15 @@ impl RenderOnce for Disclosure {
             });
         let (fill, shrink) = (self.fill, self.shrink);
         let body = SharedString::from(format!("{}-body", self.testid));
+        // A header alone takes no body room.
+        let has_body = open && !self.children.is_empty();
         div()
             .flex()
             .flex_col()
             .when(fill || shrink, |el| el.min_h_0())
             .when(fill && open, |el| el.flex_1())
             .child(mark(self.testid, header).focus(&focus).flag("open", open))
-            .when(open, |el| {
+            .when(has_body, |el| {
                 let content = div()
                     .flex()
                     .flex_col()

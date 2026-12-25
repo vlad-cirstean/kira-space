@@ -21,7 +21,7 @@ use kira_studio::api::reference::is_dynamic;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, Hue, action_button, alert, colour_chip,
 };
-use kira_ui::forms::{InlineEdit, form_input};
+use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
@@ -515,8 +515,9 @@ pub(crate) trait VarPopover: RequestView {
                         (environment_id.to_owned(), collection_id.to_owned());
                     line = line
                         .child(
-                            div().flex_1().min_w_0().child(
+                            div().flex_1().min_w_0().font_family(DATA_FONT).child(
                                 form_input("request-var-fix-input", &input)
+                                    .size(InputSize::Kira)
                                     .label(aria)
                                     .disabled(!can),
                             ),
@@ -642,6 +643,7 @@ pub(crate) trait VarPopover: RequestView {
                         "request-var-source-{name}"
                     )))
                     .flex_none()
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .tooltip(tooltip_of(tooltip_card(tip)))
                     .child(source),

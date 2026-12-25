@@ -18,6 +18,7 @@ use kira_wire::harness::UserServer;
 use super::data::BUILTIN_TOOLS;
 use super::file_dialog::FileDialog;
 use super::file_params::remove_button;
+use super::form_parts::BoxHost as _;
 use super::form_parts::{column, error_line, field, hint, row};
 use super::run_model::{
     DEFAULT_BUDGET, allowed_tools, at, budget_error, flag_at, list_at, strings, text_at,

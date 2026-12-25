@@ -130,6 +130,7 @@ impl RepoGraphView {
         let branches = picker_popover("branch-trigger", head, move |_, _, _| {
             popover.clone().into_any_element()
         })
+        .icon("git-branch")
         .width(384.0)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {

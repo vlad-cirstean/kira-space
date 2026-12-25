@@ -942,7 +942,7 @@ impl FileDialog {
         let placeholder: SharedString = if self.saved_secret(kind) {
             t(cx, common::SECRET_SAVED_PLACEHOLDER, &[]).into()
         } else {
-            SharedString::default()
+            t(cx, common::UNSET_STATUS, &[]).into()
         };
         sync_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
     }

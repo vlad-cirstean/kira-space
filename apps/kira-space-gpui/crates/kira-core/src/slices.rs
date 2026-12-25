@@ -12,6 +12,7 @@ use gpui::{
 };
 use kira_i18n::message::Message;
 use kira_wire::model::{SettingsPatch, TabRecord};
+use kira_wire::prepared;
 use kira_wire::prompts::{Kind, Routed};
 
 use crate::approvals::ApprovalKind;
@@ -56,6 +57,9 @@ pub struct RoutedPrompt {
 }
 
 pub type PromptFactory = Rc<dyn Fn(RoutedPrompt, &mut Window, &mut App) -> AnyView>;
+
+/// Opens what an agent prepared in a tab, without running or sending any of it.
+pub type PreparedOpener = Rc<dyn Fn(prepared::Item, &SliceWindow, &mut Window, &mut App)>;
 
 /// One module of the workbench.
 #[derive(Clone)]
@@ -222,6 +226,11 @@ pub trait Slice {
         Vec::new()
     }
 
+    /// The prepared item kinds it opens.
+    fn prepared_openers(&self) -> Vec<(prepared::Kind, PreparedOpener)> {
+        Vec::new()
+    }
+
     /// Views over the frame: its dialogs and other layers.
     fn window_hosts(
         &self,
@@ -265,6 +274,7 @@ pub struct Contributions {
     pub settings_panes: Vec<SettingsPane>,
     pub approval_kinds: HashMap<&'static str, Rc<dyn ApprovalKind>>,
     pub prompts: Vec<(Kind, PromptFactory)>,
+    pub prepared: Vec<(prepared::Kind, PreparedOpener)>,
 }
 
 impl Global for Contributions {}
@@ -374,6 +384,7 @@ impl Slices {
             all.settings_panes.extend(slice.settings_panes());
             all.approval_kinds.extend(slice.approval_kinds());
             all.prompts.extend(slice.prompts());
+            all.prepared.extend(slice.prepared_openers());
         }
         all.modules
             .sort_by_key(|m| MODES.iter().position(|mode| *mode == m.mode));

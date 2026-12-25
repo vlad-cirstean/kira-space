@@ -9,8 +9,8 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, ElementId, Entity, FontWeight, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
@@ -19,7 +19,7 @@ use gpui_component::select::{Select, SelectState};
 use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
 use crate::forms::framed;
 use crate::icon::icon;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Widget, mark, selectable, text};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
@@ -43,6 +43,30 @@ fn invalid_frame(el: impl IntoElement, invalid: bool) -> gpui::Div {
             gpui::transparent_black()
         })
         .child(el)
+}
+
+/// Draws `el` as the square of a checkbox.
+fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&'static str>) -> E {
+    let el = el
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(lengths::CONTROL_INLINE_H))
+        .radius_sm()
+        .border_1()
+        .border_color(edge)
+        .bg(if on {
+            colours::TOGGLE_ON.hsla()
+        } else {
+            colours::BG_INPUT.hsla()
+        });
+    match glyph {
+        Some(glyph) => el
+            .text_color(colours::TOGGLE_MARK.hsla())
+            .child(icon(glyph).size(10.0).unmarked()),
+        None => el,
+    }
 }
 
 /// Builder methods every on/off control has.
@@ -134,50 +158,36 @@ impl gpui::RenderOnce for FormCheckbox {
             self.checked.then_some("check")
         };
         let on = glyph.is_some();
-        let mut square = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(lengths::CONTROL_INLINE_H))
-            .radius_sm()
-            .border_1()
-            .border_color(if on {
-                colours::TOGGLE_ON_EDGE.hsla()
-            } else {
-                colours::TOGGLE_OFF_EDGE.hsla()
-            })
-            .bg(if on {
-                colours::TOGGLE_ON.hsla()
-            } else {
-                colours::BG_INPUT.hsla()
-            });
-        if let Some(glyph) = glyph {
-            square = square
-                .text_color(colours::TOGGLE_MARK.hsla())
-                .child(icon(glyph).size(10.0).unmarked());
-        }
-        let mut checkbox = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-            .child(square);
-        if !self.bare {
+        let edge = if self.invalid {
+            colours::ERROR.hsla()
+        } else if on {
+            colours::TOGGLE_ON_EDGE.hsla()
+        } else {
+            colours::TOGGLE_OFF_EDGE.hsla()
+        };
+        let el = pressable(self.testid.clone(), &focus, self.disabled, press)
+            .cursor_default()
+            .focus_ring();
+        // A bare box is the control itself: a frame would take room the web's ring has not.
+        let el = if self.bare {
+            boxed(el, on, edge, glyph).when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+        } else {
             let label = div()
                 .text_scale(TextSize::Md)
                 .font_weight(FontWeight::MEDIUM);
-            checkbox = checkbox.child(label.child(text(self.label.clone())));
-        }
-        let frame = invalid_frame(checkbox, self.invalid);
-        let el = pressable(self.testid.clone(), &focus, self.disabled, press)
-            .cursor_default()
-            .focus_ring()
-            .child(frame)
-            .when(self.indeterminate, |el| {
-                let dash = div().absolute().top_0().left_0().size_full();
-                el.relative().child(mark("checkbox-mixed-mark", dash))
-            });
+            let checkbox = div()
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_4))
+                .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+                .child(boxed(div(), on, edge, glyph))
+                .child(label.child(text(self.label.clone())));
+            el.child(invalid_frame(checkbox, self.invalid))
+        };
+        let el = el.when(self.indeterminate, |el| {
+            let dash = div().absolute().top_0().left_0().size_full();
+            el.relative().child(mark("checkbox-mixed-mark", dash))
+        });
         mark(self.testid, el)
             .data("slot", "checkbox")
             .flag("invalid", self.invalid)
@@ -526,6 +536,8 @@ pub enum ToggleVariant {
     #[default]
     Default,
     Outline,
+    /// A small word tab: no box, the chosen one underlined.
+    Text,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -619,15 +631,32 @@ fn joined_toggle(
         .font_weight(FontWeight::MEDIUM)
         .cursor_default()
         .focus_ring()
+        .when(variant == ToggleVariant::Text, |el| {
+            el.h_auto()
+                .min_w_0()
+                .px_0()
+                .border_0()
+                .text_scale(TextSize::Sm)
+                .font_weight(FontWeight::NORMAL)
+        })
         // An outline group shares one edge per pair and rounds only its ends.
         .when(joined.0, |el| el.rounded_l_none().border_l_0())
         .when(joined.1, |el| el.rounded_r_none())
-        .when(pressed, |el| {
+        .when(pressed && variant != ToggleVariant::Text, |el| {
             el.bg(colours::SELECT.hsla()).text_color(colours::FG.hsla())
         })
+        .when(pressed && variant == ToggleVariant::Text, |el| {
+            el.text_color(colours::FG.hsla())
+                .underline()
+                .text_decoration_color(colours::SELECT_EDGE.hsla())
+        })
         .when(!pressed, |el| {
-            el.text_color(colours::FG_MUTED.hsla())
-                .hover(|style| style.text_color(colours::FG.hsla()))
+            el.text_color(if variant == ToggleVariant::Text {
+                colours::FG_SUBTLE.hsla()
+            } else {
+                colours::FG_MUTED.hsla()
+            })
+            .hover(|style| style.text_color(colours::FG.hsla()))
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
         .child(text(label.clone()))
@@ -642,6 +671,7 @@ fn joined_toggle(
         .variant(match variant {
             ToggleVariant::Default => "default",
             ToggleVariant::Outline => "outline",
+            ToggleVariant::Text => "text",
         })
         .data("size", size.name())
         .flag("pressed", pressed)
@@ -822,8 +852,13 @@ impl gpui::RenderOnce for ToggleGroup {
             })
             .collect();
         // Arrows move the focus between the toggles; only a press changes the selection.
-        let row = div().flex().items_center().children(buttons).on_key_down(
-            move |event: &KeyDownEvent, window, cx| {
+        let row = div()
+            .flex()
+            .items_center()
+            // Toggles that share no edge sit apart.
+            .when(!joins, |el| el.gap(px(lengths::S_1)))
+            .children(buttons)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let Some(at) = focuses.iter().position(|f| f.is_focused(window)) else {
                     return;
                 };
@@ -834,8 +869,7 @@ impl gpui::RenderOnce for ToggleGroup {
                 };
                 cx.stop_propagation();
                 focuses[next].focus(window, cx);
-            },
-        );
+            });
         mark(self.testid, row).flag("multiple", self.multiple)
     }
 }
@@ -905,11 +939,20 @@ impl gpui::RenderOnce for TagsInput {
                 .bg(tint(colours::FG, 0.1))
                 .font_family(crate::controls::DATA_FONT)
                 .text_scale(TextSize::Sm)
-                .child(text(tag.clone()))
+                .child(
+                    mark(
+                        "tags-input-item-text",
+                        div().child(selectable(
+                            SharedString::from(format!("{}-text-{index}", self.testid)),
+                            tag.clone(),
+                        )),
+                    )
+                    .data("slot", "tags-input-item-text"),
+                )
                 .child(
                     crate::controls::action_button(format!("{}-remove-{index}", self.testid))
                         .variant(crate::controls::ButtonVariant::Ghost)
-                        .size(crate::controls::ButtonSize::Inline)
+                        .size(crate::controls::ButtonSize::IconSm)
                         .icon("close")
                         .label(self.remove_label.clone())
                         .disabled(self.disabled)

@@ -35,7 +35,7 @@ use gpui::{AnyView, App, AppContext as _, Entity, Global, WeakEntity, Window, Wi
 use kira_core::actions::Actions;
 use kira_core::actions::RerunStatements;
 use kira_core::commands::Registration;
-use kira_core::slices::{Slice, SliceWindow};
+use kira_core::slices::{PreparedOpener, Slice, SliceWindow};
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
@@ -43,6 +43,7 @@ use kira_core::windows::WindowRole;
 use kira_studio::objects::Uploads;
 use kira_studio::sql::OpenSchema;
 use kira_wire::model::TabRecord;
+use kira_wire::prepared;
 
 /// The tab store of each window, for the views a tab opens.
 #[derive(Default)]
@@ -64,9 +65,36 @@ impl Global for Reruns {}
 
 pub struct DataSlice;
 
+/// A new console tab of the item's connection holding its text.
+fn open_prepared_sql(item: prepared::Item, win: &SliceWindow, _: &mut Window, cx: &mut App) {
+    win.stores
+        .mode
+        .update(cx, |mode, cx| mode.set_mode("studio", cx));
+    let tab = OpenTab {
+        kind: console::KIND.to_owned(),
+        connection_id: Some(item.connection_id),
+        path: item.path,
+        state: kira_wire::Json::Null,
+        workspace_id: None,
+        reuse: false,
+        preview: false,
+        preview_cohort: false,
+        replace: None,
+    };
+    win.stores.tabs.update(cx, |tabs, cx| {
+        let opened = tabs.open(tab, cx);
+        let patch = serde_json::json!({ "text": item.text });
+        tabs.patch_tab_state(&opened.id, console::KIND, &patch, false, cx);
+    });
+}
+
 impl Slice for DataSlice {
     fn name(&self) -> &'static str {
         "data"
+    }
+
+    fn prepared_openers(&self) -> Vec<(prepared::Kind, PreparedOpener)> {
+        vec![(prepared::Kind::SQL, Rc::new(open_prepared_sql))]
     }
 
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {

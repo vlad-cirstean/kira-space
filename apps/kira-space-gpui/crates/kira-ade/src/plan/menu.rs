@@ -144,6 +144,7 @@ fn automation_menu(to: &Target, cx: &App) -> MenuItem {
                     script_id: script_id.clone(),
                     task_id: task_id.clone(),
                     branch_id: String::new(),
+                    prefill: None,
                 };
                 Actions::run(run, window.window_handle(), cx);
             })

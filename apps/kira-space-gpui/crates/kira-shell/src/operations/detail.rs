@@ -25,6 +25,7 @@ use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
+use kira_ui::scroll::GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
@@ -219,7 +220,7 @@ impl OpsPanel {
             .when(record.status == "error", |d| {
                 d.bg(tint(colours::ERROR, TINT))
             })
-            .when(active, |d| d.bg(colours::BG_ELEVATED.hsla()));
+            .when(active && self.picked, |d| d.bg(colours::SELECT.hsla()));
         for column in columns {
             let body = match column {
                 Column::Status => {
@@ -512,7 +513,7 @@ impl OpsPanel {
             let line = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_3))
                 .child(div().text_color(tone).child(icon(name).size(12.0)))
                 .font_family(DATA_FONT)
                 .child(div().flex_1().truncate().child(text(step.argv.clone())))
@@ -522,6 +523,7 @@ impl OpsPanel {
                 .id(("op-step", index))
                 .flex()
                 .flex_col()
+                .gap(px(lengths::S_1))
                 .child(mark("op-detail-line", line));
             if step.status == "error"
                 && let Some(stderr) = step.stderr.clone().filter(|s| !s.is_empty())
@@ -571,7 +573,7 @@ impl OpsPanel {
                     .size(ButtonSize::Status)
                     .on_press(move |w, cx| run(&(), w, cx));
                 if let Some(icon) = row.icon.clone() {
-                    button = button.icon(icon);
+                    button = button.icon(icon).icon_size(lengths::T_MD);
                 }
                 button
             });
@@ -580,7 +582,7 @@ impl OpsPanel {
             div()
                 .flex()
                 .flex_wrap()
-                .gap(px(lengths::S_1))
+                .gap(px(lengths::S_2))
                 .children(buttons),
         );
         let body = div()
@@ -595,12 +597,20 @@ impl OpsPanel {
         let Some(item) = self.items.get(at).cloned() else {
             return div().into_any_element();
         };
-        if item.detail {
+        let drawn = if item.detail {
             self.detail(&item.id, cx)
         } else {
             let columns = tree::fit(self.width);
             self.op_row(&item, &columns, cx)
+        };
+        if !self.gutter {
+            return drawn;
         }
+        div()
+            .w_full()
+            .pr(px(GUTTER))
+            .child(drawn)
+            .into_any_element()
     }
 
     /// What stands where the rows would when there are none.
@@ -668,7 +678,7 @@ impl Render for OpsPanel {
         let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
         kira_ui::forms::sync_placeholder(&self.filter, placeholder.into(), window, cx);
         self.arrange(cx);
-        let toolbar = self.toolbar(cx);
+        let toolbar = self.toolbar(window, cx);
         let (hydrated, filtered) = self.log.as_ref().map_or((false, false), |log| {
             let log = log.read(cx);
             (
@@ -732,6 +742,13 @@ impl Render for OpsPanel {
                 measured.update(cx, |this: &mut Self, cx| {
                     if (this.width - width).abs() > 0.5 {
                         this.width = width;
+                        cx.notify();
+                    }
+                    let gutter = this.list.max_offset_for_scrollbar().y > px(0.0);
+                    if this.gutter != gutter {
+                        this.gutter = gutter;
+                        // Narrower rows may wrap to other heights.
+                        this.list.remeasure();
                         cx.notify();
                     }
                 });

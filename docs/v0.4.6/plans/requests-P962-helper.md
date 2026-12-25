@@ -182,6 +182,5 @@ count (phase check).
 
 Stays open:
 
-- Masking prompt: see `requests-P962.md`.
 - Explicit before or after edge in `behaviour::reorder`: optional, not built. `form_select` option groups are served
   (`forms/choice.rs` `Listed::groups`).

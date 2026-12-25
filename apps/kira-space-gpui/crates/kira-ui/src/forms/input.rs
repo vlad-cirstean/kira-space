@@ -73,6 +73,8 @@ pub struct BoxLook {
     pub fill: bool,
     /// The web draws the whole control in `.font-data`.
     pub data: bool,
+    /// The field offers suggestions: a combobox, as the web's is.
+    pub suggests: bool,
 }
 
 impl BoxLook {
@@ -219,7 +221,11 @@ fn marked_box(
     };
     marked.widget(Widget {
         disabled: look.disabled,
-        role: Some(Role::TextInput),
+        role: Some(if look.suggests {
+            Role::ComboBox
+        } else {
+            Role::TextInput
+        }),
         label,
         value: Some(value),
         placeholder,
@@ -312,6 +318,17 @@ macro_rules! look_methods {
     };
 }
 
+/// The box of a field that offers completions, read by assistive technology as a combo box.
+macro_rules! suggests_method {
+    () => {
+        #[must_use]
+        pub(crate) fn suggests(mut self) -> Self {
+            self.look.suggests = true;
+            self
+        }
+    };
+}
+
 #[derive(IntoElement)]
 pub struct FormInput {
     testid: SharedString,
@@ -380,6 +397,7 @@ macro_rules! prefix_method {
 
 impl FormInput {
     look_methods!();
+    suggests_method!();
 
     prefix_method!();
 }
@@ -430,6 +448,7 @@ pub fn form_textarea(
 
 impl FormTextarea {
     look_methods!();
+    suggests_method!();
 
     /// The box takes the height its column leaves.
     #[must_use]
@@ -647,7 +666,7 @@ pub fn search_field(
     SearchField {
         testid: testid.into(),
         state: state.clone(),
-        size: InputSize::KiraLg,
+        size: InputSize::Kira,
         label: label.into(),
         clear_label: clear_label.into(),
         shortcut: None,

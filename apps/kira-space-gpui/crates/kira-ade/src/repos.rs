@@ -7,8 +7,8 @@ use crate::confirm::ask_discard;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    ParentElement as _, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
@@ -32,7 +32,7 @@ use kira_ui::forms::form_switch;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
-use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{FolderArgs, FolderHiddenArgs, PathArgs, Repo, ReposResult};
@@ -81,6 +81,8 @@ pub(crate) struct ReposPage {
     selected: Option<String>,
     picked_file: String,
     list: ListHandle,
+    scroll: ScrollHandle,
+    save_failed: bool,
     /// The settings editor of the shown repo or file, keyed by it.
     editor: Option<(String, RepoFileView)>,
     /// The one write in flight; its failure shows above the page.
@@ -116,6 +118,8 @@ impl ReposPage {
             selected: None,
             picked_file: String::new(),
             list: ListHandle::new(),
+            scroll: ScrollHandle::new(),
+            save_failed: false,
             editor: None,
             action: AsyncAction::default(),
             note: String::new(),
@@ -1011,17 +1015,24 @@ impl Render for ReposPage {
             Tab::Files => ("ade-repos-files", self.files_body(window, cx)),
             Tab::Folders => ("ade-repos-folders", self.folders_body(cx)),
         };
-        let scroll = div()
+        // A refused save shows below the fold: bring it up once.
+        let failed = self.editor.as_ref().is_some_and(|(_, e)| (e.failed)(cx));
+        if failed && !self.save_failed {
+            self.scroll.scroll_to_bottom();
+        }
+        self.save_failed = failed;
+        let body = div()
             .id("ade-repos-scroll")
             .size_full()
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .p(px(lengths::S_4))
             .flex()
             .flex_col()
             .gap(px(lengths::S_3))
             .children(error)
-            .child(mark(testid, content))
-            .thumbs();
+            .child(mark(testid, content));
+        let scroll = mark("ade-repos-scroll", body.thumbs_of(&self.scroll)).scroll(&self.scroll);
         let section = div()
             .flex_1()
             .min_w_0()

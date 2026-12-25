@@ -78,6 +78,8 @@ impl DockerView {
 impl Render for DockerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let content = self.content(window, cx);
-        mark("docker-view", div().size_full().min_h_0().child(content))
+        // The web's body line height, for every size below.
+        let frame = div().size_full().min_h_0().line_height(gpui::relative(1.5));
+        mark("docker-view", frame.child(content))
     }
 }

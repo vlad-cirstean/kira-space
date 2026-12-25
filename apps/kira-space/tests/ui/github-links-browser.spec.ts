@@ -63,7 +63,14 @@ test('the branch panel PR link and branch link open their pages', async ({ relau
     'change-requests',
   );
   fx.branchUrls = { ...fx.branchUrls, b_auth: branchUrl };
-  fx.branches.b_auth = { number: 7, title: 'Fix login', state: 'Open', url };
+  fx.branches.b_auth = {
+    number: 7,
+    title: 'Fix login',
+    state: 'Open',
+    url,
+    baseRef: '',
+    checksState: '',
+  };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskChangeRequests, response: fx },
     { channel: IPC.linkOpenExternal, response: null },

@@ -1,5 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { webPage } from '@workbench/testing/ui/driver/web';
+import { selectedText } from '@workbench/testing/ui/driver/web';
 
 /** Drags from the box's top-left to its bottom-right and returns the page selection. */
 export async function dragAcross(page: UiPage, target: UiLocator): Promise<string> {
@@ -10,5 +10,5 @@ export async function dragAcross(page: UiPage, target: UiLocator): Promise<strin
   await page.mouse.down();
   await page.mouse.move(box.x + box.width - 1, box.y + box.height - 1, { steps: 5 });
   await page.mouse.up();
-  return webPage(page).evaluate(() => window.getSelection()?.toString() ?? '');
+  return selectedText(page);
 }

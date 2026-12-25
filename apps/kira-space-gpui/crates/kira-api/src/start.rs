@@ -7,7 +7,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{shared, studio};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 
@@ -66,14 +66,14 @@ impl Render for ApiStart {
             .variant(ButtonVariant::Dialog)
             .size(ButtonSize::KiraLg)
             .on_press(move |_, cx| panel.update(cx, |panel, cx| panel.import_curl(cx)));
-        let state = empty_state(say(studio::API_START_EMPTY, cx))
+        let state = module_start(say(studio::API_START_EMPTY, cx))
             .description(say(studio::API_START_EMPTY_HINT, cx))
             .icon("globe")
             .fill(true)
             .child(add)
-            .child(grpc)
-            .child(collection)
-            .child(import_curl);
+            .secondary(grpc)
+            .secondary(collection)
+            .secondary(import_curl);
         mark("api-start", div().size_full().child(state)).data("slot", "module-start")
     }
 }

@@ -11,7 +11,7 @@ use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::slices::Contributions;
 use kira_core::text::t;
-use kira_core::view::approval::{detail_row, tone_colour};
+use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_core::view::hue;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
@@ -19,7 +19,7 @@ use kira_ui::controls::{
     Badge, BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
 };
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{mark, selectable, text};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -170,26 +170,20 @@ impl Approvals {
             .flex()
             .flex_col()
             .gap(px(lengths::S_5))
+            .py(px(lengths::S_5))
             .child(self.target(item, kind.as_deref(), cx))
             .child(self.verdict_line(item, kind.as_deref(), cx));
 
         if let (Some(kind), Some(content)) = (&kind, content) {
-            let sections = kind.sections();
-            let mut frame = div().flex().flex_col().gap(px(lengths::S_2)).min_w_0();
-            if !sections {
-                frame = frame
-                    .p(px(lengths::S_3))
-                    .border_1()
-                    .border_color(colours::BORDER.hsla())
-                    .rounded(px(lengths::S_1));
-            }
-            let mut marked = mark("approval-body", frame.child(content));
-            marked = if sections {
-                marked.data("sections", "true")
+            let framed = if kind.sections() {
+                let frame = div().flex().flex_col().gap(px(lengths::S_4)).min_w_0();
+                mark("approval-body", frame.child(content))
+                    .data("sections", "true")
+                    .into_any_element()
             } else {
-                marked.data("approval-box", "")
+                boxed("approval-body", div().child(content))
             };
-            card = card.child(marked);
+            card = card.child(framed);
         }
 
         let risks = self.risks(item, kind.as_deref(), cx);
@@ -203,7 +197,7 @@ impl Approvals {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(lengths::S_1))
+                    .gap(px(lengths::S_2))
                     .children(lines),
             ));
         }
@@ -232,14 +226,18 @@ impl Approvals {
                     })
                     .ok();
                 });
-            let mut section = div()
-                .flex()
-                .flex_col()
-                .items_start()
-                .gap(px(lengths::S_1))
-                .child(toggle);
+            let mut section = div().flex().flex_col().items_start().child(toggle);
             if open {
-                section = section.children(details).children(who);
+                let body = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_2))
+                    .pt(px(lengths::S_4))
+                    .pl(px(16.0))
+                    .w_full()
+                    .children(details)
+                    .children(who);
+                section = section.child(body);
             }
             card = card.child(mark("approval-details-section", section));
         }
@@ -281,7 +279,10 @@ impl Approvals {
                     .min_w_0()
                     .text_scale(TextSize::Lg)
                     .font_weight(FontWeight::MEDIUM)
-                    .child(text(item.target.name.clone())),
+                    .child(selectable(
+                        "approval-target-name-text",
+                        item.target.name.clone(),
+                    )),
             ));
         if !parts.is_empty() {
             let kinds = div()

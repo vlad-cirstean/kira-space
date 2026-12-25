@@ -7,6 +7,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
+import { expectPlaceholderFirst } from './support/webOnly';
 
 const test = baseTest.extend({
   relaunch: async ({ relaunch }, use) => {
@@ -92,8 +93,8 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 
   await drag(page, row(page, 's3'), row(page, 's1'));
   await expect
-    .poll(() => scriptIds(page, '[data-testid="script-list"] > div:first-child'))
-    .toEqual(['script:s3', 'script:s1', 'script:s2']);
+    .poll(() => scriptIds(page, '[data-testid="script-list"]'))
+    .toEqual(['script:s3', 'script:s1', 'script:s2', 'script:t1', 'script:t2']);
   expect(calls(control, IPC.customScriptsReorder)).toEqual([
     {
       ...contract<object>('script-order', 'args:CustomScriptsService.Reorder#ungrouped'),
@@ -111,9 +112,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
       ids: ['t2', 't1'],
     });
 
-  await drag(page, header(page, 'Y'), header(page, 'X'), () =>
-    expect(page.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
-  );
+  await drag(page, header(page, 'Y'), header(page, 'X'), () => expectPlaceholderFirst(page));
   await expect.poll(() => groupIds(page)).toEqual(['Y', 'X']);
   expect(calls(control, IPC.customScriptsReorderCollections)).toEqual([
     {

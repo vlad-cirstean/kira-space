@@ -1116,14 +1116,15 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   expect(Math.round(menuBox.x + menuBox.width)).toBe(Math.round(selectBox.x + selectBox.width));
 
   const offRow = page.locator('[data-testid="api-environment-option-off"]');
-  await expect(offRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
+  await expect(offRow.locator(part('swatch-none'))).toHaveCount(1);
 
   const rows = page.locator('[data-testid="api-environment-option"]');
   await expect(rows).toHaveCount(2);
   const prodRow = rows.filter({ hasText: 'Prod' });
   const stagingRow = rows.filter({ hasText: 'Staging' });
-  await expect(prodRow.locator('[data-testid="menu-swatch"]')).not.toHaveClass(/none/);
-  await expect(stagingRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/none/);
+  await expect(prodRow.locator('[data-testid="menu-swatch"]')).toHaveCount(1);
+  await expect(prodRow.locator(part('swatch-none'))).toHaveCount(0);
+  await expect(stagingRow.locator(part('swatch-none'))).toHaveCount(1);
 
   await prodRow.click();
   await expect(menu).toHaveCount(0);

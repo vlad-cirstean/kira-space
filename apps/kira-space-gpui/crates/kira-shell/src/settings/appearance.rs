@@ -263,7 +263,8 @@ impl AppearancePane {
             .flex()
             .flex_col()
             .gap(px(lengths::S_1))
-            .child(div().flex().child(form_select(
+            // The box takes its words' width, as the web's select.
+            .child(div().flex().child(div().flex_none().child(form_select(
                 "settings-font-family",
                 &self.fonts,
                 label.clone(),
@@ -271,7 +272,7 @@ impl AppearancePane {
                 false,
                 false,
                 &[],
-            )))
+            ))))
             .child(mark(
                 "font-preview",
                 div()

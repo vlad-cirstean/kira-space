@@ -420,9 +420,17 @@ impl EnvironmentsView {
                 let revealed = self.revealed.get(&key).filter(|_| visible);
                 let value = match revealed {
                     Some(value) => mono(value.to_owned()).flex_1().into_any_element(),
-                    None => mark("matrix-masked", mono(MASK.to_owned()))
-                        .data("slot", "masked-value")
-                        .into_any_element(),
+                    // The mask never cuts short, as the web's does not.
+                    None => mark(
+                        "matrix-masked",
+                        div()
+                            .whitespace_nowrap()
+                            .font_family(DATA_FONT)
+                            .text_color(colours::FG_SUBTLE.hsla())
+                            .child(text(MASK)),
+                    )
+                    .data("slot", "masked-value")
+                    .into_any_element(),
                 };
                 let (view, eye_key) = (cx.entity(), key);
                 let mut content =
@@ -457,7 +465,10 @@ impl EnvironmentsView {
                 }
                 content
             }
-            "secret" | "secretEmpty" => content.child(set_button(cx)),
+            "secret" | "secretEmpty" => {
+                // The button's own padding would push its words off the values' edge.
+                content.child(div().ml(px(-lengths::S_4)).child(set_button(cx)))
+            }
             "inherited" => {
                 let value = inherited.map_or_else(String::new, |v| {
                     if v.is_secret {

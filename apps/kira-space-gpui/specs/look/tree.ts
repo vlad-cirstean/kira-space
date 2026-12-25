@@ -104,6 +104,10 @@ const cutOf = (box: Rect, clip: Rect, origin: Rect): Rect | null => {
 const textOf = (node: TextNode, under: string, origin: Rect): LookText => {
   const x = node.ink?.x ?? node.box.x;
   const width = Math.min(node.ink?.w ?? node.box.w, node.box.x + node.box.w - x);
+  const across = (rect: Rect): Rect => {
+    const left = Math.max(rect.x, x);
+    return { ...rect, x: left, w: Math.max(0, Math.min(rect.x + rect.w, x + width) - left) };
+  };
   const behind = veiled(under, node.veil);
   const segments = (node.runs ?? []).map((run) => {
     const family = run.family ?? node.font?.family;
@@ -117,14 +121,24 @@ const textOf = (node: TextNode, under: string, origin: Rect): LookText => {
     };
   });
   return {
-    text: node.shown ?? node.text,
+    // The web dump collapses white space as CSS does, narrow no-break spaces included.
+    text: (node.shown ?? node.text).replace(/\s+/g, ' '),
     x: x - origin.x,
     right: x + width - origin.x,
     cy: node.box.y + node.box.h / 2 - origin.y,
-    cut: node.clip ? cutOf(node.box, node.clip, origin) : null,
+    cut: node.clip ? cutOf(across(node.box), across(node.clip), origin) : null,
     truncated: node.truncated ?? false,
     segments,
   };
+};
+
+/** Whether the edge at `side` is inside what shows of the box. */
+const inSight = ({ box, clip }: MarkNode, side: Side): boolean => {
+  if (!clip) return false;
+  if (side === 'top') return clip.y < box.y + 1;
+  if (side === 'left') return clip.x < box.x + 1;
+  if (side === 'right') return clip.x + clip.w > box.x + box.w - 1;
+  return clip.y + clip.h > box.y + box.h - 1;
 };
 
 const corners = (radius: MarkNode['radius']): number[] => {
@@ -215,7 +229,8 @@ function nodeOf(
   const borders: LookNode['borders'] = {};
   for (const side of SIDES) {
     const edge = mark.borders?.[side];
-    if (edge) borders[side] = { width: edge.width, colour: blend(edge.color, behind) };
+    if (edge && inSight(mark, side))
+      borders[side] = { width: edge.width, colour: blend(edge.color, behind) };
   }
   return {
     testid: mark.testid ?? '(root)',

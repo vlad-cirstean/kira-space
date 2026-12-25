@@ -45,7 +45,7 @@ async function clearStickyBand(
   if (targetBox.y >= occludedBottom) return;
   const shortfall = occludedBottom - targetBox.y;
   const { top } = await scroll(container).read();
-  await scroll(container).to({ top: top + shortfall });
+  await scroll(container).to({ top: top - shortfall });
   await settleFrames(page);
 }
 

@@ -19,6 +19,7 @@ use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::log;
 use kira_core::per_window::PerWindow;
+use kira_core::slices::SliceWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
@@ -31,7 +32,9 @@ use kira_query::query::Query;
 use kira_studio::api::dynamic::{FAKE_NAMES, generate};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{Choice, SelectSize, form_input, form_select, form_textarea, search_field};
+use kira_ui::forms::{
+    Choice, InputSize, SelectSize, form_input, form_select, form_textarea, search_field,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
@@ -41,6 +44,7 @@ use kira_wire::bridge::{
     CollectionsTree, VARIABLES_SERVICE_LIST, VariablesScopeArgs,
 };
 use kira_wire::model::{SavedGrpcRequest, SavedRequest, VariableScope};
+use kira_wire::prepared;
 
 use super::send::{Resolved, resolve_request};
 use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
@@ -165,12 +169,47 @@ pub(crate) fn open_save(key: &str, save: SaveAs, window: &mut Window, cx: &mut A
 }
 
 pub(crate) fn open_import(key: &str, tabs: Entity<TabsStore>, window: &mut Window, cx: &mut App) {
+    open_import_with(key, tabs, String::new(), window, cx);
+}
+
+fn open_import_with(
+    key: &str,
+    tabs: Entity<TabsStore>,
+    seed: String,
+    window: &mut Window,
+    cx: &mut App,
+) {
     show(
         key,
-        |frame, window, cx| ImportDialog::new(frame, tabs, window, cx),
+        |frame, window, cx| ImportDialog::new(frame, tabs, seed, window, cx),
         window,
         cx,
     );
+}
+
+/// A new request tab holding a prepared command. One that does not parse is left in the import
+/// dialog, text kept.
+pub(crate) fn open_prepared_curl(
+    item: prepared::Item,
+    win: &SliceWindow,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    win.stores
+        .mode
+        .update(cx, |mode, cx| mode.set_mode("api", cx));
+    let tabs = win.stores.tabs.clone();
+    match parse_curl(&item.text) {
+        Ok(parsed) => open_parsed(&tabs, &parsed, cx),
+        Err(_) => open_import_with(&win.key, tabs, item.text, window, cx),
+    }
+}
+
+fn open_parsed(tabs: &Entity<TabsStore>, parsed: &ParsedCurl, cx: &mut App) {
+    let mut state = HttpState::default();
+    state.load(&parsed.request);
+    let state = serde_json::to_value(&state).unwrap_or_default();
+    tabs::open(tabs, tabs::HTTP, state, cx);
 }
 
 pub(crate) fn open_dynamic_values(key: &str, window: &mut Window, cx: &mut App) {
@@ -519,6 +558,7 @@ impl ImportDialog {
     fn new(
         frame: Frame,
         tabs: Entity<TabsStore>,
+        seed: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -537,11 +577,12 @@ impl ImportDialog {
                 cx.notify();
             }
         });
+        command.update(cx, |state, cx| state.set_value(seed.clone(), window, cx));
         Self {
             frame,
             tabs,
             command,
-            previewed: String::new(),
+            previewed: seed,
             preview: Debounce::new(Duration::from_millis(PREVIEW_DELAY_MS)),
             _subscription: subscription,
         }
@@ -552,10 +593,7 @@ impl ImportDialog {
         let Ok(parsed) = parse_curl(&text) else {
             return;
         };
-        let mut state = HttpState::default();
-        state.load(&parsed.request);
-        let state = serde_json::to_value(&state).unwrap_or_default();
-        tabs::open(&self.tabs, tabs::HTTP, state, cx);
+        open_parsed(&self.tabs, &parsed, cx);
         self.frame.close(window, cx);
     }
 }
@@ -945,8 +983,9 @@ impl Render for DynamicDialog {
             "dynamic-values-filter",
             &self.filter,
             t(cx, common::ACTION_FILTER_LABEL, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
-        );
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+        )
+        .size(InputSize::KiraLg);
         let mut view = self
             .frame
             .dialog("dynamic-values-dialog", title, cx)

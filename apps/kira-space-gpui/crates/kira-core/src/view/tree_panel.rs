@@ -286,7 +286,7 @@ impl<V: 'static> SearchField<V> {
                     testid,
                     &self.input,
                     t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                    t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
                 ))
                 .into_any_element()
         })
@@ -301,7 +301,7 @@ impl<V: 'static> SearchField<V> {
         };
         action_button("toggle-search")
             .icon("search")
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .pressed(self.shown)
             .label(t(cx, label, &[]))
@@ -325,6 +325,6 @@ pub fn header_button(
         .icon(icon)
         .label(label)
         .tooltip(card)
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::KiraIcon)
 }

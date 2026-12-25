@@ -43,8 +43,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 pub(crate) use chrome::{
-    Frame, Head, RequestChrome, bar_row, chip_box, picker_trigger, plain_bar, remove_button,
-    tool_button,
+    Frame, Head, RequestChrome, chip_box, picker_trigger, plain_bar, remove_button, tool_button,
 };
 pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost};

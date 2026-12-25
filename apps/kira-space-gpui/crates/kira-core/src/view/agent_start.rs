@@ -8,8 +8,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AsyncApp, Context, Entity, IntoElement as _, ParentElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div,
+    AnyElement, App, AsyncApp, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -24,6 +24,7 @@ use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
 use kira_wire::bridge;
 
 use super::layers::{HostLayers, LayerSlot};
+use crate::actions::{Actions, RunAutomation};
 use crate::text::t;
 use crate::windows::Done;
 
@@ -185,8 +186,30 @@ impl ServicesGate {
     }
 }
 
-fn service_row<N: ServiceNames>(
+/// Closes the ask without starting and asks for the script's run dialog for the task.
+fn run_service(
+    gate: &Entity<ServicesGate>,
     service: &RequiredService,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let Some(task_id) = gate.read(cx).ask.as_ref().map(|ask| ask.task_id.clone()) else {
+        return;
+    };
+    gate.update(cx, |this, cx| this.close(cx));
+    let run = RunAutomation {
+        script_id: service.script_id.clone(),
+        task_id,
+        branch_id: service.branch_id.clone(),
+        prefill: Some(service.params.clone()),
+    };
+    Actions::run(run, window.window_handle(), cx);
+}
+
+fn service_row<N: ServiceNames>(
+    ix: usize,
+    service: &RequiredService,
+    gate: &Entity<ServicesGate>,
     names: &N,
     cx: &Context<N>,
 ) -> AnyElement {
@@ -228,7 +251,18 @@ fn service_row<N: ServiceNames>(
             badge("ade-services-gate-state")
                 .variant(tone)
                 .label(t(cx, status, &[])),
-        );
+        )
+        .children((service.state == "stopped").then(|| {
+            let (gate, service) = (gate.clone(), service.clone());
+            // The id scope keeps each row's button its own.
+            div().id(("ade-service", ix)).child(
+                action_button("ade-services-gate-run")
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::Kira)
+                    .label(t(cx, common::ACTION_RUN_LABEL, &[]))
+                    .on_press(move |window, cx| run_service(&gate, &service, window, cx)),
+            )
+        }));
     let mut row = div().flex().flex_col().gap_1().child(head);
     if service.state == "invalid" {
         let params = [
@@ -267,7 +301,12 @@ pub fn services_dialog<N: ServiceNames>(
             space::ADE_SERVICES_GATE_BODY,
             &[("task", Arg::Text(title))],
         )))
-        .children(items.iter().map(|service| service_row(service, names, cx)))
+        .children(
+            items
+                .iter()
+                .enumerate()
+                .map(|(ix, service)| service_row(ix, service, gate, names, cx)),
+        )
         .child(mark(
             "ade-services-gate-hint",
             div()

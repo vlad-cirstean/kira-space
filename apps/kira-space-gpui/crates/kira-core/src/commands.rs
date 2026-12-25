@@ -102,6 +102,19 @@ impl Commands {
         hold(&cx.global::<Self>().0, key, Rc::new(handler))
     }
 
+    /// The form save chord, running `save` on the view that asks.
+    pub fn on_save<V: 'static>(
+        window: &Window,
+        cx: &gpui::Context<V>,
+        save: fn(&mut V, &mut gpui::Context<V>),
+    ) -> Registration {
+        let view = cx.weak_entity();
+        let handler = move |_: &mut Window, cx: &mut App| {
+            view.update(cx, save).ok();
+        };
+        Self::register(window, ShortcutId::FormSave, handler, cx)
+    }
+
     /// Frees the view chords of `window`: a view takes them as it draws, so the one now drawn
     /// takes them again and a hidden one holds none.
     pub(crate) fn release_view(window: &Window, cx: &App) {

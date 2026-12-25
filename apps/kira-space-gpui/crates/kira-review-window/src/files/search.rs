@@ -407,7 +407,7 @@ impl Search {
             "ade-files-search-input",
             &self.input,
             t(cx, common::ACTION_SEARCH_LABEL, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
         div()
             .flex()

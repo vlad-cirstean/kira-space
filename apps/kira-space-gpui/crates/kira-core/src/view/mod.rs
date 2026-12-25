@@ -33,5 +33,6 @@ pub mod task_bar;
 pub mod toasts;
 pub mod tree_panel;
 pub mod update;
+pub mod waiting;
 pub mod window_boot;
 pub mod window_drag;

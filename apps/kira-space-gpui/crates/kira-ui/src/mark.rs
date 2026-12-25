@@ -14,6 +14,8 @@ mod probe;
 #[cfg(feature = "record")]
 pub mod record;
 #[cfg(feature = "record")]
+mod selectable;
+#[cfg(feature = "record")]
 mod text;
 
 use std::ops::Range;
@@ -318,6 +320,28 @@ pub fn text(content: impl Into<SharedString>) -> Text {
         marked_ranges: Vec::new(),
         caps: false,
     }
+}
+
+/// [`text`] the pointer can select and copy, as a browser lets every text be.
+#[cfg(feature = "record")]
+pub fn selectable(
+    id: impl Into<gpui::ElementId>,
+    content: impl Into<SharedString>,
+) -> selectable::MarkedSelectable {
+    let content = content.into();
+    selectable::MarkedSelectable {
+        inner: gpui_base::SelectableText::new(id, content.clone()),
+        content,
+    }
+}
+
+/// [`text`] the pointer can select and copy, as a browser lets every text be.
+#[cfg(not(feature = "record"))]
+pub fn selectable(
+    id: impl Into<gpui::ElementId>,
+    content: impl Into<SharedString>,
+) -> gpui_base::SelectableText {
+    gpui_base::SelectableText::new(id, content)
 }
 
 /// [`text`] drawn in capitals, as `text-transform: uppercase` shows it; a spec reads the string as

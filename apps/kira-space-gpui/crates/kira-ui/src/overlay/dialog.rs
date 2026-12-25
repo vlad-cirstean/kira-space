@@ -22,6 +22,7 @@ use gpui::{
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, anchored, canvas, deferred, div, px,
 };
+use gpui_base::TextSelectionLayer;
 
 use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
@@ -422,6 +423,8 @@ impl RenderOnce for Dialog {
             .max_h(gpui::relative(MAX_HEIGHT_RATIO))
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            // The press above never reaches the root's layer: the panel selects its own text.
+            .child(TextSelectionLayer)
             .on_key_down(move |event, window, cx| {
                 // A prompt hides by Shift+Escape alone.
                 let hides = !prompt || event.keystroke.modifiers.shift;
@@ -491,7 +494,7 @@ impl RenderOnce for Dialog {
                     .py(px(lengths::S_4))
                     .children(self.footer);
                 let Some(testid) = self.footer_testid.clone() else {
-                    return el.child(footer);
+                    return el.child(mark("dialog-footer", footer).data("slot", "dialog-footer"));
                 };
                 let more = more_below(&scroll);
                 let edge = if more {
@@ -516,7 +519,11 @@ impl RenderOnce for Dialog {
                     .border_t_1()
                     .border_color(edge)
                     .child(watch);
-                el.child(mark(testid, footer).data("more-below", more.to_string()))
+                el.child(
+                    mark(testid, footer)
+                        .data("slot", "dialog-footer")
+                        .data("more-below", more.to_string()),
+                )
             });
         let height = size
             .height

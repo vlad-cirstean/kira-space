@@ -10,7 +10,7 @@ use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
 use kira_ui::controls::{Tone, status_dot};
-use kira_ui::icon::icon;
+use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::sr_only;
@@ -19,7 +19,6 @@ use kira_ui::tree::{RowShell, matched_text, row_shell};
 use kira_ui::{KiraStyle as _, TextSize};
 
 use crate::drag::{DraggedConnection, DropAt};
-use crate::engines::by_kind;
 use crate::panel::ProjectPanel;
 
 /// What the connection a row sits under adds to it.
@@ -254,18 +253,7 @@ pub(crate) fn render(
     }
     if connection {
         el = el.child(status(under));
-        if let Some(engine) = by_kind(&under.engine) {
-            el = el.child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .size(px(16.0))
-                    .text_color(engine.accent.hsla())
-                    .child(icon("database").size(13.0)),
-            );
-        }
+        el = el.children(engine_icon(&under.engine));
     } else {
         el = el.child(
             div()

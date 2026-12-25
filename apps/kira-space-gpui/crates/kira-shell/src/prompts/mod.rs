@@ -4,6 +4,7 @@
 
 mod git_credential;
 mod pairing;
+mod prepared;
 mod typing;
 mod update;
 mod work;
@@ -16,6 +17,7 @@ use gpui::{
     Render, Styled as _, Subscription, Window, deferred, div,
 };
 use kira_core::slices::{Contributions, PromptFactory, RoutedPrompt, SliceWindow};
+use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::corner::{Corner, CornerSlot};
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
@@ -31,6 +33,7 @@ use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
 
 pub(crate) use kira_core::view::chord::chorded;
+pub(crate) use prepared::open_script as open_prepared_script;
 pub(crate) use typing::{Typing, toast};
 
 use crate::approvals::Approvals;
@@ -68,6 +71,8 @@ pub(crate) struct PromptHost {
     hidden: Vec<String>,
     revealed: Option<String>,
     typing: Typing,
+    window: SliceWindow,
+    prepared: prepared::Prepared,
     /// The approvals dialog and toast of this window.
     approvals: Entity<Approvals>,
     shared_config: Entity<config_sync::ToastHost>,
@@ -97,7 +102,10 @@ impl PromptHost {
         let pushed = cx.weak_entity();
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         let corner = Corner::of(window, cx);
+        let terminals = TerminalStore::shared(cx);
         let mut subscriptions = vec![
+            // A prepared script waits for the shell's start folder.
+            cx.observe(&terminals, |_, _, cx| cx.notify()),
             cx.observe(&approvals, |_, _, cx| cx.notify()),
             cx.observe(&shared_config, |_, _, cx| cx.notify()),
             cx.observe(&corner, |_, _, cx| cx.notify()),
@@ -115,6 +123,8 @@ impl PromptHost {
             hidden: Vec::new(),
             revealed: None,
             typing,
+            window: win.clone(),
+            prepared: prepared::Prepared::default(),
             approvals,
             shared_config,
             open: None,
@@ -134,6 +144,8 @@ impl PromptHost {
     }
 
     fn prune(&mut self, cx: &mut Context<Self>) {
+        let entries = self.list.state(cx).value.as_deref().unwrap_or_default();
+        self.prepared.retain(entries);
         let live: Vec<String> = self.entries(cx).iter().map(|p| p.id.clone()).collect();
         self.hidden.retain(|id| live.contains(id));
         if self.revealed.as_ref().is_some_and(|id| !live.contains(id)) {
@@ -183,6 +195,7 @@ impl PromptHost {
             .cloned();
         let gated = head.as_ref().filter(|p| !own(&p.kind));
         let ready = self.typing.ready(gated.map(|p| p.id.as_str()), window, cx);
+        self.open_prepared(window, cx);
 
         let Some(head) = head else {
             self.open = None;

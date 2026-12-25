@@ -21,7 +21,7 @@ use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{form_checkbox, search_field};
+use kira_ui::forms::{InputSize, form_checkbox, search_field};
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     FILTERS_SERVICE_LIST, FILTERS_SERVICE_REPLACE, FiltersListArgs, FiltersReplaceArgs,
@@ -144,6 +144,9 @@ impl FiltersDialog {
 
     /// Saving replaces the whole set, so the draft starts from the stored one.
     fn read_set(&mut self, cx: &mut Context<Self>) {
+        if let Some(stored) = self.tree.read(cx).visibility(&self.id).cloned() {
+            return self.seed(stored, cx);
+        }
         let args = FiltersListArgs {
             connection_id: self.id.clone(),
         };
@@ -152,12 +155,20 @@ impl FiltersDialog {
             |this| &mut this.load,
             |cx| client::call(FILTERS_SERVICE_LIST, (args,), cx).wait(),
             |stored, this, cx| {
-                this.draft = stored.clone();
-                this.baseline = stored;
-                this.loaded = true;
-                this.stale(cx);
+                let id = this.id.clone();
+                this.tree.update(cx, |tree, cx| {
+                    tree.apply_visibility(&id, stored.clone(), cx)
+                });
+                this.seed(stored, cx);
             },
         );
+    }
+
+    fn seed(&mut self, stored: TreeVisibility, cx: &mut Context<Self>) {
+        self.draft = stored.clone();
+        self.baseline = stored;
+        self.loaded = true;
+        self.stale(cx);
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
@@ -172,7 +183,12 @@ impl FiltersDialog {
             cx,
             |this| &mut this.save,
             |cx| client::call(FILTERS_SERVICE_REPLACE, (args,), cx).wait(),
-            |_, this, cx| this.close(cx),
+            |saved, this, cx| {
+                let id = this.id.clone();
+                this.tree
+                    .update(cx, |tree, cx| tree.apply_visibility(&id, saved, cx));
+                this.close(cx);
+            },
         );
     }
 
@@ -420,10 +436,7 @@ impl FiltersDialog {
             .pl(px(lengths::S_2 + 14.0 * row.depth as f32))
             .pr(px(lengths::S_2))
             .child(self.twisty(row, cx))
-            .child(
-                mark(format!("filter-object-label-{}", row.path), label)
-                    .data("part", "object-checkbox-label"),
-            )
+            .child(mark("object-checkbox-label", label))
             .when(row.has_children, |el| {
                 el.child(
                     div()
@@ -516,10 +529,13 @@ impl FiltersDialog {
                     studio::PROJECT_FILTERS_DIALOG_NAME_FILTER_PLACEHOLDER,
                     &[],
                 ),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )
+            .size(InputSize::KiraLg)
             .into_any_element(),
-            mark("filter-object-list", list.thumbs_of(&self.scroll)).into_any_element(),
+            mark("filter-object-list", list.thumbs_of(&self.scroll))
+                .scroll(&self.scroll)
+                .into_any_element(),
         ]
     }
 }
@@ -581,11 +597,14 @@ impl Render for FiltersDialog {
                 "filters-preview",
                 alert(AlertVariant::Info).child(text(preview)),
             ))
-            .body(muted().child(text(t(
-                cx,
-                studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT,
-                &[],
-            ))));
+            .body(mark(
+                "cached-note",
+                muted().child(text(t(
+                    cx,
+                    studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT,
+                    &[],
+                ))),
+            ));
         if let Some(error) = error {
             view = view.body(mark(
                 "filters-error",

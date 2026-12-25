@@ -16,6 +16,8 @@ export interface Finding {
   state: string;
   testid: string;
   attrs: Record<string, string>;
+  /** Test id of the node's paired parent, which names a node too common to speak of alone. */
+  under?: string;
   /** The string of the text the value belongs to. */
   text?: string;
   prop: string;
@@ -38,7 +40,9 @@ interface Run extends Compared {
   state: string;
 }
 
-const isColour = (v: Value): v is string => typeof v === 'string' && v.startsWith('#');
+// A label such as "#1 Orders" is text, not a colour.
+const isColour = (v: Value): v is string =>
+  typeof v === 'string' && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?~?$/i.test(v);
 
 const colourEqual = (a: string, b: string): boolean => {
   const slack = a.endsWith(BLENDED) || b.endsWith(BLENDED) ? 1 : 0;
@@ -278,8 +282,17 @@ function node(
     putter(run, lone)('present', side === 'web' ? 'yes' : 'no', side === 'web' ? 'no' : 'yes');
   }
   texts(run, [found.web, found.gpui]);
+  for (const finding of run.findings.slice(before)) {
+    if (finding.testid === web.testid) finding.under = a.testid;
+  }
   children(run, found.web, found.gpui, roots, off);
 }
+
+/** Grids recycle and reorder their row nodes, so a row that names its record pairs by it. */
+const alike = (web: LookNode, gpui: LookNode): boolean => {
+  const [a, b] = [web.attrs['data-row'], gpui.attrs['data-row']];
+  return web.testid === gpui.testid && (a === undefined || b === undefined || a === b);
+};
 
 function children(
   run: Run,
@@ -290,7 +303,7 @@ function children(
 ): void {
   const rest = [...gpui.children];
   for (const child of web.children) {
-    const at = rest.findIndex((other) => other.testid === child.testid);
+    const at = rest.findIndex((other) => alike(child, other));
     if (at < 0) putter(run, child)('present', 'yes', 'no');
     else node(run, child, rest.splice(at, 1)[0] as LookNode, [web, gpui], roots, drifted);
   }
