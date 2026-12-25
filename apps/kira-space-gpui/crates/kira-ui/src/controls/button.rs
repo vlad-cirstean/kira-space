@@ -421,7 +421,9 @@ impl RenderOnce for ActionButton {
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
             .font_weight(
-                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field) {
+                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field)
+                    || size == ButtonSize::Status
+                {
                     FontWeight::NORMAL
                 } else {
                     FontWeight::MEDIUM

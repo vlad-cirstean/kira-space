@@ -1008,6 +1008,7 @@ impl Render for DockerPanel {
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
                 .px(px(lengths::S_2))
+                .pt(px(lengths::S_2))
                 .flex()
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));

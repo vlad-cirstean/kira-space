@@ -259,6 +259,7 @@ impl ContainerView {
         div()
             .flex_none()
             .px(px(lengths::S_4))
+            .py(px(lengths::S_3))
             .child(
                 toggle_group(
                     "docker-tab",
