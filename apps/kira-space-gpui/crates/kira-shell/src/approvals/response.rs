@@ -1,5 +1,6 @@
 //! A held command result: exactly what the agent gets on Send, beside the call that made it.
 
+use crate::field_error;
 use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
@@ -8,7 +9,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div,
+    SharedString, Subscription, Window, div,
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Verdict, WherePart};
 use kira_core::text::t;
@@ -19,7 +20,6 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 use kira_studio::beautify;
 use kira_ui::mark::mark;
-use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingResponse};
 use serde::Deserialize;
@@ -228,13 +228,12 @@ impl ResponseBody {
         if let Some(code) = &self.code {
             column = column.child(code.element(cx));
         } else {
-            let raw = data_text(held.text.clone());
             let raw = if self.failed {
-                raw.text_color(colours::ERROR.hsla())
+                field_error("exec-review-result", held.text.clone())
             } else {
-                raw
+                mark("exec-review-result", data_text(held.text.clone()))
             };
-            column = column.child(mark("exec-review-result", raw));
+            column = column.child(raw);
         }
         if !self.masked.is_empty() {
             let names = [("names", self.masked.join(", ").into())];

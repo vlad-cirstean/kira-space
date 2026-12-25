@@ -1,12 +1,11 @@
 //! Settings > Mobile access: the phone server, its trusted network, port and paired phones. These
 //! act on a running server, so they bypass the dialog's draft.
 
+use crate::field_error;
 use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
-use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use std::collections::HashSet;
@@ -210,10 +209,7 @@ impl MobilePane {
                 &[],
             )));
         if !status.error.is_empty() {
-            body = body.child(mark(
-                "mobile-access-error",
-                toned(Tone::Error, status.error.clone()),
-            ));
+            body = body.child(field_error("mobile-access-error", status.error.clone()));
         }
         let pane = cx.weak_entity();
         row(Space::S3)
@@ -389,10 +385,7 @@ impl MobilePane {
             .child(muted(t(cx, common::PORT_LABEL, &[])))
             .child(number_stepper("mobile-access-port", &self.port));
         if let Some(error) = &error {
-            field = field.child(mark(
-                "mobile-access-port-error",
-                toned(Tone::Error, error.clone()),
-            ));
+            field = field.child(field_error("mobile-access-port-error", error.clone()));
         }
         // In a row of its own, so the button keeps its width.
         field

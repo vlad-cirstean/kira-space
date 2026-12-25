@@ -4,7 +4,7 @@
 use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
-use kira_ui::controls::toned;
+use kira_ui::controls::note;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
@@ -20,14 +20,16 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{self, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::{HostList, state_dot, state_label};
 use kira_core::text::t;
 use kira_core::timer::Interval;
 use kira_core::view::confirm::ask;
 use kira_core::view::dialog_host::run_later;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, SubmitFooter, discard_and_close, framed, submits,
+};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -35,7 +37,9 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state, error_alert};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, action_button, empty_state, error_alert, tool_button,
+};
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select, form_textarea};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -319,7 +323,8 @@ impl HostsPane {
                 .child(text(t(cx, state_label(&host.state), &[]))),
         );
         if host.state == "error" && !host.reason.is_empty() {
-            status = status.child(mark("host-reason", toned(Tone::Error, host.reason.clone())));
+            let reason = note(Tone::Error, host.reason.clone());
+            status = status.child(mark("host-reason", reason));
         }
         if host.recreate_pending {
             let pending = t(cx, space::SETTINGS_HOSTS_RECREATE_PENDING_STATUS, &[]);
@@ -332,12 +337,8 @@ impl HostsPane {
         );
         let pane = cx.weak_entity();
         let target = id.clone();
-        let menu = action_button(format!("host-menu-{id}"))
-            .icon("ellipsis")
-            .name(name)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
+        let menu =
+            tool_button(format!("host-menu-{id}"), "ellipsis", name).on_press(move |window, cx| {
                 let Ok(Some(items)) = pane.update(cx, |pane, cx| {
                     let host = pane.list.read(cx).get(&target, cx).cloned();
                     host.map(|host| pane.items(&host, window.window_handle(), cx))
@@ -542,6 +543,9 @@ impl EditDialog {
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saving.pending() {
+            return;
+        }
         let Some(fields) = self.fields(cx) else {
             return;
         };
@@ -594,10 +598,7 @@ impl Render for EditDialog {
             owner.update(cx, |host, cx| host.close(window, cx)).ok();
         };
         let options: Vec<_> = kind_options(cx).into_iter().map(|c| c.0).collect();
-        let weak = cx.weak_entity();
-        let save = move |window: &mut Window, cx: &mut App| {
-            weak.update(cx, |this, cx| this.save(window, cx)).ok();
-        };
+        let ready = valid && !self.saving.pending();
         let example = label(space::HOSTS_EDIT_DOCKERFILE_EXAMPLE);
         let copied = label(space::HOSTS_EDIT_COPIED_ANNOUNCE);
         let mut view = framed("host-edit-dialog", label(title), cx)
@@ -646,7 +647,7 @@ impl Render for EditDialog {
         for error in error_alert("host-edit-error", self.saving.error().map(str::to_owned)) {
             view = view.body(error);
         }
-        view.footer(
+        let view = view.footer(
             action_button("host-edit-copy-example")
                 .label(label(space::HOSTS_EDIT_COPY_EXAMPLE_LABEL))
                 .variant(ButtonVariant::Link)
@@ -654,15 +655,16 @@ impl Render for EditDialog {
                     cx.write_to_clipboard(ClipboardItem::new_string(example.clone()));
                     announce(copied.clone(), cx);
                 }),
-        )
-        .footer(
-            action_button("host-edit-save")
-                .label(label(common::ACTION_SAVE_LABEL))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(!valid || self.saving.pending())
-                .on_press(save),
-        )
+        );
+        let footer = SubmitFooter {
+            testid: "host-edit-save".into(),
+            label: label(common::ACTION_SAVE_LABEL).into(),
+            tone: confirm::Tone::Primary,
+            ready,
+            pending: false,
+        };
+        let view = footer.on(view, Self::save, cx);
+        submits(view, Self::save, cx)
     }
 }
 

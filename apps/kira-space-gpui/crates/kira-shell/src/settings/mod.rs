@@ -23,8 +23,7 @@ mod rows;
 
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
-use kira_ui::controls::Tone;
-use kira_ui::controls::toned;
+use kira_ui::forms::error_text;
 use kira_ui::grow;
 use kira_ui::scale::Space;
 use std::ops::Deref;
@@ -33,7 +32,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
@@ -427,7 +426,7 @@ impl Render for SettingsView {
         let status = match self.saving.error() {
             Some(error) => mark(
                 "settings-save-error",
-                toned(Tone::Error, error.to_owned()).flex_1(),
+                div().flex_1().children(error_text([error.to_owned()])),
             ),
             None => mark(
                 "settings-footer-status",

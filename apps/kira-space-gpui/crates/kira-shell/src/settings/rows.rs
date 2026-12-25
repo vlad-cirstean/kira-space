@@ -1,11 +1,10 @@
 //! The rows the panes share: a switch with its text and reset, a labelled group with a reset, a
 //! number field that blocks Save while its text is wrong, and a row of choices.
 
+use crate::field_error;
 use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::field_help;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -352,10 +351,7 @@ impl NumberField {
         );
         match error {
             Some(error) => {
-                body = body.child(mark(
-                    format!("{}-error", self.testid),
-                    toned(Tone::Error, error),
-                ));
+                body = body.child(field_error(format!("{}-error", self.testid), error));
             }
             None => {
                 if let Some(words) = help {
