@@ -3,7 +3,9 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::close_button;
+use kira_ui::controls::{inked, muted};
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use std::time::Duration;
@@ -370,9 +372,11 @@ impl GrpcView {
         if proto {
             let view = cx.weak_entity();
             bar = bar
-                .child(div().flex_1().min_w_0().child(
-                    form_input("grpc-proto-path", &self.schema_inputs.proto_path).readonly(true),
-                ))
+                .child(
+                    form_input("grpc-proto-path", &self.schema_inputs.proto_path)
+                        .readonly(true)
+                        .fit(kira_ui::Fit::Grow),
+                )
                 .child(
                     action_button("grpc-choose-proto")
                         .icon("folder-opened")
@@ -385,13 +389,11 @@ impl GrpcView {
                         }),
                 );
         } else {
-            bar = bar.child(div().flex_1().min_w_0().child(
-                form_input("grpc-schema-target", &self.schema_inputs.target).label(t(
-                    cx,
-                    studio::GRPC_TARGET_LABEL,
-                    &[],
-                )),
-            ));
+            bar = bar.child(
+                form_input("grpc-schema-target", &self.schema_inputs.target)
+                    .label(t(cx, studio::GRPC_TARGET_LABEL, &[]))
+                    .fit(kira_ui::Fit::Grow),
+            );
         }
         let view = cx.weak_entity();
         bar.child(
@@ -409,7 +411,7 @@ impl GrpcView {
     }
 
     fn import_paths(&self, cx: &mut Context<Self>) -> AnyElement {
-        let subtle = colours::FG_SUBTLE.hsla();
+        let subtle = colours::FG_SUBTLE;
         let mut list = div().flex().flex_col();
         for (i, path) in self.core.state.import_paths.iter().enumerate() {
             let view = cx.weak_entity();
@@ -417,13 +419,7 @@ impl GrpcView {
                 div()
                     .flex()
                     .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(path.clone())),
-                    )
+                    .child(clipped(path.clone()).flex_1().min_w_0())
                     .child(
                         close_button(
                             format!("grpc-import-path-{i}"),
@@ -444,7 +440,7 @@ impl GrpcView {
         }
         if self.core.state.import_paths.is_empty() {
             let none = t(cx, studio::GRPC_SCHEMA_NO_IMPORT_PATHS_EMPTY, &[]);
-            list = list.child(div().text_color(subtle).child(text(none)));
+            list = list.child(inked(subtle, none));
         }
         let view = cx.weak_entity();
         let add = action_button("grpc-add-import-path")
@@ -463,11 +459,10 @@ impl GrpcView {
                 .flex_col()
                 .flex_none()
                 .pad_x(Space::S3)
-                .child(div().text_color(subtle).child(text(t(
-                    cx,
-                    studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL,
-                    &[],
-                ))))
+                .child(inked(
+                    subtle,
+                    t(cx, studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL, &[]),
+                ))
                 .child(
                     div()
                         .id("grpc-import-path-list")
@@ -481,10 +476,10 @@ impl GrpcView {
                         .flex()
                         .items_center()
                         .gap_by(Space::S2)
-                        .child(div().flex_1().min_w_0().child(form_input(
-                            "grpc-new-import-path",
-                            &self.schema_inputs.import_path,
-                        )))
+                        .child(
+                            form_input("grpc-new-import-path", &self.schema_inputs.import_path)
+                                .fit(kira_ui::Fit::Grow),
+                        )
                         .child(add),
                 ),
         )
@@ -555,15 +550,7 @@ impl GrpcView {
             if methods.is_empty() {
                 continue;
             }
-            rows.push(
-                mark(
-                    "grpc-service-name",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(service.name.clone())),
-                )
-                .into_any_element(),
-            );
+            rows.push(mark("grpc-service-name", muted(service.name.clone())).into_any_element());
             for method in methods {
                 rows.push(self.method_row(service, method, cx));
             }

@@ -14,6 +14,7 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
+use kira_ui::list::drop_line;
 use kira_ui::list::row_action;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -105,25 +106,16 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
             };
             div()
                 .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon(glyph).sized(IconSize::Sm))
+                .child(icon(glyph).sized(IconSize::Sm).ink(colours::FG_MUTED))
                 .into_any_element()
         }
     }
 }
 
 fn indicator(zone: Zone) -> AnyElement {
-    let line = div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .h(Space::S1.px())
-        .bg(colours::FG.hsla());
-    let (line, side) = if zone == Zone::Before {
-        (line.top_0(), "before")
-    } else {
-        (line.bottom_0(), "after")
-    };
+    let after = zone != Zone::Before;
+    let line = drop_line(after, colours::FG);
+    let side = if after { "after" } else { "before" };
     mark("tree-drop-indicator", line)
         .data("zone", side)
         .into_any_element()

@@ -22,11 +22,13 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
+use kira_ui::controls::{inked, muted};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
+use kira_ui::tokens::Colour;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
@@ -70,12 +72,12 @@ struct HeaderRow {
 }
 
 impl HeaderRow {
-    fn status(&self) -> (Message, gpui::Hsla) {
+    fn status(&self) -> (Message, Colour) {
         match (&self.before, &self.after) {
-            (None, _) => (common::ADDED_STATUS, colours::OK.hsla()),
-            (_, None) => (common::REMOVED_STATUS, colours::ERROR.hsla()),
-            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG_MUTED.hsla()),
-            _ => (common::CHANGED_STATUS, colours::WARN.hsla()),
+            (None, _) => (common::ADDED_STATUS, colours::OK),
+            (_, None) => (common::REMOVED_STATUS, colours::ERROR),
+            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG_MUTED),
+            _ => (common::CHANGED_STATUS, colours::WARN),
         }
     }
 }
@@ -195,28 +197,24 @@ impl CompareDialog {
         let side =
             |testid: &'static str, entry: &ResponseHistoryEntry, at: &Entity<RelativeTime>| {
                 let status = format!("{} {}", entry.status, entry.status_text);
-                let muted = colours::FG_MUTED.hsla();
+                let quiet = colours::FG_MUTED.hsla();
                 div()
                     .flex()
                     .flex_col()
                     .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
-                    .child(div().text_color(muted).child(at.clone()))
+                    .child(div().text_color(quiet).child(at.clone()))
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap_by(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))
-                            .child(div().text_color(muted).child(text(format::duration(
+                            .child(muted(format::duration(
                                 &translator,
                                 entry.elapsed_ms as f64,
-                            ))))
-                            .child(
-                                div()
-                                    .text_color(muted)
-                                    .child(text(format::bytes(entry.body_bytes as f64))),
-                            ),
+                            )))
+                            .child(muted(format::bytes(entry.body_bytes as f64))),
                     )
             };
         mark(
@@ -234,9 +232,11 @@ impl CompareDialog {
                     &loaded.times[0],
                 ))
                 .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("arrow-right").sized(IconSize::Xs)),
+                    div().child(
+                        kira_ui::icon("arrow-right")
+                            .sized(IconSize::Xs)
+                            .ink(colours::FG_MUTED),
+                    ),
                 )
                 .child(side(
                     "http-diff-status-b",
@@ -250,12 +250,7 @@ impl CompareDialog {
     fn changed_row(row: &HeaderRow, cx: &App) -> TableRow {
         let (status, colour) = row.status();
         table_row([
-            Cell::element(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colour)
-                    .child(text(t(cx, status, &[]))),
-            ),
+            Cell::element(inked(colour, t(cx, status, &[])).text_scale(TextSize::Sm)),
             Cell::element(
                 div()
                     .font_data()
@@ -287,13 +282,11 @@ impl CompareDialog {
                 .flex_none()
                 .min_h(Height::Row.px())
                 .child(
-                    div()
+                    inked(colour, t(cx, status, &[]))
                         .flex_none()
                         .w(Width::W18.px())
                         .pad_x(Space::S4)
-                        .text_scale(TextSize::Sm)
-                        .text_color(colour)
-                        .child(text(t(cx, status, &[]))),
+                        .text_scale(TextSize::Sm),
                 )
                 .child(
                     div()
