@@ -11,8 +11,8 @@ use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, prelude::FluentBuilder as _,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _,
+    Subscription, Window, prelude::FluentBuilder as _,
 };
 use kira_core::text::{t, toggle_items};
 use kira_core::work::review_pane::FileOrigin;
@@ -25,7 +25,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
-use kira_ui::forms::{ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::icon_switch;
 use kira_ui::mark::{mark, text};
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
@@ -168,27 +168,22 @@ impl ReviewView {
         let count = |wanted| states.iter().filter(|a| **a == wanted).count();
         let (reviewed, changed) = (count(Attention::Reviewed), count(Attention::Changed));
         let steps = self.can_step(cx);
-        let mut items = toggle_items(
+        let items = toggle_items(
             &[
                 ("sinceReview", git::REVIEW_FILES_SINCE_REVIEW_LABEL),
                 ("range", git::REVIEW_FILES_FULL_RANGE_LABEL),
             ],
             cx,
         );
-        for (item, icon) in items.iter_mut().zip(["diff-single", "diff-multiple"]) {
-            item.icon = Some(icon.into());
-        }
-        let selected = SharedString::from(match mode {
-            DiffMode::SinceReview => "sinceReview",
-            DiffMode::Full => "range",
-        });
+        let full = matches!(mode, DiffMode::Full);
         let weak = cx.weak_entity();
-        let compare = toggle_group("review-diff-mode", items, vec![selected])
-            .icon_only()
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::Kira)
-            .on_change(move |values, _, cx| {
-                let mode = if values.iter().any(|v| v == "range") {
+        let compare = icon_switch(
+            "review-diff-mode",
+            items,
+            ["diff-single", "diff-multiple"],
+            full,
+            move |full, _, cx| {
+                let mode = if full {
                     DiffMode::Full
                 } else {
                     DiffMode::SinceReview
@@ -198,7 +193,8 @@ impl ReviewView {
                     this.save(cx);
                 })
                 .ok();
-            });
+            },
+        );
         let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
         let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
         let mut bar = toolbar()

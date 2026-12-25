@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "c70d975904a830f4324fe76431d2e59a39a0044a",
+      "new": "68368fb39aa64fe685cf635b6fc3f63f8137daee",
+      "reason": "902ec24328 added assertions that the Committed header shows the changed since review count and a changed file takes the status dot. bb7f027d92 added a test that the diff mode and list mode toggles are icons inside the pane."
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts",
+      "old": "8fb1dde827755f7742213540a02fb91317c12e24",
+      "new": "20689c0d23ae7a136e7c54ecbdfe7e513431a28c",
+      "reason": "0ffd9cb3ed added an assertion that the git search field is at most 240px wide, the web width."
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/probe.rs",
+      "old": "dedaa7e5d555f1643c4169eb6225ac11b271f671",
+      "new": "6b1726fca3baef8531c2511caedae3a58ce250bd",
+      "reason": "kira-ui mark probe.rs: clear and hidden now share one off-group cover helper, to clear a lint:dup clone. What each records is unchanged."
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts",
+      "old": "20689c0d23ae7a136e7c54ecbdfe7e513431a28c",
+      "new": "8ee30ab0329b66a137a9d964edd16d36c63bf80a",
+      "reason": "d9604e9d9a added steps that type a subject word into the git search and assert the match is marked in the commit row."
+    }
+  ]
+}

@@ -819,6 +819,30 @@ pub struct ToggleGroup {
     tooltips: Vec<SharedString>,
 }
 
+/// A switch between two views drawn as icon toggles. `icons` pair with `items`, `second` presses
+/// the second one, and `on_change` runs with the same flag for the press.
+pub fn icon_switch(
+    testid: impl Into<SharedString>,
+    mut items: Vec<ToggleItem>,
+    icons: [&'static str; 2],
+    second: bool,
+    on_change: impl Fn(bool, &mut Window, &mut App) + 'static,
+) -> ToggleGroup {
+    for (item, icon) in items.iter_mut().zip(icons) {
+        item.icon = Some(icon.into());
+    }
+    let selected = items.get(usize::from(second)).map(|i| i.value.clone());
+    let other = items.get(1).map(|i| i.value.clone());
+    toggle_group(testid, items, selected.into_iter().collect())
+        .icon_only()
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
+        .on_change(move |values, window, cx| {
+            let second = values.iter().any(|v| Some(v) == other.as_ref());
+            on_change(second, window, cx);
+        })
+}
+
 /// A row of toggles that share one selection: one value, or several with `multiple`.
 pub fn toggle_group(
     testid: impl Into<SharedString>,
