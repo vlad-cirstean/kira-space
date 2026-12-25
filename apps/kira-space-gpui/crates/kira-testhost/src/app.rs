@@ -40,6 +40,8 @@ use crate::views::{self, Env};
 
 /// Frames one command may take before it counts as an endless animation.
 const MAX_FRAMES: usize = 120;
+/// The library's default caret blink phase.
+const CURSOR_BLINK: Duration = Duration::from_millis(500);
 
 struct Framed(Option<AnyView>);
 
@@ -719,18 +721,19 @@ impl ViewContext {
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
         let window = self.window;
-        // A focused input keeps library timers (cursor blink) that hold their entity.
+        // A focused input keeps a library timer (cursor blink) that holds its entity.
         self.cx.update(|app| {
             window.update(app, |_, window, app| window.blur(app)).ok();
         });
-        self.cx.run_until_parked();
-        self.cx.executor().advance_clock(Duration::from_secs(5));
         self.cx.run_until_parked();
         self.cx.update(|app| {
             window
                 .update(app, |_, window, _| window.remove_window())
                 .ok();
         });
+        self.cx.run_until_parked();
+        // One blink period and no more: work that outlives its view must show as a leak.
+        self.cx.executor().advance_clock(CURSOR_BLINK);
         self.cx.run_until_parked();
         if self.whole_app {
             // App-wide stores live as long as their globals: only what outlives those leaks.
