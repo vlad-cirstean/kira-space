@@ -1,29 +1,10 @@
-import {
-  runFormResultSchema,
-  scriptFileViewSchema,
-  scriptsSnapshotSchema,
-} from '@shared/domain/scripts';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
-import { test as baseTest, expect } from './fixtures';
+import { expect } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
-import { contract } from './support/contract';
-import { IPC } from './support/ipcChannels';
-
-const test = baseTest.extend({
-  relaunch: async ({ relaunch }, use) => {
-    await use(completing(relaunch));
-  },
-});
+import { read, runFileControl, test } from './support/runsEnvironment';
 
 // The command box of a run file knows the variables it names: it suggests them, colours and
 // explains them, and lists what a run gets for each.
-
-const SC = 'runs-environment';
-const origins = { http: 'http://flow.test' };
-const list = contract(SC, 'CustomScriptsService.List', { schema: scriptsSnapshotSchema, origins });
-const file = contract(SC, 'CustomScriptsService.File#off', { schema: scriptFileViewSchema });
-const read = contract(SC, 'CustomScriptsService.Form#read', { schema: runFormResultSchema });
 
 const COMMAND = 'echo $KIRA_PARAM_NOTE $KIRA_BRANCH $KIRA_PARAM_TOKEN $KIRA_PARAM_GHOST';
 
@@ -41,12 +22,7 @@ const form = {
 
 test('the command field suggests, colours and explains variables', async ({ relaunch }) => {
   const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
-      { channel: IPC.customScriptsList, response: list },
-      { channel: IPC.customScriptsFile, response: file },
-      { channel: IPC.customScriptsForm, response: form },
-    ],
+    control: runFileControl(form),
   });
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="script-env-off"]').dblclick();

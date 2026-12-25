@@ -70,9 +70,9 @@ Packages share no file. Two orders: D before E1, and D3's call sites after B.
 | C1 | Saving a scratch request to a collection loses its response or call history | `W/studio/api/state/collections.ts:595,617` | no caller of either `Adopt` method; save sites `K/kira-api/src/http/view.rs:326`, `grpc/view.rs`, `http/dialogs.rs` | S | those three |
 | C2 | Request tab menu lacks the incognito toggle; toolbar button exists | `W/studio/state/tabKinds.ts:101-116,263,293` | `K/kira-api/src/request/mod.rs:309` has no `menu_extras`; pattern in `K/kira-data/src/view.rs:175` | S | `request/mod.rs` |
 | C3 | Save does not say why it is off, or which collection it saves to | `W/studio/views/httprequest/HttpRequestView.vue:180-187` | `K/kira-api/src/request/chrome.rs:350` always "Save" | S | `request/chrome.rs` |
-| C4 | Space on a history row does not open it; Enter does | `ResponseHistoryList.vue:91` and `CallHistoryList.vue` under `W/studio/` | `K/kira-api/src/request/history.rs:406` | S | `request/history.rs` |
+| C4 | Not a gap: Space already opens a history row. A focused row with a click handler takes Space and Enter | `ResponseHistoryList.vue:91` and `CallHistoryList.vue` under `W/studio/` | `K/kira-api/src/request/history.rs` | none | none |
 | C5 | Body modes have no explanation | `RequestBodyPane.vue:176-182` under `W/studio/views/httprequest/` | `K/kira-api/src/http/body.rs:233` | S | `http/body.rs` |
-| C6 | "Formatting" shows at once, so short formats flash; web waits first | `ui-leftovers.spec.ts`, response formatting case | `K/kira-api/src/http/response.rs:386`; `kira_ui::controls::delayed` exists | S | `http/response.rs` |
+| C6 | Not a gap: the "Formatting" line already waits 300 ms, like web. `InlineState` of kind loading holds it back | `ui-leftovers.spec.ts`, response formatting case | `K/kira-ui/src/controls/surface.rs`, `InlineState` | none | none |
 
 ### D: Tabs and inputs
 
@@ -171,14 +171,14 @@ document gives a reason and reading did not settle it.
 | `grid-commit-in-flight` | 1 | Function, unproven | See below |
 | `tooltips` app-owned surface | 1 | Function | Wants "Primary key, always shown" on the locked column: row B2. `aria-describedby` is Driver on top |
 | `tooltips` column header | 1 | Look | Measures boxes of the tooltip parts |
-| `ui-leftovers` response formatting | 1 | Function, small | Row C6 |
+| `ui-leftovers` response formatting | 1 | Driver | Not a product gap (row C6). The host cannot observe the case: it timed out at 200,000 rows, and at 20,000 rows the click ended "still animating after 120 frames". Cause of the animation not found |
 
 `grid-commit-in-flight`: `requests-P962.md:559` says a Commit click with the cell dock open left the button enabled, with
 no dialog. Source refuses edits while committing (`K/kira-data/src/grid/edit.rs:319`) and disables the button
 (`grid/tools.rs:465`), so the click may not start the commit at all. That would be a real fault: commit does nothing while
 the dock has focus. Needs one run. Owner: package B, before its other rows.
 
-Totals: Function 12 (8 proof, 1 note links, 1 tooltip, 1 delay, 1 unproven commit). Decided 10. Look 7. Driver 18.
+Totals: Function 11 (8 proof, 1 note links, 1 tooltip, 1 unproven commit). Decided 10. Look 7. Driver 19.
 
 ## Not settled by reading
 
