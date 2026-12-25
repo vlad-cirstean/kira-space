@@ -7,6 +7,7 @@ use gpui::{
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::view::tree_panel::density;
 use kira_grid::{NavKind, Selection, SqlWriter as _};
 use kira_i18n::Arg;
@@ -17,9 +18,7 @@ use kira_studio::page::{Page, TabularPage, TypeClass};
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, InlineKind, Tone, action_button, badge, inline_state, note,
-};
+use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, note};
 use kira_ui::overlay::point_popover;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::RECORD_PREVIEW_H;
@@ -402,22 +401,27 @@ impl DataView {
             .child(text(table.clone()));
         let mut head = toolbar().kind(ToolbarKind::Popover).child(title);
         let body = match &preview.state {
-            State::Loading => inline_state(InlineKind::Loading)
-                .child(text(say(common::STATE_LOADING_LOADING, cx)))
-                .into_any_element(),
-            State::Failed(message) => inline_state(InlineKind::Error)
-                .child(text(message.clone()))
-                .into_any_element(),
+            State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
+            State::Failed(message) => {
+                let failed = QueryState::Failed {
+                    message: message.clone().into(),
+                    retry: None,
+                };
+                query_state(QueryVariant::Inline, failed, cx).element()
+            }
             State::Ready { page, .. } if page.row_count == 0 => {
                 let said = say_with(
                     studio::GRID_FK_PREVIEW_NO_MATCH_EMPTY,
                     &[("table", Arg::from(table.as_str()))],
                     cx,
                 );
-                inline_state(InlineKind::Empty)
-                    .marked("fk-preview-empty")
-                    .child(text(said))
-                    .into_any_element()
+                let empty = QueryState::Empty {
+                    glyph: "table",
+                    title: said.into(),
+                    hint: None,
+                    testid: "fk-preview-empty",
+                };
+                query_state(QueryVariant::Inline, empty, cx).element()
             }
             State::Ready { page, more } => {
                 if *more {
