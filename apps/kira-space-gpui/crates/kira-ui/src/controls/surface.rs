@@ -7,10 +7,10 @@
 use crate::ScrollThumbs as _;
 use std::panic::Location;
 
-use gpui::prelude::FluentBuilder as _;
+use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -59,34 +59,29 @@ impl CardVariant {
 #[derive(IntoElement)]
 pub struct Card {
     variant: CardVariant,
-    base: Option<gpui::Div>,
     testid: Option<SharedString>,
     data: Vec<(&'static str, SharedString)>,
-    selected: bool,
+    selected: Option<bool>,
     tone: Option<Tone>,
+    on_press: Option<Press>,
+    key: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
 pub fn card(variant: CardVariant) -> Card {
     Card {
         variant,
-        base: None,
         testid: None,
         data: Vec::new(),
-        selected: false,
+        selected: None,
         tone: None,
+        on_press: None,
+        key: None,
         children: Vec::new(),
     }
 }
 
 impl Card {
-    /// Draws the card onto a box the caller laid out, not onto a box around it.
-    #[must_use]
-    pub fn base(mut self, base: gpui::Div) -> Self {
-        self.base = Some(base);
-        self
-    }
-
     /// The card's test id; `card` without one.
     #[must_use]
     pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
@@ -101,10 +96,11 @@ impl Card {
         self
     }
 
-    /// The picked card of a set: the selection fill and edge.
+    /// The picked card of a set: the selection fill and edge. A card told either way keeps the
+    /// edge's width, so a pick moves nothing.
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
+        self.selected = Some(selected);
         self
     }
 
@@ -114,24 +110,50 @@ impl Card {
         self.tone = Some(tone);
         self
     }
+
+    /// A card to pick: reached by Tab, pressed by click, Enter or Space.
+    #[must_use]
+    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_press = Some(std::rc::Rc::new(press));
+        self
+    }
+
+    /// Keys the press by `key` instead of the test id, for cards that repeat one.
+    #[must_use]
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
 }
 
 parent!(Card);
 
-impl RenderOnce for Card {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let el = self.base.unwrap_or_else(div).flex().flex_col().min_w_0();
+/// The fill and spacing of [`CardVariant::Inset`], less the radius.
+pub(super) fn inset<E: Styled>(el: E) -> E {
+    el.gap(px(lengths::S_3))
+        .px(px(10.0))
+        .py(px(lengths::S_4))
+        .bg(colours::BG_INPUT.hsla())
+}
+
+/// What a card looks like, apart from what presses it.
+#[derive(Clone, Copy)]
+struct CardLook {
+    variant: CardVariant,
+    tone: Option<Tone>,
+    selected: Option<bool>,
+}
+
+impl CardLook {
+    fn dress<E: Styled + FluentBuilder>(self, el: E) -> E {
+        let el = el.flex().flex_col().min_w_0();
         let el = if self.variant == CardVariant::Plain {
             el.radius_sm()
         } else {
             el.radius()
         };
         let el = match self.variant {
-            CardVariant::Inset => el
-                .gap(px(lengths::S_3))
-                .px(px(10.0))
-                .py(px(lengths::S_4))
-                .bg(colours::BG_INPUT.hsla()),
+            CardVariant::Inset => inset(el),
             CardVariant::Section => el.bg(colours::BG_ELEVATED.hsla()),
             CardVariant::List => el.p(px(lengths::S_2)).bg(colours::BG_ELEVATED.hsla()),
             CardVariant::Plain => el
@@ -140,6 +162,10 @@ impl RenderOnce for Card {
                 .border_1()
                 .edge(),
         };
+        let framed = self.tone.is_some() || self.variant == CardVariant::Plain;
+        let el = el.when(self.selected.is_some() && !framed, |el| {
+            el.border_1().border_color(gpui::transparent_black())
+        });
         let el = match self.tone {
             Some(tone) => el
                 .border_1()
@@ -147,15 +173,46 @@ impl RenderOnce for Card {
                 .bg(tint(tone.colour(), TINT)),
             None => el,
         };
-        let el = el.when(self.selected, |el| {
+        el.when(self.selected == Some(true), |el| {
             el.border_1()
                 .border_color(colours::SELECT_EDGE.hsla())
                 .bg(colours::SELECT.hsla())
-        });
+        })
+    }
+}
+
+impl RenderOnce for Card {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let testid = self.testid.unwrap_or_else(|| "card".into());
-        let mut marked = mark(testid, el.children(self.children)).variant(self.variant.name());
-        if self.selected {
+        let look = CardLook {
+            variant: self.variant,
+            tone: self.tone,
+            selected: self.selected,
+        };
+        let (el, focus) = match self.on_press {
+            Some(press) => {
+                let key = self.key.unwrap_or_else(|| testid.clone());
+                let focus = focus_for(&key, window, cx);
+                let button = pressable(key, &focus, false, Some(press))
+                    .role(Role::Button)
+                    .focus_ring();
+                let button = look.dress(button).children(self.children);
+                (button.into_any_element(), Some(focus))
+            }
+            None => (
+                look.dress(div()).children(self.children).into_any_element(),
+                None,
+            ),
+        };
+        let mut marked = mark(testid, el).variant(self.variant.name());
+        if let Some(focus) = &focus {
+            marked = marked.focus(focus);
+        }
+        if self.selected == Some(true) {
             marked = marked.flag("selected", true);
+        }
+        if let Some(tone) = self.tone {
+            marked = marked.data("tone", tone.name());
         }
         for (name, value) in self.data {
             marked = marked.data(name, value);
@@ -172,6 +229,26 @@ pub fn detail_section(
     actions: Option<AnyElement>,
     body: impl IntoElement,
 ) -> AnyElement {
+    let body = div().gap(px(lengths::S_4)).p(px(lengths::S_5)).child(body);
+    section(testid, title.into(), actions, body)
+}
+
+/// [`detail_section`] whose body reaches the card's edges, the web's `flush`.
+pub fn flush_detail_section(
+    testid: Option<&'static str>,
+    title: impl Into<SharedString>,
+    actions: Option<AnyElement>,
+    body: impl IntoElement,
+) -> AnyElement {
+    section(testid, title.into(), actions, div().child(body))
+}
+
+fn section(
+    testid: Option<&'static str>,
+    title: SharedString,
+    actions: Option<AnyElement>,
+    body: gpui::Div,
+) -> AnyElement {
     let head = div()
         .flex()
         .items_center()
@@ -184,24 +261,15 @@ pub fn detail_section(
                 .min_w_0()
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(caps(title.into())),
+                .child(caps(title)),
         )
         .when_some(actions, gpui::ParentElement::child);
-    let card = div()
-        .flex()
-        .flex_col()
-        .min_w_0()
-        .radius()
-        .bg(colours::BG_ELEVATED.hsla())
-        .child(head)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_4))
-                .p(px(lengths::S_5))
-                .child(body),
-        );
+    let look = CardLook {
+        variant: CardVariant::Section,
+        tone: None,
+        selected: None,
+    };
+    let card = look.dress(div()).child(head).child(body.flex().flex_col());
     match testid {
         Some(testid) => mark(testid, card)
             .variant(CardVariant::Section.name())
@@ -252,6 +320,7 @@ pub struct Alert {
     icon: Option<Option<SharedString>>,
     strip: bool,
     action: Option<AnyElement>,
+    testid: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -261,11 +330,19 @@ pub fn alert(variant: AlertVariant) -> Alert {
         icon: None,
         strip: false,
         action: None,
+        testid: None,
         children: Vec::new(),
     }
 }
 
 impl Alert {
+    /// The alert's test id; `alert` without one.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+
     /// A control at the end of the line, the web's `AlertAction`: a strip's Reconnect or Retry.
     #[must_use]
     pub fn action(mut self, action: impl IntoElement) -> Self {
@@ -331,7 +408,7 @@ impl RenderOnce for Alert {
             .when_some(self.action, |el, action| {
                 el.child(div().flex_none().self_center().child(action))
             });
-        mark("alert", el)
+        mark(self.testid.unwrap_or_else(|| "alert".into()), el)
             .data("slot", "alert")
             .variant(self.variant.name())
             .flag("strip", self.strip)
@@ -795,23 +872,69 @@ impl KeyValueColumns {
     }
 }
 
+#[derive(IntoElement)]
+pub struct KeyValueRow {
+    columns: KeyValueColumns,
+    density: KeyValueDensity,
+    testid: Option<SharedString>,
+    key: SharedString,
+    value: AnyElement,
+}
+
 /// One key beside its value, for a value that is an element rather than text.
 pub fn key_value_row(
     columns: KeyValueColumns,
     key: impl Into<SharedString>,
     value: impl IntoElement,
-) -> gpui::Div {
-    div()
-        .flex()
-        .gap(px(lengths::S_5))
-        .child(
-            div()
-                .flex_none()
-                .when_some(columns.width(), |el, width| el.w(px(width)))
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(key.into())),
-        )
-        .child(div().min_w_0().flex_1().child(value))
+) -> KeyValueRow {
+    KeyValueRow {
+        columns,
+        density: KeyValueDensity::Approval,
+        testid: None,
+        key: key.into(),
+        value: value.into_any_element(),
+    }
+}
+
+impl KeyValueRow {
+    #[must_use]
+    pub fn density(mut self, density: KeyValueDensity) -> Self {
+        self.density = density;
+        self
+    }
+
+    /// Marks the row; unmarked without one.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+}
+
+impl RenderOnce for KeyValueRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = match self.density {
+            KeyValueDensity::Compact => TextSize::Sm,
+            KeyValueDensity::Default | KeyValueDensity::Approval => TextSize::Md,
+        };
+        let row = div()
+            .flex()
+            .items_baseline()
+            .gap(px(lengths::S_5))
+            .text_scale(size)
+            .child(
+                div()
+                    .flex_none()
+                    .when_some(self.columns.width(), |el, width| el.w(px(width)))
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(self.key)),
+            )
+            .child(div().min_w_0().flex_1().child(self.value));
+        match self.testid {
+            Some(testid) => mark(testid, row).into_any_element(),
+            None => row.into_any_element(),
+        }
+    }
 }
 
 /// Key and value rows in two columns.
@@ -864,7 +987,9 @@ impl KeyValueList {
 fn widest_key(rows: &[(SharedString, SharedString)], size: TextSize, window: &mut Window) -> f32 {
     let font = window.text_style().font();
     rows.iter()
-        .map(|(key, _)| {
+        .flat_map(|(key, _)| key.split('\n'))
+        .map(|key| {
+            let key = SharedString::from(key.to_owned());
             let run = gpui::TextRun {
                 len: key.len(),
                 font: font.clone(),
@@ -875,7 +1000,7 @@ fn widest_key(rows: &[(SharedString, SharedString)], size: TextSize, window: &mu
             };
             let line = window
                 .text_system()
-                .shape_line(key.clone(), size.size(), &[run], None);
+                .shape_line(key, size.size(), &[run], None);
             f32::from(line.width)
         })
         .fold(0.0, f32::max)

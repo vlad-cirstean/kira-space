@@ -65,6 +65,7 @@ pub struct Field {
     orientation: Orientation,
     narrow: bool,
     changed: Option<SharedString>,
+    key: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -77,6 +78,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         orientation: Orientation::Vertical,
         narrow: false,
         changed: None,
+        key: None,
         children: Vec::new(),
     }
 }
@@ -99,6 +101,13 @@ impl Field {
     #[must_use]
     pub fn changed(mut self, name: impl Into<SharedString>) -> Self {
         self.changed = Some(name.into());
+        self
+    }
+
+    /// Keys the changed dot's tooltip, for fields that share a label.
+    #[must_use]
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
         self
     }
 
@@ -130,9 +139,10 @@ impl gpui::ParentElement for Field {
 
 impl RenderOnce for Field {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let key = self.key.or_else(|| self.label.clone()).unwrap_or_default();
         let changed = self.changed.map(|name| {
             div()
-                .id(name.clone())
+                .id(SharedString::from(format!("{key}-changed")))
                 .child(status_dot(Tone::Warn, false, Some(name.clone())))
                 .tooltip(tooltip_of(tooltip_card(name)))
         });

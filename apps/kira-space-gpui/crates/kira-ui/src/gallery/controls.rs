@@ -15,7 +15,7 @@ use crate::controls::{
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
-use crate::table::{Cell, ColumnWidth, column, table, table_row};
+use crate::table::{Cell, ColumnWidth, table, table_column, table_row};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -620,8 +620,8 @@ fn sample_table() -> AnyElement {
     table(
         "gallery-table",
         [
-            column("Branch").width(ColumnWidth::Content),
-            column("State"),
+            table_column("Branch").width(ColumnWidth::Content),
+            table_column("State"),
         ],
     )
     .dividers()
@@ -629,8 +629,7 @@ fn sample_table() -> AnyElement {
         rows.into_iter()
             .enumerate()
             .map(|(index, (branch, state))| {
-                table_row([Cell::Data(branch.into()), Cell::Text(state.into())])
-                    .selected(index == 1)
+                table_row([Cell::data(branch), Cell::text(state)]).selected(index == 1)
             }),
     )
     .into_any_element()

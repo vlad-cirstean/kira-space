@@ -5,13 +5,15 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div,
+    px,
 };
 
-use crate::controls::{DATA_FONT, Press};
-use crate::mark::{mark, text};
-use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::ScrollThumbs as _;
+use crate::controls::{DATA_FONT, Press, Tone, focus_for, pressable};
+use crate::mark::{Widget, mark, text};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
 /// How a column takes its width.
@@ -25,38 +27,113 @@ pub enum ColumnWidth {
     Content,
 }
 
-pub struct Column {
+pub struct TableColumn {
     title: SharedString,
     width: ColumnWidth,
+    max: Option<Pixels>,
+    end: bool,
+    wrap: bool,
 }
 
 /// A column headed `title`.
-pub fn column(title: impl Into<SharedString>) -> Column {
-    Column {
+pub fn table_column(title: impl Into<SharedString>) -> TableColumn {
+    TableColumn {
         title: title.into(),
         width: ColumnWidth::Grow,
+        max: None,
+        end: false,
+        wrap: false,
     }
 }
 
-impl Column {
+impl TableColumn {
     #[must_use]
     pub fn width(mut self, width: ColumnWidth) -> Self {
         self.width = width;
         self
     }
+
+    /// The column never grows past `max`.
+    #[must_use]
+    pub fn max_width(mut self, max: Pixels) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    /// Sets the title and the cells against the right edge, as the web's number columns.
+    #[must_use]
+    pub fn align_end(mut self) -> Self {
+        self.end = true;
+        self
+    }
+
+    /// Text cells break onto more lines and their row grows to hold them.
+    #[must_use]
+    pub fn wrap(mut self) -> Self {
+        self.wrap = true;
+        self
+    }
 }
 
-pub enum Cell {
+enum CellContent {
     Text(SharedString),
-    /// Text that came from data: it draws in the data font.
     Data(SharedString),
     Element(AnyElement),
 }
+
+pub struct Cell {
+    content: CellContent,
+    testid: Option<SharedString>,
+    tone: Option<Tone>,
+}
+
+impl Cell {
+    fn of(content: CellContent) -> Self {
+        Self {
+            content,
+            testid: None,
+            tone: None,
+        }
+    }
+
+    pub fn text(content: impl Into<SharedString>) -> Self {
+        Self::of(CellContent::Text(content.into()))
+    }
+
+    /// Text that came from data: it draws in the data font.
+    pub fn data(content: impl Into<SharedString>) -> Self {
+        Self::of(CellContent::Data(content.into()))
+    }
+
+    pub fn element(element: impl IntoElement) -> Self {
+        Self::of(CellContent::Element(element.into_any_element()))
+    }
+
+    /// The mark of the cell, in place of `table-cell`.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+}
+
+type MenuAt = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 
 pub struct TableRow {
     cells: Vec<Cell>,
     selected: bool,
     on_press: Option<Press>,
+    on_menu: Option<MenuAt>,
+    key: Option<SharedString>,
+    testid: Option<SharedString>,
+    name: Option<SharedString>,
+    data: Vec<(&'static str, SharedString)>,
 }
 
 pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
@@ -64,6 +141,11 @@ pub fn table_row(cells: impl IntoIterator<Item = Cell>) -> TableRow {
         cells: cells.into_iter().collect(),
         selected: false,
         on_press: None,
+        on_menu: None,
+        key: None,
+        testid: None,
+        name: None,
+        data: Vec::new(),
     }
 }
 
@@ -74,9 +156,48 @@ impl TableRow {
         self
     }
 
+    /// Reached by Tab and pressed by click, Enter or Space.
     #[must_use]
     pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_press = Some(Rc::new(press));
+        self
+    }
+
+    /// A right click, at the pointer.
+    #[must_use]
+    pub fn on_context_menu(
+        mut self,
+        open: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_menu = Some(Rc::new(open));
+        self
+    }
+
+    /// Keeps the row's focus and hover state its own when rows come and go; its position otherwise.
+    #[must_use]
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    /// The mark of the row, in place of `table-row`.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+
+    /// The accessible name.
+    #[must_use]
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// A `data-<name>` value on the row's mark.
+    #[must_use]
+    pub fn data(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
+        self.data.push((name, value.into()));
         self
     }
 }
@@ -84,17 +205,22 @@ impl TableRow {
 #[derive(IntoElement)]
 pub struct Table {
     testid: SharedString,
-    columns: Vec<Column>,
+    columns: Vec<TableColumn>,
     rows: Vec<TableRow>,
     dividers: bool,
+    fill: bool,
 }
 
-pub fn table(testid: impl Into<SharedString>, columns: impl IntoIterator<Item = Column>) -> Table {
+pub fn table(
+    testid: impl Into<SharedString>,
+    columns: impl IntoIterator<Item = TableColumn>,
+) -> Table {
     Table {
         testid: testid.into(),
         columns: columns.into_iter().collect(),
         rows: Vec::new(),
         dividers: false,
+        fill: false,
     }
 }
 
@@ -111,29 +237,43 @@ impl Table {
         self.dividers = true;
         self
     }
+
+    /// Takes the height its column leaves; the rows scroll under a head that stays.
+    #[must_use]
+    pub fn fill(mut self) -> Self {
+        self.fill = true;
+        self
+    }
 }
 
+/// The widest line of `content`; shaping takes one line at a time.
 fn text_width(content: &SharedString, data: bool, size: TextSize, window: &mut Window) -> Pixels {
     let mut font = window.text_style().font();
     if data {
         font.family = DATA_FONT.into();
     }
-    let run = gpui::TextRun {
-        len: content.len(),
-        font,
-        color: gpui::black(),
-        background_color: None,
-        underline: None,
-        strikethrough: None,
-    };
-    window
-        .text_system()
-        .shape_line(content.clone(), size.size(), &[run], None)
-        .width
+    content
+        .split('\n')
+        .map(|line| {
+            let run = gpui::TextRun {
+                len: line.len(),
+                font: font.clone(),
+                color: gpui::black(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let line = SharedString::from(line.to_owned());
+            window
+                .text_system()
+                .shape_line(line, size.size(), &[run], None)
+                .width
+        })
+        .fold(px(0.0), Pixels::max)
 }
 
 /// The widths of the content columns, in column order; the others keep their own.
-fn resolve(columns: &[Column], rows: &[TableRow], window: &mut Window) -> Vec<ColumnWidth> {
+fn resolve(columns: &[TableColumn], rows: &[TableRow], window: &mut Window) -> Vec<ColumnWidth> {
     columns
         .iter()
         .enumerate()
@@ -143,9 +283,11 @@ fn resolve(columns: &[Column], rows: &[TableRow], window: &mut Window) -> Vec<Co
             }
             let mut widest = text_width(&column.title, false, TextSize::Sm, window);
             for row in rows {
-                let width = match row.cells.get(at) {
-                    Some(Cell::Text(value)) => text_width(value, false, TextSize::Md, window),
-                    Some(Cell::Data(value)) => text_width(value, true, TextSize::Md, window),
+                let width = match row.cells.get(at).map(|cell| &cell.content) {
+                    Some(CellContent::Text(value)) => {
+                        text_width(value, false, TextSize::Md, window)
+                    }
+                    Some(CellContent::Data(value)) => text_width(value, true, TextSize::Md, window),
                     _ => continue,
                 };
                 widest = widest.max(width);
@@ -156,97 +298,178 @@ fn resolve(columns: &[Column], rows: &[TableRow], window: &mut Window) -> Vec<Co
         .collect()
 }
 
-fn slot(width: ColumnWidth, last: bool, dividers: bool) -> gpui::Div {
+/// What one column does to every one of its cells.
+#[derive(Clone, Copy)]
+struct Slot {
+    width: ColumnWidth,
+    max: Option<Pixels>,
+    end: bool,
+    wrap: bool,
+    divider: bool,
+}
+
+fn slot(slot: Slot) -> gpui::Div {
     let el = div()
         .flex()
         .items_center()
         .h_full()
         .min_w_0()
         .px(px(lengths::S_4))
-        .when(dividers && !last, |el| el.border_r_1().edge());
-    match width {
+        .when(slot.end, |el| el.justify_end())
+        .when(slot.wrap, |el| el.py(px(lengths::S_2)))
+        .when_some(slot.max, |el, max| el.max_w(max))
+        .when(slot.divider, |el| el.border_r_1().edge());
+    match slot.width {
         ColumnWidth::Fixed(width) => el.flex_none().w(width),
         ColumnWidth::Grow | ColumnWidth::Content => el.flex_1().flex_basis(px(0.0)),
     }
 }
 
-fn band() -> gpui::Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .w_full()
-        .h(px(lengths::ROW_HEIGHT))
+/// A row of the row height; `grows` lets wrapped text raise it.
+fn band<E: Styled>(el: E, grows: bool) -> E {
+    let el = el.flex().flex_none().items_center().w_full();
+    if grows {
+        el.min_h(px(lengths::ROW_HEIGHT)).items_stretch()
+    } else {
+        el.h(px(lengths::ROW_HEIGHT))
+    }
+}
+
+fn cell_element(cell: Cell, column: Slot) -> AnyElement {
+    let value = |content: SharedString| {
+        let el = div().min_w_0().child(text(content));
+        if column.wrap {
+            el
+        } else {
+            el.truncated(Truncate::End)
+        }
+    };
+    let content = match cell.content {
+        CellContent::Text(content) => value(content).into_any_element(),
+        CellContent::Data(content) => value(content).font_family(DATA_FONT).into_any_element(),
+        CellContent::Element(element) => element,
+    };
+    let el = slot(column)
+        .when_some(cell.tone, |el, tone| el.text_color(tone.colour().hsla()))
+        .child(content);
+    let testid = cell.testid.unwrap_or_else(|| "table-cell".into());
+    mark(testid, el).into_any_element()
+}
+
+fn row_element(
+    row: TableRow,
+    id: SharedString,
+    slots: &[Slot],
+    grows: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let selected = row.selected;
+    let interactive = row.on_press.is_some() || row.on_menu.is_some();
+    let focus = row.on_press.is_some().then(|| focus_for(&id, window, cx));
+    let base = match &focus {
+        Some(focus) => pressable(id, focus, false, row.on_press),
+        None => div().id(id),
+    };
+    let line = band(base, grows)
+        .role(Role::Row)
+        .when(focus.is_some(), |el| el.focus_ring())
+        .when(interactive && !selected, |el| {
+            el.hover(|style| style.bg(colours::BG_INPUT.hsla()))
+        })
+        .when(selected, |el| el.bg(colours::SELECT.hsla()))
+        .when_some(row.on_menu, |el, open| {
+            el.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                open(event.position, window, cx);
+            })
+        })
+        .when_some(row.name.clone(), |el, name| el.aria_label(name))
+        .children(
+            row.cells
+                .into_iter()
+                .zip(slots)
+                .map(|(cell, slot)| cell_element(cell, *slot)),
+        );
+    let testid = row.testid.unwrap_or_else(|| "table-row".into());
+    let mut marked = mark(testid, line).widget(Widget {
+        role: Some(Role::Row),
+        label: row.name,
+        ..Widget::default()
+    });
+    if let Some(focus) = &focus {
+        marked = marked.focus(focus);
+    }
+    if selected {
+        marked = marked.selected(true);
+    }
+    for (name, value) in row.data {
+        marked = marked.data(name, value);
+    }
+    marked.into_any_element()
 }
 
 impl RenderOnce for Table {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let widths = resolve(&self.columns, &self.rows, window);
         let count = self.columns.len();
         let dividers = self.dividers;
+        let grows = self.columns.iter().any(|column| column.wrap);
+        let slots: Vec<Slot> = self
+            .columns
+            .iter()
+            .zip(widths)
+            .enumerate()
+            .map(|(at, (column, width))| Slot {
+                width,
+                max: column.max,
+                end: column.end,
+                wrap: column.wrap,
+                divider: dividers && at + 1 < count,
+            })
+            .collect();
         let testid = self.testid;
-        let head = band()
+        let head = band(div(), false)
             .bg(colours::BG_ELEVATED.hsla())
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .children(self.columns.into_iter().zip(&widths).enumerate().map(
-                |(at, (column, width))| {
-                    let title = div().truncated(Truncate::End).child(text(column.title));
-                    mark(
-                        "table-head",
-                        slot(*width, at + 1 == count, dividers).child(title),
-                    )
-                },
-            ));
-        let body = self.rows.into_iter().enumerate().map(|(index, row)| {
-            let selected = row.selected;
-            let cells =
-                row.cells
-                    .into_iter()
-                    .zip(&widths)
-                    .enumerate()
-                    .map(|(at, (cell, width))| {
-                        let value = |content: SharedString| {
-                            div().truncated(Truncate::End).child(text(content))
-                        };
-                        let content = match cell {
-                            Cell::Text(content) => value(content).into_any_element(),
-                            Cell::Data(content) => {
-                                value(content).font_family(DATA_FONT).into_any_element()
-                            }
-                            Cell::Element(element) => element,
-                        };
-                        mark(
-                            "table-cell",
-                            slot(*width, at + 1 == count, dividers).child(content),
-                        )
-                    });
-            let line = band()
-                .id(SharedString::from(format!("{testid}-row-{index}")))
-                .when(!selected, |el| {
-                    el.hover(|style| style.bg(colours::BG_INPUT.hsla()))
-                })
-                .when(selected, |el| el.bg(colours::SELECT.hsla()))
-                .when_some(row.on_press, |el, press| {
-                    el.on_click(move |_, window, cx| press(window, cx))
-                })
-                .children(cells);
-            let marked = mark("table-row", line);
-            if selected {
-                marked.selected(true)
-            } else {
-                marked
-            }
-        });
-        let body: Vec<_> = body.collect();
+            .children(self.columns.into_iter().zip(&slots).map(|(column, at)| {
+                let title = div()
+                    .min_w_0()
+                    .truncated(Truncate::End)
+                    .child(text(column.title));
+                mark("table-head", slot(Slot { wrap: false, ..*at }).child(title))
+            }));
+        let rows: Vec<AnyElement> = self
+            .rows
+            .into_iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let key = row.key.clone().unwrap_or_else(|| index.to_string().into());
+                let id = SharedString::from(format!("{testid}-row-{key}"));
+                row_element(row, id, &slots, grows, window, cx)
+            })
+            .collect();
+        let body = div().flex().flex_col().w_full().min_w_0();
+        let body = if self.fill {
+            body.id(SharedString::from(format!("{testid}-body")))
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .children(rows)
+                .thumbs()
+                .into_any_element()
+        } else {
+            body.children(rows).into_any_element()
+        };
         let el = div()
             .flex()
             .flex_col()
             .w_full()
             .min_w_0()
+            .when(self.fill, |el| el.size_full().min_h_0())
             .text_scale(TextSize::Md)
             .child(mark("table-header", head))
-            .children(body);
+            .child(body);
         mark(testid, el).data("slot", "table")
     }
 }
