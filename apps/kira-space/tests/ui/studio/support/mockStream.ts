@@ -76,7 +76,7 @@ function toJSON({ bytes, idOffset }: EncodedFrame): EncodedFrameJSON {
   return { base64: toBase64(bytes), idOffset };
 }
 
-function buildPage(logical: LogicalPage): WirePage {
+function builtPage(logical: LogicalPage): WirePage {
   if (logical.kind === 'tabular') {
     const builder = createTabularPageBuilder(logical.columns);
     for (const row of logical.rows) builder.appendRow(row);
@@ -121,6 +121,15 @@ function buildPage(logical: LogicalPage): WirePage {
     });
   }
   return builder.finish(logical.position);
+}
+
+function buildPage(logical: LogicalPage): WirePage {
+  const page = builtPage(logical);
+  if (logical.cutRows) {
+    const chunk = page.kind === 'keyvalue' ? page.values : 'bodies' in page ? page.bodies : null;
+    if (chunk) chunk.truncated = new Uint32Array(logical.cutRows);
+  }
+  return page;
 }
 
 function buildFramePayload(response: LogicalPortResponse): FramePayload {

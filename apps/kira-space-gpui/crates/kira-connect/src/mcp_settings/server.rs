@@ -3,7 +3,6 @@
 
 use gpui::{
     App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window, div,
-    px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
@@ -15,11 +14,14 @@ use kira_i18n::{Arg, format};
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, DB_MCP_SERVICE_INSTALL_AGENT, DB_MCP_SERVICE_REGENERATE,
@@ -27,8 +29,6 @@ use kira_wire::bridge::{
     DbMcpStatus, SETTINGS_SERVICE_SET, SettingsSetArgs,
 };
 use kira_wire::model::{DbMcpPatch, DbMcpSettings, SettingsPatch};
-
-use super::{column, muted};
 
 /// One of the pane's instant switches.
 #[derive(Clone, Copy)]
@@ -190,18 +190,14 @@ impl ServerPane {
                     .flex_col()
                     .min_w_0()
                     .child(text(label))
-                    .child(muted(t(cx, description, &[])));
+                    .child(muted(t(cx, description, &[])).min_w_0());
                 if matches!(switch, Switch::Enabled) {
                     words = words.child(mark(
                         "dbmcp-sessions-hint",
-                        muted(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])),
+                        muted(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
                     ));
                 }
-                div()
-                    .flex()
-                    .gap(px(lengths::S_2))
-                    .child(control)
-                    .child(words)
+                div().flex().gap_by(Space::S2).child(control).child(words)
             })
             .collect()
     }
@@ -230,7 +226,7 @@ impl ServerPane {
     }
 
     fn server(&mut self, cx: &mut Context<Self>) -> gpui::Div {
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         if !self.status.error.is_empty() {
             let error = alert(AlertVariant::Error).child(text(self.status.error.clone()));
             body = body.child(mark("db-mcp-error", error));
@@ -240,16 +236,16 @@ impl ServerPane {
         if self.status.running
             && let Some(expiry) = self.expiry(cx)
         {
-            body = body.child(mark("db-mcp-token-expiry", muted(expiry)));
+            body = body.child(mark("db-mcp-token-expiry", muted(expiry).min_w_0()));
         }
         body
     }
 
     fn command_block(&mut self, cx: &mut Context<Self>) -> gpui::Div {
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         let command = self.status.command.clone();
         if command.is_empty() {
-            let hint = muted(t(cx, studio::SETTINGS_DB_MCP_NO_TOKEN_HINT, &[]));
+            let hint = muted(t(cx, studio::SETTINGS_DB_MCP_NO_TOKEN_HINT, &[])).min_w_0();
             body = body.child(mark("db-mcp-no-token", hint));
         } else {
             body = body.child(op_log_code_block("db-mcp-command", command));
@@ -261,7 +257,7 @@ impl ServerPane {
             let label = t(cx, label, &[("product", self.product(cx))]);
             body = body.child(self.button("db-mcp-install-button", label, Self::install, cx));
             if let Some(outcome) = self.outcome(cx) {
-                body = body.child(mark("db-mcp-install-outcome", muted(outcome)));
+                body = body.child(mark("db-mcp-install-outcome", muted(outcome).min_w_0()));
             }
         }
         let label = t(cx, studio::SETTINGS_DB_MCP_REGENERATE_LABEL, &[]);
@@ -309,7 +305,9 @@ impl ServerPane {
 impl Render for ServerPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = SettingsStore::get(cx).db_mcp;
-        let mut body = column().children(self.switches(&settings, cx));
+        let mut body = column(Space::S2)
+            .min_w_0()
+            .children(self.switches(&settings, cx));
         if settings.server_enabled {
             body = body.child(self.server(cx));
         }

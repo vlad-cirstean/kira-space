@@ -3,12 +3,17 @@
 use gpui::InteractiveElement as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
+use kira_ui::layout::spacer;
+use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::docker::EditNetwork;
 
-use super::common::icon_button;
 use super::edit_diff::{Mode, Res, has_quota};
 use super::edit_parts::prelude::*;
 use super::edit_parts::{Control, Group, choice};
@@ -40,7 +45,7 @@ impl EditView {
             .and_then(|s| s.engine.as_ref())
             .map(|e| e.cpus)
             .unwrap_or_default();
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut body = column(Space::S4);
 
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
         let control = Control::new("docker-edit-name", FieldId::Name, name_label.clone(), ctx)
@@ -87,7 +92,7 @@ impl EditView {
             group.needs_recreate = res.mode(was, now) == Mode::Recreate;
             if engine_cpus > 0 {
                 let count = [("count", engine_cpus.into())];
-                group = group.hint(t(cx, docker::EDIT_ENGINE_CPUS_HINT, &count));
+                group = group.with_hint(t(cx, docker::EDIT_ENGINE_CPUS_HINT, &count));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -122,7 +127,7 @@ impl EditView {
                     ("count", engine_cpus.into()),
                     ("last", (engine_cpus - 1).into()),
                 ];
-                group = group.hint(t(cx, docker::EDIT_ENGINE_CPUSET_HINT, &params));
+                group = group.with_hint(t(cx, docker::EDIT_ENGINE_CPUSET_HINT, &params));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -139,7 +144,7 @@ impl EditView {
             let control = self.size(ctx, res, testid, invalid(res), window, cx);
             let mut group = res_group(res, key, cx);
             if res == Res::MemorySwap {
-                group = group.hint(t(cx, docker::EDIT_SWAP_HINT, &[]));
+                group = group.with_hint(t(cx, docker::EDIT_SWAP_HINT, &[]));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -192,23 +197,19 @@ impl EditView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut control = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .child(choice(
-                "docker-edit-restart",
-                &RESTARTS,
-                &now.name,
-                ctx.disabled,
-                |draft, value| {
-                    value.clone_into(&mut draft.in_place.restart.name);
-                    if value != "on-failure" {
-                        draft.in_place.restart.max_retries = 0;
-                    }
-                },
-                cx,
-            ));
+        let mut control = row(Space::S3).child(choice(
+            "docker-edit-restart",
+            &RESTARTS,
+            &now.name,
+            ctx.disabled,
+            |draft, value| {
+                value.clone_into(&mut draft.in_place.restart.name);
+                if value != "on-failure" {
+                    draft.in_place.restart.max_retries = 0;
+                }
+            },
+            cx,
+        ));
         if now.name == "on-failure" {
             let label = t(cx, docker::EDIT_RETRIES_PLACEHOLDER, &[]);
             let retries = Control::new(
@@ -219,7 +220,7 @@ impl EditView {
             )
             .placeholder(label);
             let retries = self.input(retries, window, cx);
-            control = control.child(div().w(px(96.0)).child(retries));
+            control = control.child(div().wide(Width::W24).child(retries));
         }
         Group::new(
             "restart",
@@ -283,11 +284,8 @@ impl EditView {
                 .ok();
             });
         }
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .child(div().w(px(96.0)).child(amount))
+        let mut row = row(Space::S3)
+            .child(div().wide(Width::W24).child(amount))
             .child(unit);
         if res == Res::MemorySwap {
             let weak = cx.weak_entity();
@@ -333,7 +331,7 @@ impl EditView {
             .filter(|n| !now.iter().any(|x| &x.name == n))
             .collect();
         let fixed = ctx.disabled || locked;
-        let mut list = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut list = column(Space::S2);
         for (i, network) in now.iter().enumerate() {
             let name = network.name.clone();
             let placeholder = t(cx, docker::EDIT_ALIASES_PLACEHOLDER, &[]);
@@ -354,7 +352,7 @@ impl EditView {
             };
             let weak = cx.weak_entity();
             let removed = name.clone();
-            let remove = icon_button(
+            let remove = tool_button(
                 "docker-edit-network-remove",
                 "trash",
                 t(cx, docker::EDIT_DETACH_TOOLTIP, &[]),
@@ -367,18 +365,15 @@ impl EditView {
                 })
                 .ok();
             });
-            let mut line = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
+            let mut line = row(Space::S3)
                 .child(
                     div()
-                        .w(px(160.0))
+                        .wide(Width::W40)
                         .flex_none()
                         .truncate()
                         .child(text(name.clone())),
                 )
-                .child(div().flex_1().min_w_0().child(aliases));
+                .child(spacer().min_w_0().child(aliases));
             if !address.is_empty() {
                 line = line.child(div().flex_none().child(text(address.clone())));
             }
@@ -443,14 +438,7 @@ impl EditView {
                 })
                 .ok();
             });
-        list = list.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
-                .child(select)
-                .child(add),
-        );
+        list = list.child(row(Space::S3).child(select).child(add));
         let changed = base.len() != now.len()
             || now.iter().any(|n| {
                 base.iter()
@@ -468,7 +456,7 @@ impl EditView {
             changed,
         )
         .error(ctx, "networks")
-        .hint(t(cx, hint, &[]))
+        .with_hint(t(cx, hint, &[]))
         .draw(mark("docker-edit-networks", list), cx)
     }
 }

@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    div, px,
+    div,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::matches_query;
@@ -16,14 +16,17 @@ use kira_studio::api::request::{BodyMode, RequestPane, ResponsePane, ResponseVie
 use kira_studio::beautify::{self, Mode};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::Width;
 use kira_ui::controls::{
-    AlertVariant, ButtonVariant, DATA_FONT, InlineKind, action_button, alert, empty_state,
-    inline_state,
+    AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
 };
 use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::toolbar;
+use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
 use std::ops::Deref;
@@ -34,9 +37,7 @@ use super::pane::segmented;
 use super::raw::Raw;
 use super::status::status_chip;
 use super::view::HttpView;
-use crate::request::{
-    Find, FindHost, HistoryHost as _, RequestView as _, Side, filter_input, plain_bar,
-};
+use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, Side, filter_input};
 
 /// Bodies up to this are formatted in place, as the web's `INLINE_CHARS`.
 const INLINE_BYTES: usize = 64 * 1024;
@@ -343,10 +344,10 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = plain_bar();
+        let mut bar = toolbar();
         match &response {
             Some(response) => bar = bar.children(self.status_row(response, cx)),
-            None => bar = bar.child(div().flex_1()),
+            None => bar = bar.child(spacer()),
         }
         bar = bar
             .children(self.find_toggle(Side::Response, "http-find-toggle", cx))
@@ -375,7 +376,7 @@ impl HttpView {
                 mark(
                     "http-response-binary",
                     div()
-                        .p(px(lengths::S_3))
+                        .pad(Space::S3)
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(note)),
                 )
@@ -429,7 +430,7 @@ impl HttpView {
                 column = column.child(mark(
                     "http-redirects",
                     div()
-                        .px(px(lengths::S_3))
+                        .pad_x(Space::S3)
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(caption)),
                 ));
@@ -521,7 +522,7 @@ impl HttpView {
             .filter(|h| matches_query(&h.name, &query) || matches_query(&h.value, &query))
             .collect();
         let mut column = div().flex().flex_col().size_full().min_h_0().child(
-            div().flex_none().p(px(lengths::S_2)).child(search_field(
+            div().flex_none().pad(Space::S2).child(search_field(
                 "http-response-headers-filter",
                 &self.response.filter,
                 t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
@@ -537,7 +538,7 @@ impl HttpView {
             column = column.child(mark(
                 "http-response-headers-count",
                 div()
-                    .px(px(lengths::S_3))
+                    .pad_x(Space::S3)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(count)),
             ));
@@ -547,13 +548,13 @@ impl HttpView {
                 "response-header-row",
                 div()
                     .flex()
-                    .gap(px(lengths::S_3))
+                    .gap_by(Space::S3)
                     .text_scale(TextSize::Sm)
-                    .font_family(DATA_FONT)
+                    .font_data()
                     .child(
                         div()
                             .flex_none()
-                            .min_w(px(160.0))
+                            .min_wide(Width::W40)
                             .text_color(colours::FG_MUTED.hsla())
                             .child(text(h.name.clone())),
                     )
@@ -566,7 +567,7 @@ impl HttpView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .p(px(lengths::S_3))
+                .pad(Space::S3)
                 .children(rows)
                 .thumbs(),
         );

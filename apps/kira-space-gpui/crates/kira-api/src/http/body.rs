@@ -1,12 +1,15 @@
 //! The body pane: mode choice, the text editor of raw, JSON and code bodies, and the file body.
 
 use crate::request::RequestView as _;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::close_button;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -20,11 +23,11 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Pick, ToggleVariant, pick_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::pane::tipped_segmented;
 use super::view::HttpView;
-use crate::request::{BodySource, SharedScope, remove_button};
+use crate::request::{BodySource, SharedScope};
 
 const CODE_LANGUAGES: [(&str, &str); 3] = [
     ("javascript", "JavaScript"),
@@ -273,9 +276,9 @@ impl HttpView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .gap_by(Space::S3)
+            .pad_x(Space::S3)
+            .pad_y(Space::S2)
             .child(group);
         if shown == "code" {
             bar = bar.child(pick_select(
@@ -329,7 +332,7 @@ impl HttpView {
                 mark(
                     "http-body-beautify-error",
                     div()
-                        .px(px(lengths::S_3))
+                        .pad_x(Space::S3)
                         .text_color(colours::ERROR.hsla())
                         .child(text(message)),
                 )
@@ -343,8 +346,8 @@ impl HttpView {
         let mut row = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_3))
+            .gap_by(Space::S3)
+            .pad(Space::S3)
             .child(
                 action_button("http-binary-choose-file")
                     .icon("folder-opened")
@@ -370,14 +373,16 @@ impl HttpView {
                         .child(text(caption)),
                 ))
                 .child(
-                    remove_button("http-binary-clear-file")
-                        .label(t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]))
-                        .on_press(move |window, cx| {
-                            view.update(cx, |view, cx| {
-                                view.change(window, cx, |state| state.binary_file = None);
-                            })
-                            .ok();
-                        }),
+                    close_button(
+                        "http-binary-clear-file",
+                        t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]),
+                    )
+                    .on_press(move |window, cx| {
+                        view.update(cx, |view, cx| {
+                            view.change(window, cx, |state| state.binary_file = None);
+                        })
+                        .ok();
+                    }),
                 );
         }
         div().flex_1().child(row).into_any_element()

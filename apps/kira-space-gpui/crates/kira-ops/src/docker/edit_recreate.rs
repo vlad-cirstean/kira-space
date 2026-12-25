@@ -1,10 +1,16 @@
 //! The half of the edit form that needs a new container.
 
 use kira_ui::forms::form_checkbox;
+use kira_ui::layout::column;
+use kira_ui::layout::row;
+use kira_ui::layout::spacer;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::docker::{EditMount, PortBinding};
 
 use super::edit_parts::prelude::*;
-use super::edit_parts::{Control, Group, choice, row, rows};
+use super::edit_parts::{Control, Group, choice, removable_row, rows};
 use super::edit_store::Draft;
 
 const PROTOCOLS: [&str; 3] = ["tcp", "udp", "sctp"];
@@ -26,7 +32,7 @@ impl EditView {
         }) else {
             return div().into_any_element();
         };
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut body = column(Space::S4);
 
         let default = t(cx, docker::EDIT_IMAGE_DEFAULT_PLACEHOLDER, &[]);
         let scalars = [
@@ -85,7 +91,7 @@ impl EditView {
             let control = self.input(control, window, cx);
             let mut group = Group::new(key, label, changed).error(ctx, &path);
             if let Some(hint) = hint {
-                group = group.hint(t(cx, hint, &[]));
+                group = group.with_hint(t(cx, hint, &[]));
             }
             body = body.child(group.draw(control, cx));
         }
@@ -211,14 +217,11 @@ impl EditView {
             let value = Control::new(testid, value_id, value_label.clone(), ctx)
                 .placeholder(value_label.clone());
             let value = self.input(value, window, cx);
-            let content = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .child(div().w(px(160.0)).flex_none().child(key))
-                .child(div().flex_1().min_w_0().child(value));
+            let content = row(Space::S2)
+                .child(div().wide(Width::W40).flex_none().child(key))
+                .child(spacer().min_w_0().child(value));
             let remove = list.remove;
-            items.push(row(
+            items.push(removable_row(
                 list.testid,
                 i,
                 content,
@@ -280,15 +283,12 @@ impl EditView {
             )
             .placeholder(host_label);
             let host = self.input(host, window, cx);
-            let content = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .child(div().w(px(96.0)).child(container))
+            let content = row(Space::S2)
+                .child(div().wide(Width::W24).child(container))
                 .child(proto)
-                .child(div().w(px(160.0)).child(ip))
-                .child(div().w(px(96.0)).child(host));
-            items.push(row(
+                .child(div().wide(Width::W40).child(ip))
+                .child(div().wide(Width::W24).child(host));
+            items.push(removable_row(
                 "docker-edit-ports",
                 i,
                 content,
@@ -373,15 +373,12 @@ impl EditView {
                 })
                 .ok();
             });
-            let content = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+            let content = row(Space::S2)
                 .child(kind)
-                .child(div().flex_1().min_w_0().child(source))
-                .child(div().flex_1().min_w_0().child(target))
+                .child(spacer().min_w_0().child(source))
+                .child(spacer().min_w_0().child(target))
                 .child(div().flex_none().child(read_only));
-            items.push(row(
+            items.push(removable_row(
                 "docker-edit-mounts",
                 i,
                 content,
@@ -446,7 +443,7 @@ impl EditView {
                 &[],
             ));
             let control = self.input(control, window, cx);
-            items.push(row(
+            items.push(removable_row(
                 testid,
                 i,
                 div().child(control),

@@ -20,6 +20,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows } from './support/tooltip';
 
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
@@ -121,6 +122,11 @@ test('Query console — the threshold flags a wide scan, and a higher threshold 
   const verdict = view.locator('[data-testid="explain-verdict"]');
   await expect(verdict).toContainText(`${plan.estimatedRowsRead} rows`);
   await expect(verdict).toHaveAttribute('data-over-threshold', 'true');
+  await assertTooltipShows(
+    page,
+    view.locator('[data-testid="explain-native-cost"]'),
+    'Cost units differ between engines',
+  );
   await expect(view.locator('[data-testid="explain-issues"]')).toContainText(
     plan.issues.find((i) => i.code === 'wide-scan')?.message ?? '',
   );

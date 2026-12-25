@@ -1,10 +1,20 @@
 //! The form over the file's model.
 
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::layout::column;
+use kira_ui::layout::row;
+use kira_ui::layout::spacer;
+use kira_ui::scale::SCRIPT_EDITOR_H;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
+    Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
@@ -16,13 +26,13 @@ use kira_ui::controls::{
 use kira_ui::forms::{field_legend, form_input, form_textarea, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 
 use super::RepoFile;
 use super::refs::{Choices, Place, Target};
-use crate::automations::{BoxHost, column, error_line, hint, list_at, put, strings, text_at};
+use crate::automations::{BoxHost, error_line, list_at, put, strings, text_at};
 
 const SETUP_EXAMPLE: &str = "pnpm install";
 const VERSION_EXAMPLE: &str = "curl -s https://staging.example.com/version";
@@ -43,9 +53,9 @@ impl BoxHost for RepoFile {
 }
 
 fn labelled(label: String) -> gpui::Div {
-    column()
-        .gap(px(lengths::S_1))
-        .child(div().font_weight(FontWeight::MEDIUM).child(text(label)))
+    column(Space::S3)
+        .gap_by(Space::S1)
+        .child(div().medium().child(text(label)))
 }
 
 fn parse_targets(value: &str) -> Vec<String> {
@@ -273,7 +283,7 @@ impl RepoFile {
             window,
             cx,
         );
-        column()
+        column(Space::S3)
             .child(field_legend(t(
                 cx,
                 space::REPO_CONFIG_REPOSITORY_LABEL,
@@ -281,8 +291,8 @@ impl RepoFile {
             )))
             .child(
                 labelled(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
-                    .child(div().w(px(224.)).child(input))
-                    .child(hint(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[])))
+                    .child(div().wide(Width::W56).child(input))
+                    .child(muted(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[])))
                     .children(
                         self.error_for("/nickname")
                             .map(|e| error_line("repo-nick-error", e)),
@@ -316,10 +326,8 @@ impl RepoFile {
                 window,
                 cx,
             );
-            div()
-                .flex()
-                .flex_col()
-                .h(px(128.))
+            v_flex()
+                .h(px(SCRIPT_EDITOR_H))
                 .child(
                     form_textarea("repo-prepare", &state)
                         .fill()
@@ -331,7 +339,7 @@ impl RepoFile {
         labelled(t(cx, space::REPO_CONFIG_PREPARE_LABEL, &[]))
             .child(self.mode_tabs("repo-prepare", Target::Prepare, run, cx))
             .child(body)
-            .child(hint(t(
+            .child(muted(t(
                 cx,
                 space::REPO_CONFIG_PREPARE_DESCRIPTION,
                 &[("command", SETUP_EXAMPLE.into())],
@@ -377,12 +385,12 @@ impl RepoFile {
             Self::choose_base_path,
             cx,
         );
-        column()
+        column(Space::S3)
             .child(field_legend(t(cx, common::MODULE_WORKTREES_LABEL, &[])))
             .child(prepare)
             .child(
                 labelled(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
-                    .child(div().w(px(96.)).child(timeout))
+                    .child(div().wide(Width::W24).child(timeout))
                     .children(
                         self.error_for("/worktree/prepare_timeout")
                             .map(|e| error_line("repo-timeout-error", e)),
@@ -391,14 +399,11 @@ impl RepoFile {
             .child(
                 labelled(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(lengths::S_2))
-                            .child(div().flex_1().min_w_0().child(base))
+                        row(Space::S2)
+                            .child(spacer().min_w_0().child(base))
                             .child(choose),
                     )
-                    .child(hint(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[])))
+                    .child(muted(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[])))
                     .children(
                         self.error_for("/worktree/base_path")
                             .map(|e| error_line("repo-base-path-error", e)),
@@ -448,12 +453,12 @@ impl RepoFile {
             window,
             cx,
         );
-        column()
+        column(Space::S3)
             .child(field_legend(t(cx, common::MODULE_BRANCHES_LABEL, &[])))
             .child(
                 labelled(t(cx, space::REPO_CONFIG_TARGETS_LABEL, &[]))
                     .child(input)
-                    .child(hint(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[])))
+                    .child(muted(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[])))
                     .children(
                         self.error_for("/integration_branches")
                             .map(|e| error_line("repo-targets-error", e)),
@@ -530,15 +535,12 @@ impl RepoFile {
             },
             cx,
         );
-        let body = column()
-            .gap(px(lengths::S_2))
+        let body = column(Space::S3)
+            .gap_by(Space::S2)
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
-                    .child(div().w(px(160.)).child(name))
-                    .child(div().flex_1())
+                row(Space::S2)
+                    .child(div().wide(Width::W40).child(name))
+                    .child(spacer())
                     .child(remove),
             )
             .child(self.mode_tabs("repo-env-script", target, run, cx))
@@ -562,13 +564,13 @@ impl RepoFile {
             },
             cx,
         );
-        let mut out = column()
+        let mut out = column(Space::S3)
             .child(field_legend(t(
                 cx,
                 space::REPO_CONFIG_ENVIRONMENTS_TITLE,
                 &[],
             )))
-            .child(hint(t(
+            .child(muted(t(
                 cx,
                 space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
                 &[("command", VERSION_EXAMPLE.into())],
@@ -589,7 +591,7 @@ impl RepoFile {
             self.error_for("/environments")
                 .map(|e| error_line("repo-env-error", e)),
         )
-        .child(div().flex().child(add))
+        .child(h_flex().items_stretch().child(add))
     }
 
     fn service_row(
@@ -622,11 +624,9 @@ impl RepoFile {
             },
             cx,
         );
-        let body = div()
-            .flex()
+        let body = row(Space::S2)
             .items_start()
-            .gap(px(lengths::S_2))
-            .child(div().flex_1().min_w_0().child(picker))
+            .child(spacer().min_w_0().child(picker))
             .child(remove);
         div()
             .id(("repo-service-row", at))
@@ -651,9 +651,9 @@ impl RepoFile {
                 cx,
             )
             .disabled(self.disabled() || self.blank_service);
-        let mut out = column()
+        let mut out = column(Space::S3)
             .child(field_legend(t(cx, common::REQUIRED_SERVICES_TITLE, &[])))
-            .child(hint(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
+            .child(muted(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
         out = if rows.is_empty() {
             out.child(mark(
                 "repo-services-empty",
@@ -670,13 +670,13 @@ impl RepoFile {
             self.error_for("/services")
                 .map(|e| error_line("repo-services-error", e)),
         )
-        .child(div().flex().child(add))
+        .child(h_flex().items_stretch().child(add))
     }
 
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.choices = Rc::new(Choices::read(cx));
-        let out = column()
-            .gap(px(lengths::S_4))
+        let out = column(Space::S3)
+            .gap_by(Space::S4)
             .text_color(colours::FG.hsla())
             .child(self.repository(window, cx))
             .child(self.worktrees(window, cx))

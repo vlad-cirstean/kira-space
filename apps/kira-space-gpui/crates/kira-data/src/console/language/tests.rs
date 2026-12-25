@@ -12,7 +12,7 @@ fn mongo() -> ConsoleLanguage {
 }
 
 fn formatted(input: &str) -> Formatted {
-    format_console(&mongo(), input).unwrap()
+    Formatter::of(&mongo()).unwrap().run(input)
 }
 
 #[test]

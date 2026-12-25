@@ -4,8 +4,10 @@ use gpui::{App, Empty, Entity, Render, Subscription};
 use kira_core::slices::SliceWindow;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::layout::column;
 use kira_ui::mark::text;
 use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::scale::Space;
 use kira_wire::docker::EditSpec;
 
 use super::common::section;
@@ -28,11 +30,7 @@ fn bullet(testid: &'static str, line: String) -> AnyElement {
 }
 
 fn list(testid: &'static str, title: String, lines: Vec<AnyElement>) -> AnyElement {
-    let body = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .children(lines);
+    let body = column(Space::S1).children(lines);
     mark(testid, div().child(section(title, body))).into_any_element()
 }
 
@@ -78,10 +76,7 @@ fn body(spec: &EditSpec, changes: &[Change], cx: &App) -> gpui::Div {
     };
     kept.push(bullet("docker-edit-kept-item", t(cx, after, &[])));
 
-    let mut out = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_3))
+    let mut out = column(Space::S3)
         .child(text(t(cx, docker::DIALOG_RECREATE_CONFIRM_BODY, &[])))
         .child(pending_summary(changes, cx))
         .child(list(

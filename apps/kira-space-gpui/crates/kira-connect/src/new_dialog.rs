@@ -1,12 +1,14 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use std::rc::Rc;
 
 use crate::dialogs::{Layered, frame, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -18,7 +20,6 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::{field, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::CONNECTIONS_SERVICE_CREATE;
 use kira_wire::connections::Input;
 use kira_wire::model::McpReview;
@@ -154,7 +155,7 @@ impl NewDialog {
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let mut view = div().flex().flex_col().gap(px(lengths::S_4)).child(
+        let mut view = div().flex().flex_col().gap_by(Space::S4).child(
             field(name_label.clone())
                 .child(form_input("new-connection-name", &self.name).label(name_label)),
         );

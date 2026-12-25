@@ -10,6 +10,9 @@ use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
+use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, BadgeVariant, alert, badge};
 use kira_ui::forms::form_switch;
 use kira_ui::mark::{mark, text};
@@ -18,7 +21,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::scripts::{CustomScript, FileArgs, FormArgs, SaveFileArgs};
 
-use super::{column, muted, row};
+use super::row;
 
 pub(super) struct ScriptsPane {
     store: Option<Entity<CustomScripts>>,
@@ -97,7 +100,7 @@ impl ScriptsPane {
             } else {
                 studio::SETTINGS_DB_MCP_SCRIPTS_PROMPT_STATUS
             };
-            words = words.child(muted(t(cx, message, &[])));
+            words = words.child(muted(t(cx, message, &[])).min_w_0());
         }
         let mut controls = div();
         if access.enabled && access.mode == "long" {
@@ -145,15 +148,19 @@ impl Render for ScriptsPane {
                 held.filter(|s| s.kind != "smart").cloned().collect()
             })
             .unwrap_or_default();
-        let mut body = column()
+        let mut body = column(Space::S2)
+            .min_w_0()
             .child(text(t(cx, common::MODULE_SCRIPTS_LABEL, &[])))
-            .child(muted(t(
-                cx,
-                studio::SETTINGS_DB_MCP_SCRIPTS_INTRO_DESCRIPTION,
-                &[],
-            )));
+            .child(
+                muted(t(
+                    cx,
+                    studio::SETTINGS_DB_MCP_SCRIPTS_INTRO_DESCRIPTION,
+                    &[],
+                ))
+                .min_w_0(),
+            );
         if scripts.is_empty() {
-            let empty = muted(t(cx, common::SCRIPTS_NONE_EMPTY, &[]));
+            let empty = muted(t(cx, common::SCRIPTS_NONE_EMPTY, &[])).min_w_0();
             body = body.child(mark("db-mcp-scripts-empty", empty));
         } else {
             let rows: Vec<AnyElement> = scripts.iter().map(|s| self.script(s, cx)).collect();

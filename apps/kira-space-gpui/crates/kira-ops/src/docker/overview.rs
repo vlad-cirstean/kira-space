@@ -1,5 +1,23 @@
 //! The engine overview: counts, live usage, disk, the container table and the engine's facts.
 
+use super::common::figure;
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::layout::row;
+use kira_ui::layout::spacer;
+use kira_ui::layout::{self, column};
+use kira_ui::scale::CONTAINER_ACTIONS_W;
+use kira_ui::scale::CONTAINER_MEM_W;
+use kira_ui::scale::CONTAINER_NAME_W;
+use kira_ui::scale::DOT_W;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SECTION_MIN_W;
+use kira_ui::scale::SHARE_BAR_H;
+use kira_ui::scale::SPARK_H;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -22,12 +40,12 @@ use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
-    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, icon_button, measured_section,
-    muted, row_body, row_height, section, sparkline, usage_bar,
+    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, measured_section, row_body,
+    row_height, section, sparkline, usage_bar,
 };
 use super::detail::scroller;
 use super::store::{Action, DetailTab, Docker, Load, Section, watch};
@@ -125,13 +143,10 @@ impl OverviewView {
             .variant(ButtonVariant::Toolbar)
             .pending(self.store.read(cx).refreshing(cx))
             .on_press(|_, cx| Docker::reread(cx));
-        div()
-            .flex()
+        layout::row(Space::S3)
             .flex_none()
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_4))
+            .pad(Space::S4)
             .child(div().text_scale(TextSize::Lg).child(text(t(
                 cx,
                 docker::ENGINE_TITLE_TITLE,
@@ -143,7 +158,7 @@ impl OverviewView {
                     .label(engine.version.clone()),
             )
             .child(endpoint_chip(&self.store, cx))
-            .child(div().flex_1())
+            .child(spacer())
             .child(start)
             .child(stop)
             .child(refresh)
@@ -199,15 +214,7 @@ impl OverviewView {
             0.0
         };
         let amount = |testid: &'static str, value: String, note: String| {
-            div()
-                .flex()
-                .items_baseline()
-                .gap(px(lengths::S_2))
-                .child(mark(
-                    testid,
-                    div().text_scale(TextSize::Lg).child(text(value)),
-                ))
-                .child(muted(note))
+            figure(layout::row(Space::S2), testid, value, note)
         };
         let of = |total: String| t(cx, docker::ENGINE_OF_LABEL, &[("total", total.into())]);
 
@@ -218,10 +225,7 @@ impl OverviewView {
                 .w(gpui::relative(count as f32 / total))
                 .bg(colour.hsla())
         };
-        let status = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let status = column(Space::S2)
             .child(amount(
                 "docker-engine-count",
                 engine.running.to_string(),
@@ -231,7 +235,7 @@ impl OverviewView {
                 div()
                     .flex()
                     .w_full()
-                    .h(px(6.0))
+                    .h(px(SHARE_BAR_H))
                     .overflow_hidden()
                     .rounded_full()
                     .bg(colours::BG_INPUT.hsla())
@@ -248,16 +252,14 @@ impl OverviewView {
                         ("stopped", engine.stopped.into()),
                         ("paused", engine.paused.into()),
                     ],
-                )),
+                ))
+                .text_scale(TextSize::Sm),
             ));
         let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
+            column(Space::S2)
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
-                .child(sparkline(values, Some(top), colour.hsla(), px(32.0)))
+                .child(sparkline(values, Some(top), colour.hsla(), px(SPARK_H)))
         };
         let cpu_card = usage(
             "docker-engine-cpu",
@@ -297,40 +299,35 @@ impl OverviewView {
                 "docker-overview-link-networks",
             ),
         ];
-        let resources = div()
-            .flex()
-            .flex_col()
-            .children(links.into_iter().zip(counts).map(
-                |((target, label, glyph, testid), count)| {
-                    let store = self.store.clone();
-                    let label = t(cx, label, &[]);
-                    action_button(testid)
-                        .name(label.clone())
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::KiraLg)
-                        .content(
-                            div()
-                                .flex()
-                                .w_full()
-                                .items_center()
-                                .gap(px(lengths::S_4))
-                                .child(icon(glyph).size(13.0))
-                                .child(div().flex_1().child(text(label)))
-                                .child(muted(count.to_string()))
-                                .child(icon("chevron-right").size(12.0)),
-                        )
-                        .on_press(move |_, cx| {
-                            store.update(cx, |s, cx| s.jump(target, cx));
-                        })
-                },
-            ));
+        let resources = v_flex().children(links.into_iter().zip(counts).map(
+            |((target, label, glyph, testid), count)| {
+                let store = self.store.clone();
+                let label = t(cx, label, &[]);
+                action_button(testid)
+                    .name(label.clone())
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::KiraLg)
+                    .content(
+                        layout::row(Space::S4)
+                            .w_full()
+                            .child(icon(glyph).sized(IconSize::Sm))
+                            .child(spacer().child(text(label)))
+                            .child(muted(count.to_string()).text_scale(TextSize::Sm))
+                            .child(icon("chevron-right").sized(IconSize::Xs)),
+                    )
+                    .on_press(move |_, cx| {
+                        store.update(cx, |s, cx| s.jump(target, cx));
+                    })
+            },
+        ));
         let cell = |title: String, body: AnyElement| {
-            div().flex_1().min_w(px(220.0)).child(section(title, body))
+            spacer()
+                .min_w(px(SECTION_MIN_W))
+                .child(section(title, body))
         };
-        div()
-            .flex()
+        row(Space::S4)
+            .items_stretch()
             .flex_wrap()
-            .gap(px(lengths::S_4))
             .child(cell(
                 t(cx, common::FIELD_STATUS_LABEL, &[]),
                 status.into_any_element(),
@@ -453,27 +450,36 @@ impl OverviewView {
             .into_any_element();
         let list = focus.watch(list);
         let head = |label: String, width: Option<f32>| {
-            let cell = muted(label);
+            let cell = muted(label).text_scale(TextSize::Sm);
             match width {
                 Some(width) => cell.w(px(width)).flex_none(),
                 None => cell.flex_1().min_w_0(),
             }
         };
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .child(
-                div()
-                    .flex()
-                    .gap(px(lengths::S_4))
-                    .px(px(lengths::S_4))
-                    .child(div().w(px(8.0)).flex_none())
+                row(Space::S4)
+                    .items_stretch()
+                    .pad_x(Space::S4)
+                    .child(div().w(px(DOT_W)).flex_none())
                     .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
-                    .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), Some(IMAGE_W)))
-                    .child(head(t(cx, docker::FIELD_PORTS_LABEL, &[]), Some(PORTS_W)))
-                    .child(head(t(cx, common::METRIC_CPU_LABEL, &[]), Some(CPU_W)))
-                    .child(head(t(cx, common::METRIC_MEMORY_LABEL, &[]), Some(MEM_W)))
-                    .child(div().w(px(ACTIONS_W)).flex_none()),
+                    .child(head(
+                        t(cx, docker::FIELD_IMAGE_LABEL, &[]),
+                        Some(CONTAINER_NAME_W),
+                    ))
+                    .child(head(
+                        t(cx, docker::FIELD_PORTS_LABEL, &[]),
+                        Some(Width::W24.px().into()),
+                    ))
+                    .child(head(
+                        t(cx, common::METRIC_CPU_LABEL, &[]),
+                        Some(Width::W24.px().into()),
+                    ))
+                    .child(head(
+                        t(cx, common::METRIC_MEMORY_LABEL, &[]),
+                        Some(CONTAINER_MEM_W),
+                    ))
+                    .child(div().w(px(CONTAINER_ACTIONS_W)).flex_none()),
             )
             .child(div().h(height * visible as f32).child(list))
             .into_any_element()
@@ -485,13 +491,7 @@ fn inline(kind: InlineKind, words: String) -> AnyElement {
 }
 
 // A name sizes to its text up to here: a shrinking one is measured at passing widths.
-const NAME_MAX_W: f32 = 260.0;
 // One column only may grow: a list measures a row unbounded, where two split their content.
-const IMAGE_W: f32 = 260.0;
-const PORTS_W: f32 = 96.0;
-const CPU_W: f32 = 96.0;
-const MEM_W: f32 = 112.0;
-const ACTIONS_W: f32 = 64.0;
 
 fn table_row(
     container: &Container,
@@ -508,7 +508,7 @@ fn table_row(
     } else {
         let logs = {
             let (store, id) = (store.clone(), id.clone());
-            icon_button(
+            tool_button(
                 "docker-table-logs",
                 "output",
                 t(cx, common::TAB_LOGS_LABEL, &[]),
@@ -525,19 +525,21 @@ fn table_row(
             ("docker-table-start", "play", Tone::Ok, Action::Start)
         };
         let (store, id) = (store.clone(), id.clone());
-        let run = icon_button(testid, glyph, action_label(action, cx))
+        let run = tool_button(testid, glyph, action_label(action, cx))
             .focus_key(format!("{testid}-{id}"))
             .tone(tone)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
                 store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
             });
-        div().flex().child(logs).child(run).into_any_element()
+        h_flex()
+            .items_stretch()
+            .child(logs)
+            .child(run)
+            .into_any_element()
     };
     let usage = |value: String, share: f64| {
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .items_end()
             .child(text(value))
             .child(usage_bar(share))
@@ -548,6 +550,7 @@ fn table_row(
         } else {
             display_value(None)
         })
+        .text_scale(TextSize::Sm)
     };
     let (cpu, mem) = match sample.filter(|_| running) {
         Some(s) => (
@@ -557,33 +560,31 @@ fn table_row(
         None => (dash().into_any_element(), dash().into_any_element()),
     };
     let ports = published_ports(container).join(" ");
-    let name = div()
-        .flex()
+    let name = layout::row(Space::S2)
         .items_baseline()
-        .gap(px(lengths::S_2))
         .child(
             div()
                 .flex_none()
-                .max_w(px(NAME_MAX_W))
+                .max_w(px(CONTAINER_NAME_W))
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
                 .child(text(container.name.clone())),
         )
         .when(!container.compose_project.is_empty(), |el| {
-            el.child(muted(container.compose_project.clone()))
+            el.child(muted(container.compose_project.clone()).text_scale(TextSize::Sm))
         });
     let body = row_body(container.id.clone(), focus)
-        .gap(px(lengths::S_4))
-        .px(px(lengths::S_4))
-        .child(div().w(px(8.0)).flex_none().child(status_dot(
+        .gap_by(Space::S4)
+        .pad_x(Space::S4)
+        .child(div().w(px(DOT_W)).flex_none().child(status_dot(
             state_tone(&container.state),
             false,
             None,
         )))
-        .child(div().flex_1().min_w_0().child(name))
+        .child(spacer().min_w_0().child(name))
         .child(
             div()
-                .w(px(IMAGE_W))
+                .w(px(CONTAINER_NAME_W))
                 .flex_none()
                 .truncated(Truncate::End)
                 .text_color(colours::FG_MUTED.hsla())
@@ -591,18 +592,18 @@ fn table_row(
         )
         .child(
             div()
-                .w(px(PORTS_W))
+                .wide(Width::W24)
                 .flex_none()
                 .truncated(Truncate::End)
-                .child(muted(display_value(Some(&ports)))),
+                .child(muted(display_value(Some(&ports))).text_scale(TextSize::Sm)),
         )
-        .child(div().w(px(CPU_W)).flex_none().child(cpu))
-        .child(div().w(px(MEM_W)).flex_none().child(mem))
+        .child(div().wide(Width::W24).flex_none().child(cpu))
+        .child(div().w(px(CONTAINER_MEM_W)).flex_none().child(mem))
         .child(
-            div()
-                .w(px(ACTIONS_W))
+            h_flex()
+                .items_stretch()
+                .w(px(CONTAINER_ACTIONS_W))
                 .flex_none()
-                .flex()
                 .justify_end()
                 .child(trailing),
         );
@@ -618,28 +619,31 @@ fn table_row(
 
 fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     let row = |name: AnyElement, cells: [AnyElement; 3]| {
-        div()
-            .flex()
-            .gap(px(lengths::S_4))
-            .child(div().flex_1().min_w_0().child(name))
+        row(Space::S4)
+            .items_stretch()
+            .child(spacer().min_w_0().child(name))
             .children(cells.into_iter().map(|cell| {
-                div()
-                    .w(px(96.0))
+                h_flex()
+                    .items_stretch()
+                    .wide(Width::W24)
                     .flex_none()
-                    .flex()
                     .justify_end()
                     .child(cell)
             }))
     };
     let empty = || div().into_any_element();
-    let mut table = div().flex().flex_col().gap(px(lengths::S_1)).child(row(
+    let mut table = column(Space::S1).child(row(
         empty(),
         [
             docker::FIELD_SIZE_LABEL,
             docker::DISK_COUNT_ACTIVE_LABEL,
             docker::DISK_RECLAIMABLE_LABEL,
         ]
-        .map(|label| muted(t(cx, label, &[])).into_any_element()),
+        .map(|label| {
+            muted(t(cx, label, &[]))
+                .text_scale(TextSize::Sm)
+                .into_any_element()
+        }),
     ));
     for disk in disk_rows(usage) {
         let c = disk.category;
@@ -670,15 +674,13 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     ));
     let volumes = volume_sizes(usage);
     if !volumes.shown.is_empty() {
-        table = table.child(muted(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
+        table = table
+            .child(muted(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])).text_scale(TextSize::Sm));
         for volume in volumes.shown {
-            let body = div()
-                .flex()
+            let body = layout::row(Space::S4)
                 .items_baseline()
-                .gap(px(lengths::S_4))
                 .child(
-                    div()
-                        .flex_1()
+                    spacer()
                         .min_w_0()
                         .truncated(Truncate::End)
                         .child(text(volume.name.clone())),
@@ -692,7 +694,10 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                 docker::DISK_MORE_LABEL,
                 &[("count", volumes.more.into())],
             );
-            table = table.child(mark("docker-disk-more", muted(more)));
+            table = table.child(mark(
+                "docker-disk-more",
+                muted(more).text_scale(TextSize::Sm),
+            ));
         }
     }
     table.into_any_element()
@@ -742,10 +747,7 @@ impl Render for OverviewView {
         let cards = self.cards(&engine, cx);
         let disk = self.disk(window, cx);
         let containers = self.containers(cx);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let body = column(Space::S4)
             .child(cards)
             .child(disk)
             .child(section(
@@ -759,9 +761,8 @@ impl Render for OverviewView {
             ));
         mark(
             "docker-engine-overview",
-            div().size_full().flex().flex_col().child(header).child(
-                div()
-                    .flex_1()
+            v_flex().size_full().child(header).child(
+                spacer()
                     .min_h_0()
                     .child(scroller("docker-overview-scroll", body)),
             ),

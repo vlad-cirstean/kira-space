@@ -373,6 +373,7 @@ impl TurnedPages for DocumentView {
 }
 
 impl FindHost for DocumentView {
+    const DOCUMENTS: bool = true;
     const PREFIX: &'static str = "document-";
 
     find_fields!();
