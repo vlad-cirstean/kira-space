@@ -7,9 +7,10 @@ use gpui::{
 
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
-    InlineKind, KeyValueColumns, KeyValueDensity, Outline, SpinnerIcon, Tone, action_button, alert,
-    badge, branch_chip, card, clamped, colour_chip, disclosure, empty_state, inline_state, kbd,
-    key_value_list, path_chip, progress, save_error, skeleton, spinner, status_dot, value_chip,
+    InlineKind, KeyValueColumns, KeyValueDensity, Outline, ScriptState, SpinnerIcon, Tone,
+    action_button, alert, badge, branch_chip, card, clamped, colour_chip, colour_dot, disclosure,
+    empty_state, inline_state, kbd, key_value_list, path_chip, progress, progress_toned,
+    save_error, script_progress, skeleton, spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -23,10 +24,13 @@ pub const WIDGETS: &[&str] = &[
     "path_chip",
     "value_chip",
     "colour_chip",
+    "colour_dot",
     "status_dot",
     "kbd",
     "spinner",
     "progress",
+    "progress_toned",
+    "script_progress",
     "skeleton",
     "card",
     "alert",
@@ -279,6 +283,13 @@ fn marks() -> impl IntoElement {
                 .collect(),
         ))
         .child(section(
+            "colour_dot",
+            vec![
+                colour_dot(12.0, Some(colours::PROGRESS_FILL)).into_any_element(),
+                colour_dot(12.0, None).into_any_element(),
+            ],
+        ))
+        .child(section(
             "status_dot",
             TONES
                 .iter()
@@ -315,6 +326,38 @@ fn marks() -> impl IntoElement {
                         .into_any_element()
                 })
                 .collect(),
+        ))
+        .child(section(
+            "progress_toned",
+            [Tone::Ok, Tone::Error]
+                .iter()
+                .map(|tone| {
+                    div()
+                        .w(px(160.0))
+                        .child(progress_toned(60.0, Some(*tone)))
+                        .into_any_element()
+                })
+                .collect(),
+        ))
+        .child(section(
+            "script_progress",
+            [
+                ScriptState::Running,
+                ScriptState::Ready,
+                ScriptState::Failed,
+            ]
+            .iter()
+            .map(|state| {
+                div()
+                    .w(px(240.0))
+                    .child(
+                        script_progress(*state, "Prepare worktree", "Running")
+                            .elapsed("4 s")
+                            .note("Exit code 1"),
+                    )
+                    .into_any_element()
+            })
+            .collect(),
         ))
         .child(section(
             "skeleton",

@@ -70,7 +70,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Open |
-| P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Open |
+| P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Done |
 | P965: Look and performance pass | Plan M8 (5.8). Owner, 2026-12-24: check every screen in depth for position, size and styling. Also compare full screenshots, web beside GPUI, of the complex screens (board and task panel, review window, data grid with filters, API request editor, git graph and diff), read by eye for elements no spec or dump covers; fix what differs. | Open |
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
@@ -255,3 +255,16 @@ Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names
 Not run: Mac-only checks, 22 WebKit failures (P964).
 P964 ran them: 21 pass; the rest is web only and listed in `plans/P964.md` (packet E).
 Restart with unsaved edits also passes on a real window (`specs/shell.spec.ts`).
+
+### P964: Windows and system integration (Done)
+
+Real OS windows, OS messages from shell to Go (notification click, opened files, wake, reopen), application menu, global
+shortcut, and backend restart after a crash. Plan and Mac list: `plans/P964.md`. All packets landed. No important review
+finding open.
+
+Phase check from `27eba6f40e` green on Linux, on tree `d8e34c4b2c` plus gallery entries for ten unlisted widgets. It
+includes the 17 shell and terminal specs on a real window. `specs/windows.spec.ts` also passes (8).
+`latency::an_empty_call_stays_quick_beside_bulk_results` fails beside other load and passes with nothing else building.
+
+Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
+rows are P966's.

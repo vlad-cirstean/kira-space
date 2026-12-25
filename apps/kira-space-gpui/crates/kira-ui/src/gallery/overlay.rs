@@ -10,7 +10,6 @@ use gpui_component::input::InputState;
 
 use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::mark::{mark, text};
-use crate::overlay::Callback;
 use crate::overlay::autocomplete::{Completion, autocomplete};
 use crate::overlay::confirm::{Tone, confirm};
 use crate::overlay::dialog::{DialogSize, dialog};
@@ -21,6 +20,7 @@ use crate::overlay::popover::point_popover;
 use crate::overlay::prompt::text_prompt;
 use crate::overlay::toast::{ToastData, ToastKind, toast};
 use crate::overlay::tooltip::tooltip_card;
+use crate::overlay::{Callback, window_escape};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -497,6 +497,10 @@ impl Render for OverlayGallery {
             .text_scale(TextSize::Md)
             .child(left)
             .child(right)
+            .child(window_escape("gallery-escape", {
+                let close = Self::closes(&this);
+                move |window, cx| close(window, cx)
+            }))
     }
 }
 
