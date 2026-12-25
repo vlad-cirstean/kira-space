@@ -11,8 +11,9 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::input::{Input, InputEvent, InputState, NumberInput, Textarea, TextareaState};
-use gpui_component::{ActiveTheme as _, Disableable as _, Sizable as _};
+use gpui_base::{Button, NumberInput};
+use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
@@ -50,6 +51,8 @@ pub enum InputAppearance {
     Default,
     /// Bare until focus, then the field border.
     Inline,
+    /// The command palette's: taller, no border, a search glyph ahead of the words.
+    Search,
 }
 
 impl InputAppearance {
@@ -57,6 +60,7 @@ impl InputAppearance {
         match self {
             Self::Default => "default",
             Self::Inline => "inline",
+            Self::Search => "search",
         }
     }
 }
@@ -89,6 +93,9 @@ impl BoxLook {
 
 /// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
 const TEXTAREA_INSET: f32 = 4.0;
+/// The command palette's box and its glyph.
+const SEARCH_H: f32 = 32.0;
+const SEARCH_GLYPH: f32 = 16.0;
 /// The web's `--grow-lh`, the line of a field that starts one row tall.
 const GROW_LINE: f32 = 1.45;
 
@@ -96,6 +103,8 @@ const GROW_LINE: f32 = 1.45;
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     let border = if look.invalid {
         colours::ERROR.hsla()
+    } else if look.appearance == InputAppearance::Search {
+        gpui::transparent_black()
     } else if focused {
         colours::FOCUS.hsla()
     } else if look.appearance == InputAppearance::Inline {
@@ -141,6 +150,9 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         } else {
             el
         };
+    }
+    if look.appearance == InputAppearance::Search {
+        return el.h(px(SEARCH_H));
     }
     match look.size {
         InputSize::Kira => el.control_height(),
@@ -376,6 +388,21 @@ fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> A
     row.into_any_element()
 }
 
+/// The glyph ahead of a [`InputAppearance::Search`] box's words.
+fn searching(search: bool, editor: AnyElement) -> AnyElement {
+    if !search {
+        return editor;
+    }
+    div()
+        .flex()
+        .items_center()
+        .size_full()
+        .gap(px(lengths::S_4))
+        .child(faded(div().child(icon("search").size(SEARCH_GLYPH)), 0.5))
+        .child(div().flex_1().min_w_0().child(editor))
+        .into_any_element()
+}
+
 /// The `field-box` around a prefixed field: its test id names the control inside.
 fn field_box(prefixed: bool, field: impl IntoElement) -> AnyElement {
     if !prefixed {
@@ -410,13 +437,16 @@ impl RenderOnce for FormInput {
             window,
             cx,
             false,
-            prefixed(
-                self.prefix,
-                framed(Input::new(&self.state), self.look.text_size())
-                    .h_full()
-                    .appearance(false)
-                    .disabled(self.look.disabled)
-                    .readonly(self.look.readonly)
+            searching(
+                self.look.appearance == InputAppearance::Search,
+                prefixed(
+                    self.prefix,
+                    framed(Input::new(&self.state), self.look.text_size())
+                        .h_full()
+                        .appearance(false)
+                        .disabled(self.look.disabled)
+                        .readonly(self.look.readonly)
+                )
             )
         );
         field_box(prefixed_field, field)
@@ -853,7 +883,7 @@ pub struct NumberStepper {
     label: Option<SharedString>,
 }
 
-/// A number input with step buttons, from gpui-component's `NumberInput`.
+/// A number input with step buttons, from gpui-base's `NumberInput`.
 pub fn number_stepper(
     testid: impl Into<SharedString>,
     state: &Entity<InputState>,
@@ -888,13 +918,25 @@ impl RenderOnce for NumberStepper {
                     .when_some(self.label.clone(), |input, label| input.aria_label(label))
                     .into_any_element()
             } else {
+                // The base input, for the web's stacked chevrons at the right.
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
-                    .appearance(false)
-                    // The default size's buttons leave a narrow box no room for its value.
-                    .with_size(gpui_component::Size::Small)
+                    .w_full()
                     .stepper(true)
+                    .controls_right()
                     .disabled(self.look.disabled)
+                    .increment_button(|button| step_button(button, "number-step-up", "chevron-up"))
+                    .decrement_button(|button| {
+                        step_button(button, "number-step-down", "chevron-down")
+                    })
+                    .input(
+                        Input::new(&self.state)
+                            .appearance(false)
+                            .h_full()
+                            .flex_1()
+                            .font_family(crate::controls::DATA_FONT)
+                            .disabled(self.look.disabled),
+                    )
                     .when_some(self.label.clone(), |input, label| {
                         input.accessibility_label(label)
                     })
@@ -904,6 +946,24 @@ impl RenderOnce for NumberStepper {
         // The web's number field is an input group.
         mark("number-field-group", div().child(boxed)).data("slot", "input-group")
     }
+}
+
+/// The web's step button column.
+const STEP_W: f32 = 20.0;
+
+/// One half of the step column.
+fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> Button {
+    let glyph = div()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(icon(glyph).size(12.0));
+    button
+        .w(px(STEP_W))
+        .text_color(colours::FG_MUTED.hsla())
+        .hover(|style| style.bg(colours::BG_ELEVATED.hsla()))
+        .child(mark(testid, glyph))
 }
 
 /// A short error message, or a bulleted list of several. Duplicates show once.

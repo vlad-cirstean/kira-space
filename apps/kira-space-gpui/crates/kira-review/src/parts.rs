@@ -1,7 +1,7 @@
 //! What the file and diff views both draw and do.
 
 use gpui::{Context, Div, Styled as _, Task, Window, div, px};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 
 /// The strip of actions over a file or a diff.
 pub(crate) fn toolbar() -> Div {
@@ -9,11 +9,9 @@ pub(crate) fn toolbar() -> Div {
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(lengths::S_4))
+        .h(px(lengths::BAR_H))
+        .gap(px(lengths::S_3))
         .px(px(lengths::S_4))
-        .py(px(lengths::S_2))
-        .border_b_1()
-        .border_color(colours::BORDER.hsla())
 }
 
 /// Hands `read`'s answer back to the view, if it still stands in a window.

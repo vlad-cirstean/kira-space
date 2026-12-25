@@ -302,22 +302,6 @@ export const ACCEPTED: Accepted[] = [
     reason: "the web's heading box takes the row and GPUI's mark the words, compared by themselves",
   },
   {
-    state: /^docker/,
-    testid: /^docker-show-stopped$/,
-    web: /^(14|4|1|#33333a|#c4c4cc|no)$/,
-    prop: /^(w|h|background|radius|text|border .*)$/,
-    reason: 'GPUI marks the box with its label, one focus target, and the web the 14px box alone',
-  },
-  {
-    state: /^docker/,
-    testid: /^docker-show-stopped$/,
-    web: /^68$/,
-    gpui: /^65$/,
-    prop: /^y$/,
-    reason:
-      "GPUI's mark is the 20px labelled row; the 14px box inside it sits where the web's does",
-  },
-  {
     state: /^operations/,
     testid: /^op-detail-line$/,
     within: 27,

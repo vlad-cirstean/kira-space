@@ -13,9 +13,10 @@ use gpui::{
     InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels,
     Point, Render, SharedString, Styled as _, Subscription, Task, Window, actions, canvas, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::diff::{
-    Diff, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight,
-    DiffState,
+    Diff, DiffDecoration, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffLineRange, DiffLook,
+    DiffMode, DiffSide, DiffSpanHighlight, DiffState,
 };
 use kira_ui::controls::{SpinnerIcon, delayed, spinner};
 use kira_ui::mark::mark;
@@ -64,6 +65,8 @@ struct Prepared {
     /// The lines the view shows, in its order, from zero: a removed line in the original, every
     /// other line once in the modified text.
     shown: Vec<(DiffSide, usize)>,
+    /// The runs of lines one side alone has, as side, first and last line from one.
+    alone: Vec<(DiffSide, usize, usize)>,
 }
 
 /// Lines kept around each change; the rest folds.
@@ -115,10 +118,23 @@ fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared
             ChangeTag::Insert | ChangeTag::Equal => Some((DiffSide::Modified, change.new_index()?)),
         })
         .collect();
+    let alone = diff
+        .ops()
+        .iter()
+        .filter_map(|op| {
+            let (side, lines) = match op.tag() {
+                DiffTag::Delete => (DiffSide::Original, op.old_range()),
+                DiffTag::Insert => (DiffSide::Modified, op.new_range()),
+                DiffTag::Equal | DiffTag::Replace => return None,
+            };
+            Some((side, lines.start + 1, lines.end))
+        })
+        .collect();
     Prepared {
         files,
         anchors,
         shown,
+        alone,
     }
 }
 
@@ -126,7 +142,8 @@ fn drawn(original: &str, modified: &str) -> Vec<String> {
     let lines = original.lines().count().max(modified.lines().count());
     let numbers = (1..=lines).map(|n| n.to_string());
     let both = original.lines().chain(modified.lines()).map(str::to_owned);
-    let signs = ["+", "−"].map(str::to_owned);
+    // The signs, and the digit the number columns are sized by.
+    let signs = ["+", "−", "0"].map(str::to_owned);
     let folds = (1..=lines).map(|n| match n {
         1 => "1 unchanged line".to_owned(),
         n => format!("{n} unchanged lines"),
@@ -196,6 +213,9 @@ pub struct DiffView {
     /// The comparison of long texts; `None` once its result is in.
     preparing: Option<Task<()>>,
     shown: Vec<(DiffSide, usize)>,
+    alone: Vec<(DiffSide, usize, usize)>,
+    /// Whether the original column of a split diff has the room of Monaco's glyph margin.
+    glyph_margin: bool,
     /// What was asked for while comparing.
     landing: Option<bool>,
     revealing: Option<(DiffSide, usize)>,
@@ -251,6 +271,8 @@ impl DiffView {
             state: None,
             preparing: None,
             shown: Vec::new(),
+            alone: Vec::new(),
+            glyph_margin: true,
             landing: None,
             revealing: None,
             query: None,
@@ -270,6 +292,12 @@ impl DiffView {
         };
         view.compare(cx);
         view
+    }
+
+    /// Drops the room before the original numbers, as the web's review diff does.
+    pub fn without_glyph_margin(mut self) -> Self {
+        self.glyph_margin = false;
+        self
     }
 
     /// Swaps the texts under the view: what the host drew over it, the find and the reader's
@@ -314,6 +342,7 @@ impl DiffView {
         self.preparing = None;
         self.anchors = prepared.anchors;
         self.shown = prepared.shown;
+        self.alone = prepared.alone;
         let mode = match self.inline {
             true => DiffMode::Unified,
             false => DiffMode::Split,
@@ -616,6 +645,45 @@ impl DiffView {
         })
     }
 
+    /// The gutter, fills and filler of the web's diff editor.
+    fn look(&self, window: &Window, cx: &Context<Self>) -> DiffLook {
+        let lines = |text: &str| text.lines().count() + 1;
+        let digits = lines(&self.original).max(lines(&self.modified)).ilog10() + 1;
+        // Monaco's columns: five characters at least, a glyph margin one line high.
+        let room = f32::from(u8::try_from(digits.max(5)).unwrap_or(u8::MAX));
+        let size = cx.theme().mono_font_size;
+        DiffLook {
+            number_width: crate::view::digit_width(window, cx) * room,
+            original_lead: if self.glyph_margin {
+                size * 1.5
+            } else {
+                px(0.)
+            },
+            sign_width: px(10.),
+            sign: colours::DIFF_SIGN.hsla(),
+            removed_line: colours::DIFF_REMOVED_LINE.hsla(),
+            added_line: colours::DIFF_ADDED_LINE.hsla(),
+            removed_text: colours::DIFF_REMOVED_TEXT.hsla(),
+            added_text: colours::DIFF_ADDED_TEXT.hsla(),
+            filler: colours::DIFF_FILLER.hsla(),
+        }
+    }
+
+    /// Monaco fills a line one side alone has with the changed-text colour as well.
+    fn filled(&self, path: &SharedString) -> Vec<DiffDecoration> {
+        let fill = |side| match side {
+            DiffSide::Original => colours::DIFF_REMOVED_TEXT.hsla(),
+            DiffSide::Modified => colours::DIFF_ADDED_TEXT.hsla(),
+        };
+        self.alone
+            .iter()
+            .map(|&(side, first, last)| {
+                let lines = DiffLineRange::new(path.clone(), side, first, last);
+                DiffDecoration::new(lines).with_background(fill(side))
+            })
+            .collect()
+    }
+
     /// Has the diff report its boxes, in a build that records marks.
     fn reporting(&self, diff: Diff) -> Diff {
         if !kira_ui::mark::RECORDING {
@@ -666,8 +734,10 @@ impl Render for DiffView {
         let hovering = view.clone();
         let diff = self.state.as_ref().map(|state| {
             let diff = self.reporting(self.suffixed(Diff::new(state), cx));
+            let diff = diff.look(self.look(window, cx));
             match self.path(cx) {
                 Some(path) => {
+                    let diff = diff.decorations(self.filled(&path));
                     let held = &self.marks;
                     marks::apply(diff, held, self.hovered, &path, self.inline, &view)
                 }
@@ -682,7 +752,8 @@ impl Render for DiffView {
                     // Monaco draws no box of its own.
                     .border_0()
                     .rounded_none()
-                    .hunk_separator(DiffHunkSeparator::Simple)
+                    // One hunk holds the whole file, so this draws no row above it.
+                    .hunk_separator(DiffHunkSeparator::LineInfo)
                     .span_highlights(self.highlights(cx))
                     .on_line_hover_change(move |at, over, _, cx| {
                         hovering.update(cx, |this, cx| this.hover(at, over, cx));

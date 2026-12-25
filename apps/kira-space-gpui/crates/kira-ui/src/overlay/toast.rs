@@ -284,6 +284,7 @@ impl RenderOnce for Toast {
                 &dismiss_focus,
                 self.on_dismiss.unwrap_or_else(|| Rc::new(|_, _| {})),
                 None,
+                false,
             ));
         mark("toast", body)
             .data("sonner-toast", "")
