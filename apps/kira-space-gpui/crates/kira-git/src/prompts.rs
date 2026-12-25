@@ -5,8 +5,9 @@ use gpui::{
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui_component::v_flex;
+use kira_core::dialogs::confirm::Tone as Ahead;
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button};
 use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -14,9 +15,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::toned;
-use kira_ui::controls::{
-    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert,
-};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scale::Space;
@@ -114,35 +113,34 @@ fn checkout_dialog(ops: &Entity<Ops>, preflight: &CheckoutPreflight, cx: &App) -
             has("discard"),
             "checkout-discard",
             git::DIALOG_CHECKOUT_DISCARD_AND_CHECK_OUT_CONFIRM,
-            if stash {
-                ButtonVariant::Dialog
-            } else {
-                ButtonVariant::DialogDanger
-            },
+            (!stash).then_some(Ahead::Danger),
             CheckoutRoute::Discard,
         ),
         (
             stash,
             "checkout-stash",
             git::DIALOG_CHECKOUT_STASH_AND_CHECK_OUT_CONFIRM,
-            ButtonVariant::DialogPrimary,
+            Some(Ahead::Primary),
             CheckoutRoute::StashAndCarry,
         ),
     ];
-    for (offered, testid, label, variant, route) in routes {
+    for (offered, testid, label, tone, route) in routes {
         if !offered {
             continue;
         }
         let ops = ops.clone();
-        view = view.footer(
-            action_button(testid)
-                .variant(variant)
-                .size(ButtonSize::KiraLg)
-                .label(t(cx, label, &[]))
-                .on_press(move |_, cx| {
-                    ops.update(cx, |ops, cx| ops.resolve_checkout(Some(route), cx));
-                }),
-        );
+        let label = t(cx, label, &[]);
+        let button = match tone {
+            Some(tone) => primary_button(testid, label, tone),
+            // Stashing is the way ahead when it is offered, so discarding steps back.
+            None => action_button(testid)
+                .label(label)
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg),
+        };
+        view = view.footer(button.on_press(move |_, cx| {
+            ops.update(cx, |ops, cx| ops.resolve_checkout(Some(route), cx));
+        }));
     }
     view
 }
@@ -168,24 +166,20 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
     })
     .body(mark("post-checkout-pull-body", div().child(text(message))))
     .footer(
-        primary("post-checkout-pull-now")
-            .label(t(cx, git::DIALOG_POST_CHECKOUT_PULL_CONFIRM_CONFIRM, &[]))
-            .on_press(move |_, cx| {
-                pulled.update(cx, |ops, cx| ops.resolve_post_checkout_pull(true, cx));
-            }),
+        primary_button(
+            "post-checkout-pull-now",
+            t(cx, git::DIALOG_POST_CHECKOUT_PULL_CONFIRM_CONFIRM, &[]),
+            Ahead::Primary,
+        )
+        .on_press(move |_, cx| {
+            pulled.update(cx, |ops, cx| ops.resolve_post_checkout_pull(true, cx));
+        }),
     )
 }
 
 /// A small dialog that asks before an operation goes on.
 fn question(testid: &'static str, title: String, cx: &App) -> Dialog {
     framed(testid, title, cx).size(DialogSize::Sm)
-}
-
-/// The footer button that goes ahead.
-fn primary(id: &'static str) -> ActionButton {
-    action_button(id)
-        .variant(ButtonVariant::DialogPrimary)
-        .size(ButtonSize::KiraLg)
 }
 
 /// A pull that would rewrite history over local changes.
@@ -201,11 +195,14 @@ fn blocked_pull_dialog(ops: &Entity<Ops>, pending: &PullPreflight, cx: &App) -> 
         })
         .body(body)
         .footer(
-            primary("pull-stash-and-carry")
-                .label(t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]))
-                .on_press(move |_, cx| {
-                    carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));
-                }),
+            primary_button(
+                "pull-stash-and-carry",
+                t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]),
+                Ahead::Primary,
+            )
+            .on_press(move |_, cx| {
+                carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));
+            }),
         )
 }
 

@@ -1,5 +1,5 @@
 {
-  "base": "e1ca03fe4420ddc3ada39d379e85741953f984d4",
+  "base": "0a635c12bb2aa54f6070057bf1e706c208d75cb6",
   "metrics": {
     "alpha/kira-ade": 1,
     "alpha/kira-ui": 6,
@@ -26,7 +26,7 @@
     "look/kira-connect": 74,
     "look/kira-core": 302,
     "look/kira-data": 62,
-    "look/kira-git": 52,
+    "look/kira-git": 51,
     "look/kira-ops": 32,
     "look/kira-review": 161,
     "look/kira-review-window": 24,
