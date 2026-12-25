@@ -11,13 +11,13 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::SelectState;
 
 use super::controls::section;
+use crate::forms::pair_wrapping;
 use crate::forms::{
     Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
     form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
-    form_textarea, input_group, number_stepper, pair_wrapping, pick_select, save_bar, search_field,
-    secret_input, section_heading, sync_placeholder, tags_input, tint_layer, toggle_button,
-    toggle_group,
+    form_textarea, input_group, number_stepper, pick_select, save_bar, search_field, secret_input,
+    section_heading, sync_placeholder, tags_input, tint_layer, toggle_button, toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
@@ -58,8 +58,7 @@ pub struct FormsGallery {
     area_readonly: Entity<TextareaState>,
     tag_input: Entity<InputState>,
     select: Entity<SelectState<Vec<Choice>>>,
-    pick: Entity<SelectState<Vec<Pick>>>,
-    picks: Vec<Pick>,
+    picks: Entity<SelectState<Vec<Pick>>>,
     inline: Entity<InlineEdit>,
     tags: Vec<SharedString>,
     checked: bool,
@@ -73,6 +72,7 @@ pub struct FormsGallery {
 /// Each input's test id, placeholder and starting value.
 const INPUTS: &[(&str, &str, &str)] = &[
     ("input-lg", "Name", ""),
+    ("input-pair", "Name", ""),
     ("input-tinted", "Name", "kira-space"),
     ("input-kira", "Name", "kira-space"),
     ("input-fluid", "Name", "kira-space"),
@@ -81,7 +81,6 @@ const INPUTS: &[(&str, &str, &str)] = &[
     ("input-invalid", "Name", "kira-space"),
     ("input-disabled", "Name", "kira-space"),
     ("input-readonly", "Name", "kira-space"),
-    ("input-paired", "Name", "kira-space"),
     ("field-input", "Name", ""),
     ("field-invalid", "Name", "kira-space"),
     ("field-responsive", "Name", "kira-space"),
@@ -148,15 +147,8 @@ impl FormsGallery {
                 cx,
             )
         });
-        let picks: Vec<Pick> = [("ro", "Read only", false), ("rw", "Read and write", true)]
-            .map(|(value, label, disabled)| Pick {
-                value: value.into(),
-                label: label.into(),
-                disabled,
-            })
-            .to_vec();
-        let pick =
-            cx.new(|cx| SelectState::new(picks.clone(), Some(IndexPath::default()), window, cx));
+        let picks =
+            cx.new(|cx| SelectState::new(gallery_picks(), Some(IndexPath::default()), window, cx));
         let inline = cx.new(|cx| {
             InlineEdit::new(
                 "gallery-inline-edit",
@@ -191,7 +183,6 @@ impl FormsGallery {
             area_readonly,
             tag_input,
             select,
-            pick,
             picks,
             inline,
             tags: vec!["github.com".into(), "crates.io".into()],
@@ -214,6 +205,16 @@ impl FormsGallery {
             });
         }
     }
+}
+
+fn gallery_picks() -> Vec<Pick> {
+    [("main", false), ("release", true)]
+        .map(|(name, disabled)| Pick {
+            value: name.into(),
+            label: name.into(),
+            disabled,
+        })
+        .to_vec()
 }
 
 fn items() -> Vec<ToggleItem> {
@@ -655,25 +656,48 @@ impl Render for FormsGallery {
                 ],
             ))
             .child(section(
-                "pair_wrapping",
+                "field: changed; toggle_group: icon only",
                 row(vec![
-                    pair_wrapping(
-                        self.state("input-paired"),
-                        form_input("input-paired", self.state("input-paired"))
-                            .label("Wraps a selection"),
+                    field("Page size")
+                        .changed("Changed")
+                        .child(text("200 rows"))
+                        .into_any_element(),
+                    toggle_group(
+                        "toggles-icon",
+                        [("list", "list-flat"), ("tree", "list-tree")]
+                            .map(|(value, icon)| ToggleItem {
+                                value: value.into(),
+                                label: value.into(),
+                                icon: Some(icon.into()),
+                            })
+                            .to_vec(),
+                        vec!["list".into()],
                     )
+                    .icon_only()
+                    .variant(ToggleVariant::Outline)
+                    .size(ToggleSize::Kira)
                     .into_any_element(),
                 ]),
             ))
             .child(section(
                 "pick_select",
                 row(vec![pick_select(
-                    "select-pick",
-                    &self.pick,
-                    "Access",
+                    "pick",
                     &self.picks,
+                    "Branch",
+                    &gallery_picks(),
                     cx,
                 )]),
+            ))
+            .child(section(
+                "pair_wrapping",
+                row(vec![
+                    pair_wrapping(
+                        self.state("input-pair"),
+                        form_input("input-pair", self.state("input-pair")).label("Paired"),
+                    )
+                    .into_any_element(),
+                ]),
             ))
     }
 }

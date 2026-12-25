@@ -8,13 +8,14 @@ use gpui::{
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, ScriptState, SpinnerIcon, Tone,
-    action_button, alert, badge, branch_chip, card, clamped, colour_chip, colour_dot,
-    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, module_start,
-    path_chip, progress, progress_toned, save_error, script_progress, skeleton, spinner,
-    status_dot, value_chip,
+    action_button, alert, badge, branch_chip, card, clamped, code_block, colour_chip, colour_dot,
+    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, key_value_row,
+    module_start, path_chip, progress, progress_toned, save_error, script_progress, skeleton,
+    spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
+use crate::table::{Cell, ColumnWidth, column, table, table_row};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -42,6 +43,9 @@ pub const WIDGETS: &[&str] = &[
     "inline_state",
     "disclosure",
     "key_value_list",
+    "key_value_row",
+    "code_block",
+    "table",
 ];
 
 /// A labelled row of states.
@@ -556,30 +560,78 @@ impl Render for ControlsGallery {
                             .into_any_element(),
                         ],
                     ))
+                    .child(section("badge: tip, remove, tone", extra_badges()))
+                    .child(section("card: plain, selected, toned", extra_cards()))
+                    .child(section("table", vec![sample_table()]))
                     .child(section(
                         "module_start",
                         vec![
-                            div()
-                                .w(px(320.0))
-                                .h(px(200.0))
-                                .child(
-                                    module_start("Open a repository")
-                                        .testid("gallery-module-start")
-                                        .description("The front door of a module.")
-                                        .secondary(
-                                            action_button("gallery-module-start-clone")
-                                                .variant(ButtonVariant::Dialog)
-                                                .label("Clone"),
-                                        )
-                                        .child(
-                                            action_button("gallery-module-start-open")
-                                                .variant(ButtonVariant::DialogPrimary)
-                                                .label("Open"),
-                                        ),
-                                )
+                            module_start("Docker")
+                                .icon("server")
+                                .description("No engine yet.")
+                                .into_any_element(),
+                        ],
+                    ))
+                    .child(section(
+                        "key_value_row, code_block",
+                        vec![
+                            key_value_row(KeyValueColumns::Approval, "Command", text("git push"))
+                                .into_any_element(),
+                            code_block("gallery-code", "kubectl get pods\n  -n default")
                                 .into_any_element(),
                         ],
                     )),
             )
     }
+}
+
+fn extra_badges() -> Vec<AnyElement> {
+    vec![
+        badge("badge-tip")
+            .variant(Tone::Ok.into())
+            .label("200 OK")
+            .tip("The request succeeded")
+            .into_any_element(),
+        badge("badge-removable")
+            .variant(BadgeVariant::Chip)
+            .label("status:open")
+            .removable("Remove filter", |_, _| {})
+            .into_any_element(),
+    ]
+}
+
+fn extra_cards() -> Vec<AnyElement> {
+    [
+        card(CardVariant::Plain).testid("card-plain"),
+        card(CardVariant::Plain)
+            .testid("card-selected")
+            .selected(true),
+        card(CardVariant::Plain)
+            .testid("card-toned")
+            .tone(Tone::Warn),
+    ]
+    .into_iter()
+    .map(|card| card.child(text("Card")).into_any_element())
+    .collect()
+}
+
+fn sample_table() -> AnyElement {
+    let rows = [("main", "2 ahead"), ("chapter/v0.4.6", "clean")];
+    table(
+        "gallery-table",
+        [
+            column("Branch").width(ColumnWidth::Content),
+            column("State"),
+        ],
+    )
+    .dividers()
+    .rows(
+        rows.into_iter()
+            .enumerate()
+            .map(|(index, (branch, state))| {
+                table_row([Cell::Data(branch.into()), Cell::Text(state.into())])
+                    .selected(index == 1)
+            }),
+    )
+    .into_any_element()
 }

@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue",
+      "old": "3a9f5fd678d8d473ba206cb51c1c20743d3f427c",
+      "new": "41fe0244dbf40c49ae8f817009a1579d99ca959d",
+      "reason": "web gallery twins of the new table and changed field, plus the script progress and toned progress states the widget spec counts"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue",
+      "old": "da75dbc5bc5f869d60df72882480e3c77790baac",
+      "new": "9456f4353111373a3f1ba9574ba38c7115765b4e",
+      "reason": "web gallery twins of the new table and changed field, plus the script progress and toned progress states the widget spec counts"
+    }
+  ]
+}

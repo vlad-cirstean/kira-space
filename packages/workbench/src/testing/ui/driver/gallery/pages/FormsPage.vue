@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SearchField from '@theme/components/SearchField.vue';
+import StatusDot from '@theme/components/StatusDot.vue';
 import { Checkbox } from '@theme/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
@@ -138,6 +139,12 @@ const tags = ref([...f.tags.items]);
           <TagsInputInput :placeholder="f.tags.placeholder" :aria-label="f.tags.placeholder" />
         </TagsInput>
       </div>
+    </GallerySection>
+    <GallerySection title="field: changed" :width="900" :height="60">
+      <Field data-testid="field">
+        <FieldLabel>Page size<StatusDot tone="warn" label="Changed" /></FieldLabel>
+        <span>200 rows</span>
+      </Field>
     </GallerySection>
   </div>
 </template>
