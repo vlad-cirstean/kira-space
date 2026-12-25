@@ -152,8 +152,7 @@ impl ReviewView {
             .gap(px(lengths::S_2))
             .px(px(lengths::S_2))
             .py(px(lengths::S_1))
-            .child(compare)
-            .child(div().flex_1())
+            .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")
                     .size(ButtonSize::IconSm)
