@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/support/appConstants.ts",
+      "old": "057ce12e9b7e9c222b6cbfc0b315141a64efa227",
+      "new": "a6b54ca256ea9a247fcbfe09da59658e44f88b82",
+      "reason": "UI specs read copied constants from the support file, held to their Rust twins"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/clock.ts",
+      "old": "062ae6597247ba5a324021c57fa234e5fa3ed145",
+      "new": "16ccec0fd5c88f9253bab715d0c7c80280c31774",
+      "reason": "UI specs read copied constants from the support file, held to their Rust twins"
+    }
+  ]
+}
