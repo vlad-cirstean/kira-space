@@ -4,7 +4,7 @@ use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
 use kira_ui::controls::{Tone, subtle, toned};
-use kira_ui::scale::{Extent, Space};
+use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
@@ -495,8 +495,9 @@ impl PlanView {
     }
 
     fn new_tab(&self, add: &AddForm, cx: &mut Context<Self>) -> AnyElement {
-        let labelled =
-            |label, cx: &Context<Self>| field(t(cx, label, &[])).orientation(Orientation::Vertical);
+        let labelled = |label, cx: &Context<Self>| {
+            field(t(cx, label, &[])).orientation(Orientation::Responsive)
+        };
         let reading = self
             .link_reading(add, cx)
             .map(|reading| mark("ade-nw-link-reading", subtle(reading)));
@@ -705,7 +706,9 @@ impl PlanView {
         });
         let view = cx.entity();
         Some(
-            point_popover("ade-add-popover", at)
+            point_popover("ade-add-popover", self.add_anchor.get().unwrap_or(at))
+                .align_end(true)
+                .width(ADD_POPOVER_W)
                 .flush(true)
                 .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
                 .child(tabs)

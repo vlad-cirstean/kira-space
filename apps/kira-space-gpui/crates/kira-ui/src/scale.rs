@@ -175,6 +175,13 @@ pub const ELBOW_PANEL_W: f32 = 6.0;
 pub const ELBOW_OUT: f32 = 4.0;
 pub const ELBOW_INSET: f32 = 2.0;
 pub const ELBOW_LINE: f32 = 2.0;
+
+/// The Add popover: `w-120`.
+pub const ADD_POPOVER_W: f32 = 480.0;
+
+/// The stripes of a day off: one pixel in six.
+pub const HATCH_LINE: f32 = 1.0;
+pub const HATCH_GAP: f32 = 5.0;
 pub const LEAD_INDENT: f32 = 86.0;
 
 /// The column of a card's head: `w-6`.

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div,
     prelude::FluentBuilder as _,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -210,7 +210,8 @@ impl PlanView {
         let view = cx.entity();
         let label = t(cx, space::ADE_ADD_TRIGGER_LABEL, &[]);
         let card = tooltip_card(label.clone()).shortcut(chord(ShortcutId::AppNew, cx));
-        action_button("ade-add")
+        let anchor = self.add_anchor.clone();
+        let button = action_button("ade-add")
             .label(label)
             .tooltip(card)
             .icon("add")
@@ -218,7 +219,17 @@ impl PlanView {
             .on_press(move |window, cx| {
                 let at = window.mouse_position();
                 view.update(cx, |this, cx| this.open_add(at, None, window, cx));
-            })
+            });
+        // The popover hangs from this button, whatever asked for it.
+        let spot = canvas(
+            move |bounds, _, _| anchor.set(Some(bounds.bottom_right())),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full();
+        div().relative().child(button).child(spot)
     }
 }
 

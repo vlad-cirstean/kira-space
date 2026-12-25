@@ -1,13 +1,16 @@
 //! Flex rows and columns with a gap from the scale, and the separator of a toolbar.
 
+use std::f32::consts::SQRT_2;
+
 use gpui::prelude::FluentBuilder as _;
-use gpui::{Div, Hsla, IntoElement, Styled as _, div, px};
+use gpui::{Div, Hsla, IntoElement, Styled as _, canvas, div, fill, pattern_slash, px};
 use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
 use crate::mark::mark;
 use crate::scale::{
-    ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, Height, Radius, Space, TITLEBAR_INSET_LEFT,
+    ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, HATCH_GAP, HATCH_LINE, Height, Radius, Space,
+    TITLEBAR_INSET_LEFT,
 };
 use crate::style::KiraStyle as _;
 use crate::tokens::colours;
@@ -77,6 +80,24 @@ pub fn title_band() -> Div {
 /// A line of pieces that came from data.
 pub fn data_line(gap: Space) -> Div {
     row(gap).min_w_0().font_data()
+}
+
+/// The diagonal stripes of a day off, under its parent's other children: the web's 135 degree
+/// `repeating-linear-gradient`. The parent is relative.
+pub fn hatch(colour: Hsla) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            // The shader takes device pixels along the diagonal.
+            let device = window.scale_factor() * SQRT_2;
+            let stripes = pattern_slash(colour, HATCH_LINE * device, HATCH_GAP * device);
+            window.paint_quad(fill(bounds, stripes).corner_radii(Radius::Md.px()));
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

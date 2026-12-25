@@ -194,6 +194,8 @@ pub(crate) struct PlanView {
     estimate: AsyncAction,
     /// The task whose sandbox popover is open, and where.
     sandbox_popover_at: Option<(String, Point<Pixels>)>,
+    /// The bottom right of the Add button, which the Add popover hangs from.
+    add_anchor: std::rc::Rc<std::cell::Cell<Option<Point<Pixels>>>>,
     sandbox_ack: AsyncAction,
     /// The session a question chip is opening.
     opening: AsyncAction,
@@ -398,6 +400,7 @@ impl PlanView {
             estimating: None,
             estimate: AsyncAction::default(),
             sandbox_popover_at: None,
+            add_anchor: std::rc::Rc::default(),
             sandbox_ack: AsyncAction::default(),
             opening: AsyncAction::default(),
             reviewing: HashSet::new(),

@@ -13,7 +13,7 @@ use gpui::prelude::FluentBuilder as _;
 
 use gpui::{
     AnyElement, App, Bounds, Context, DragMoveEvent, IntoElement, ParentElement as _, Pixels,
-    Render, Styled as _, Window, div, pattern_slash, px,
+    Render, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::drop::{BandRule, BandSlot, DropTarget, drop_args, resolve_slot};
 use kira_core::behaviour::action::AsyncAction;
@@ -297,19 +297,23 @@ impl PlanView {
             ids.push(None);
             children.push(placeholder());
         }
+        let skipped = usize::from(band.weekend);
         let geometry = self.drag.geometry.clone();
         let key = band.key;
         let empty = band.cards.is_empty() && band.spans.is_empty() && band.history.is_empty();
         let list = column(Space::S2)
             .min_h(px(DRAG_END_H))
             .when(!empty, |el| el.pb(Space::S3.px()))
-            .when(band.weekend, |el| {
-                let stripes = colours::BORDER.hsla();
-                el.bg(pattern_slash(stripes, 1.0, 5.0)).radius()
-            })
+            .relative()
+            .children(band.weekend.then(|| kira_ui::hatch(colours::BORDER.hsla())))
             .when(band.weekend && empty, |el| el.min_h(Height::Row.px()))
             .on_children_prepainted(move |bounds, _, _| {
-                let cards = ids.iter().cloned().zip(bounds).collect();
+                // The hatch is the first child and no card.
+                let cards = ids
+                    .iter()
+                    .cloned()
+                    .zip(bounds.into_iter().skip(skipped))
+                    .collect();
                 geometry.borrow_mut().cards.insert(key, cards);
             })
             .children(children);
