@@ -60,7 +60,7 @@ function rawString(text: string, i: number): Token | undefined {
   return { blank: [body, end], next: end + 1 + raw[1].length };
 }
 
-function plainString(text: string, i: number): Token | undefined {
+function stringLiteral(text: string, i: number): Token | undefined {
   if (text[i] !== '"') return;
   let end = i + 1;
   while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
@@ -75,7 +75,7 @@ function charLiteral(text: string, i: number): Token | undefined {
   return { blank: [i + 1, i + lit[0].length - 1], next: i + lit[0].length };
 }
 
-const TOKENS = [lineComment, blockComment, rawString, plainString, charLiteral];
+const TOKENS = [lineComment, blockComment, rawString, stringLiteral, charLiteral];
 const TOKEN_START = /[/"'bcr]/g;
 
 /** Blanks comments and the insides of string and char literals. Quotes stay. */
