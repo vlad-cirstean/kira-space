@@ -188,6 +188,7 @@ fn list_rows() -> impl IntoElement {
         .child(
             list_row("gallery-item", "main.rs")
                 .leading(icon("file").sized(IconSize::Sm))
+                .note("+2")
                 .meta(text("2 KB"))
                 .selected(true),
         )
