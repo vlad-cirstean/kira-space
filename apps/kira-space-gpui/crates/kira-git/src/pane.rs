@@ -1,8 +1,8 @@
 //! What the two panes beside the graph share: whose files they list, the tree and its events.
 
 use gpui::{
-    App, AppContext as _, ClipboardItem, Context, Div, Entity, EventEmitter, Pixels, Point,
-    Styled as _, Window, div, px,
+    App, AppContext as _, ClipboardItem, Context, Div, Entity, EventEmitter, ParentElement as _,
+    Pixels, Point, Styled as _, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -15,7 +15,8 @@ use kira_git_state::view_state::FileListMode;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::tokens::lengths;
+use kira_ui::mark::text;
+use kira_ui::tokens::{colours, lengths};
 
 pub(crate) enum PaneEvent {
     Say(String),
@@ -80,6 +81,14 @@ pub(crate) fn copy_path_item(
         cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
         say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[]), cx);
     })
+}
+
+/// The line a pane shows until its files are read.
+pub(crate) fn pane_loading(cx: &App) -> Div {
+    div()
+        .p(px(lengths::S_4))
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(t(cx, common::STATE_LOADING_LOADING, &[])))
 }
 
 /// The bar over a pane's files.

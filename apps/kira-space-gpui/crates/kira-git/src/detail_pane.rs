@@ -33,7 +33,7 @@ use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
 
 /// What the host of pull requests is called.
 struct Words {
@@ -776,12 +776,7 @@ impl Render for CommitPane {
         } else if failed {
             pane
         } else if selected {
-            pane.child(
-                div()
-                    .p(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
-            )
+            pane.child(pane_loading(cx))
         } else {
             pane.child(
                 empty_state(t(cx, git::DETAIL_NO_SELECTION_EMPTY_HINT, &[]))
