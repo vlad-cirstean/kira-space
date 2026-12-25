@@ -73,6 +73,8 @@ const BASE: ControlSnapshot[] = [
   { channel: IPC.collectionsList, response: TREE },
   { channel: IPC.variablesListEnvironments, response: [] },
   { channel: IPC.collectionsGetRequest, response: READ },
+  // Save as moves the scratch tab's history to the new item.
+  { channel: IPC.historyAdopt, response: { adopted: 0 } },
   { channel: IPC.collectionsGetGrpcRequest, response: GRPC_READ },
   { channel: IPC.grpcDescribe, response: { services: [], mode: 'reflection', warnings: [] } },
 ];
