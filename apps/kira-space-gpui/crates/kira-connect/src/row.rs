@@ -12,8 +12,8 @@ use kira_studio::tree::TreeRow;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::caption;
 use kira_ui::controls::muted_box;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
@@ -143,7 +143,7 @@ fn error_chip(
 }
 
 fn meta(value: &str) -> gpui::Div {
-    caption(value.to_owned())
+    muted_sm(value.to_owned())
 }
 
 /// Every row watches the drag, so a child row takes the line away; only a connection shows one.

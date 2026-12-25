@@ -1,13 +1,9 @@
 //! One commit's files as sections, each a diff read while open.
 
-use gpui::px;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{Tone, toned};
-use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::panel::toolbar;
 use std::rc::Rc;
 
 use gpui::{
@@ -19,7 +15,6 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
 
 use crate::diff_view::DiffPane;
 use crate::model::base_name;
@@ -100,12 +95,7 @@ impl MultiDiff {
             .on_press(move |window, cx| {
                 view.update(cx, |this, cx| this.toggle(at, window, cx));
             });
-        let header = row(Space::S4)
-            .flex_none()
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
+        let header = toolbar()
             .child(toggle)
             .child(div().flex_none().child(text(SharedString::from(
                 base_name(&section.path).to_owned(),

@@ -2,7 +2,7 @@
 
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -276,9 +276,9 @@ impl FileDialog {
             });
         let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
         let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
-            .child(row(Space::S2).child(spacer().child(input)).child(presets));
+            .child(row(Space::S2).child(grow().child(input)).child(presets));
         if let Some(error) = &self.fires.error {
-            repeat = repeat.child(error_line("schedule-cron-error", error.clone()));
+            repeat = repeat.error_at("schedule-cron-error", error.clone());
         } else if !self.fires.times.is_empty() {
             let times = self
                 .fires
@@ -292,7 +292,7 @@ impl FileDialog {
                 muted(t(cx, msg::SCHEDULE_NEXT_LABEL, &[("times", times.into())])),
             ));
         } else {
-            repeat = repeat.child(muted(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[])));
+            repeat = repeat.description(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[]));
         }
         fields = fields.child(repeat).child(
             field(t(cx, msg::SCHEDULE_TIMEZONE_LABEL, &[])).child(self.zone_picker(&zone, cx)),
@@ -334,7 +334,7 @@ impl FileDialog {
             fields = fields.child(
                 field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
                     .child(timeout)
-                    .child(muted(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[]))),
+                    .description(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[])),
             );
         }
         for param in self.schedule_params(window, cx) {

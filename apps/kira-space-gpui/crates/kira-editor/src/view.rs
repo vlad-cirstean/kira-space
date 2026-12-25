@@ -1,5 +1,6 @@
 //! The editor view.
 
+use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
@@ -11,10 +12,10 @@ use gpui::{
     Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;
-use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
+use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
     EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, PopoverPart,
-    RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, RopeExt as _,
+    RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope, RopeExt as _,
     ShowCompletions, set_popover_decorator,
 };
 use kira_ui::mark::mark;
@@ -200,6 +201,41 @@ pub enum EditorEvent {
 /// The ranges of a document to light, read again on every draw.
 pub type Tints = Rc<dyn Fn(&str) -> Vec<Tint>>;
 
+/// The line probe's parse of the document, redone when the text or the language changes: a parse
+/// per frame outlasts a spec on a large body.
+struct Probed {
+    language: EditorLanguage,
+    text: Rope,
+    highlighter: SyntaxHighlighter,
+}
+
+impl Probed {
+    fn current<'a>(
+        slot: &'a mut Option<Self>,
+        language: EditorLanguage,
+        text: &Rope,
+    ) -> &'a mut Self {
+        let held = match slot.take() {
+            Some(held) if held.language == language && held.text == *text => held,
+            stale => {
+                let mut highlighter = match stale {
+                    Some(stale) if stale.language == language => stale.highlighter,
+                    _ => SyntaxHighlighter::new(language.highlighter().name()),
+                };
+                crate::reparse(&mut highlighter, text);
+                // The library shapes lines past the view too, a restored scroll's among them.
+                kira_ui::mark::painted(&text.to_string());
+                Self {
+                    language,
+                    text: text.clone(),
+                    highlighter,
+                }
+            }
+        };
+        slot.insert(held)
+    }
+}
+
 /// One document in a code editor.
 pub struct Editor {
     state: Entity<EditorState>,
@@ -225,6 +261,7 @@ pub struct Editor {
     /// The web's repository file viewer keeps Monaco's line highlight and folding.
     file_viewer: bool,
     line_numbers: bool,
+    probed: Rc<RefCell<Option<Probed>>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -305,6 +342,7 @@ impl Editor {
                 tints: None,
                 file_viewer: false,
                 line_numbers: true,
+                probed: Rc::default(),
                 _subscriptions: [changes, moves],
             }
         })
@@ -531,6 +569,7 @@ impl Editor {
         let problems = self.problems.clone();
         let language = self.options.language;
         let numbered = self.line_numbers;
+        let probed = self.probed.clone();
         canvas(
             move |area: Bounds<Pixels>, window, cx| {
                 let font = cx.theme().mono_font_family.clone();
@@ -542,15 +581,26 @@ impl Editor {
                 kira_ui::mark::painted("0123456789");
                 let pitch: String = (' '..='~').flat_map(|c| [c, 'W', c, 'i']).collect();
                 kira_ui::mark::painted(&pitch);
-                // The painted lines take their colours from the whole document.
-                let all = language.highlights(&text.to_string(), cx);
-                for row in 0..text.lines_len() {
+                let lines = text.lines_len();
+                let rows = state.read(cx).visible_row_range().unwrap_or_default();
+                let rows = rows.start.min(lines)..rows.end.min(lines);
+                let offset = |row| match row < lines {
+                    true => text.line_start_offset(row),
+                    false => text.len(),
+                };
+                let visible = offset(rows.start)..offset(rows.end);
+                let mut slot = probed.borrow_mut();
+                let parsed = Probed::current(&mut slot, language, &text);
+                // The painted lines take their colours from the whole document's parse.
+                let theme = cx.theme().highlight_theme.clone();
+                let all = match language {
+                    EditorLanguage::Redis => highlight::redis_styles(&text.to_string(), &*theme),
+                    _ => parsed.highlighter.styles(&visible, &*theme),
+                };
+                for row in rows {
                     let start = text.line_start_offset(row);
                     let line = text.slice_line(row).to_string();
                     let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
-                        // The library shapes lines past the view too, a restored scroll's
-                        // among them.
-                        kira_ui::mark::painted(&line);
                         continue;
                     };
                     let colours = line_runs(&all, start, line.len());

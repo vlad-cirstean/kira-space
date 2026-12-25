@@ -20,7 +20,12 @@ pub fn column(gap: Space) -> Div {
     v_flex().gap_by(gap)
 }
 
-/// Takes the free space of a row or column.
+/// A content box that takes the free space and may shrink below its content.
+pub fn grow() -> Div {
+    div().flex_1().min_w_0()
+}
+
+/// Takes the free space of a row or column; it holds nothing.
 pub fn spacer() -> Div {
     div().flex_1()
 }

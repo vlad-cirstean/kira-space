@@ -2,10 +2,10 @@
 
 use super::strip::smart_badge;
 use gpui_component::v_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::note;
 use kira_ui::layout;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
@@ -1221,9 +1221,7 @@ fn row_shelled(
 }
 
 fn row_line(words: impl Into<SharedString>) -> gpui::Div {
-    muted(words)
-        .text_scale(TextSize::Sm)
-        .truncated(Truncate::End)
+    muted_sm(words).truncated(Truncate::End)
 }
 
 fn script_row(
@@ -1434,9 +1432,7 @@ fn group_row(
             .child(
                 mark(
                     "script-group-toggle",
-                    spacer()
-                        .truncated(Truncate::End)
-                        .child(text(name.to_owned())),
+                    grow().truncated(Truncate::End).child(text(name.to_owned())),
                 )
                 .role(Role::Button, name.to_owned()),
             )
@@ -1537,7 +1533,7 @@ impl Render for SidePanel {
                 column = column.child(error);
             }
             column
-                .child(spacer().min_h_0().child(self.tree(rows, draws, cx)))
+                .child(grow().min_h_0().child(self.tree(rows, draws, cx)))
                 .into_any_element()
         };
         let body = mark(
@@ -1558,7 +1554,7 @@ impl Render for SidePanel {
             .size_full()
             .child(self.restore.clone())
             .children(field)
-            .child(spacer().min_h_0().child(body))
+            .child(grow().min_h_0().child(body))
             .child(self.running.clone());
         panel_search(
             div().size_full().child(

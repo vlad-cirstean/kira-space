@@ -164,10 +164,11 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
   `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
   filter: no differing box left in its states. Markdown table: text within 2 px.
-- `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
-  the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
-- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
-  toolbar (`FILTER`, `SORT`) fail on GPUI, outside these crates. Open.
+- `automations-script-body.spec.ts` "the command field suggests": fixed. A multi-line grouped field drew its textarea
+  one line high inside a taller box, so a click below the text missed it and typed keys went to the dialog. The wrapper
+  in `kira-ui` `forms/input.rs` now stretches the editor.
+- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents toolbar (`FILTER`,
+  `SORT`): pass on GPUI. The stash ref is data text; the prefixes come from the catalog.
 
 ## M2 shell and app
 
@@ -182,7 +183,7 @@ The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a 
 used to hide. `lint:gpui-style` is red on `own/kira-shell` until M2 draws these with components;
 the baseline stays.
 
-- `kira-shell` (M2): `own/kira-shell` 170, baseline 156. Newly seen sites, under `src/`:
+- `kira-shell` (M2): `own/kira-shell` 169, baseline 156. Newly seen sites, under `src/`:
   `agent_usage.rs:382`, `approvals/card.rs:129`, `approvals/exec_card.rs:289`,
   `approvals/exec_value.rs:86`, `capture_window.rs:322`,
   `config_sync/review.rs:259`, `:328`, `:339`, `:409`, `:419`, `:435`,
@@ -191,3 +192,13 @@ the baseline stays.
   `window.rs:315`, `:335`. Open.
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.
+- `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
+  `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
+  `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
+  `status.rs`. Open.
+- `kira-ops` `docker/panel.rs` resource rows (M4 writer): `list_row` has no screen caller. It needs a
+  caller-supplied focus handle and a note beside the title, then the image, volume and network rows move
+  onto it. Open.
+- `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
+  `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
+  Their callers are under edit. Open.

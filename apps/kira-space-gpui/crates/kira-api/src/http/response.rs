@@ -1,9 +1,8 @@
 //! The response area: status line, body and headers of the last send.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    div,
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::matches_query;
@@ -20,9 +19,9 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::caption;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
@@ -218,7 +217,7 @@ impl HttpView {
         };
         self.show_body(&early, None, view, window, cx);
         let body = response.body.clone();
-        let job = cx.background_spawn(async move {
+        let job = kira_core::background::spawn(cx, async move {
             let formatted = pretty(&body);
             (body, formatted)
         });
@@ -291,7 +290,7 @@ impl HttpView {
         vec![
             status_chip("http-status", response.status, status, cx),
             spacer().into_any_element(),
-            mark("http-elapsed", caption(elapsed)).into_any_element(),
+            mark("http-elapsed", muted_sm(elapsed)).into_any_element(),
             mark(
                 "http-body-bytes",
                 hint(format::bytes(response.body_bytes as f64)),

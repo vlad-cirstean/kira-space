@@ -23,7 +23,7 @@ use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::muted_box;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
-use kira_ui::controls::{Tone, caption, muted, note};
+use kira_ui::controls::{Tone, muted, muted_sm, note};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::row;
@@ -243,7 +243,7 @@ impl CompareDialog {
         table_row([
             Cell::element(match tone {
                 Some(tone) => note(tone, status),
-                None => caption(status),
+                None => muted_sm(status),
             }),
             Cell::element(muted(row.name.clone()).font_data()),
             Cell::data(display_value(row.before.as_deref())),

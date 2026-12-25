@@ -194,6 +194,7 @@ pub struct Field {
     required: bool,
     description: Option<SharedString>,
     errors: Vec<SharedString>,
+    errors_testid: Option<SharedString>,
     orientation: Orientation,
     narrow: bool,
     changed: Option<SharedString>,
@@ -207,6 +208,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         required: false,
         description: None,
         errors: Vec::new(),
+        errors_testid: None,
         orientation: Orientation::Vertical,
         narrow: false,
         changed: None,
@@ -261,6 +263,17 @@ impl Field {
         self.errors.push(error.into());
         self
     }
+
+    /// An error whose block specs find by `testid`.
+    #[must_use]
+    pub fn error_at(
+        mut self,
+        testid: impl Into<SharedString>,
+        error: impl Into<SharedString>,
+    ) -> Self {
+        self.errors_testid = Some(testid.into());
+        self.error(error)
+    }
 }
 
 impl gpui::ParentElement for Field {
@@ -292,6 +305,11 @@ impl RenderOnce for Field {
                 )
                 .children(changed)
         });
+        let errors_testid = self.errors_testid;
+        let errors = error_text(self.errors).map(|errors| match errors_testid {
+            Some(testid) => mark(testid, div().child(errors)).into_any_element(),
+            None => errors.into_any_element(),
+        });
         let body = div()
             .flex()
             .flex_col()
@@ -305,7 +323,7 @@ impl RenderOnce for Field {
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(description))
             }))
-            .children(error_text(self.errors));
+            .children(errors);
         let side_by_side = match self.orientation {
             Orientation::Vertical => false,
             Orientation::Horizontal => true,

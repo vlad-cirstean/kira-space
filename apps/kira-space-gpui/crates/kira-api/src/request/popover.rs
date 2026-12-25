@@ -6,8 +6,8 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::caption;
 use kira_ui::controls::hint;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::controls::tool_button;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -361,7 +361,7 @@ pub(crate) trait VarPopover: RequestView {
                 &[],
             ))))
             .child(
-                caption(label)
+                muted_sm(label)
                     .flex()
                     .items_center()
                     .gap_by(Space::S1)

@@ -1,9 +1,6 @@
 //! The graph toolbar: branch picker, refresh, fetch, pull, push, stash and the view toggles.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div, px};
 use gpui_component::h_flex;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -16,10 +13,10 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
+use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::picker::picker_popover;
-use kira_ui::scale::Height;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::spacer;
 use kira_ui::{Separator, separator};
 use kira_ui::{
     controls::{
@@ -152,10 +149,9 @@ impl RepoGraphView {
                 .ok();
         });
 
-        let mut bar = kira_ui::row(Space::S2)
-            .pad_x(Space::S4)
-            .tall(Height::Bar)
-            .flex_none()
+        let mut bar = toolbar()
+            .testid("git-toolbar")
+            .landmark()
             .child(branches)
             .child(separator(Separator::Gap))
             .child(refresh_button(loading, change_pending, cx));
@@ -212,7 +208,7 @@ impl RepoGraphView {
                     .disabled(transfer.stash_disabled)
                     .on_press(press(cx, |this, window, cx| this.open_stash(window, cx))),
             )
-            .child(div().flex_1());
+            .child(spacer());
         bar = bar.child(
             action_button("graph-collapse-toggle")
                 .size(ButtonSize::KiraIcon)
@@ -242,8 +238,7 @@ impl RepoGraphView {
         if let Some(progress) = self.remote_progress(cx) {
             bar = bar.child(progress);
         }
-        let bar = bar.id("git-toolbar").role(Role::Toolbar);
-        mark("git-toolbar", bar).into_any_element()
+        bar.into_any_element()
     }
 }
 
@@ -420,11 +415,11 @@ impl RepoGraphView {
     /// Pull and push of the current branch; neither shows on a detached head.
     fn transfer_buttons(
         &self,
-        mut bar: gpui::Div,
+        mut bar: Toolbar,
         remote: String,
         transfer: &Transfer,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> Toolbar {
         let disabled = transfer.disabled;
         if let Some(branch) = transfer.branch.clone() {
             let hint = match &transfer.last_pull {

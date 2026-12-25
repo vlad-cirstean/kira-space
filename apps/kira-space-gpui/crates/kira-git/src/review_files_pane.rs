@@ -4,7 +4,7 @@ use gpui_component::v_flex;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::row;
+use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
@@ -199,10 +199,7 @@ impl ReviewView {
         );
         let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
         let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
-        let mut bar = row(Space::S2)
-            .flex_none()
-            .pad_x(Space::S2)
-            .pad_y(Space::S1)
+        let mut bar = toolbar()
             .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")

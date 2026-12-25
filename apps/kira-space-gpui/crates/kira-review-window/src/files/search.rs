@@ -3,9 +3,9 @@
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
@@ -415,8 +415,9 @@ impl Search {
             t(cx, common::ACTION_SEARCH_LABEL, &[]),
             t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
-        kira_ui::row(Space::S1)
-            .pad(Space::S2)
+        toolbar()
+            .kind(ToolbarKind::Panel)
+            .wrap()
             .child(div().flex_1().min_w_0().child(field))
             .children(options)
             .child(run)

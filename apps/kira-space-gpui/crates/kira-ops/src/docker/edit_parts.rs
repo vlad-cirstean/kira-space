@@ -2,7 +2,7 @@
 
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{hint, note};
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -70,7 +70,7 @@ impl Group {
                 Some(t(cx, common::CHANGED_STATUS, &[]).into()),
             ));
         }
-        let mut column = column(Space::S1).child(body.child(spacer().min_w_0().child(control)));
+        let mut column = column(Space::S1).child(body.child(grow().child(control)));
         if let Some(error) = self.error {
             column = column.child(mark("docker-edit-field-error", note(Tone::Error, error)));
         } else if self.needs_recreate {

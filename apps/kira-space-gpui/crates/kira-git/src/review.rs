@@ -3,9 +3,10 @@
 use gpui_component::v_flex;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::muted;
-use kira_ui::scale::Height;
+use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
@@ -520,14 +521,14 @@ impl ReviewView {
         }
     }
 
-    fn header(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+    fn header(&mut self, cx: &mut Context<Self>) -> Toolbar {
         let review = self.review.read(cx);
         let branch: SharedString = review.branch().unwrap_or_default().to_owned().into();
         let resolution = review.resolution().cloned();
         let listing = *review.phase() == Phase::Listing;
         let base = resolution.as_ref().and_then(|r| r.base.clone());
         let mut row = if self.locked {
-            bar()
+            toolbar()
                 .child(head_icon("git-branch"))
                 .child(branch_name(branch))
                 .child(head_icon("arrow-swap"))
@@ -574,7 +575,7 @@ impl ReviewView {
         branch: SharedString,
         base: Option<String>,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> Toolbar {
         let back = cx.listener(|this, (): &(), window, cx| this.back(window, cx));
         let swap = cx.listener(|this, (): &(), _, cx| {
             this.commits.forget();
@@ -595,7 +596,7 @@ impl ReviewView {
         if let Some(reason) = reason {
             trigger = trigger.detail(reason);
         }
-        bar()
+        toolbar()
             .child(
                 action_button("review-back-button")
                     .size(ButtonSize::KiraIcon)
@@ -657,7 +658,7 @@ impl ReviewView {
                 self.comments.read(cx).comments().len() as i64,
             ),
         ];
-        let mut row = bar();
+        let mut row = toolbar();
         for (pane, testid, label, glyph, count) in panes {
             if working_only && pane == Pane::Commits {
                 continue;
@@ -683,7 +684,7 @@ impl ReviewView {
         let toggle = cx.listener(|this, (): &(), window, cx| this.toggle_filter(window, cx));
         let typed = !self.filter.read(cx).value().is_empty();
         let filter_label = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
-        row = row.child(div().flex_1()).child(
+        row = row.child(spacer()).child(
             action_button("review-filter-toggle")
                 .size(ButtonSize::KiraIcon)
                 .icon("search")
@@ -719,7 +720,7 @@ impl ReviewView {
         });
         v_flex()
             .flex_none()
-            .child(mark("review-toolbar", row))
+            .child(row.testid("review-toolbar"))
             .children(field)
             .into_any_element()
     }
@@ -817,14 +818,6 @@ fn branch_name(branch: SharedString) -> impl IntoElement {
         "review-branch-name",
         div().min_w_0().truncate().child(text(branch)),
     )
-}
-
-/// The height of one line of the panel's bars.
-fn bar() -> gpui::Div {
-    kira_ui::row(Space::S2)
-        .flex_none()
-        .tall(Height::Bar)
-        .pad_x(Space::S4)
 }
 
 /// A head glyph, at the web's edge and ink.

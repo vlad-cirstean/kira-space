@@ -50,6 +50,20 @@ fn end_point(text: &Rope) -> Point {
     Point::new(row, text.len() - text.line_start_offset(row))
 }
 
+/// Parses `text` in place of what `highlighter` held.
+fn reparse(highlighter: &mut SyntaxHighlighter, text: &Rope) {
+    // The old tree takes the change as one edit over the whole text.
+    let edit = InputEdit {
+        start_byte: 0,
+        old_end_byte: highlighter.text().len(),
+        new_end_byte: text.len(),
+        start_position: Point::new(0, 0),
+        old_end_position: end_point(highlighter.text()),
+        new_end_position: end_point(text),
+    };
+    highlighter.update(Some(edit), text, None);
+}
+
 /// The languages a Kira editor highlights with a bundled grammar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum EditorLanguage {
@@ -92,17 +106,7 @@ impl EditorLanguage {
             .0
             .entry(name)
             .or_insert_with(|| SyntaxHighlighter::new(name));
-        let rope = Rope::from(text);
-        // The old tree takes the change as one edit over the whole text.
-        let edit = InputEdit {
-            start_byte: 0,
-            old_end_byte: highlighter.text().len(),
-            new_end_byte: rope.len(),
-            start_position: Point::new(0, 0),
-            old_end_position: end_point(highlighter.text()),
-            new_end_position: end_point(&rope),
-        };
-        highlighter.update(Some(edit), &rope, None);
+        reparse(highlighter, &Rope::from(text));
         highlighter.styles(&(0..text.len()), &*theme)
     }
 

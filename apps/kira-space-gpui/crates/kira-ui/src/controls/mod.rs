@@ -26,11 +26,11 @@ pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
-pub use quiet::{caption, data_text, hint, muted, muted_box, note, toned, toned_box};
+pub use quiet::{data_text, hint, muted, muted_box, muted_sm, note, toned, toned_box};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
-pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
+pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
     KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section, disclosure,

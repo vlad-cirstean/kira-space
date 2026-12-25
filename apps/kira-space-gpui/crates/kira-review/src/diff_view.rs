@@ -27,6 +27,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::Tint;
 use kira_ui::mark::mark;
+use kira_ui::panel::toolbar;
 
 use kira_git_state::review_request::ReviewRequest;
 use kira_wire::codeworkspace::DiffContent;
@@ -34,7 +35,7 @@ use kira_wire::codeworkspace::DiffContent;
 use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
-use crate::parts::{toolbar, when_read};
+use crate::parts::when_read;
 use crate::review::{MarkMoved, Notice, ReviewLayer, ReviewSource};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;

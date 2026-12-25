@@ -3,8 +3,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, Hsla, IntoElement, ParentElement, RenderOnce, SharedString, Styled as _,
-    Window, div,
+    AnyElement, App, Div, Hsla, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
 use crate::layout::{row, spacer};
@@ -32,6 +32,8 @@ pub struct Toolbar {
     testid: Option<SharedString>,
     kind: ToolbarKind,
     band: Option<Hsla>,
+    wrap: bool,
+    landmark: bool,
     start: Vec<AnyElement>,
     end: Vec<AnyElement>,
 }
@@ -61,11 +63,37 @@ impl Toolbar {
         self
     }
 
+    /// Controls that do not fit move to a further line, and the band grows with them.
+    #[must_use]
+    pub fn wrap(mut self) -> Self {
+        self.wrap = true;
+        self
+    }
+
+    /// A toolbar to assistive tools, the web's `role="toolbar"`; it needs a test id.
+    #[must_use]
+    pub fn landmark(mut self) -> Self {
+        self.landmark = true;
+        self
+    }
+
     /// Adds a control at the far end.
     #[must_use]
     pub fn end(mut self, control: impl IntoElement) -> Self {
         self.end.push(control.into_any_element());
         self
+    }
+
+    fn wrapped(&self, band: Div) -> Div {
+        match self.kind {
+            ToolbarKind::Plain | ToolbarKind::Bordered => band
+                .flex_wrap()
+                .h_auto()
+                .min_h(Height::Bar.px())
+                .pad_y(Space::S2),
+            ToolbarKind::Panel => band.flex_row().flex_wrap().items_center(),
+            ToolbarKind::Header | ToolbarKind::Popover => band.flex_wrap(),
+        }
     }
 
     fn frame(&self) -> Div {
@@ -99,8 +127,11 @@ impl ParentElement for Toolbar {
 
 impl RenderOnce for Toolbar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut bar = self
-            .frame()
+        let mut frame = self.frame();
+        if self.wrap {
+            frame = self.wrapped(frame);
+        }
+        let mut bar = frame
             .when_some(self.band, |el, fill| el.bg(fill))
             .children(self.start);
         if !self.end.is_empty() {
@@ -108,6 +139,10 @@ impl RenderOnce for Toolbar {
             bar = bar.child(spacer()).child(end);
         }
         match self.testid {
+            Some(testid) if self.landmark => {
+                let bar = bar.id(testid.clone()).role(Role::Toolbar);
+                mark(testid, bar).into_any_element()
+            }
             Some(testid) => mark(testid, bar).into_any_element(),
             None => bar.into_any_element(),
         }

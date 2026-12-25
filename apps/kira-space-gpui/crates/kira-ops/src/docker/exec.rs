@@ -3,8 +3,7 @@
 
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::tool_button;
-use kira_ui::layout::row;
-use kira_ui::layout::spacer;
+use kira_ui::layout::{grow, row};
 use kira_ui::scale::EXEC_CHIP_MAX_W;
 use kira_ui::scale::Space;
 use std::collections::HashMap;
@@ -254,7 +253,7 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
         "docker-exec",
         v_flex().size_full().child(bar).child(mark(
             "docker-exec-pane",
-            spacer().min_h_0().child(shown.view.clone()),
+            grow().min_h_0().child(shown.view.clone()),
         )),
     )
     .into_any_element()

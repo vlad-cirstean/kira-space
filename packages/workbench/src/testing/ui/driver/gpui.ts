@@ -570,6 +570,7 @@ export class GpuiSession {
         longestMs: () => this.longest,
       },
       pseudoLocale: async () => void (await this.input('pseudolocale', {})),
+      holdWork: async () => void (await this.input('holdwork', {})),
       markTree: async (target) => {
         if (target) return (await locator(target).one()).mark;
         await this.pump();

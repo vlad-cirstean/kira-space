@@ -1,18 +1,6 @@
 //! What the file and diff views both draw and do.
 
-use gpui::{Context, Div, Styled as _, Task, Window};
-use kira_ui::row;
-use kira_ui::scale::Height;
-use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
-
-/// The strip of actions over a file or a diff.
-pub(crate) fn toolbar() -> Div {
-    row(Space::S3)
-        .flex_none()
-        .tall(Height::Bar)
-        .pad_x(Space::S4)
-}
+use gpui::{Context, Task, Window};
 
 /// Hands `read`'s answer back to the view, if it still stands in a window.
 pub(crate) fn when_read<V: 'static, T: 'static>(
