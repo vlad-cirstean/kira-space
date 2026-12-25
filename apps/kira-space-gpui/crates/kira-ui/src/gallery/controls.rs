@@ -19,7 +19,9 @@ use crate::controls::{
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
 use crate::style::{KiraStyle as _, TextSize};
-use crate::table::{Cell, ColumnWidth, table, table_column, table_head, table_line, table_row};
+use crate::table::{
+    Cell, ColumnWidth, column_heads, table, table_column, table_head, table_line, table_row,
+};
 use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `controls`.
@@ -590,7 +592,16 @@ impl Render for ControlsGallery {
                     ))
                     .child(section("badge: tip, remove, tone", extra_badges()))
                     .child(section("card: plain, selected, toned", extra_cards()))
-                    .child(section("table", vec![sample_table(), sample_lines()]))
+                    .child(section(
+                        "table",
+                        vec![
+                            sample_table(),
+                            sample_lines(),
+                            compact_table(),
+                            ruled_table(),
+                            head_row(),
+                        ],
+                    ))
                     .child(section(
                         "module_start",
                         vec![
@@ -691,6 +702,43 @@ fn sample_lines() -> AnyElement {
         .child(table_head(columns()))
         .child(div().tall(Height::Row).child(line))
         .into_any_element()
+}
+
+fn head_row() -> AnyElement {
+    column_heads()
+        .child(text("Column heads of a list"))
+        .into_any_element()
+}
+
+fn compact_table() -> AnyElement {
+    table(
+        "gallery-table-compact",
+        [
+            table_column("").width(ColumnWidth::Content),
+            table_column("CPU").width(ColumnWidth::Content).align_end(),
+        ],
+    )
+    .compact()
+    .rows([table_row([
+        Cell::text("Total"),
+        Cell::text("3%").attr("col", "cpu"),
+    ])])
+    .into_any_element()
+}
+
+fn ruled_table() -> AnyElement {
+    table(
+        "gallery-table-ruled",
+        [
+            table_column("").width(ColumnWidth::Content).gutter(),
+            table_column("id"),
+        ],
+    )
+    .dividers()
+    .ruled()
+    .row_height(Height::Control.px())
+    .rows([table_row([Cell::data("1"), Cell::data("c1d0-88ae")])])
+    .into_any_element()
 }
 
 fn sample_table() -> AnyElement {

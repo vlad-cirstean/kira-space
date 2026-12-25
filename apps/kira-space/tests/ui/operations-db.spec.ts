@@ -31,6 +31,8 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
   });
 }
 
+const PAUSE_MS = 60_000;
+
 test('Operations panel — the filter matches the connection name, not only the command', async ({
   relaunch,
 }) => {
@@ -273,7 +275,9 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   const ok = contract<Record<string, unknown>>('preconnect-op', 'event:preconnect-ok');
   const base = { id: 'op-pre', connectionId: 'conn-pre-1', command: 'sleep 0.3' };
 
+  const t0 = Date.now();
   const { window: page } = await relaunch({
+    clockTime: t0,
     control: [
       { channel: IPC.connectionsList, response: [CONN] },
       {
@@ -292,15 +296,14 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
       { channel: IPC.opsRecent, response: [] },
     ],
   });
-  const t0 = Date.now();
-  await page.clock.install({ time: t0 });
-  await page.clock.pauseAt(t0 + 1000);
+  // Far enough ahead that a slow launch has not passed it.
+  await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
   await emitWailsEvent(page, IPC.opUpdate, {
     ...running,
     ...base,
-    startedAt: new Date(t0 + 1000).toISOString(),
+    startedAt: new Date(t0 + PAUSE_MS).toISOString(),
   });
   const row = page.locator('[data-testid="op-row"]');
   await expect(row).toHaveCount(1);
@@ -333,22 +336,22 @@ test('contract: a delayed pre-connect row counts down before the connect', async
     'event:preconnect-delay-running',
   );
 
+  const t0 = Date.now();
   const { window: page } = await relaunch({
+    clockTime: t0,
     control: [
       { channel: IPC.connectionsList, response: [CONN] },
       { channel: IPC.opsRecent, response: [] },
     ],
   });
-  const t0 = Date.now();
-  await page.clock.install({ time: t0 });
-  await page.clock.pauseAt(t0 + 1000);
+  await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
   await emitWailsEvent(page, IPC.opUpdate, {
     ...running,
     id: 'op-pre-delay',
     connectionId: 'conn-pre-2',
-    startedAt: new Date(t0 + 1000).toISOString(),
+    startedAt: new Date(t0 + PAUSE_MS).toISOString(),
   });
   const row = page.locator('[data-testid="op-row"]');
   await expect(row).toHaveCount(1);

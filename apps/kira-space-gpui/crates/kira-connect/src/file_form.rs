@@ -7,9 +7,9 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::reset_button;
 use kira_ui::controls::toned;
+use kira_ui::layout::spacer;
 use kira_ui::row;
 use kira_ui::scale::BODY_MAX_H;
-use kira_ui::spacer;
 use std::rc::Rc;
 
 use gpui::{
@@ -130,8 +130,14 @@ impl FileDialog {
                     .on_key_down(chord.clone())
                     .child(body),
             );
-        for item in self.footer_view(cx) {
-            view = view.footer(div().on_key_down(chord.clone()).child(item));
+        let (left, right) = self.footer_view(cx);
+        let keyed = |item| div().on_key_down(chord.clone()).child(item);
+        for item in left {
+            view = view.footer(keyed(item));
+        }
+        view = view.footer(spacer());
+        for item in right {
+            view = view.footer(keyed(item));
         }
         view
     }
@@ -307,7 +313,7 @@ impl FileDialog {
         Some(view.into_any_element())
     }
 
-    fn footer_view(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, Vec<AnyElement>) {
         let detail = self.detail(cx);
         let loaded = detail.is_some();
         let saved = self.connection_id(cx).is_some();
@@ -371,14 +377,11 @@ impl FileDialog {
                     .into_any_element(),
             );
         }
-        items.push(spacer().into_any_element());
-        items.push(
+        let actions = vec![
             button("connection-file-discard", common::ACTION_DISCARD_LABEL, cx)
                 .disabled(!dirty)
                 .on_press(press(Self::discard))
                 .into_any_element(),
-        );
-        items.push(
             button("connection-file-save", common::ACTION_SAVE_LABEL, cx)
                 .variant(ButtonVariant::DialogPrimary)
                 .shortcut(chord(ShortcutId::FormSubmit, cx))
@@ -386,8 +389,8 @@ impl FileDialog {
                 .pending(self.saving())
                 .on_press(press(Self::save))
                 .into_any_element(),
-        );
-        items
+        ];
+        (items, actions)
     }
 
     fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {

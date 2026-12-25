@@ -4,12 +4,12 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, Hsla, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use crate::layout::{row, spacer};
 use crate::mark::mark;
-use crate::scale::{Height, Space};
+use crate::scale::{HAIRLINE, Height, Space};
 use crate::style::KiraStyle as _;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -25,6 +25,10 @@ pub enum ToolbarKind {
     Panel,
     /// The controls at the top of a popover.
     Popover,
+    /// The buttons that close a popover, over a rule and at the far end.
+    Footer,
+    /// The last band of a window: what it acts on, then its buttons, over a rule.
+    WindowFooter,
 }
 
 #[derive(IntoElement, Default)]
@@ -92,7 +96,10 @@ impl Toolbar {
                 .min_h(Height::Bar.px())
                 .pad_y(Space::S2),
             ToolbarKind::Panel => band.flex_row().flex_wrap().items_center(),
-            ToolbarKind::Header | ToolbarKind::Popover => band.flex_wrap(),
+            ToolbarKind::Header
+            | ToolbarKind::Popover
+            | ToolbarKind::Footer
+            | ToolbarKind::WindowFooter => band.flex_wrap(),
         }
     }
 
@@ -115,6 +122,17 @@ impl Toolbar {
                 .pad_x(Space::S3)
                 .pad_y(Space::S2),
             ToolbarKind::Popover => line().gap_by(Space::S2).pad(Space::S2),
+            ToolbarKind::Footer | ToolbarKind::WindowFooter => {
+                let bar = line().border_t(px(HAIRLINE)).edge();
+                if self.kind == ToolbarKind::Footer {
+                    bar.justify_end()
+                        .gap_by(Space::S2)
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
+                } else {
+                    bar.gap_by(Space::S4).pad_x(Space::S5).pad_y(Space::S4)
+                }
+            }
         }
     }
 }

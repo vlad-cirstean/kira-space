@@ -17,6 +17,7 @@ use kira_ui::layout::{grow, row};
 use kira_ui::scale::CONTAINER_ACTIONS_W;
 use kira_ui::scale::CONTAINER_MEM_W;
 use kira_ui::scale::CONTAINER_NAME_W;
+use kira_ui::scale::CONTAINER_ROW_H;
 use kira_ui::scale::DOT_W;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
@@ -49,17 +50,20 @@ use kira_ui::controls::{
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate, hover_actions};
 use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
     Measurement, RowCtl, RowFocus, action_label, endpoint_chip, measured_section, name_words,
-    row_height, section, sparkline, usage_bar,
+    section, sparkline, usage_bar,
 };
 use super::detail::scroller;
 use super::store::{Action, DetailTab, Docker, Load, Section, watch};
 use super::{disk_rows, disk_size_text, published_ports, state_tone, volume_sizes};
+
+/// The hover group of one container row.
+const ROW_GROUP: &str = "docker-table-row";
 
 /// Rows of the container table before it scrolls inside itself.
 const TABLE_ROWS: usize = 12;
@@ -158,13 +162,13 @@ impl OverviewView {
             .flex_wrap()
             .pad(Space::S4)
             .child(sized(TextSize::Lg, t(cx, docker::ENGINE_TITLE_TITLE, &[])))
+            .child(spacer())
             .child(
                 badge("docker-engine-version")
                     .variant(BadgeVariant::Info)
                     .label(engine.version.clone()),
             )
             .child(endpoint_chip(&self.store, cx))
-            .child(spacer())
             .child(start)
             .child(stop)
             .child(refresh)
@@ -316,8 +320,12 @@ impl OverviewView {
                     })
             },
         ));
+        // A grid cell stretches its card to the row's height.
         let cell = |title: String, body: AnyElement| {
-            grow().min_w(px(SECTION_MIN_W)).child(section(title, body))
+            grow()
+                .min_w(px(SECTION_MIN_W))
+                .grid()
+                .child(section(title, body))
         };
         row(Space::S4)
             .items_stretch()
@@ -396,7 +404,7 @@ impl OverviewView {
             )
             .into_any_element();
         }
-        let height = row_height(cx);
+        let height = px(CONTAINER_ROW_H);
         let visible = rows.len().min(TABLE_ROWS);
         let list_rows: Vec<ListRow> = rows
             .iter()
@@ -509,11 +517,14 @@ fn container_line(
                 cx.stop_propagation();
                 store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
             });
-        h_flex()
-            .items_stretch()
-            .child(logs)
-            .child(run)
-            .into_any_element()
+        hover_actions(
+            "docker-table-actions",
+            h_flex().items_stretch().child(logs).child(run),
+            ROW_GROUP,
+            focus,
+            false,
+        )
+        .into_any_element()
     };
     let usage = |value: String, share: f64| {
         v_flex()
@@ -578,7 +589,8 @@ fn container_line(
         ],
         false,
     )
-    .track_focus(focus);
+    .track_focus(focus)
+    .group(ROW_GROUP);
     mark("docker-table-row", body)
         .focus(focus)
         .data("name", container.name.clone())

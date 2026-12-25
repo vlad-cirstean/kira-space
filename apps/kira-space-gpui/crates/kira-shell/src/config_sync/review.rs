@@ -7,13 +7,14 @@ use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
-use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::Height;
+use kira_ui::forms::section_heading;
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::{Side, ruled, title_band};
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -256,16 +257,12 @@ impl ReviewWindow {
                     }),
             );
         }
-        let mut body = column(Space::S1)
+        let fill = selected.then(|| colours::BG_INPUT.hsla());
+        let body = ruled(Side::Bottom, Space::S1, fill)
             .pad_x(Space::S3)
             .pad_y(Space::S2)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(select)
             .child(controls);
-        if selected {
-            body = body.bg(colours::BG_INPUT.hsla());
-        }
         mark(format!("config-sync-row-{id}"), body).into_any_element()
     }
 
@@ -309,15 +306,11 @@ impl ReviewWindow {
         };
         let rows = Self::rows(&preview);
         if rows.is_empty() {
-            return mark(
-                "config-sync-empty",
-                div().size_full().child(
-                    empty_state(t(cx, space::CONFIG_SYNC_WINDOW_EMPTY_EMPTY, &[]))
-                        .icon("check")
-                        .fill(true),
-                ),
-            )
-            .into_any_element();
+            return empty_state(t(cx, space::CONFIG_SYNC_WINDOW_EMPTY_EMPTY, &[]))
+                .testid("config-sync-empty")
+                .icon("check")
+                .fill(true)
+                .into_any_element();
         }
         let mut modules: Vec<&str> = Vec::new();
         for row in &rows {
@@ -325,23 +318,18 @@ impl ReviewWindow {
                 modules.push(&row.module);
             }
         }
-        let mut list = column(Space::S0)
+        let mut list = ruled(Side::Right, Space::S0, None)
             .id("config-sync-list")
             .flex_none()
             .w(px(kira_ui::scale::REVIEW_LIST_W))
             .min_h_0()
-            .overflow_y_scroll()
-            .border_r(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla());
+            .overflow_y_scroll();
         for module in modules {
             let held: Vec<&Row> = rows.iter().filter(|row| row.module == module).collect();
             list = list.child(
-                row(Space::S2)
-                    .pad_x(Space::S3)
-                    .pad_y(Space::S1)
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(text(module_label(module, cx)))
-                    .child(muted(held.len().to_string())),
+                section_heading(module_label(module, cx))
+                    .count(held.len())
+                    .banded(),
             );
             for row in held {
                 list = list.child(self.unit(row, cx));
@@ -351,15 +339,11 @@ impl ReviewWindow {
             Some(view) => {
                 mark("config-sync-diff", div().size_full().child(view)).into_any_element()
             }
-            None => mark(
-                "config-sync-diff-empty",
-                div().size_full().child(
-                    empty_state(t(cx, space::CONFIG_SYNC_DIFF_EMPTY_EMPTY, &[]))
-                        .icon("file")
-                        .fill(true),
-                ),
-            )
-            .into_any_element(),
+            None => empty_state(t(cx, space::CONFIG_SYNC_DIFF_EMPTY_EMPTY, &[]))
+                .testid("config-sync-diff-empty")
+                .icon("file")
+                .fill(true)
+                .into_any_element(),
         };
         div()
             .flex()
@@ -406,15 +390,10 @@ impl Render for ReviewWindow {
                         .ok();
                 }
             });
-        let title = row(Space::S0)
-            .flex_none()
-            .tall(Height::TitleBar)
-            .pl(px(kira_ui::scale::TITLEBAR_INSET_LEFT))
-            .bg(colours::BG_CHROME.hsla())
-            .child(mark(
-                "config-sync-title",
-                div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
-            ));
+        let title = title_band().flex_none().child(mark(
+            "config-sync-title",
+            div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
+        ));
         let content = self.content(preview, cx);
         let mut view = column(Space::S0)
             .size_full()
@@ -432,16 +411,14 @@ impl Render for ReviewWindow {
         mark(
             "config-sync-window",
             view.child(spacer().min_h_0().child(content)).child(
-                row(Space::S2)
-                    .flex_none()
-                    .pad_x(Space::S3)
-                    .pad_y(Space::S2)
-                    .border_t(px(HAIRLINE))
-                    .border_color(colours::BORDER.hsla())
-                    .child(mark("config-sync-commit", div().child(text(footer_commit))))
-                    .child(spacer())
-                    .child(cancel)
-                    .child(pull),
+                toolbar()
+                    .kind(ToolbarKind::WindowFooter)
+                    .child(mark(
+                        "config-sync-commit",
+                        muted_sm(footer_commit).font_data(),
+                    ))
+                    .end(cancel)
+                    .end(pull),
             ),
         )
     }

@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Window, div, px,
+    Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -14,13 +14,12 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, action_button, alert,
+    badge, detail_section,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{GIT_HOST_SERVICE_TOOLS, Tool, ToolsArgs};
 
@@ -73,23 +72,10 @@ impl CliToolsPane {
             ),
             _ => (BadgeVariant::Error, common::CLI_TOOL_NOT_FOUND_STATUS),
         };
-        let mut card = column(Space::S2)
-            .border_t(px(HAIRLINE))
-            .edge()
-            .pt(Space::S3.px())
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S3)
-                    .child(spacer().child(text(tool.label.clone())))
-                    .child(
-                        badge(format!("cli-tool-status-{provider}"))
-                            .variant(variant)
-                            .label(t(cx, state, &[])),
-                    ),
-            )
-            .child(hint(tool.cli.clone()));
+        let status = badge(format!("cli-tool-status-{provider}"))
+            .variant(variant)
+            .label(t(cx, state, &[]));
+        let mut card = column(Space::S3).child(hint(tool.cli.clone()));
         let s = &tool.status;
         let details: Vec<String> = [&s.version, &s.account, &s.site]
             .into_iter()
@@ -153,7 +139,11 @@ impl CliToolsPane {
                         .on_press(super::opens(url, |this: &mut Self| &mut this.opening, cx)),
                 ),
             );
-        mark(format!("cli-tool-{provider}"), card).into_any_element()
+        let title = tool.label.clone();
+        let section = detail_section(None, title, Some(status.into_any_element()), card);
+        mark(format!("cli-tool-{provider}"), section)
+            .variant(CardVariant::Section.name())
+            .into_any_element()
     }
 }
 

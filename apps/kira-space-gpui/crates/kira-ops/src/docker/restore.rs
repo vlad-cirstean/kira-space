@@ -18,6 +18,7 @@ use kira_ui::controls::sized;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::TextSize;
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::docker::{RestoreArgs, RestoreDismissArgs, RestoreState};
 
@@ -48,7 +49,9 @@ pub(super) fn restore_banner(
         &[("count", count(offer.items.len()))],
     );
     let starting = offer.items.iter().filter(|i| i.status == "waiting").count();
-    let mut lines = v_flex().child(text(words));
+    let mut lines = v_flex()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(words));
     if starting > 0 {
         let words = t(
             cx,

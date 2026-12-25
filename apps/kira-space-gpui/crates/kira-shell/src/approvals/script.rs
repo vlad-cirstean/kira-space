@@ -7,15 +7,14 @@ use gpui::{
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, WherePart};
 use kira_core::text::t;
+use kira_core::view::approval::data_pair;
 use kira_core::view::approval::detail_row;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::column;
-use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_wire::approvals::Item;
 use serde::Deserialize;
 
@@ -104,12 +103,7 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
                 &[],
             )
         };
-        let line = div()
-            .flex()
-            .gap_by(Space::S2)
-            .font_family(DATA_FONT)
-            .child(muted(v.name.clone()))
-            .child(div().min_w_0().child(text(shown)));
+        let line = data_pair(muted(v.name.clone()), text(shown));
         mark(format!("{row}-{}", v.name), line)
     });
     div().child(mark(testid, column(Space::S0).children(lines)))

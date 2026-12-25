@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "42ca750caa842aadf0dd308c9be54ab0eba8b8a9",
+      "new": "11c6ab89256b284364e2bf851cf7bb1dcf94d921",
+      "reason": "text can draw byte ranges in the data font, as the web's inline font-data spans"
+    }
+  ]
+}

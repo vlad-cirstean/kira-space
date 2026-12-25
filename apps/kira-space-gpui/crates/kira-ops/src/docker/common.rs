@@ -178,6 +178,8 @@ pub(super) fn sparkline(
         .relative()
         .w_full()
         .h(height)
+        .radius_sm()
+        .bg(colours::BG_INPUT.hsla())
         .child(faded(area, AREA_ALPHA))
         .child(trace(values, top, colour, Trace::Line))
         .into_any_element()
@@ -403,14 +405,12 @@ pub(super) fn measured_section(
                 .child(age),
         ));
     }
-    if has_data {
-        let measure = measure.clone();
-        actions = actions.child(
-            tool_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
-                .pending(section.measuring)
-                .on_press(move |window, cx| measure(window, cx)),
-        );
-    }
+    let refresh = measure.clone();
+    actions = actions.child(
+        tool_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
+            .pending(section.measuring)
+            .on_press(move |window, cx| refresh(window, cx)),
+    );
     let mut out = column(Space::S4);
     if let Some(error) = section.error {
         let slot = if has_data { "alert" } else { "inline-state" };

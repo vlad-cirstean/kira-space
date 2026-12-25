@@ -1,12 +1,12 @@
 //! Flex rows and columns with a gap from the scale, and the separator of a toolbar.
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{Div, IntoElement, Styled as _, div, px};
+use gpui::{Div, Hsla, IntoElement, Styled as _, div, px};
 use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
 use crate::mark::mark;
-use crate::scale::{HAIRLINE, Height, Space};
+use crate::scale::{HAIRLINE, Height, Space, TITLEBAR_INSET_LEFT};
 use crate::style::KiraStyle as _;
 use crate::tokens::colours;
 
@@ -28,6 +28,39 @@ pub fn grow() -> Div {
 /// Takes the free space of a row or column; it holds nothing.
 pub fn spacer() -> Div {
     div().flex_1()
+}
+
+/// The side of a [`ruled`] column that carries its hairline.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Side {
+    Top,
+    Right,
+    Bottom,
+}
+
+/// A column set off from its neighbour by a hairline on one side, over an optional fill.
+pub fn ruled(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
+    column(gap)
+        .map(|el| match side {
+            Side::Top => el.border_t(px(HAIRLINE)),
+            Side::Right => el.border_r(px(HAIRLINE)),
+            Side::Bottom => el.border_b(px(HAIRLINE)),
+        })
+        .edge()
+        .when_some(fill.into(), |el, fill| el.bg(fill))
+}
+
+/// The band a window draws as its title bar, clear of the traffic lights.
+pub fn title_band() -> Div {
+    row(Space::S0)
+        .tall(Height::TitleBar)
+        .pl(px(TITLEBAR_INSET_LEFT))
+        .bg(colours::BG_CHROME.hsla())
+}
+
+/// A line of pieces that came from data.
+pub fn data_line(gap: Space) -> Div {
+    row(gap).min_w_0().font_data()
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

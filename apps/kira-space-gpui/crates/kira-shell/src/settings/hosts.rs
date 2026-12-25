@@ -8,13 +8,12 @@ use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{Cell, ColumnWidth, TableRow, table, table_column, table_row};
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
+    AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
     ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -304,7 +303,7 @@ impl HostsPane {
         out
     }
 
-    fn row(&self, host: &HostView, cx: &mut Context<Self>) -> AnyElement {
+    fn row(&self, host: &HostView, cx: &mut Context<Self>) -> TableRow {
         let id = host.id.clone();
         let image = if host.image.kind == CUSTOM {
             host.image.base.clone()
@@ -344,38 +343,19 @@ impl HostsPane {
                 };
                 open_menu(window, window.mouse_position(), items, cx);
             });
-        mark(
-            format!("host-row-{id}"),
-            line()
-                .child(column(mark(
-                    "host-name",
-                    div().child(text(host.name.clone())),
-                )))
-                .child(column(div().child(text(t(
-                    cx,
-                    common::PRODUCT_DOCKER_LABEL,
-                    &[],
-                )))))
-                .child(column(mark("host-image", data_text(image))))
-                .child(column(mark(
-                    "host-runner",
-                    data_text(host.runner_version.clone()),
-                )))
-                .child(column(
-                    mark("host-state", status).data("host-state", host.state.clone()),
-                ))
-                .child(div().flex_none().child(menu)),
-        )
-        .into_any_element()
+        table_row([
+            Cell::text(host.name.clone()).testid("host-name"),
+            Cell::text(t(cx, common::PRODUCT_DOCKER_LABEL, &[])),
+            Cell::data(image).testid("host-image"),
+            Cell::data(host.runner_version.clone()).testid("host-runner"),
+            Cell::element(status)
+                .testid("host-state")
+                .attr("host-state", host.state.clone()),
+            Cell::element(menu),
+        ])
+        .testid(format!("host-row-{id}"))
+        .key(id)
     }
-}
-
-fn line() -> gpui::Div {
-    row(Space::S3).items_start().pad_y(Space::S1)
-}
-
-fn column(content: impl IntoElement) -> gpui::Div {
-    spacer().min_w_0().child(content)
 }
 
 impl Render for HostsPane {
@@ -419,21 +399,18 @@ impl Render for HostsPane {
                 div().child(empty_state(t(cx, space::SETTINGS_HOSTS_EMPTY, &[])).icon("vm")),
             ));
         } else if loaded {
-            let head = [
+            let titles = [
                 common::FIELD_NAME_LABEL,
                 common::FIELD_KIND_LABEL,
                 space::HOSTS_FIELD_IMAGE_LABEL,
                 space::HOSTS_FIELD_RUNNER_LABEL,
-                common::FIELD_STATUS_LABEL,
             ]
-            .map(|label| column(hint(t(cx, label, &[]))));
-            let rows: Vec<AnyElement> = hosts.iter().map(|host| self.row(host, cx)).collect();
-            view = view.child(mark(
-                "hosts-table",
-                kira_ui::column(Space::S0)
-                    .child(line().children(head).child(div().w(px(scale::SLOT_W))))
-                    .children(rows),
-            ));
+            .map(|label| table_column(t(cx, label, &[])));
+            let status = table_column(t(cx, common::FIELD_STATUS_LABEL, &[])).wrap();
+            let menu = table_column("").width(ColumnWidth::Fixed(px(scale::SLOT_W)));
+            let rows: Vec<TableRow> = hosts.iter().map(|host| self.row(host, cx)).collect();
+            view = view
+                .child(table("hosts-table", titles.into_iter().chain([status, menu])).rows(rows));
         }
         view.child(self.editor.clone()).child(self.log.clone())
     }

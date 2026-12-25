@@ -1,16 +1,16 @@
 //! One value of an exec field, drawn by its shape, in the theme's syntax colours.
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_core::view::method::method_colour;
+use kira_ui::controls::inked;
+use kira_ui::controls::inked_semibold;
 use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::data_line;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::row;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{Colour, colours};
 
 use super::exec::{Token, Value};
@@ -39,24 +39,22 @@ fn token(token: &Token, first: bool) -> AnyElement {
     } else {
         format!(" {}", token.text)
     };
-    let el = div()
-        .min_w_0()
-        .text_color(colour(&token.kind).hsla())
-        .when(matches!(token.kind.as_str(), "bin" | "verb"), |el| {
-            el.semibold()
-        })
-        .child(text(words));
+    let ink = colour(&token.kind);
+    let el = if matches!(token.kind.as_str(), "bin" | "verb") {
+        inked_semibold(ink, words)
+    } else {
+        inked(ink, words)
+    };
+    let el = el.min_w_0();
     mark("exec-token", el)
         .data("token", token.kind.clone())
         .into_any_element()
 }
 
 pub(super) fn tokens(tokens: &[Token]) -> gpui::Div {
-    div()
-        .flex()
+    data_line(Space::S0)
+        .items_stretch()
         .flex_wrap()
-        .min_w_0()
-        .font_data()
         .children(tokens.iter().enumerate().map(|(at, t)| token(t, at == 0)))
 }
 
@@ -83,7 +81,7 @@ fn split(parts: &[Token]) -> (Vec<&[Token]>, Vec<&str>) {
 }
 
 fn line() -> gpui::Div {
-    row(Space::S2).flex_wrap().min_w_0().font_data()
+    data_line(Space::S2).flex_wrap()
 }
 
 fn arrow() -> AnyElement {
@@ -163,16 +161,8 @@ fn pair(value: &Value) -> Option<AnyElement> {
         return None;
     }
     let el = chip("exec-kv-chip")
-        .child(
-            div()
-                .text_color(colours::SYNTAX_ATTRIBUTE.hsla())
-                .child(text(joined(key))),
-        )
-        .child(
-            div()
-                .text_color(colours::SYNTAX_META.hsla())
-                .child(text("=")),
-        )
+        .child(inked(colours::SYNTAX_ATTRIBUTE, joined(key)))
+        .child(inked(colours::SYNTAX_META, "="))
         .child(tokens(val));
     Some(shaped("kv", div().flex().child(el)))
 }
@@ -183,11 +173,9 @@ fn kinds(value: &Value) -> AnyElement {
     let words = slash.map_or(segments.len(), |at| at + 1);
     let chips = segments.iter().take(words).map(|segment| {
         let word = joined(segment);
-        chip("exec-kind-chip").icon(kind_icon(&word)).child(
-            div()
-                .text_color(colours::SYNTAX_KEYWORD.hsla())
-                .child(text(word)),
-        )
+        chip("exec-kind-chip")
+            .icon(kind_icon(&word))
+            .child(inked(colours::SYNTAX_KEYWORD, word))
     });
     let mut el = line().children(chips);
     if let Some(name) = slash.and_then(|at| segments.get(at + 1)) {
@@ -220,9 +208,7 @@ pub(super) fn value(value: &Value, shape: &str, field: &str) -> AnyElement {
         return tokens(&value.parts).into_any_element();
     };
     if field == "method" {
-        let words = div()
-            .text_color(method_colour(&only.text).hsla())
-            .child(text(only.text.clone()));
+        let words = inked(method_colour(&only.text), only.text.clone());
         let pill = chip("exec-chip").attr("token", "method").child(words);
         return div().flex().child(pill).into_any_element();
     }
@@ -234,9 +220,7 @@ pub(super) fn value(value: &Value, shape: &str, field: &str) -> AnyElement {
             .child(token(only, true))
             .into_any_element();
     }
-    let words = div()
-        .text_color(colour(&only.kind).hsla())
-        .child(text(only.text.clone()));
+    let words = inked(colour(&only.kind), only.text.clone());
     let pill = chip("exec-chip")
         .attr("token", only.kind.clone())
         .child(words);
