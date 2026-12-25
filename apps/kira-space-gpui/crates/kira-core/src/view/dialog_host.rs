@@ -314,6 +314,7 @@ impl SaveFooter {
                 )
                 .disabled(!self.can_save)
                 .pending(self.saving)
+                .shortcut(chord(ShortcutId::FormSubmit, cx))
                 .on_press(move |_, cx| {
                     on_save.update(cx, save).ok();
                 }),
