@@ -37,6 +37,7 @@ use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::porcelain::{RefRow, StashEntry};
 
+use crate::ICON;
 use crate::ref_menu::{RefMenu, Target, WorktreeSeed};
 
 /// Rows a section draws before it offers the next ones.
@@ -77,7 +78,7 @@ const TABS: [(Tab, &str, &str, Message, Message); 4] = [
     (
         Tab::Worktrees,
         "worktrees",
-        "list-tree",
+        "multiple-windows",
         common::MODULE_WORKTREES_LABEL,
         git::PICKER_FILTER_WORKTREES_PLACEHOLDER,
     ),
@@ -394,9 +395,9 @@ impl RefsPopover {
             .min_w_0()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_3))
             .h(px(lengths::CONTROL_H))
-            .px(px(lengths::S_4))
+            .px(px(lengths::S_3))
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
             .on_click(cx.listener(move |this, _, _, cx| this.open_row(&open, cx)))
@@ -408,6 +409,8 @@ impl RefsPopover {
             .relative()
             .flex()
             .items_center()
+            .gap(px(lengths::S_1))
+            .px(px(lengths::S_2))
             .child(
                 canvas(
                     move |row, _, _| drawn_at.set(row.bottom_left()),
@@ -444,7 +447,7 @@ impl RefsPopover {
                 .child(
                     action_button("row-actions")
                         .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::IconSm)
+                        .size(ButtonSize::KiraIcon)
                         .icon("ellipsis")
                         .name(label.clone())
                         .tooltip(tooltip_card(label))
@@ -538,6 +541,7 @@ impl RefsPopover {
         let meta = |content: String| {
             div()
                 .flex_none()
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(content))
                 .into_any_element()
@@ -604,7 +608,7 @@ impl RefsPopover {
                         };
                         // The hint follows the name, as on the web.
                         let content = vec![
-                            icon("cloud").into_any_element(),
+                            icon("cloud").size(ICON).into_any_element(),
                             div()
                                 .min_w_0()
                                 .truncate()
@@ -636,8 +640,10 @@ impl RefsPopover {
                 &lists.tags,
                 cx,
                 |this, row: &RefRow, cx| {
-                    let content =
-                        vec![icon("tag").into_any_element(), name(row.short_name.clone())];
+                    let content = vec![
+                        icon("tag").size(ICON).into_any_element(),
+                        name(row.short_name.clone()),
+                    ];
                     let target = Target::Tag {
                         name: row.short_name.clone(),
                     };
@@ -661,7 +667,7 @@ impl RefsPopover {
                 |this, entry: &StashEntry, cx| {
                     let message = mark("stash-message", name(stash_label(entry).to_owned()))
                         .into_any_element();
-                    let mut content = vec![icon("archive").into_any_element(), message];
+                    let mut content = vec![icon("archive").size(ICON).into_any_element(), message];
                     content.extend(entry.branch.clone().map(meta));
                     this.row(
                         format!("stash:{}", entry.sha),
@@ -683,8 +689,7 @@ impl RefsPopover {
                     &lists.worktrees,
                     cx,
                     |this, entry: &WorktreeEntry, cx| {
-                        let mut content = vec![icon("list-tree").into_any_element()];
-                        content.extend(this.worktree_marks(entry, cx));
+                        let mut content = this.worktree_marks(entry, cx);
                         content.push(name(worktree_label(entry)));
                         content.push(meta(entry.path.clone()));
                         content.extend(this.worktree_actions(entry, cx));
@@ -742,6 +747,7 @@ impl RefsPopover {
             div()
                 .id(gpui::ElementId::Name(format!("{id}-{}", entry.path).into()))
                 .flex_none()
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .tooltip(tooltip_of(tooltip_card(tip)))
                 .child(child)
@@ -765,7 +771,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-locked",
                 said,
-                icon("lock").into_any_element(),
+                icon("lock").size(ICON).into_any_element(),
             ));
         }
         if entry.open_elsewhere {
@@ -773,7 +779,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-open",
                 said,
-                icon("window").into_any_element(),
+                icon("window").size(ICON).into_any_element(),
             ));
         }
         marks
@@ -784,7 +790,7 @@ impl RefsPopover {
             let label = t(cx, message, &[]);
             action_button(id)
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon(glyph)
                 .name(label.clone())
                 .tooltip(tooltip_card(label))
@@ -924,10 +930,11 @@ impl RefsPopover {
                         div()
                             .flex()
                             .gap(px(lengths::S_1))
-                            .child(icon(glyph))
+                            .child(icon(glyph).size(ICON))
                             .child(mark(
                                 "picker-tab-badge",
                                 div()
+                                    .text_scale(TextSize::Sm)
                                     .text_color(colours::FG_MUTED.hsla())
                                     .child(text(count)),
                             )),

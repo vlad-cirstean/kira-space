@@ -266,6 +266,7 @@ impl RepoGraphView {
         .flex()
         .flex_none()
         .items_center()
+        .gap(px(lengths::S_2))
         .w_full()
         .h(px(row_metrics(cx).compact))
         .child(node)

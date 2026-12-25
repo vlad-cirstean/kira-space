@@ -310,7 +310,7 @@ impl ReviewView {
                 .child(text(t(cx, git::REVIEW_STALE_STATUS, &[])))
                 .child(
                     action_button("review-stale-refresh")
-                        .size(ButtonSize::IconSm)
+                        .size(ButtonSize::KiraIcon)
                         .icon("refresh")
                         .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
                         .on_press(move |window, cx| refresh(&(), window, cx)),
@@ -465,14 +465,14 @@ impl ReviewView {
             .on_click(|_, _, cx| cx.stop_propagation())
             .child(
                 action_button(format!("{testid}-open-all"))
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("diff-multiple")
                     .name(t(cx, git::COMMIT_OPEN_ALL_CHANGES_TOOLTIP, &[]))
                     .on_press(move |window, cx| all(&(), window, cx)),
             )
             .child(
                 action_button(format!("{testid}-open-graph"))
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("git-commit")
                     .name(t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]))
                     .on_press(move |window, cx| graph(&(), window, cx)),
