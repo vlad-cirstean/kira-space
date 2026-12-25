@@ -389,7 +389,7 @@ impl ProofWindow {
                 None => empty_state("").loading(true).fill(true).into_any_element(),
             };
             let column = column.child(shown).bg(colours::BG.hsla());
-            return framed(mark("proof-centre", column.radius_sm().overflow_hidden()));
+            return framed(mark("proof-centre", column.radius().overflow_hidden()));
         };
         if !detail.summary.is_empty() {
             let summary = div()
@@ -455,7 +455,7 @@ impl ProofWindow {
         }
         framed(mark(
             "proof-centre",
-            column.radius_sm().overflow_hidden().bg(colours::BG.hsla()),
+            column.radius().overflow_hidden().bg(colours::BG.hsla()),
         ))
     }
 }
