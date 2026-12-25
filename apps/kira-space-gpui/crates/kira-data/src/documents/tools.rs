@@ -11,7 +11,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_studio::{document, path};
-use kira_ui::controls::{ButtonVariant, action_button, badge};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -344,6 +344,7 @@ impl DocumentView {
         let history = action_button("document-filter-history-button")
             .icon("history")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .tooltip(tooltip_card(say(
                 studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL,
                 cx,
