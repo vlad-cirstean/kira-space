@@ -49,6 +49,11 @@ pub fn row_shell_marked(
     twisty_label: String,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    row_surface(shell).child(twisty(shell, twisty_testid, twisty_label, on_toggle))
+}
+
+/// [`row_shell`] without the chevron column, for a list whose leaves align with the rows' own edge.
+pub fn row_surface(shell: &RowShell) -> Stateful<Div> {
     let mut row = div()
         .id(ElementId::Name(format!("row:{}", shell.key).into()))
         .role(Role::TreeItem)
@@ -76,7 +81,7 @@ pub fn row_shell_marked(
         None if shell.selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
     };
-    row.child(twisty(shell, twisty_testid, twisty_label, on_toggle))
+    row
 }
 
 fn twisty(
