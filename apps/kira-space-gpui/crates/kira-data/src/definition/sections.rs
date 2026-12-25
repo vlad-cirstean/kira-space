@@ -16,6 +16,7 @@ use kira_studio::glossary::column_type_icon;
 use kira_studio::path;
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::code_block;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
@@ -530,11 +531,7 @@ impl DefinitionView {
                 }
             }
             (Some(raw), None) => {
-                body = body.child(
-                    div()
-                        .pad_x(Space::S4)
-                        .children(raw.lines().map(|l| text(l.to_owned()))),
-                );
+                body = body.child(code_block("definition-validator", raw));
             }
         }
         framed("definition-validation", body)

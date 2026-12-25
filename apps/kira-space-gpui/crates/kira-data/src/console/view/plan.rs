@@ -1,6 +1,7 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::{CardVariant, card};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::row;
@@ -242,7 +243,7 @@ impl ConsoleView {
                 div().child(text(result.statement.clone())),
             ))
             .child(issues)
-            .child(mark("explain-tree", tree))
+            .child(card(CardVariant::List).testid("explain-tree").child(tree))
             .child(
                 row(Space::S2)
                     .child(toggle)
