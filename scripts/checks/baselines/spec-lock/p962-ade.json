@@ -77,6 +77,12 @@
       "old": "bae3e1dcc394324d6238bfcacfb320bf75281bd4",
       "new": "f2fcaf5b00beda0b1fde5630746ba93732762e5f",
       "reason": "title bar padding and class lists answer truthfully on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "72f86fd524bbf057a4d92b67f10eae237913a301",
+      "new": "e0f8f29b1c045e194e13451d370b60b20252e328",
+      "reason": "default repo settings form answer in the ADE mock"
     }
   ]
 }
