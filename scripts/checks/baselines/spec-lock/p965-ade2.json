@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "766d2ca77ee7f4ed0570c5378567265b2e7e25e6",
+      "new": "d869f3722ea9a8a63f74b4cfc8f803db495be4d6",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "c23fd25a2ed6609f35750869dee541294a43d0a8",
+      "new": "5bed3b19d9c13cb5adf6ec26a989941218e0ab3e",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts",
+      "old": "277d878265324f476a29f5f376770b5cca747b71",
+      "new": "7871b1973ad466c45e177b1fc1803515db053ffb",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    }
+  ]
+}

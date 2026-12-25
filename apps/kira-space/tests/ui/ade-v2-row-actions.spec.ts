@@ -122,3 +122,17 @@ test('the PR glyph opens the change request', async ({ relaunch }) => {
     url: 'https://github.com/acme/web-app/pull/1431',
   });
 });
+
+test('the PR glyph opens the change request by keyboard', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.linkOpenExternal, response: null },
+  ]);
+  await selectTask(page, 'T_cart');
+  await page
+    .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
+    .press('Enter');
+  await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
+  expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
+    url: 'https://github.com/acme/web-app/pull/1431',
+  });
+});
