@@ -2,13 +2,14 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_i18n::messages::catalog::studio;
+use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
+use kira_ui::scale::Space;
 use kira_wire::model::{ApiPatch, ApiSettings};
 
 use super::draft::merged;
@@ -273,10 +274,7 @@ impl Render for ApiPane {
             reset,
             self.redirects.render(off, cx),
         );
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let mut view = column(Space::S4)
             .child(version)
             .child(timeout)
             .child(response)

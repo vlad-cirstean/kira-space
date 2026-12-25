@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    Styled as _, Subscription, Window, div, px,
+    Subscription, Window,
 };
 use kira_core::prompts::gate::{GatedOpen, PromptGate};
 use kira_core::text::t;
@@ -10,7 +10,9 @@ use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
 use kira_ui::overlay::surface::Surface as _;
-use kira_ui::tokens::lengths;
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 
 use kira_core::view::chord::in_text_surface;
 
@@ -79,12 +81,9 @@ pub(crate) fn toast<V: 'static>(
         .on_press(move |_, cx| {
             me.update(cx, &on_show).ok();
         });
-    let card = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .px(px(lengths::S_3))
-        .py(px(lengths::S_2))
+    let card = row(Space::S3)
+        .pad_x(Space::S3)
+        .pad_y(Space::S2)
         .dialog_surface()
         .children(words)
         .child(show);

@@ -1,6 +1,10 @@
 //! Settings > Hosts: the remote hosts and what can be done to each. It acts on the service at once,
 //! outside the dialog's draft.
 
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -31,7 +35,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select, form_textarea};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     HOSTS_SERVICE_ADD, HOSTS_SERVICE_BUILD, HOSTS_SERVICE_BUILD_LOG, HOSTS_SERVICE_RECREATE,
     HOSTS_SERVICE_REMOVE, HOSTS_SERVICE_START, HOSTS_SERVICE_STOP, HOSTS_SERVICE_UPDATE,
@@ -304,10 +308,7 @@ impl HostsPane {
             t(cx, space::HOSTS_IMAGE_KIRA_DEV_OPTION, &[])
         };
         let mut status = div().flex().flex_col().child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+            row(Space::S2)
                 .child(state_dot(&host.state, cx))
                 .child(text(t(cx, state_label(&host.state), &[]))),
         );
@@ -358,13 +359,11 @@ impl HostsPane {
                 )))))
                 .child(column(mark(
                     "host-image",
-                    div().font_family("monospace").child(text(image)),
+                    div().font_data().child(text(image)),
                 )))
                 .child(column(mark(
                     "host-runner",
-                    div()
-                        .font_family("monospace")
-                        .child(text(host.runner_version.clone())),
+                    div().font_data().child(text(host.runner_version.clone())),
                 )))
                 .child(column(
                     mark("host-state", status).data("host-state", host.state.clone()),
@@ -376,11 +375,7 @@ impl HostsPane {
 }
 
 fn line() -> gpui::Div {
-    div()
-        .flex()
-        .items_start()
-        .gap(px(lengths::S_3))
-        .py(px(lengths::S_1))
+    row(Space::S3).items_start().pad_y(Space::S1)
 }
 
 fn column(content: impl IntoElement) -> gpui::Div {
@@ -412,10 +407,7 @@ impl Render for HostsPane {
             .on_press(move |window, cx| {
                 pane.update(cx, |pane, cx| pane.edit(None, window, cx)).ok();
             });
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let mut view = kira_ui::column(Space::S3)
             .child(muted(t(cx, space::SETTINGS_HOSTS_DESCRIPTION, &[])))
             .child(muted(t(cx, space::SETTINGS_HOSTS_SIGN_IN_HINT, &[])));
         if let Some(failure) = failure {
@@ -445,7 +437,7 @@ impl Render for HostsPane {
                 div()
                     .flex()
                     .flex_col()
-                    .child(line().children(head).child(div().w(px(24.0))))
+                    .child(line().children(head).child(div().w(px(scale::SLOT_W))))
                     .children(rows),
             ));
         }
@@ -780,7 +772,7 @@ impl Render for LogDialog {
         } else {
             mark(
                 "host-build-log-text",
-                div().font_family("monospace").child(text(content)),
+                div().font_data().child(text(content)),
             )
             .into_any_element()
         };

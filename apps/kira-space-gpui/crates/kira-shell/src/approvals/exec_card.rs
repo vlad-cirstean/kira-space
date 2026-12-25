@@ -1,5 +1,11 @@
 //! What one command does: a field per concern, its notes beside it, and the exact command.
 
+use kira_ui::column;
+use kira_ui::scale;
+use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -26,12 +32,6 @@ use super::exec_glyphs::{action_icon, field_icon};
 use super::exec_value::{tokens, value};
 
 const FOLD_AFTER: usize = 6;
-/// Under this width the notes give way to a button that shows them.
-const NOTES_FIT: f32 = 576.0;
-const CAPTION: f32 = 96.0;
-const ICON: f32 = 16.0;
-const NOTE: f32 = 224.0;
-const NOTE_GAP: f32 = 24.0;
 
 type Bounded = Rc<RefCell<HashMap<String, Bounds<Pixels>>>>;
 
@@ -87,7 +87,7 @@ fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement)
         .flex()
         .justify_end()
         .flex_none()
-        .w(px(CAPTION))
+        .w(px(scale::EXEC_CAPTION_W))
         .text_color(colours::FG_MUTED.hsla())
         .children(caption);
     let glyph = div()
@@ -95,13 +95,11 @@ fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement)
         .justify_center()
         .items_center()
         .flex_none()
-        .w(px(ICON))
-        .h(px(lengths::CONTROL_H_SM))
+        .w(px(scale::EXEC_ICON))
+        .tall(Height::ControlSm)
         .children(glyph);
-    div()
-        .flex()
+    kira_ui::row(Space::S2)
         .items_start()
-        .gap(px(lengths::S_2))
         .child(caption)
         .child(glyph)
         .child(div().flex_1().min_w_0().child(cell))
@@ -146,25 +144,25 @@ impl ExecCard {
         }
     }
 
-    /// The note of one line, or below `NOTES_FIT` the button that shows it.
+    /// The note of one line, or below `scale::NOTES_FIT_W` the button that shows it.
     fn note(&self, key: &str, words: &str, tone: &str, cx: &mut Context<Self>) -> AnyElement {
         let found = exec::tone(tone).0;
-        let body = div()
-            .flex()
+        let body = kira_ui::row(Space::S1)
             .items_start()
-            .gap(px(lengths::S_1))
             .text_color(colours::FG_MUTED.hsla())
             .child(
                 div()
                     .text_color(tone_colour(found).hsla())
-                    .child(icon(exec::glyph(found)).size(12.0)),
+                    .child(icon(exec::glyph(found)).sized(IconSize::Xs)),
             )
             .child(div().min_w_0().flex_1().child(text(words.to_owned())));
         // Kept in the tree when narrow, so a reader of the card still finds the words.
         let body = if self.narrow {
             body.w(px(0.0)).h(px(0.0)).overflow_hidden()
         } else {
-            body.flex_none().w(px(NOTE)).ml(px(NOTE_GAP))
+            body.flex_none()
+                .w(px(scale::EXEC_NOTE_W))
+                .ml(px(scale::EXEC_NOTE_GAP))
         };
         let note = mark(format!("{}-field-note", self.prefix), body).data("tone", tone.to_owned());
         if !self.narrow {
@@ -187,7 +185,7 @@ impl ExecCard {
             });
         let holder = div()
             .flex_none()
-            .ml(px(lengths::S_3))
+            .ml(Space::S3.px())
             .on_children_prepainted(move |bounds, _, _| {
                 if let Some(first) = bounds.first() {
                     at.borrow_mut().insert(stored.clone(), *first);
@@ -210,7 +208,12 @@ impl ExecCard {
                 .fields
                 .iter()
                 .any(|f| f.values.iter().any(|v| !v.note.is_empty()));
-        (noted && !self.narrow).then(|| div().flex_none().w(px(NOTE)).ml(px(NOTE_GAP)))
+        (noted && !self.narrow).then(|| {
+            div()
+                .flex_none()
+                .w(px(scale::EXEC_NOTE_W))
+                .ml(px(scale::EXEC_NOTE_GAP))
+        })
     }
 
     fn popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -230,7 +233,7 @@ impl ExecCard {
                 })
                 .ok();
         })
-        .child(div().p(px(lengths::S_3)).child(text(found)));
+        .child(div().pad(Space::S3).child(text(found)));
         Some(popover.into_any_element())
     }
 
@@ -267,9 +270,9 @@ impl ExecCard {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_4))
-            .gap_y(px(lengths::S_1))
-            .font_family("JetBrains Mono");
+            .gap_x(Space::S4.px())
+            .gap_y(Space::S1.px())
+            .font_data();
         if let Some(action) = action {
             let (tone, name) = match self.effect.as_str() {
                 "read" => (Tone::Ok, "ok"),
@@ -280,16 +283,11 @@ impl ExecCard {
                 .flex()
                 .justify_center()
                 .flex_none()
-                .w(px(ICON))
+                .w(px(scale::EXEC_ICON))
                 .text_color(tone_colour(tone).hsla())
-                .child(icon(action_icon(&words, &self.effect)).size(ICON));
-            let said = div()
-                .font_weight(gpui::FontWeight::MEDIUM)
-                .child(text(words.join(" ")));
-            let said = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+                .child(icon(action_icon(&words, &self.effect)).size(scale::EXEC_ICON));
+            let said = div().medium().child(text(words.join(" ")));
+            let said = kira_ui::row(Space::S2)
                 .child(picture)
                 .child(mark("exec-action-words", said).font_data());
             line = line.child(
@@ -299,14 +297,10 @@ impl ExecCard {
             );
         }
         for field in first.into_iter().chain(subjects) {
-            let mut subject = div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(lengths::S_2));
+            let mut subject = kira_ui::row(Space::S2).flex_wrap();
             if field.shape != "kind" {
                 let name = field_icon(&field.field, &field.shape, &words, false);
-                subject = subject.child(icon(name).size(13.0));
+                subject = subject.child(icon(name).sized(IconSize::Sm));
             }
             let values = field
                 .values
@@ -318,10 +312,10 @@ impl ExecCard {
         }
         let cell = mark(format!("{}-headline", self.prefix), line).into_any_element();
         // The action's icon sits in the icon column, so the headline starts there.
-        let caption = div().flex_none().w(px(CAPTION));
+        let caption = div().flex_none().w(px(scale::EXEC_CAPTION_W));
         let line = div()
             .flex()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(caption)
             .child(div().flex_1().min_w_0().child(cell));
         Some(line.into_any_element())
@@ -339,7 +333,7 @@ impl ExecCard {
             .collect();
         let open = self.expanded.contains(&field.field);
         let shown = if open { lines.len() } else { FOLD_AFTER };
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut column = column(Space::S1);
         for (at, v) in lines.iter().take(shown).enumerate() {
             let mut line =
                 div()
@@ -370,7 +364,7 @@ impl ExecCard {
             .text_color(tone_colour(worst(field).0).hsla())
             .child(mark(
                 "field-term-icon",
-                div().child(icon(picture).size(13.0)),
+                div().child(icon(picture).sized(IconSize::Sm)),
             ));
         row(
             Some(self.caption(field.label.clone())),
@@ -425,7 +419,7 @@ impl ExecCard {
                 _ => lines.push((vec![field], note)),
             }
         }
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut column = column(Space::S1);
         for (line, note) in lines {
             let pills = line.iter().map(|f| {
                 let (tone, name) = worst(f);
@@ -448,7 +442,7 @@ impl ExecCard {
                     .flex_1()
                     .flex_wrap()
                     .min_w_0()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .children(pills),
             );
             if let (Some(words), Some(first)) = (note, line.first()) {
@@ -476,11 +470,7 @@ impl ExecCard {
             .find(|f| f.group == "action")
             .map(words_of)
             .unwrap_or_default();
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .children(self.headline());
+        let mut column = column(Space::S2).children(self.headline());
         let rest: Vec<&Field> = self
             .view
             .fields
@@ -561,19 +551,15 @@ impl ExecCard {
             .on_press(move |_, cx: &mut App| {
                 cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
             });
-        let row = div()
-            .flex()
+        let row = kira_ui::row(Space::S3)
             .items_start()
-            .gap(px(lengths::S_3))
             .child(column)
             .child(copy);
         mark(format!("{}-raw", self.prefix), row).into_any_element()
     }
 
     fn plain(&self) -> AnyElement {
-        let raw = div()
-            .font_family("JetBrains Mono")
-            .child(text(self.raw.clone()));
+        let raw = div().font_data().child(text(self.raw.clone()));
         mark(format!("{}-raw", self.prefix), raw).into_any_element()
     }
 
@@ -586,10 +572,7 @@ impl ExecCard {
             };
             let lines = raw_lines(&self.view.tokens);
             let rest = self.attach(&lines).1;
-            return div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
+            return column(Space::S2)
                 .child(raw)
                 .children(exec::notes(&rest, cx))
                 .into_any_element();
@@ -598,11 +581,7 @@ impl ExecCard {
             return self.plain();
         }
         let fields = (!self.view.fields.is_empty()).then(|| self.fields(cx));
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .children(fields);
+        let mut column = column(Space::S2).children(fields);
         if !self.view.tokens.is_empty() {
             let card = cx.weak_entity();
             let mut raw = disclosure(format!("{}-raw-toggle", self.prefix))
@@ -635,7 +614,7 @@ impl Render for ExecCard {
         let card = cx.entity();
         let measure = canvas(
             move |bounds, window, cx| {
-                let narrow = bounds.size.width < px(NOTES_FIT);
+                let narrow = bounds.size.width < px(scale::NOTES_FIT_W);
                 if card.read(cx).narrow != narrow {
                     let card = card.clone();
                     window.defer(cx, move |_, cx| {
