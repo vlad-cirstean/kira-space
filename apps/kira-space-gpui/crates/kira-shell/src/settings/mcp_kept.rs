@@ -20,11 +20,11 @@ use kira_ui::controls::hint;
 use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::number_stepper;
+use kira_ui::grow;
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     KEPT_VARS_SERVICE_CLEAR_ALL, KEPT_VARS_SERVICE_LIST, KeptEntryView, KeptList,
@@ -211,8 +211,7 @@ impl KeptPane {
                 .ok();
             },
         );
-        let words = spacer()
-            .min_w_0()
+        let words = grow()
             .child(text(t(cx, studio::SETTINGS_KEPT_RETENTION_LABEL, &[])))
             .child(hint(t(
                 cx,

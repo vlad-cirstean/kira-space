@@ -6,12 +6,12 @@ use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
+use kira_ui::grow;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
@@ -876,7 +876,7 @@ impl Render for LlmPane {
                 alert(AlertVariant::Error).child(text(list.store_error.clone())),
             ));
         }
-        let split = spacer().min_h_0().child(split_panes(
+        let split = grow().min_h_0().child(split_panes(
             "llm-prompts-split",
             gpui::Axis::Horizontal,
             panes,

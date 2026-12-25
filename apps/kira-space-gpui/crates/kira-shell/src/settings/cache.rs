@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Task, Window, div,
+    Subscription, Task, Window,
 };
 use gpui_component::input::InputState;
 use kira_core::log;
@@ -16,6 +16,7 @@ use kira_studio::frame::{self, CacheStats, Frame, Payload};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, muted};
 use kira_ui::forms::form_input;
+use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_wire::model::CacheSettings;
 use serde_json::Value;
@@ -201,7 +202,7 @@ impl Render for CachePane {
             .child(usage)
             .child(hits)
             .child(
-                div().flex().child(
+                row(Space::S0).child(
                     action_button("settings-clear-caches")
                         .label(t(cx, studio::SETTINGS_CACHE_CLEAR_LABEL, &[]))
                         .variant(ButtonVariant::Dialog)

@@ -2,11 +2,12 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    Subscription, Window,
+    Styled as _, Subscription, Window,
 };
 use kira_core::prompts::gate::{GatedOpen, PromptGate};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
 use kira_ui::overlay::surface::Surface as _;
@@ -81,11 +82,11 @@ pub(crate) fn toast<V: 'static>(
         .on_press(move |_, cx| {
             me.update(cx, &on_show).ok();
         });
-    let card = row(Space::S3)
-        .pad_x(Space::S3)
-        .pad_y(Space::S2)
-        .dialog_surface()
-        .children(words)
+    let card = row(Space::S5)
+        .pad_x(Space::S5)
+        .pad_y(Space::S5)
+        .floating_surface()
+        .child(column(Space::S0).min_w_0().children(words))
         .child(show);
     mark(testid, card).into_any_element()
 }

@@ -311,7 +311,11 @@ impl CompareDialog {
     }
 
     fn changed_table<'a>(rows: impl IntoIterator<Item = &'a HeaderRow>, cx: &App) -> Table {
-        let value = |message| table_column(t(cx, message, &[])).wrap();
+        let value = |message| {
+            table_column(t(cx, message, &[]))
+                .width(ColumnWidth::Spread)
+                .wrap()
+        };
         table(
             "http-diff-header-table",
             [

@@ -7,13 +7,13 @@ use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::tint;
+use kira_ui::grow;
 use kira_ui::icon::engine_icon;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
@@ -48,7 +48,7 @@ use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
 use kira_studio::sql::{SqlDialect, format_sql};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{Tint, field_legend};
+use kira_ui::forms::{Tint, field_legend, section_heading};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -521,6 +521,7 @@ fn review_option(
     let label = t(cx, studio::DB_MCP_APPROVAL_REVIEW_RESULT_SHORT_LABEL, &[]);
     let (view, id) = (view.clone(), item.id.clone());
     let checkbox = form_checkbox(testid, label)
+        .plain()
         .checked(review.review_result || ticked)
         .disabled(review.review_result)
         .on_change(move |on, _, cx| {
@@ -876,7 +877,7 @@ fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
     let lines = rows
         .iter()
         .map(|pair| data_pair(muted(pair.name.clone()), held_text(&pair.value, kept)));
-    mark(testid, column(Space::S0).children(lines)).into_any_element()
+    mark(testid, column(Space::S3).children(lines)).into_any_element()
 }
 
 fn query_body(
@@ -1099,7 +1100,7 @@ impl Statement {
 fn with_tabs(content: impl IntoElement, tabs: Option<AnyElement>) -> gpui::Div {
     row(Space::S5)
         .items_start()
-        .child(spacer().min_w_0().child(content))
+        .child(grow().child(content))
         .children(tabs)
 }
 
@@ -1555,17 +1556,21 @@ impl RequestView {
             }
             None => {}
         }
+        let mut details = column(Space::S3).pad_y(Space::S2);
         if !self.headers.is_empty() {
-            inner = inner.child(detail_row(
+            details = details.child(detail_row(
                 t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
                 pairs("api-approval-headers", &self.headers, &self.kept),
             ));
         }
         if !self.variables.is_empty() {
-            inner = inner.child(detail_row(
+            details = details.child(detail_row(
                 t(cx, common::MODULE_VARIABLES_LABEL, &[]),
                 pairs("api-approval-variables", &self.variables, &[]),
             ));
+        }
+        if !self.headers.is_empty() || !self.variables.is_empty() {
+            inner = inner.child(details);
         }
         inner
     }
@@ -2058,9 +2063,8 @@ impl Render for KeptRow {
         let name = div()
             .id("kept-name")
             .flex_none()
-            .pad_x(Space::S1)
             .rounded(Space::S1.px())
-            .bg(colours::SELECT.hsla())
+            .bg(tint(colours::INFO, KEPT_ALPHA))
             .font_data()
             .delayed_tooltip(tooltip_of(card))
             .child(text(name));
@@ -2149,18 +2153,10 @@ pub(super) fn request_box(
     cx: &App,
 ) -> AnyElement {
     let open = content.is_some();
-    let toggle = action_button(format!("{testid}-toggle"))
-        .label(t(cx, common::FIELD_REQUEST_LABEL, &[]))
-        .icon(if open {
-            "chevron-down"
-        } else {
-            "chevron-right"
-        })
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::Inline)
-        .pressed(open)
-        .on_press(toggle);
-    let mut column = column(Space::S2).child(div().flex().child(toggle));
+    let heading = section_heading(t(cx, common::FIELD_REQUEST_LABEL, &[]))
+        .flush()
+        .collapsible(format!("{testid}-toggle"), open, toggle);
+    let mut column = column(Space::S2).child(heading);
     if let Some(content) = content {
         column = column.child(mark(format!("{testid}-content"), div().child(content)));
     }

@@ -10,6 +10,7 @@ use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
+use kira_ui::grow;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Space;
 use kira_ui::spacer;
@@ -350,7 +351,7 @@ impl ReviewWindow {
             .size_full()
             .min_h_0()
             .child(list.thumbs())
-            .child(spacer().min_w_0().min_h_0().child(diff))
+            .child(grow().min_h_0().child(diff))
             .into_any_element()
     }
 }
@@ -410,7 +411,7 @@ impl Render for ReviewWindow {
         }
         mark(
             "config-sync-window",
-            view.child(spacer().min_h_0().child(content)).child(
+            view.child(grow().min_h_0().child(content)).child(
                 toolbar()
                     .kind(ToolbarKind::WindowFooter)
                     .child(mark(

@@ -17,7 +17,9 @@ use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
 use gpui_component::select::{Select, SelectState};
 
-use crate::controls::{DISABLED_ALPHA, Press, chip, focus_for, pressable, tint};
+use crate::controls::{
+    BadgeVariant, DISABLED_ALPHA, Press, badge, chip, focus_for, pressable, tint,
+};
 use crate::forms::framed;
 use crate::forms::input::frame;
 use crate::icon::icon;
@@ -92,6 +94,7 @@ pub struct FormCheckbox {
     invalid: bool,
     bare: bool,
     secondary: bool,
+    plain: bool,
     on_change: Option<Change>,
 }
 
@@ -108,6 +111,7 @@ pub fn form_checkbox(
         invalid: false,
         bare: false,
         secondary: false,
+        plain: false,
         on_change: None,
     }
 }
@@ -126,6 +130,13 @@ impl FormCheckbox {
     #[must_use]
     pub fn secondary(mut self) -> Self {
         self.secondary = true;
+        self
+    }
+
+    /// A label in the normal weight, close to its box.
+    #[must_use]
+    pub fn plain(mut self) -> Self {
+        self.plain = true;
         self
     }
 
@@ -210,12 +221,16 @@ impl gpui::RenderOnce for FormCheckbox {
             div()
                 .text_scale(TextSize::Md)
                 .line_height(px(lengths::T_MD))
-                .font_weight(FontWeight::MEDIUM)
+                .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
         };
         let checkbox = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap(px(if self.plain {
+                lengths::S_3
+            } else {
+                lengths::S_4
+            }))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
             .child(mark("checkbox-label", label.child(text(self.label))));
@@ -706,11 +721,12 @@ fn joined_toggle(
             }
         })
         .when_some(count, |el, (testid, count)| {
-            let count = div()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(count));
-            el.child(mark(testid, count))
+            el.child(
+                badge(testid)
+                    .variant(BadgeVariant::Count)
+                    .attr("slot", "badge")
+                    .label(count),
+            )
         });
     mark(testid, el)
         .variant(match variant {
@@ -782,7 +798,7 @@ pub fn toggle_group(
 }
 
 impl ToggleGroup {
-    /// A muted count after each label, in item order, marked `testid`.
+    /// A count chip after each label, in item order, marked `testid`.
     #[must_use]
     pub fn counts(
         mut self,

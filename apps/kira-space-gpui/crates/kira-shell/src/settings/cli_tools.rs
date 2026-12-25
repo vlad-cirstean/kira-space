@@ -131,7 +131,7 @@ impl CliToolsPane {
         card = card
             .child(mark(format!("cli-tool-steps-{provider}"), steps))
             .child(
-                div().flex().child(
+                row(Space::S0).child(
                     action_button(format!("cli-tool-docs-{provider}"))
                         .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
                         .variant(ButtonVariant::Link)
@@ -162,7 +162,7 @@ impl Render for CliToolsPane {
         }
         let weak = cx.weak_entity();
         view.child(
-            div().flex().child(
+            row(Space::S0).child(
                 action_button("cli-tools-refresh")
                     .label(t(cx, space::SETTINGS_CLI_TOOLS_REFRESH_LABEL, &[]))
                     .variant(ButtonVariant::Dialog)

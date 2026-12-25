@@ -2,18 +2,20 @@
 
 use gpui::{
     AnyElement, App, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _,
-    Window, div, px,
+    Window, div, px, relative,
 };
 use gpui_component::ActiveTheme as _;
 use kira_ui::mark::mark;
 
 use crate::{Editor, EditorLanguage, EditorOptions, Tints};
 
-/// An editor row's height in the theme's code size.
+/// An editor row's height, as a share of the code font size.
 const ROW: f32 = kira_ui::scale::FITTED_LINE;
 /// Kept clear on the sizing text's right for the editor's margin, so it wraps no later
 /// than the editor does.
 const SIZER_INSET: f32 = kira_ui::scale::FITTED_PAD_RIGHT;
+/// The editor's own left padding at its smallest size, taken back so text starts at the edge.
+const EDITOR_INSET: f32 = kira_ui::tokens::lengths::S_2;
 /// A read-only editor as tall as its text laid out at the dialog's width, so no line is below the
 /// box's edge.
 pub struct FittedCode {
@@ -63,9 +65,13 @@ impl FittedCode {
             .pr(px(SIZER_INSET))
             .font_family(kira_ui::controls::DATA_FONT)
             .text_size(cx.theme().mono_font_size)
-            .line_height(px(ROW))
+            .line_height(relative(ROW))
             .child(self.value.clone());
-        let editor = div().absolute().inset_0().child(self.editor.clone());
+        let editor = div()
+            .absolute()
+            .inset_0()
+            .left(px(-EDITOR_INSET))
+            .child(self.editor.clone());
         let frame = div().relative().flex_none().child(sizer).child(editor);
         mark(self.testid.clone(), frame).into_any_element()
     }

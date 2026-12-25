@@ -6,6 +6,7 @@ use crate::overlay::DelayedTooltip as _;
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
+    relative,
 };
 
 use super::input::error_text;
@@ -305,6 +306,8 @@ impl RenderOnce for Field {
                 .gap(px(lengths::S_1))
                 .text_color(colours::FG_MUTED.hsla())
                 .medium()
+                // The web's label has no leading.
+                .line_height(relative(1.0))
                 .child(text(label))
                 .children(
                     self.required

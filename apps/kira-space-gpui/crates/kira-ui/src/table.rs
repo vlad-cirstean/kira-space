@@ -37,6 +37,11 @@ pub enum ColumnWidth {
     Fixed(Pixels),
     /// As wide as its widest text cell or title; an element cell is not measured.
     Content,
+    /// Shares what the other columns leave in proportion to its widest text cell or title, as an
+    /// HTML table's own layout does. Over rows drawn elsewhere it is [`Self::Grow`].
+    Spread,
+    /// A resolved [`Self::Spread`].
+    Weighted(f32),
 }
 
 pub struct TableColumn {
@@ -355,7 +360,7 @@ fn resolve(
         .iter()
         .enumerate()
         .map(|(at, column)| {
-            if column.width != ColumnWidth::Content {
+            if !matches!(column.width, ColumnWidth::Content | ColumnWidth::Spread) {
                 return column.width;
             }
             let mut widest = text_width(&column.title, false, head, window);
@@ -370,7 +375,12 @@ fn resolve(
                 widest = widest.max(width);
             }
             // The cell padding and the divider.
-            ColumnWidth::Fixed(widest.ceil() + px(pad) * 2.0 + px(lengths::BORDER_WIDTH))
+            let outer = widest.ceil() + px(pad) * 2.0 + px(lengths::BORDER_WIDTH);
+            if column.width == ColumnWidth::Spread {
+                ColumnWidth::Weighted(f32::from(outer))
+            } else {
+                ColumnWidth::Fixed(outer)
+            }
         })
         .collect()
 }
@@ -504,7 +514,14 @@ fn slot(slot: Slot) -> gpui::Div {
         .when(slot.divider, |el| el.border_r_1().edge());
     match slot.width {
         ColumnWidth::Fixed(width) => el.flex_none().w(width),
-        ColumnWidth::Grow | ColumnWidth::Content => el.flex_1().flex_basis(px(0.0)),
+        ColumnWidth::Grow | ColumnWidth::Content | ColumnWidth::Spread => {
+            el.flex_1().flex_basis(px(0.0))
+        }
+        ColumnWidth::Weighted(weight) => {
+            let mut el = el.flex_1().flex_basis(px(0.0));
+            el.style().flex_grow = Some(weight);
+            el
+        }
     }
 }
 
