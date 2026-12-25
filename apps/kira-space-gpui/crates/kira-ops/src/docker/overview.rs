@@ -5,6 +5,7 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_i18n::message::Message;
 use kira_ui::controls::data_text;
+use kira_ui::controls::flush_detail_section;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -230,7 +231,7 @@ impl OverviewView {
 
         let total = (engine.running + engine.paused + engine.stopped).max(1) as f32;
         let part = |count: i64, colour: kira_ui::tokens::Colour| (count as f32 / total, colour);
-        let status = column(Space::S2)
+        let status = column(Space::S4)
             .child(amount(
                 "docker-engine-count",
                 engine.running.to_string(),
@@ -256,7 +257,7 @@ impl OverviewView {
                 )),
             ));
         let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
-            column(Space::S2)
+            column(Space::S4)
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
                 .child(sparkline(values, Some(top), colour.hsla(), px(SPARK_H)))
@@ -321,12 +322,8 @@ impl OverviewView {
             },
         ));
         // A grid cell stretches its card to the row's height.
-        let cell = |title: String, body: AnyElement| {
-            grow()
-                .min_w(px(SECTION_MIN_W))
-                .grid()
-                .child(section(title, body))
-        };
+        let holder = |card: AnyElement| grow().min_w(px(SECTION_MIN_W)).grid().child(card);
+        let cell = |title: String, body: AnyElement| holder(section(title, body));
         row(Space::S4)
             .items_stretch()
             .flex_wrap()
@@ -342,10 +339,12 @@ impl OverviewView {
                 t(cx, common::METRIC_MEMORY_LABEL, &[]),
                 mem_card.into_any_element(),
             ))
-            .child(cell(
+            .child(holder(flush_detail_section(
+                Some("card"),
                 t(cx, docker::ENGINE_RESOURCES_TITLE, &[]),
-                resources.into_any_element(),
-            ))
+                None,
+                resources,
+            )))
             .into_any_element()
     }
 

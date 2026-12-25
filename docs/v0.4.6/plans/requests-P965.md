@@ -272,12 +272,11 @@ Medium:
   it; web banner spans the pane with `Close` inside. `kira-api` response pane.
   Fixed, with the HTTP and gRPC error and note banners, strips on web too.
 - `grpc-request-view`, `grpc-response-metadata`, `http-request-view-at-rest`: tab shows an unsaved dot;
-  web shows none. Cause not checked (`kira-api` dirty state or tab strip).
-  Open. Cause: `kira-core/src/view/tabs.rs` sets `.dirty(kind.is_dirty_tab(..))`; web `TabStrip.vue` draws a
-  mark only from a kind's `badge` (files), never from `isDirty`. Left to the `kira-core` owner.
+  web shows none. `kira-ui` tab strip drew a dot for any dirty tab; web `TabStrip.vue` draws only a kind's
+  `badge`. Fixed: the strip draws none. File tabs keep their `circle-filled` badge, as the web. `data-dirty` stays.
 - `docker-restore-dialog`: the four stat cards have unequal heights (about 95, 108, 122); web all 116.
   `kira-ops/src/docker/overview.rs` `cards`.
-  Fixed.
+  Fixed. A recheck found the cards 6 px taller than the web's and the resource rows inset; both fixed.
 - `docker-restore-dialog`: engine version chip and endpoint picker sit after the title; web puts them
   right, beside the actions. `kira-ops/src/docker/overview.rs` `header`.
   Fixed.
@@ -307,7 +306,9 @@ Low:
 - `request-variables`: popover 10 px left; focused value input has no focus border.
   Fixed: the first missing value takes focus. The offset followed from the plain `Params` count.
 - `settings-advanced`: description line height 18 px, web 15; stepper text inset 16 px, web 8;
-  `Send test notification` not indented under its label. `kira-shell/src/settings/`. Fixed.
+  `Send test notification` not indented under its label. `kira-shell/src/settings/`. Fixed. A recheck found
+  the text still 16 px in and the spin arrows 19 px from the edge (web 6); both fixed in
+  `kira-ui/src/forms/input.rs`.
 
 Seen in passing on ADE (not in this check's list, not read in full): `agent-usage*` plan list lacks
 the red and yellow CI dots on PR icons and the branch tree lines; task detail lacks the `Archive`
@@ -380,7 +381,7 @@ Low:
 - `stream-view`: cut cells end in `…`; web clips them.
 - `workbench-shell`: the first-run block is centred in the pane; web pins it to the top, though its `Empty`
   asks for centring. Owner decides which to keep. `kira-connect/src/start.rs`.
-- `http-request-view-at-rest`: unsaved dot and blue `true`, both listed above, still seen.
+- `http-request-view-at-rest`: unsaved dot and blue `true`, both listed above. Fixed.
 
 Not covered:
 
@@ -544,6 +545,17 @@ colour-band `ade-repos-page`, `ade-review-bar`, `files-window-title-band`.
 
 Not compared: review commits tab (no mock data on either side), workflows, approvals in ADE, ADE context
 menus and drag states, terminal selection, link hover, search, scrollback and IME, hover states.
+
+### Recheck of Fixed lines
+
+Both sides pictured again at `dd88618954`, plus the fixes above for the docker and settings states. The
+other Fixed lines hold. Seen in passing, all Open:
+
+- Meter fill ends are square; web rounds them (docker engine cards). `kira-ui` `meter`.
+- `Raw command` is not underlined; web underlines it (approval dialog).
+- `approvals-review-resized-row`: the result table has row rules, an expand button and a shifted header.
+- `connection-privacy-*`: empty-state text does not wrap at its max width, and a scrollbar shows.
+- Select chevrons are slightly larger than the web's.
 
 ### Request: editor syntax colours (owner decision)
 
