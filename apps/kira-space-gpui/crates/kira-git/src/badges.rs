@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
     prelude::FluentBuilder as _, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::text::t;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
@@ -73,9 +74,9 @@ fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
     div()
         .flex()
         .items_center()
-        .gap(px(2.0))
+        .gap(px(lengths::S_2))
         .min_w_0()
-        .px(px(lengths::S_2))
+        .px(px(3.0))
         .rounded(px(lengths::RADIUS_SM))
         .border_1()
         .when(outlined, |el| el.border_color(colour))
@@ -162,7 +163,8 @@ pub(crate) fn ref_badges(
     let mut line = div()
         .flex()
         .h(px(metrics.line))
-        .text_size(px(metrics.font - 2.0))
+        .font_family(cx.theme().mono_font_family.clone())
+        .text_size(px(metrics.font - 1.0))
         .line_height(px(metrics.font))
         .gap(px(lengths::S_2))
         .min_w_0();

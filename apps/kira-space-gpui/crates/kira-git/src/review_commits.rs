@@ -111,7 +111,7 @@ impl ReviewView {
                             }
                             return;
                         }
-                        FilesEvent::Mode(_) | FilesEvent::Parent(_) => return,
+                        FilesEvent::Parent(_) => return,
                     };
                     let Some(path) = files.read(cx).file(file).map(|f| f.path.clone()) else {
                         return;

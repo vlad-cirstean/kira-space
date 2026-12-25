@@ -11,6 +11,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
@@ -25,6 +26,7 @@ use kira_i18n::{Arg, format};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
@@ -88,9 +90,7 @@ impl CommitPane {
         if self.pane.shown != sha {
             self.pane.shown = sha;
             self.expanded = false;
-            self.pane
-                .tree
-                .update(cx, |files, cx| files.reset(window, cx));
+            self.pane.tree.update(cx, |files, cx| files.reset(cx));
         }
         if let Some(commit) = read {
             let labels = self.parent_labels(&commit, cx);
@@ -487,7 +487,19 @@ impl CommitPane {
         let (view, sha) = (cx.weak_entity(), commit.sha.clone());
         let copy = action_button("commit-meta-sha")
             .size(ButtonSize::Inline)
-            .label(short_sha(&commit.sha).to_owned())
+            .content(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(px(lengths::CONTROL_H_SM))
+                    .px(px(lengths::S_2))
+                    .rounded(px(lengths::RADIUS_SM))
+                    .bg(colours::BG_INPUT.hsla())
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .font_family(cx.theme().mono_font_family.clone())
+                    .child(text(short_sha(&commit.sha).to_owned())),
+            )
             .name(copy_tip.clone())
             .tooltip(tooltip_card(copy_tip))
             .on_press(move |_, cx| {
@@ -506,7 +518,7 @@ impl CommitPane {
         let view = cx.weak_entity();
         let open_all = action_button("open-all-changes-button")
             .icon("diff-multiple")
-            .size(ButtonSize::IconSm)
+            .size(ButtonSize::KiraIcon)
             .name(all.clone())
             .tooltip(tooltip_card(all))
             .on_press(move |_, cx| {
@@ -525,6 +537,7 @@ impl CommitPane {
             .child(
                 div()
                     .id("commit-age")
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .tooltip(kira_ui::overlay::tooltip(
                         format::absolute_utc(seconds),
@@ -578,8 +591,6 @@ impl CommitPane {
                         el.max_h(gpui::relative(0.2))
                     }
                 })
-                .border_b_1()
-                .border_color(colours::BORDER.hsla())
                 .child(head)
                 .child(
                     mark("commit-meta-scroll", inner.thumbs_of(&self.scroll)).scroll(&self.scroll),
