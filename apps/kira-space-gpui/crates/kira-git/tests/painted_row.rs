@@ -1,11 +1,6 @@
 //! A new plan can land between a frame and the next pointer press. The press still selects the
 //! commit that frame shows.
 
-#![expect(
-    clippy::expect_used,
-    reason = "clippy permits it in `#[test]` bodies, not in their helpers"
-)]
-
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -116,8 +111,10 @@ fn page() -> Vec<u8> {
 
 /// Answers the walk the app opened with the whole history.
 fn serve(stream: &FakeStream) {
-    let opened = stream.received.try_recv().expect("an open message");
-    let opened: Value = serde_json::from_slice(&opened).expect("json");
+    let Ok(opened) = stream.received.try_recv() else {
+        panic!("no open message");
+    };
+    let opened: Value = serde_json::from_slice(&opened).unwrap_or_default();
     let id = &opened["id"];
     let header = json!({
         "t": "chunk",
@@ -133,9 +130,10 @@ fn serve(stream: &FakeStream) {
     message.extend((header.len() as u32).to_be_bytes());
     message.extend(header.bytes());
     message.extend(page());
-    stream.send(message).expect("open");
-    let end = json!({ "t": "end", "id": id }).to_string();
-    stream.send(end.into_bytes()).expect("open");
+    let end = json!({ "t": "end", "id": id }).to_string().into_bytes();
+    for message in [message, end] {
+        assert!(stream.send(message).is_ok(), "the stream is closed");
+    }
 }
 
 fn refs() -> gitsession::RefsResult {
@@ -270,15 +268,19 @@ fn open(cx: &mut TestAppContext) -> Opened<'_> {
             active: true,
             workspace_id: Some(REPO.into()),
         };
-        let view = GitSlice
-            .tab_view(&tab, &win, window, cx)
-            .expect("the graph tab");
+        let Some(view) = GitSlice.tab_view(&tab, &win, window, cx) else {
+            panic!("no graph tab");
+        };
         *out.borrow_mut() = Some(GitSessions::of("w1", REPO, "/r", cx));
         Host(view)
     });
-    let session = made.borrow_mut().take().expect("a session");
+    let Some(session) = made.borrow_mut().take() else {
+        panic!("no session");
+    };
     cx.run_until_parked();
-    let stream = fake.streams().try_recv().expect("the graph stream");
+    let Ok(stream) = fake.streams().try_recv() else {
+        panic!("no graph stream");
+    };
     serve(&stream);
     cx.run_until_parked();
     // Every branch open, with collapsing on: closing and opening one then moves the rows below.
@@ -335,8 +337,10 @@ fn row_of(commit: u32) -> usize {
 fn key_of(opened: &mut Opened<'_>, commit: u32) -> String {
     let graph = opened.session.read_with(opened.cx, |s, _| s.graph.clone());
     graph.read_with(opened.cx, |g, _| {
-        let tip = g.order().tips().iter().find(|t| t.sha == hex(commit));
-        tip.expect("a tip").key.clone()
+        let Some(tip) = g.order().tips().iter().find(|t| t.sha == hex(commit)) else {
+            panic!("no branch at c{commit}");
+        };
+        tip.key.clone()
     })
 }
 

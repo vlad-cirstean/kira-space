@@ -265,19 +265,19 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             is_private(self.tab_id()) || self.loading_saved(cx) || (self.bound(cx) && !dirty);
         let tint = self.environment_colour(cx).and_then(|name| {
             let (rest, _) = band(&name)?;
-            Some((hue(&name)?, rest, name))
+            hue(&name)?;
+            Some((rest, name))
         });
         let mut head = toolbar();
-        let mut glyph = div()
+        let glyph = div()
             .flex()
             .flex_none()
             .justify_center()
             .items_center()
             .size(IconSize::Md.px())
             .child(icon(glyph_name).sized(IconSize::Sm).ink(colours::FG_MUTED));
-        if let Some((colour, rest, _)) = &tint {
+        if let Some((rest, _)) = &tint {
             head = head.band(rest.hsla());
-            glyph = glyph.text_color(colour.hsla());
         }
         head = head
             .child(glyph)
@@ -336,7 +336,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                 .tooltip(tooltip_card(save_tip).shortcut(chord(ShortcutId::FormSave, cx)))
                 .on_press(pressed(cx.weak_entity(), save)),
         );
-        let hue = tint.map_or_else(String::new, |(_, _, name)| name);
+        let hue = tint.map_or_else(String::new, |(_, name)| name);
         mark("view-head", head).data("hue", hue).into_any_element()
     }
 

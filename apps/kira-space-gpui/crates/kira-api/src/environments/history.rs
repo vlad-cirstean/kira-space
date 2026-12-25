@@ -13,12 +13,11 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::data_of;
+use kira_ui::controls::hint_of;
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::Width;
-use kira_ui::style::TextSize;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, VariablesHistoryArgs};
 use kira_wire::model::VariableHistoryEntry;
 
@@ -126,12 +125,7 @@ impl EnvironmentsView {
                     .flex_1()
                     .min_w_0()
                     .gap_by(Space::S1)
-                    .child(
-                        div()
-                            .text_scale(TextSize::Sm)
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(when.clone()),
-                    )
+                    .child(hint_of(when.clone()))
                     .child(div().truncate().child(shown)),
             );
             if entry.is_secret {
