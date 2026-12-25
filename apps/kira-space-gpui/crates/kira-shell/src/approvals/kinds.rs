@@ -35,7 +35,7 @@ use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
 use kira_studio::sql::{SqlDialect, format_sql};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::Tint;
+use kira_ui::forms::{Tint, field_legend};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -2163,7 +2163,11 @@ pub(super) fn request_box(
         .size(ButtonSize::Inline)
         .pressed(open)
         .on_press(toggle);
-    let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(toggle);
+    let mut column = div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_2))
+        .child(div().flex().child(toggle));
     if let Some(content) = content {
         column = column.child(mark(format!("{testid}-content"), div().child(content)));
     }
@@ -2186,9 +2190,7 @@ fn loading(cx: &App) -> impl IntoElement {
 }
 
 fn heading(label: String) -> gpui::Div {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(label))
+    field_legend(label).pt_0()
 }
 
 /// A card's variables in their box, above what reads them, so they are seen before the answer.
@@ -2590,7 +2592,7 @@ impl Render for ResponseBody {
                 column = column.child(boxed("db-review-box-result", sent));
             }
             Some(Ok(held)) => {
-                let mut view = div().flex().flex_col().gap(px(lengths::S_1)).children(tabs);
+                let mut view = div().flex().flex_col().gap(px(lengths::S_1));
                 if self.show_raw {
                     view = view.children(held.raw.clone());
                 } else if held.reply.is_error {
@@ -2600,7 +2602,7 @@ impl Render for ResponseBody {
                     view = view.child(code.element(cx));
                 }
                 column = column
-                    .child(boxed("db-review-box-result", view))
+                    .child(boxed("db-review-box-result", with_tabs(view, tabs)))
                     .children(exec::filter("db-review", &self.filter, cx));
                 if !held.keep.is_empty() {
                     let list = staged_list("db-review-keep", &held.keep, cx);
@@ -3377,9 +3379,7 @@ impl Render for Preview {
             column = column.child(failure("db-mcp-preview-error", error.clone()));
             return mark("db-mcp-preview", column);
         }
-        if self.grid.is_some() {
-            column = column.child(self.view_tabs(window, cx));
-        }
+        let tabs = self.grid.is_some().then(|| self.view_tabs(window, cx));
         if self.unreadable {
             let hint = t(cx, studio::DB_MCP_PREVIEW_UNREADABLE_HINT, &[]);
             column = column.child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));
@@ -3392,18 +3392,24 @@ impl Render for Preview {
                     .child(text(words)),
             )
         };
-        match self.grid.take() {
+        let body = match self.grid.take() {
             Some(grid) if !self.show_raw => {
-                column = column
+                let body = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(1.5 * lengths::S_1))
                     .child(self.table(&grid, window, cx))
                     .children(self.popover(&grid, cx));
                 self.grid = Some(grid);
+                body
             }
             grid => {
-                column = column.children(self.raw.as_ref().map(|code| code.element(cx)));
+                let body = div().children(self.raw.as_ref().map(|code| code.element(cx)));
                 self.grid = grid;
+                body
             }
-        }
+        };
+        column = column.child(with_tabs(body, tabs));
         if !self.footnote.is_empty() {
             column = column.child(muted("db-mcp-preview-summary", self.footnote.join(" · ")));
         }

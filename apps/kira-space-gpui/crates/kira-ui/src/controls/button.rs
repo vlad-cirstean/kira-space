@@ -465,6 +465,9 @@ impl RenderOnce for ActionButton {
         if let Some(fill) = look.fill {
             el = el.bg(fill);
         }
+        if self.variant == ButtonVariant::LinkMeta {
+            el = el.underline().text_decoration_color(colours::BORDER.hsla());
+        }
         let (hover_text, hover_fill, link) =
             (look.hover_text, look.hover_fill, self.variant.is_link());
         if !disabled {
