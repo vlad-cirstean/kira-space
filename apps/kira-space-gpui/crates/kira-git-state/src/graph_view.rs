@@ -77,7 +77,7 @@ pub enum RevealStart {
 
 /// Laying out this many rows with an appended page stays within a frame on the UI thread; past it
 /// the work leaves that thread.
-const OFF_THREAD_ROWS: u32 = 20_000;
+const OFF_THREAD_ROWS: u32 = 5_000;
 
 /// The rows the plan on screen was built from, while a newer plan is being built.
 struct Shown {
