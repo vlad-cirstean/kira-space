@@ -14,12 +14,13 @@ use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::clipped;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
-use kira_ui::mark::{Mark, mark, text};
+use kira_ui::mark::{Mark, mark};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::IconSize;
@@ -139,16 +140,11 @@ pub(crate) fn repo_row(
     .role(Role::ListBoxOption)
     .cursor_pointer()
     .track_focus(&view.focus(&repo.id, stop, cx))
-    .child(
-        div()
-            .flex_none()
-            .text_color(if open {
-                colours::FG.hsla()
-            } else {
-                colours::FG_MUTED.hsla()
-            })
-            .child(icon("source-control").sized(IconSize::Sm)),
-    );
+    .child(icon("source-control").sized(IconSize::Sm).ink(if open {
+        colours::FG.hsla()
+    } else {
+        colours::FG_MUTED.hsla()
+    }));
     let editor = view.renaming.as_ref().filter(|(id, _)| *id == repo.id);
     body = match editor.and_then(|(_, editor)| editor.clone()) {
         // A click in the field must not reach the row, which would take the focus and end the edit.
@@ -161,13 +157,10 @@ pub(crate) fn repo_row(
                 .child(editor),
         ),
         None => {
-            let mut name = div()
+            let mut name = clipped(repo.name.clone())
                 .id("name")
                 .flex_1()
-                .min_w_0()
-                .truncate()
-                .delayed_tooltip(tooltip(repo.root.clone(), None))
-                .child(text(repo.name.clone()));
+                .delayed_tooltip(tooltip(repo.root.clone(), None));
             if repo.hidden {
                 name = name.text_color(colours::FG_MUTED.hsla());
             }
@@ -226,13 +219,10 @@ pub(crate) fn worktree_row(
         .cursor_pointer()
         .track_focus(&focus)
         .child(icon("git-branch").sized(IconSize::Sm));
-    let name = div()
+    let name = clipped(label)
         .id("name")
         .flex_1()
-        .min_w_0()
-        .truncate()
-        .delayed_tooltip(tooltip(entry.path.clone(), None))
-        .child(text(label));
+        .delayed_tooltip(tooltip(entry.path.clone(), None));
     if !(entry.is_current || open || selected) {
         body = body.text_color(colours::FG_MUTED.hsla());
     }

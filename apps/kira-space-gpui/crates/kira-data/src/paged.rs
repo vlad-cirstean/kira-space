@@ -1,6 +1,7 @@
 //! What the views that show one engine page at a time share: reading, counting, reconnecting,
 //! their toolbar buttons and their row list.
 
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use std::rc::Rc;
 
@@ -26,12 +27,12 @@ use kira_studio::page::Page;
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
-use kira_ui::controls::{ActionButton, AlertVariant, ButtonVariant, Tone, action_button, alert};
+use kira_ui::Mark;
+use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
-use kira_ui::{Mark, mark, text};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
@@ -476,8 +477,8 @@ pub(crate) fn error_strips<const N: usize>(
     errors: [(&'static str, Option<String>); N],
 ) -> impl Iterator<Item = gpui::Div> {
     errors.into_iter().filter_map(|(testid, message)| {
-        let strip = alert(AlertVariant::Error).strip(true).child(text(message?));
-        Some(div().child(mark(testid, strip)))
+        let strip = error_alert(testid, Some(message?)).strip();
+        Some(div().children(strip))
     })
 }
 

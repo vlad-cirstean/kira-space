@@ -1,12 +1,11 @@
 import { defaultLayout } from '@shared/domain/layout';
 import { sortableHover } from '@workbench/testing/ui/drag';
-import { expect, test, type UiPage } from './fixtures';
+import { expect, scroll, test, type UiPage } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { keyGeometry } from './support/taskKey';
 import type { ControlSnapshot } from './support/types';
 
 // The Later tab: Later and Backlog sections; drag to reorder or switch. Contract ade-shelf. Backend
@@ -109,23 +108,23 @@ test('the Jira key sits right of the title column at the estimate whatever the t
   const geos = [];
   for (const i of [0, 1]) {
     const r = rows.nth(i);
-    geos.push({
-      g: await keyGeometry(r, t('ade-shelf-title'), t('ade-task-key')),
-      est: await r.locator(t('ade-card-est')).first().boundingBox(),
-      inTitle: await r.locator(`${t('ade-shelf-title')} ${t('ade-task-key')}`).count(),
-    });
+    const key = r.locator(t('ade-task-key'));
+    const title = await r.locator(t('ade-shelf-title')).boundingBox();
+    const keyBox = await key.boundingBox();
+    const est = await r.locator(t('ade-card-est')).first().boundingBox();
+    if (!title || !keyBox || !est) throw new Error('row boxes missing');
+    const { clientWidth, width } = await scroll(key).read();
+    geos.push({ title, key: keyBox, est, clientWidth, width });
+    await expect(r.locator(`${t('ade-shelf-title')} ${t('ade-task-key')}`)).toHaveCount(0);
   }
-  for (const { g, est, inTitle } of geos) {
-    expect(g.key).not.toBeNull();
-    expect(inTitle).toBe(0);
-    expect(g.keyAfterTitle).toBe(true);
-    expect(g.keyClipped).toBe(false);
-    expect(g.title.right).toBeLessThanOrEqual((g.key?.x ?? 0) + 1);
-    expect(g.key?.right ?? 0).toBeLessThanOrEqual((est?.x ?? 0) + 1);
+  for (const { title, key, est, clientWidth, width } of geos) {
+    expect(width).toBeLessThanOrEqual(clientWidth);
+    expect(title.x + title.width).toBeLessThanOrEqual(key.x + 1);
+    expect(key.x + key.width).toBeLessThanOrEqual(est.x + 1);
   }
   // The key hugs the estimate chip, so the title length never moves it.
-  for (const { g, est } of geos) {
-    expect(Math.abs((est?.x ?? 0) - (g.key?.right ?? 0) - 8)).toBeLessThanOrEqual(1);
+  for (const { key, est } of geos) {
+    expect(Math.abs(est.x - (key.x + key.width) - 8)).toBeLessThanOrEqual(1);
   }
 });
 

@@ -1,12 +1,14 @@
 //! Content search of the worktree: the query, its options and the matches as they stream in.
 
 use gpui_component::v_flex;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tree::row_box;
 use std::collections::HashSet;
@@ -16,7 +18,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, HighlightStyle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    Stateful, Styled as _, Subscription, Window, div, px,
+    Stateful, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::tabs::repo::Reveal;
@@ -531,13 +533,7 @@ fn file_row(
     let row = body
         .child(icon(chevron))
         .child(file_icon(group.path.clone()))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .child(text(SharedString::from(name.to_owned()))),
-        )
+        .child(clipped(name.to_owned()).flex_1())
         .child(mark("ade-files-search-count", count))
         .children(cut);
     mark("ade-files-search-file-row", row).data("path", group.path.clone())
@@ -557,7 +553,11 @@ fn match_row(
     let preview =
         text(SharedString::from(found.preview.clone())).highlights([(match_range(found), style)]);
     let row = body
-        .child(muted_sm(SharedString::from(at)).flex_none().min_w(px(40.0)))
+        .child(
+            muted_sm(SharedString::from(at))
+                .flex_none()
+                .min_w(Width::W10.px()),
+        )
         .child(div().min_w_0().truncate().child(preview));
     mark("ade-files-search-row", row)
         .data("path", group.path.clone())

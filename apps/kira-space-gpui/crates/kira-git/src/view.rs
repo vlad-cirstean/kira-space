@@ -8,6 +8,7 @@ use kira_ui::controls::toned;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
+use kira_ui::{Ground, pane_root};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -55,7 +56,6 @@ use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, GitAppInitArgs};
 use kira_wire::gitclient::GitStatus;
 use kira_wire::model::TabRecord;
@@ -1732,16 +1732,12 @@ impl Render for RepoGraphView {
             .map(|head| head.name.clone());
         let ready = matches!(session.opening(), Opening::Answered(_)) && blocked.is_none();
 
-        let mut root = div()
+        let mut root = pane_root(Ground::Base)
             .id("repo-graph-view")
             .key_context(KeyScope::View.key_context().unwrap_or_default())
             .relative()
             .child(width_probe(cx, Self::resized))
-            .flex()
-            .flex_col()
-            .size_full()
             .overflow_hidden()
-            .bg(colours::BG.hsla())
             .text_scale(TextSize::Md)
             .child(mark("connection-state", sr_only(state)))
             .child(mark("live-announcements", sr_only(self.live.clone())));

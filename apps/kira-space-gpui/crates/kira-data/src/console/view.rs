@@ -730,7 +730,7 @@ impl Render for ConsoleView {
                 .child(self.editor.clone()),
         );
         if !self.run.results.items().is_empty() {
-            split = split.child(self.results(cx));
+            split = split.child(self.results(window, cx));
         }
         root = root.child(split);
         let selected = self.cell.clone();

@@ -1,13 +1,4 @@
-import {
-  expect,
-  part,
-  scroll,
-  selectedText,
-  test,
-  type UiLocator,
-  type UiPage,
-  webEval,
-} from './fixtures';
+import { expect, part, scroll, test, type UiLocator, type UiPage } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
   adeFixture,
@@ -18,6 +9,7 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { copyFirstLine } from './support/copyLine';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -61,22 +53,6 @@ async function openUserNote(relaunch: Parameters<typeof openPlan>[0], body: stri
   await openActivity(opened.window);
   return opened;
 }
-
-/** Selects the note's first block and records what each copy takes. */
-const selectFirstBlock = (body: UiLocator) =>
-  webEval(body, (el) => {
-    const w = window as unknown as { __selectionCopied: string[] };
-    w.__selectionCopied = [];
-    document.addEventListener('copy', () => w.__selectionCopied.push(String(getSelection())));
-    const first = el.querySelector('p, li, h1, h2, div') ?? el;
-    const range = document.createRange();
-    range.selectNodeContents(first);
-    getSelection()?.removeAllRanges();
-    getSelection()?.addRange(range);
-  });
-
-const selectionCopies = (page: UiPage) =>
-  webEval(page, () => (window as unknown as { __selectionCopied: string[] }).__selectionCopied);
 
 test('contract: the chain lists notes and the agent handover newest first, marked by author', async ({
   relaunch,
@@ -246,6 +222,8 @@ test('a read-only body renders its Markdown statically and links open only with 
   await expect(boxes).toHaveCount(2);
   await expect(boxes.first()).toBeDisabled();
   await expect(view.locator('[contenteditable]')).toHaveCount(0);
+  // The link is past the clamp: a user opens the note before reaching it.
+  await page.locator(t('ade-handover-more')).first().click();
   const link = view.getByRole('link').filter({ hasText: 'site' });
   await link.click();
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(0);
@@ -291,12 +269,10 @@ test('contract: Copy puts the stored note on the clipboard byte for byte; a sele
   await expect.poll(() => lastClipboardWrite(page)).toBe(note.body);
 
   const body = page.locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`).first();
-  await selectFirstBlock(body);
-  const selected = await selectedText(page);
+  const { selected, copies } = await copyFirstLine(page, body);
   expect(selected.length).toBeGreaterThan(0);
   expect(selected.length).toBeLessThan(note.body.length);
-  await page.keyboard.press('ControlOrMeta+C');
-  await expect.poll(() => selectionCopies(page)).toEqual([selected]);
+  await expect.poll(copies).toEqual([selected]);
 });
 
 test('contract: a long note shows its first lines; Show more expands it and the choice survives a tab switch', async ({

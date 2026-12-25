@@ -1,20 +1,14 @@
 //! One saved query of a list: apply it, pin it, rename or delete it.
 
-use gpui::prelude::FluentBuilder as _;
-use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div,
-};
+use gpui::{AnyElement, App, Context, IntoElement as _, Window};
 use kira_core::behaviour::action::is_conflict;
 use kira_core::dialogs::confirm::Question;
 use kira_core::view::confirm::ask_either;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::Space;
 use kira_ui::controls::{ButtonVariant, Tone, action_button};
-use kira_ui::row;
-use kira_ui::{mark, text};
+use kira_ui::list::{list_row, row_action};
 use kira_wire::bridge::QUERIES_SERVICE_UPDATE;
 use kira_wire::model::SavedQuery;
 use kira_wire::{Json, Method};
@@ -52,17 +46,6 @@ pub(crate) fn saved_row<V: 'static>(
     };
     let apply = press(acts.apply);
     let listed = stop.is_some();
-    let label = div()
-        .id(("saved-entry-label", at))
-        .flex_1()
-        .child(text(entry.name.clone()))
-        .on_click(move |_, window, cx| {
-            // The list's row would take the focus the applied query was given.
-            if listed {
-                cx.stop_propagation();
-            }
-            apply(window, cx);
-        });
     let tool = |id: &str, icon: &'static str, label, act: Act<V>| {
         action_button(id.to_owned())
             .icon(icon)
@@ -80,35 +63,35 @@ pub(crate) fn saved_row<V: 'static>(
     } else {
         Tone::Muted
     };
-    let row = row(Space::S2)
-        .id((testid, at))
-        .when_some(stop.as_ref(), |el, stop| el.track_focus(&stop.focus))
-        .child(
-            tool(
-                "saved-entry-pin",
-                star,
-                say(studio::SAVED_LIST_PIN_TOOLTIP, cx),
-                acts.pin,
-            )
-            .tone(pin_tone),
-        )
-        .child(label)
-        .children(acts.rename.map(|rename| {
-            let label = say(common::ACTION_RENAME_LABEL, cx);
-            tool("saved-entry-rename", "edit", label, rename)
-        }))
-        .child(tool(
-            "saved-entry-delete",
-            "trash",
-            say(common::ACTION_DELETE_LABEL, cx),
-            acts.delete,
-        ));
-    let marked = mark(testid, row);
-    let marked = match stop {
-        Some(stop) => stop.mark(marked),
-        None => marked,
-    };
-    marked.into_any_element()
+    let pin = tool(
+        "saved-entry-pin",
+        star,
+        say(studio::SAVED_LIST_PIN_TOOLTIP, cx),
+        acts.pin,
+    )
+    .tone(pin_tone);
+    let mut row = list_row(testid, entry.name.clone())
+        .focus_key(format!("{testid}:{at}"))
+        .leading(row_action(pin))
+        .on_press(move |window, cx| {
+            // The list's row would take the focus the applied query was given.
+            if listed {
+                cx.stop_propagation();
+            }
+            apply(window, cx);
+        });
+    if let Some(rename) = acts.rename {
+        let label = say(common::ACTION_RENAME_LABEL, cx);
+        row = row.action(tool("saved-entry-rename", "edit", label, rename));
+    }
+    let label = say(common::ACTION_DELETE_LABEL, cx);
+    row = row.action(tool("saved-entry-delete", "trash", label, acts.delete));
+    if let Some(stop) = stop {
+        row = row
+            .focus_handle(&stop.focus)
+            .data("tabindex", if stop.stop { "0" } else { "-1" });
+    }
+    row.into_any_element()
 }
 
 /// The web sends an update's absent fields as `null`; the generated argument type omits them.

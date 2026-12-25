@@ -1,5 +1,7 @@
 //! What a commit would do: each staged cell as a diff, or the statements as SQL.
 
+use std::rc::Rc;
+
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
@@ -11,8 +13,11 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{Press, pressable};
 use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::list::{ListHandle, ListRow, Roving, roving};
 use kira_ui::scale::{PENDING_LIST_H, PREVIEW_BOX_H};
+use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Space, Width};
@@ -29,6 +34,7 @@ pub(crate) struct Preview {
     /// The view picked; with no edited cell the SQL shows whatever it says.
     tab: &'static str,
     selected: Option<String>,
+    rows: ListHandle,
     diff: Option<Diff>,
     sql: Sql,
     editor: Entity<Editor>,
@@ -85,6 +91,7 @@ impl DataView {
             },
             tab: CHANGES,
             selected: None,
+            rows: ListHandle::new(),
             diff: None,
             editor: Editor::new(options, String::new(), window, cx),
         });
@@ -211,9 +218,11 @@ impl DataView {
             .id("pending-diff-list")
             .max_h(px(PENDING_LIST_H))
             .overflow_y_scroll();
+        let keys = self.diff_keys(cells, cx);
         for cell in cells {
-            list = list.child(self.changed_cell(cell, shown.as_ref(), cx));
+            list = list.child(self.changed_cell(cell, shown.as_ref(), &keys, cx));
         }
+        let list = list.on_key_down(move |event, window, cx| keys.key_down(event, window, cx));
         let mut body = column(Space::S0).child(mark("pending-diff-list", list.thumbs()));
         let diff = shown.map(|cell| {
             let kept = self
@@ -244,26 +253,60 @@ impl DataView {
         body.into_any_element()
     }
 
+    /// One Tab stop over the changed cells; the arrows choose which diff shows.
+    fn diff_keys(&self, cells: &[CellDiff], cx: &mut Context<Self>) -> Roving {
+        let handle = self.edit.preview.as_ref().map(|p| p.rows.clone());
+        let ids: Vec<String> = cells.iter().map(|c| c.id.clone()).collect();
+        let listed: Vec<ListRow> = ids
+            .iter()
+            .map(|id| ListRow::new(id.clone(), "pending-diff-item"))
+            .collect();
+        let view = cx.entity();
+        let pick = move |at: usize, _: &mut Window, cx: &mut App| {
+            let Some(id) = ids.get(at).cloned() else {
+                return;
+            };
+            view.update(cx, |view, cx| view.choose_diff(id, cx));
+        };
+        roving(listed, &handle.unwrap_or_default())
+            .on_move(pick.clone())
+            .on_select(pick)
+    }
+
+    fn choose_diff(&mut self, id: String, cx: &mut Context<Self>) {
+        if let Some(preview) = &mut self.edit.preview {
+            preview.selected = Some(id);
+        }
+        cx.notify();
+    }
+
     fn changed_cell(
         &self,
         cell: &CellDiff,
         shown: Option<&CellDiff>,
+        keys: &Roving,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let chosen = shown.is_some_and(|s| s.id == cell.id);
-        let id = cell.id.clone();
-        let mut row = row(Space::S2)
-            .id(SharedString::from(cell.id.clone()))
-            .pad_x(Space::S4)
-            .cursor_pointer()
-            .child(muted(cell.key_label.clone()))
-            .child(text(cell.column.clone()))
-            .on_click(cx.listener(move |view, _, _, cx| {
-                if let Some(preview) = &mut view.edit.preview {
-                    preview.selected = Some(id.clone());
-                }
-                cx.notify();
-            }));
+        let (view, id) = (cx.entity(), cell.id.clone());
+        let press: Press = Rc::new(move |_, cx| {
+            let id = id.clone();
+            view.update(cx, |view, cx| view.choose_diff(id, cx));
+        });
+        let stop = keys.stop(&cell.id, cx);
+        let mut row = pressable(
+            SharedString::from(cell.id.clone()),
+            &stop,
+            false,
+            Some(press),
+        )
+        .focus_ring()
+        .flex()
+        .items_center()
+        .gap_by(Space::S2)
+        .pad_x(Space::S4)
+        .child(muted(cell.key_label.clone()))
+        .child(text(cell.column.clone()));
         if chosen {
             row = row.bg(colours::SELECT.hsla());
         }
@@ -279,6 +322,7 @@ impl DataView {
                 .children(null(&cell.after));
         }
         mark("pending-diff-item", row)
+            .focus(&stop)
             .data("column", cell.column.clone())
             .flag("pressed", chosen)
     }

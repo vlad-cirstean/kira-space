@@ -697,7 +697,7 @@ impl Editor {
         cx.notify();
     }
 
-    pub(crate) fn hide_line_numbers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn hide_line_numbers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.line_numbers = false;
         self.state.update(cx, |state, cx| {
             state.set_line_number(false, window, cx);

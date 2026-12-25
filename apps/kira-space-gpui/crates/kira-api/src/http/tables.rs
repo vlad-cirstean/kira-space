@@ -484,13 +484,11 @@ fn kind_cell(
             ),
         );
     if let Some((input, _)) = types.borrow().get(&row) {
-        cell = cell.child(div().wide(Width::W40).child(
-            form_input("http-formdata-content-type", input).label(t(
-                cx,
-                studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER,
-                &[],
-            )),
-        ));
+        cell = cell.child(
+            form_input("http-formdata-content-type", input)
+                .label(t(cx, studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, &[]))
+                .fit(kira_ui::Fit::Wide(Width::W40)),
+        );
     }
     Some(cell.into_any_element())
 }

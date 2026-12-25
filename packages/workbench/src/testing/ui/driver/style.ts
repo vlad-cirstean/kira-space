@@ -16,6 +16,8 @@ const SUPPORTED = [
   'font-weight',
   'text-align',
   'padding-left',
+  'line-height',
+  '-webkit-line-clamp',
 ];
 
 export function checkStyleProperty(property: string): void {
@@ -82,6 +84,24 @@ export function styleOf(mark: MarkNode, property: string): string {
     const stated = mark.attrs?.['data-padding-left'];
     if (stated === undefined) {
       throw new Error(`padding-left: the mark "${mark.testid}" does not state its padding`);
+    }
+    return stated;
+  }
+  if (property === 'line-height') {
+    const stated = mark.attrs?.['data-line-height'];
+    if (stated !== undefined) return stated;
+    const heights = new Set(textsOf(mark).map((text) => text.box.h));
+    if (heights.size !== 1) {
+      throw new Error(
+        `line-height: the mark "${mark.testid}" draws ${heights.size} values, not one`,
+      );
+    }
+    return `${[...heights][0]}px`;
+  }
+  if (property === '-webkit-line-clamp') {
+    const stated = mark.attrs?.['data-line-clamp'];
+    if (stated === undefined) {
+      throw new Error(`-webkit-line-clamp: the mark "${mark.testid}" does not state its clamp`);
     }
     return stated;
   }

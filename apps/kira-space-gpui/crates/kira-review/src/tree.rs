@@ -2,7 +2,7 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
-use kira_ui::controls::{DATA_FONT, status_dot};
+use kira_ui::controls::{DATA_FONT, clipped, muted_sm, status_dot};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
@@ -16,7 +16,7 @@ use gpui::{
 
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::{file_icon, icon};
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, row_action, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -258,12 +258,7 @@ fn row(
             .checked(check.state == Attention::Reviewed)
             .indeterminate(check.state == Attention::Partial)
             .on_change(move |_, window, cx| press(window, cx));
-        div()
-            .id("check")
-            .flex_none()
-            // The box's press is not the row's.
-            .on_click(|_, _, cx| cx.stop_propagation())
-            .child(boxed)
+        row_action(boxed)
     });
     let expanded = match &kind {
         Kind::Dir { expanded, .. } => Some(*expanded),
@@ -299,50 +294,28 @@ fn row(
                 })),
             ))
             .child(icon(if expanded { "folder-opened" } else { "folder" }))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(text(name.clone())),
-            )
-            .when_some(files, |el, files| {
-                el.child(
-                    div()
-                        .flex_none()
-                        .text_scale(TextSize::Sm)
-                        .text_color(muted)
-                        .child(text(files)),
-                )
-            }),
+            .child(clipped(name.clone()).flex_1())
+            .when_some(files, |el, files| el.child(muted_sm(files).flex_none())),
         Kind::File { from, dir, status } => {
             let named = kira_ui::row(Space::S2)
                 .flex_1()
                 .min_w_0()
                 .when_some(from, |el, from| {
-                    el.child(div().truncate().text_color(muted).child(text(from)))
+                    el.child(div().min_w_0().text_color(muted).child(clipped(from)))
                         .child(icon("arrow-small-right"))
                 })
                 .child(
                     div()
-                        .truncate()
+                        .min_w_0()
                         .when(state == Some(Attention::Changed), |el| {
                             el.text_color(colours::WARN.hsla())
                         })
                         .when(state == Some(Attention::Reviewed), |el| {
                             el.text_color(muted)
                         })
-                        .child(text(name.clone())),
+                        .child(clipped(name.clone())),
                 )
-                .when_some(dir, |el, dir| {
-                    el.child(
-                        div()
-                            .truncate()
-                            .text_scale(TextSize::Sm)
-                            .text_color(muted)
-                            .child(text(dir)),
-                    )
-                });
+                .when_some(dir, |el, dir| el.child(muted_sm(dir).truncate()));
             body.child(file_icon(path.clone()))
                 .child(named)
                 .when_some(status, |el, status| {

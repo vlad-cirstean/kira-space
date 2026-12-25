@@ -8,6 +8,7 @@ use kira_ui::controls::note;
 use kira_ui::controls::toned_icon;
 use kira_ui::layout;
 use kira_ui::layout::grow;
+use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
@@ -1281,7 +1282,7 @@ fn script_row(
                 panel.update(cx, |this, cx| this.run(&id, cx)).ok();
             }),
     );
-    el = el.child(mark("script-run-slot", slot));
+    el = el.child(row_action(mark("script-run-slot", slot)));
     let command = script.command.clone();
     el = el.delayed_tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)

@@ -4,6 +4,7 @@
 mod form;
 mod refs;
 
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::layout::column;
 use kira_ui::scale::FORM_MAX_W;
@@ -28,9 +29,9 @@ use kira_query::client::{self, Call};
 use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{Leaf, diff, exclusive, optional};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::save_bar;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
@@ -409,15 +410,8 @@ impl Render for RepoFile {
             }
             out.push(self.footer(!exists, cx));
         }
-        if let Some(error) = self.copy.error() {
-            out.push(
-                mark(
-                    "repo-file-copy-shared-error",
-                    alert(AlertVariant::Error).child(text(error.to_owned())),
-                )
-                .into_any_element(),
-            );
-        }
+        let copy = error_alert("repo-file-copy-shared-error", self.copy.error());
+        out.extend(copy.into_iter().map(gpui::IntoElement::into_any_element));
         let error = self.draft.save_error().map(str::to_owned);
         out.extend(config_pane::save_failure(
             "repo-file",

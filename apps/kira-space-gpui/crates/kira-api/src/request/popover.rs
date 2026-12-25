@@ -8,9 +8,10 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::controls::{hint, inked};
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::PointPopover;
-use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
+use kira_ui::scale::LIST_MAX_H;
 use kira_ui::style::FocusRing as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
@@ -347,14 +348,9 @@ pub(crate) trait VarPopover: RequestView {
                 None,
             ),
         };
-        let head = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let head = ruled_row(Side::Bottom, Space::S2, None)
             .pad_x(Space::S5)
             .pad_y(Space::S4)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(div().flex_1().child(text(t(
                 cx,
                 studio::API_VARIABLES_REQUEST_TITLE_LABEL,
@@ -422,14 +418,9 @@ pub(crate) trait VarPopover: RequestView {
         let all = cx.weak_entity();
         let collection = collection_id.clone();
         let handle = self.window_of();
-        let foot = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let foot = ruled_row(Side::Top, Space::S2, None)
             .pad_x(Space::S5)
             .pad_y(Space::S3)
-            .border_t(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(hint(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[])).flex_1())
             .child(
                 action_button("request-variables-all")

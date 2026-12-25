@@ -14,9 +14,10 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
@@ -236,12 +237,7 @@ impl RunResult {
                 }
             }
         }
-        if let Some(error) = self.resume_error.clone() {
-            block = block.child(mark(
-                "run-resume-error",
-                alert(AlertVariant::Error).child(text(error)),
-            ));
-        }
+        block = block.children(error_alert("run-resume-error", self.resume_error.clone()));
         let mut buttons = row(Space::S2).items_stretch();
         let report = run.clone();
         let terminal = self.terminal.clone();
@@ -312,11 +308,11 @@ impl RunResult {
                 ),
             );
         }
-        for error in [&self.continue_error, &self.rerun_error]
-            .into_iter()
-            .flatten()
-        {
-            out = out.child(alert(AlertVariant::Error).child(text(error.clone())));
+        for (testid, error) in [
+            ("run-continue-error", &self.continue_error),
+            ("run-rerun-error", &self.rerun_error),
+        ] {
+            out = out.children(error_alert(testid, error.clone()));
         }
         mark("script-run-result", out).into_any_element()
     }

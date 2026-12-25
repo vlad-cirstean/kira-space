@@ -6,6 +6,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::muted;
+use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
@@ -15,9 +16,8 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, FocusHandle, HighlightStyle, KeyDownEvent, MouseButton,
-    MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div,
-    px, size,
+    AnyElement, App, ClickEvent, Context, FocusHandle, HighlightStyle, KeyDownEvent, Overflow,
+    Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div, px, size,
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -371,7 +371,7 @@ fn list_key<V: DocList>(
     view: &mut V,
     rows: &[usize],
     event: &KeyDownEvent,
-    window: &mut Window,
+    _window: &mut Window,
     cx: &mut Context<V>,
 ) {
     let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
@@ -379,13 +379,6 @@ fn list_key<V: DocList>(
     };
     let selected = state.selected.or_else(|| rows.first().copied());
     let key = event.keystroke.key.as_str();
-    if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) {
-        if let Some(row) = selected {
-            let at = window.mouse_position();
-            view.open_row_menu(row, at, window, cx);
-        }
-        return;
-    }
     if (key == "enter" || key == "space")
         && let Some(row) = selected
         && let Some(doc) = docs.get(row)
@@ -435,6 +428,7 @@ fn draw_row<V: DocList>(
     };
     let open = state.is_open(&doc.id);
     let selected = state.selected == Some(row);
+    let state_focus = state.focus.clone();
     let view_entity = cx.entity();
     let toggle = {
         let (view, id) = (view_entity.clone(), doc.id.clone());
@@ -519,18 +513,23 @@ fn draw_row<V: DocList>(
         .search_preview()
         .filter(|_| body.is_none() && matched.is_some())
         .map(|scan| preview(doc, &scan.borrow()));
+    let open_menu: MenuAt = {
+        let view = view_entity.clone();
+        Rc::new(move |at, window, cx| {
+            view.update(cx, |view: &mut V, cx| {
+                view.open_row_menu(row, at, window, cx);
+            });
+        })
+    };
     let element = column(Space::S0)
+        .id(("document-row", row))
         .w_full()
         .h_full()
-        .on_mouse_down(
-            MouseButton::Right,
-            cx.listener(move |view: &mut V, event: &MouseDownEvent, window, cx| {
-                view.open_row_menu(row, event.position, window, cx);
-            }),
-        )
         .child(head)
         .children(body)
-        .children(preview);
+        .children(preview)
+        // The row being edited keeps the focus in its editor.
+        .when(!editing, |el| el.row_menu(&state_focus, open_menu));
     mark(V::ROW, element)
         .data("id", SharedString::from(doc.id.clone()))
         .data("row", row.to_string())

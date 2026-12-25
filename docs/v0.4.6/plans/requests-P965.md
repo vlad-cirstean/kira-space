@@ -207,8 +207,6 @@ used to hide. `own/kira-shell` is back within its baseline. Done.
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
   `status.rs`. Open.
 
-
-
 ## M4 follow-up: Docker tables and panel rows
 
 `kira-ops` share 72.8 to 76.9 % (90.7 to 94.0 % without layout-only), own look 37 to 24, by the counter
@@ -578,3 +576,23 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 - Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
   GPUI then needs no change for these.
 - GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+
+### kira-data: what the shared list blocks still lack
+
+- `virtual_list` for `doc_list`: no `data(..)` or accessible name on its mark (specs read `data-rowcount` on
+  `virtual-list`), and no hold on its scroll handle from the host. `doc_list` keeps its own list and arrow keys.
+- `list_box` for the pending diff list (`grid/preview.rs`): `Height` has no 96 px step (`PENDING_LIST_H`).
+
+### Request: scale steps (kira-git and review window)
+
+Raw lengths left for want of a step: badge 3px inset and 190px label cap, ref picker 10px dot, repo settings 128px field,
+toolbar 260px cap and 384px width, review window 256px error line, removed list 160px cap and 32px column, submit
+field 96px floor, review commit 44px head, prompts 160px path list, and the relative shares 0.4, 0.7, 0.2, 5/12.
+
+### Request: an inline editor inside a pressed row (kira-ui)
+
+`row_action` stops Enter and Space, so a text box inside it takes no space. The rename box of a
+collection row (`kira-api/src/row.rs`) and of a repo row (`kira-git/src/repo_rows.rs`) each stop the
+click by hand. Wanted beside `row_action`: `row_editor(element) -> Div`, which stops the left press
+and leaves every key to the box. Both rows then use it. Until then `lint:dup` counts the
+collection row in `gpui-hand-press`.

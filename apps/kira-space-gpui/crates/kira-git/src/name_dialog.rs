@@ -6,7 +6,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::text::t;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
@@ -16,7 +16,7 @@ use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{field, form_input, form_textarea};
 use kira_ui::mark::text;
-use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
 
 use kira_wire::gitpreflight::StashBranchPreflight;
@@ -315,14 +315,10 @@ impl Render for NameDialog {
         };
         let submit = cx.entity().downgrade();
         closable(
-            dialog(
-                "name-dialog",
-                t(cx, title, &[]),
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
-            )
-            .top(self.top)
-            .size(size)
-            .dirty(dirty),
+            framed("name-dialog", t(cx, title, &[]), cx)
+                .top(self.top)
+                .size(size)
+                .dirty(dirty),
             cx,
         )
         .body(body)

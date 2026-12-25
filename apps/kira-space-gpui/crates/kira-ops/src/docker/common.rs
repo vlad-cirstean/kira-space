@@ -2,6 +2,7 @@
 //! measurements and the focus of list rows.
 
 use gpui_component::v_flex;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -35,8 +36,8 @@ use kira_core::view::relative::RelativeTime;
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonVariant, InlineKind, Tone, action_button, alert, detail_section,
-    inline_state, skeleton, status_dot,
+    ButtonVariant, InlineKind, Tone, action_button, detail_section, inline_state, skeleton,
+    status_dot,
 };
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
@@ -413,17 +414,13 @@ pub(super) fn measured_section(
     );
     let mut out = column(Space::S4);
     if let Some(error) = section.error {
-        let slot = if has_data { "alert" } else { "inline-state" };
-        let shown = if has_data {
-            alert(AlertVariant::Error)
-                .child(text(error))
-                .into_any_element()
+        let testid = format!("{id}-error");
+        if has_data {
+            out = out.children(error_alert(testid, Some(error)));
         } else {
-            inline_state(InlineKind::Error)
-                .child(text(error))
-                .into_any_element()
-        };
-        out = out.child(mark(format!("{id}-error"), div().child(shown)).data("slot", slot));
+            let line = inline_state(InlineKind::Error).child(text(error));
+            out = out.child(mark(testid, div().child(line)).data("slot", "inline-state"));
+        }
     }
     if let Some(body) = section.body {
         out = out.child(body);
