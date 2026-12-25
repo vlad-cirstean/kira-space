@@ -1,16 +1,16 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
 use kira_ui::column;
-use kira_ui::controls::muted;
+use kira_ui::controls::{clipped, data_of, muted};
 use kira_ui::scale::{Dot, Radius, Space, Width};
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, Point, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div,
-    prelude::FluentBuilder as _,
+    IntoElement, ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, WindowId, div, prelude::FluentBuilder as _,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
@@ -30,7 +30,9 @@ use kira_i18n::format::clock_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text};
 use kira_terminal::TerminalView;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, MenuAt, RowMenu as _, action_button, empty_state, focus_for,
+};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -291,6 +293,7 @@ impl PlanView {
         task_id: &str,
         running: &[Session],
         current: &str,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let phones: Vec<String> =
@@ -320,55 +323,56 @@ impl PlanView {
             let view = cx.weak_entity();
             let (task, id) = (task_id.to_string(), session.id.clone());
             let name = self.tab_name(session, cx);
-            let mut tab = action_button(SharedString::from(format!(
-                "ade-session-tab-{}",
-                session.id
-            )))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .pressed(selected)
-            .name(name.clone())
-            .data("mode", session.mode.clone())
-            .data("class", "font-data")
-            .tooltip(tooltip_card(tip).testid("ade-session-tip"))
-            .content(
-                kira_ui::row(Space::S2)
-                    .child(activity_icon(kind))
-                    .child(div().truncate().child(text(name)))
-                    .children(phones.contains(&session.terminal_id).then(|| {
-                        mark(
-                            "ade-session-phone",
-                            div().flex_none().child(icon("device-mobile")),
-                        )
-                    }))
-                    .children(
-                        [OpKind::RestartSession, OpKind::CloseSession]
-                            .into_iter()
-                            .find(|op| self.running(*op, &session.id))
-                            .map(|op| chip(op, cx)),
-                    ),
-            )
-            .on_press(move |_, cx| {
-                view.update(cx, |this, cx| {
-                    this.panel.sessions.pick(&task, &id);
-                    this.panel.sessions.request_focus(&task);
-                    cx.notify();
-                })
-                .ok();
-            });
+            let testid = SharedString::from(format!("ade-session-tab-{}", session.id));
+            let focus = focus_for(&testid, window, cx);
+            let mut tab = action_button(testid.clone())
+                .focus_handle(&focus)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .pressed(selected)
+                .name(name.clone())
+                .data("mode", session.mode.clone())
+                .data("class", "font-data")
+                .tooltip(tooltip_card(tip).testid("ade-session-tip"))
+                .content(
+                    kira_ui::row(Space::S2)
+                        .child(activity_icon(kind))
+                        .child(data_of(clipped(name)))
+                        .children(phones.contains(&session.terminal_id).then(|| {
+                            mark(
+                                "ade-session-phone",
+                                div().flex_none().child(icon("device-mobile")),
+                            )
+                        }))
+                        .children(
+                            [OpKind::RestartSession, OpKind::CloseSession]
+                                .into_iter()
+                                .find(|op| self.running(*op, &session.id))
+                                .map(|op| chip(op, cx)),
+                        ),
+                )
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.panel.sessions.pick(&task, &id);
+                        this.panel.sessions.request_focus(&task);
+                        cx.notify();
+                    })
+                    .ok();
+                });
             if selected {
                 tab = tab.data("selected", "true");
             }
             let view = cx.weak_entity();
             let id = session.id.clone();
+            let menu: MenuAt = Rc::new(move |at, window, cx| {
+                session_menu(&view, &id, at, window, cx);
+            });
             row = row.child(
                 div()
+                    .id(SharedString::from(format!("{testid}-menu")))
                     .flex_none()
                     .max_wide(Width::W55)
-                    .on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                        cx.stop_propagation();
-                        session_menu(&view, &id, event.position, window, cx);
-                    })
+                    .row_menu(&focus, menu)
                     .child(tab),
             );
         }
@@ -397,7 +401,7 @@ impl PlanView {
         let menu = self.sessions_menu_trigger(task_id, id, window, cx);
         let strip = menu
             .is_some()
-            .then(|| self.strip(task_id, &running, id, cx));
+            .then(|| self.strip(task_id, &running, id, window, cx));
         let launch = self.launch_button(task_id, cx);
         tab = tab.child(mark(
             "ade-session-bar-row",

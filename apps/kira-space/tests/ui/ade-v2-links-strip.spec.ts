@@ -213,6 +213,10 @@ test('Enter opens in the browser; Space opens the card, Esc closes it', async ({
   await page.keyboard.press('Alt+ArrowDown');
   await expect(card).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(row(page, 'Runbook')).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
   // A stray click from Space would add calls.
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(2);
 });

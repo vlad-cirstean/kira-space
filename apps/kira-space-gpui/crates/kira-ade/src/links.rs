@@ -1,20 +1,20 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Tone, note, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
 use kira_ui::{column, row, sr_only};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Bounds, ClickEvent, ClipboardItem, Context, Entity,
-    FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, canvas, div, px,
+    AnyElement, App, AppContext as _, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point,
+    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
 use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
@@ -22,6 +22,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 use kira_i18n::Arg;
 use kira_i18n::format::date_time;
 use kira_i18n::message::Message;
@@ -29,8 +30,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
-    skeleton,
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, MenuAt, Press, RowMenu as _,
+    action_button, badge, inline_state, pressable, skeleton,
 };
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
@@ -55,6 +56,32 @@ const KINDS: [&str; 6] = [
     "link",
 ];
 
+/// How many of `weights`, in order, each of `count` columns takes, for the lowest tallest column.
+fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
+    let fill = |limit: usize| {
+        let mut taken = Vec::new();
+        let (mut held, mut height) = (0, 0);
+        for weight in weights {
+            if height + weight > limit && held > 0 {
+                taken.push(held);
+                (held, height) = (0, 0);
+            }
+            held += 1;
+            height += weight;
+        }
+        taken.push(held);
+        taken
+    };
+    let total = weights.iter().sum::<usize>();
+    let mut limit = weights.iter().copied().max().unwrap_or(0);
+    while limit < total && fill(limit).len() > count {
+        limit += 1;
+    }
+    let mut taken = fill(limit);
+    taken.resize(count, 0);
+    taken
+}
+
 struct AddLine {
     input: Entity<InputState>,
     _events: Subscription,
@@ -76,6 +103,8 @@ pub(crate) struct Links {
     copied: bool,
     add: Option<AddLine>,
     add_at: Rc<RefCell<Point<Pixels>>>,
+    /// The flow's last drawn width, which sets the column count.
+    width: Rc<Cell<Pixels>>,
     known: bool,
     focus: HashMap<String, FocusHandle>,
     /// The row holding the strip's one tab stop.
@@ -159,23 +188,17 @@ fn kind_glyph(kind: &str) -> &'static str {
 }
 
 /// The words and badge of an artifact status.
-fn status_face(status: &str, cx: &App) -> (String, BadgeVariant) {
+fn status_face(status: &str, cx: &App) -> (String, Tone) {
     let (label, tone) = match status {
-        "open" => (common::ACTION_OPEN_LABEL, BadgeVariant::Info),
-        "merged" => (common::MERGED_STATUS, BadgeVariant::Ok),
-        "deployed" => (space::ADE_BRANCH_STATE_DEPLOYED_STATUS, BadgeVariant::Ok),
-        "pushed" => (
-            space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS,
-            BadgeVariant::Info,
-        ),
-        "closed" => (common::CLOSED_STATUS, BadgeVariant::Default),
-        "draft" => (common::DRAFT_STATUS, BadgeVariant::Default),
-        "local" => (
-            space::ADE_ARTIFACTS_STATUS_LOCAL_STATUS,
-            BadgeVariant::Default,
-        ),
-        "stale" => (common::STALE_STATUS, BadgeVariant::Warn),
-        _ => return (status.to_owned(), BadgeVariant::Default),
+        "open" => (common::ACTION_OPEN_LABEL, Tone::Info),
+        "merged" => (common::MERGED_STATUS, Tone::Ok),
+        "deployed" => (space::ADE_BRANCH_STATE_DEPLOYED_STATUS, Tone::Ok),
+        "pushed" => (space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS, Tone::Info),
+        "closed" => (common::CLOSED_STATUS, Tone::Muted),
+        "draft" => (common::DRAFT_STATUS, Tone::Muted),
+        "local" => (space::ADE_ARTIFACTS_STATUS_LOCAL_STATUS, Tone::Muted),
+        "stale" => (common::STALE_STATUS, Tone::Warn),
+        _ => return (status.to_owned(), Tone::Muted),
     };
     (t(cx, label, &[]), tone)
 }
@@ -731,20 +754,7 @@ impl PlanView {
             let words = t(cx, space::ADE_LINKS_ROW_HINT, &[]);
             mark("ade-links-hint", sr_only(words))
         });
-        let sections: Vec<AnyElement> = links
-            .sections
-            .iter()
-            .flat_map(|s| self.section(s, cx))
-            .collect();
-        let flow = div()
-            .id("ade-links-keys")
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .items_start()
-            .gap_x(px(LINKS_GAP_X))
-            .on_key_down(cx.listener(Self::link_key))
-            .children(sections);
+        let flow = self.flow(cx);
         let pending = links.loading.then(|| {
             mark(
                 "ade-links-loading",
@@ -754,12 +764,17 @@ impl PlanView {
                 )),
             )
         });
-        let query_error = links.failed.clone().map(|error| {
-            mark(
-                "query-error",
-                div().child(inline_state(InlineKind::Error).child(text(error))),
-            )
-        });
+        let query_error = links
+            .query
+            .as_ref()
+            .and_then(|q| q.0.state(cx).error)
+            .map(|error| {
+                let failed = query_failed(error, |_, cx| {
+                    let read = Prefix::method(bridge::ADE_TASK_SERVICE_ARTIFACTS);
+                    client::invalidate(&read, cx);
+                });
+                query_state(QueryVariant::Inline, failed, cx).element()
+            });
         let empty =
             (!links.loading && links.failed.is_none() && links.sections.is_empty()).then(|| {
                 let words = format!(
@@ -790,8 +805,68 @@ impl PlanView {
         .into_any_element()
     }
 
+    /// The sections in columns of at least `W50`, filled in order and balanced by height.
+    fn flow(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+        let links = &self.panel.links;
+        let measured = links.width.get();
+        let gap = LINKS_GAP_X;
+        let count = ((f32::from(measured) + gap) / (f32::from(Width::W50.px()) + gap))
+            .floor()
+            .max(1.0) as usize;
+        // A box's head counts as one row.
+        let weights: Vec<usize> = links
+            .sections
+            .iter()
+            .map(|s| {
+                let rows = s.main.len() + s.related.len();
+                rows + rows.div_ceil(BOX_MAX)
+            })
+            .collect();
+        // A definite width: a flex pass would cut the words at a width that is never drawn.
+        let each = (f32::from(measured) - gap * (count - 1) as f32) / count as f32;
+        let mut sections = links.sections.iter();
+        let columns: Vec<Div> = balanced(&weights, count)
+            .into_iter()
+            .map(|taken| {
+                let boxes: Vec<AnyElement> = sections
+                    .by_ref()
+                    .take(taken)
+                    .map(|s| self.section(s, cx))
+                    .collect();
+                let column = column(Space::S0).children(boxes);
+                if each > 0.0 {
+                    column.w(px(each)).flex_none()
+                } else {
+                    column.flex_1().min_w_0()
+                }
+            })
+            .collect();
+        let width = links.width.clone();
+        let view = cx.entity_id();
+        let probe = canvas(
+            move |bounds, _, cx| {
+                if width.replace(bounds.size.width) != bounds.size.width {
+                    cx.defer(move |cx| cx.notify(view));
+                }
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .size_full();
+        div()
+            .id("ade-links-keys")
+            .relative()
+            .flex()
+            .w_full()
+            .items_start()
+            .gap_x(px(gap))
+            .capture_key_down(cx.listener(Self::link_key))
+            .child(probe)
+            .children(columns)
+    }
+
     /// Boxes of at most `BOX_MAX` rows, split evenly, each under the section's header.
-    fn section(&self, section: &LinkSection, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn section(&self, section: &LinkSection, cx: &mut Context<Self>) -> AnyElement {
         let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
         let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX));
         let (title, glyph) = category(section.id);
@@ -843,19 +918,16 @@ impl PlanView {
                 .into_any_element()
             })
             .collect();
-        let column = kira_ui::column(Space::S0).min_wide(Width::W50).flex_1();
-        vec![
-            mark("ade-links-section", column.children(boxes))
-                .data("category", section.id)
-                .into_any_element(),
-        ]
+        mark("ade-links-section", column(Space::S0).children(boxes))
+            .data("category", section.id)
+            .into_any_element()
     }
 
     fn link_row(&self, item: &LinkItem, cx: &mut Context<Self>) -> AnyElement {
         let links = &self.panel.links;
         let main = item.tier == Tier::Main;
         let open = links.card.as_ref().is_some_and(|c| c.0 == item.key);
-        let state = (main && !item.status.is_empty()).then(|| status_face(&item.status, cx).0);
+        let state = (main && !item.status.is_empty()).then(|| status_face(&item.status, cx));
         let host = if item.face.host_kind == "jira" {
             t(cx, common::PRODUCT_JIRA_LABEL, &[])
         } else {
@@ -876,8 +948,9 @@ impl PlanView {
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
             .child(text(item.face.primary.clone()));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
-        let state = state.map(|state| {
-            mark("ade-links-row-state", div().flex_none().child(text(state))).into_any_element()
+        let state = state.map(|(words, tone)| {
+            let words = note(tone, words).flex_none();
+            mark("ade-links-row-state", words).into_any_element()
         });
         let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
         let host = div()
@@ -902,12 +975,31 @@ impl PlanView {
         )
         .absolute()
         .size_full();
+        let handle = links
+            .focus
+            .get(&item.key)
+            .cloned()
+            .unwrap_or_else(|| cx.focus_handle());
+        let view = cx.weak_entity();
         let click = item.key.clone();
+        let press: Press = Rc::new(move |_, cx| {
+            view.update(cx, |this, cx| {
+                this.panel.links.current.clone_from(&click);
+                this.open_link(&click, cx);
+            })
+            .ok();
+        });
+        let view = cx.weak_entity();
         let menu = item.key.clone();
-        let handle = links.focus.get(&item.key);
-        let mut row = kira_ui::column(Space::S0)
-            .id(SharedString::from(format!("ade-link:{}", item.key)))
-            .relative()
+        let open_menu: MenuAt = Rc::new(move |at, _, cx| {
+            view.update(cx, |this, cx| this.open_card(&menu, Some(at), cx))
+                .ok();
+        });
+        let id = SharedString::from(format!("ade-link:{}", item.key));
+        let mut row = pressable(id, &handle, false, Some(press))
+            .row_menu(&handle, open_menu)
+            .flex()
+            .flex_col()
             .pad_x(Space::S4)
             .pad_y(Space::S1)
             .round(Radius::Sm)
@@ -915,21 +1007,6 @@ impl PlanView {
             .aria_expanded(open)
             .hover(|row| row.bg(colours::BG_ELEVATED.hsla()))
             .focus(|row| row.bg(colours::BG_ELEVATED.hsla()))
-            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
-                // Enter and Space are the strip's own keys.
-                if matches!(event, ClickEvent::Keyboard(_)) {
-                    return;
-                }
-                this.panel.links.current.clone_from(&click);
-                this.open_link(&click, cx);
-            }))
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    cx.stop_propagation();
-                    this.open_card(&menu, Some(event.position), cx);
-                }),
-            )
             .child(line(primary, state))
             .child(
                 line(host, secondary)
@@ -942,10 +1019,7 @@ impl PlanView {
         if !main {
             row = row.text_color(colours::FG_MUTED.hsla());
         }
-        if let Some(handle) = handle {
-            row = row.track_focus(handle);
-        }
-        let mut row = mark("ade-links-row", row)
+        let row = mark("ade-links-row", row)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
             .data("origin", origin_name(item.origin))
@@ -953,10 +1027,8 @@ impl PlanView {
             .flag("mono", item.face.mono)
             .data("url", item.url.clone())
             .data("key", item.key.clone())
-            .data("describedby", "ade-links-hint");
-        if let Some(handle) = handle {
-            row = row.focus(handle);
-        }
+            .data("describedby", "ade-links-hint")
+            .focus(&handle);
         row.into_any_element()
     }
 
@@ -1047,8 +1119,10 @@ impl PlanView {
                 });
         }
         let status = (!item.status.is_empty()).then(|| {
-            let (words, variant) = status_face(&item.status, cx);
-            badge("ade-links-card-status").variant(variant).label(words)
+            let (words, tone) = status_face(&item.status, cx);
+            badge("ade-links-card-status")
+                .variant(BadgeVariant::from(tone))
+                .label(words)
         });
         let facts = div()
             .flex()

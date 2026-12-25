@@ -6,17 +6,19 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::text::t;
+use kira_core::view::confirm::ask_discard_saying;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::common;
+use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{SaveError, save_error};
-
-use crate::confirm::ask_discard;
+use kira_ui::forms::{SaveBar, save_bar};
 
 /// The view that owns a [`DraftEditor`].
 pub(crate) trait DraftPane: Sized + 'static {
     fn doc(&mut self) -> &mut DraftEditor;
     fn save(&mut self, cx: &mut Context<Self>);
+    /// Puts the draft back to the read file.
+    fn discard(&mut self, cx: &mut Context<Self>);
     /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
     /// it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>);
@@ -41,8 +43,9 @@ pub(crate) trait DraftPage: Sized + 'static {
             return;
         }
         let page = cx.weak_entity();
-        let body = self.discard_body();
-        ask_discard(window.window_handle().window_id(), body, cx, move |cx| {
+        let title = t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]);
+        let body = t(cx, self.discard_body(), &[]);
+        ask_discard_saying(title, body, window, cx, move |cx| {
             page.update(cx, |this, cx| {
                 this.drop_pane();
                 then(this, cx);
@@ -114,6 +117,21 @@ impl DraftEditor {
             },
             cx,
         ));
+    }
+
+    /// The draft's save bar; the caller adds what it shows at the left.
+    pub(crate) fn bar<V: DraftPane>(&self, prefix: &'static str, cx: &mut Context<V>) -> SaveBar {
+        let this = cx.entity();
+        let other = this.clone();
+        save_bar(
+            prefix,
+            t(cx, common::ACTION_DISCARD_LABEL, &[]),
+            t(cx, common::ACTION_SAVE_LABEL, &[]),
+        )
+        .dirty(self.draft.dirty())
+        .saving(self.draft.saving())
+        .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
+        .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
     }
 
     /// The refused save, offering Refresh and Overwrite when the file moved on.
