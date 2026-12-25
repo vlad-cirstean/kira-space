@@ -131,6 +131,24 @@
       "old": "e4084114c360986af8f6e29335cc38be4abf5cf5",
       "new": "0905751ef2a5468e54239cb67c111c807c8ebe63",
       "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/e2eLeak.ts",
+      "old": "732a3c10f0f4873d6fc6e1fb84a9a35a84c1edab",
+      "new": "4297fc07413c22dee09cc4d50856abf6084dca44",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "e2e394753a2677b1740d246beeef73d9cee6a13d",
+      "new": "b462235c0c3b24fe0ed40822ec55c5fa5442e306",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "62060b684733162216f1fdba848d03606c591f7b",
+      "new": "5be1941055e62cd8869d08e037553604b871572b",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
     }
   ]
 }
