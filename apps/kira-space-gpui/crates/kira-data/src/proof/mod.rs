@@ -29,14 +29,14 @@ use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Board;
@@ -260,8 +260,8 @@ impl ProofWindow {
         let Some(detail) = detail else {
             return bar.into_any_element();
         };
-        let fact = |words: String| muted(words).flex_none().text_scale(TextSize::Sm);
-        let clipped = |words: String| muted(words).min_w_0().truncate().text_scale(TextSize::Sm);
+        let fact = |words: String| muted_sm(words).flex_none();
+        let clipped = |words: String| muted_sm(words).min_w_0().truncate();
         let date =
             kira_i18n::format::date_time(Clock::locale(cx), detail.closed_at, &Clock::zone(cx));
         let steps = t(

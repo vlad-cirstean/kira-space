@@ -11,13 +11,13 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width};
 use kira_wire::Json;
 
@@ -229,11 +229,7 @@ pub(crate) fn pager<V: Paged>(
             )
             .text_input(value),
         )
-        .child(
-            muted(of_total(view, cx))
-                .mr(Space::S1.px())
-                .text_scale(TextSize::Sm),
-        )
+        .child(muted_sm(of_total(view, cx)).mr(Space::S1.px()))
         .child(
             button(
                 "pager-next",

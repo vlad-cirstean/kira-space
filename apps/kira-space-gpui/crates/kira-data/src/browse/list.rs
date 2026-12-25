@@ -1,7 +1,7 @@
 //! The level's list: back and crumbs above the rows.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, muted, toned, tool_button};
+use kira_ui::controls::{Tone, muted_sm, toned, tool_button};
 use kira_ui::panel::toolbar;
 use kira_ui::row;
 use kira_ui::scale::ICON_BOX;
@@ -20,7 +20,7 @@ use kira_studio::glossary::node_icon;
 use kira_studio::path;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
 use kira_ui::list::{ListRow, RowCtx, virtual_list};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 
@@ -108,10 +108,7 @@ impl BrowseView {
                     .overflow_hidden()
                     .children(self.crumbs(cx)),
             )
-            .child(mark(
-                "browse-count",
-                muted(count).ml_auto().text_scale(TextSize::Sm),
-            ));
+            .child(mark("browse-count", muted_sm(count).ml_auto()));
         mark("browse-list-head", head).into_any_element()
     }
 
