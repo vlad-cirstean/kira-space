@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::scale::DIAGRAM_SOURCE_H;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::sync::Arc;
@@ -24,8 +25,6 @@ use crate::render::{self, Failure};
 use crate::stated::Shapes;
 
 const MAX_ERROR_CHARS: usize = 500;
-/// The source of a failed diagram takes this height inside a `Fit::Content` document.
-const SOURCE_HEIGHT: f32 = 192.0;
 
 /// Drawn or failed: what the diagram shows is final.
 pub struct DiagramReady;
@@ -178,7 +177,7 @@ impl Render for Diagram {
             State::Failed { message, source } => {
                 let holder = div().w_full().child(source.clone());
                 let holder = match self.fit {
-                    Fit::Content => holder.h(px(SOURCE_HEIGHT)),
+                    Fit::Content => holder.h(px(DIAGRAM_SOURCE_H)),
                     Fit::Pane => holder.flex_1().min_h_0(),
                 };
                 let label = t(cx, studio::PROOF_DIAGRAM_SOURCE_LABEL, &[]);

@@ -2,6 +2,9 @@
 
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
+use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::PARAGRAPH_REMS;
+use kira_ui::scale::TABLE_HEAD_WEIGHT;
 use kira_ui::scale::{Radius, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
@@ -10,11 +13,10 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, FontWeight,
-    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Overflow,
-    ParentElement as _, Pixels, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
-    relative, rems, transparent_black,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, HighlightStyle,
+    ImageSource, InteractiveElement as _, IntoElement, Overflow, ParentElement as _, Pixels,
+    Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled as _, Subscription, Window, div, px, relative, rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
 use kira_core::external;
@@ -236,7 +238,7 @@ fn prose() -> TextViewStyle {
     let head = StyleRefinement::default()
         .bg(transparent_black())
         .text_color(colours::FG.hsla())
-        .font_weight(FontWeight::BOLD);
+        .font_weight(TABLE_HEAD_WEIGHT);
     let cell = StyleRefinement::default()
         .pad_x(Space::S4)
         .pad_y(Space::S2)
@@ -246,7 +248,7 @@ fn prose() -> TextViewStyle {
         .pad(Space::S4)
         .round(Radius::Sm);
     TextViewStyle::default()
-        .paragraph_gap(rems(0.5))
+        .paragraph_gap(rems(PARAGRAPH_REMS))
         .heading_font_size(|level, body| {
             let scale = match level {
                 1 => 1.6,
@@ -331,7 +333,7 @@ impl Render for Markdown {
             .id(SharedString::from(format!("{}-pane", self.prefix)))
             .w_full()
             .when(!self.flush, |el| el.pad(Space::S5))
-            .line_height(relative(1.5))
+            .line_height(relative(BODY_LINE))
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
             .track_scroll(&self.scroll)
