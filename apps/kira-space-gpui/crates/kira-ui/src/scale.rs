@@ -524,6 +524,12 @@ pub const MESSAGE_SHARE: f32 = 0.2;
 /// A list of paths in a dialog scrolls past this.
 pub const PATHS_MAX_H: f32 = 160.0;
 
+/// The share of a split cell editor the encoded value takes over its decoded one.
+pub const CELL_ENCODED_SHARE: f32 = 7.0 / 12.0;
+
+/// What an arrow key moves a focused column grip by, the web's `RESIZE_KEY_STEP`.
+pub const COLUMN_KEY_STEP: f32 = 10.0;
+
 /// The column of the current-branch dot.
 pub const REF_DOT_COLUMN_W: f32 = 10.0;
 

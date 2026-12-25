@@ -15,8 +15,8 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, Entity, HighlightStyle, Pixels, Point, Role,
-    SharedString, Window, div, px,
+    AnyElement, App, Context, Entity, HighlightStyle, Pixels, Point, Role, SharedString, Window,
+    div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::format;
@@ -28,7 +28,7 @@ use kira_studio::page::DocumentPage;
 use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, row_press, virtual_list};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -38,7 +38,8 @@ use crate::view::{copy_item, counted, say, truncated_badge};
 
 const HEAD: f32 = lengths::CONTROL_H_LG;
 const LINE: f32 = lengths::CONTROL_H_SM;
-const BODY_PADDING: f32 = 8.0;
+/// The open tree's `pad_y`, above and below.
+const BODY_PADDING: f32 = 2.0 * lengths::S_2;
 /// A body that does not parse shows as text in a box of this height.
 const RAW: f32 = DOCUMENT_BODY_H;
 const INDENT: f32 = lengths::CONTROL_INLINE_H;
@@ -435,16 +436,6 @@ fn draw_row<V: DocList>(
                 .text_color(colours::BG.hsla())
         })
         .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
-        .on_click({
-            let held = held.clone();
-            cx.listener(move |view: &mut V, _: &ClickEvent, window, cx| {
-                if let Some(state) = view.list_state_mut() {
-                    state.selected = Some(row);
-                    held.focus(window, cx);
-                    cx.notify();
-                }
-            })
-        })
         .child(twisty(
             "document-toggle-expand",
             format!("document-twisty:{row}"),
@@ -471,6 +462,19 @@ fn draw_row<V: DocList>(
         }))
         .child(div().flex_1())
         .children(extras);
+    let choose = {
+        let (view, held) = (view_entity.clone(), held.clone());
+        move |window: &mut Window, cx: &mut App| {
+            view.update(cx, |view: &mut V, cx| {
+                if let Some(state) = view.list_state_mut() {
+                    state.selected = Some(row);
+                    held.focus(window, cx);
+                    cx.notify();
+                }
+            });
+        }
+    };
+    let head = row_press(head, choose);
     let head = mark("document-head", head)
         .data("nav-key", doc.id.clone())
         .data("tabindex", if stop { "0" } else { "-1" })

@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
+use gpui::{AnyElement, App, Context, Entity, FocusHandle, Subscription, Window, div};
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Question;
 use kira_core::layout::LayoutStore;
@@ -93,6 +93,10 @@ pub(crate) struct StreamView {
     visibility: i64,
     visibility_input: Entity<InputState>,
     widths: BTreeMap<String, f32>,
+    /// The focus of each sized column's grip.
+    grips: [FocusHandle; rows::COLUMNS - 1],
+    /// The focus of each drawn value cell, keyed `row:column`.
+    cell_focus: ListHandle,
     selected: Option<usize>,
     /// The clicked column of the selected row, shown by the cell editor.
     column: Option<usize>,
@@ -164,6 +168,8 @@ impl StreamView {
             visibility,
             visibility_input,
             widths,
+            grips: std::array::from_fn(|_| cx.focus_handle().tab_stop(true)),
+            cell_focus: ListHandle::new(),
             selected: None,
             column: None,
             list: ListHandle::new(),

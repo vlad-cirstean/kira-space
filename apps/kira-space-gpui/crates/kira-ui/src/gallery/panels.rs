@@ -7,9 +7,9 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, glyph_line,
-    hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note, reset_button,
-    show_more, sized, tint, toned, toned_icon, tool_button,
+    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, focus_for,
+    glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note,
+    reset_button, show_more, sized, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -22,8 +22,8 @@ use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
     FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
-    detail_header, find_bar, pane_frame, panel, settings_frame, split_panes, status_bar, tab_strip,
-    tabs, toolbar, workbench_frame,
+    detail_header, find_bar, pane_frame, panel, resize_grip, settings_frame, split_panes,
+    status_bar, tab_strip, tabs, toolbar, workbench_frame,
 };
 use crate::scale::{Height, IconSize, Space, Width};
 use crate::style::{KiraStyle as _, TextSize};
@@ -292,6 +292,7 @@ impl RenderOnce for Panels {
             (s.strip.clone(), s.selected.clone())
         };
         let (activate, close, choose) = (state.clone(), state.clone(), state.clone());
+        let grip = focus_for(&"gallery-grip".into(), window, cx);
         let crowded: Vec<TabItem> = (0..30)
             .map(|i| {
                 TabItem::new(format!("t{i}"), format!("document {i}"))
@@ -535,6 +536,21 @@ impl RenderOnce for Panels {
                 pane_frame(text("A pane's box")),
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
+            .child(section(
+                "Column grip",
+                40.0,
+                div()
+                    .relative()
+                    .size_full()
+                    .child(text("Column"))
+                    .child(resize_grip(
+                        "gallery-grip",
+                        "Resize the column",
+                        &grip,
+                        (),
+                        |_, _, _| {},
+                    )),
+            ))
             .child(section("Tool buttons", 60.0, buttons()))
             .child(section("Quiet text and separators", 192.0, quiet_text()))
             .child(section("Bands and data lines", 220.0, bands()))
