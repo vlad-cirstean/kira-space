@@ -9,7 +9,9 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Toggled, Window, div,
 };
 
-use crate::controls::{MenuAt, Press, RowMenu as _, focus_for, muted_sm, pressable};
+use crate::controls::{
+    DISABLED_ALPHA, MenuAt, Press, RowMenu as _, focus_for, muted_sm, pressable,
+};
 use crate::forms::check_square;
 use crate::layout::row;
 use crate::mark::{Widget, mark, text};
@@ -47,12 +49,14 @@ pub struct ItemRow {
     note: Option<SharedString>,
     inset: Space,
     focus: Option<FocusHandle>,
+    before: Vec<AnyElement>,
     leading: Vec<AnyElement>,
     meta: Vec<AnyElement>,
     actions: Vec<AnyElement>,
     selected: bool,
     fill: bool,
     ink: Option<Colour>,
+    disabled: bool,
     height: Option<Height>,
     body: Option<AnyElement>,
     check: Option<(Toggled, OnCheck)>,
@@ -70,12 +74,14 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         note: None,
         inset: Space::S4,
         focus: None,
+        before: Vec::new(),
         leading: Vec::new(),
         meta: Vec::new(),
         actions: Vec::new(),
         selected: false,
         fill: false,
         ink: None,
+        disabled: false,
         height: None,
         body: None,
         check: None,
@@ -88,6 +94,8 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
 
 impl ItemRow {
     push_methods!(
+        /// Drawn before a check row's square: a depth spacer, a twisty. Its press is not the row's.
+        before_check => before,
         leading => leading,
         meta => meta,
         /// A button at the end of the row; its press is not the row's.
@@ -147,6 +155,13 @@ impl ItemRow {
         on_toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.check = Some((state, Rc::new(on_toggle)));
+        self
+    }
+
+    /// Neither presses nor takes focus. A check row's square is faded; its buttons still work.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 
@@ -214,9 +229,10 @@ impl RenderOnce for ItemRow {
             Some(_) => Role::CheckBox,
             None => Role::ListBoxOption,
         };
+        let disabled = self.disabled;
         let height = self.height.unwrap_or(Height::Row);
         let fill = self.fill;
-        let line = pressable(key.clone(), &focus, false, press)
+        let line = pressable(key.clone(), &focus, disabled, press)
             .role(role)
             .aria_label(self.title.clone())
             .map(|el| match state {
@@ -241,13 +257,23 @@ impl RenderOnce for ItemRow {
             .map(|el| {
                 if selected {
                     el.bg(colours::SELECT.hsla())
+                } else if disabled {
+                    el
                 } else {
                     el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
                 }
             })
+            .children(self.before.into_iter().map(row_action))
             .children(state.map(|state| {
-                let square = check_square(state);
-                mark(format!("{}-check", self.testid), square).data("slot", "checkbox")
+                let square = check_square(state).when(disabled, |el| el.opacity(DISABLED_ALPHA));
+                mark(format!("{}-check", self.testid), square)
+                    .data("slot", "checkbox")
+                    .widget(Widget {
+                        disabled,
+                        role: Some(Role::CheckBox),
+                        checked: Some(state),
+                        ..Widget::default()
+                    })
             }))
             .children(self.leading)
             .child(title)
@@ -268,6 +294,7 @@ impl RenderOnce for ItemRow {
             .focus(&focus)
             .selected(selected)
             .widget(Widget {
+                disabled,
                 role: Some(role),
                 label: Some(self.title),
                 checked: state,
