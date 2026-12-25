@@ -112,7 +112,8 @@ const PARTS = {
     mark: 'graph-edge',
     attr: '[data-dashed="true"]',
   },
-  'graph-node': { web: 'circle', mark: 'graph-node' },
+  // The web draws a node as concentric circles (halo, dot, rings); GPUI marks it once.
+  'graph-node': { web: 'circle:first-of-type', mark: 'graph-node' },
   'text-mark': { web: 'mark', mark: 'text-mark' },
   'error-tone': { web: '.text-error', mark: 'error-tone' },
   'proof-step-text': { web: 'span.select-text', mark: 'proof-step-text' },

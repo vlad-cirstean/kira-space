@@ -21,11 +21,14 @@ Owners: **main** = ADE, studio, other shell; **helper** = ops, proof, shell, rev
 `cards carry their variant` (card 6, expected 3). Likely cause, not confirmed: `dff5098bd1` added gallery entries and the
 spec counts stayed.
 
+State: fixed. The counts were updated after the red tree; `widgets/` passes 100 of 100 on GPUI.
+
 ## Unit tests
 
 `cargo test --workspace --no-fail-fast`: 471 passed, 3 failed.
 
 - wire: `kira-gallery` `every_public_widget_has_a_gallery_entry`: `controls::module_start`, `forms::pick_select` have none.
+  State: fixed, `cargo test -p kira-gallery` passes.
 - Not a failure: 2 `kira-wire` `contract` tests need `--features kira-wire/strict`; with it, `kira-wire` passes.
 
 ## GPUI pending failures (96)
@@ -48,8 +51,8 @@ read from the first failing step, not debugged.
 | helper | UI harness | Spec reads a DOM attribute, class, CSS property or option GPUI marks lack | 3 | `ade-v2-review` 60, `studio/proof-task-band` 59,75 |
 | helper | UI harness | Spec drives the browser page (`webPage`) | 2 | `ade-v2-review-deleted` 114, `ade-v2-review` 1238 |
 | helper | task band title bar | `title-drag` background is the band colour, spec expects transparent | 2 | `ade-v2-review` 82, `studio/proof-task-band` 26 |
-| wire | behaviour | Element, state or value missing or different (first failing step) | 1 | `github-links-browser` 59 |
-| wire | UI harness | Spec drives the browser page (`webPage`) | 1 | `graph-blank-rows` 320 |
+| wire | behaviour | Element, state or value missing or different (first failing step) | 1 | `github-links-browser` 59: fixed, passes and left the pending list |
+| wire | UI harness | Spec drives the browser page (`webPage`) | 1 | `graph-blank-rows` 320: stays pending, it races the browser layout worker and GPUI has none |
 
 ## Web driver (15 failed)
 
@@ -65,9 +68,9 @@ All 15 fail again in one rerun with 1 worker. Causes not debugged; no comparison
 | main | `studio/slick-grid` 276 | frame pacing check false |
 | main | `studio/tab-window-move` 524 | test timeout 60 s |
 | helper | `repo-review-interaction` 238 | comment text not shown |
-| wire | `graph-blank-rows` 241 | test timeout 60 s |
-| wire | `repo-graph-badges` 133 (2 cases), 144 | `graph-svg circle` matches 4 elements |
-| wire | `repo-graph-columns` 241 | row 3 not found |
+| wire | `graph-blank-rows` 241 | test timeout 60 s. Fixed: the spec waited for a frame under a frozen clock |
+| wire | `repo-graph-badges` 133 (2 cases), 144 | `graph-svg circle` matches 4 elements. Fixed: the part names one circle |
+| wire | `repo-graph-columns` 241 | row 3 not found. Fixed: the grid lost keyboard focus when the row scrolled out |
 
 ## Tier B look compare
 
