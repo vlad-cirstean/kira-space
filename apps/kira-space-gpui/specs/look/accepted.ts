@@ -87,5 +87,47 @@ export const ACCEPTED: Accepted[] = [
   // Agents.
   // API and variables.
   // Operations and special windows.
+  {
+    state: /^(automations|docker|proof-window)/,
+    testid:
+      /^(run-dialog-title|dialog-body|card|var-chip|automations-panel-title|script-row-name|disclosure-trigger|inline-state|run-start-shortcut|docker-panel-title|docker-sections?|docker-group-toggle|docker-tab|docker-detail-copy-id|docker-env-copy|key-value-(list|row)|markdown-(table|row|column-header|cell))$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason:
+      'hooks the web specs reach by role or tag, or elements the web leaves unnamed; GPUI marks them, drawing nothing extra',
+  },
+  {
+    testid: /^run-start$/,
+    prop: /^(text|x|w)$/,
+    reason: 'the web run forces the macOS glyphs; GPUI prints the chord names of the Linux host',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^proof-markdown$/,
+    gpui: /^#1b1b1e$/,
+    prop: /^text colour$/,
+    reason:
+      'the text view records no text, so GPUI states a copy in an unseen colour; the drawn words are in the picture',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^proof-markdown$/,
+    prop: /^(text left|text right|text centre y|text weight)$/,
+    reason:
+      'the stated copy is one unstyled run of the source, so its line places and weights are not those drawn',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^diagram-(bar|slice)$/,
+    prop: /^(x|y|w|h|opacity|radius|background)$/,
+    reason: 'GPUI draws the diagram as one picture; these marks are 1px stubs that state the count',
+  },
+  {
+    testid: /^docker-row-(name|image)$/,
+    prop: /^w$/,
+    reason:
+      "the web's span shrinks to its words and GPUI's cell takes the column; the words sit alike",
+  },
   // Shell.
 ];

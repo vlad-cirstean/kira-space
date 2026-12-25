@@ -28,18 +28,25 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 ## L5 operations and special windows
 
-- `kira-ui` `panel`, `Card` section titles, `SectionHeading`: draw uppercase as the web's (mark keeps the text). Looks `docker-module*`, `automations-panel*`, `operations*`. Open.
-- `kira-ui` `key_value_list`: data font for values. Look `docker-module--docker-container`. Open.
+Read by eye: all 18 L5 states. Look at last run: 773 paired nodes, 20574 values, 3736 differ,
+211 accepted, 0 missing. Most of the rest is below or shell chrome in page dumps (L6).
+
+- `kira-ui` `panel`, `Card` section titles, `SectionHeading`: draw uppercase as the web's (mark keeps the text). Looks `docker-module*`, `automations-panel*`. Open.
+- `kira-ui` `key_value_list`: data font for values, web row step. Looks `docker-module--docker-container`, `proof` headers. Open.
 - `kira-ui` `virtual_list`: per-row height; web group rows are single height, container rows double. Look `docker-module*`. Open.
 - `kira-ui` `log_lines`: borderless, elevated-fill variant; toggle group bordered (see L4 `segmented`). Look `docker-module--docker-logs`. Open.
-- `kira-ui` `form_checkbox`: label draws larger than `text-kira-sm` since rem is 16px. Look `docker-module--docker-container`. Open.
-- `kira-ui` tab strip: a scroll thumb shows under the Docker view tabs; the web hides it. Look `docker-module--docker-images`. Open.
+- `kira-ui` `form_checkbox`: label draws larger than the web's, box colour differs. Looks `docker-module*`, restore dialogs. Open.
+- `kira-ui` `SecondaryTabs`: no count beside a label, so section counts join the label text. Look `docker-module*`. Open.
+- `kira-ui` disabled button: web opacity 0.5, GPUI 1 on the mark. Look `docker-module--docker-container`. Open.
+- `kira-ui` picker trigger: bordered field (Docker endpoint chip is a ghost button). Look `docker-module*`. Open.
+- `kira-ui` tab strip: a scroll thumb shows over the Docker section tabs; the web hides it. Look `docker-module--docker-images`. Open.
+- `kira-ui` `ActionButton`: no full-width, left-aligned form ("Not restored" row). Look restore dialogs. Open.
 - `kira-ui`: a module start view as the web's `ModuleStart` (large title at the top); `empty_state` is centred and small. Look `automations-panel--runs-panel`. Open.
-- `kira-markdown` renderer (`gpui-base` text table): tables take the content width, as the web's; they fill the width now. Look `proof-window--proof-markdown-table-bar`. Open.
+- `gpui-base` (vendored) text table: tables take the content width, as the web's; they fill the width now. Look `proof-window--proof-markdown-table-bar`. Open.
 - `kira-shell` operations dock: data font for op rows and detail, segmented filter border, header cells marked. Looks `operations--*`, `colour-band--operations-connection-chips`. Open.
-- `kira-core` restore dialog: row text size and family, toggle radius, icons. Looks `docker-restore*`, `automations-module--runs-restore-dialog`. Open.
-- `kira-data` proof window: header, step tabs, shot buttons, console grid and editor font; no `ade-task-band` (fails `colour-band` "proof: window title band"). Looks `proof-window*`. Open.
-- shell approvals and `kira-git`: `colour-band` "approvals: header band and target chip" (`dialog-header` not visible) and "git: repo and worktree rows, repo tabs" (`repo-row` not found) fail on GPUI. Open.
+- `kira-connect`/shell connection tree: generic database icon, web shows the engine brand icon. Look `colour-band--operations-connection-chips`. Open.
+- `kira-data` proof window: no "Save screenshots" button; step tabs underlined and not truncated at long titles; step description size and weight; console grid borders, sort arrows hide the first `id` header; `NULL` not italic; table step opens the value viewer where the web does not. Looks `proof-window*`. Open.
+- shell approvals: header lacks the web's teal band and position badge. Look `colour-band--approvals-header`. Open.
 
 ## L2 git
 

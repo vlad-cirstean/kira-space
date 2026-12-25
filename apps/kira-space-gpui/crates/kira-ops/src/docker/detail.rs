@@ -10,6 +10,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
@@ -506,6 +507,7 @@ impl ContainerView {
                 .gap(px(lengths::S_2))
                 .mx(px(-lengths::S_2))
                 .pl(px(lengths::S_2))
+                .min_h(row_height(cx))
                 .font_family(DATA_FONT)
                 .child(muted(format!("{key}=")).text_scale(TextSize::Md))
                 .child(

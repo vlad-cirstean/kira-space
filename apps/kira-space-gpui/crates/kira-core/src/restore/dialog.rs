@@ -377,15 +377,21 @@ fn sections<V: RestoreDialog>(view: &V, listed: &[&Row], cx: &mut Context<V>) ->
         .chunk_by(|a, b| a.group == b.group)
         .map(|chunk| {
             let group = chunk[0].group.clone();
-            let mut section = div().flex().flex_col().child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(group.clone())),
-            );
+            let mut section = div()
+                .flex()
+                .flex_col()
+                .children((!group.is_empty()).then(|| {
+                    div()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(group.clone()))
+                }));
             for row in chunk {
                 section = section.child(draw_row(view, index, row, cx));
                 index += 1;
+            }
+            if group.is_empty() {
+                return section.into_any_element();
             }
             mark("restore-group", section)
                 .data("group", group)
