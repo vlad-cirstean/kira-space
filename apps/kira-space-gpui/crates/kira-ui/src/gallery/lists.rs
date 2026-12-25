@@ -20,8 +20,8 @@ use crate::scale::Space;
 use crate::style::{Density, FocusRing as _, KiraStyle as _};
 use crate::tokens::colours;
 use crate::tree::{
-    RowShell, TreeNode, matched_text, row_box, row_shell, row_shell_marked, row_surface, tree,
-    twisty_button,
+    RowShell, TreeNode, drag_count, drop_into, matched_text, roomy_row, row_box, row_shell,
+    row_shell_marked, row_surface, tree, twisty_button,
 };
 
 /// One page: every list widget in every state.
@@ -30,6 +30,32 @@ pub struct Lists;
 
 fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
     super::framed(title, 300.0, 220.0, body)
+}
+
+/// A tree row as a drop target and as a roomy row, and the count of a drag.
+fn drop_rows() -> impl IntoElement {
+    let shell = |key: &'static str| RowShell {
+        key: key.into(),
+        label: "src".into(),
+        depth: 0,
+        has_children: true,
+        expanded: false,
+        loading: false,
+        selected: false,
+        band: None,
+    };
+    let target = row_shell(&shell("gallery-row-drop"), "Expand".to_owned(), |_, _| {});
+    let roomy = row_shell(&shell("gallery-row-roomy"), "Expand".to_owned(), |_, _| {});
+    div()
+        .child(mark(
+            "gallery-row-drop",
+            drop_into(target).child(text("drop target")),
+        ))
+        .child(mark(
+            "gallery-row-roomy",
+            roomy_row(roomy).child(text("roomy row")),
+        ))
+        .child(mark("gallery-drag-count", drag_count().child(text("3"))))
 }
 
 fn labels() -> ComboboxLabels {
@@ -181,6 +207,7 @@ impl RenderOnce for Lists {
                 "Tree row shell, matched name",
                 div().h(Density::Compact.row_height()).child(shell_row()),
             ))
+            .child(section("Drop target, roomy row, drag count", drop_rows()))
             .child(section(
                 "Tree, collapsed, selection",
                 tree("gallery-tree-selected", sample_tree()).selected(Some("readme")),

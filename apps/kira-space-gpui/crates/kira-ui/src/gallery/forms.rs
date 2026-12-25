@@ -7,6 +7,7 @@ use gpui::{
     SharedString, Styled as _, Task, Window, div, px,
 };
 use gpui_component::IndexPath;
+use gpui_component::date_picker::DatePickerState;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::SelectState;
 
@@ -14,14 +15,16 @@ use super::controls::section;
 use crate::forms::pair_wrapping;
 use crate::forms::{
     Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
-    form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
-    form_textarea, icon_switch, input_group, number_stepper, pick_select, save_bar, search_field,
-    secret_input, section_heading, sync_placeholder, tags_input, tint_layer, toggle_button,
-    toggle_group,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, cell_textarea, date_field, error_text,
+    field, field_legend, form_checkbox, form_input, form_radio, form_radio_group, form_select,
+    form_switch, form_textarea, icon_switch, input_group, number_stepper, pick_select, save_bar,
+    search_field, secret_input, section_heading, sync_placeholder, tags_input, tint_layer,
+    toggle_button, toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
+use crate::scale::Height;
+use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths};
 use crate::{Fit, Width};
 
@@ -51,6 +54,8 @@ pub const WIDGETS: &[&str] = &[
     "inline_edit",
     "save_bar",
     "error_text",
+    "date_field",
+    "cell_textarea",
 ];
 
 pub struct FormsGallery {
@@ -59,6 +64,8 @@ pub struct FormsGallery {
     area: Entity<TextareaState>,
     area_invalid: Entity<TextareaState>,
     area_readonly: Entity<TextareaState>,
+    area_cell: Entity<TextareaState>,
+    date: Entity<DatePickerState>,
     tag_input: Entity<InputState>,
     select: Entity<SelectState<Vec<Choice>>>,
     picks: Entity<SelectState<Vec<Pick>>>,
@@ -140,6 +147,12 @@ impl FormsGallery {
                 .soft_wrap(false)
                 .placeholder("Notes")
         });
+        let area_cell = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .soft_wrap(false)
+                .default_value("cell value")
+        });
+        let date = cx.new(|cx| DatePickerState::new(window, cx).date_format("%Y-%m-%d"));
         let select = cx.new(|cx| {
             SelectState::new(
                 ["main", "develop", "release"]
@@ -184,6 +197,8 @@ impl FormsGallery {
             area,
             area_invalid,
             area_readonly,
+            area_cell,
+            date,
             tag_input,
             select,
             picks,
@@ -697,6 +712,16 @@ impl Render for FormsGallery {
                         |_, _, _| {},
                     )
                     .into_any_element(),
+                ]),
+            ))
+            .child(section(
+                "date_field, cell_textarea",
+                row(vec![
+                    date_field(&self.date, "%Y-%m-%d", "YYYY-MM-DD").into_any_element(),
+                    div()
+                        .tall(Height::Row)
+                        .child(cell_textarea("textarea-cell", &self.area_cell))
+                        .into_any_element(),
                 ]),
             ))
             .child(section(
