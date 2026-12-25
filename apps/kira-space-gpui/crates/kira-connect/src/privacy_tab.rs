@@ -10,13 +10,13 @@ use kira_ui::controls::colour_dot;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::ruled;
-use kira_ui::scale::PICKER_GLYPH;
+use kira_ui::scale::{BODY_LINE, PICKER_GLYPH};
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div,
+    Styled as _, Subscription, Window, div, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -308,6 +308,8 @@ impl FileDialog {
             .flex()
             .flex_col()
             .gap_by(Space::S5)
+            // Web's body leading: GPUI's default is looser and drops the review below the fold.
+            .line_height(relative(BODY_LINE))
             .child(self.overview(&kind, rules.len(), cx));
         let mut block = column(Space::S4).child(hint(t(
             cx,
