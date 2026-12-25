@@ -17,9 +17,12 @@ use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, discard_and_close, framed, primary_button,
+};
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -426,10 +429,7 @@ impl PortDialog {
 
     fn footer(&self, label: String, disabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
-        action_button("ade-port-apply")
-            .label(label)
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
+        primary_button("ade-port-apply", label, SubmitTone::Primary)
             .disabled(disabled)
             .pending(self.busy())
             .on_press(move |_, cx| this.update(cx, |this, cx| this.submit(cx)))

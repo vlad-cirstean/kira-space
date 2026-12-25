@@ -5,10 +5,11 @@ use gpui::{
     SharedString, Styled as _, Subscription, Window, WindowId, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{framed, primary_button};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -515,10 +516,8 @@ impl PlanView {
             .child(tags)
             .children(error)
             .child(kira_ui::controls::muted(hint));
-        let button = action_button("ade-sandbox-hosts-save")
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
-            .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+        let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
+        let button = primary_button("ade-sandbox-hosts-save", label, SubmitTone::Primary)
             .pending(self.hosts_save.pending())
             .on_press(move |_, cx| save.update(cx, |this, cx| this.save_hosts(cx)));
         let shell = framed(
