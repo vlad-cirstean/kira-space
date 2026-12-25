@@ -544,7 +544,7 @@ test('typed text, layout characters included, reaches the pty as it is', async (
   control.respond(IPC.tabsInbound, [arriving('t7', 'ready')]);
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('ready');
-  await page.locator(part('terminal-rows')).click();
+  await page.locator(part('terminal-screen')).click();
   await page.keyboard.type('a@ é {}');
   await expect.poll(() => written(control, 't7')).toBe('a@ é {}');
 });
