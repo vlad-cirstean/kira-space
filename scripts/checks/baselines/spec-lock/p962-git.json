@@ -17,6 +17,12 @@
       "old": "b816f868053f29a7799d9ce21098effffca63780",
       "new": "edc6a162190d48d97b6c96bcda67b5a1e0990125",
       "reason": "Cover the pending-refresh dot and the toolbar tooltips"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "ec46f3aead795c77db75b08fe98bfa32087e310f",
+      "new": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
+      "reason": "Cover the no-repository picker"
     }
   ]
 }

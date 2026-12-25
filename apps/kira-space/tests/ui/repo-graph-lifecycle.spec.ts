@@ -4,6 +4,7 @@ import { gitStreamEmit, gitStreamRequests, installGitStreamMock } from './suppor
 import {
   manyRowShas,
   manyRows,
+  openPortGraph,
   openPortGraphWithFile,
   PORT_CONTROL,
   PORT_REPO,
@@ -108,4 +109,19 @@ test("bug 1 regression: disposing another mount's lease leaves the graph live", 
     .toBe(before + 1);
   await expect(connectionStateIn(page, 'repo-graph-host')).toHaveText('connected');
   await expect(page.locator('[data-testid="boot-error"]')).toHaveCount(0);
+});
+
+test('a folder that is no repository is offered to open again', async ({ relaunch }) => {
+  const page = await openPortGraph(relaunch, {
+    results: { 'repo.open': { kind: 'notARepository', path: PORT_REPO.root } },
+  });
+  const panel = page.locator('[data-testid="no-repository-panel"]');
+  await expect(panel).toContainText('Open a repository');
+  const opens = async () => (await gitStreamRequests(page)).filter((m) => m === 'repo.open').length;
+  await expect.poll(opens).toBeGreaterThan(0);
+  const before = await opens();
+
+  await page.locator(`[data-testid="no-repository-option-${PORT_REPO.root}"]`).click();
+  await expect.poll(opens).toBe(before + 1);
+  await expect(panel).toBeVisible();
 });
