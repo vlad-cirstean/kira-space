@@ -20,6 +20,7 @@ use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
 use crate::forms::framed;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, selectable, text};
+use crate::overlay::{tooltip_card, tooltip_of};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
@@ -612,6 +613,7 @@ struct Extras {
     joined: (bool, bool),
     count: Option<(SharedString, SharedString)>,
     icon_only: bool,
+    tooltip: Option<SharedString>,
 }
 
 /// A toggle inside a row.
@@ -634,6 +636,7 @@ fn joined_toggle(
         joined,
         count,
         icon_only,
+        tooltip,
     } = extras;
     // A toggle without a glyph would draw empty.
     let icon_only = icon_only && glyph.is_some();
@@ -662,6 +665,9 @@ fn joined_toggle(
         .font_weight(FontWeight::MEDIUM)
         .cursor_default()
         .focus_ring()
+        .when_some(tooltip, |el, line| {
+            el.tooltip(tooltip_of(tooltip_card(line)))
+        })
         .when(variant == ToggleVariant::Text, |el| {
             el.h_auto()
                 .min_w_0()
@@ -747,6 +753,7 @@ pub struct ToggleGroup {
     counts: Vec<Option<SharedString>>,
     count_testid: SharedString,
     icon_only: bool,
+    tooltips: Vec<SharedString>,
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -768,6 +775,7 @@ pub fn toggle_group(
         counts: Vec::new(),
         count_testid: SharedString::default(),
         icon_only: false,
+        tooltips: Vec::new(),
     }
 }
 
@@ -788,6 +796,13 @@ impl ToggleGroup {
     #[must_use]
     pub fn icon_only(mut self) -> Self {
         self.icon_only = true;
+        self
+    }
+
+    /// A hover line per item, in item order.
+    #[must_use]
+    pub fn tooltips(mut self, tooltips: Vec<SharedString>) -> Self {
+        self.tooltips = tooltips;
         self
     }
 
@@ -852,6 +867,7 @@ impl gpui::RenderOnce for ToggleGroup {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let count = self.items.len();
         let (counts, count_testid) = (self.counts, self.count_testid);
+        let tooltips = self.tooltips;
         let prefix = self.item_prefix.unwrap_or_else(|| self.testid.clone());
         let joins = self.variant == ToggleVariant::Outline;
         let focuses: Vec<FocusHandle> = self
@@ -890,6 +906,7 @@ impl gpui::RenderOnce for ToggleGroup {
                             .and_then(|count| count.clone())
                             .map(|count| (count_testid.clone(), count)),
                         icon_only: self.icon_only,
+                        tooltip: tooltips.get(index).cloned(),
                     },
                     window,
                     cx,
