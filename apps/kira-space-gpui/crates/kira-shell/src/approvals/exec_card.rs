@@ -1,6 +1,7 @@
 //! What one command does: a field per concern, its notes beside it, and the exact command.
 
 use kira_ui::column;
+use kira_ui::controls::data_text;
 use kira_ui::scale;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
@@ -559,7 +560,7 @@ impl ExecCard {
     }
 
     fn plain(&self) -> AnyElement {
-        let raw = div().font_data().child(text(self.raw.clone()));
+        let raw = data_text(self.raw.clone());
         mark(format!("{}-raw", self.prefix), raw).into_any_element()
     }
 

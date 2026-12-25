@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::surface::Surface as _;
@@ -19,7 +20,6 @@ use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONFIG_SYNC_SERVICE_DISMISS, ConfigSyncDismissArgs};
 
 use super::{ConfigSync, open_review};
@@ -103,11 +103,9 @@ impl ToastHost {
             .child(text(t(cx, space::CONFIG_SYNC_TOAST_TITLE_STATUS, &[])))
             .child(mark(
                 "config-sync-toast-count",
-                div()
+                muted(count)
                     .text_scale(TextSize::Sm)
-                    .line_height(gpui::relative(scale::BODY_LINE))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(count)),
+                    .line_height(gpui::relative(scale::BODY_LINE)),
             ));
         let card = row(Space::S5)
             .pad(Space::S5)

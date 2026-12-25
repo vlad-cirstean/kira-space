@@ -2,6 +2,10 @@
 //! number field that blocks Save while its text is wrong, and a row of choices.
 
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use std::collections::{BTreeSet, HashMap};
@@ -18,11 +22,10 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::forms::{ToggleSize, ToggleVariant, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
 
-use super::{muted, reset_button};
+use super::reset_button;
 
 /// The fields whose text the draft cannot hold, by dialog draft. Save waits while one is listed.
 #[derive(Default)]
@@ -140,7 +143,7 @@ impl SwitchRow {
             .min_w_0()
             .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
         if let Some(description) = self.description {
-            body = body.child(muted(description));
+            body = body.child(hint(description));
         }
         let pair = row(Space::S3)
             .flex_1()
@@ -180,11 +183,7 @@ pub(crate) fn headed(
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(label)),
-                )
+                .child(muted(label))
                 .child(reset_button(reset_testid.to_owned(), at_default, cx, reset)),
         )
         .child(body)
@@ -339,12 +338,12 @@ impl NumberField {
             Some(error) => {
                 body = body.child(mark(
                     format!("{}-error", self.testid),
-                    div().text_color(colours::ERROR.hsla()).child(text(error)),
+                    toned(Tone::Error, error),
                 ));
             }
             None => {
                 if let Some(help) = help {
-                    body = body.child(mark(format!("{}-description", self.testid), muted(help)));
+                    body = body.child(mark(format!("{}-description", self.testid), hint(help)));
                 }
             }
         }
