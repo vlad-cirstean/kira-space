@@ -8,16 +8,16 @@ use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, pressed,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
+    picker_trigger, pressed,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -49,12 +49,11 @@ impl GrpcView {
         let chip = (!state.service.is_empty() && !state.method.is_empty()).then(|| {
             mark(
                 "grpc-method-chip",
-                div()
-                    .flex_none()
-                    .text_scale(kira_ui::style::TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
+                chip_box()
+                    .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(format!("{}/{}", state.service, state.method))),
             )
+            .font_data()
             .into_any_element()
         });
         let missing = self.unresolved_names();
@@ -120,11 +119,8 @@ impl GrpcView {
             .held
             .as_ref()
             .is_none_or(|s| s.services.iter().all(|s| s.methods.is_empty()));
-        action_button("grpc-method-select")
-            .content(div().min_w_0().truncate().child(text(label)))
+        picker_trigger("grpc-method-select", div().child(text(label)))
             .name(t(cx, studio::GRPC_METHOD_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
             .disabled(none)
             .data("value", format!("{}/{}", state.service, state.method))
             .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
@@ -187,10 +183,14 @@ impl GrpcView {
         bar_row()
             .child(refresh)
             .child(stop)
-            .child(div().flex_1().min_w_0().child(mark(
-                "grpc-target-field",
-                div().child(self.target_field.clone()),
-            )))
+            .child(
+                div().flex_1().min_w_0().child(mark(
+                    "grpc-target-field",
+                    div()
+                        .font_family(DATA_FONT)
+                        .child(self.target_field.clone()),
+                )),
+            )
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)

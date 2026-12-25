@@ -15,9 +15,12 @@ use kira_studio::api::request::{ResponsePane, ResponseView};
 use kira_studio::beautify::{self, Mode};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::controls::{
+    AlertVariant, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
+};
 use kira_ui::forms::{ToggleItem, search_field, toggle_group};
 use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
@@ -466,10 +469,12 @@ impl HttpView {
                 div()
                     .flex()
                     .gap(px(lengths::S_3))
+                    .text_scale(TextSize::Sm)
+                    .font_family(DATA_FONT)
                     .child(
                         div()
                             .flex_none()
-                            .w(px(160.0))
+                            .min_w(px(160.0))
                             .text_color(colours::FG_MUTED.hsla())
                             .child(text(h.name.clone())),
                     )

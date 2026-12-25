@@ -16,6 +16,7 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
 use kira_ui::mark::text;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
@@ -27,7 +28,7 @@ use super::status::status_chip;
 use super::view::HttpView;
 use crate::request::{
     HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, RequestView as _, Snapshot,
-    is_private,
+    chip_box, is_private,
 };
 
 pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
@@ -248,15 +249,16 @@ impl HttpView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let subtle = colours::FG_SUBTLE.hsla();
+        let muted = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
         let mut meta = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_2))
             .child(self.row_check(entry, cx))
-            .child(div().min_w(px(64.0)).child(at.clone()))
+            .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
             .child(
-                div()
+                chip_box()
                     .text_color(crate::row::method_colour(&entry.method).hsla())
                     .child(text(entry.method.clone())),
             )
@@ -272,7 +274,7 @@ impl HttpView {
             entry.environment.clone(),
         ] {
             if !value.is_empty() {
-                meta = meta.child(div().text_color(subtle).child(text(value)));
+                meta = meta.child(div().text_color(muted).child(text(value)));
             }
         }
         meta = meta
@@ -284,6 +286,7 @@ impl HttpView {
             .flex_col()
             .px(px(lengths::S_3))
             .py(px(lengths::S_1))
+            .text_scale(TextSize::Sm)
             .child(meta);
         if show_url {
             row = row.child(
