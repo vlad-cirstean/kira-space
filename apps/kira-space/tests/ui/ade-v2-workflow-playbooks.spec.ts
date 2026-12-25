@@ -32,6 +32,17 @@ test('the list shows playbooks with their phases', async ({ relaunch }) => {
   await expect(page.locator(t('ade-wf-md'))).toBeVisible();
 });
 
+test('playbook rows are reached with Tab and opened with Space', async ({ relaunch }) => {
+  const { window: page } = await openWorkflows(relaunch, [withPlaybooks]);
+  const rows = page.locator(t('ade-wf-row'));
+  await expect(rows).toHaveCount(3);
+  await rows.nth(0).focus();
+  await page.keyboard.press('Tab');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(rows.nth(1)).toHaveAttribute('data-selected', 'true');
+});
+
 test('a playbook opens in the markdown editor; typing then Cmd+S saves the text', async ({
   relaunch,
 }) => {

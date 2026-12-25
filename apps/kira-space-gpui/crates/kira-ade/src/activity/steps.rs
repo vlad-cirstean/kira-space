@@ -11,6 +11,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::controls::inked;
 use kira_ui::controls::{BadgeVariant, badge, progress};
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -212,12 +213,7 @@ impl PlanView {
             .text_color(face.colour.hsla())
             .children((step.mark != "pending").then(|| icon(face.glyph).sized(IconSize::Xs)))
             .child(state);
-        let name = mark(
-            "ade-step-rail-name",
-            div()
-                .text_color(name_colour.hsla())
-                .child(text(step.name.clone())),
-        );
+        let name = mark("ade-step-rail-name", inked(name_colour, step.name.clone()));
         let mut line = kira_ui::row(Space::S0)
             .flex_wrap()
             .min_w_0()
@@ -265,9 +261,12 @@ impl PlanView {
             line = line.child(mark(
                 "ade-step-rail-on-fail",
                 row(Space::S2)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(icon("reply").sized(IconSize::Xs))
-                    .child(text(words)),
+                    .child(
+                        icon("reply")
+                            .sized(IconSize::Xs)
+                            .ink(colours::FG_MUTED.hsla()),
+                    )
+                    .child(muted(words)),
             ));
         }
         let note = match (current, step.reason.is_empty()) {

@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, query::Query};
+use kira_ui::controls::muted as quiet;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, clipped,
     colour_chip,
@@ -19,9 +20,8 @@ use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_ui::{column, row};
-use kira_ui::{icon, mark, text};
+use kira_ui::{icon, mark};
 use kira_wire::adewire::{HostLinkArgs, HostLinkTarget, LinkReading, LinkTextArgs};
 use kira_wire::bridge;
 
@@ -196,7 +196,6 @@ impl PlanView {
     }
 
     fn target_block(&self, cx: &mut Context<Self>) -> AnyElement {
-        let muted = colours::FG_MUTED.hsla();
         let block = column(Space::S2).pad(Space::S4);
         let Some(state) = self
             .add
@@ -256,7 +255,6 @@ impl PlanView {
             .child(button);
         let facts = row(Space::S2)
             .flex_wrap()
-            .text_color(muted)
             .when(request.is_some(), |facts| {
                 facts.child(branch_chip(target.branch.clone(), ChipVariant::Default))
             })
@@ -278,7 +276,7 @@ impl PlanView {
                     space::ADE_ADD_LINK_AUTHOR_LABEL,
                     &[("author", Arg::Text(target.author.clone()))],
                 );
-                facts.child(text(words))
+                facts.child(quiet(words))
             });
         let on_task = taken.then(|| {
             let words = t(cx, space::ADE_ADD_LINK_ON_TASK_LABEL, &[]);

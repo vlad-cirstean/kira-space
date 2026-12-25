@@ -3,18 +3,20 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Window, div, px,
+    AnyElement, Context, FocusHandle, IntoElement, ParentElement as _, Render, SharedString,
+    Styled as _, Window, div, px,
 };
 
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
     QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
-    chip, clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
-    error_alert, flush_detail_section, inline_state, kbd, key_value_list, key_value_row, meter,
-    module_start, path_chip, progress, progress_toned, query_view, save_error, script_progress,
-    skeleton, spinner, split_button, status_dot, value_chip,
+    chip, clamped, clipped_medium, code_block, colour_chip, colour_dot, detail_section, disclosure,
+    empty_state, error_alert, error_alert_around, error_chip, flush_detail_section, focus_for,
+    full_error, glyph_line_sm, inline_state, kbd, key_value_list, key_value_row, meter,
+    module_start, muted_xs_of, path_chip, progress, progress_toned, query_view, row_error,
+    save_error, script_progress, skeleton, spinner, split_button, status_dot, subtle, value_button,
+    value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -56,6 +58,15 @@ pub const WIDGETS: &[&str] = &[
     "key_value_row",
     "code_block",
     "table",
+    "value_button",
+    "clipped_medium",
+    "glyph_line_sm",
+    "muted_xs_of",
+    "subtle",
+    "error_chip",
+    "full_error",
+    "row_error",
+    "error_alert_around",
 ];
 
 /// A labelled row of states.
@@ -409,8 +420,9 @@ fn marks() -> impl IntoElement {
 }
 
 impl Render for ControlsGallery {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
+        let value_focus = focus_for(&SharedString::from("gallery-value"), window, cx);
         // Two columns keep every widget inside the window, as the web page is.
         let column = || {
             div()
@@ -646,9 +658,48 @@ impl Render for ControlsGallery {
                                 .into_any_element(),
                         ],
                     ))
-                    .child(section("query_view", query_states())),
+                    .child(section("query_view", query_states()))
+                    .child(section("quiet words", quiet_words(&value_focus)))
+                    .child(section("row errors", row_errors())),
             )
     }
+}
+
+fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
+    let press: Press = Rc::new(|_, _| {});
+    vec![
+        div()
+            .flex()
+            .wide(Width::W40)
+            .child(value_button("gallery-value", focus, "8080", false, press))
+            .into_any_element(),
+        clipped_medium("Leading title").into_any_element(),
+        glyph_line_sm("folder", text("Small glyph line"), colours::FG_MUTED).into_any_element(),
+        muted_xs_of(text("2 min ago")).into_any_element(),
+        subtle("Subtle words").into_any_element(),
+    ]
+}
+
+fn row_errors() -> Vec<AnyElement> {
+    let line = |body: AnyElement| div().flex().wide(Width::W60).child(body).into_any_element();
+    vec![
+        line(
+            error_chip(
+                "gallery-error-chip",
+                "gallery-error-chip",
+                "Show the error",
+                "Connection refused",
+                |_, _, _| {},
+            )
+            .into_any_element(),
+        ),
+        line(row_error("Connection refused").into_any_element()),
+        line(full_error("dial tcp 127.0.0.1:5432: connection refused").into_any_element()),
+        line(
+            error_alert_around("gallery-error-around", text("Could not connect"))
+                .into_any_element(),
+        ),
+    ]
 }
 
 fn query_states() -> Vec<AnyElement> {

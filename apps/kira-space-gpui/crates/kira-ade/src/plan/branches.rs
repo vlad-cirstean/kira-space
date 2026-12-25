@@ -2,6 +2,7 @@
 //! buttons that add a repo or a branch.
 
 use kira_ui::column;
+use kira_ui::controls::icon_button;
 use kira_ui::controls::{Press, Tone, error_alert, pressable, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, IconSize, Space};
@@ -703,15 +704,9 @@ pub(super) fn branch_menu_button(
     cx: &App,
 ) -> AnyElement {
     let (view, branch) = (view.clone(), row.id.clone());
-    let button = action_button(SharedString::from(format!(
-        "ade-task-branch-edit-{}",
-        row.id
-    )))
-    .icon("edit")
-    .name(t(cx, space::ADE_TASK_TAB_BRANCH_MENU_TRIGGER_ARIA, &[]))
-    .variant(ButtonVariant::Toolbar)
-    .size(ButtonSize::KiraIcon)
-    .on_press(move |window, cx| {
+    let testid = SharedString::from(format!("ade-task-branch-edit-{}", row.id));
+    let label = t(cx, space::ADE_TASK_TAB_BRANCH_MENU_TRIGGER_ARIA, &[]);
+    let button = icon_button(testid, "edit", label).on_press(move |window, cx| {
         view.update(cx, |this, cx| this.open_branch_menu(&branch, window, cx));
     });
     mark("ade-task-branch-menu", div().child(button))

@@ -78,9 +78,12 @@ impl TaskTag {
             .flex_none()
             .role(Role::Image)
             .aria_label(SharedString::from(label.clone()))
-            .text_color(tone_colour(tone).hsla())
             .delayed_tooltip(tooltip_of(tooltip_card(label).hint(tip)))
-            .child(icon(glyph).sized(IconSize::Sm));
+            .child(
+                icon(glyph)
+                    .sized(IconSize::Sm)
+                    .ink(tone_colour(tone).hsla()),
+            );
         mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
