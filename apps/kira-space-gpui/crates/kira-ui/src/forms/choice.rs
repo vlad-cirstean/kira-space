@@ -784,8 +784,8 @@ pub struct ToggleGroup {
     tooltips: Vec<SharedString>,
 }
 
-/// A switch between two views drawn as icon toggles: `icons` pair with `items`, `second` presses the
-/// second one and `on_change` runs with the same flag for the press.
+/// A switch between two views drawn as icon toggles. `icons` pair with `items`, `second` presses
+/// the second one, and `on_change` runs with the same flag for the press.
 pub fn icon_switch(
     testid: impl Into<SharedString>,
     mut items: Vec<ToggleItem>,
