@@ -377,7 +377,8 @@ only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `
 | `ui-gpui (Linux, shard N/4)` | `ubuntu-24.04` | The UI specs on the GPUI test host, fail-fast off |
 | `ui-gpui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui-gpui |
 | `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
-| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), then `verify:packaging` |
+| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
+| `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
 | `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit), then the `screenshots` project (site shots; a console error or fixture miss fails the PR) |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
@@ -598,7 +599,7 @@ gone.
    GitHub Actions. Add these checks: `checks (macOS)`, `checks (Linux)`, `ui (Linux)`,
    `ui-extra (Linux)`, `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`,
    `test-matrix (Linux)`, `db-compat (Linux)`, `rust (Linux)`, `ui-gpui (Linux)`,
-   `gpui-window (Linux)`, `app (macOS)`. Each matrix job (ui shards, ui-gpui shards, go shards, test-matrix groups,
+   `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`. Each matrix job (ui shards, ui-gpui shards, go shards, test-matrix groups,
    db-compat min/max) gates through its aggregate; never list leg names or `go-split (Linux)`. Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges
    the moment it is enabled.
