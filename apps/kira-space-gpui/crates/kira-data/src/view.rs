@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
     HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, div, px,
+    Styled as _, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::announce::announce;
@@ -31,6 +31,7 @@ use kira_ui::controls::{
     AlertVariant, Badge, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
 use kira_ui::icon::engine_icon;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::overlay::{TextPrompt, text_prompt};
 use kira_wire::Json;
@@ -570,7 +571,7 @@ pub(crate) fn truncated_badge(
     div()
         .id((testid, at))
         .flex_none()
-        .tooltip(tooltip(tip, None))
+        .delayed_tooltip(tooltip(tip, None))
         .child(badge)
         .into_any_element()
 }
