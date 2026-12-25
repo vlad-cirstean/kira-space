@@ -63,6 +63,16 @@ pub fn inked(colour: Colour, body: impl Into<SharedString>) -> Div {
     div().text_color(colour.hsla()).child(text(body.into()))
 }
 
+/// [`inked`] in medium weight: a figure that leads its row.
+pub fn inked_medium(colour: Colour, body: impl Into<SharedString>) -> Div {
+    inked(colour, body).medium()
+}
+
+/// [`inked`] in semibold weight: the word a command or request turns on.
+pub fn inked_semibold(colour: Colour, body: impl Into<SharedString>) -> Div {
+    inked(colour, body).semibold()
+}
+
 /// Text that came from data and draws its own marks: a box in the data font around it.
 pub fn data_of(body: impl IntoElement) -> Div {
     div().min_w_0().font_data().child(body)

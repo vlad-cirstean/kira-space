@@ -327,11 +327,10 @@ fn draw_row<V: RestoreDialog>(
                 .items_center()
                 .gap(px(lengths::S_5))
                 .min_w_0()
-                // A spinner is one narrower than a checkbox.
                 .pl(px(if ready {
                     UNDER_LABEL
                 } else {
-                    UNDER_LABEL - 1.0
+                    scale::RESTORE_UNDER_SPINNER
                 }))
                 .font_family(DATA_FONT);
             if !row.detail.is_empty() {

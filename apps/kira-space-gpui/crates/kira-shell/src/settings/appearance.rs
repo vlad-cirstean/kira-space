@@ -296,14 +296,13 @@ impl AppearancePane {
     }
 }
 
-/// The preview's fixed column widths.
-const GUTTER_W: f32 = 36.0;
-
 /// Two sample rows at the chosen density; sample data, not wording.
 fn preview(height: f32) -> impl IntoElement {
     let fixed = |width: f32| ColumnWidth::Fixed(px(width));
     let columns = [
-        table_column("").width(fixed(GUTTER_W)).gutter(),
+        table_column("")
+            .width(fixed(kira_ui::scale::PREVIEW_GUTTER_W))
+            .gutter(),
         table_column("id").width(fixed(kira_ui::scale::DENSITY_ID_W)),
         table_column("email"),
     ];

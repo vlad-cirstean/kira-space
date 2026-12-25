@@ -119,19 +119,17 @@ impl Toolbar {
                 .pad_x(Space::S3)
                 .pad_y(Space::S2),
             ToolbarKind::Popover => line().gap_by(Space::S2).pad(Space::S2),
-            ToolbarKind::Footer => line()
-                .justify_end()
-                .gap_by(Space::S2)
-                .pad_x(Space::S3)
-                .pad_y(Space::S2)
-                .border_t_1()
-                .edge(),
-            ToolbarKind::WindowFooter => line()
-                .gap_by(Space::S4)
-                .pad_x(Space::S5)
-                .pad_y(Space::S4)
-                .border_t_1()
-                .edge(),
+            ToolbarKind::Footer | ToolbarKind::WindowFooter => {
+                let bar = line().border_t_1().edge();
+                if self.kind == ToolbarKind::Footer {
+                    bar.justify_end()
+                        .gap_by(Space::S2)
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
+                } else {
+                    bar.gap_by(Space::S4).pad_x(Space::S5).pad_y(Space::S4)
+                }
+            }
         }
     }
 }

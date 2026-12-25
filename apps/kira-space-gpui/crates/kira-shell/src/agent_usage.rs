@@ -2,7 +2,7 @@
 //! active provider's names that catalog messages take.
 
 use kira_ui::column;
-use kira_ui::controls::inked;
+use kira_ui::controls::inked_medium;
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
@@ -247,7 +247,7 @@ impl AgentUsageItem {
 
 fn limit_value(line: &Line) -> AnyElement {
     let used = line.tone.map_or(colours::FG, Tone::colour);
-    let used = inked(used, line.used.clone()).medium();
+    let used = inked_medium(used, line.used.clone());
     column(Space::S0)
         .child(mark("agent-usage-tip-used", used))
         .child(div().wide(Width::W40).pad_y(Space::S2).child(mark(

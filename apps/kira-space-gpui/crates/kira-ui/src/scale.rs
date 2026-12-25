@@ -109,6 +109,10 @@ pub const TITLE_LINE: f32 = 18.0;
 /// The least widths of the status bar's figures, the web's `5ch` and `9ch`.
 pub const METRIC_CPU_W: f32 = 34.7;
 pub const METRIC_MEM_W: f32 = 62.45;
+/// The gutter column of the row density preview.
+pub const PREVIEW_GUTTER_W: f32 = 36.0;
+/// Where a waiting restore row's text starts: its spinner is one narrower than a checkbox.
+pub const RESTORE_UNDER_SPINNER: f32 = 21.0;
 /// The line that names a restore row.
 pub const RESTORE_HEAD_H: f32 = 18.0;
 /// The indent of the rows that cannot be restored.

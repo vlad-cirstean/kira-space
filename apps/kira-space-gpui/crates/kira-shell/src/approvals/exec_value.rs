@@ -1,9 +1,9 @@
 //! One value of an exec field, drawn by its shape, in the theme's syntax colours.
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_core::view::method::method_colour;
 use kira_ui::controls::inked;
+use kira_ui::controls::inked_semibold;
 use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
@@ -40,11 +40,13 @@ fn token(token: &Token, first: bool) -> AnyElement {
     } else {
         format!(" {}", token.text)
     };
-    let el = inked(colour(&token.kind), words)
-        .min_w_0()
-        .when(matches!(token.kind.as_str(), "bin" | "verb"), |el| {
-            el.semibold()
-        });
+    let ink = colour(&token.kind);
+    let el = if matches!(token.kind.as_str(), "bin" | "verb") {
+        inked_semibold(ink, words)
+    } else {
+        inked(ink, words)
+    };
+    let el = el.min_w_0();
     mark("exec-token", el)
         .data("token", token.kind.clone())
         .into_any_element()
