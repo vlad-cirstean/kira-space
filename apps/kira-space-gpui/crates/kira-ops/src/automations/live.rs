@@ -4,7 +4,7 @@ use super::strip::smart_badge;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::muted;
+use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
 use kira_ui::scale::RUNS_MAX_SHARE;
@@ -24,7 +24,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, action_button, badge, disclosure, inline_state,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, Run};
@@ -104,10 +104,7 @@ impl LiveRuns {
             })
             .child(title)
             .child(name)
-            .child(mark(
-                "run-elapsed",
-                muted(elapsed_text(run, now)).text_scale(TextSize::Sm),
-            ));
+            .child(mark("run-elapsed", muted_sm(elapsed_text(run, now))));
         let mut row = row(Space::S2)
             .pad_x(Space::S3)
             .pad_y(Space::S1)

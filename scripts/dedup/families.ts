@@ -518,7 +518,7 @@ export const FAMILIES: readonly Family[] = [
       body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
       notIn: /(?:^|\/)crates\/kira-ui\//,
     },
-    lib: { rs: /(?<!fn )\b(?:muted|hint|note|toned|data_text)\(/ },
+    lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
   },
 ];
 

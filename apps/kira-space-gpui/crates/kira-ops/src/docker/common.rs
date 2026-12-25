@@ -2,7 +2,7 @@
 //! measurements and the focus of list rows.
 
 use gpui_component::{h_flex, v_flex};
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -552,5 +552,5 @@ pub(super) fn figure(
             testid,
             div().text_scale(TextSize::Lg).child(text(value)),
         ))
-        .child(muted(note).text_scale(TextSize::Sm))
+        .child(muted_sm(note))
 }

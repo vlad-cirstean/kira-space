@@ -3,7 +3,7 @@
 use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
@@ -245,15 +245,14 @@ impl OverviewView {
             )
             .child(mark(
                 "docker-engine-counts",
-                muted(t(
+                muted_sm(t(
                     cx,
                     docker::ENGINE_COUNTS_LABEL,
                     &[
                         ("stopped", engine.stopped.into()),
                         ("paused", engine.paused.into()),
                     ],
-                ))
-                .text_scale(TextSize::Sm),
+                )),
             ));
         let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
             column(Space::S2)
@@ -312,7 +311,7 @@ impl OverviewView {
                             .w_full()
                             .child(icon(glyph).sized(IconSize::Sm))
                             .child(spacer().child(text(label)))
-                            .child(muted(count.to_string()).text_scale(TextSize::Sm))
+                            .child(muted_sm(count.to_string()))
                             .child(icon("chevron-right").sized(IconSize::Xs)),
                     )
                     .on_press(move |_, cx| {
@@ -450,7 +449,7 @@ impl OverviewView {
             .into_any_element();
         let list = focus.watch(list);
         let head = |label: String, width: Option<f32>| {
-            let cell = muted(label).text_scale(TextSize::Sm);
+            let cell = muted_sm(label);
             match width {
                 Some(width) => cell.w(px(width)).flex_none(),
                 None => cell.flex_1().min_w_0(),
@@ -545,12 +544,11 @@ fn table_row(
             .child(usage_bar(share))
     };
     let dash = || {
-        muted(if running {
+        muted_sm(if running {
             "…".to_owned()
         } else {
             display_value(None)
         })
-        .text_scale(TextSize::Sm)
     };
     let (cpu, mem) = match sample.filter(|_| running) {
         Some(s) => (
@@ -571,7 +569,7 @@ fn table_row(
                 .child(text(container.name.clone())),
         )
         .when(!container.compose_project.is_empty(), |el| {
-            el.child(muted(container.compose_project.clone()).text_scale(TextSize::Sm))
+            el.child(muted_sm(container.compose_project.clone()))
         });
     let body = row_body(container.id.clone(), focus)
         .gap_by(Space::S4)
@@ -595,7 +593,7 @@ fn table_row(
                 .wide(Width::W24)
                 .flex_none()
                 .truncated(Truncate::End)
-                .child(muted(display_value(Some(&ports))).text_scale(TextSize::Sm)),
+                .child(muted_sm(display_value(Some(&ports)))),
         )
         .child(div().wide(Width::W24).flex_none().child(cpu))
         .child(div().w(px(CONTAINER_MEM_W)).flex_none().child(mem))
@@ -639,11 +637,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
             docker::DISK_COUNT_ACTIVE_LABEL,
             docker::DISK_RECLAIMABLE_LABEL,
         ]
-        .map(|label| {
-            muted(t(cx, label, &[]))
-                .text_scale(TextSize::Sm)
-                .into_any_element()
-        }),
+        .map(|label| muted_sm(t(cx, label, &[])).into_any_element()),
     ));
     for disk in disk_rows(usage) {
         let c = disk.category;
@@ -674,8 +668,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     ));
     let volumes = volume_sizes(usage);
     if !volumes.shown.is_empty() {
-        table = table
-            .child(muted(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])).text_scale(TextSize::Sm));
+        table = table.child(muted_sm(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
         for volume in volumes.shown {
             let body = layout::row(Space::S4)
                 .items_baseline()
@@ -694,10 +687,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                 docker::DISK_MORE_LABEL,
                 &[("count", volumes.more.into())],
             );
-            table = table.child(mark(
-                "docker-disk-more",
-                muted(more).text_scale(TextSize::Sm),
-            ));
+            table = table.child(mark("docker-disk-more", muted_sm(more)));
         }
     }
     table.into_any_element()

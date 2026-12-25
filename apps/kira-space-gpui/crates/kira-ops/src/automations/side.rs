@@ -2,7 +2,7 @@
 
 use super::strip::smart_badge;
 use gpui_component::v_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::note;
 use kira_ui::layout;
 use kira_ui::layout::spacer;
@@ -1221,9 +1221,7 @@ fn row_shelled(
 }
 
 fn row_line(words: impl Into<SharedString>) -> gpui::Div {
-    muted(words)
-        .text_scale(TextSize::Sm)
-        .truncated(Truncate::End)
+    muted_sm(words).truncated(Truncate::End)
 }
 
 fn script_row(

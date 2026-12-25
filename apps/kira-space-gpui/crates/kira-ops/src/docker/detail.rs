@@ -2,8 +2,8 @@
 
 use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
-use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::panel::detail_header;
@@ -350,7 +350,7 @@ impl ContainerView {
                     row(Space::S3)
                         .items_stretch()
                         .child(text(n.network.clone()))
-                        .child(muted(address).text_scale(TextSize::Sm)),
+                        .child(muted_sm(address)),
                 )
             });
             body = body.child(section(
@@ -380,7 +380,7 @@ impl ContainerView {
                         .items_stretch()
                         .flex_wrap()
                         .child(text(format!("{from} -> {}", m.destination)))
-                        .child(muted(kind).text_scale(TextSize::Sm)),
+                        .child(muted_sm(kind)),
                 )
             });
             body = body.child(section(
@@ -391,9 +391,7 @@ impl ContainerView {
         if c.ports.is_empty() && detail.network_attachments.is_empty() && detail.mounts.is_empty() {
             body = body.child(mark(
                 "docker-overview-bare",
-                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[]))
-                    .text_scale(TextSize::Md)
-                    .pad_x(Space::S2),
+                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[])).pad_x(Space::S2),
             ));
         }
         // Two columns while each keeps half the web's 768 px breakpoint, else one.
@@ -480,7 +478,7 @@ impl ContainerView {
                 .pr(Space::S3.px())
                 .min_h(row_height(cx))
                 .font_family(DATA_FONT)
-                .child(muted(format!("{key}=")).text_scale(TextSize::Md))
+                .child(muted(format!("{key}=")))
                 .child(
                     div()
                         .flex_1()
