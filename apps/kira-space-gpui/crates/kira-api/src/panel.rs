@@ -704,6 +704,7 @@ impl CollectionsPanel {
         });
         column = column.child(
             disclosure("collections-category-toggle")
+                .heading()
                 .label(t(cx, studio::API_COLLECTIONS_TITLE, &[]))
                 .open(self.section_open)
                 .on_toggle(move |open, window, cx| toggle(&open, window, cx)),

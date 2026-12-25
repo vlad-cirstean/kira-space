@@ -138,3 +138,14 @@ export async function expectReadOnlyInput(page: UiPage, input: UiLocator): Promi
   });
   if (!web) await expect(input).toHaveAttribute('data-readonly', 'true');
 }
+
+/** A tinted row draws no left stripe: GPUI marks carry no pseudo-elements or border widths. */
+export async function expectNoRowStripe(page: UiPage, row: UiLocator): Promise<void> {
+  await onWeb(page, async () => {
+    const stripe = await webEval(row, (el) => {
+      const s = getComputedStyle(el, '::before');
+      return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
+    });
+    expect(stripe).toEqual({ content: 'none', border: '0px' });
+  });
+}

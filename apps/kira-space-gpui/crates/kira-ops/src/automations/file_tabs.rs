@@ -20,6 +20,7 @@ use kira_wire::bridge as b;
 use kira_wire::scriptruns::ResolveDirArgs;
 
 use super::file_dialog::FileDialog;
+use super::form_parts::BoxHost as _;
 use super::form_parts::{column, error_line, field, hint, row};
 use super::run_model::{flag_at, is_smart, list_at, text_at};
 use super::vars::{BUILTIN_VARS, vars_used};

@@ -219,7 +219,7 @@ impl OpsPanel {
             "ops-filter",
             &self.filter,
             t(cx, workbench::OP_LOG_FILTER_ARIA, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
         div()
             .flex()

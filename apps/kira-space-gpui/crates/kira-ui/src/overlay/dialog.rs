@@ -496,7 +496,7 @@ impl RenderOnce for Dialog {
                     .py(px(lengths::S_4))
                     .children(self.footer);
                 let Some(testid) = self.footer_testid.clone() else {
-                    return el.child(footer);
+                    return el.child(mark("dialog-footer", footer).data("slot", "dialog-footer"));
                 };
                 let more = more_below(&scroll);
                 let edge = if more {
@@ -521,7 +521,11 @@ impl RenderOnce for Dialog {
                     .border_t_1()
                     .border_color(edge)
                     .child(watch);
-                el.child(mark(testid, footer).data("more-below", more.to_string()))
+                el.child(
+                    mark(testid, footer)
+                        .data("slot", "dialog-footer")
+                        .data("more-below", more.to_string()),
+                )
             });
         let height = size
             .height

@@ -265,17 +265,17 @@ impl GrpcView {
         for run in [&offset, &size, &number] {
             painted(run);
         }
-        let subtle = colours::FG_SUBTLE.hsla();
         let view = cx.weak_entity();
         let mut head = div()
             .id(gpui::SharedString::from(format!("grpc-message-{seq}")))
             .flex()
             .items_center()
+            .h(kira_core::view::tree_panel::row_height(cx))
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
-            .text_scale(TextSize::Xs)
-            .text_color(subtle)
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "grpc-message-offset",
                 div()
@@ -339,9 +339,12 @@ impl GrpcView {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
-            let mut column = div().flex().flex_col().child(
+            let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(
                 div()
-                    .text_scale(TextSize::Xs)
+                    .flex()
+                    .items_center()
+                    .h(px(lengths::CONTROL_H_SM))
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(caps(t(cx, title, &[]))),
             );
@@ -373,7 +376,7 @@ impl GrpcView {
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_4))
             .p(px(lengths::S_3))
             .child(section(
                 studio::GRPC_RESPONSE_HEADER_LABEL,
@@ -424,7 +427,7 @@ impl GrpcView {
             mark(
                 testid,
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(value)),
             )

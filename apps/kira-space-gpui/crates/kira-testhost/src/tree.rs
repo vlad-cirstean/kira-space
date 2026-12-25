@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use gpui::{
-    Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, TextAlign, Toggled, Window,
+    Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, SharedString, TextAlign,
+    Toggled, Window,
 };
 use harness::hook::{hex, round2};
 use kira_ui::mark::record::{self, Child, Node, TextNode};
@@ -189,6 +190,9 @@ impl Paint {
     }
 }
 
+/// `data-ground` of a mark that paints no fill of its own.
+const GROUND: &str = "ground";
+
 struct Build {
     paint: Paint,
     /// A look run also asks what is behind each node, and which are drawn clear.
@@ -249,7 +253,12 @@ impl Build {
             (node.opacity < 1.0).then(|| Value::from(round2(node.opacity))),
         );
         let painted = self.paint.on(node.bounds);
-        put("background", painted.fill.map(|c| hex(c).into()));
+        // A fill on exactly this box may be an ancestor's on the same box.
+        let ground = |(name, value): &(SharedString, SharedString)| {
+            name.as_ref() == GROUND && value.as_ref() == "parent"
+        };
+        let own_fill = painted.fill.filter(|_| !node.data.iter().any(ground));
+        put("background", own_fill.map(|c| hex(c).into()));
         put("border", painted.border.map(|c| hex(c).into()));
         put(
             "borders",

@@ -255,7 +255,6 @@ impl HttpView {
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .child(self.row_check(entry, cx))
             .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
             .child(
                 chip_box()
@@ -283,19 +282,27 @@ impl HttpView {
         let mut row = div()
             .id(gpui::SharedString::from(format!("history-{}", entry.id)))
             .flex()
+            .items_start()
+            .gap(px(lengths::S_2))
+            .pr(px(lengths::S_3))
+            .py(px(lengths::S_2))
+            .text_scale(TextSize::Sm);
+        let mut lines = div()
+            .flex()
             .flex_col()
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
-            .text_scale(TextSize::Sm)
+            .flex_1()
+            .min_w_0()
+            .gap(px(lengths::S_1))
             .child(meta);
         if show_url {
-            row = row.child(
+            lines = lines.child(
                 div()
                     .truncate()
                     .text_color(subtle)
                     .child(text(entry.url.clone())),
             );
         }
+        row = row.child(self.row_check(entry, cx)).child(lines);
         self.entry_row(&entry.id, row, cx)
     }
 }

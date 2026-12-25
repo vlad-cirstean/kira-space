@@ -10,9 +10,10 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
-use kira_ui::controls::{EmptyState, empty_state};
+use kira_ui::controls::{DATA_FONT, EmptyState, empty_state};
 use kira_ui::mark::text;
-use kira_ui::tokens::lengths;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -159,18 +160,30 @@ impl GrpcView {
             )))
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
+            .gap(px(lengths::S_2))
+            .pr(px(lengths::S_3))
+            .py(px(lengths::S_2))
+            .text_scale(TextSize::Sm)
             .child(status_chip(
                 "grpc-history-status-chip",
                 entry.code,
                 &entry.code_name,
                 cx,
             ))
-            .child(div().min_w_0().truncate().child(text(entry.method.clone())))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .font_family(DATA_FONT)
+                    .child(text(entry.method.clone())),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(at.clone()),
+            )
             .child(div().flex_1())
-            .child(at.clone())
             .child(self.entry_delete(&entry.id, cx));
         self.entry_row(&entry.id, row, cx)
     }

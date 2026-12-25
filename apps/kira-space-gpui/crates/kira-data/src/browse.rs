@@ -598,7 +598,7 @@ impl Render for BrowseView {
                 "browse-filter",
                 &self.filter,
                 say(studio::BROWSE_FILTER_PLACEHOLDER, cx),
-                say(common::ACTION_CLEAR_LABEL, cx),
+                say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
             root = root.child(div().flex_none().px_1p5().py_1().child(field));
         }

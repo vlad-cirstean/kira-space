@@ -204,6 +204,8 @@ pub struct ContextMenu {
     items: Vec<MenuItem>,
     /// The menu's own test id; `None` for `context-menu`.
     testid: Option<&'static str>,
+    /// The menu ends at the point instead of starting there.
+    align_end: bool,
     /// Runs on close when the invoking element is gone (a virtual row scrolled away).
     restore_focus: Option<Restore>,
     after_close: Vec<Later>,
@@ -232,6 +234,7 @@ impl ContextMenu {
     ) {
         self.restore_focus = restore_focus;
         self.testid = None;
+        self.align_end = false;
         self.items = items;
         self.at = at;
         self.open = true;
@@ -242,6 +245,15 @@ impl ContextMenu {
     pub fn set_testid(&mut self, testid: &'static str, cx: &mut Context<Self>) {
         self.testid = Some(testid);
         cx.notify();
+    }
+
+    pub fn align_end(&mut self, cx: &mut Context<Self>) {
+        self.align_end = true;
+        cx.notify();
+    }
+
+    pub fn ends_at_point(&self) -> bool {
+        self.align_end
     }
 
     pub fn testid(&self) -> Option<&'static str> {

@@ -167,7 +167,11 @@ impl RenderOnce for TaskBar {
         }
         let bar = window_drag(bar, self.testid, window, cx)
             .child(mark(self.testid, row).data("slot", "task-window-title-bar"));
-        let bar = mark("title-drag", bar).padded().scroll(&scroll);
+        let mut bar = mark("title-drag", bar).padded().scroll(&scroll);
+        // A banded bar fills nothing: the band behind it, on the same box, does.
+        if self.hue.is_some() {
+            bar = bar.data("ground", "parent");
+        }
         match self.hue.and_then(band) {
             Some((rest, _)) => mark(
                 "ade-task-band",
