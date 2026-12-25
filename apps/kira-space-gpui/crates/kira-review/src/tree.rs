@@ -2,7 +2,7 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
-use kira_ui::controls::DATA_FONT;
+use kira_ui::controls::{DATA_FONT, status_dot};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
@@ -243,10 +243,11 @@ fn row(
         kind,
         check,
     } = item;
-    let reviewed = check
+    let state = check
         .as_ref()
         .filter(|_| matches!(kind, Kind::File { .. }))
-        .map(|c| c.state.name());
+        .map(|c| c.state);
+    let reviewed = state.map(Attention::name);
     let check = check.map(|check| {
         let id = match kind {
             Kind::Dir { .. } => SharedString::from("review-folder-check"),
@@ -322,7 +323,17 @@ fn row(
                     el.child(div().truncate().text_color(muted).child(text(from)))
                         .child(icon("arrow-small-right"))
                 })
-                .child(div().truncate().child(text(name.clone())))
+                .child(
+                    div()
+                        .truncate()
+                        .when(state == Some(Attention::Changed), |el| {
+                            el.text_color(colours::WARN.hsla())
+                        })
+                        .when(state == Some(Attention::Reviewed), |el| {
+                            el.text_color(muted)
+                        })
+                        .child(text(name.clone())),
+                )
                 .when_some(dir, |el, dir| {
                     el.child(
                         div()
@@ -351,6 +362,10 @@ fn row(
                             .data("kira-tip", status.tip),
                     )
                 })
+                .children(
+                    (state == Some(Attention::Changed))
+                        .then(|| status_dot(kira_ui::controls::Tone::Warn, false, None)),
+                )
         }
     };
     let (body, focus) = match focus {

@@ -17,7 +17,9 @@ use kira_core::text::{t, toggle_items};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::forms::{Choice, SelectSize, ToggleGroup, form_select, toggle_group};
+use kira_ui::forms::{
+    Choice, SelectSize, ToggleGroup, ToggleSize, ToggleVariant, form_select, toggle_group,
+};
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_wire::porcelain::{FileChange, FileChangeKind};
@@ -69,14 +71,18 @@ pub fn list_mode_toggle(
         FileListMode::Tree => "tree",
         FileListMode::Flat => "flat",
     });
-    toggle_group(id, items, vec![selected]).on_change(move |values, _, cx| {
-        let mode = if values.iter().any(|v| v == "flat") {
-            FileListMode::Flat
-        } else {
-            FileListMode::Tree
-        };
-        on_change(mode, cx);
-    })
+    toggle_group(id, items, vec![selected])
+        .icon_only()
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
+        .on_change(move |values, _, cx| {
+            let mode = if values.iter().any(|v| v == "flat") {
+                FileListMode::Flat
+            } else {
+                FileListMode::Tree
+            };
+            on_change(mode, cx);
+        })
 }
 
 pub struct ChangedFiles {
