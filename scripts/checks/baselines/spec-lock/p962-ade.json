@@ -5,6 +5,18 @@
       "old": "df1420db9249efcf2e1101318e59bff65609a39a",
       "new": "a10e06c4835294aca81feb600348aed0a6c5fffd",
       "reason": "agent port: item state read from data-item-state; context and cancel mocks; a secret asserted on the revealed row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-settings.spec.ts",
+      "old": "63e4de1948ab949b29629f3e2e6d54647df59eda",
+      "new": "0518768f58b04796820883805325cfdab677f5e0",
+      "reason": "agent settings pages mock the port providers list they ask for"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agents-tab.spec.ts",
+      "old": "8b9afc1318d3fdf22b965e3e50a9e6e1695e8bc4",
+      "new": "91cd2a02ea279d918e67770b9a1f22bf8d715d3a",
+      "reason": "agent settings pages mock the port providers list they ask for"
     }
   ]
 }
