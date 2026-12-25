@@ -233,6 +233,8 @@ test('stash dialog uses catalog text', async ({ relaunch }) => {
   const page = await openGraph(relaunch);
 
   await tid(page, 'stash-changes-button').click();
+  const code = page.getByRole('dialog').locator('[data-testid="checkbox-code"]');
+  await expect(code).toHaveText(['-u', '--keep-index']);
   await expectDialogCatalog(page);
 });
 

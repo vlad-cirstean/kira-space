@@ -2,14 +2,15 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, WeakEntity};
+use gpui::{AnyWindowHandle, App, ClipboardItem, WeakEntity, WindowId};
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::announce::announce;
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
 use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
+use kira_core::view::confirm::ask;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_studio::api::order::{Picked, RowKind};
@@ -317,7 +318,7 @@ pub(crate) fn background(ctx: &Ctx, cx: &App) -> Vec<MenuItem> {
 /// Asks before deleting `top`; a set says how many of each kind go.
 pub(crate) fn confirm_delete(
     panel: &CollectionsPanel,
-    dialog: &Entity<ConfirmDialog>,
+    window: WindowId,
     weak: WeakEntity<CollectionsPanel>,
     rows: &[Picked],
     cx: &mut App,
@@ -393,15 +394,7 @@ pub(crate) fn confirm_delete(
         (title, message)
     };
     let question = Question::delete(title, message, cx);
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    weak.update(cx, |panel, cx| panel.delete(&top, cx)).ok();
-                }
-            },
-            cx,
-        );
+    ask(question, window, cx, move |cx| {
+        weak.update(cx, |panel, cx| panel.delete(&top, cx)).ok();
     });
 }

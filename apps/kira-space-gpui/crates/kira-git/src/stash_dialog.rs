@@ -73,33 +73,39 @@ impl DialogView for StashDialog {
 impl Render for StashDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let label = t(cx, git::DIALOG_STASH_MESSAGE_LABEL, &[]);
-        let body = column(Space::S4)
+        let body = column(Space::S5)
             .child(
                 field(label.clone())
                     .child(form_input("stash-message-input", &self.message).label(label)),
             )
-            .child(flag_box(
-                "stash-untracked",
-                t(
+            .child(
+                flag_box(
+                    "stash-untracked",
+                    t(
+                        cx,
+                        git::DIALOG_STASH_UNTRACKED_LABEL,
+                        &[("flag", Arg::from("-u"))],
+                    ),
+                    self.include_untracked,
+                    |this, on| this.include_untracked = on,
                     cx,
-                    git::DIALOG_STASH_UNTRACKED_LABEL,
-                    &[("flag", Arg::from("-u"))],
-                ),
-                self.include_untracked,
-                |this, on| this.include_untracked = on,
-                cx,
-            ))
-            .child(flag_box(
-                "stash-keep-index",
-                t(
+                )
+                .code("-u"),
+            )
+            .child(
+                flag_box(
+                    "stash-keep-index",
+                    t(
+                        cx,
+                        git::DIALOG_STASH_KEEP_INDEX_LABEL,
+                        &[("flag", Arg::from("--keep-index"))],
+                    ),
+                    self.keep_index,
+                    |this, on| this.keep_index = on,
                     cx,
-                    git::DIALOG_STASH_KEEP_INDEX_LABEL,
-                    &[("flag", Arg::from("--keep-index"))],
-                ),
-                self.keep_index,
-                |this, on| this.keep_index = on,
-                cx,
-            ));
+                )
+                .code("--keep-index"),
+            );
         let submit = cx.entity().downgrade();
         closable(
             dialog(

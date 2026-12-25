@@ -111,6 +111,8 @@ pub struct FormCheckbox {
     bare: bool,
     secondary: bool,
     plain: bool,
+    field_label: bool,
+    code: Option<SharedString>,
     on_change: Option<Change>,
 }
 
@@ -128,6 +130,8 @@ pub fn form_checkbox(
         bare: false,
         secondary: false,
         plain: false,
+        field_label: false,
+        code: None,
         on_change: None,
     }
 }
@@ -153,6 +157,20 @@ impl FormCheckbox {
     #[must_use]
     pub fn plain(mut self) -> Self {
         self.plain = true;
+        self
+    }
+
+    /// The web's `FieldLabel` beside its box: muted, medium, close to the box.
+    #[must_use]
+    pub fn field_label(mut self) -> Self {
+        self.field_label = true;
+        self
+    }
+
+    /// The part of the label the web wraps in `<code class="font-data">`, set apart as there.
+    #[must_use]
+    pub fn code(mut self, code: impl Into<SharedString>) -> Self {
+        self.code = Some(code.into());
         self
     }
 
@@ -238,18 +256,35 @@ impl gpui::RenderOnce for FormCheckbox {
                 .text_scale(TextSize::Md)
                 .line_height(px(lengths::T_MD))
                 .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
+                .when(self.field_label, |el| {
+                    el.text_color(colours::FG_MUTED.hsla())
+                })
+        };
+        let split = self.code.as_ref().and_then(|code| {
+            let (before, after) = self.label.split_once(code.as_ref())?;
+            Some((before.trim_end(), code.clone(), after.trim_start()))
+        });
+        let label = match split {
+            Some((before, code, after)) => label
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_4))
+                .child(text(SharedString::from(before.to_owned())))
+                .child(mark("checkbox-code", div().font_data().child(text(code))).font_data())
+                .child(text(SharedString::from(after.to_owned()))),
+            None => label.child(text(self.label)),
         };
         let checkbox = div()
             .flex()
             .items_center()
-            .gap(px(if self.plain {
+            .gap(px(if self.plain || self.field_label {
                 lengths::S_3
             } else {
                 lengths::S_4
             }))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
-            .child(mark("checkbox-label", label.child(text(self.label))));
+            .child(mark("checkbox-label", label));
         el.radius_sm()
             .child(checkbox)
             .when(self.indeterminate, |el| el.relative().child(dash()))

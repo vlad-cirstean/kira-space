@@ -3,8 +3,10 @@
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::PointPopover;
 use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
@@ -23,9 +25,7 @@ use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::reference::is_dynamic;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Hue, action_button, alert, colour_chip,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, colour_chip};
 use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
@@ -461,12 +461,10 @@ pub(crate) trait VarPopover: RequestView {
             .flush(true)
             .body_focus(first_fix.is_some())
             .child(head);
-        if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
-            popover = popover.child(mark(
-                "request-variables-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
+        let error = self.core().error.as_deref().map(str::to_owned);
+        popover = error_alert("request-variables-error", error)
+            .into_iter()
+            .fold(popover, PointPopover::child);
         let close = cx.weak_entity();
         Some(
             popover

@@ -157,6 +157,7 @@ impl ForcePushDialog {
                     "force-push-plain-ack",
                     t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_PLAIN_ACK_LABEL, &[]),
                 )
+                .field_label()
                 .checked(self.understood)
                 .on_change(move |checked, _, cx| {
                     ack.update(cx, |this, cx| {
