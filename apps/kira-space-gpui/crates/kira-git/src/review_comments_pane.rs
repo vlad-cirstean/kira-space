@@ -10,6 +10,7 @@ use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
 };
@@ -137,7 +138,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             }
             list = list.child(row(comment, pending, cx));
         }
-        list.into_any_element()
+        list.thumbs().into_any_element()
     };
     div()
         .flex()

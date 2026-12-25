@@ -21,6 +21,7 @@ mod prelude;
 mod qr;
 mod rows;
 
+use kira_ui::ThumbsOf as _;
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -434,7 +435,8 @@ impl SettingsView {
                     .iter()
                     .filter(|(pane, _)| pane.section == self.section)
                     .filter_map(|(_, view)| view.clone()),
-            );
+            )
+            .thumbs_of(&self.scroll);
         let content = mark("settings-pane-scroll", content).scroll(&self.scroll);
         // The prompts pane scrolls its two columns itself.
         let content = match &self.prompts {

@@ -1,5 +1,6 @@
 //! The schema a request reads (reflection or proto files) and the Schema pane over it.
 
+use kira_ui::ScrollThumbs as _;
 use std::time::Duration;
 
 use gpui::{
@@ -466,7 +467,8 @@ impl GrpcView {
                         .id("grpc-import-path-list")
                         .max_h(px(128.0))
                         .overflow_y_scroll()
-                        .child(list),
+                        .child(list)
+                        .thumbs(),
                 )
                 .child(
                     div()
@@ -587,7 +589,8 @@ impl GrpcView {
                 .min_h_0()
                 .overflow_y_scroll()
                 .px(px(lengths::S_3))
-                .children(rows),
+                .children(rows)
+                .thumbs(),
         )
         .into_any_element()
     }

@@ -4,6 +4,7 @@
 //! gpui-component's `Select` and `Combobox` own their popup and draw options without marks, and
 //! neither caps a list or ranks by detail. This view is the body; the popup is `popover`.
 
+use crate::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -624,7 +625,7 @@ impl RenderOnce for Combobox {
                     .selected(on),
                 );
             }
-            mark(format!("{}-scroll", self.testid), list).scroll(&scroll)
+            mark(format!("{}-scroll", self.testid), list.thumbs_of(&scroll)).scroll(&scroll)
         };
 
         let mut frame = div()

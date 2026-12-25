@@ -10,6 +10,7 @@ use kira_core::view::relative::RelativeTime;
 use kira_git_state::review_removed::ReviewRemoved;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
     disclosure,
@@ -141,7 +142,8 @@ impl Removed {
                     .id(SharedString::from(format!("ade-review-removed-text-{id}")))
                     .max_h(px(160.0))
                     .overflow_y_scroll()
-                    .child(lines(entry, removed)),
+                    .child(lines(entry, removed))
+                    .thumbs(),
             )
             .into_any_element(),
             None => hint(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])),
@@ -269,11 +271,9 @@ impl Render for Removed {
         mark(
             "ade-review-removed",
             div()
-                .id("ade-review-removed-scroll")
                 .flex()
                 .flex_col()
                 .min_h_0()
-                .overflow_y_scroll()
                 .px(px(lengths::S_2))
                 .child(section),
         )

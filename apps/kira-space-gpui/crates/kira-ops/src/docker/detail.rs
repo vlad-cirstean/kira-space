@@ -1,5 +1,6 @@
 //! One container's detail: header with its actions and the overview, logs, stats and inspect tabs.
 
+use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
@@ -530,7 +531,7 @@ impl ContainerView {
 
 /// A pane that scrolls its content.
 pub(super) fn scroller(testid: &'static str, body: impl IntoElement) -> AnyElement {
-    mark(testid, pane(testid, body)).into_any_element()
+    mark(testid, pane(testid, body).thumbs()).into_any_element()
 }
 
 /// A [`scroller`] whose position a spec can move, to reach what is below the fold.
@@ -540,7 +541,9 @@ pub(super) fn tracked_scroller(
     body: impl IntoElement,
 ) -> AnyElement {
     let pane = pane(testid, body).track_scroll(handle);
-    mark(testid, pane).scroll(handle).into_any_element()
+    mark(testid, pane.thumbs_of(handle))
+        .scroll(handle)
+        .into_any_element()
 }
 
 fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Div> {

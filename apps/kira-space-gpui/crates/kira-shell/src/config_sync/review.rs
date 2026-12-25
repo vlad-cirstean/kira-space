@@ -2,6 +2,7 @@
 //! conflict choices Pull sends with the single-use token.
 
 use kira_core::text::short_sha;
+use kira_ui::ScrollThumbs as _;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -383,7 +384,7 @@ impl ReviewWindow {
             .flex()
             .size_full()
             .min_h_0()
-            .child(list)
+            .child(list.thumbs())
             .child(div().flex_1().min_w_0().min_h_0().child(diff))
             .into_any_element()
     }

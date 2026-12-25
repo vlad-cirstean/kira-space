@@ -1,6 +1,7 @@
 //! The branch picker: branches, tags, stashes and worktrees under one filter.
 
 use gpui_component::input::MoveDown;
+use kira_ui::ThumbsOf as _;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -996,7 +997,8 @@ impl Render for RefsPopover {
                         .min_h_0()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)
-                        .children(body),
+                        .children(body)
+                        .thumbs_of(&self.scroll),
                 )
                 .scroll(&self.scroll),
             );

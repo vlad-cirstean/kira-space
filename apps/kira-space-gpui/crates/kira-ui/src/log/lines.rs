@@ -6,6 +6,7 @@
 //! over gpui's `list`, which measures each row. gpui-component's virtual list has neither a
 //! scroll-to-end nor a scroll mark, so both lists are gpui's.
 
+use crate::ThumbsOf as _;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -595,6 +596,7 @@ impl RenderOnce for LogLines {
             list(wrapped.clone(), move |index, _, _| rows.row(index))
                 .with_sizing_behavior(gpui::ListSizingBehavior::Auto)
                 .flex_1()
+                .thumbs_of(wrapped)
                 .into_any_element()
         } else {
             let lines = self.lines.clone();
@@ -615,6 +617,7 @@ impl RenderOnce for LogLines {
             .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
             .with_width_from_item(Some(longest))
             .flex_1()
+            .thumbs_of(&scroll)
             .into_any_element()
         };
         let mut frame = frame;

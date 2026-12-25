@@ -1,5 +1,6 @@
 //! The grid: a row per name, a column per file, and the menus of its rows and columns.
 
+use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -1144,7 +1145,8 @@ impl EnvironmentsView {
                         .w_full()
                         .min_w(px(width))
                         .children(rows),
-                ),
+                )
+                .thumbs_of(&self.scroll),
         )
         .scroll(&self.scroll)
         .into_any_element()

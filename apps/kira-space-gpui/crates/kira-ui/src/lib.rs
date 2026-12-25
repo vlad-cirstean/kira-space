@@ -15,6 +15,7 @@ pub mod mark;
 pub mod overlay;
 pub mod panel;
 pub mod picker;
+pub mod scroll;
 mod setters;
 pub mod style;
 pub mod theme;
@@ -24,5 +25,6 @@ pub mod tree;
 
 pub use icon::{KiraIcon, icon};
 pub use mark::{Mark, Pending, Text, mark, text};
+pub use scroll::{ScrollThumbs, ThumbsOf};
 pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded, search_match};
 pub use style::{one_line, sr_only};

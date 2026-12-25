@@ -6,6 +6,7 @@ use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::pending::CellDiff;
 use kira_studio::{beautify, data};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::tokens::colours;
@@ -167,7 +168,7 @@ impl DataView {
         let mut body = div()
             .flex()
             .flex_col()
-            .child(mark("pending-diff-list", list));
+            .child(mark("pending-diff-list", list.thumbs()));
         let diff = shown.map(|cell| {
             let kept = self
                 .edit

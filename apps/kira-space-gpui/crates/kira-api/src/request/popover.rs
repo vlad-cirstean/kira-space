@@ -1,5 +1,6 @@
 //! The variables this request uses, where each comes from, and an input to add a missing one.
 
+use kira_ui::ScrollThumbs as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -426,7 +427,7 @@ pub(crate) trait VarPopover: RequestView {
         let close = cx.weak_entity();
         Some(
             popover
-                .child(list)
+                .child(list.thumbs())
                 .child(foot)
                 .on_close(move |_, cx| {
                     close
