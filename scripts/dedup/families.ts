@@ -278,6 +278,34 @@ export const FAMILIES: readonly Family[] = [
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
   },
   {
+    id: 'filter-match',
+    rs: {
+      body: /to(?:_ascii)?_lowercase\(\)\s*\.contains\((?!\s*")/,
+      // Owns the filter; `kira-ui` is below `kira-core`, so it cannot use it.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/behaviour\/query|kira-ui\/src\/forms\/field_table)\.rs$/,
+    },
+    lib: { rs: /\b(?:Needle::new|matches_query)\b/ },
+  },
+  {
+    id: 'base-name',
+    rs: {
+      body: /\.rsplit\('\/'\)\s*\.next\(\)/,
+      // `text.rs` owns the cut. `kira-ui` is below `kira-core`. `kira-ade-state` does not depend on
+      // it, and one line does not justify that edge. `curl.rs` cuts a shell command name, and
+      // `path.rs` a `kind:name` path.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/text|kira-ui\/src\/icon\/file|kira-api\/src\/curl|kira-studio\/src\/path|kira-ade-state\/src\/board\/timeline)\.rs$/,
+    },
+    lib: { rs: /\btext::base_name\b/ },
+  },
+  {
+    id: 'library-tooltip',
+    // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
+    rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },
+    lib: { rs: /\btooltip_of\(/ },
+  },
+  {
     id: 'short-sha',
     rs: {
       body: /chars\(\)\.take\(7\)|\.get\(\.\.7\)|sha\w*(?:\(\))?\[\.\.7\]|truncate\(7\)/,

@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use kira_core::behaviour::query::matches_query;
 use kira_wire::bridge::CollectionSummary;
 use kira_wire::model::CollectionItem;
 
@@ -70,7 +71,7 @@ struct Walk<'a> {
 impl<'a> Walk<'a> {
     fn matches(&self, name: &str, url: &str) -> bool {
         !self.query.is_empty()
-            && (name.to_lowercase().contains(self.query) || url.to_lowercase().contains(self.query))
+            && (matches_query(name, self.query) || matches_query(url, self.query))
     }
 
     fn below(&self, collection: &'a str, parent: Option<&'a str>) -> &[&'a CollectionItem] {

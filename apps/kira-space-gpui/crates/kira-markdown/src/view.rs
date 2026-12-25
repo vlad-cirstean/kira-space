@@ -13,11 +13,11 @@ use gpui::{
     rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
-use gpui_component::tooltip::Tooltip;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::mark::{RECORDING, mark, unseen};
+use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::diagram::{Diagram, DiagramReady};
@@ -185,7 +185,7 @@ impl Markdown {
                         this.update(cx, |this, cx| this.reveal(anchor, cx)).ok();
                     }
                 })
-                .link_tooltip(|url, window, cx| Tooltip::new(url.clone()).build(window, cx))
+                .link_tooltip(|url, window, cx| tooltip_of(tooltip_card(url.clone()))(window, cx))
             }
         }
         .into_any_element()
