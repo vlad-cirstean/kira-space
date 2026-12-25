@@ -1,7 +1,7 @@
 //! The named scales: every length a screen may pick, and the only place in the GPUI app that may
 //! write one as a number. Token steps come from `tokens.css` through the generated `lengths`.
 
-use gpui::{FontWeight, Pixels, px};
+use gpui::{Pixels, px};
 
 use crate::tokens::lengths;
 
@@ -112,11 +112,10 @@ pub const DETAIL_INDENT: f32 = 52.0;
 /// `max-h-28`, `max-h-72`, `max-h-80`: boxes that scroll past their height.
 pub const SHORT_MAX_H: f32 = 112.0;
 pub const BODY_MAX_H: f32 = 288.0;
+/// Also `h-80`, the editor of a prompt.
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
 pub const SCHEMA_H: f32 = 256.0;
-/// `h-80`: the editor of a prompt.
-pub const PROMPT_EDITOR_H: f32 = 320.0;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
 /// `w-6`, `w-12`.
@@ -158,8 +157,7 @@ pub const WINDOW_CASCADE: f32 = 24.0;
 pub const WINDOW_TITLE_BAR: f32 = 32.0;
 pub const WINDOW_GRIP: f32 = 100.0;
 
-/// Operations screens: `h-72`, `h-32`, `min-h-48`, `max-h-1/2`, `leading-3.5`.
-pub const EDITOR_PANE_H: f32 = 288.0;
+/// Operations screens: `h-32`, `min-h-48`, `max-h-1/2`, `leading-3.5`.
 pub const SCRIPT_EDITOR_H: f32 = 128.0;
 pub const LOG_MIN_H: f32 = 192.0;
 pub const RUNS_MAX_SHARE: f32 = 0.5;
@@ -203,8 +201,6 @@ pub const DIAGRAM_SOURCE_H: f32 = 192.0;
 pub const DIAGRAM_LABEL_ROOM: f32 = 600.0;
 /// The gap between two Markdown paragraphs, in rem (`space-y-2`).
 pub const PARAGRAPH_REMS: f32 = 0.5;
-/// The head row of a Markdown table.
-pub const TABLE_HEAD_WEIGHT: FontWeight = FontWeight::BOLD;
 
 /// The widest a tooltip's attribute layout grows.
 pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;

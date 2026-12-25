@@ -18,7 +18,7 @@ use kira_studio::environments::config_form::covers;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, save_error};
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
-use kira_ui::scale::EDITOR_PANE_H;
+use kira_ui::scale::BODY_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::timer::Debounce;
 use kira_wire::Method;
@@ -298,7 +298,7 @@ pub(crate) fn form_problem<H: ConfigPane>(
 pub(crate) fn text_editor(testid: &'static str, editor: &Entity<Editor>) -> AnyElement {
     mark(
         testid,
-        div().w_full().h(px(EDITOR_PANE_H)).child(editor.clone()),
+        div().w_full().h(px(BODY_MAX_H)).child(editor.clone()),
     )
     .into_any_element()
 }

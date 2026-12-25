@@ -481,9 +481,6 @@ fn inline(kind: InlineKind, words: String) -> AnyElement {
     mark("docker-table-state", inline_state(kind).child(text(words))).into_any_element()
 }
 
-// A name sizes to its text up to here: a shrinking one is measured at passing widths.
-// One column only may grow: a list measures a row unbounded, where two split their content.
-
 fn table_row(
     container: &Container,
     sample: Option<&StatsSample>,
@@ -555,6 +552,8 @@ fn table_row(
         .child(
             div()
                 .flex_none()
+                // A name sizes to its text up to here: a shrinking one is measured at passing
+                // widths.
                 .max_w(px(CONTAINER_NAME_W))
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
@@ -571,6 +570,7 @@ fn table_row(
             false,
             None,
         )))
+        // One column only may grow: a list measures a row unbounded, where two split their content.
         .child(grow().child(name))
         .child(
             div()
