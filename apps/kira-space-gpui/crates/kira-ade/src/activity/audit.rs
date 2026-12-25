@@ -1,14 +1,15 @@
 //! A database call or approval an agent made through Kira Studio. The backend masks literals.
 
+use super::{entry_card, more_less};
 use gpui::{
     AnyElement, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
 };
 use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{BadgeVariant, badge, clamped};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{DbAuditApproval, DbAuditEntry};
 
@@ -110,16 +111,7 @@ impl PlanView {
             .children(duration.map(|d| div().text_color(subtle).child(text(d))))
             .child(div().flex_1())
             .children(self.origin_session(&format!("audit-{}", e.id), task_id, &e.session_id, cx));
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .min_w_0()
-            .gap_1()
-            .px(gpui::px(10.))
-            .py(gpui::px(lengths::S_4))
-            .radius()
-            .bg(colours::BG_INPUT.hsla())
-            .child(head);
+        let mut body = entry_card(head);
         if !e.error.is_empty() {
             body = body.child(mark(
                 "ade-details-dbaudit-error",
@@ -139,10 +131,7 @@ impl PlanView {
             let key = format!("audit:{}", e.id);
             let expanded = self.panel.activity.expanded.contains(&key);
             let view = cx.weak_entity();
-            let labels = (
-                t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
-                t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
-            );
+            let labels = more_less(cx);
             body = body.child(clamped(
                 "ade-details-dbaudit-expand",
                 SharedString::from(format!("ade-dbaudit-clamp-{}", e.id)),

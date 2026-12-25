@@ -32,6 +32,7 @@ use kira_ui::controls::{
     card, clamped, inline_state,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
@@ -269,6 +270,28 @@ fn muted(label: impl Into<SharedString>) -> gpui::Div {
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(text(label.into()))
+}
+
+/// The box of one entry under a task, headed by `head`.
+pub(super) fn entry_card(head: impl IntoElement) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .gap_1()
+        .px(gpui::px(10.))
+        .py(gpui::px(lengths::S_4))
+        .radius()
+        .bg(colours::BG_INPUT.hsla())
+        .child(head)
+}
+
+/// The two labels of a clamped text's toggle.
+pub(super) fn more_less(cx: &App) -> (SharedString, SharedString) {
+    (
+        t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
+        t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
+    )
 }
 
 fn reload_handovers(cx: &mut App) {
@@ -551,7 +574,8 @@ impl PlanView {
                 .track_scroll(&scroll)
                 .px_3()
                 .py_2()
-                .child(mark("ade-task-chain", body)),
+                .child(mark("ade-task-chain", body))
+                .thumbs_of(&scroll),
         )
         .scroll(&scroll)
         .into_any_element()
@@ -996,10 +1020,7 @@ impl PlanView {
             let id = h.id.clone();
             let expanded = activity.expanded.contains(&h.id);
             let view = cx.weak_entity();
-            let labels = (
-                t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
-                t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
-            );
+            let labels = more_less(cx);
             let shown = clamped(
                 "ade-handover-more",
                 SharedString::from(format!("ade-handover-clamp-{}", h.id)),

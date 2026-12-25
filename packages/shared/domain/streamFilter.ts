@@ -14,7 +14,7 @@ export interface KafkaStreamFilter {
   timestampMs: number | null;
 }
 
-export function isEmptyKafkaStreamFilter(filter: KafkaStreamFilter): boolean {
+function isEmptyKafkaStreamFilter(filter: KafkaStreamFilter): boolean {
   return filter.offset === null && filter.partitions.length === 0 && filter.timestampMs === null;
 }
 

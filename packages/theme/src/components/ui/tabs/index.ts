@@ -1,4 +1,3 @@
-import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 import { BAND_ACTIVE, BAND_INTERACTIVE } from '../../../bandClasses';
 
@@ -44,5 +43,3 @@ export const tabChipVariants = cva(
     defaultVariants: { active: false, selected: false, banded: false, size: 'default' },
   },
 );
-
-export type TabChipVariants = VariantProps<typeof tabChipVariants>;

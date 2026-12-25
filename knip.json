@@ -3,11 +3,14 @@
   // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
   // since `lint:dead` dropped `--include`.
   // ImageMagick and Xvfb are apt packages the GPUI harness specs run.
-  "ignoreBinaries": ["go", "Xvfb", "openbox", "convert", "identify", "import"],
+  "ignoreBinaries": ["go", "Xvfb", "openbox", "convert"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
-    // both the root devDependency and packages/git-ui's own dependency.
+    // both the root devDependency and packages/git-ui's own dependency. `kira-ui/build.rs` reads
+    // the root one.
     "@vscode/codicons",
+    // Read by path in `kira-ui/build.rs`.
+    "seti-icons",
     // Consumed transitively through @tailwindcss/vite's plugin and `@tailwind` CSS directives —
     // never imported by name in TS.
     "tailwindcss",
@@ -19,6 +22,8 @@
     // (behaviour/virtualRows.ts, behaviour/treeVirtualRows.ts) imports it, and knip resolves that
     // usage.
   ],
+  // Aliases are per workspace and relative to it; knip cannot name a dead file behind one it
+  // cannot resolve.
   "workspaces": {
     ".": {
       "entry": [
@@ -30,13 +35,23 @@
         "scripts/demo-dbs/sqlite/seed.ts",
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts",
+        "apps/kira-space/playwright{,.gpui,.perf}.config.ts",
+        "apps/kira-space/tests/{e2e-real,ipc,mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
+        "apps/kira-space/tests/screenshots/**/*.shot.ts",
+        // Bundled by path by `perf/studio/parse-callers.spec.ts`.
+        "apps/kira-space/tests/perf/**/*.entry.ts",
         "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
         // Run by hand (the workspace README and `specs/look/compare.ts`).
         "apps/kira-space-gpui/specs/look/compare.ts",
-        "apps/kira-space-gpui/examples/*/scripts/*.ts",
         // Its imports are read only as an entry; without them a re-export below looks unused.
         "apps/kira-space/tests/ui/support/mockRuntime.ts"
       ],
+      "paths": {
+        "@ade/*": ["apps/kira-space/frontend/src/ade/v2/*"],
+        "@shared/*": ["packages/shared/*"],
+        "@theme/*": ["packages/theme/src/*"],
+        "@workbench/*": ["packages/workbench/src/*"]
+      },
       "vue": false,
       "tailwind": false,
       // Knip follows a re-export only through a project file.
@@ -44,26 +59,51 @@
         "scripts/**/*.ts",
         "packages/db-fixtures/**/*.ts",
         "apps/kira-space-gpui/**/*.ts",
-        "apps/kira-space/tests/support/appConstants.ts"
+        "apps/kira-space/*.ts",
+        "apps/kira-space/tests/**/*.ts"
       ]
     },
     "apps/kira-space/frontend": {
       // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and
       // src/components/ui/** are ignored in packages/theme's block.
       "entry": ["index.html", "mobile/index.html"],
+      "paths": {
+        "@/*": ["src/*"],
+        "@ade/*": ["src/ade/v2/*"],
+        "@shared/*": ["../../../packages/shared/*"],
+        "@theme/*": ["../../../packages/theme/src/*"],
+        "@workbench/*": ["../../../packages/workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue}", "mobile/**/*.{ts,vue}"]
     },
-    "packages/shared": { "entry": ["**/*.ts"], "project": ["**/*.ts"] },
+    "packages/shared": {
+      // The two registries `check-conventions` (N6, N13) reads as text and compares with Go.
+      "entry": ["domain/errorCodes.ts", "ids.ts"],
+      "paths": { "@shared/*": ["./*"] },
+      "project": ["**/*.ts"]
+    },
     "packages/theme": {
-      // Reached only via each app's `@theme/*` alias, which knip cannot trace, so every file is its
-      // own entry.
-      "entry": ["src/**/*.{ts,vue}"],
+      // `types.check.ts` is a compile-time assertion only `tsc` reads.
+      "entry": ["src/**/*.spec.ts", "src/i18n/types.check.ts"],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["src/*"],
+        "@workbench/*": ["../workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/workbench": {
-      // Same alias boundary as packages/theme (`@workbench/*`): every file is its own entry;
-      // `formatBytes` and `runMenuShortcut` have one consumer, not unused.
-      "entry": ["src/**/*.{ts,vue}"],
+      // The type assertion only `tsc` reads, and the gallery entry `gallery/build.ts` bundles by path.
+      "entry": [
+        "src/**/*.spec.ts",
+        "src/testing/ui/driver/surfaceTypecheck.ts",
+        "src/testing/ui/driver/gallery/{build,main}.ts"
+      ],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["../theme/src/*"],
+        "@workbench/*": ["src/*"]
+      },
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/api-core": {
@@ -71,24 +111,36 @@
       // test glob is `test/**.spec.ts`; this directory holds specs, and `*.test.ts` matched
       // nothing.
       "entry": ["test/**/*.spec.ts"],
+      "paths": { "@shared/*": ["../shared/*"] },
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/git-ipc": {
       "entry": ["src/**/*.spec.ts"],
+      "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
     },
     "packages/git-core": {
       "entry": ["src/**/*.spec.ts"],
+      "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
     },
     "packages/git-ui": {
       // src/index.ts and src/icons/setiFileIcon.ts are not listed: knip reaches both through
       // package.json's `main`/`exports`.
       "entry": ["src/**/*.spec.ts"],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["../theme/src/*"],
+        "@workbench/*": ["../workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue,css}"]
     },
     "packages/docker-ui": {
-      "entry": ["src/testing/**/*.ts"],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["../theme/src/*"],
+        "@workbench/*": ["../workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue,css}"]
     },
     "site": {

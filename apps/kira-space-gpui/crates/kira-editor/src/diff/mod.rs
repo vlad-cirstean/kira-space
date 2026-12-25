@@ -1,13 +1,17 @@
 //! The view of two versions of a document, side by side or inline.
 
+mod marks;
 mod probes;
 
+use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::ops::Range;
+use std::rc::Rc;
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Subscription, Window, actions, div,
+    InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels,
+    Point, Render, SharedString, Styled as _, Subscription, Window, actions, canvas, div, px,
 };
 use gpui_component::diff::{
     Diff, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight,
@@ -18,11 +22,16 @@ use kira_ui::search_match;
 use kira_ui::tokens::colours;
 use similar::{ChangeTag, DiffTag, TextDiff};
 
+pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
+
 use crate::find::Walk;
 use crate::find_panel::{FindPanel, find_host, open_panel};
 use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
+const CARD_SHARE: f32 = 0.8;
+/// Twelve lines of the diff's text.
+const CARD_ROOM: Pixels = px(216.0);
 
 actions!(kira_editor, [CaretUp, CaretDown]);
 
@@ -158,9 +167,14 @@ pub struct DiffView {
     blame: Option<SharedString>,
     /// The find bar, while open.
     panel: Option<(Entity<FindPanel>, Subscription)>,
+    marks: Rc<DiffMarks>,
+    hovered: Option<(DiffSide, usize)>,
+    /// The height last drawn, which caps a card.
+    height: Rc<Cell<Pixels>>,
 }
 
 impl EventEmitter<DiffCaret> for DiffView {}
+impl EventEmitter<DiffLineAction> for DiffView {}
 
 find_host!(
     DiffView,
@@ -208,6 +222,73 @@ impl DiffView {
             boxes: probes::Boxes::default(),
             blame: None,
             panel: None,
+            marks: Rc::default(),
+            hovered: None,
+            height: Rc::default(),
+        }
+    }
+
+    /// How tall a card under a line may grow before it scrolls: most of the view, never less
+    /// than a dozen lines.
+    pub fn card_height(&self) -> Rc<dyn Fn() -> Pixels> {
+        let height = self.height.clone();
+        Rc::new(move || (height.get() * CARD_SHARE).max(CARD_ROOM))
+    }
+
+    /// Replaces what the host draws over the diff, and unfolds the lines newly marked.
+    pub fn set_marks(&mut self, marks: DiffMarks, cx: &mut Context<Self>) {
+        let marked = |marks: &DiffMarks| -> BTreeSet<usize> {
+            let notes = marks.notes.iter().map(|note| note.line);
+            notes.chain(marks.numbers.keys().copied()).collect()
+        };
+        let shown = marked(&self.marks);
+        let fresh: Vec<usize> = marked(&marks).difference(&shown).copied().collect();
+        self.marks = Rc::new(marks);
+        if let (Some(state), Some(path)) = (self.state.clone(), self.path(cx)) {
+            state.update(cx, |state, cx| {
+                for line in fresh {
+                    let at = DiffLinePosition::new(path.clone(), DiffSide::Modified, line);
+                    state.unfold_line(&at, cx);
+                }
+            });
+        }
+        cx.notify();
+    }
+
+    fn path(&self, cx: &Context<Self>) -> Option<SharedString> {
+        let file = self.state.as_ref()?.read(cx).files().first()?;
+        Some(file.path().clone())
+    }
+
+    fn hover(&mut self, at: &DiffLinePosition, over: bool, cx: &mut Context<Self>) {
+        let line = (at.side(), at.line());
+        if over && self.hovered != Some(line) {
+            self.hovered = Some(line);
+            cx.notify();
+        } else if !over && self.hovered == Some(line) {
+            self.hovered = None;
+            cx.notify();
+        }
+    }
+
+    /// Asks the host for a menu over the selected lines, else the hovered or caret line.
+    fn ask_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        if !self.marks.menu {
+            return;
+        }
+        let selected = self
+            .state
+            .as_ref()
+            .and_then(|state| state.read(cx).selected_source_lines(cx))
+            .filter(|(side, ..)| *side == DiffSide::Modified)
+            .map(|(_, start, end)| (start, end));
+        let single = match (self.hovered, self.caret) {
+            (Some((DiffSide::Modified, line)), _) => Some(line),
+            (_, Some(DiffCaret::Modified(line))) => Some(line),
+            _ => None,
+        };
+        if let Some((start, end)) = selected.or(single.map(|line| (line, line))) {
+            cx.emit(DiffLineAction::Menu { at, start, end });
         }
     }
 
@@ -443,13 +524,26 @@ impl Render for DiffView {
                     Some(DiffCaret::Modified(line)) => Some(line),
                     _ => None,
                 },
+                marks: self.marks.clone(),
+                offered: marks::offered(&self.marks, self.hovered),
             };
             probes::overlay(self.boxes.clone(), sides)
         });
         let view = cx.entity();
-        let body = match &self.state {
-            Some(state) => body.child(
-                self.reporting(self.suffixed(Diff::new(state), cx))
+        let hovering = view.clone();
+        let diff = self.state.as_ref().map(|state| {
+            let diff = self.reporting(self.suffixed(Diff::new(state), cx));
+            match self.path(cx) {
+                Some(path) => {
+                    let held = &self.marks;
+                    marks::apply(diff, held, self.hovered, &path, self.inline, &view)
+                }
+                None => diff,
+            }
+        });
+        let body = match diff {
+            Some(diff) => body.child(
+                diff
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
                     // Monaco draws no box of its own.
@@ -457,6 +551,9 @@ impl Render for DiffView {
                     .rounded_none()
                     .hunk_separator(DiffHunkSeparator::Simple)
                     .span_highlights(self.highlights(cx))
+                    .on_line_hover_change(move |at, over, _, cx| {
+                        hovering.update(cx, |this, cx| this.hover(at, over, cx));
+                    })
                     .on_line_click(move |at, _, window, cx| {
                         view.update(cx, |this, cx| {
                             window.focus(&this.focus, cx);
@@ -477,7 +574,17 @@ impl Render for DiffView {
             // Two empty sides.
             None => body.child(div().child(self.modified.clone())),
         };
-        let body = body.children(probes);
+        let height = self.height.clone();
+        let measure = canvas(
+            move |bounds, _, _| height.set(bounds.size.height),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let body = body.child(measure).children(probes).on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|this, event: &MouseDownEvent, _, cx| this.ask_menu(event.position, cx)),
+        );
         // The find bar sits inside the editor, as the web's widget does.
         let area = div()
             .size_full()

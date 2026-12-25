@@ -1,5 +1,6 @@
 //! A proof session in the task chain: its summary, then its steps, markdown drawn in place.
 
+use super::entry_card;
 use std::collections::HashMap;
 
 use gpui::{
@@ -21,8 +22,7 @@ use kira_query::key::Key;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, focus_for, pressable};
-use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{TaskProof, TaskProofStep};
 use kira_wire::bridge::{self, ProofOpenArgs, ProofSessionArgs, ProofStepArgs};
@@ -280,16 +280,7 @@ impl PlanView {
             .on_press(move |window, cx| ask_delete(&gone, window, cx));
             head = head.child(mark("ade-proof-remove", div().flex_none().child(remove)));
         }
-        let mut card = div()
-            .flex()
-            .flex_col()
-            .min_w_0()
-            .gap_1()
-            .px(gpui::px(10.))
-            .py(gpui::px(lengths::S_4))
-            .radius()
-            .bg(colours::BG_INPUT.hsla())
-            .child(head);
+        let mut card = entry_card(head);
         if !proof.summary.is_empty() {
             let summary = mark(
                 "ade-proof-summary",

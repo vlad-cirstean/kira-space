@@ -8,7 +8,7 @@ use super::{WarningKind, looks_like_curl, parse_curl, tokenize};
 /// The corpus the web parser runs too.
 fn corpus(name: &str) -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../packages/api-core/test")
+        .join("testdata")
         .join(name);
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
@@ -84,7 +84,7 @@ fn parse_corpus() {
 
 #[test]
 fn get_query_matches_curl_on_the_wire() {
-    let recorded = corpus("testdata/curl-g-wire.json");
+    let recorded = corpus("curl-g-wire.json");
     for case in cases(&recorded, "cases") {
         let name = case["name"].as_str().unwrap();
         let parsed = parse_curl(case["command"].as_str().unwrap()).unwrap();

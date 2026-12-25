@@ -36,6 +36,7 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
+import { expectMarkState } from './support/reviewOverlays';
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
@@ -376,7 +377,8 @@ reviewTest(
       expect((await margin.count()) === 0 || (await boxOf(margin)).width === 0).toBe(true);
     }
     const mark = modified.getByTestId('review-hunk-mark');
-    await expect(mark).toHaveAttribute('data-state', 'actionable');
+    await expect(mark).toHaveAttribute('data-review', 'actionable');
+    await expectMarkState(mark, 'actionable');
     const markBox = await boxOf(mark);
     const line99 = await boxOf(renderedLine(modified, 'line 99'));
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));
@@ -619,7 +621,22 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
-    control: reviewControl([...withWorking, ...webAppRepoControl()]),
+    control: reviewControl([
+      ...withWorking,
+      // The diff's review layer reads the file's hunks and comments.
+      {
+        channel: IPC.adeTaskReviewWorkingFile,
+        response: {
+          path: 'keep.txt',
+          body: { kind: 'text', hunks: [] },
+          reviewedRanges: [],
+          lineCount: 0,
+          contentKind: 'text',
+        },
+      },
+      { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
+      ...webAppRepoControl(),
+    ]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();
@@ -1296,8 +1313,6 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
   expect(box.x + box.width).toBeLessThanOrEqual(editor.x + editor.width + 1);
   expect(box.y + box.height).toBeLessThanOrEqual(editor.y + editor.height + 1);
   expect(box.height).toBeLessThanOrEqual(editor.height * 0.8 + 1);
-  await expect(thread.getByTestId('review-thread-state')).toBeVisible();
-
   const probe = renderedLine(modified, 'line 99');
   const probeBefore = (await boxOf(probe)).y;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1310,6 +1325,8 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
     })
     .toBeGreaterThan(0);
   expect((await boxOf(probe)).y).toBe(probeBefore);
+  await thread.getByTestId('review-thread-state').scrollIntoViewIfNeeded();
+  await expect(thread.getByTestId('review-thread-state')).toBeVisible();
 });
 
 reviewTest(
@@ -1345,7 +1362,7 @@ reviewTest('compose opens on Question', async ({ relaunch }) => {
     .getByTestId('review-thread-kind')
     .locator('[data-testid^="review-thread-kind-"]');
   await expect(kinds.first()).toHaveAttribute('data-testid', 'review-thread-kind-question');
-  await expect(kinds.first()).toHaveAttribute('data-state', 'on');
+  await expect(kinds.first()).toHaveAttribute('aria-pressed', 'true');
 });
 
 reviewTest('keystrokes in the composer stay in the composer', async ({ relaunch }) => {

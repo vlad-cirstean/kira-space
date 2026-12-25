@@ -1,5 +1,3 @@
-export type { PageKind } from '../caps';
-
 export type TypeClass = 'number' | 'text' | 'boolean' | 'temporal' | 'binary' | 'json' | 'other';
 
 export interface ColumnDescriptor {
@@ -116,8 +114,7 @@ export interface StreamPage {
 
 export type Page = TabularPage | DocumentPage | KeyValuePage | StreamPage;
 
-export const MAX_CELL_BYTES = 64 * 1024;
-export const MAX_PAGE_SIZE = 10_000;
+const MAX_CELL_BYTES = 64 * 1024;
 /**
  * Per-value budget for one explicitly requested row (`singleRow`), and the ceiling on an object
  * body fetched and rendered at all.
@@ -130,11 +127,7 @@ export const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 4 MB
  */
 export const OBJECT_BODY_EDIT_BYTES = MAX_CELL_BYTES * 16; // 1 MB
 
-/**
- * AWS's hard limit for one PutObject. Above it needs multipart, not implemented; the adapter
- * refuses with a message saying so.
- */
-export const OBJECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB
+// 5 GiB
 
 function bitsetBytes(rowCount: number): number {
   return Math.ceil(rowCount / 8);
@@ -202,7 +195,7 @@ export function isBinary(chunk: TextColumnChunk, row: number): boolean {
   return chunk.binary !== undefined && binarySearch(chunk.binary, row) >= 0;
 }
 
-export function chunkByteSize(chunk: TextColumnChunk): number {
+function chunkByteSize(chunk: TextColumnChunk): number {
   return (
     chunk.data.byteLength +
     chunk.offsets.byteLength +

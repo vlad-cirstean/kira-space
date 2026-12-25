@@ -1,5 +1,5 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, test } from '../ui/fixtures';
 import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';
 import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';

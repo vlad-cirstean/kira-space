@@ -14,8 +14,9 @@ use kira_git_state::client::GitWindow;
 use kira_git_state::host::Host;
 use kira_review::blame::{BlameSource, GitBlame, TaskBlame};
 use kira_review::diff_io::{DiffIo, HeadDiffIo, RevisionDiffIo, WorkingDiffIo};
-use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile, ReviewSite};
+use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile, LayerSpec, ReviewSite};
 use kira_review::multi_diff::{MultiDiff, OpenPane};
+use kira_review::review::{CommittedSource, WorkingSource, window_review};
 use kira_wire::model::TabRecord;
 
 /// What every diff of one tab shares.
@@ -67,6 +68,59 @@ impl Repo {
                 };
                 tabs.open_repo_file(&repo_id, &path, opts, cx);
             });
+        })
+    }
+
+    /// The review layer of an uncommitted file, in the window of its branch.
+    fn working_layer(&self, state: &RepoDiffState, path: &str, cx: &mut App) -> Option<LayerSpec> {
+        let working = state.working.as_ref()?;
+        let branch = window_review(&self.window_key, cx)
+            .filter(|w| w.branch_id == working.branch_id)?
+            .branch;
+        let held = self.held(cx)?;
+        let source = WorkingSource {
+            git: held.git,
+            hold: held.hold,
+            repo_id: held.git_repo_id,
+            branch_id: working.branch_id.clone(),
+            branch,
+            path: path.to_owned(),
+            hash: Default::default(),
+        };
+        Some(LayerSpec {
+            source: Rc::new(source),
+            requests: None,
+        })
+    }
+
+    /// The review layer of a diff between two commits of a review.
+    fn committed_layer(
+        &self,
+        state: &RepoDiffState,
+        path: &str,
+        cx: &mut App,
+    ) -> Option<LayerSpec> {
+        let review = state.review.as_ref()?;
+        if state.working.is_some() || state.left.is_none() {
+            return None;
+        }
+        let held = self.held(cx)?;
+        // Only the window of this branch can post to its change request.
+        let requests = window_review(&self.window_key, cx)
+            .filter(|w| w.branch == review.branch && w.code_repo_id == self.repo_id)
+            .map(|w| w.requests);
+        let source = CommittedSource {
+            git: held.git,
+            hold: held.hold,
+            repo_id: held.git_repo_id,
+            branch: review.branch.clone(),
+            tip: review.branch_tip.clone(),
+            left: state.left.clone().unwrap_or_default(),
+            path: path.to_owned(),
+        };
+        Some(LayerSpec {
+            source: Rc::new(source),
+            requests,
         })
     }
 
@@ -174,12 +228,16 @@ pub(crate) fn view(
                 (io, Some(go), Some(Repo::blame(&held, right, &path)))
             }
         };
+    let layer = repo
+        .committed_layer(&state, &path, cx)
+        .or_else(|| repo.working_layer(&state, &path, cx));
     let spec = DiffSpec {
         path,
         prefix: "repo-diff",
         uncommitted,
         blame,
         review,
+        layer,
     };
     Some(cx.new(|cx| DiffPane::new(spec, io, go, window, cx)).into())
 }
@@ -201,6 +259,7 @@ fn multi(
             uncommitted: false,
             blame: Some(Repo::blame(&held, &right, path)),
             review: None,
+            layer: None,
         };
         cx.new(|cx| DiffPane::new(spec, io, Some(go), window, cx))
     });

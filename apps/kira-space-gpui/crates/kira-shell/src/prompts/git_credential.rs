@@ -9,7 +9,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
@@ -92,8 +92,6 @@ impl Render for CredentialPrompt {
         let Some(prompt) = self.prompt(cx) else {
             return div();
         };
-        let mac = cfg!(target_os = "macos");
-        let chord = |id: ShortcutId| id.binding().chord_for(mac).text(mac);
         let from = t(
             cx,
             common::DOT_PAIR_LABEL,
@@ -167,7 +165,7 @@ impl Render for CredentialPrompt {
             .footer(
                 action_button("git-credential-cancel")
                     .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::PromptDeny))
+                    .shortcut(chord(ShortcutId::PromptDeny, cx))
                     .variant(ButtonVariant::Dialog)
                     .size(ButtonSize::KiraLg)
                     .on_press(move |window, cx| cancel(&(), window, cx)),
@@ -175,7 +173,7 @@ impl Render for CredentialPrompt {
             .footer(
                 action_button("git-credential-submit")
                     .label(t(cx, common::CONTINUE_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::FormSubmit))
+                    .shortcut(chord(ShortcutId::FormSubmit, cx))
                     .variant(ButtonVariant::DialogPrimary)
                     .size(ButtonSize::KiraLg)
                     .on_press(move |window, cx| submit(&(), window, cx)),

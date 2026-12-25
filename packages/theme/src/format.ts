@@ -27,7 +27,6 @@ export function formatPercent(n: number): string {
   return n >= 100 ? `${Math.round(n)}%` : `${n.toFixed(1)}%`;
 }
 
-export { SPINNER_DELAY } from '@theme/timing';
 export { formatCount };
 
 export function formatDuration(ms: number): string {

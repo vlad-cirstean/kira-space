@@ -385,7 +385,9 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         let refresh = t(cx, common::ACTION_REFRESH_LABEL, &[]);
         let halt = t(cx, common::ACTION_STOP_LABEL, &[]);
         [
-            tool_button(ids.0, "refresh", refresh).on_press(pressed(view.clone(), run)),
+            tool_button(ids.0, "refresh", refresh.clone())
+                .tooltip(tooltip_card(refresh).shortcut(chord(ShortcutId::ViewRefresh, cx)))
+                .on_press(pressed(view.clone(), run)),
             tool_button(ids.1, "debug-stop", halt)
                 .disabled(!running)
                 .on_press(pressed(view, stop)),
@@ -520,6 +522,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .flex_col()
             .size_full()
             .min_h_0()
+            .bg(colours::BG.hsla())
             .child(parts.head)
             .child(parts.toolbar)
             .child(parts.pane_bar)

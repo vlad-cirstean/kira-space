@@ -13,7 +13,7 @@ use serde_json::json;
 use super::StreamView;
 use crate::find;
 use crate::find::FindHost as _;
-use crate::keyvalue::{cell, shown_text};
+use crate::keyvalue::{cell, option_row, shown_text};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say, say_with};
 
@@ -164,7 +164,11 @@ impl StreamView {
         }
         let element = cell((at < COLUMNS - 1).then(|| self.width(at)));
         let element = found(element, self.find.matched_cell(row, at));
+        // The web centres each cell as one line of text, not the row's height.
         element
+            .h_auto()
+            .self_center()
+            .line_height(px(if name == "body" { 17.5 } else { 19.0 }))
             .when(name == "body", |el| {
                 el.text_size(px(11.0)).text_color(colours::FG_MUTED.hsla())
             })
@@ -179,14 +183,7 @@ impl StreamView {
             return div().into_any_element();
         };
         let selected = self.selected == Some(at);
-        let mut row = div()
-            .id(("stream-row-option", at))
-            .role(Role::ListBoxOption)
-            .aria_selected(selected)
-            .track_focus(&stop.focus)
-            .flex()
-            .size_full()
-            .when(selected, |el| el.bg(colours::SELECT.hsla()))
+        let mut row = option_row(("stream-row-option", at), selected, stop)
             .font_family(cx.theme().mono_font_family.clone())
             .border_b_1()
             .border_color(colours::BORDER.hsla())

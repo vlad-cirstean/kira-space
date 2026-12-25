@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
@@ -17,7 +17,7 @@ use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
     FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed,
+    picker_trigger, pressed, tool_button,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -176,10 +176,13 @@ impl GrpcView {
             .on_press(pressed(cx.weak_entity(), |view: &mut Self, _, cx| {
                 view.call(cx)
             }));
-        if !resolved && !self.core.state.method.is_empty() {
-            let tip = t(cx, studio::GRPC_CALL_WAITING_SCHEMA_TOOLTIP, &[]);
-            call = call.tooltip(tooltip_card(tip));
-        }
+        let waiting = !running && !resolved && !self.core.state.method.is_empty();
+        let tip = if waiting {
+            studio::GRPC_CALL_WAITING_SCHEMA_TOOLTIP
+        } else {
+            studio::GRPC_CALL_LABEL
+        };
+        call = call.tooltip(tooltip_card(t(cx, tip, &[])).shortcut(chord(ShortcutId::ViewRun, cx)));
         bar_row()
             .child(refresh)
             .child(stop)
@@ -236,12 +239,12 @@ impl GrpcView {
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
             bar = bar.child(
-                action_button("grpc-beautify")
-                    .icon("symbol-namespace")
-                    .label(t(cx, studio::API_COMMON_BEAUTIFY_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .on_press(pressed(view, Self::beautify)),
+                tool_button(
+                    "grpc-beautify",
+                    "expand-all",
+                    t(cx, studio::API_COMMON_BEAUTIFY_LABEL, &[]),
+                )
+                .on_press(pressed(view, Self::beautify)),
             );
         }
         if state.request_pane == RequestPane::Metadata {

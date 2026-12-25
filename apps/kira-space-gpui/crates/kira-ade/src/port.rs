@@ -25,9 +25,10 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
     empty_state,
 };
-use kira_ui::forms::{Choice, SelectSize, form_checkbox, form_select};
+use kira_ui::forms::{Listed, Pick, SelectSize, form_checkbox, form_select};
 use kira_ui::log::op_log_code_block;
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::agentport::{self, Backup, ExportPreview, ImportPreview, PortProvider, PortResult};
@@ -37,7 +38,7 @@ const MASK: &str = "••••••••";
 
 pub(crate) type PortHost = DialogHost<PortDialog>;
 
-type ModeSelect = (Entity<SelectState<Vec<Choice>>>, Subscription);
+type ModeSelect = (Entity<SelectState<Vec<Pick>>>, Subscription);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PortKind {
@@ -242,16 +243,16 @@ impl PortDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> ModeSelect {
-        let choices: Vec<Choice> = modes.iter().map(|m| Choice(mode_label(m, cx))).collect();
+        let choices = mode_picks(modes, cx);
         let first = Some(gpui_component::IndexPath::default());
         let state = cx.new(|cx| SelectState::new(choices, first, window, cx));
-        let (id, modes) = (id.to_owned(), modes.to_vec());
+        let id = id.to_owned();
         let subscription = cx.subscribe(
             &state,
-            move |this: &mut Self, state, _: &SelectEvent<Vec<Choice>>, cx| {
-                let row = state.read(cx).selected_index(cx).map(|at| at.row);
-                if let Some(mode) = row.and_then(|row| modes.get(row)) {
-                    this.modes.insert(id.clone(), mode.clone());
+            move |this: &mut Self, _, event: &SelectEvent<Vec<Pick>>, cx| {
+                let SelectEvent::Confirm(mode) = event;
+                if let Some(mode) = mode {
+                    this.modes.insert(id.clone(), mode.to_string());
                     cx.notify();
                 }
             },
@@ -521,7 +522,8 @@ impl PortDialog {
             .min_h(px(160.0))
             .overflow_y_scroll()
             .track_scroll(&self.items_scroll)
-            .children(rows);
+            .children(rows)
+            .thumbs_of(&self.items_scroll);
         parts.push(
             mark("ade-port-items", list)
                 .scroll(&self.items_scroll)
@@ -562,7 +564,7 @@ impl PortDialog {
             .child(check)
             .child(data_line(id.clone()).flex_1().truncate());
         if picked && let Some((state, _)) = self.selects.get(&id) {
-            let options: Vec<SharedString> = item.modes.iter().map(|m| mode_label(m, cx)).collect();
+            let picks = mode_picks(&item.modes, cx);
             head = head.child(div().w(px(140.0)).child(form_select(
                 format!("ade-port-mode-{id}"),
                 state,
@@ -570,7 +572,11 @@ impl PortDialog {
                 SelectSize::Kira,
                 false,
                 false,
-                &options,
+                Listed {
+                    picks: &picks,
+                    picked: state.read(cx).selected_index(cx).map(|at| at.row),
+                    ..Listed::default()
+                },
             )));
         }
         let (variant, status) = match item.state.as_str() {
@@ -937,6 +943,17 @@ fn defaults(preview: &ImportPreview) -> BTreeSet<String> {
         .iter()
         .filter(|i| i.state == "new")
         .map(|i| i.id.clone())
+        .collect()
+}
+
+fn mode_picks(modes: &[String], cx: &App) -> Vec<Pick> {
+    modes
+        .iter()
+        .map(|mode| Pick {
+            value: mode.clone().into(),
+            label: mode_label(mode, cx),
+            disabled: false,
+        })
         .collect()
 }
 

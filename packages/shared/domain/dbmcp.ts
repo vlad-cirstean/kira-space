@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { type ConnectionKind, ROW_ESTIMATE_KINDS } from './connection';
 import { keptStagedSchema, keptUseSchema } from './kept';
 
-export const dbMcpStatusSchema = /*#__PURE__*/ z.object({
+const dbMcpStatusSchema = /*#__PURE__*/ z.object({
   running: z.boolean(),
   command: z.string(),
   agentAvailable: z.boolean(),
@@ -14,7 +14,7 @@ export const dbMcpStatusSchema = /*#__PURE__*/ z.object({
 export type DbMcpStatus = z.infer<typeof dbMcpStatusSchema>;
 
 // mcpinstall.Install's outcome vocabulary.
-export const dbMcpInstallResultSchema = /*#__PURE__*/ z.object({
+const dbMcpInstallResultSchema = /*#__PURE__*/ z.object({
   outcome: /*#__PURE__*/ z.enum(['installed', 'notFound', 'installFailed']),
   detail: z.string(),
   probed: z.array(z.string()),
@@ -23,12 +23,12 @@ export type DbMcpInstallResult = z.infer<typeof dbMcpInstallResultSchema>;
 
 // Payloads of the dbmcp approval kinds (internal/dbmcp/approval_item.go); common item fields are
 // approvals.ts's.
-export const dbMcpApprovalPlanIssueSchema = /*#__PURE__*/ z.object({
+const dbMcpApprovalPlanIssueSchema = /*#__PURE__*/ z.object({
   severity: /*#__PURE__*/ z.enum(['warn', 'info']),
   code: z.string(),
   message: z.string(),
 });
-export const dbMcpApprovalPlanSchema = /*#__PURE__*/ z.object({
+const dbMcpApprovalPlanSchema = /*#__PURE__*/ z.object({
   estimatedRowsRead: z.number().nullable(),
   thresholdRows: z.number(),
   overThreshold: z.boolean(),
@@ -37,10 +37,10 @@ export const dbMcpApprovalPlanSchema = /*#__PURE__*/ z.object({
 });
 export type DbMcpApprovalPlan = z.infer<typeof dbMcpApprovalPlanSchema>;
 
-export const dbMcpModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl']);
+const dbMcpModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl']);
 export type DbMcpMode = z.infer<typeof dbMcpModeSchema>;
 // A run_query mode, or masked for a browse_table read.
-export const dbMcpPayloadModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl', 'masked']);
+const dbMcpPayloadModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl', 'masked']);
 export type DbMcpEnforcement = 'session' | 'app' | 'none';
 
 // Mirror of internal/dbmcp/permissions.go: writeConsoleKinds, enforcementOf, accessOf; the flow
@@ -151,16 +151,12 @@ export const dbQueryPayloadSchema = /*#__PURE__*/ z.object({
   ...dbKeptShape,
   ...dbLocationShape,
 });
-export type DbQueryPayload = z.infer<typeof dbQueryPayloadSchema>;
-
-export const dbMcpLimitHitSchema = /*#__PURE__*/ z.object({
+const dbMcpLimitHitSchema = /*#__PURE__*/ z.object({
   limit: z.string(),
   measured: z.number(),
   max: z.number(),
   unit: z.enum(['ms', 'rows']),
 });
-export type DbMcpLimitHit = z.infer<typeof dbMcpLimitHitSchema>;
-
 export const dbExemptionPayloadSchema = /*#__PURE__*/ z.object({
   connectionId: z.string(),
   statement: z.string(),
@@ -175,8 +171,6 @@ export const dbExemptionPayloadSchema = /*#__PURE__*/ z.object({
   ...dbKeptShape,
   ...dbLocationShape,
 });
-export type DbExemptionPayload = z.infer<typeof dbExemptionPayloadSchema>;
-
 export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
   connectionId: z.string(),
   statement: z.string(),
@@ -195,11 +189,9 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
   kept: z.array(keptUseSchema).default([]),
   ...dbLocationShape,
 });
-export type DbResponsePayload = z.infer<typeof dbResponsePayloadSchema>;
-
 // One param or env entry of a script request. A secret's value is always empty; saved says it comes
 // from the script's saved secrets.
-export const scriptValueSchema = /*#__PURE__*/ z.object({
+const scriptValueSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   secret: z.boolean(),
@@ -216,12 +208,10 @@ export const scriptRunPayloadSchema = /*#__PURE__*/ z.object({
   params: z.array(scriptValueSchema),
   env: z.array(scriptValueSchema),
 });
-export type ScriptRunPayload = z.infer<typeof scriptRunPayloadSchema>;
-
 // api.request item payload (dbmcp apiPayload). Values as the agent sent them: a credential stays
 // {{name}}, a secret variable is "••••".
 const apiPairSchema = /*#__PURE__*/ z.object({ name: z.string(), value: z.string() });
-export const apiInputSchema = /*#__PURE__*/ z.object({
+const apiInputSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   state: z.enum(['needed', 'stored']),
   origin: z.string(),
@@ -237,7 +227,7 @@ const apiBodySchema = /*#__PURE__*/ z.object({
   form: z.array(apiPairSchema).nullable(),
 });
 
-export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
+const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
   method: z.string(),
   url: z.string(),
   host: z.string(),
@@ -312,7 +302,7 @@ const execFieldSchema = /*#__PURE__*/ z.object({
 });
 export type ExecField = z.infer<typeof execFieldSchema>;
 // execcmd.View: typed fields plus the raw one-line command as tokens.
-export const execViewSchema = /*#__PURE__*/ z.object({
+const execViewSchema = /*#__PURE__*/ z.object({
   fields: z.array(execFieldSchema).default([]),
   tokens: z.array(execTokenSchema),
   raw: z.string(),
@@ -369,7 +359,7 @@ export const reviewOptionPayloadSchema = /*#__PURE__*/ z.object({
 
 // api.response payload (dbmcp apiResponsePayload): no body, text or raw; those come from the
 // pending-response query.
-export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
+const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
   method: z.string(),
   url: z.string(),
   host: z.string(),
@@ -394,8 +384,6 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
     })
     .default({ headers: [], body: null, variables: [], kept: [] }),
 });
-export type ApiResponsePayload = z.infer<typeof apiResponsePayloadSchema>;
-
 // exec.response payload (dbmcp execResponsePayload): no output text, it comes from the
 // pending-response query. curl carries api.response facts, other binaries their command view.
 export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
@@ -411,29 +399,6 @@ export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
   exitCode: z.number().nullable(),
   response: apiResponsePayloadSchema.nullable(),
 });
-export type ExecResponsePayload = z.infer<typeof execResponsePayloadSchema>;
-
-// agentapi.Result as the review shows it: the masked response a transform read.
-export const agentApiResultSchema = /*#__PURE__*/ z.object({
-  status: z.number(),
-  statusText: z.string().default(''),
-  headers: z
-    .array(apiPairSchema)
-    .nullish()
-    .transform((v) => v ?? []),
-  contentType: z.string().default(''),
-  body: z.string().default(''),
-  binary: z.boolean().default(false),
-  bodyBytes: z.number().default(0),
-  truncated: z.boolean().default(false),
-  finalUrl: z.string().default(''),
-  redirects: z
-    .array(z.object({ status: z.number(), url: z.string() }))
-    .nullish()
-    .transform((v) => v ?? []),
-});
-export type AgentApiResult = z.infer<typeof agentApiResultSchema>;
-
 // bridge/dbmcp.go's DbMcpPendingResponse: the exact text the AI client receives on send.
 export const dbMcpPendingResponseSchema = /*#__PURE__*/ z.object({
   requestId: z.string(),
@@ -499,8 +464,6 @@ export const dbMcpRunQueryResultSchema = /*#__PURE__*/ z.discriminatedUnion('kin
   }),
   z.object({ ...runQueryEnvelope, kind: z.literal('empty') }),
 ]);
-export type DbMcpRunQueryResult = z.infer<typeof dbMcpRunQueryResultSchema>;
-
 export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
   'mysql',
@@ -519,7 +482,7 @@ export const TABLE_LIST_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'sqlite',
 ]);
 
-export const dbMcpTablesListingSchema = /*#__PURE__*/ z.object({
+const dbMcpTablesListingSchema = /*#__PURE__*/ z.object({
   tables: /*#__PURE__*/ z.array(/*#__PURE__*/ z.object({ ref: z.string(), kind: z.string() })),
   truncated: z.boolean(),
 });

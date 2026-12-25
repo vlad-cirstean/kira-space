@@ -137,7 +137,9 @@ impl gpui::RenderOnce for FormCheckbox {
             .checked(self.checked)
             .indeterminate(self.indeterminate)
             .disabled(self.disabled)
-            .tab_stop(false);
+            .tab_stop(false)
+            // gpui-component's own label size is 0.875rem; the web label is body text.
+            .text_scale(TextSize::Md);
         let frame = invalid_frame(checkbox, self.invalid);
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
@@ -949,6 +951,8 @@ pub struct Listed<'a> {
     /// The picked values and refusals, for a select built over [`Pick`]s.
     pub picks: &'a [Pick],
     pub picked: Option<usize>,
+    /// Test ids of options, by row; a row without one is `{testid}-option-{row}`.
+    pub testids: &'a [SharedString],
 }
 
 impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
@@ -1013,8 +1017,12 @@ where
                     .chain(picks)
                     .enumerate()
                     .map(|(at, (name, value, off))| {
+                        let id = listed.testids.get(at).filter(|id| !id.is_empty());
                         mark(
-                            format!("{testid}-option-{at}"),
+                            id.map_or_else(
+                                || SharedString::from(format!("{testid}-option-{at}")),
+                                Clone::clone,
+                            ),
                             div().absolute().child(text(name.clone())),
                         )
                         .widget(Widget {

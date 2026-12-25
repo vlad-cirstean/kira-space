@@ -101,6 +101,7 @@ pub(super) struct SpanLine {
     pub(super) title: String,
     pub(super) day: usize,
     pub(super) days: usize,
+    pub(super) merges: bool,
 }
 
 pub(super) struct HistoryLine {
@@ -396,6 +397,17 @@ impl Cards<'_> {
             }
         }
         let own = || self.inputs.sessions.iter().filter(|s| s.task_id == task_id);
+        let title = self.title(task_id, cx);
+        // A title that already is the key needs no second copy.
+        let key = self
+            .timeline
+            .graph
+            .by_task
+            .get(task_id)
+            .and_then(|task| task.jira.as_ref())
+            .map(|jira| jira.key.clone())
+            .filter(|key| *key != title)
+            .unwrap_or_default();
         Some(Card {
             parent: task.and_then(|task| self.parent_line(task, cx)),
             children: self.child_lines(task_id, cx),
@@ -403,15 +415,9 @@ impl Cards<'_> {
             sessions: task_sessions_of(own()),
             last_said: last_said_of(own()).map(|s| s.last_message.clone()),
             task_id: task_id.to_string(),
-            title: self.title(task_id, cx),
+            title,
             default_title: self.default_title(task_id, cx),
-            key: self
-                .timeline
-                .graph
-                .by_task
-                .get(task_id)
-                .and_then(|task| task.jira.as_ref())
-                .map_or_else(String::new, |jira| jira.key.clone()),
+            key,
             meta: meta_of(self.timeline, entry, cx),
             span: entry.span,
             repos,
@@ -607,6 +613,7 @@ impl Cards<'_> {
                         .map_or(Hue::Grey, |task| task_hue(task.color)),
                     day: span.day_number,
                     days: span.day_count,
+                    merges: span.merges,
                 })
                 .collect(),
             history: band

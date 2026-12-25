@@ -49,7 +49,12 @@ const openCommitted = (relaunch: Relaunch) =>
       ...GIT,
       extraResults: {
         ...GIT.extraResults,
-        'review.files': committedFiles,
+        // The contract masks the commits; a diff opens only between two named ones.
+        'review.files': {
+          ...committedFiles,
+          branchTip: 'a'.repeat(40),
+          mergeBase: 'b'.repeat(40),
+        },
         'file.read': {
           __sequence: [committedLeft, contract(COMMITTED, 'git:file.read#right')],
         },

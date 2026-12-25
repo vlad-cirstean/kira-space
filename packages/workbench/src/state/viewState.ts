@@ -3,7 +3,7 @@ import type { InjectionKey } from 'vue';
 import { reactive } from 'vue';
 import { registerTabRuntimeCleanup } from './tabRuntime';
 
-export const VIEW_STATE_MAX = 400;
+const VIEW_STATE_MAX = 400;
 
 export interface KeptScroll {
   top: number;

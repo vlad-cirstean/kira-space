@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
@@ -76,7 +76,7 @@ impl TaskTag {
             .aria_label(SharedString::from(label.clone()))
             .text_color(tone_colour(tone).hsla())
             .tooltip(tooltip_of(tooltip_card(label).hint(tip)))
-            .child(icon(glyph));
+            .child(icon(glyph).size(13.0));
         mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
@@ -101,6 +101,9 @@ impl PlanView {
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
             .flex()
             .flex_row()
+            .flex_none()
+            .w(px(80.0))
+            .overflow_hidden()
             .items_center()
             .gap_1()
             .when(!card.step.is_empty(), |cell| {
@@ -123,7 +126,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch")),
+                        .child(icon("watch").size(13.0)),
                 ))
             });
         let has_tip =

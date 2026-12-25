@@ -23,7 +23,7 @@ export interface GrpcCallHistoryEntry {
 }
 
 /** One stored message — per-message truncation flag. */
-export interface GrpcCallHistoryMessage extends GrpcMessageWire {
+interface GrpcCallHistoryMessage extends GrpcMessageWire {
   truncated: boolean;
 }
 

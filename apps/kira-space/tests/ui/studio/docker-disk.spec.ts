@@ -1,4 +1,4 @@
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { container, containerDetail, openContainer, openDocker } from './support/dockerFixture';

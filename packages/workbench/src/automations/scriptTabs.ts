@@ -59,7 +59,7 @@ export function isLiveTab(
 }
 
 /** Where a run of `key` goes: the live tab to focus, else the finished one to replace. */
-export function pickKeyTab(
+function pickKeyTab(
   tabs: readonly ScriptTabLike[],
   key: ScriptTabKey,
   live: (tab: ScriptTabLike) => boolean,

@@ -81,7 +81,7 @@ export async function menuLabels(page: UiPage): Promise<string[]> {
   return labels;
 }
 
-export const ITEMS_CONN = postgresConnectionSummary('conn-copy-items', 'Items DB', 'green');
+const ITEMS_CONN = postgresConnectionSummary('conn-copy-items', 'Items DB', 'green');
 const ITEMS = orderItemsFixture(ITEMS_CONN.id);
 export const ITEMS_SQL = 'SELECT * FROM app.order_items';
 

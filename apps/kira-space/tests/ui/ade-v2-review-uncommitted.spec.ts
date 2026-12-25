@@ -113,6 +113,17 @@ const control = (files: object[]) =>
     },
     { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
     { channel: IPC.adeTaskReviewWorkingDiff, response: diff },
+    // The diff's review layer reads the file's hunks.
+    {
+      channel: IPC.adeTaskReviewWorkingFile,
+      response: {
+        path: diff.path,
+        body: { kind: 'text', hunks: [] },
+        reviewedRanges: [],
+        lineCount: 0,
+        contentKind: 'text',
+      },
+    },
   ]);
 
 reviewTest('the review window shows uncommitted work with no commits', async ({ relaunch }) => {

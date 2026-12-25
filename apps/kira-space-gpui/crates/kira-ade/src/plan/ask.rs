@@ -149,16 +149,7 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let task_id = self
-            .board(cx)
-            .and_then(|board| {
-                board
-                    .branches
-                    .iter()
-                    .find(|b| b.id == branch_id)
-                    .map(|b| b.task_id.clone())
-            })
-            .unwrap_or_default();
+        let task_id = self.task_of(branch_id, cx);
         let branch_id = branch_id.to_string();
         cx.spawn_in(window, async move |this, cx| {
             if ensure_services(&this, &task_id, cx).await {

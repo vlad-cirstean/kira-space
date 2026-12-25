@@ -16,6 +16,7 @@ use kira_core::view::config_secrets::{
 };
 use kira_editor::{EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::CallError;
 use kira_query::client::{self, Keep};
@@ -23,13 +24,13 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::agentport::PortProvider;
 use kira_wire::{agentcfg, agentctx, bridge};
 
-use crate::confirm::ask_discard;
-use crate::draft_editor::{DraftEditor, DraftPane, form_scope};
+use crate::draft_editor::{DraftEditor, DraftPage, DraftPane, form_scope};
 use crate::plan::shell::tab_button;
 use crate::port::{PortDialog, PortHost, PortKind};
 
@@ -58,7 +59,7 @@ enum File {
         /// The shown provider's id; the first one until picked.
         provider: String,
         /// The providers whose own config Kira can read and write.
-        ports: Option<Query<Vec<PortProvider>>>,
+        ports: Option<Box<Query<Vec<PortProvider>>>>,
         dialog: Entity<PortHost>,
     },
 }
@@ -183,7 +184,7 @@ impl FilePane {
                     Ok(key) => {
                         let ports = Query::new(&key, Keep::Idle, cx);
                         subscriptions.push(ports.observe(cx));
-                        Some(ports)
+                        Some(Box::new(ports))
                     }
                     Err(error) => {
                         kira_core::log::warn("ade", "agent port providers", Some(&error));
@@ -717,7 +718,8 @@ impl Render for FilePane {
             .items_start()
             .gap(px(lengths::S_5))
             .child(left)
-            .children(aside);
+            .children(aside)
+            .thumbs();
         form_scope().flex_1().min_h_0().child(mark(prefix, body))
     }
 }
@@ -735,36 +737,6 @@ impl AgentsPage {
         }
     }
 
-    /// Runs `then` at once, or after the user drops the unsaved text.
-    pub(crate) fn leave(
-        &mut self,
-        then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let dirty = self
-            .pane
-            .as_ref()
-            .is_some_and(|(_, pane)| pane.read(cx).doc.draft.dirty());
-        if !dirty {
-            then(self, cx);
-            return;
-        }
-        let body = match self.sub {
-            Sub::Context => space::ADE_CONTEXT_DISCARD_CONFIRM_BODY,
-            Sub::Settings => space::ADE_SETTINGS_DISCARD_CONFIRM_BODY,
-        };
-        let page = cx.weak_entity();
-        ask_discard(window.window_handle().window_id(), body, cx, move |cx| {
-            page.update(cx, |this, cx| {
-                this.pane = None;
-                then(this, cx);
-                cx.notify();
-            })
-            .ok();
-        });
-    }
-
     fn open(&mut self, sub: Sub, window: &mut Window, cx: &mut Context<Self>) {
         if sub != self.sub {
             self.leave(
@@ -776,6 +748,25 @@ impl AgentsPage {
                 cx,
             );
         }
+    }
+}
+
+impl DraftPage for AgentsPage {
+    fn dirty(&self, cx: &App) -> bool {
+        self.pane
+            .as_ref()
+            .is_some_and(|(_, pane)| pane.read(cx).doc.draft.dirty())
+    }
+
+    fn discard_body(&self) -> Message {
+        match self.sub {
+            Sub::Context => space::ADE_CONTEXT_DISCARD_CONFIRM_BODY,
+            Sub::Settings => space::ADE_SETTINGS_DISCARD_CONFIRM_BODY,
+        }
+    }
+
+    fn drop_pane(&mut self) {
+        self.pane = None;
     }
 }
 

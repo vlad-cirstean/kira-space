@@ -23,8 +23,14 @@ interface ParseCase {
   warnings: CurlWarningKind[];
 }
 
+// The corpus `kira-api` reads too.
+const CURL_DATA = resolvePath(
+  import.meta.dir,
+  '../../../apps/kira-space-gpui/crates/kira-api/testdata',
+);
+
 const corpus: { tokenize: TokenizeCase[]; parse: ParseCase[] } = JSON.parse(
-  readFileSync(resolvePath(import.meta.dir, 'curl-cases.json'), 'utf8'),
+  readFileSync(resolvePath(CURL_DATA, 'curl-cases.json'), 'utf8'),
 );
 
 // Every field parseCurl's ParsedCurl.state always carries; a corpus case's `want` states only
@@ -523,7 +529,7 @@ describe('http/curl/parse.ts — -G against real curl (OQ-API-3)', () => {
   const recorded: {
     curl: string;
     cases: { name: string; command: string; requestTarget: string }[];
-  } = JSON.parse(readFileSync(resolvePath(import.meta.dir, 'testdata/curl-g-wire.json'), 'utf8'));
+  } = JSON.parse(readFileSync(resolvePath(CURL_DATA, 'curl-g-wire.json'), 'utf8'));
 
   for (const c of recorded.cases) {
     test(`${c.name}: the query equals the one ${recorded.curl} sent`, () => {

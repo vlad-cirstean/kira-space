@@ -20,6 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -122,6 +123,15 @@ impl Panel {
         self.sessions.reveal(task_id, session_id);
         self.sessions.request_focus(task_id);
     }
+}
+
+/// A part of the task panel under a muted heading.
+pub(crate) fn section(heading: String) -> gpui::Div {
+    div().pt_3().flex().flex_col().gap_1().child(
+        div()
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(heading)),
+    )
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -286,20 +296,9 @@ impl PlanView {
                     ),
                 )
             }));
-        let children = self.child_rows("ade-main-children", card, cx).map(|rows| {
-            let heading = t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[]);
-            div()
-                .pt_3()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(heading)),
-                )
-                .child(rows)
-        });
+        let children = self
+            .child_rows("ade-main-children", card, cx)
+            .map(|rows| section(t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[])).child(rows));
         let sessions = self.main_agents(&task.id, cx);
         let rail = self.step_rail(cx);
         mark(
@@ -316,7 +315,8 @@ impl PlanView {
                 .children(children)
                 .children(sessions)
                 .child(div().pt_3().child(self.main_branches(card, cx)))
-                .child(div().pt_3().child(self.link_strip(cx))),
+                .child(div().pt_3().child(self.link_strip(cx)))
+                .thumbs(),
         )
     }
 
@@ -401,7 +401,9 @@ impl PlanView {
         };
         let layout = self.layout.clone();
         let panes = vec![
-            SplitPane::new(page.size_full().min_h_0()).min_size(MIN_PAGE),
+            // A window too narrow for both squeezes the page, not the panel.
+            SplitPane::new(page.size_full().min_h_0())
+                .min_size(MIN_PAGE.min((room - MIN_WIDTH).max(0.))),
             SplitPane::new(self.panel_pane(model, window, cx))
                 .size(width.clamp(MIN_WIDTH, max))
                 .range(MIN_WIDTH, max)

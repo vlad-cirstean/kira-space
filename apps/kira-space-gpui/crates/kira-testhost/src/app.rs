@@ -372,7 +372,17 @@ impl ViewContext {
                 let handled = self.press(stroke, phase)?;
                 Ok(Some(json!({ "handled": handled })))
             }
-            Command::Text { text } => {
+            Command::Text { text, whole: true } => {
+                let stroke = Keystroke {
+                    modifiers: Modifiers::default(),
+                    key: String::new(),
+                    key_char: Some(text),
+                };
+                self.press(stroke, None)?;
+                self.settle()?;
+                Ok(None)
+            }
+            Command::Text { text, .. } => {
                 let steps = keys::text(&text).map_err(|error| Error::bad(format!("{error:#}")))?;
                 for (_, stroke) in steps {
                     self.press(stroke, None)?;

@@ -1,7 +1,7 @@
 import { t } from '@theme/i18n';
 import { z } from 'zod';
 import { capsSchema } from '../caps';
-import { PALETTE_COLOR_CHOICES, type PaletteColor, paletteColorSchema } from './color';
+import { type PaletteColor, paletteColorSchema } from './color';
 
 export const connectionKindSchema = /*#__PURE__*/ z.enum([
   'postgres',
@@ -70,25 +70,13 @@ export function explainThresholdOf(rows: number | undefined, appDefault: number)
 // Whole seconds; 0 = off. 300 covers a browser-login tunnel.
 export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
-export const connectionColorSchema = paletteColorSchema;
+const connectionColorSchema = paletteColorSchema;
 export type ConnectionColor = PaletteColor;
 
-/**
- * The offered subset (picker order); `connectionColorSchema` stays whole so retired names keep
- * parsing.
- */
-export const CONNECTION_COLOR_CHOICES = PALETTE_COLOR_CHOICES;
-
-export const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
-export type ConnectionMode = z.infer<typeof connectionModeSchema>;
-
-export const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
-export type McpPermissionMode = z.infer<typeof mcpPermissionModeSchema>;
-
-export const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
-export type McpMaskedMode = z.infer<typeof mcpMaskedModeSchema>;
-
-export const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
+const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
+const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
+const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
+const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
 export type McpReviewResults = z.infer<typeof mcpReviewResultsSchema>;
 
 export const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
@@ -183,7 +171,7 @@ export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'clickhouse',
 ]);
 
-export const connectionInputSchema = connectionFieldsSchema.superRefine((input, ctx) => {
+const connectionInputSchema = connectionFieldsSchema.superRefine((input, ctx) => {
   if (input.mode === 'fields') {
     if (FILE_KINDS.has(input.kind)) {
       const path = input.database?.trim() ?? '';
@@ -227,18 +215,9 @@ export const connectionInputSchema = connectionFieldsSchema.superRefine((input, 
   }
 });
 
-// Query keys whose value is a secret fields mode cannot store; mirrors the Go side's
-// secretOptionKeys (connections/uri.go). Lowercase: compare case-insensitively.
-export const SECRET_OPTION_KEYS: ReadonlySet<string> = /*#__PURE__*/ new Set([
-  'password',
-  'sslpassword',
-  'tlscertificatekeyfilepassword',
-  'proxypassword',
-]);
-
 export type ConnectionInput = z.infer<typeof connectionInputSchema>;
 
-export const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
+const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
   uri: z.null(), // only the gated reveal returns the URI
   id: z.string(),
   file: z.string(),
@@ -248,7 +227,7 @@ export const connectionSummarySchema = connectionFieldsSchema.omit({ password: t
 });
 export type ConnectionSummary = z.infer<typeof connectionSummarySchema>;
 
-export const connectionStatusSchema = /*#__PURE__*/ z.enum([
+const connectionStatusSchema = /*#__PURE__*/ z.enum([
   'disconnected',
   'connecting',
   'connected',

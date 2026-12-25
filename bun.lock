@@ -68,6 +68,7 @@
         "knip": "6.50.0",
         "mysql2": "3.26.1",
         "pg": "8.23.1",
+        "seti-icons": "0.0.4",
         "spdx-expression-parse": "4.0.0",
         "testcontainers": "12.2.2",
         "typescript": "6.0.3",
@@ -146,7 +147,6 @@
         "@kira/git-ipc": "workspace:*",
         "@vscode/codicons": "0.0.46-24",
         "@vueuse/core": "15.1.0",
-        "seti-icons": "0.0.4",
         "slickgrid": "6.0.0",
         "vue": "3.5.46",
       },
@@ -183,6 +183,7 @@
         "vue": "3.5.46",
       },
       "devDependencies": {
+        "@kira/git-ipc": "workspace:*",
         "sharp": "0.35.6",
       },
     },

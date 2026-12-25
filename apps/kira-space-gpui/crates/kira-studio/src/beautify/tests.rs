@@ -67,8 +67,7 @@ struct XmlGolden {
 }
 
 fn read<T: serde::de::DeserializeOwned>(name: &str) -> T {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../kira-space/tests/unit/studio/testdata/beautify");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/beautify");
     serde_json::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap()
 }
 

@@ -84,6 +84,16 @@ where
         cx.observe(self.inner.state(), move |view, _, cx| run(view, cx))
     }
 
+    /// A read kept while idle, redrawing `V` when it moves.
+    pub fn watched<A: 'static, V: 'static>(
+        key: &Key<A, R>,
+        cx: &mut Context<V>,
+    ) -> (Self, Subscription) {
+        let query = Self::new(key, Keep::Idle, cx);
+        let observed = query.observe(cx);
+        (query, observed)
+    }
+
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
         cx.observe(self.inner.state(), |_, _, cx| cx.notify())
     }

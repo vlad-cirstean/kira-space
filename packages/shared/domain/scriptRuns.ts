@@ -15,16 +15,12 @@ export const scriptRunStateSchema = /*#__PURE__*/ z.enum([
 ]);
 export type ScriptRunState = z.infer<typeof scriptRunStateSchema>;
 
-export const scriptRunParamSchema = /*#__PURE__*/ z.object({ name: z.string(), value: z.string() });
-export type ScriptRunParam = z.infer<typeof scriptRunParamSchema>;
-
-export const scriptRunToolsSchema = /*#__PURE__*/ z.object({
+const scriptRunParamSchema = /*#__PURE__*/ z.object({ name: z.string(), value: z.string() });
+const scriptRunToolsSchema = /*#__PURE__*/ z.object({
   tools: z.array(z.string()),
   allowedTools: z.array(z.string()),
   mcpServers: z.array(z.string()),
 });
-export type ScriptRunTools = z.infer<typeof scriptRunToolsSchema>;
-
 export const scriptRunSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   scriptId: z.string(),
@@ -55,7 +51,7 @@ export const scriptRunSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRun = z.infer<typeof scriptRunSchema>;
 
-export const scriptRunLogChunkSchema = /*#__PURE__*/ z.object({
+const scriptRunLogChunkSchema = /*#__PURE__*/ z.object({
   seq: z.number(),
   stream: z.enum(['stdout', 'stderr', 'event']),
   text: z.string(),
@@ -68,13 +64,7 @@ export const scriptRunLogPageSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunLogPage = z.infer<typeof scriptRunLogPageSchema>;
 
-export const scriptRunLogPushSchema = /*#__PURE__*/ z.object({
-  runId: z.string(),
-  chunks: z.array(scriptRunLogChunkSchema),
-});
-export type ScriptRunLogPush = z.infer<typeof scriptRunLogPushSchema>;
-
-export const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
+const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   secret: z.boolean(),
@@ -82,30 +72,22 @@ export const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
   fromVar: z.string(),
   saved: z.boolean(),
 });
-export type ScriptRunEnvVar = z.infer<typeof scriptRunEnvVarSchema>;
-
-export const scriptRunPartSchema = /*#__PURE__*/ z.object({
+const scriptRunPartSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   var: z.string(),
   value: z.string(),
 });
-export type ScriptRunPart = z.infer<typeof scriptRunPartSchema>;
-
-export const scriptRunTaskChoiceSchema = /*#__PURE__*/ z.object({
+const scriptRunTaskChoiceSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   title: z.string(),
 });
-export type ScriptRunTaskChoice = z.infer<typeof scriptRunTaskChoiceSchema>;
-
-export const scriptRunBranchChoiceSchema = /*#__PURE__*/ z.object({
+const scriptRunBranchChoiceSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   label: z.string(),
   disabled: z.boolean(),
   why: z.string(),
 });
-export type ScriptRunBranchChoice = z.infer<typeof scriptRunBranchChoiceSchema>;
-
-export const scriptRunAdeSchema = /*#__PURE__*/ z.object({
+const scriptRunAdeSchema = /*#__PURE__*/ z.object({
   taskId: z.string(),
   taskTitle: z.string(),
   branchId: z.string(),
@@ -153,7 +135,7 @@ export interface ScriptRunArgs {
   listTasks?: boolean;
 }
 
-export const scriptRunStartedSchema = /*#__PURE__*/ z.object({
+const scriptRunStartedSchema = /*#__PURE__*/ z.object({
   runId: z.string(),
   terminal: z.object({ token: z.string(), cwd: z.string() }).nullable(),
 });
@@ -161,21 +143,19 @@ export type ScriptRunStarted = z.infer<typeof scriptRunStartedSchema>;
 
 // Mirrors scriptruns.ResumeLaunch: the command continuing a run's conversation, and its single-use
 // env token.
-export const scriptRunResumeLaunchSchema = /*#__PURE__*/ z.object({
+const scriptRunResumeLaunchSchema = /*#__PURE__*/ z.object({
   command: z.string(),
   token: z.string(),
 });
 export type ScriptRunResumeLaunch = z.infer<typeof scriptRunResumeLaunchSchema>;
 
-export const scriptRunRestoreStatusSchema = /*#__PURE__*/ z.enum([
+const scriptRunRestoreStatusSchema = /*#__PURE__*/ z.enum([
   'ready',
   'running',
   'needsInput',
   'gone',
   'blocked',
 ]);
-export type ScriptRunRestoreStatus = z.infer<typeof scriptRunRestoreStatusSchema>;
-
 export const scriptRunRestoreItemSchema = /*#__PURE__*/ z.object({
   runId: z.string(),
   scriptId: z.string(),

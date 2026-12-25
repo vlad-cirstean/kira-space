@@ -32,7 +32,7 @@ export interface LlmPromptsControl {
 
 export const llmPromptsControlKey: InjectionKey<LlmPromptsControl> = Symbol('llmPromptsControl');
 
-export function useLlmPromptsControl(): LlmPromptsControl {
+function useLlmPromptsControl(): LlmPromptsControl {
   const control = inject(llmPromptsControlKey);
   if (!control) throw new Error('llmPromptsControlKey is not provided');
   return control;

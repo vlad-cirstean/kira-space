@@ -1,5 +1,4 @@
 import type { ScriptRun, ScriptRunLogChunk, ScriptRunLogPage } from '@shared/domain/scriptRuns';
-import type { ScriptDir } from '@shared/domain/scripts';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { tryOnScopeDispose } from '@vueuse/core';
 import { compareNatural } from '@workbench/behaviour/match';
@@ -133,11 +132,6 @@ export function useResumeScriptRun() {
     },
     queryClient,
   );
-}
-
-export function useResolveDir() {
-  const { runs } = useAutomationsModule();
-  return (scriptId: string): Promise<ScriptDir> => runs.resolveDir(scriptId);
 }
 
 export function useScriptRun(id: MaybeRefOrGetter<string>) {

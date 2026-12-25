@@ -5,7 +5,9 @@ use std::time::Duration;
 use gpui::{App, Context, Entity, Subscription, Task};
 use kira_core::clock::Clock;
 use kira_core::timer::Debounce;
-use kira_wire::gitrpc;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::space;
+use kira_wire::{gitreview, gitrpc};
 
 use crate::client::{GitWindow, RepoHold};
 use crate::host::open_page;
@@ -36,6 +38,23 @@ pub enum Post {
     },
     /// A comment in the conversation.
     Comment { number: i64, body: String },
+    /// A comment on lines of one file at the request's head.
+    Line {
+        number: i64,
+        path: String,
+        range: gitreview::LineRange,
+        head_sha: String,
+        body: String,
+    },
+}
+
+/// Why a merged or closed request takes no review or line comment.
+pub fn closed_hint(state: &str) -> Option<Message> {
+    match state {
+        "merged" => Some(space::ADE_REVIEW_ACTIONS_MERGED_HINT),
+        "closed" => Some(space::ADE_REVIEW_ACTIONS_CLOSED_HINT),
+        _ => None,
+    }
 }
 
 pub struct ReviewRequest {
@@ -192,6 +211,36 @@ impl ReviewRequest {
                     params,
                     cx
                 )
+            }
+            Post::Line {
+                number,
+                path,
+                range,
+                head_sha,
+                body,
+            } => {
+                let params = gitrpc::ChangeRequestLineCommentParams {
+                    repo_id,
+                    number,
+                    path,
+                    range,
+                    head_sha,
+                    body,
+                };
+                let call = request!(
+                    window,
+                    GIT_SERVICE_CHANGE_REQUEST_LINE_COMMENT,
+                    GitChangeRequestLineCommentArgs,
+                    params,
+                    cx
+                );
+                cx.background_executor().spawn(async move {
+                    let posted = call.await?;
+                    Ok(gitrpc::ChangeRequestPostResult {
+                        kind: posted.kind,
+                        status: posted.status,
+                    })
+                })
             }
         };
         cx.background_executor()

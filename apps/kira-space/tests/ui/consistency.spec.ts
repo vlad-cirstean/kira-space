@@ -1,5 +1,5 @@
 import { defaultLayout } from '@shared/domain/layout';
-import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
 import {
   codicon,
   expect,

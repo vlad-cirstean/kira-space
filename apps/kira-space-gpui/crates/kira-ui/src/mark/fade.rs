@@ -1,8 +1,8 @@
-use gpui::{Bounds, Element, IntoElement, Pixels, Window};
+use gpui::{App, Bounds, Element, GlobalElementId, IntoElement, Pixels, Window};
 
 use super::record;
-use super::wrap::{Around, Wrapped};
 use crate::style::Faded;
+use crate::wrap::{Around, Wrapped};
 
 impl<E: IntoElement> IntoElement for Faded<E> {
     type Element = Fading<E::Element>;
@@ -20,16 +20,19 @@ pub(super) type Fading<E> = Wrapped<E, Alpha>;
 
 pub struct Alpha(f32);
 
-impl Around for Alpha {
+impl<E: Element> Around<E> for Alpha {
+    type Kept = ();
     type Extra = ();
 
-    fn prepaint(&mut self, _: Bounds<Pixels>, _: &mut Window) {}
+    fn before_layout(&mut self, _: &mut E, _: Option<&GlobalElementId>, _: &mut Window) {}
 
-    fn before_paint<E: Element>(&mut self, _: &E, _: Bounds<Pixels>, (): &(), _: &Window) {
+    fn prepaint(&mut self, _: &E, _: Bounds<Pixels>, (): &(), _: &mut Window, _: &mut App) {}
+
+    fn before_paint(&mut self, _: &E, _: Bounds<Pixels>, (): &(), _: &Window) {
         record::fade(self.0);
     }
 
-    fn after_paint(&mut self) {
+    fn after_paint(&mut self, _: Bounds<Pixels>, (): &mut (), _: &mut Window, _: &mut App) {
         record::unfade();
     }
 }

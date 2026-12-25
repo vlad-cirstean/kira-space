@@ -4,12 +4,12 @@ import { type AnsiSegment, parseAnsi } from './ansi';
 // Tail size and line cap shared by every streaming log view.
 
 /** Lines a streaming log keeps; older lines drop off the top. */
-export const LOG_MAX_LINES = 20_000;
+const LOG_MAX_LINES = 20_000;
 
 /** Tail sizes a log view offers; -1 is every line. */
-export const LOG_TAILS = [100, 1000, 5000, -1] as const;
+const LOG_TAILS = [100, 1000, 5000, -1] as const;
 
-export function tailLabel(n: number): string {
+function tailLabel(n: number): string {
   return n === -1 ? t('common.state.all.option') : t('common.logs.tail.option', { count: n });
 }
 

@@ -425,7 +425,7 @@ impl Driver {
                 self.stroke(&key, phase).map_err(failed)?;
                 Ok(None)
             }
-            Command::Text { text } => {
+            Command::Text { text, .. } => {
                 let open = target(self, cx)?;
                 self.activate(&open, cx).await.map_err(failed)?;
                 for character in text.chars() {

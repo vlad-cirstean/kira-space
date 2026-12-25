@@ -1,5 +1,5 @@
-//! The application menu, in the order of the Wails app's template. An item with a chord runs the
-//! same command as the chord, so the system shows its key from the keymap.
+//! The application menu. An item with a chord runs the same command as the chord, so the system
+//! shows its key from the keymap.
 
 use gpui::{Action, App, KeyBinding, Menu, MenuItem, OsAction, SystemMenuType, Window, actions};
 use gpui_component::input::{Copy, Cut, Paste, Redo, SelectAll, Undo};
@@ -238,6 +238,7 @@ mod tests {
     use gpui::TestAppContext;
     use kira_backend::fake::Fake;
     use kira_core::clock::Clock;
+    use kira_core::shortcuts::{SHORTCUTS, Scope};
     use kira_core::view::overlays::OverlayRegistry;
     use kira_wire::bridge::{self, TabsListArgs, WINDOWS_SERVICE_OPEN_NEW};
     use kira_wire::hostcall::WindowEvent;
@@ -248,12 +249,12 @@ mod tests {
     use super::*;
     use crate::window::tests::{KEY, open_key, open_main, start, start_over};
 
-    /// The Wails template's order, exported by its Go test.
+    /// The expected layout: labels as catalog keys, channels and system roles.
     const TEMPLATE: &str = include_str!("../testdata/menu.json");
     const CATALOG: &str = include_str!("../../../../../packages/theme/src/i18n/en.json");
 
-    /// One item as both sides name it: a separator, a system role, or a label with its channel
-    /// where the item pushes one.
+    /// One item as the expected layout names it: a separator, a system role, or a label with its
+    /// channel where the item pushes one.
     fn built(item: &MenuItem) -> String {
         let (name, action, os_action) = match item {
             MenuItem::Separator => return "-".into(),
@@ -292,7 +293,7 @@ mod tests {
         }
     }
 
-    /// `entry` of the template, in the same terms; `pushed` are the channels items push.
+    /// `entry` of the layout, in the same terms; `pushed` are the channels items push.
     fn listed(entry: &Value, catalog: &Value, pushed: &[&str]) -> String {
         if entry["separator"] == true {
             return "-".into();
@@ -319,7 +320,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_menu_follows_the_wails_template(cx: &mut TestAppContext) {
+    fn the_menu_matches_the_expected_layout(cx: &mut TestAppContext) {
         let template: Value = serde_json::from_str(TEMPLATE).expect("menu.json reads");
         let catalog: Value = serde_json::from_str(CATALOG).expect("en.json reads");
         let pushed = [
@@ -352,6 +353,55 @@ mod tests {
                 .collect()
         });
         assert_eq!(got, expected);
+        // Proofs open from their task, never from the menu.
+        for (_, items) in &got {
+            for item in items {
+                let item = item.to_lowercase();
+                assert!(!item.contains("validation proof"), "{item}");
+            }
+        }
+    }
+
+    /// The menu bar is where a window-wide chord shows: every global binding, and the view
+    /// commands a user runs from anywhere in a view, has one item.
+    #[gpui::test]
+    fn the_menu_shows_every_global_chord_once(cx: &mut TestAppContext) {
+        let view = [
+            ShortcutId::ViewFind,
+            ShortcutId::ViewRefresh,
+            ShortcutId::ViewRun,
+            ShortcutId::ViewRunAll,
+            ShortcutId::ViewFormat,
+        ];
+        let wanted: Vec<ShortcutId> = SHORTCUTS
+            .iter()
+            .filter(|binding| binding.scope == Scope::Global)
+            .map(|binding| binding.id)
+            .chain(view)
+            .collect();
+        let shown = cx.update(|cx| {
+            gpui_component::init(cx);
+            Clock::install_system(cx);
+            chords(cx)
+        });
+        for id in &wanted {
+            let count = shown.iter().filter(|shown| *shown == id).count();
+            assert_eq!(count, 1, "{id:?}");
+        }
+        assert_eq!(shown.len(), wanted.len());
+    }
+
+    /// The chords of every menu item, in menu order.
+    fn chords(cx: &App) -> Vec<ShortcutId> {
+        menus(cx)
+            .iter()
+            .flat_map(|menu| &menu.items)
+            .filter_map(|item| match item {
+                MenuItem::Action { action, .. } => action.as_any().downcast_ref::<Shortcut>(),
+                _ => None,
+            })
+            .map(|chord| chord.id)
+            .collect()
     }
 
     #[gpui::test]
@@ -451,18 +501,7 @@ mod tests {
     fn menu_items_reach_the_active_window_of_two(cx: &mut TestAppContext) {
         let keys = ["proof-1", "proof-2"];
         start_framed(&keys, cx);
-        let mut chords = Vec::new();
-        cx.update(|cx| {
-            for menu in menus(cx) {
-                for item in &menu.items {
-                    if let MenuItem::Action { action, .. } = item
-                        && let Some(chord) = action.as_any().downcast_ref::<Shortcut>()
-                    {
-                        chords.push(chord.id);
-                    }
-                }
-            }
-        });
+        let chords = cx.update(|cx| chords(cx));
         let ran: Rc<RefCell<Vec<(&str, ShortcutId)>>> = Rc::default();
         let _held: Vec<_> = keys
             .iter()

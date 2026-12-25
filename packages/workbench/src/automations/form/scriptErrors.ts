@@ -42,8 +42,6 @@ export interface Shown {
   folder: boolean;
 }
 
-export const ALL_SHOWN: Shown = { name: true, body: true, folder: true };
-
 const NAME_RE = /^[a-z][a-z0-9_]{0,31}$/;
 
 function paramErrors(d: EditorDraft): string[][] {

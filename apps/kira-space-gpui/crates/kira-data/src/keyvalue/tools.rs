@@ -15,7 +15,7 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
-use crate::paged::{next_button, press, stop_button, toggle_find, tool_button};
+use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
 use crate::pager;
 use crate::run_state::run_state;
 use crate::view::{say, say_with};
@@ -243,17 +243,7 @@ impl KeyValuePane {
             say(studio::DOCUMENTS_COUNT_RUN_ARIA, cx),
         )
         .on_press(press(cx, |view, _, cx| view.count(cx)));
-        let search = tool_button(
-            "keyvalue-search",
-            "search",
-            say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
-        )
-        .pressed(self.find.open)
-        .tooltip(
-            tooltip_card(say(studio::COMMON_SEARCH_PAGE_LABEL, cx))
-                .shortcut(chord(ShortcutId::ViewFind, cx)),
-        )
-        .on_press(press(cx, toggle_find));
+        let search = search_toggle("keyvalue-search", self.find.open, cx);
         bar = bar.child(count).child(pager::separator());
         for write in self.writes(cx) {
             bar = bar.child(write);

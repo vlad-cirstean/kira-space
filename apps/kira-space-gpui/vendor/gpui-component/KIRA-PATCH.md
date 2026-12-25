@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for nine changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for eleven changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -28,3 +28,9 @@ web's editors do.
 `src/root.rs`: a rem is 16 px, as in a browser, not the theme's `font_size`, which now sizes only
 the root's text. Upstream ties both to `font_size`, so a 12 px app drew every rem length (spacing,
 control heights) at three quarters of its web twin.
+
+`src/diff`: the hooks a review layer draws with. `Diff::line_number_content` replaces one gutter number
+with app content, `Diff::rows_above` adds app rows before source lines (`DiffBoxKind::RowAbove`),
+`DiffAnnotation::bare` drops the card's frame, `Diff::on_line_hover_change` names the line left as well
+as the one entered, and `DiffState::unfold_line` and `selected_source_lines` unfold one line and read
+the selection.

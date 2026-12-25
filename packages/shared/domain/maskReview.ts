@@ -10,7 +10,7 @@ export const MASK_REVIEW_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
 ]);
 
 // bridge/maskreview.go's MaskRulesService.ReviewColumns.
-export const maskReviewListingSchema = /*#__PURE__*/ z.object({
+const maskReviewListingSchema = /*#__PURE__*/ z.object({
   applicable: z.boolean(),
   columns: /*#__PURE__*/ z.array(
     /*#__PURE__*/ z.object({
@@ -27,7 +27,7 @@ export const maskReviewListingSchema = /*#__PURE__*/ z.object({
 export type MaskReviewListing = z.infer<typeof maskReviewListingSchema>;
 export type MaskReviewColumn = MaskReviewListing['columns'][number];
 
-export const maskReviewPendingSchema = /*#__PURE__*/ z.object({ count: z.number() });
+const maskReviewPendingSchema = /*#__PURE__*/ z.object({ count: z.number() });
 export type MaskReviewPending = z.infer<typeof maskReviewPendingSchema>;
 
 export type MaskReviewState = 'masked' | 'reviewed' | 'pending';

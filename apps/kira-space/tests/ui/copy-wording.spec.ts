@@ -1,4 +1,4 @@
-import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
 import { expect, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { installClipboardSpy } from './studio/support/clipboard';

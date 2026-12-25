@@ -17,14 +17,31 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui`: toolbar icons draw at 12px; the web's at 13px.
 - `kira-ui` `action_button`: a disabled button reports opacity 1 in the dump, the web 0.5 (`pager-*`, `toolbar-stop`).
 - `kira-ui` `form_input`: no text alignment; the web centres the pager's page number.
-- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured, Clear has no icon
-  (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
-  (`connection-privacy-*`); key-value row margin and browse toolbar run-state dash. About 5900 compared values of 25
+- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
+  (`connection-privacy-*`); key-value row margin. About 5900 compared values of 25
   L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
   `bun apps/kira-space-gpui/specs/look/compare.ts`.
+- L1 pictures also read: document view (GPUI card head has no resting fill, no engine brand icon in the view head),
+  S3 browse (no "0 loaded" label, no "No data" empty state), schema dialog (description larger, note text accent
+  coloured, no mono spans), privacy tab (no section cards or uppercase section titles). Open.
+- L1 numbers: the 19 `specs/visual/studio` L1 states went 5564 to 4617 differing values; most of the rest is shell
+  chrome, `kira-ui` causes above, and editor text (`kira-editor`).
 - L1 not L1's: 4 `colour-band` look failures (approvals dialog header, proof `ade-task-band`, git `repo-row`,
   automations `script-s-a`); `ade-agent-settings` and `ade-agents-tab` UI specs fail with no mock for
   `kira:agentport:list`.
+- L1 all L1 pairs read (data grid and cell editor, console, completion, find, error, connection dialog, privacy
+  empty and review, definition structure, studio tabs and tree, console run tooltip, repo row menu). Still differs, open:
+  - `kira-ui`: tooltip opens below the trigger, the web's above (console run); query-chrome selects and the
+    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); module start view as L5's.
+  - `kira-data`: console result pane
+    opens about 100 px higher and its result tab has no chip; find input has no search icon and clear button.
+  - `kira-editor` (other writer): completion list rows are taller and have no kind icon.
+  - `kira-data`: a failed read gives the web's filter box a red border (`studio-tabs-hover`); GPUI draws none.
+  - `kira-git` (other writer): the empty repo panel lacks the centred icon, its hint sits at the top (title-bar tooltip).
+  - `kira-data`: stream timestamp and attribute cells show their full text; the web truncates them.
+  - `kira-connect`: privacy kind picker draws the caret before the label (needs a `kira-ui` select).
+  - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its Control-click
+    activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read alike.
 
 ## L5 operations and special windows
 
@@ -35,9 +52,8 @@ Read by eye: all 18 L5 states. Look at last run: 773 paired nodes, 20574 values,
 - `kira-ui` `key_value_list`: data font for values, web row step. Looks `docker-module--docker-container`, `proof` headers. Open.
 - `kira-ui` `virtual_list`: per-row height; web group rows are single height, container rows double. Look `docker-module*`. Open.
 - `kira-ui` `log_lines`: borderless, elevated-fill variant; toggle group bordered (see L4 `segmented`). Look `docker-module--docker-logs`. Open.
-- `kira-ui` `form_checkbox`: label draws larger than the web's, box colour differs. Looks `docker-module*`, restore dialogs. Open.
+- `kira-ui` `form_checkbox`: box is 16 px (web 14) and its colours differ; both set inside vendored `gpui-component`. Looks `docker-module*`, restore dialogs. Open.
 - `kira-ui` `SecondaryTabs`: no count beside a label, so section counts join the label text. Look `docker-module*`. Open.
-- `kira-ui` disabled button: web opacity 0.5, GPUI 1 on the mark. Look `docker-module--docker-container`. Open.
 - `kira-ui` picker trigger: bordered field (Docker endpoint chip is a ghost button). Look `docker-module*`. Open.
 - `kira-ui` tab strip: a scroll thumb shows over the Docker section tabs; the web hides it. Look `docker-module--docker-images`. Open.
 - `kira-ui` `ActionButton`: no full-width, left-aligned form ("Not restored" row). Look restore dialogs. Open.
@@ -64,7 +80,7 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
   doubled. Hide them.
 - `forms/input.rs`, `number_stepper`: textarea padding cuts the second line; the stepper shows no
   value and draws `- +` where web has spin arrows.
-- `form_checkbox` label draws 14px, web 12px (stash and settings dialogs).
+
 - Section headings (settings legends, picker sections): web is uppercase by CSS. Need a text
   transform that keeps the mark's text.
 - `tree/row.rs`: a leaf always keeps the twisty column. Worktree rows need none (text 18px right).

@@ -1,19 +1,19 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
 import type { Page, TestInfo } from '@playwright/test';
 import { closeAllTabs } from '@workbench/testing/ui/heapProbe';
 import { type MemSampler, runMemWorld, worldEnabled } from '@workbench/testing/ui/memProbe';
 import { emitWailsEvent } from '@workbench/testing/ui/mockRuntime';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import { expect } from '../../ui/fixtures';
 import { connectionRow, expandRow, openRowMenu } from '../../ui/studio/support/tree';
 import { adeBoard, adeFixture } from '../../ui/support/adeV2';
 import { buildGraphStreamChunk } from '../../ui/support/graphStreamFixture';
 
 export const APP = 'space';
-export const NOW = new Date('2026-01-15T12:00:00.000Z');
+const NOW = new Date('2026-01-15T12:00:00.000Z');
 /** Units per tab world (`KIRA_RAM_N` overrides, for smoke runs). */
-export const N = Number(process.env.KIRA_RAM_N ?? 10);
+const N = Number(process.env.KIRA_RAM_N ?? 10);
 
 export { worldEnabled };
 
@@ -43,7 +43,7 @@ export const menuOpen = (page: Page, path: string, item: string, view: string) =
   await expect(page.locator(`[data-testid="${view}"]`)).toBeVisible({ timeout: 15_000 });
 };
 
-export async function duplicateFirst(page: Page, view: string, kind?: string): Promise<void> {
+async function duplicateFirst(page: Page, view: string, kind?: string): Promise<void> {
   const tabs = page.locator('[data-testid="tab"]');
   const before = await tabs.count();
   const source = kind
@@ -260,7 +260,7 @@ export async function feedFrames(
 const WEBKIT_PROC = /WPEWebProcess|WPENetworkProcess|WPEGraphicsProcess|WebKitWebProcess/;
 
 /** PSS in MB, by process kind, of the browser under test (`/proc/<pid>/smaps_rollup`). */
-export function browserPss(engine: 'chromium' | 'webkit'): Record<string, number> {
+function browserPss(engine: 'chromium' | 'webkit'): Record<string, number> {
   const out: Record<string, number> = {};
   const ps = execFileSync('ps', ['-axo', 'pid=,ppid=,command='], { encoding: 'utf8' });
   const rows = ps
@@ -298,7 +298,7 @@ export function browserPss(engine: 'chromium' | 'webkit'): Record<string, number
   return out;
 }
 
-export function engineOf(page: Page): 'chromium' | 'webkit' {
+function engineOf(page: Page): 'chromium' | 'webkit' {
   return page.context().browser()?.browserType().name() === 'webkit' ? 'webkit' : 'chromium';
 }
 

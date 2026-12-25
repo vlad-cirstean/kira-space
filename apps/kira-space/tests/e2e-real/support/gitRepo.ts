@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 const FIXED_DATE = '2026-01-01T00:00:00Z';
 
 /** Runs real git in `cwd` with fixed identity and dates, so shas are stable. */
-export function git(cwd: string, ...args: string[]): string {
+function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',

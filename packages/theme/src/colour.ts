@@ -33,7 +33,7 @@ export function hueOfName(name: string | null | undefined): Hue | null {
   return name === 'grey' || (TASK_HUES as readonly string[]).includes(name) ? (name as Hue) : null;
 }
 
-export function inkVar(hue: Hue): string {
+function inkVar(hue: Hue): string {
   return `var(--kira-hue-${hue})`;
 }
 
@@ -50,10 +50,7 @@ export function bandStyle(hue: Hue | null | undefined): Record<string, string> |
 
 export {
   BAND,
-  BAND_ACTIVE,
   BAND_INTERACTIVE,
-  SELECTION_ROW,
-  SWATCH_RING,
 } from './bandClasses';
 
 const HUE_BAND_BG: Record<Hue, string> = {
@@ -70,7 +67,7 @@ const HUE_BAND_BG: Record<Hue, string> = {
   grey: 'bg-hue-grey-band border border-border',
 };
 
-export const HUE_TEXT: Record<Hue, string> = {
+const HUE_TEXT: Record<Hue, string> = {
   red: 'text-hue-red',
   teal: 'text-hue-teal',
   amber: 'text-hue-amber',
@@ -86,7 +83,7 @@ export const HUE_TEXT: Record<Hue, string> = {
 
 /** Picker swatch: paints the rest band its owner wears, framed by the border token; keeps it when
  * checked (RadioGroupItem would turn it primary). */
-export const HUE_SWATCH: Record<Hue, string> = {
+const HUE_SWATCH: Record<Hue, string> = {
   red: 'bg-hue-red-band border-border data-[state=checked]:bg-hue-red-band data-[state=checked]:border-border',
   teal: 'bg-hue-teal-band border-border data-[state=checked]:bg-hue-teal-band data-[state=checked]:border-border',
   amber:

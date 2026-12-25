@@ -1,4 +1,4 @@
-import type { PackedChunkRow } from '@kira/git-core/testing/packedChunk';
+import type { PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 
 // 2000-commit history served as two 1000-row pages: page 1 needs 2 lanes, page 2 needs 5.
 

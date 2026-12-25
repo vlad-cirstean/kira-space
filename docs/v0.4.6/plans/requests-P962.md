@@ -750,3 +750,31 @@ reversed from the web's; `selection-colour` now picks the radios by id.
 
 The GPUI rem fix (12 px against the web's 16) had not landed. Rerun `panel-resize`, `selection-colour`,
 `consistency`, `toast-placement` and `agent-usage` after it; none of my changes compensates for it.
+
+## Handover, shared-specs writer, second pass (p962-shared2)
+
+Landed: scroll thumbs on the non-`kira-ade` scrollers (`kira-ui/src/scroll.rs`, row in `primitives.md`), dialog
+focus pull-back, `select-row` marks with driver `selectOption`, one corner column for chips and toasts, request
+Ctrl+S, discard prompt on the new connection dialog, colour swatches, tree row focus, tooltip chords, opened-file
+column. The rem fix broke nothing in these specs. `host-offline`, `list-keyboard`, `shortcut-hints`,
+`copy-coverage` and `terminal-file-links` have no unlisted failure at `07edf700ad` (101 passed).
+
+Scrollbars: `kira-ade` scrollers have no thumbs yet, for its owner. GPUI thumbs overlay (no gutter). No
+`families.ts` guard: a pattern cannot tell a scroller that needs thumbs from one that must not have them.
+
+Still pending, first error:
+- `automations-mcp` (2): `run-log` draws only visible lines, "line 2 of the log" absent. Needs a product decision:
+  virtualised log against the spec's whole-text read.
+- `module-state` automations: `script-script-39` count 0; the list draws only visible rows.
+- `toast-placement` "clicks pass through": no `corner-stack`; GPUI places three blocks, no column element.
+  "narrow window": `ade-task-branch-menu` not visible (`kira-ade`).
+- `host-offline` read-only banner: `[data-readonly="false"]` count 2, expected 1 (GPUI inputs mark
+  `readonly="false"`); next, no mark has `inert` (the GPUI terminal blocks input only, still scrolls); also
+  unmocked `kira:mobile:launchOpened`.
+- `ui-leftovers`: review code keydown (Ctrl+Shift+R is the accelerator itself); notes toolbar (plain Markdown);
+  heading link, review diff Retry (`kira-ade` views); pane InlineState 200k rows times out at 60 s.
+- `color-rails` (2), `consistency` (2), `list-keyboard` repos page: `kira-ade` rows (`ade-repos-repo` paints grey,
+  has no `aria-selected`; no `module-start`; no estimate-unit tabs).
+
+Seen, not mine: `bun scripts/checks/specLock.ts` fails on `kira-ui/src/mark.rs` and `mark/{element,fade,wrap}.rs`
+at `07edf700ad`, changed without a lock row.

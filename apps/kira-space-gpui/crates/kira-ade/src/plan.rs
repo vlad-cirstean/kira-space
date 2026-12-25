@@ -43,6 +43,7 @@ use std::sync::Arc;
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
+use crate::draft_editor::DraftPage as _;
 use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
@@ -55,10 +56,11 @@ use kira_core::view::agent_start::{self, ServicesGate};
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
+use kira_ui::scroll::ThumbsOf as _;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement,
+    AnyElement, AnyWindowHandle, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
 };
@@ -80,6 +82,7 @@ use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{
@@ -91,7 +94,8 @@ use kira_query::{
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
@@ -475,7 +479,9 @@ impl PlanView {
             .icon("robot")
             .fill(true)
             .child(import);
-        mark("ade-view", div().size_full().child(state))
+        let start =
+            mark("ade-module-start", div().size_full().child(state)).data("slot", "module-start");
+        mark("ade-view", div().size_full().child(start))
     }
 
     fn take_repos_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -669,6 +675,19 @@ impl PlanView {
 
     pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Arc<Board>> {
         self.queries.as_ref()?.board.shared(cx)
+    }
+
+    /// The task a branch belongs to, empty while the board holds no such branch.
+    pub(crate) fn task_of(&self, branch_id: &str, cx: &Context<Self>) -> String {
+        self.board(cx)
+            .and_then(|board| {
+                board
+                    .branches
+                    .iter()
+                    .find(|b| b.id == branch_id)
+                    .map(|b| b.task_id.clone())
+            })
+            .unwrap_or_default()
     }
 
     /// The task, name and repo label of a branch row.
@@ -886,7 +905,7 @@ impl PlanView {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(icon(glyph))
+            .child(icon(glyph).size(13.0))
             .child(mark(
                 "ade-history-title",
                 div()
@@ -917,6 +936,18 @@ impl PlanView {
             .map(|span| {
                 let selected = self.selected.as_ref() == Some(&span.task_id);
                 let task_id = span.task_id.clone();
+                let note = t(
+                    cx,
+                    if span.merges {
+                        space::ADE_PLAN_VIEW_SPAN_NOTE_MERGES_LABEL
+                    } else {
+                        space::ADE_PLAN_VIEW_SPAN_NOTE_LABEL
+                    },
+                    &[
+                        ("day", Arg::Count(span.day as i64)),
+                        ("count", Arg::Count(span.days as i64)),
+                    ],
+                );
                 let row = mark(
                     "ade-span-row",
                     div()
@@ -928,8 +959,10 @@ impl PlanView {
                         }))
                         .flex()
                         .flex_row()
-                        .gap_2()
-                        .px_2()
+                        .items_center()
+                        .h(row_height(cx))
+                        .gap(px(6.0))
+                        .px(px(8.0))
                         .rounded_sm()
                         .border_1()
                         .border_color(if selected {
@@ -939,8 +972,31 @@ impl PlanView {
                         })
                         .bg(span.hue.bands().0.hsla())
                         .text_color(colours::FG_SUBTLE.hsla())
-                        .child(div().flex_1().truncate().child(text(span.title.clone())))
-                        .child(text(format!("{}/{}", span.day, span.days))),
+                        .child(
+                            div()
+                                .flex_none()
+                                .mx(px(5.5))
+                                .child(icon("indent").size(13.0)),
+                        )
+                        .child(mark(
+                            "ade-span-title",
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(colours::FG.hsla())
+                                .child(text(span.title.clone())),
+                        ))
+                        .child(
+                            div()
+                                .flex_none()
+                                .w(px(112.0))
+                                .truncate()
+                                .text_scale(TextSize::Sm)
+                                .child(text(note)),
+                        )
+                        .child(div().flex_none().w(px(lengths::CONTROL_H))),
                 )
                 .data("task-id", span.task_id.clone())
                 .data("hue", span.hue.name());
@@ -1090,7 +1146,8 @@ impl Render for PlanView {
                             .px(px(12.))
                             .children(self.plan_error(cx))
                             .child(bands)
-                            .child(self.footer(model, cx)),
+                            .child(self.footer(model, cx))
+                            .thumbs_of(&self.scroll),
                     )
             }
             (None, Some(error)) => content.child(mark(
@@ -1115,7 +1172,7 @@ impl Render for PlanView {
             .children(self.estimate_popover(cx))
             .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))
-            .children(self.add_popover(cx))
+            .children(self.add_popover(window, cx))
             .children(self.card_add_menu(cx))
             .children(self.branch_form_popover(cx));
         if self.tab == Tab::Later {

@@ -1,6 +1,5 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import type { LayoutChunk } from '@kira/git-core';
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type {
   EventKey,
   EventPayload,
@@ -13,6 +12,7 @@ import type {
   Transport,
 } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { sleep } from '@workbench/testing/unit/async';
 import { watch } from 'vue';
 import { BridgeClient } from '../bridge/client.ts';

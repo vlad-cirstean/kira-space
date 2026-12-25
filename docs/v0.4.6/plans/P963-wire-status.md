@@ -146,3 +146,8 @@ Phase check: conventions red (N23, N27 fixed after this tip; N28 mixed lock comm
 
 2249 passed, 276 failed; 7 failing and not pending: `agent-usage.spec.ts` 4, `studio/copy-coverage-docker-automations.spec.ts` 2, `scrollbars.spec.ts` 1. gpui-pending 243.
 Phase check: conventions red, 26 N28 hits from 96f32e6319, 03346b8f36, 70f1f5939d (owner decides).
+
+## Full run on 223cfedad9 (pending included, after the rem fix)
+
+2289 passed, 236 failed; 27 failing and not pending. gpui-pending 209.
+`ade-agent-settings.spec.ts` 8, `host-offline.spec.ts` 3, `list-keyboard.spec.ts` 3, `shortcut-hints.spec.ts` 3, `ade-v2-task-row.spec.ts` 2, `copy-coverage.spec.ts` 2, `ade-agent-port.spec.ts` 1, `ade-agents-tab.spec.ts` 1, `ade-v2-card-icons.spec.ts` 1, `ade-v2-needs-chip.spec.ts` 1, `ade-v2-workflow-playbooks.spec.ts` 1, `studio/connection-mcp-access.spec.ts` 1

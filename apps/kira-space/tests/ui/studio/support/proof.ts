@@ -10,7 +10,7 @@ import { IPC } from '../../support/ipcChannels';
 // Snapshots for the proof window, with ids filled in; it boots from `?window=proof-1`.
 
 export const SESSION_ID = 'session-1';
-export const TASK_ID = 'task-1';
+const TASK_ID = 'task-1';
 
 // biome-ignore lint/suspicious/noExplicitAny: Go-written fixtures have no static shape
 type Json = Record<string, any>;
@@ -62,7 +62,7 @@ export function jpegHeight(jpegBase64: string): number {
   throw new Error('jpegHeight: no SOF marker');
 }
 
-export const CLOSED_AT = Date.UTC(2026, 0, 2, 3, 4, 5);
+const CLOSED_AT = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 export const session = (): Json => ({
   ...fixture('proof', 'ProofService.Session'),
@@ -108,7 +108,7 @@ export function stepSnapshot(
   };
 }
 
-export const markdownSession = (): Json => ({
+const markdownSession = (): Json => ({
   ...fixture('proof-markdown', 'ProofService.Session'),
   id: SESSION_ID,
   taskId: TASK_ID,
@@ -254,10 +254,10 @@ export async function diffClipboardImage(
   );
 }
 
-export type ImageKey = 'jpeg' | 'png' | 'svg' | 'tall';
-export const IMAGE_KEYS: ImageKey[] = ['jpeg', 'png', 'svg', 'tall'];
+type ImageKey = 'jpeg' | 'png' | 'svg' | 'tall';
+const IMAGE_KEYS: ImageKey[] = ['jpeg', 'png', 'svg', 'tall'];
 
-export function imageStep(
+function imageStep(
   sessionId: string,
   rev: number,
   ordinal: number,

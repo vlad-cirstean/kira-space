@@ -25,7 +25,7 @@ export interface GuardedDraftState<T> {
   dirty: Ref<boolean>;
 }
 
-export function guardedDraftState<T>(initial: T): GuardedDraftState<T> {
+function guardedDraftState<T>(initial: T): GuardedDraftState<T> {
   return { draft: ref(initial) as Ref<T>, baseHash: ref(''), dirty: ref(false) };
 }
 

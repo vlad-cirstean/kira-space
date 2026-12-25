@@ -1,12 +1,12 @@
 /** A Compose service inside a project row. */
-export interface RestoreMember {
+interface RestoreMember {
   id: string;
   label: string;
   error?: string;
 }
 
 /** A second choice on a row, on only while the row itself is chosen. */
-export interface RestoreRowOption {
+interface RestoreRowOption {
   label: string;
   /** Always on: shown checked and disabled. */
   required?: boolean;

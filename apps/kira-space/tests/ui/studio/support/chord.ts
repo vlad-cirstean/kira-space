@@ -9,9 +9,3 @@ export async function primaryChord(page: UiPage, key: string): Promise<string> {
   const isMac = await isMacUserAgent(page);
   return `${isMac ? 'Meta' : 'Control'}+${key}`;
 }
-
-/** `tree.delete`: Cmd+Backspace on mac, Delete elsewhere. */
-export async function deleteChord(page: UiPage): Promise<string> {
-  const isMac = await isMacUserAgent(page);
-  return isMac ? 'Meta+Backspace' : 'Delete';
-}

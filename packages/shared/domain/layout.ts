@@ -18,7 +18,7 @@ const panelAdeSchema = /*#__PURE__*/ z.object({ width: z.number() });
 // Height stays user-adjustable and persisted like the other panels.
 const panelCellEditorSchema = /*#__PURE__*/ z.object({ height: z.number() });
 
-export const layoutSchema = /*#__PURE__*/ z.object({
+const layoutSchema = /*#__PURE__*/ z.object({
   panel: /*#__PURE__*/ z.object({
     project: panelProjectSchema,
     operations: panelOperationsSchema,
@@ -30,7 +30,7 @@ export const layoutSchema = /*#__PURE__*/ z.object({
 export type PanelSizes = z.infer<typeof panelSizesSchema>;
 export type Layout = z.infer<typeof layoutSchema>;
 
-export const layoutPatchSchema = /*#__PURE__*/ z.object({
+const layoutPatchSchema = /*#__PURE__*/ z.object({
   panel: z
     .object({
       project: panelProjectSchema.partial().optional(),

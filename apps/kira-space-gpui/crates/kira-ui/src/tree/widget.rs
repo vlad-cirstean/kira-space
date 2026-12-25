@@ -6,9 +6,9 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
-    div, px,
+    App, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 
 use super::rows::{TreeNode, TreeRow, flatten, reveal};
@@ -29,6 +29,14 @@ struct Flat {
     open: HashSet<SharedString>,
     rows: Rc<Vec<TreeRow>>,
     list: Rc<Vec<ListRow>>,
+}
+
+/// Keeps `key` as the selection of a tree that keeps its own.
+fn pick(picked: &Entity<Option<SharedString>>, key: &SharedString, cx: &mut App) {
+    picked.update(cx, |picked, cx| {
+        *picked = Some(key.clone());
+        cx.notify();
+    });
 }
 
 #[derive(IntoElement)]
@@ -363,10 +371,7 @@ impl RenderOnce for Tree {
             let on_select = self.on_select;
             list = list.on_select(move |index, window, cx| {
                 if own_selection {
-                    picked.update(cx, |picked, cx| {
-                        *picked = Some(rows[index].key.clone());
-                        cx.notify();
-                    });
+                    pick(&picked, &rows[index].key, cx);
                 }
                 if let Some(f) = &on_select {
                     f(&rows[index].key, window, cx);
@@ -378,10 +383,7 @@ impl RenderOnce for Tree {
             let picked = picked_for_move;
             list = list.on_move(move |index, window, cx| {
                 if own_selection {
-                    picked.update(cx, |picked, cx| {
-                        *picked = Some(rows[index].key.clone());
-                        cx.notify();
-                    });
+                    pick(&picked, &rows[index].key, cx);
                 }
                 f(&rows[index].key, window, cx);
             });

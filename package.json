@@ -136,6 +136,7 @@
     "knip": "6.50.0",
     "mysql2": "3.26.1",
     "pg": "8.23.1",
+    "seti-icons": "0.0.4",
     "spdx-expression-parse": "4.0.0",
     "testcontainers": "12.2.2",
     "typescript": "6.0.3"
