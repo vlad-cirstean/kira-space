@@ -18,7 +18,7 @@ use kira_studio::path;
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, InlineKind, action_button, badge, inline_state,
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
 use kira_ui::mark::Mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
@@ -38,6 +38,10 @@ const LONG_NAME_W: f32 = 240.0;
 const KEY_W: f32 = 40.0;
 const TYPE_W: f32 = 200.0;
 const NULL_W: f32 = 80.0;
+/// The web table sizes its comment column by content, to 240 px at most; an empty one leaves the
+/// room to the default.
+const COMMENT_W: f32 = 240.0;
+const EMPTY_COMMENT_W: f32 = 120.0;
 
 /// A column's box: full height, divided from the next.
 fn boxed() -> Div {
@@ -247,6 +251,14 @@ impl DefinitionView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (body, heading) = section(say(studio::COMMON_COLUMNS_LABEL, cx), Some(columns.len()));
+        let commented = columns
+            .iter()
+            .any(|c| c.comment.as_ref().is_some_and(|text| !text.is_empty()));
+        let comment_w = if commented {
+            COMMENT_W
+        } else {
+            EMPTY_COMMENT_W
+        };
         let mut body = body.child(heading).child(head_row(
             vec![
                 (Some(ICON_W), "".into()),
@@ -255,7 +267,7 @@ impl DefinitionView {
                 (Some(TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
                 (Some(NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
                 (None, say(common::STATE_DEFAULT_OPTION, cx)),
-                (None, say(common::COMMENT_LABEL, cx)),
+                (Some(comment_w), say(common::COMMENT_LABEL, cx)),
             ],
             cx,
         ));
@@ -309,7 +321,7 @@ impl DefinitionView {
                     cx,
                 ))
                 .child(
-                    grow()
+                    cell(comment_w)
                         .border_r_0()
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(column.comment.clone().unwrap_or_default())),
@@ -428,6 +440,7 @@ impl DefinitionView {
                 action_button(SharedString::from(format!("definition-reference-{id}")))
                     .label(table)
                     .variant(ButtonVariant::Link)
+                    .size(ButtonSize::Inline)
                     .tooltip(tooltip_card(tip))
                     .on_press(move |_, cx| {
                         view.update(cx, |view, cx| view.open_definition(target.clone(), cx));

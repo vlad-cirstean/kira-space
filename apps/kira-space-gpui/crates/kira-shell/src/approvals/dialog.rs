@@ -88,11 +88,15 @@ impl Approvals {
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
         .header_testid("approvals-header")
+        .header_hue(
+            hue::resolved(&current.target.color).to_owned(),
+            hue::band(&current.target.color).map(|(rest, _)| rest.hsla()),
+        )
+        .footer_testid("approvals-footer")
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
         .top(self.top)
-        .band(hue::band(&current.target.color).map(|(rest, _)| rest))
         .on_close(move |_, cx| {
             me.update(cx, |this, cx| this.minimise(cx)).ok();
         });

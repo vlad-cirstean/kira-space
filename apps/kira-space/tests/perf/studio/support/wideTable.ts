@@ -2,9 +2,9 @@ import type { ColumnDescriptor, TypeClass } from '@shared/protocol/page';
 
 // Shared by tests/perf/grid-scroll.spec.ts and the grid prototype, so both render identical data.
 
-export const ROWS = 10_000;
+const ROWS = 10_000;
 
-export const WIDE_TEMPLATE: {
+const WIDE_TEMPLATE: {
   name: string;
   dataType: string;
   typeClass: TypeClass;

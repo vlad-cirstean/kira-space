@@ -1,4 +1,4 @@
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import { PORT_REPO, refRow } from './gitUiPortFixtures';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';
 
@@ -7,7 +7,7 @@ import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStre
 
 export const PAGE_SIZE = 1000;
 export const HISTORY_ROWS = 2000;
-export const CHUNK_ROWS = 250;
+const CHUNK_ROWS = 250;
 const BLOCK = 20;
 const MAIN_PER_BLOCK = 15;
 const IDENTITIES = ['Fake Author', 'fake@example.com'];

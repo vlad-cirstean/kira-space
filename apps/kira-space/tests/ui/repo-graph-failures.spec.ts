@@ -1,4 +1,4 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';

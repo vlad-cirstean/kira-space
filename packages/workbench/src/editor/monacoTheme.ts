@@ -30,7 +30,7 @@ function normalizeColor(color: string): string {
   return `#${byte(r)}${byte(g)}${byte(b)}${byte(a)}`;
 }
 
-export function cssVar(name: string, fallback: string): string {
+function cssVar(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return normalizeColor(value || fallback);
 }

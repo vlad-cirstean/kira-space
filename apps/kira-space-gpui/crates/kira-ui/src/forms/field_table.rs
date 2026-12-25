@@ -513,7 +513,9 @@ impl FieldTable {
             el.style().flex_grow = Some(weight);
             el
         };
+        // An id per row, or every row's buttons share one click state.
         let row = div()
+            .id(SharedString::from(format!("{prefix}-row-{id}")))
             .flex()
             .items_center()
             .gap(px(lengths::S_2))

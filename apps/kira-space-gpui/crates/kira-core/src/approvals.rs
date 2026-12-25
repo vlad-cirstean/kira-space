@@ -206,6 +206,19 @@ pub enum Tone {
     Error,
 }
 
+impl Tone {
+    /// The name a card's `data-tone` carries.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Neutral => "neutral",
+            Self::Ok => "ok",
+            Self::Caution => "caution",
+            Self::Warn => "warn",
+            Self::Error => "error",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Fact {
     pub text: SharedString,
@@ -286,6 +299,11 @@ pub trait ApprovalKind {
         None
     }
 
+    /// The mark before the target's name.
+    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
+        None
+    }
+
     fn where_parts(&self, _item: &Item, _cx: &App) -> Vec<WherePart> {
         Vec::new()
     }
@@ -307,11 +325,6 @@ pub trait ApprovalKind {
     /// Secrets the agent asks for, as `(name, label)`.
     fn required_inputs(&self, _item: &Item, _cx: &App) -> Vec<(SharedString, SharedString)> {
         Vec::new()
-    }
-
-    /// An icon leads the target's name.
-    fn target_icon(&self) -> bool {
-        false
     }
 
     /// The body draws its own box per section, so the card adds no frame.

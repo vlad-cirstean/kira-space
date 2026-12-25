@@ -70,7 +70,7 @@ const channels = (colour: string): [number, number, number, number] => {
 };
 
 /** `colour` over the opaque `under`, so an alpha colour and its solid equal compare. */
-export const blend = (colour: string, under: string): string => {
+const blend = (colour: string, under: string): string => {
   const [r, g, b, a] = channels(colour);
   const below = channels(under);
   const mix = [r, g, b].map((c, i) => Math.round(c * a + (below[i] as number) * (1 - a)));
@@ -166,7 +166,7 @@ export const walkBelow = (node: LookNode, visit: (node: LookNode) => readonly Lo
   walkNodes(node.children, visit);
 
 /** Visits `from` depth first, in order; `visit` names the nodes to go into. */
-export function walkNodes(
+function walkNodes(
   from: readonly LookNode[],
   visit: (node: LookNode) => readonly LookNode[],
 ): void {

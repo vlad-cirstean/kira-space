@@ -63,7 +63,7 @@ export async function holdOutside(page: UiPage, chip: UiLocator): Promise<void> 
   await page.mouse.move(-60, 200, { steps: 15 });
 }
 
-export async function primaryModifier(page: UiPage): Promise<'Meta' | 'Control'> {
+async function primaryModifier(page: UiPage): Promise<'Meta' | 'Control'> {
   return (await isMacUserAgent(page)) ? 'Meta' : 'Control';
 }
 

@@ -8,7 +8,7 @@ export interface UiPart {
   readonly attr?: string;
 }
 
-export const PARTS = {
+const PARTS = {
   'grid-viewport': { web: '.slick-viewport', mark: 'grid-viewport' },
   'grid-row': { web: '.slick-row', mark: 'grid-row' },
   'grid-cell': { web: '.slick-cell', mark: 'grid-cell' },

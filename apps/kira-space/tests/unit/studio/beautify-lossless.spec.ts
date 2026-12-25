@@ -31,7 +31,10 @@ interface XmlGolden {
   scanOk: boolean;
 }
 
-const dir = join(import.meta.dir, 'testdata', 'beautify');
+const dir = join(
+  import.meta.dir,
+  '../../../../kira-space-gpui/crates/kira-studio/testdata/beautify',
+);
 const corpus: Corpus = JSON.parse(readFileSync(join(dir, 'corpus.json'), 'utf8'));
 const golden: {
   json: Record<string, JsonGolden>;

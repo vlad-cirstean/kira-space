@@ -56,6 +56,7 @@ use kira_core::view::agent_start::{self, ServicesGate};
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
+use kira_ui::scroll::ThumbsOf as _;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -478,7 +479,9 @@ impl PlanView {
             .icon("robot")
             .fill(true)
             .child(import);
-        mark("ade-view", div().size_full().child(state))
+        let start =
+            mark("ade-module-start", div().size_full().child(state)).data("slot", "module-start");
+        mark("ade-view", div().size_full().child(start))
     }
 
     fn take_repos_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -902,7 +905,7 @@ impl PlanView {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(icon(glyph))
+            .child(icon(glyph).size(13.0))
             .child(mark(
                 "ade-history-title",
                 div()
@@ -1143,7 +1146,8 @@ impl Render for PlanView {
                             .px(px(12.))
                             .children(self.plan_error(cx))
                             .child(bands)
-                            .child(self.footer(model, cx)),
+                            .child(self.footer(model, cx))
+                            .thumbs_of(&self.scroll),
                     )
             }
             (None, Some(error)) => content.child(mark(

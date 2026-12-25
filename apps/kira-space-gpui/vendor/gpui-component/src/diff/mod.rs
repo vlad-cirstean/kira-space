@@ -243,6 +243,7 @@ impl DiffAnnotation {
 }
 
 type NumberRenderer = Rc<dyn Fn(&DiffLinePosition, &mut Window, &mut App) -> Option<AnyElement>>;
+type EdgeColour = Rc<dyn Fn(&DiffLinePosition) -> Option<Hsla>>;
 type RowRenderer = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 /// App content in a row of its own before a source line's row.
@@ -330,6 +331,7 @@ pub struct Diff {
     gutter_marker_content: Option<MarkerRenderer>,
     line_suffix: Option<LineSuffix>,
     line_number_content: Option<NumberRenderer>,
+    line_edge: Option<EdgeColour>,
     rows_above: Rc<Vec<DiffRowAbove>>,
     on_box_layout: Option<BoxHandler>,
     on_add_annotation: Option<RangeHandler>,
@@ -375,6 +377,7 @@ impl Diff {
             gutter_marker_content: None,
             line_suffix: None,
             line_number_content: None,
+            line_edge: None,
             rows_above: Rc::default(),
             on_box_layout: None,
             on_add_annotation: None,
@@ -646,6 +649,15 @@ impl Diff {
         self.line_number_content = Some(Rc::new(render));
         self
     }
+    /// Paints a bar at the leading edge of a line's gutter in the returned colour. It takes no
+    /// room, so the code does not move when a bar comes or goes.
+    pub fn line_edge<F>(mut self, colour: F) -> Self
+    where
+        F: Fn(&DiffLinePosition) -> Option<Hsla> + 'static,
+    {
+        self.line_edge = Some(Rc::new(colour));
+        self
+    }
     /// Adds rows before source lines, such as per-change controls.
     pub fn rows_above(mut self, rows: impl IntoIterator<Item = DiffRowAbove>) -> Self {
         self.rows_above = Rc::new(rows.into_iter().collect());
@@ -858,6 +870,7 @@ fn render_diff(
         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
         line_suffix: props.line_suffix,
         line_number_content: props.line_number_content,
+        line_edge: props.line_edge,
         rows_above: props.rows_above,
         on_box_layout: props.on_box_layout,
         lane_width,
@@ -1189,6 +1202,7 @@ struct CodePresentation {
     on_box_layout: Option<BoxHandler>,
     line_suffix: Option<LineSuffix>,
     line_number_content: Option<NumberRenderer>,
+    line_edge: Option<EdgeColour>,
     rows_above: Rc<Vec<DiffRowAbove>>,
     lane_width: Pixels,
     on_add_annotation: Option<RangeHandler>,
@@ -1925,6 +1939,12 @@ fn render_gutter(
         .flex_shrink_0()
         .w(code.gutter_width)
         .pr_1()
+        .relative()
+        .children(ix.and_then(|ix| {
+            let colour = code.line_edge.as_ref()?(&code.position(file, side, ix))?;
+            let bar = div().absolute().left_0().top_0().w(px(3.)).h(code.row_height);
+            Some(bar.bg(colour))
+        }))
         .when(hover, |this| {
             this.hover(|this| this.bg(cx.theme().list_hover))
         })

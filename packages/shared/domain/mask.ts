@@ -1,18 +1,11 @@
 import { z } from 'zod';
 
 // Six kinds; no `id` kind (internal ids are not PII); an untouched column carries no rule.
-export const maskKindSchema = /*#__PURE__*/ z.enum([
-  'name',
-  'email',
-  'text',
-  'number',
-  'date',
-  'redact',
-]);
+const maskKindSchema = /*#__PURE__*/ z.enum(['name', 'email', 'text', 'number', 'date', 'redact']);
 export type MaskKind = z.infer<typeof maskKindSchema>;
 
 // Mirrors model.MaskRuleFields, what the Upsert bridge call accepts.
-export const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
+const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
   tableName: z.string(),
   columnName: z.string(),
   kind: maskKindSchema,
@@ -21,7 +14,7 @@ export const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
 });
 export type MaskRuleFields = z.infer<typeof maskRuleFieldsSchema>;
 
-export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
+const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
   id: z.string(),
   connectionId: z.string(),
   createdAt: z.string(),
@@ -292,11 +285,7 @@ export async function tag(key: Uint8Array, value: string): Promise<string> {
   return `#${encoded.slice(0, 6)}`;
 }
 
-export async function apply(
-  rule: MaskingRule,
-  key: Uint8Array | null,
-  value: string,
-): Promise<string> {
+async function apply(rule: MaskingRule, key: Uint8Array | null, value: string): Promise<string> {
   if (value === '') return '';
   const visible = applyVisible(rule, value);
   if (rule.kind === 'number' || !rule.correlate || key === null || key.length === 0) {
@@ -328,7 +317,7 @@ const KIND_STRICTNESS: Record<MaskKind, number> = {
 
 // Two rules matching the same column name (under different tables) must never resolve to the more
 // permissive option on any axis.
-export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
+function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
   const ra = KIND_STRICTNESS[a.kind] ?? KIND_STRICTNESS.redact;
   const rb = KIND_STRICTNESS[b.kind] ?? KIND_STRICTNESS.redact;
   const kind = rb < ra ? b.kind : a.kind;

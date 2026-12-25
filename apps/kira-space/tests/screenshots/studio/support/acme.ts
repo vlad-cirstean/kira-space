@@ -6,7 +6,7 @@ import { POSTGRES_CAPS, SERVER_VERSION } from '../../../ui/studio/support/postgr
 // Fictional shop data for the presentation screenshots: no real people, no secrets.
 
 export const CONNECTION_ID = 'conn-acme-shop';
-export const CONNECTION_NAME = 'Acme shop';
+const CONNECTION_NAME = 'Acme shop';
 export const DB_PATH = 'database:acme_shop';
 export const SCHEMA_PATH = `${DB_PATH}/schema:public`;
 export const ORDERS_PATH = `${SCHEMA_PATH}/table:orders`;
@@ -50,7 +50,7 @@ export const col = (
   generated: false,
 });
 
-export const ORDER_COLUMNS: ColumnDescriptor[] = [
+const ORDER_COLUMNS: ColumnDescriptor[] = [
   col('id', 'integer', 'number', true),
   col('customer', 'text', 'text'),
   col('status', 'text', 'text'),

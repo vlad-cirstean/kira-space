@@ -17,7 +17,7 @@ use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
     FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed,
+    picker_trigger, pressed, tool_button,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -239,12 +239,12 @@ impl GrpcView {
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
             bar = bar.child(
-                action_button("grpc-beautify")
-                    .icon("symbol-namespace")
-                    .label(t(cx, studio::API_COMMON_BEAUTIFY_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .on_press(pressed(view, Self::beautify)),
+                tool_button(
+                    "grpc-beautify",
+                    "expand-all",
+                    t(cx, studio::API_COMMON_BEAUTIFY_LABEL, &[]),
+                )
+                .on_press(pressed(view, Self::beautify)),
             );
         }
         if state.request_pane == RequestPane::Metadata {

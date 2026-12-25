@@ -18,7 +18,7 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::reference::is_dynamic;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Hue, action_button, alert, colour_chip,
+    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, Hue, action_button, alert, colour_chip,
 };
 use kira_ui::forms::{InlineEdit, form_input};
 use kira_ui::mark::{mark, text};
@@ -417,7 +417,10 @@ pub(crate) trait VarPopover: RequestView {
                     }),
             );
 
-        let mut popover = point_popover("request-variables", at).child(head);
+        let mut popover = point_popover("request-variables", at)
+            .width(480.0)
+            .flush(true)
+            .child(head);
         if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
             popover = popover.child(mark(
                 "request-variables-error",
@@ -466,6 +469,7 @@ pub(crate) trait VarPopover: RequestView {
             .child(
                 div()
                     .w(px(144.0))
+                    .font_family(DATA_FONT)
                     .flex_none()
                     .truncate()
                     .text_color(if row.variable.is_none() {
@@ -542,7 +546,7 @@ pub(crate) trait VarPopover: RequestView {
             }
             Some(variable) if variable.is_secret => {
                 line = line.child(
-                    div().flex_1().child(
+                    div().flex_1().font_family(DATA_FONT).child(
                         mark("request-var-masked", div().child(text(MASK)))
                             .data("slot", "masked-value"),
                     ),
@@ -571,6 +575,7 @@ pub(crate) trait VarPopover: RequestView {
                             .flex_1()
                             .min_w_0()
                             .truncate()
+                            .font_family(DATA_FONT)
                             .cursor_text()
                             .text_color(colours::FG_MUTED.hsla())
                             .on_click(move |_, window, cx| {
@@ -612,7 +617,13 @@ pub(crate) trait VarPopover: RequestView {
             };
             let source = match environment.filter(|_| from_environment) {
                 Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
-                None => text(collection_name.to_owned()).into_any_element(),
+                None => div()
+                    .flex()
+                    .items_center()
+                    .gap(px(lengths::S_1))
+                    .child(kira_ui::icon("library").size(12.0))
+                    .child(text(collection_name.to_owned()))
+                    .into_any_element(),
             };
             line = line.child(
                 div()

@@ -128,15 +128,18 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
         .gap(px(lengths::S_2))
         .text_color(tone_colour(risk.tone).hsla())
         .child(icon(glyph(risk.tone)).size(13.0))
-        .child(text(risk.text));
+        .child(text(risk.text.clone()));
     if let Some(tip) = risk.tooltip {
         line = line.tooltip(tooltip(tip, None));
     }
-    let mut marked = mark(testid, line);
+    let said = risk.text.clone();
+    let mut marked = mark(testid, line).data("tone", risk.tone.name());
     if let Some(limit) = risk.limit {
         marked = marked.data("limit", limit);
     }
-    marked.into_any_element()
+    mark("approval-signal", div().child(marked))
+        .role(gpui::Role::ListItem, said)
+        .into_any_element()
 }
 
 fn asked_by(who: String, cx: &App) -> AnyElement {
@@ -263,22 +266,23 @@ impl Approvals {
                 })
                 .collect(),
         };
+        let glyph = kind.and_then(|kind| kind.target_icon(item));
         let mut row = div()
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_4));
-        if kind.is_some_and(ApprovalKind::target_icon) {
-            row = row.child(mark("approval-target-icon", icon("database").size(16.0)));
-        }
-        row = row.child(mark(
-            "approval-target-name",
-            div()
-                .min_w_0()
-                .text_scale(TextSize::Lg)
-                .font_weight(FontWeight::MEDIUM)
-                .child(text(item.target.name.clone())),
-        ));
+            .gap_x(px(lengths::S_4))
+            .children(
+                glyph.map(|glyph| mark("approval-target-icon", div().flex_none().child(glyph))),
+            )
+            .child(mark(
+                "approval-target-name",
+                div()
+                    .min_w_0()
+                    .text_scale(TextSize::Lg)
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(text(item.target.name.clone())),
+            ));
         if !parts.is_empty() {
             let kinds = div()
                 .flex()
@@ -321,17 +325,19 @@ impl Approvals {
             .gap(px(lengths::S_2))
             .child({
                 let id: SharedString = "approval-operation".into();
-                let mut shown =
-                    toned(id.clone(), verdict.icon, verdict.label, verdict.tone).medium();
+                let mut shown = toned(id.clone(), verdict.icon, verdict.label, verdict.tone)
+                    .medium()
+                    .attr("hue", verdict.hue.unwrap_or_default());
                 if verdict.lock {
-                    shown = shown.child(icon("lock").size(12.0));
+                    shown = shown.child(mark("approval-operation-lock", icon("lock").size(12.0)));
                 }
                 let caution = (verdict.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
                 pill(id, shown, hue.or(caution), verdict.tooltip.clone())
             })
             .children(verdict.facts.into_iter().map(|fact| {
                 let testid = fact.testid.unwrap_or_else(|| "approval-fact".into());
-                let shown = toned(testid.clone(), fact.icon, fact.text, fact.tone);
+                let shown = toned(testid.clone(), fact.icon, fact.text, fact.tone)
+                    .attr("tone", fact.tone.name());
                 let caution = (fact.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
                 pill(testid, shown, caution, fact.tooltip)
             }));

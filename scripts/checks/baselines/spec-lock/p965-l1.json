@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-access.spec.ts",
+      "old": "059359ccc34bd04e83551cffde47e612384f538e",
+      "new": "6325b3ff261eb725583e3915a2c156b306a35b28",
+      "reason": "Web users scroll to the modes line too; scroll step added, assertions unchanged"
+    }
+  ]
+}

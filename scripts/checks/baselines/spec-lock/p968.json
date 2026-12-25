@@ -1,0 +1,364 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/support/appConstants.ts",
+      "old": "057ce12e9b7e9c222b6cbfc0b315141a64efa227",
+      "new": "a6b54ca256ea9a247fcbfe09da59658e44f88b82",
+      "reason": "UI specs read copied constants from the support file, held to their Rust twins"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/clock.ts",
+      "old": "062ae6597247ba5a324021c57fa234e5fa3ed145",
+      "new": "16ccec0fd5c88f9253bab715d0c7c80280c31774",
+      "reason": "UI specs read copied constants from the support file, held to their Rust twins"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency-git.spec.ts",
+      "old": "902a0e1570260799821179403b07bed4db3e6daa",
+      "new": "c89f3fbc154d3c6012181e860706e8f944199bac",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "7593150410f3f47402e47caef0b58718535856ee",
+      "new": "f17600bf00d6799faf33d69d57b74098b9cc89c1",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-wording.spec.ts",
+      "old": "26dc03259ae46a8d136ccd531bbe0a14746c137a",
+      "new": "50223015aa5229caf7adc5fc31b45470e4a8dc1f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "863ed2b00bc025f98856f22a61d653a6ef47ee98",
+      "new": "4ccafcf331313096e7655c1e5f2d821ec0237070",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "5239cfed6f6ed6340f05d8eb6417ef193f8cfea8",
+      "new": "9900c7258236e1746f17582913d2c300d4b1115e",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "dacc3571a3d331f44cc1110ec162c76c551ed5cc",
+      "new": "e97186e12945f07af0b8a478445bda8e5c70872a",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts",
+      "old": "2bcfffa6bdfcb5591d31e23348b909ddcce8e0a5",
+      "new": "f5ba9eb4cc0a09895647fe1f72f713505d9b8f1f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-disk.spec.ts",
+      "old": "0c09a0599c887abe2728b216e20883bc077e6b83",
+      "new": "b5eabffe50e870b599944f0a0442eee192ba4f0f",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-edit.spec.ts",
+      "old": "c8e0af2c9f01131cb65dc37ad21baf2293ac95ac",
+      "new": "87fac198e861bf48b1a29447970c521df3e6516b",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/dockerFixture.ts",
+      "old": "8c65c08a800f22d22aaecc33030db12205effe92",
+      "new": "dd4b8f30ae8d5ae444630bebf16e445bd2acdad0",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "8db2ee5e17de1f611593f5f3fe5d5aaa7c8c462d",
+      "new": "c49b89cd03f9efca7e15eb6c68099b8a54632c34",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphBranchHistoryFixture.ts",
+      "old": "fee85060319dbf6043d8d89c221e0787f0b4dee5",
+      "new": "ed4fdecb16c4236acedcd32924badefcf5b98fbb",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphPagingFixture.ts",
+      "old": "08a1e0b11207981b7f7ea5ceb2a54ebe80925b71",
+      "new": "85c8e1438ef4f20f755432d256a62f716eeb66d4",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphStreamFixture.ts",
+      "old": "0c623ab5c8fac67c47e03203a1f48cb5241ff1e4",
+      "new": "56d94ad8fe1c92a13cb350547d58b31830e10790",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/dockerMock.ts",
+      "old": null,
+      "new": "672b827357c2406ddcdf4059e363177062eac1cf",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/packedChunk.ts",
+      "old": null,
+      "new": "3f5c074cf2c912523f92b92455b4a042d8e674be",
+      "reason": "packed chunk builder and docker mock moved to the workbench harness, imports only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "bd45292336876d04c6b76de21ebd45983406b8f5",
+      "new": "7a515356ff5e4cdea4e3397c5d0dae6c99f47dfe",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/chord.ts",
+      "old": "cf00f4bc3f06529bda891f3b594ce84def654ddf",
+      "new": "8f09f032813ea28a58eacf1d85e6ee18e5440248",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/clipboard.ts",
+      "old": "b8d5cf9970d8bf90690739c811bb7154c5270db3",
+      "new": "79b5cc410e5c829c5c811720509e1a483ead0cab",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/copyScenarios.ts",
+      "old": "6b3724f6e6e28851a917cc0636444e4d97ef8818",
+      "new": "f09bff27dc1b0ca1e91e5ef9e29b2b0a429b1dfb",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/dockerFixture.ts",
+      "old": "dd4b8f30ae8d5ae444630bebf16e445bd2acdad0",
+      "new": "c1600220b46af173a52095407f1353eae54b166e",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/explainContract.ts",
+      "old": "71f8421272100e65d2e319e028adaca345830fd2",
+      "new": "2964b414576a57c0636899be9c30c738e1a12be2",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts",
+      "old": "b05097fe14b48b588d766130b5319c8f13243a8e",
+      "new": "025b889bb4ea7b051a5479341f7259aa48e01389",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mongoFixture.ts",
+      "old": "72de28619622b038e97b77e03d18b0a7ec7e7543",
+      "new": "aedebcdac08486c3badeaa5be9cbf50aa7d8f2a2",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts",
+      "old": "17ab62407e27fd54910b4218aceb4b46b13219d8",
+      "new": "6c36e74352e5cb27f7ee37d569af6a62eb3ee164",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "a495e2ba01e6974ec8ed66d5e3888a21c2a34db3",
+      "new": "9aa3a9cedb21649e0eeae5d97d335b4e46ac5ed4",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/spikeGrid.ts",
+      "old": "fe41901b6ff9dd91e30c32cef757c37c5f324e63",
+      "new": "b16286ca00fe414fa9f609521ce879827356ba2b",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tabMove.ts",
+      "old": "1b460f3e26a19753f9b1bccdf02e0157567c39ec",
+      "new": "605a5dc45a11396a7fe77dfeff7a88c93a561b9a",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tree.ts",
+      "old": "4c3c81564a9577fea702c77b10f9d85e559d7f91",
+      "new": "17a76d96fb9e864388f8edff9bba7132915dbc5f",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "2456da4bfe5066a17fad98ed5fd3ef9622ac8be4",
+      "new": "331c1e21bae8cfce4865776fba2cec3c4eeb777d",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/bootSnapshots.ts",
+      "old": "1fb3d755fd62e6670722b0cb77d630f74fe084b9",
+      "new": "f4e4f0fd74061097b2293cb9f1bc5740df3ac5ed",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/freezeProbe.ts",
+      "old": "02a57b0565b020335621f9147af91a68b0eaecc5",
+      "new": "d2818cd11bd96b7a4e76cb0e98f7aa7f9f8cd686",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "c49b89cd03f9efca7e15eb6c68099b8a54632c34",
+      "new": "0496714e54b42e45e7d9cf172d137ffd734738bd",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphBranchHistoryFixture.ts",
+      "old": "ed4fdecb16c4236acedcd32924badefcf5b98fbb",
+      "new": "7b65512e4fc2910452b836fc99e09839358fd748",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphStreamFixture.ts",
+      "old": "56d94ad8fe1c92a13cb350547d58b31830e10790",
+      "new": "2d266db58e6606e9197027f38b0e8d818fff3b43",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/panelFind.ts",
+      "old": "8e8bcb8811df594842ec14b4fb16a70b1328812d",
+      "new": "88926ecfefa228ffb752fd5dab651d0dec04e500",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/radioKeys.ts",
+      "old": "b0badccf37418debcfc120e307d8c3022629e290",
+      "new": null,
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewWindow.ts",
+      "old": "f7d56e15dd45e248fd4c86754fec10ed0835cfc2",
+      "new": "bc6be4bcc6a9c9aea50ce87adca3dfa3a1c864a8",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskKey.ts",
+      "old": "4cee495661f03b8f7927cea506dbe8eda38a0d3a",
+      "new": "ad7e0f6b9106328baf91edaff1f36defc1230b53",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/fixtures.ts",
+      "old": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
+      "new": "d89fb45fd4eeec75f53066fa946d11f5c72024a7",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/dockerMock.ts",
+      "old": "672b827357c2406ddcdf4059e363177062eac1cf",
+      "new": "475d9c2079783cc7bc07c7570c55ee2f1bc726c2",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/calls.ts",
+      "old": "586bd3ec472fff703aaa31f601766afe1d32b20b",
+      "new": "f3b96b24b8493c22a285991e33036aae40974f74",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/contract/cases.ts",
+      "old": "3dbe555478656396c6600f43620e4cc684414672",
+      "new": "047cf7b068aed7a5316bec5de16e01e9675a4236",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "ab7594b30306f198c016b03bf6bfbe696b46fd44",
+      "new": "e2e394753a2677b1740d246beeef73d9cee6a13d",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "6cf660d280953211e69b67d4feb846defe4a489c",
+      "new": "26c405b6795389a74a62d2668f84e6a5a19d1bfb",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "4c21f3ecbfed38323936ea5a2b97854b2ae02a95",
+      "new": "a36816a3dab5bb60365d0e104f9ced775f56f669",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectorSyntax.ts",
+      "old": "df954800e24c7ae9eca900bf45582de11feeca4f",
+      "new": "9f45b89234be4baf81990497ea69981f4ce73f9c",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "e3c8b8758c1881129e0a7416b4f060444bd0be92",
+      "new": "1c3219138ae49cac852b85beb5bcd4cd04a50134",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "ac24a1fbc8b5eaa72039edab3f40712351afc2a9",
+      "new": "2a2339748f6d419e2ef84b11eb2b099bce76fc9b",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "4a26959168b027c95e1e1fb19d78d72ddfffb9f6",
+      "new": "cc910f56214ef58f396a8a8853bd3d3feb3593d2",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/heapSnapshot.ts",
+      "old": "cd4f7e454c070a8a26027c346eb6bd7f37f01aab",
+      "new": "47e11a9fc59567a8cd69d68a311baea711b6e7b7",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/locators.ts",
+      "old": "7fe561a8eab02edc0abd334dcf2b2e214b71d423",
+      "new": null,
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/memProbe.ts",
+      "old": "45ae67d161e09b2d5db157abe5809cfde1273232",
+      "new": "675420fd59811fcbb932df859fa28e6749df5f8d",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/mockRuntime.ts",
+      "old": "0f5ab170738da6c7e432b3607e5991013f287ec4",
+      "new": "28c431d580c8d007a297f00e3598c4dfde919bcf",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/packedChunk.ts",
+      "old": "3f5c074cf2c912523f92b92455b4a042d8e674be",
+      "new": "807eab2f4d04b4b899f24d638ed8c2e94a60052e",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/perfProbe.ts",
+      "old": "34be10beea5d152a2443b0210bf7a239a68c5b5e",
+      "new": "ee392a1faf3a955282e6fa896ad4300c82746008",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/server.ts",
+      "old": "055336ad5ab7e3c5a671d64784a27c25a9161604",
+      "new": "d84232d95d5021db7515ec0de8e9bce9a2f58125",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "7f440c587e1161cb27f85fb0432ad4fa2a4266ed",
+      "new": "d95e181a6b0b0c4e49c3cd93dcea5abe014c6a0d",
+      "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    }
+  ]
+}

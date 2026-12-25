@@ -1,12 +1,12 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { serveService } from '@workbench/testing/ui/mockRuntime';
+import type { UiPage } from './driver/api';
+import { serveService } from './mockRuntime';
 
-export interface DockerMockError {
+interface DockerMockError {
   error: { code: string; message: string; details?: unknown };
 }
 
 /** Answers one bound `DockerService` method: the value to return, or `{ error }` to fail it. */
-export type DockerHandler = (args: unknown) => unknown | DockerMockError | Promise<unknown>;
+type DockerHandler = (args: unknown) => unknown | DockerMockError | Promise<unknown>;
 
 export interface InstallDockerMocksOptions {
   /** The app's bridge package path, as in its own `tests/ui/support/mockRuntime.ts`. */

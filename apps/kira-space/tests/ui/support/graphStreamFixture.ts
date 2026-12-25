@@ -1,6 +1,6 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 
 // `graph.stream` pushes binary chunks that cannot cross `page.evaluate`'s JSON boundary: this file
 // encodes in Node and passes JSON-safe fields plus one base64 blob.
@@ -15,7 +15,6 @@ function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
 
-export const MULTI_BRANCH_ROW_COUNT = 10;
 export const MULTI_BRANCH_SHAS = {
   featureNewerTip: multiBranchSha(0),
   featureNewerOldest: multiBranchSha(4),
@@ -25,7 +24,7 @@ export const MULTI_BRANCH_SHAS = {
   mainRoot: multiBranchSha(9),
 } as const;
 export const MULTI_BRANCH_FEATURE_NEWER_NAME = 'feature-newer';
-export const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
+const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
 export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4;
 
 const MULTI_BRANCH_SUBJECTS = [
@@ -177,7 +176,7 @@ export function buildGraphStreamChunk(
   };
 }
 
-export const FORK_INTERLEAVE_SUBJECTS = [
+const FORK_INTERLEAVE_SUBJECTS = [
   'f3',
   'm6',
   'm5',

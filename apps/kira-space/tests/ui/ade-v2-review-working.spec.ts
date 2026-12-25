@@ -11,6 +11,7 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
+import { expectMarkState } from './support/reviewOverlays';
 
 const SCENARIO = 'ade-review-working-review';
 const working = contract<{
@@ -105,7 +106,8 @@ reviewTest('a working tab is badged and its hunk mark reviews the lines', async 
   const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   const mark = modified.getByTestId('review-hunk-mark');
-  await expect(mark).toHaveAttribute('data-state', 'actionable');
+  await expect(mark).toHaveAttribute('data-review', 'actionable');
+  await expectMarkState(mark, 'actionable');
   await mark.click();
   await expect.poll(() => calls(mock, IPC.adeTaskReviewWorkingMark).length).toBeGreaterThan(0);
   expect(calls(mock, IPC.adeTaskReviewWorkingMark)[0]?.args).toMatchObject({
@@ -197,7 +199,7 @@ reviewTest('a working comment paints on its line and carries the badge', async (
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },
@@ -315,7 +317,7 @@ reviewTest('a comment jump to an uncommitted file highlights its row', async ({ 
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },

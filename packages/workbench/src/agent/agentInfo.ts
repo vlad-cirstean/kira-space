@@ -15,7 +15,7 @@ export interface AgentControl {
 
 export const agentControlKey: InjectionKey<AgentControl> = Symbol('agentControl');
 
-export function useAgentControl(): AgentControl {
+function useAgentControl(): AgentControl {
   const control = inject(agentControlKey);
   if (!control) throw new Error('agentControlKey is not provided');
   return control;
@@ -25,7 +25,7 @@ const INFO_KEY = ['agent', 'info'];
 const LIST_KEY = ['agent', 'list'];
 
 /** Shown until the bound call answers: a neutral name, no models. */
-export function pendingAgent(): AgentInfo {
+function pendingAgent(): AgentInfo {
   const name = t('common.origin.agent.label');
   return {
     id: '',
@@ -46,7 +46,7 @@ function invalidateAgentInfo(queryClient: QueryClient): Promise<void> {
 }
 
 /** The names a catalog message takes as {agent}, {product}, {headless} and {command}. */
-export function agentMessageParams(info: AgentInfo): Record<string, string> {
+function agentMessageParams(info: AgentInfo): Record<string, string> {
   return {
     agent: info.label,
     product: info.productLabel,

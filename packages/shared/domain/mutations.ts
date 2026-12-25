@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import type { NodePath } from './tree';
 
 const textValueSchema = z.string().nullable();
 const rowValuesSchema = /*#__PURE__*/ z.record(z.string(), textValueSchema);
 
 // The wire form's `ops` array is exactly this shape; the request wires carry `path` separately,
 // encoded.
-export const mutationRowOpSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
+const mutationRowOpSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   /*#__PURE__*/ z.object({
     kind: z.literal('update'),
     key: rowValuesSchema,
@@ -23,14 +22,3 @@ export const mutationRowOpSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   }),
 ]);
 export type MutationRowOp = z.infer<typeof mutationRowOpSchema>;
-
-// Adapter-side only: always one table, built by engine/data.ts from a decoded NodePath plus the
-// wire's `ops`.
-export interface MutationPlan {
-  path: NodePath;
-  ops: MutationRowOp[];
-}
-
-export interface MutationResult {
-  affectedRows: number;
-}

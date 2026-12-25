@@ -36,6 +36,7 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
+import { expectMarkState } from './support/reviewOverlays';
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
@@ -376,7 +377,8 @@ reviewTest(
       expect((await margin.count()) === 0 || (await boxOf(margin)).width === 0).toBe(true);
     }
     const mark = modified.getByTestId('review-hunk-mark');
-    await expect(mark).toHaveAttribute('data-state', 'actionable');
+    await expect(mark).toHaveAttribute('data-review', 'actionable');
+    await expectMarkState(mark, 'actionable');
     const markBox = await boxOf(mark);
     const line99 = await boxOf(renderedLine(modified, 'line 99'));
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));
@@ -619,7 +621,22 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
-    control: reviewControl([...withWorking, ...webAppRepoControl()]),
+    control: reviewControl([
+      ...withWorking,
+      // The diff's review layer reads the file's hunks and comments.
+      {
+        channel: IPC.adeTaskReviewWorkingFile,
+        response: {
+          path: 'keep.txt',
+          body: { kind: 'text', hunks: [] },
+          reviewedRanges: [],
+          lineCount: 0,
+          contentKind: 'text',
+        },
+      },
+      { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
+      ...webAppRepoControl(),
+    ]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();

@@ -2,8 +2,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
+    AnyElement, AppContext as _, ClickEvent, Context, FontWeight, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
 use kira_core::hosts::host_badge;
@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::revealed;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
@@ -53,7 +54,7 @@ impl PlanView {
             .flex()
             .flex_col()
             .bg(colours::BG_CHROME.hsla())
-            .rounded_sm()
+            .radius()
             .border_1()
             .border_color(if selected {
                 colours::FG.hsla()
@@ -78,7 +79,9 @@ impl PlanView {
         if selected {
             card_mark = card_mark.data("current", "true");
         }
-        let mut task_mark = mark("ade-task", card_mark).data("task-id", task_id);
+        // Its own box: the card's border and corners are not the task's.
+        let mut task_mark =
+            mark("ade-task", div().flex().flex_col().child(card_mark)).data("task-id", task_id);
         if selected {
             task_mark = task_mark.data("selected", "true");
         }
@@ -111,13 +114,18 @@ impl PlanView {
             .gap(px(6.0))
             .child(named)
             .when(!card.key.is_empty(), |line| {
-                line.child(mark(
-                    "ade-task-key",
-                    div()
-                        .flex_none()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(card.key.clone())),
-                ))
+                line.child(
+                    mark(
+                        "ade-task-key",
+                        div()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_SUBTLE.hsla())
+                            .child(text(card.key.clone())),
+                    )
+                    .font_data(),
+                )
             });
         let second = div()
             .flex()
@@ -130,6 +138,8 @@ impl PlanView {
                 div()
                     .flex_1()
                     .truncate()
+                    .text_scale(TextSize::Sm)
+                    .line_height(px(14.0))
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(card.meta.clone())),
             ))
@@ -239,6 +249,8 @@ impl PlanView {
             .id(SharedString::from(format!("ade-card-title-{task_id}")))
             .flex_1()
             .truncate()
+            .text_scale(TextSize::Lg)
+            .font_weight(FontWeight::MEDIUM)
             .tooltip(tooltip(card.title.clone(), None))
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {

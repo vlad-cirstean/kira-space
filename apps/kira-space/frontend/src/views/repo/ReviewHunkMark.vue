@@ -27,6 +27,7 @@ for (const type of ['pointerdown', 'mousedown'] as const) {
         :class="reviewed ? '' : 'text-primary'"
         data-testid="review-hunk-mark"
         :data-state="reviewed ? 'reviewed' : 'actionable'"
+        :data-review="reviewed ? 'reviewed' : 'actionable'"
         @click="emit('toggle')"
       />
     </div>

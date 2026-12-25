@@ -2,7 +2,7 @@ import type { Component } from 'vue';
 
 // Mode registry, filled by `workbench/modes.ts`; a union on `layout`, since a full-area module
 // (`ade`) has no panel, start or newTab.
-export interface PanelModeDef {
+interface PanelModeDef {
   label: string;
   icon: string;
   layout?: 'panel';
@@ -26,6 +26,6 @@ interface FullModeDef {
   view: Component;
 }
 
-export type ModeDef = PanelModeDef | FullModeDef;
+type ModeDef = PanelModeDef | FullModeDef;
 
 export type ModeRegistry<M extends string, D extends ModeDef = ModeDef> = Record<M, D>;

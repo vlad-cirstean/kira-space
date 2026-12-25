@@ -6,8 +6,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing/dockerMock": "./src/testing/ui/dockerMock.ts"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@vueuse/core": "15.1.0",

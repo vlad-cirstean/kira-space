@@ -84,7 +84,8 @@ rust_targets() {
     if any "$1" '^packages/theme/src/i18n/en\.json$'; then
       echo kira-i18n
     fi
-    if any "$1" '^packages/theme/src/tokens\.css$'; then
+    # `package.json` and the lockfile pin the icon packages `kira-ui` builds from.
+    if any "$1" '^(packages/theme/src/tokens\.css|package\.json|bun\.lock)$'; then
       echo kira-ui
     fi
   } | sort -u

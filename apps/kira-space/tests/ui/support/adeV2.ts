@@ -43,7 +43,7 @@ export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
 
-export function rgbOf(hex: string): string {
+function rgbOf(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 }
@@ -494,15 +494,6 @@ export function bandOf(page: UiPage, day: number) {
   return page.locator(`[data-testid="ade-day-band"][data-ade-day="${day}"]`);
 }
 
-export async function emitLog(
-  page: UiPage,
-  kind: 'run' | 'setup',
-  id: string,
-  chunks: { seq: number; at: number; stream: string; text: string }[],
-): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskLogChanged, { kind, id, chunks });
-}
-
 export async function emitSessions(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.adeTaskSessionsChanged, null);
 }
@@ -545,11 +536,6 @@ export async function emitAgentSessions(
   await emitWailsEvent(page, IPC.agentSessions, {
     sessions: terminalIds.map((terminalId) => ({ terminalId, cwd: '' })),
   });
-}
-
-export async function openBillTask(page: UiPage): Promise<void> {
-  await selectTask(page, 'T_bill');
-  await page.locator('[data-testid="ade-panel"]').waitFor();
 }
 
 export async function gotoAdeRepos(page: UiPage): Promise<void> {
@@ -828,7 +814,7 @@ export async function openTaskFile(page: UiPage, path: string): Promise<void> {
 
 const setupId = (id: string) => `[data-testid="${id}"]`;
 
-export const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
+const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
   kind,
   id,
   chunks: lines.map((text, i) => ({

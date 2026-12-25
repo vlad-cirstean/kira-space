@@ -88,23 +88,20 @@ export interface CollectionItemSummary {
   updatedAt: string;
 }
 
-export const COLLECTION_ITEM_KINDS = ['folder', 'request'] as const;
+const COLLECTION_ITEM_KINDS = ['folder', 'request'] as const;
 export type CollectionItemKind = (typeof COLLECTION_ITEM_KINDS)[number];
 
-export const COLLECTION_ITEM_PROTOCOLS = ['http', 'grpc'] as const;
+const COLLECTION_ITEM_PROTOCOLS = ['http', 'grpc'] as const;
 export type CollectionItemProtocol = (typeof COLLECTION_ITEM_PROTOCOLS)[number];
 
-/** Which of the two tables a tree row lives in; the renderer passes it. */
-export type CollectionTarget = 'collection' | 'item';
-
-export interface ImportWarning {
+interface ImportWarning {
   kind: string;
   count: number;
   detail: string;
 }
 
 /** One imported Postman environment file (CollectionsService.Import). */
-export interface EnvironmentImportReport {
+interface EnvironmentImportReport {
   environmentId: string;
   name: string;
   variables: number;
@@ -114,7 +111,7 @@ export interface EnvironmentImportReport {
 }
 
 /** One picked file's outcome: `kind` is '' (and `error` set) when the file failed. */
-export interface ImportFileResult {
+interface ImportFileResult {
   path: string;
   fileName: string;
   kind: 'collection' | 'environment' | '';
@@ -127,7 +124,7 @@ export interface ImportResult {
   files: ImportFileResult[];
 }
 
-export interface ImportReport {
+interface ImportReport {
   collectionId: string;
   name: string;
   folders: number;

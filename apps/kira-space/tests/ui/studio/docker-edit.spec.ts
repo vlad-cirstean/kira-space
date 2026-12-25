@@ -1,5 +1,5 @@
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
 import { otherDriver } from '@workbench/testing/ui/driver/web';
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { modeTab } from './support/apiMode';

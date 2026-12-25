@@ -20,7 +20,7 @@ export function defaultSmart(model: string): SmartSettings {
 }
 
 /** The ticked built-ins in the order the picker lists them. */
-export function orderedTools(tools: readonly string[]): string[] {
+function orderedTools(tools: readonly string[]): string[] {
   return BUILTIN_TOOLS.filter((t) => tools.includes(t));
 }
 

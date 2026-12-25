@@ -57,7 +57,7 @@ export interface ScriptsSeam {
   removeCollection(name: string): Promise<void>;
 }
 
-export interface ScriptRunsSeam {
+interface ScriptRunsSeam {
   /** A task id narrows to that task's runs. */
   list(limit?: number, taskId?: string): Promise<ScriptRun[]>;
   stop(id: string): Promise<void>;

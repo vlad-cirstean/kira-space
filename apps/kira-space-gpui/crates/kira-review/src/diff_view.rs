@@ -1,6 +1,7 @@
 //! One file's diff: its read, the states a diff cannot be drawn in, and the header actions.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
@@ -12,14 +13,18 @@ use kira_core::persisted::Persisted;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::work::review_nav::{Arrival, Direction, Landing, ReviewNavigation};
 use kira_editor::{DiffCaret, DiffView, Editor, EditorOptions};
+use kira_git_state::review_repaint::{MarkScope, Repaint, ReviewRepaint};
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    ActionButton, ButtonSize, ButtonVariant, action_button, badge, empty_state,
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, TINT, Tone, action_button, alert, badge,
+    empty_state, tint,
 };
+use kira_ui::forms::Tint;
 use kira_ui::mark::mark;
 
 use kira_git_state::review_request::ReviewRequest;
@@ -29,7 +34,7 @@ use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
-use crate::review::{ReviewLayer, ReviewSource};
+use crate::review::{MarkMoved, Notice, ReviewLayer, ReviewSource};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
 
@@ -47,6 +52,27 @@ pub struct ReviewSite {
     /// The code repository's id.
     pub repo_id: String,
 }
+
+/// Every line of a deleted file, tinted as removed. The empty one after a final newline never
+/// was a line of the file.
+fn removed_lines(text: &str) -> Vec<Tint> {
+    let text = text.strip_suffix('\n').unwrap_or(text);
+    let mut start = 0;
+    text.split('\n')
+        .map(|line| {
+            let range = start..start + line.len();
+            start = range.end + 1;
+            Tint {
+                range,
+                colour: tint(Tone::Error.colour(), TINT),
+                part: "diff-line-removed",
+            }
+        })
+        .collect()
+}
+
+/// How long the refused mark notice stays.
+const REFUSED_FOR: Duration = Duration::from_millis(6000);
 
 /// The review layer of a diff.
 pub struct LayerSpec {
@@ -89,7 +115,12 @@ pub struct DiffPane {
     shown: Option<DiffContent>,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
-    layer: Option<(Entity<ReviewLayer>, Subscription)>,
+    layer: Option<(Entity<ReviewLayer>, [Subscription; 2])>,
+    /// Set for a while after a mark was refused because the file had moved on.
+    refused: bool,
+    hide_refused: Debounce<DiffPane>,
+    /// Reads an uncommitted file again when its review moves.
+    _moved: Option<Subscription>,
     _caret: Option<Subscription>,
     _view: Option<Subscription>,
     /// The app's Find, held while this pane is the drawn one.
@@ -113,7 +144,29 @@ impl DiffPane {
                 }
             })
         });
+        let moved = spec.uncommitted.then(|| {
+            let bus = ReviewRepaint::bus(cx);
+            let path = spec.path.clone();
+            cx.subscribe_in(
+                &bus,
+                window,
+                move |this, _, repaint: &Repaint, window, cx| {
+                    if let Repaint::Mark {
+                        scope: MarkScope::Working,
+                        paths,
+                        ..
+                    } = repaint
+                        && paths.contains(&path)
+                    {
+                        this.load(window, cx);
+                    }
+                },
+            )
+        });
         let mut pane = Self {
+            refused: false,
+            hide_refused: Debounce::new(REFUSED_FOR),
+            _moved: moved,
             spec,
             io,
             go_to_file,
@@ -143,6 +196,9 @@ impl DiffPane {
     }
 
     fn show(&mut self, diff: DiffContent, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(layer) = &self.spec.layer {
+            layer.source.shown(&diff);
+        }
         if self.shown.as_ref() == Some(&diff) {
             return;
         }
@@ -162,7 +218,10 @@ impl DiffPane {
                 };
                 let text = gpui::SharedString::from(diff.head.text.clone());
                 let editor = Editor::new(options, text, window, cx);
-                editor.update(cx, |editor, cx| editor.set_file_viewer(window, cx));
+                editor.update(cx, |editor, cx| {
+                    editor.set_file_viewer(window, cx);
+                    editor.set_tints(Rc::new(removed_lines), cx);
+                });
                 State::Deleted(editor)
             }
             _ => {
@@ -178,7 +237,15 @@ impl DiffPane {
                     let view = view.clone();
                     let layer = cx.new(|cx| ReviewLayer::new(source, view, requests, window, cx));
                     let changed = cx.observe(&layer, |_, _, cx| cx.notify());
-                    (layer, changed)
+                    let refused = cx.subscribe(&layer, |this: &mut Self, _, _: &MarkMoved, cx| {
+                        this.refused = true;
+                        this.hide_refused.call(cx, |this, cx| {
+                            this.refused = false;
+                            cx.notify();
+                        });
+                        cx.notify();
+                    });
+                    (layer, [changed, refused])
                 });
                 State::Found(view)
             }
@@ -332,6 +399,44 @@ impl DiffPane {
             })
     }
 
+    /// What the review layer is missing, above the diff.
+    fn refusal(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.refused.then(|| {
+            let said = t(cx, space::ADE_REVIEW_WORKING_MARK_REFUSED_BODY, &[]);
+            let id = format!("{}-mark-refused", self.spec.prefix);
+            mark(id, alert(AlertVariant::Warn).child(kira_ui::text(said))).into_any_element()
+        })
+    }
+
+    fn notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let layer = self.layer.as_ref()?.0.clone();
+        let (variant, message, retry) = match layer.read(cx).notice()? {
+            Notice::Failed => (
+                AlertVariant::Error,
+                space::REPO_REVIEW_EDITOR_LOAD_ERROR_ERROR,
+                true,
+            ),
+            Notice::NoBase => (
+                AlertVariant::Info,
+                space::REPO_REVIEW_EDITOR_NO_BASE_ERROR,
+                false,
+            ),
+        };
+        let retry = retry.then(|| {
+            action_button("review-banner-retry")
+                .variant(ButtonVariant::Link)
+                .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                .on_press(move |_, cx| layer.update(cx, |layer, cx| layer.reload(cx)))
+        });
+        let said = kira_ui::text(t(cx, message, &[]));
+        Some(
+            alert(variant)
+                .child(said)
+                .children(retry)
+                .into_any_element(),
+        )
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (found, deleted) = match self.state {
             State::Found(_) => (true, false),
@@ -448,6 +553,8 @@ impl Render for DiffPane {
             .flex_col()
             .min_h_0()
             .children(self.toolbar(cx))
+            .children(self.refusal(cx))
+            .children(self.notice(cx))
             .child(div().flex_1().min_h_0().child(body))
     }
 }

@@ -157,7 +157,7 @@ export const normalize = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export function textMatches(actual: string, wanted: string | RegExp, exact = false): boolean {
+function textMatches(actual: string, wanted: string | RegExp, exact = false): boolean {
   if (wanted instanceof RegExp) {
     wanted.lastIndex = 0;
     return wanted.test(normalize(actual));
@@ -171,7 +171,7 @@ export function textMatches(actual: string, wanted: string | RegExp, exact = fal
 export type Visibility = 'visible' | 'hidden' | 'clipped';
 
 /** A non-empty box: what `:visible` and `visible: true` keep, as a browser does. */
-export const isLaidOut = (node: MarkNode): boolean => node.box.w > 0 && node.box.h > 0;
+const isLaidOut = (node: MarkNode): boolean => node.box.w > 0 && node.box.h > 0;
 
 export function visibilityOf(node: MarkNode): Visibility {
   if (!isLaidOut(node)) return 'hidden';

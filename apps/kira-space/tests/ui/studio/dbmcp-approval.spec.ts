@@ -145,7 +145,7 @@ test('contract: a read shows one badge with a lock, the enforcement in its toolt
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const op = page.locator('[data-testid="approval-operation"]');
   await expect(op).toHaveText('Read');
-  await expect(op).toHaveClass(/text-status-green/);
+  await expect(op).toHaveAttribute('data-hue', 'read');
   await expect(op.locator('[data-testid="approval-operation-lock"]')).toBeVisible();
   await expect(page.locator('[data-testid="approval-fact"]')).toHaveCount(0);
   expect(await tooltipText(page, op)).toContain('database');
@@ -176,7 +176,7 @@ test('contract: Kira-checked reads keep their own badge, no lock', async ({ rela
   await expect(op.locator('[data-testid="approval-operation-lock"]')).toHaveCount(0);
   const fact = page.locator('[data-testid="approval-fact"]');
   await expect(fact).toHaveText('Checked by Kira');
-  await expect(fact).toHaveClass(/text-status-orange/);
+  await expect(fact).toHaveAttribute('data-tone', 'caution');
   expect(await tooltipText(page, fact)).toContain('not the database');
 });
 
@@ -203,13 +203,13 @@ test('contract: kinds have their own hue; Delete and Schema change are not Write
   const { window: page } = await relaunch({});
   const op = page.locator('[data-testid="approval-operation"]');
   await pushApprovals(page, [dbItem({ cls: 'write', sql: WRITE_SQL })]);
-  await expect(op).toHaveClass(/text-status-amber/);
+  await expect(op).toHaveAttribute('data-hue', 'write');
   await pushApprovals(page, [dbItem({ cls: 'ddl', sql: 'drop table customers' })]);
   await expect(op).toHaveText('Schema change');
-  await expect(op).toHaveClass(/text-status-purple/);
+  await expect(op).toHaveAttribute('data-hue', 'schema');
   await pushApprovals(page, [withPayload(recorded('dbmcp-explain-approval'), {})]);
   await expect(op).toHaveText('Explain');
-  await expect(op).toHaveClass(/text-status-blue/);
+  await expect(op).toHaveAttribute('data-hue', 'explain');
 });
 
 test('contract: explain asks show the Explain badge, no extra fact and no Review result', async ({
@@ -250,8 +250,8 @@ test('contract: a plan frames the warnings; a clean plan adds nothing', async ({
     dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session', plan: PLAN_OVER }),
   ]);
   await expect(rows).toHaveText('Estimated ~1,240,000 rows, over the 100,000 row limit');
-  await expect(issues.nth(0)).toHaveClass(/text-warn/);
-  await expect(issues.nth(1)).not.toHaveClass(/text-warn/);
+  await expect(issues.nth(0)).toHaveAttribute('data-tone', 'warn');
+  await expect(issues.nth(1)).not.toHaveAttribute('data-tone', 'warn');
 });
 
 test('contract: a lifted limit leads with the reason and keeps a Read-only badge', async ({

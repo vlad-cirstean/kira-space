@@ -5,7 +5,7 @@ import type { FormEdit } from '../config/configForm';
 import { type ScriptsSeam, useAutomationsModule } from './module';
 
 // Server state for one run file: text, hash and validity. Keys are flat [domain, file] tuples.
-export const runFileKey = (file: string) => ['runFile', file] as const;
+const runFileKey = (file: string) => ['runFile', file] as const;
 
 export function useRunFile(file: MaybeRefOrGetter<string>) {
   const { scripts } = useAutomationsModule();

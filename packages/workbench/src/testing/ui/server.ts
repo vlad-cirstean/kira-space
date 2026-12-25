@@ -24,11 +24,7 @@ export interface UiServer {
 
 /** Serves one static file under `distDir`; `/` maps to `index.html`. Tail of every fixture server
  * after its dynamic routes. */
-export async function serveStatic(
-  distDir: string,
-  pathname: string,
-  res: ServerResponse,
-): Promise<void> {
+async function serveStatic(distDir: string, pathname: string, res: ServerResponse): Promise<void> {
   const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const filePath = join(distDir, rel);
   if (!filePath.startsWith(distDir)) {

@@ -77,7 +77,7 @@ export function pathTail(encoded: string): PathSegment | null {
   return { kind, name: decodeURIComponent(raw.slice(sep + 1)) };
 }
 
-export const treeNodeSchema = /*#__PURE__*/ z.object({
+const treeNodeSchema = /*#__PURE__*/ z.object({
   kind: nodeKindSchema,
   name: z.string(),
   path: z.string(), // encoded, relative to the connection
@@ -87,7 +87,7 @@ export const treeNodeSchema = /*#__PURE__*/ z.object({
 });
 export type TreeNode = z.infer<typeof treeNodeSchema>;
 
-export const columnMetaSchema = /*#__PURE__*/ z.object({
+const columnMetaSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   position: z.number(),
   dataType: z.string(),
@@ -98,7 +98,7 @@ export const columnMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ColumnMeta = z.infer<typeof columnMetaSchema>;
 
-export const indexMetaSchema = /*#__PURE__*/ z.object({
+const indexMetaSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   columns: /*#__PURE__*/ z.array(z.string()),
   unique: z.boolean(),
@@ -108,7 +108,7 @@ export const indexMetaSchema = /*#__PURE__*/ z.object({
 });
 export type IndexMeta = z.infer<typeof indexMetaSchema>;
 
-export const foreignKeyMetaSchema = /*#__PURE__*/ z.object({
+const foreignKeyMetaSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   columns: /*#__PURE__*/ z.array(z.string()),
   referencedPath: z.string(), // encoded path of the referenced table (P7)
@@ -118,7 +118,7 @@ export const foreignKeyMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ForeignKeyMeta = z.infer<typeof foreignKeyMetaSchema>;
 
-export const objectMetaSchema = /*#__PURE__*/ z.object({
+const objectMetaSchema = /*#__PURE__*/ z.object({
   path: z.string(),
   kind: nodeKindSchema,
   name: z.string(),
@@ -135,7 +135,7 @@ export type ObjectMeta = z.infer<typeof objectMetaSchema>;
 
 // SchemaColumns' element: one relation's columns, reusing columnMetaSchema so completion never
 // disagrees with Describe.
-export const relationColumnsSchema = /*#__PURE__*/ z.object({
+const relationColumnsSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: nodeKindSchema,
   columns: /*#__PURE__*/ z.array(columnMetaSchema),

@@ -116,6 +116,11 @@ impl KeyValuePane {
             let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
             value = value.child(badge("keyvalue-truncated").label(status));
         }
+        // The web centres the two cells as one line of text each, not the row's height.
+        let (field, value) = (
+            field.h_auto().self_center().line_height(px(18.0)),
+            value.h_auto().self_center().line_height(px(18.0)),
+        );
         let selected = self.selected == Some(at);
         let row = option_row(("keyvalue-row", at), selected, stop)
             .child(number.child(text((at + 1).to_string())))

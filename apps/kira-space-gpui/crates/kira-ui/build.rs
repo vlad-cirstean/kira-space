@@ -9,7 +9,7 @@ use std::path::PathBuf;
 const CSS: &str = "../../../../packages/theme/src/tokens.css";
 const ROOT_MANIFEST: &str = "../../../../package.json";
 const CODICONS: &str = "../../../../node_modules/@vscode/codicons";
-const SETI: &str = "../../../../packages/git-ui/node_modules/seti-icons/lib";
+const SETI: &str = "../../../../node_modules/seti-icons/lib";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed={CSS}");

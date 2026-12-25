@@ -1,7 +1,7 @@
 import type { UiLocator } from '@workbench/testing/ui/driver/api';
 import { webLocator } from '@workbench/testing/ui/webOnly';
 
-export type KeyBox = { x: number; y: number; w: number; h: number; right: number };
+type KeyBox = { x: number; y: number; w: number; h: number; right: number };
 
 export type KeyGeometry = {
   root: KeyBox;

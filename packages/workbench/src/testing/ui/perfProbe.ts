@@ -160,7 +160,7 @@ export async function measureFlick(
   return result;
 }
 
-export function formatResult(r: FlickResult): string {
+function formatResult(r: FlickResult): string {
   return (
     `PERF ${r.label}: ${Math.round(r.distancePx)}px | ` +
     `RSS ${r.rss.startMb.toFixed(0)} -> peak ${r.rss.peakMb.toFixed(0)} MB (+${r.rss.riseMb.toFixed(0)}) | ` +

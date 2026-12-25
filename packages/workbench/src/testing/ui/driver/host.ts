@@ -9,7 +9,7 @@ export interface Rect {
   h: number;
 }
 
-export interface TextRun {
+interface TextRun {
   start: number;
   end: number;
   color: string;
@@ -77,7 +77,7 @@ export interface MarkNode {
   children?: Array<MarkNode | TextNode>;
 }
 
-export interface OpenCall {
+interface OpenCall {
   id: number;
   method: string;
   args: unknown[];
@@ -88,7 +88,7 @@ export type StreamEvent =
   | { stream: number; data: string }
   | { stream: number; closed: true };
 
-export interface HostError {
+interface HostError {
   kind: string;
   message: string;
 }

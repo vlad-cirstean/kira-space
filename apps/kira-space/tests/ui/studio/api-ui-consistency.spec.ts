@@ -26,7 +26,7 @@ const TREE = {
       createdAt: NOW,
       updatedAt: NOW,
       file: '/home/test/api/collection.json',
-      environment: '',
+      environment: 'active',
     },
   ],
   items: [

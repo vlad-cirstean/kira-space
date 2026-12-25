@@ -1,26 +1,8 @@
-import { z } from 'zod';
-import type { NodePath } from './tree';
-
-/**
- * Adapter-side, mirrors mutations.ts's MutationPlan: built by engine/data.ts from a decoded
- * NodePath plus the wire's destPath.
- */
-export interface ObjectDownloadRequest {
-  path: NodePath;
-  /** Absolute local path, chosen by the user through the main-process save dialog. */
-  destPath: string;
-}
-
-export interface ObjectTransferResult {
-  bytes: number;
-}
-
 /**
  * Reserved sentinels for an S3 upload: `$` never starts a real S3
  * metadata field name.
  */
 export const OBJECT_KEY_SENTINEL = '_key';
-export const OBJECT_VALUE_SENTINEL = '$value';
 export const OBJECT_FILE_SENTINEL = '$file';
 export const OBJECT_CONTENT_TYPE_SENTINEL = '$contentType';
 
@@ -62,5 +44,3 @@ export function contentTypeForFilename(name: string): string {
   const ext = name.slice(dot + 1).toLowerCase();
   return EXTENSION_CONTENT_TYPES[ext] ?? 'application/octet-stream';
 }
-
-export const localFilePathSchema = z.string().min(1).max(4096);

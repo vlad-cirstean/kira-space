@@ -8,7 +8,7 @@ import { announceApp } from '../behaviour/liveRegion';
 import { errorText } from '../bridge/codedError';
 import { logPlainText } from '../lib/ansi';
 
-export interface CopyLogSource {
+interface CopyLogSource {
   chunks: readonly { text: string }[];
   /** The log's head was dropped: the copy opens with a line saying so. */
   truncated: boolean;

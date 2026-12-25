@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { scriptRunStateSchema } from './scriptRuns';
 
-export const mobileDeviceSchema = /*#__PURE__*/ z.object({
+const mobileDeviceSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   label: z.string(),
   userAgent: z.string(),
@@ -15,16 +15,14 @@ export const mobileDeviceSchema = /*#__PURE__*/ z.object({
 });
 export type MobileDevice = z.infer<typeof mobileDeviceSchema>;
 
-export const mobileNetworkSchema = /*#__PURE__*/ z.object({
+const mobileNetworkSchema = /*#__PURE__*/ z.object({
   interface: z.string(),
   address: z.string(),
   subnet: z.string(),
   routerIp: z.string(),
   routerMac: z.string(),
 });
-export type MobileNetwork = z.infer<typeof mobileNetworkSchema>;
-
-export const mobileStopReasonSchema = /*#__PURE__*/ z.enum([
+const mobileStopReasonSchema = /*#__PURE__*/ z.enum([
   '',
   'notTrusted',
   'away',
@@ -32,7 +30,7 @@ export const mobileStopReasonSchema = /*#__PURE__*/ z.enum([
   'unavailable',
 ]);
 
-export const mobileStatusSchema = /*#__PURE__*/ z.object({
+const mobileStatusSchema = /*#__PURE__*/ z.object({
   enabled: z.boolean(),
   running: z.boolean(),
   port: z.number(),
@@ -48,7 +46,7 @@ export const mobileStatusSchema = /*#__PURE__*/ z.object({
 });
 export type MobileStatus = z.infer<typeof mobileStatusSchema>;
 
-export const mobilePairingRequestSchema = /*#__PURE__*/ z.object({
+const mobilePairingRequestSchema = /*#__PURE__*/ z.object({
   requestId: z.string(),
   clientId: z.string(),
   /** Phone-reported, not verified. */
@@ -58,20 +56,18 @@ export const mobilePairingRequestSchema = /*#__PURE__*/ z.object({
   userAgent: z.string(),
   expiresAtMs: z.number(),
 });
-export type MobilePairingRequest = z.infer<typeof mobilePairingRequestSchema>;
-
-export const mobilePairingSnapshotSchema = /*#__PURE__*/ z.object({
+const mobilePairingSnapshotSchema = /*#__PURE__*/ z.object({
   pending: mobilePairingRequestSchema.nullable(),
   queued: z.number(),
 });
 export type MobilePairingSnapshot = z.infer<typeof mobilePairingSnapshotSchema>;
 
-export const mobilePairingActionResultSchema = /*#__PURE__*/ z.object({
+const mobilePairingActionResultSchema = /*#__PURE__*/ z.object({
   result: /*#__PURE__*/ z.enum(['resolved', 'alreadyResolved', 'expired']),
 });
 export type MobilePairingActionResult = z.infer<typeof mobilePairingActionResultSchema>;
 
-export const mobileTerminalHoldSchema = /*#__PURE__*/ z.object({
+const mobileTerminalHoldSchema = /*#__PURE__*/ z.object({
   terminalId: z.string(),
   sessionId: z.string(),
   deviceId: z.string(),

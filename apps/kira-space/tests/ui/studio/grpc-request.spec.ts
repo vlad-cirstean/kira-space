@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { apiTest, codicon, domClick, expect, part, scroll, style, type UiPage } from '../fixtures';
+import { apiTest, codicon, dividerDrawn, expect, part, scroll, type UiPage } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -99,8 +99,13 @@ test('gRPC request — open a tab and browse a schema', async ({ relaunch }) => 
   await expect(view).toBeVisible();
 
   await expect
-    .poll(() => style(view.locator(`${part('request-splitter')}`), 'box-shadow'))
-    .not.toBe('none');
+    .poll(() =>
+      dividerDrawn(
+        view.locator(`${part('request-splitter')}`),
+        view.locator('[data-testid="request-splitter-pane-0"]'),
+      ),
+    )
+    .toBe(true);
 
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveCount(1);
@@ -1146,7 +1151,7 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
   ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="grpc-metadata-row"]');
-  await domClick(rows.nth(20).locator('[data-testid="grpc-metadata-remove"]'));
+  await rows.nth(1).locator('[data-testid="grpc-metadata-remove"]').click();
   await expect(rows).toHaveCount(30);
   await expect(
     scroll(table)

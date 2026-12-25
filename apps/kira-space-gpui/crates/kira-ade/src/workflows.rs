@@ -23,6 +23,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_input, save_bar};
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
@@ -573,7 +574,8 @@ impl WorkflowsPage {
             .children(empty)
             .child(mark("ade-wf-playbooks", section))
             .children(rows)
-            .child(intro);
+            .child(intro)
+            .thumbs();
         let pane = panel("ade-wf-nav", t(cx, space::COMMON_WORKFLOWS_LABEL, &[]))
             .action(import)
             .action(new)
@@ -626,7 +628,8 @@ impl Render for WorkflowsPage {
             .size_full()
             .overflow_y_scroll()
             .p(px(lengths::S_3))
-            .children(self.pane.clone());
+            .children(self.pane.clone())
+            .thumbs();
         let section = div()
             .flex_1()
             .min_w_0()

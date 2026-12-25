@@ -21,12 +21,9 @@ import {
   type ServiceAnswer,
 } from './driver/web.ts';
 
-export {
-  type CanonicalOptions,
-  type ControlLogEntry,
-  type ControlSnapshot,
-  canonical,
-  runtimeErrorBody,
+export type {
+  ControlLogEntry,
+  ControlSnapshot,
 } from './driver/calls.ts';
 
 /** The `/wails/` mock core; the app's `tests/ui/support/mockRuntime.ts` adds the bound-call

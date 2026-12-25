@@ -4,7 +4,11 @@ mod layer;
 mod site;
 mod source;
 mod thread;
+mod working;
 
-pub use layer::ReviewLayer;
+pub use layer::{MarkMoved, Notice, ReviewLayer};
 pub use site::{WindowReview, set_window_review, window_review};
-pub use source::{CommittedSource, Concern, Draft, ReviewSource, Write};
+pub use source::{
+    CommittedSource, Concern, Draft, HunkStart, Loaded, MarkError, ReviewSource, Reviewed, Write,
+};
+pub use working::WorkingSource;

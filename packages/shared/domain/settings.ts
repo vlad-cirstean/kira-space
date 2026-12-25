@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // The sections the app's settingsSchema shares with package code: appearance and the logLevel enum.
 
-export const rowDensitySchema = /*#__PURE__*/ z.enum(['compact', 'comfortable']);
+const rowDensitySchema = /*#__PURE__*/ z.enum(['compact', 'comfortable']);
 export type RowDensity = z.infer<typeof rowDensitySchema>;
 
 export const FONT_SIZE_RANGE = { min: 9, max: 24 } as const;
@@ -34,4 +34,3 @@ export const agentSettingsSchema = /*#__PURE__*/ z.object({
   // Agents the app starts skip the user's own agent config.
   hermetic: z.boolean().default(false),
 });
-export type AgentSettings = z.infer<typeof agentSettingsSchema>;

@@ -26,7 +26,7 @@ export function splitTopLevel(text: string, separator: string): string[] {
   return parts.map((part) => part.trim());
 }
 
-export interface CssAttribute {
+interface CssAttribute {
   name: string;
   value: string;
   /** `.x` and `#x` are their own forms; `[class=x]` is an attribute. */

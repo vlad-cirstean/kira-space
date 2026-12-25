@@ -381,7 +381,7 @@ pub fn named_colour_chip(
     testid: impl Into<SharedString>,
     hue: Option<Hue>,
     label: impl Into<SharedString>,
-) -> impl IntoElement {
+) -> Badge {
     let (fill, text_colour) = match hue {
         None => (colours::BG_INPUT.hsla(), colours::FG_MUTED.hsla()),
         Some(Hue::Grey) => (colours::BG_INPUT.hsla(), colours::FG.hsla()),

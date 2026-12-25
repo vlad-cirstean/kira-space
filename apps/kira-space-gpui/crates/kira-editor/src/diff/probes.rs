@@ -89,6 +89,7 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
         sides.inline || (bounds.center().x < within.right() && bounds.center().x >= within.left())
     };
     let (mut kept, mut deleted, mut other) = (Vec::new(), Vec::new(), Vec::new());
+    let mut rail = Vec::new();
     for found in boxes {
         match &found.kind {
             DiffBoxKind::Line { position, changed } if mine(&found.bounds) => {
@@ -121,6 +122,9 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                     }
                     false => label,
                 };
+                if side == DiffSide::Modified && sides.marks.railed(number) {
+                    rail.push(found.bounds);
+                }
                 let cell = placed(found.bounds, within).child(label);
                 other.push(mark("editor-line-numbers", cell).into_any_element());
             }
@@ -135,8 +139,28 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                 let fold = placed(half, within).children(link);
                 other.push(mark("diff-hidden-lines", fold).into_any_element());
             }
+            DiffBoxKind::RowAbove { position } if side == DiffSide::Modified => {
+                let row = sides
+                    .marks
+                    .rows
+                    .iter()
+                    .find(|row| row.side == position.side() && row.line == position.line());
+                if let Some(row) = row {
+                    let half = found.bounds.intersect(&within);
+                    let review = if row.done { "reviewed" } else { "actionable" };
+                    let button = mark(sides.marks.ids.row, placed(half, within));
+                    other.push(button.data("review", review).into_any_element());
+                }
+            }
             _ => {}
         }
+    }
+    if let Some(all) = around(&rail) {
+        let lines = rail
+            .into_iter()
+            .map(|bounds| mark(sides.marks.ids.rail, placed(bounds, all)));
+        let margin = mark("editor-margin", placed(all, within).children(lines));
+        other.push(margin.into_any_element());
     }
     let testid = match side {
         DiffSide::Original => "diff-original",
@@ -153,6 +177,25 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
     mark(testid, area).into_any_element()
 }
 
+/// The side of a diff drawn in one column: a file that is new or gone has lines of one side,
+/// across the whole width.
+fn only_side(boxes: &[DiffBox], area: Bounds<Pixels>) -> Option<DiffSide> {
+    let mut sides = boxes.iter().filter_map(|found| match &found.kind {
+        DiffBoxKind::Line { position, .. } => Some((position.side(), found.bounds.origin.x)),
+        _ => None,
+    });
+    let (side, left) = sides.next()?;
+    // A column of its own half never starts left of the middle on the modified side, nor
+    // ends right of it on the original one.
+    let alone = sides.all(|(other, _)| other == side);
+    let middle = area.center().x;
+    let whole = match side {
+        DiffSide::Modified => left < middle,
+        DiffSide::Original => boxes.iter().any(|found| found.bounds.right() > middle),
+    };
+    (alone && whole).then_some(side)
+}
+
 /// Laid after the diff, so it reads what the rows of this frame reported.
 pub(super) fn overlay(boxes: Boxes, sides: Sides) -> impl IntoElement {
     canvas(
@@ -160,9 +203,10 @@ pub(super) fn overlay(boxes: Boxes, sides: Sides) -> impl IntoElement {
             let mut found: Vec<DiffBox> = boxes.borrow_mut().drain(..).collect();
             found.retain(|b| area.contains(&b.bounds.center()));
             let half = size(area.size.width / 2., area.size.height);
-            let panes = match sides.inline {
-                true => vec![(DiffSide::Modified, area)],
-                false => vec![
+            let panes = match (sides.inline, only_side(&found, area)) {
+                (true, _) => vec![(DiffSide::Modified, area)],
+                (false, Some(side)) => vec![(side, area)],
+                (false, None) => vec![
                     (DiffSide::Original, Bounds::new(area.origin, half)),
                     (
                         DiffSide::Modified,

@@ -22,7 +22,7 @@ import type { FormEdit } from '../config/configForm';
 // app code. A module singleton, not provide/inject, because the store and loaders run outside any
 // component.
 
-export interface EnvironmentsCollection {
+interface EnvironmentsCollection {
   id: string;
   name: string;
   file: string;

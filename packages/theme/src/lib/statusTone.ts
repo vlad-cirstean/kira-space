@@ -35,7 +35,7 @@ export const TONE_DOT: Record<StatusTone, 'ok' | 'warn' | 'error' | 'info' | 'mu
   neutral: 'muted',
 };
 // Keyed by string: git-ui and ADE carry the state as a plain string.
-export const CHANGE_REQUEST_TONE: Readonly<Record<string, StatusTone>> = {
+const CHANGE_REQUEST_TONE: Readonly<Record<string, StatusTone>> = {
   open: 'info',
   draft: 'neutral',
   merged: 'ok',
