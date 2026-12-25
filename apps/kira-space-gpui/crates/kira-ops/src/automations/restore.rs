@@ -22,8 +22,8 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, muted};
+use kira_ui::mark::mark;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreState, Started};
 
@@ -104,7 +104,7 @@ impl Render for RestoreBanner {
                     .flex_1()
                     .min_w_0()
                     .flex_basis(Width::W48.px())
-                    .child(text(words)),
+                    .child(muted(words)),
             )
             .child(div().flex_none().ml_auto().child(review));
         div().flex_none().child(mark(
