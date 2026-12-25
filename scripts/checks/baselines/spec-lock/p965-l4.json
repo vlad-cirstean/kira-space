@@ -5,6 +5,12 @@
       "old": "abca2c708e52bfb54d80912fce467dd0eefcb467",
       "new": "6d27b22c88d836080475204961b8029314a86b27",
       "reason": "bind the mocked collection to the active environment, which its tests read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "0e973f90263b3ef5a7d5792eedecfaa51b402244",
+      "new": "31f51ac5decf554cfa6df088e02f63fda9179cea",
+      "reason": "bind the mocked collection to the active environment, which its popover test reads"
     }
   ]
 }
