@@ -567,3 +567,9 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 - Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
   GPUI then needs no change for these.
 - GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+
+### Request: scale steps (kira-git and review window)
+
+Raw lengths left for want of a step: badge 3px inset and 190px label cap, ref picker 10px dot, repo settings 128px field,
+toolbar 260px cap and 384px width, review window 256px error line, removed list 160px cap and 32px column, submit
+field 96px floor, review commit 44px head, prompts 160px path list, and the relative shares 0.4, 0.7, 0.2, 5/12.
