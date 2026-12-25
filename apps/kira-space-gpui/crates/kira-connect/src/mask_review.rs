@@ -6,6 +6,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::hint;
 use kira_ui::controls::tool_button;
+use kira_ui::list::list_box;
 use std::rc::Rc;
 
 use gpui::{
@@ -42,9 +43,6 @@ use crate::file_form::note;
 use crate::listing::{Listed, Memo};
 use crate::paint::{mark, text};
 use crate::privacy_tab::kind_button;
-use crate::virtual_box::virtual_box;
-
-const LIST_HEIGHT: f32 = 256.0;
 
 /// The listing, the chosen filter and the refresh in flight.
 pub(crate) struct ReviewView {
@@ -528,7 +526,9 @@ impl FileDialog {
                     .unwrap_or_else(|_| div().into_any_element())
             },
         );
-        virtual_box(list, count, height, LIST_HEIGHT).into_any_element()
+        list_box("connection-privacy-review-box", Height::ListMd)
+            .virtual_rows(list, count, height)
+            .into_any_element()
     }
 
     /// Allows or takes back one column.

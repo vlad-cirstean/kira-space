@@ -35,9 +35,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state, error_alert};
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select, form_textarea};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -391,12 +389,7 @@ impl Render for HostsPane {
         let mut view = kira_ui::column(Space::S3)
             .child(hint(t(cx, space::SETTINGS_HOSTS_DESCRIPTION, &[])))
             .child(hint(t(cx, space::SETTINGS_HOSTS_SIGN_IN_HINT, &[])));
-        if let Some(failure) = failure {
-            view = view.child(mark(
-                "hosts-pane-error",
-                alert(AlertVariant::Error).child(text(failure)),
-            ));
-        }
+        view = view.children(error_alert("hosts-pane-error", failure));
         view = view.child(row(Space::S0).child(add));
         if loaded && hosts.is_empty() {
             view = view.child(mark(
@@ -650,11 +643,8 @@ impl Render for EditDialog {
         if self.host.is_some() {
             view = view.body(hint(label(space::HOSTS_EDIT_IMAGE_CHANGE_HINT)));
         }
-        if let Some(error) = self.saving.error() {
-            view = view.body(mark(
-                "host-edit-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
+        for error in error_alert("host-edit-error", self.saving.error().map(str::to_owned)) {
+            view = view.body(error);
         }
         view.footer(
             action_button("host-edit-copy-example")

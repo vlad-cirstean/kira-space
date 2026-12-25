@@ -27,7 +27,9 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call};
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
+};
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
@@ -448,12 +450,7 @@ impl Render for ConfigSyncPane {
         let configured = status.as_ref().is_some_and(|s| s.configured);
         let mut view =
             column(Space::S4).child(hint(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
-        if let Some(failure) = failure {
-            view = view.child(mark(
-                "config-sync-pane-error",
-                alert(AlertVariant::Error).child(text(failure)),
-            ));
-        }
+        view = view.children(error_alert("config-sync-pane-error", failure));
         if !configured || self.editing {
             view = view.child(self.form(cx));
         }

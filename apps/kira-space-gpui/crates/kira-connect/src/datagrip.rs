@@ -26,7 +26,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, error_alert,
 };
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::engine_icon;
@@ -450,15 +450,11 @@ impl DatagripImport {
             .error()
             .or_else(|| self.scan.error())
             .or_else(|| self.confirm.error());
-        if let Some(error) = error {
-            out.push(
-                mark(
-                    "datagrip-import-error",
-                    alert(AlertVariant::Error).child(text(error.to_owned())),
-                )
-                .into_any_element(),
-            );
-        }
+        out.extend(
+            error_alert("datagrip-import-error", error.map(str::to_owned))
+                .into_iter()
+                .map(IntoElement::into_any_element),
+        );
         if let Some(preview) = self.preview.as_ref().filter(|_| !self.failed()) {
             let mut rows: Vec<AnyElement> = preview
                 .rows

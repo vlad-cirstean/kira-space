@@ -36,7 +36,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{self, common, llm_prompts as prompts};
 use kira_query::client::{self, CallError};
 use kira_query::hub;
-use kira_ui::controls::{AlertVariant, InlineKind};
+use kira_ui::controls::{AlertVariant, InlineKind, error_alert};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
     tint,
@@ -886,9 +886,9 @@ impl Render for LlmPane {
         ];
         let mut column = column(Space::S0).size_full().pad(Space::S3);
         if !list.store_error.is_empty() {
-            column = column.child(mark(
+            column = column.children(error_alert(
                 "llm-prompts-store-error",
-                alert(AlertVariant::Error).child(text(list.store_error.clone())),
+                Some(list.store_error.clone()),
             ));
         }
         let split = grow().min_h_0().child(split_panes(

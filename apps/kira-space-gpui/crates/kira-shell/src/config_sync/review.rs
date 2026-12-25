@@ -34,7 +34,7 @@ use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
 };
 use kira_ui::forms::{ToggleSize, form_checkbox, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -402,13 +402,12 @@ impl Render for ReviewWindow {
             .bg(colours::BG.hsla())
             .child(title);
         if let Some(failure) = failure {
-            view = view.child(mark(
-                "config-sync-error",
+            view = view.child(
                 div()
                     .mx(Space::S3.px())
                     .mt(Space::S2.px())
-                    .child(alert(AlertVariant::Error).child(text(failure))),
-            ));
+                    .children(error_alert("config-sync-error", Some(failure))),
+            );
         }
         mark(
             "config-sync-window",

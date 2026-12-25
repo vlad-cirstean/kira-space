@@ -20,7 +20,7 @@ use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::toned;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::number_stepper;
 use kira_ui::grow;
 use kira_ui::mark::{mark, text};
@@ -220,12 +220,10 @@ impl KeptPane {
                 toned(Tone::Error, words),
             ));
         }
-        if let Some(error) = self.retention.error() {
-            column = column.child(mark(
-                "settings-kept-retention-fail",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        column = column.children(error_alert(
+            "settings-kept-retention-fail",
+            self.retention.error().map(str::to_owned),
+        ));
         column
     }
 }
@@ -257,12 +255,10 @@ impl Render for KeptPane {
             .child(head)
             .child(intro)
             .child(body);
-        if let Some(error) = self.clear.error() {
-            column = column.child(mark(
-                "settings-kept-clear-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        column = column.children(error_alert(
+            "settings-kept-clear-error",
+            self.clear.error().map(str::to_owned),
+        ));
         column.child(self.retention_field(window, cx))
     }
 }

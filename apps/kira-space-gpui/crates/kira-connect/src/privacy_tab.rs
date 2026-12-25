@@ -29,7 +29,7 @@ use kira_studio::mask::review::applies;
 use kira_studio::mask::{MaskKind, MaskingRule, visible};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
-    detail_section, disclosure, empty_state,
+    detail_section, disclosure, empty_state, error_alert,
 };
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::icon;
@@ -659,12 +659,10 @@ impl FileDialog {
                 ),
             );
         }
-        if let Some(error) = self.privacy.regenerate.error() {
-            view = view.child(mark(
-                "mask-key-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        view = view.children(error_alert(
+            "mask-key-error",
+            self.privacy.regenerate.error().map(str::to_owned),
+        ));
         let fallback = self
             .connections
             .read(cx)

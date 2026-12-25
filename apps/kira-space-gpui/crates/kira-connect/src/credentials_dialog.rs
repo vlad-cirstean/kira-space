@@ -12,7 +12,7 @@ use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::Connections;
-use kira_ui::controls::{AlertVariant, alert};
+use kira_ui::controls::error_alert;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
@@ -115,11 +115,11 @@ impl Render for CredentialsDialog {
                 ))),
             ));
         }
-        if let Some(error) = self.update.error() {
-            view = view.body(mark(
-                "credentials-update-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
+        for error in error_alert(
+            "credentials-update-error",
+            self.update.error().map(str::to_owned),
+        ) {
+            view = view.body(error);
         }
         view
     }

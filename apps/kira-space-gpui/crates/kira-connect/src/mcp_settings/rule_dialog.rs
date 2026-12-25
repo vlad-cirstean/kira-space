@@ -16,7 +16,7 @@ use kira_query::client;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::muted;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -412,9 +412,8 @@ impl Render for RuleDialog {
             .body(targets)
             .body(field(label(studio::SETTINGS_EXEC_RULE_VERBS_LABEL)).child(verbs))
             .body(field(label(studio::SETTINGS_EXEC_RULE_EFFECTS_LABEL)).child(effects));
-        if let Some(error) = self.saving.error() {
-            let error = alert(AlertVariant::Error).child(text(error.to_owned()));
-            view = view.body(mark("exec-rule-error", error));
+        for error in error_alert("exec-rule-error", self.saving.error().map(str::to_owned)) {
+            view = view.body(error);
         }
         view.footer(
             action_button("exec-rule-save")

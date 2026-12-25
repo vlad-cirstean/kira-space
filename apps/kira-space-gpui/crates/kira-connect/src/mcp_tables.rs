@@ -1,8 +1,10 @@
 //! The MCP table allow list: no list allows every table, later ones included.
 
+use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::hint;
+use kira_ui::list::list_box;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -28,11 +30,9 @@ use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
 use crate::file_dialog::FileDialog;
 use crate::file_form::note;
 use crate::paint::{mark, text};
-use crate::virtual_box::virtual_box;
 
 /// The most names the server lists.
 const SHOWN_MAX: usize = 5000;
-const LIST_HEIGHT: f32 = 192.0;
 
 #[derive(Clone)]
 struct TableRow {
@@ -383,6 +383,8 @@ impl FileDialog {
                     .into_any_element()
             },
         );
-        virtual_box(list, count, height, LIST_HEIGHT).into_any_element()
+        list_box("connection-mcp-table-box", Height::ListSm)
+            .virtual_rows(list, count, height)
+            .into_any_element()
     }
 }

@@ -24,7 +24,7 @@ use kira_query::client;
 use kira_query::key::Prefix;
 use kira_studio::connections::mcp;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, save_error,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert, save_error,
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_checkbox, form_input,
@@ -150,15 +150,12 @@ impl FileDialog {
             body = body.child(self.tabs(window, cx));
         }
         if file_problem.is_some() {
-            let mut row = alert(AlertVariant::Error).child(text(t(
-                cx,
-                common::CONFIG_FORM_UNREADABLE_STATUS,
-                &[],
-            )));
+            let words = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+            let mut problem = error_alert("config-file-problem", Some(words));
             if editable && !yaml {
-                row = row.child(self.show_yaml("config-file-problem-show-yaml", cx));
+                problem = problem.action(self.show_yaml("config-file-problem-show-yaml", cx));
             }
-            body = body.child(mark("config-file-problem", row));
+            body = body.children(problem);
         }
         if !editable {
             return body
@@ -178,10 +175,8 @@ impl FileDialog {
                 ],
             );
             let show = self.show_yaml("connection-file-problem-show-yaml", cx);
-            body = body.child(mark(
-                "connection-file-problem",
-                alert(AlertVariant::Error).child(text(message)).child(show),
-            ));
+            body =
+                body.children(error_alert("connection-file-problem", Some(message)).action(show));
         }
         if yaml {
             body = body.child(mark(
@@ -194,7 +189,7 @@ impl FileDialog {
                 Section::Preconnect => self.preconnect(cx),
                 Section::Mcp => self.mcp(cx),
                 Section::Privacy => self.privacy(cx),
-                _ => self.general(cx),
+                _ => self.general(window, cx),
             });
         }
         body.children(self.save_failure(cx)).into_any_element()
@@ -370,7 +365,7 @@ impl FileDialog {
         (items, actions)
     }
 
-    fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn general(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let mut view = div().flex().flex_col().gap_by(Space::S3);
         if self.picking {
@@ -378,7 +373,7 @@ impl FileDialog {
             let pick: Pick = Rc::new(move |next, _, cx| {
                 this.update(cx, |this, cx| this.pick_kind(next, cx)).ok();
             });
-            view = view.child(engine_grid(&self.search, &kind, &pick, cx));
+            view = view.child(engine_grid(&self.search, &kind, &pick, window, cx));
             return mark("connection-section-general", view).into_any_element();
         }
         let disabled = self.form.undecodable;
