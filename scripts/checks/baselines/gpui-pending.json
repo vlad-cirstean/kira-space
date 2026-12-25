@@ -1,5 +1,5 @@
 {
-  "base": "7d3135552fdddcc62f105cea2282a8fb24865272",
+  "base": "1adc346436fb5b0981fe9d17639aeb46cc0680b0",
   "metrics": {
     "ade-v2-archived.spec.ts › an archived task opens on Activity, read-only": 1,
     "ade-v2-card-icons.spec.ts › state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus": 1,
@@ -44,9 +44,6 @@
     "studio/proof-task-band.spec.ts › the title bar follows the task window structure": 1,
     "studio/proof-window.spec.ts › a missing location shows the error and saves nothing": 1,
     "studio/proof-window.spec.ts › saving does not wait on a step that failed to load": 1,
-    "studio/studio-mcp-copy.spec.ts › a host tag in the rule dialog can be selected": 1,
-    "studio/studio-mcp-copy.spec.ts › the MCP command in Settings can be selected": 1,
-    "studio/studio-mcp-copy.spec.ts › the target of an exec approval can be selected": 1,
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
