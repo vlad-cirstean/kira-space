@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "24610e1d592fbf9bb0763cdc10acab88f0799927",
+      "new": "1ec1f9c4579ab4b2a97334c7101522e674eb4dd0",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "235b0532c2a4fd9427e3fa516a3eff0aa4300845",
+      "new": "4a158f8dd63d4cadd9ca65102b25ad9cc5bd76ca",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-deleted.spec.ts",
+      "old": "0683f43d5a17cb26476e82ccf942fcc2595b13e3",
+      "new": "2670a0450a1759afdaf06ea902e431e291643730",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-rereview.spec.ts",
+      "old": "4690d7eb0b310382400bbd8306f24eaba66a94ad",
+      "new": "a5f68e89db10584a4c5dda6c1b6ac4b9ac081786",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "3d4f789635ae6852cef23b82640f1a538e638b60",
+      "new": "2c4e60e4c5b06d035a38cb7354878a6bde0ef90a",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "c050f90aecf1f9ee4aff826e080490183884bddd",
+      "new": "a7284f130fe42cf00231f024514d77134b3681c2",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "7908d0dd8bf77b4fa60685817f12c3cc382f4c25",
+      "new": "bfbe94303683e50de3244461e04c0cf7e0e0fc35",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "091b2bf00dae4401eaa3e189066e214974e5bbba",
+      "new": "74e24d3f4948b4033d8f2da8b36e6ebcaf1c75f6",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "214a0325c77d15dc3e596f0bc6d3811082e246a7",
+      "new": "a39ca5f1403b0e65d74847719d9834ee606b86b9",
+      "reason": "serve pending GPUI cases: window activation and focus-holding press in the driver and testhost, real wire shapes in two review mocks, and the pending flag read by attribute in place of a class match"
+    }
+  ]
+}

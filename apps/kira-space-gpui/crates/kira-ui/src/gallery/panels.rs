@@ -6,12 +6,22 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 
-use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
-use crate::mark::text;
-use crate::panel::{
-    FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, find_bar, panel,
-    settings_frame, split_panes, status_bar, tab_strip, tabs, view_bar, workbench_frame,
+use crate::controls::{
+    TINT, Tone, close_button, copy_button, hint, muted, note, reset_button, show_more, tint,
+    tool_button,
 };
+use crate::forms::section_heading;
+use crate::icon::icon;
+use crate::layout::{Separator, column, row, separator};
+use crate::list::list_row;
+use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
+use crate::mark::{mark, text};
+use crate::panel::{
+    FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
+    detail_header, find_bar, panel, settings_frame, split_panes, status_bar, tab_strip, tabs,
+    toolbar, workbench_frame,
+};
+use crate::scale::{IconSize, Space};
 use crate::tokens::{Colour, colours};
 
 /// One page: every panel, bar, frame, tab and log widget in every state.
@@ -40,6 +50,96 @@ fn sample_log() -> Vec<LogLine> {
         line.ts = Some(format!("12:00:0{i}").into());
     }
     lines
+}
+
+fn toolbars() -> impl IntoElement {
+    let button = |id: &'static str| tool_button(id, "refresh", "Refresh");
+    column(Space::S1)
+        .child(
+            toolbar()
+                .testid("gallery-toolbar")
+                .child(text("Plain"))
+                .end(button("gallery-toolbar-refresh")),
+        )
+        .child(
+            toolbar()
+                .testid("gallery-toolbar-bordered")
+                .kind(ToolbarKind::Bordered)
+                .band(tint(colours::PROGRESS_FILL, TINT))
+                .child(text("Bordered, banded")),
+        )
+        .child(
+            toolbar()
+                .testid("gallery-toolbar-panel")
+                .kind(ToolbarKind::Panel)
+                .child(text("Panel row one"))
+                .child(text("Panel row two")),
+        )
+        .child(
+            toolbar()
+                .testid("gallery-toolbar-popover")
+                .kind(ToolbarKind::Popover)
+                .child(text("Popover"))
+                .end(close_button("gallery-close", "Close")),
+        )
+}
+
+fn buttons() -> impl IntoElement {
+    row(Space::S2)
+        .child(tool_button("gallery-tool", "add", "Add").tip_chord("Cmd+N"))
+        .child(tool_button("gallery-tool-pressed", "filter", "Filter").pressed(true))
+        .child(reset_button("gallery-reset", "Reset", false))
+        .child(reset_button("gallery-reset-default", "Reset", true))
+        .child(copy_button("gallery-copy", "Copy", |_| "kira".to_owned()))
+        .child(separator(Separator::Rule))
+        .child(separator(Separator::Gap))
+        .child(show_more("gallery-show-more", "Show more"))
+}
+
+fn quiet_text() -> impl IntoElement {
+    column(Space::S2)
+        .child(mark("gallery-muted", muted("Muted")))
+        .child(mark("gallery-hint", hint("A hint")))
+        .child(mark("gallery-note", note(Tone::Warn, "A warning")))
+}
+
+fn header() -> impl IntoElement {
+    detail_header("gallery-detail-header", "kira-space")
+        .icon("repo")
+        .eyebrow(text("Repository"))
+        .meta(text("main"))
+        .action(tool_button("gallery-header-refresh", "refresh", "Refresh"))
+        .description(text("The title strip of a detail pane."))
+        .child(text("Body"))
+}
+
+fn headings() -> impl IntoElement {
+    column(Space::S1)
+        .child(section_heading("Changes").count(3))
+        .child(section_heading("Stashes").collapsible("gallery-heading-fold", true, |_, _| {}))
+        .child(
+            section_heading("chapter/v0.4.6")
+                .data()
+                .flush()
+                .action(tool_button("gallery-heading-add", "add", "Add")),
+        )
+}
+
+fn list_rows() -> impl IntoElement {
+    column(Space::S1)
+        .child(
+            list_row("gallery-item", "main.rs")
+                .leading(icon("file").sized(IconSize::Sm))
+                .meta(text("2 KB"))
+                .selected(true),
+        )
+        .child(
+            list_row("gallery-item-action", "notes.md").action(tool_button(
+                "gallery-item-remove",
+                "trash",
+                "Remove",
+            )),
+        )
 }
 
 /// What a click changes on the page: the strip's tabs and the chosen tab of the list.
@@ -220,13 +320,6 @@ impl RenderOnce for Panels {
                     .body(div().p(px(8.0)).child(text("Body"))),
             ))
             .child(section(
-                "View bar, subtitle and action",
-                60.0,
-                view_bar("gallery-view-bar", "Repository")
-                    .subtitle("main")
-                    .action(div().child(text("Refresh"))),
-            ))
-            .child(section(
                 "Status bar",
                 40.0,
                 status_bar("gallery-status-bar")
@@ -320,6 +413,17 @@ impl RenderOnce for Panels {
                         op_log_code_block("gallery-code-error", "fatal: not a git repository")
                             .error(true),
                     ),
+            ))
+            .child(section("Toolbar kinds", 200.0, toolbars()))
+            .child(section("Tool buttons", 60.0, buttons()))
+            .child(section("Quiet text and separators", 100.0, quiet_text()))
+            .child(section("Detail header", 180.0, header()))
+            .child(section("Section headings", 100.0, headings()))
+            .child(section("List rows", 80.0, list_rows()))
+            .child(section(
+                "Panel with start slot",
+                60.0,
+                panel("gallery-panel-start", "Changes").start(text("Files")),
             ))
             .bg(colours::BG.hsla())
     }

@@ -13,6 +13,7 @@ use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::popover::Popover;
 
+use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -41,6 +42,7 @@ pub struct PickerPopover {
     width: f32,
     disabled: bool,
     fitted: bool,
+    size: InputSize,
     icon: Option<&'static str>,
     align_end: bool,
     open: Option<bool>,
@@ -60,6 +62,7 @@ pub fn picker_popover(
         width: 320.0,
         disabled: false,
         fitted: false,
+        size: InputSize::Kira,
         icon: None,
         align_end: false,
         open: None,
@@ -79,6 +82,14 @@ impl PickerPopover {
     #[must_use]
     pub fn fitted(mut self) -> Self {
         self.fitted = true;
+        self
+    }
+
+    /// The trigger's height, as a field's: `KiraLg` in a form or dialog. Toolbars keep the
+    /// default `Kira`.
+    #[must_use]
+    pub fn size(mut self, size: InputSize) -> Self {
+        self.size = size;
         self
     }
 
@@ -150,7 +161,10 @@ impl RenderOnce for PickerPopover {
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
             .disabled(self.disabled)
-            .control_height()
+            .map(|button| match self.size {
+                InputSize::KiraLg => button.control_height_lg(),
+                _ => button.control_height(),
+            })
             .border_1()
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())

@@ -1,6 +1,7 @@
 //! git's askpass prompt. Closing hides it and the operation waits; Cancel fails it. The typed value
 //! lives only in the field, taken as it is answered.
 
+use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -148,7 +149,7 @@ impl Render for CredentialPrompt {
         .body(mark("git-credential-repo", div().child(text(from))))
         .body(mark(
             "git-credential-prompt",
-            div().font_family("monospace").child(text(prompt.prompt)),
+            div().font_data().child(text(prompt.prompt)),
         ))
         .body(field);
         let more = self.more.get();

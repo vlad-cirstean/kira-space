@@ -127,8 +127,14 @@ export async function webInitScript<A>(page: UiPage, run: (arg: A) => void, arg:
 
 export { storedItem } from './driver/web';
 
-/** A window or document event the app listens for (`blur`, `focus`, `visibilitychange`). */
+/** A window or document event the app listens for (`blur`, `focus`, `visibilitychange`). Another
+ * driver only has the window's activation. */
 export async function windowEvent(page: UiPage, type: string): Promise<void> {
+  const driver = otherDriver(page);
+  if (driver && (type === 'blur' || type === 'focus')) {
+    await driver.windowActive(type === 'focus');
+    return;
+  }
   await webPage(page).evaluate((name) => {
     if (name === 'visibilitychange') {
       document.dispatchEvent(new Event(name, { bubbles: true }));
@@ -150,6 +156,8 @@ export const nativeTitle = (locator: UiLocator): Promise<string | null> =>
 
 /** A DOM click: no scroll, no focus change. */
 export async function domClick(locator: UiLocator): Promise<void> {
+  const driver = otherDriver(locator.page());
+  if (driver) return driver.pressHoldingFocus(locator);
   await webLocator(locator).evaluate((el) => (el as HTMLElement).click());
 }
 

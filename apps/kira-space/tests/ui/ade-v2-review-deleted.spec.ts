@@ -38,6 +38,16 @@ const openWorking = (relaunch: Relaunch, diff: object = goneDiff) =>
         response: { ...workingFiles, worktree: target.worktree },
       },
       { channel: IPC.adeTaskReviewWorkingDiff, response: diff },
+      {
+        channel: IPC.adeTaskReviewWorkingFile,
+        response: {
+          ...contract<object>(
+            'ade-review-working-review',
+            'AdeTaskService.ReviewWorkingFile#unreviewed',
+          ),
+          path: goneDiff.path,
+        },
+      },
     ]),
     gitStream: GIT,
   });

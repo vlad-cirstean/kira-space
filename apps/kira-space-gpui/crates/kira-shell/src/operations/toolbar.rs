@@ -1,10 +1,14 @@
 //! The panel's one toolbar row and its facet menu.
 
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
-    ParentElement as _, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::oplog::{self, StatusFilter};
@@ -200,7 +204,7 @@ impl OpsPanel {
                 .content(
                     div()
                         .flex()
-                        .gap(px(lengths::S_1))
+                        .gap_by(Space::S1)
                         .child(text(facet_label))
                         .children((selected > 0).then(|| {
                             mark("ops-facet-count", div().child(text(selected.to_string())))
@@ -221,14 +225,11 @@ impl OpsPanel {
             t(cx, workbench::OP_LOG_FILTER_ARIA, &[]),
             t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
-        div()
-            .flex()
+        row(Space::S4)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
-            .child(div().w(px(160.0)).flex_none().child(filter))
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
+            .child(div().wide(Width::W40).flex_none().child(filter))
             .child(self.tabs_bar(status, running, cx))
             .child(facet)
             .child(toggle_button(background, window, cx))

@@ -596,6 +596,16 @@ export class GpuiSession {
         return result as R;
       },
       now: async () => this.wallTime,
+      pressHoldingFocus: async (locator) => {
+        const box = await locator.boundingBox();
+        if (!box) throw new Error(`${locator}: nothing to press`);
+        const at = { x: box.x + box.width / 2, y: box.y + box.height / 2, hold_focus: true };
+        await this.input('mouse', { type: 'down', ...at });
+        await this.input('mouse', { type: 'up', ...at });
+      },
+      windowActive: async (active) => {
+        await this.input('activate', { active });
+      },
       clipboardReset: async () => {
         // Before the first view there is nothing to forget.
         if (this.options) await this.input('clipboard', { text: '' });

@@ -7,11 +7,13 @@
 
 mod edge;
 mod keys;
+mod row;
 mod sticky;
 mod virtual_list;
 
 pub use edge::edge_scroll;
 pub use keys::{NavAction, NavRow, Typeahead, navigate};
+pub use row::{ItemRow, list_row};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
 

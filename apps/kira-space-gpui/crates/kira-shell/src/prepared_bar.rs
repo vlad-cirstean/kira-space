@@ -1,6 +1,11 @@
 //! The script an agent prepared, above its terminal. Text only: Copy and Insert hand it to the
 //! user; Insert pastes at the prompt without Enter, and only when the shell took bracketed paste.
 
+use kira_ui::column;
+use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{
@@ -19,7 +24,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip_card;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 /// How long the Copy button says it copied.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
@@ -125,23 +130,17 @@ impl PreparedTerminal {
             .truncate()
             .text_color(colours::FG_MUTED.hsla())
             .child(text(t(cx, workbench::TERMINAL_PREPARED_HEADING_LABEL, &[])));
-        let head = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
+        let head = row(Space::S1)
             .child(heading)
             .child(copy)
             .child(insert)
             .child(dismiss);
-        let bar = div()
+        let bar = column(Space::S1)
             .id("prepared-script-bar")
-            .flex()
-            .flex_col()
             .flex_none()
-            .gap(px(lengths::S_1))
-            .px(px(lengths::S_1))
-            .pb(px(lengths::S_1))
-            .border_b_1()
+            .pad_x(Space::S1)
+            .pb(Space::S1.px())
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_CHROME.hsla())
             // The pointer reaching the bar looks again, as the shell may have its prompt now.
