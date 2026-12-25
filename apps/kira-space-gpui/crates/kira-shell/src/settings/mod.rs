@@ -36,10 +36,12 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
+use kira_core::view::confirm;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
@@ -115,7 +117,18 @@ fn opens<V: 'static>(
 
 pub(crate) use mobile::follow_access;
 
-pub(crate) use kira_core::view::confirm::ask_danger as ask;
+/// Asks before a destructive step in a pane; `yes` runs after the dialog's update.
+pub(crate) fn ask(
+    title: String,
+    message: String,
+    confirm_label: String,
+    window: &Window,
+    cx: &mut App,
+    yes: impl FnOnce(&mut App) + 'static,
+) {
+    let question = Question::danger(title, message, confirm_label);
+    confirm::ask(question, window.window_handle().window_id(), cx, yes);
+}
 
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {

@@ -303,12 +303,31 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-query-state',
     // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
     rs: {
-      body: /\b(?:empty_state|inline_state)\((?:(?!;)[\s\S]){0,120}?STATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\baction_button\(\s*"query-retry"/,
-      // The drawing, and the adapter that fills in its words.
+      body: /\bSTATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\bACTION_RETRY_LABEL\b|\baction_button\(\s*"query-retry"/,
+      // The drawing, the adapter that fills in its words, and the retries that repeat an action
+      // rather than a read.
       notIn:
-        /(?:^|\/)crates\/(?:kira-core\/src\/view\/query_state|kira-ui\/src\/controls\/query)\.rs$/,
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/(?:query_state|update|boot_failure)|kira-git-state\/src\/notice|kira-ui\/src\/controls\/query|kira-i18n\/.*)\.rs$/,
     },
     lib: { rs: /\bquery_state\(/ },
+  },
+  {
+    id: 'gpui-confirm',
+    // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
+    rs: {
+      body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+    lib: { rs: /\bask(?:_view)?\(\s*Question::/ },
+  },
+  {
+    id: 'gpui-submit-chord',
+    // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
+    rs: {
+      body: /\.secondary\b(?!\s*\()|\.secondary\(\w+\)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}\.secondary\(\w+\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-core|kira-ui)\//,
+    },
+    lib: { rs: /\bsubmits\(/ },
   },
   {
     id: 'gpui-table-head',

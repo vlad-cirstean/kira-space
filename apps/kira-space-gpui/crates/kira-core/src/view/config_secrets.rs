@@ -17,15 +17,15 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::behaviour::action::AsyncAction;
-use crate::dialogs::confirm::{Choice, ConfirmDialog, Question};
+use crate::dialogs::confirm::Question;
 use crate::text::t;
-use crate::view::dialog_host::guarded;
+use crate::view::confirm::ask_view;
+use crate::view::dialog_host::{framed, guarded};
 use crate::view::layers::{HostLayers, LayerSlot};
-use crate::view::overlays::OverlayRegistry;
 use crate::work::git_credential::Secret;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -154,9 +154,6 @@ impl ConfigSecrets {
     }
 
     fn ask_delete(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
         let question = Question::delete(
             t(
                 cx,
@@ -166,30 +163,15 @@ impl ConfigSecrets {
             t(cx, common::CONFIG_SECRETS_DELETE_CONFIRM_BODY, &[]),
             cx,
         );
-        let view = cx.weak_entity();
-        overlays
-            .confirm
-            .update(cx, |confirm: &mut ConfirmDialog, cx| {
-                confirm.ask(
-                    question,
-                    move |choice, cx| {
-                        if choice != Choice::Confirm {
-                            return;
-                        }
-                        view.update(cx, |this, cx| {
-                            let write = this.write.clone();
-                            this.action.run(
-                                cx,
-                                |this| &mut this.action,
-                                move |cx| write(SecretChange::Delete { name }, cx),
-                                |(), _, _| {},
-                            );
-                        })
-                        .ok();
-                    },
-                    cx,
-                );
-            });
+        ask_view(question, window, cx, move |this, _, cx| {
+            let write = this.write.clone();
+            this.action.run(
+                cx,
+                |this| &mut this.action,
+                move |cx| write(SecretChange::Delete { name }, cx),
+                |(), _, _| {},
+            );
+        });
     }
 
     fn row(&self, row: &SecretRow, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -377,16 +359,12 @@ impl SecretEntry<'_> {
             common::CONFIG_SECRETS_DIALOG_HINT,
             &[],
         )));
-        let mut surface = dialog(
-            format!("{prefix}-dialog"),
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid(format!("{prefix}-close"))
-        .size(DialogSize::Sm)
-        .on_close(move |window, cx| closes.update(cx, |this, cx| close(this, window, cx)))
-        .body(field)
-        .body(hint);
+        let mut surface = framed(format!("{prefix}-dialog"), title, cx)
+            .close_testid(format!("{prefix}-close"))
+            .size(DialogSize::Sm)
+            .on_close(move |window, cx| closes.update(cx, |this, cx| close(this, window, cx)))
+            .body(field)
+            .body(hint);
         if let Some(error) = self.error {
             surface = surface.body(alert(AlertVariant::Error).child(text(error.to_owned())));
         }
