@@ -71,17 +71,17 @@ impl PickerPopover {
         self
     }
 
-    /// Muted text after the trigger's label.
-    #[must_use]
-    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
-        self.detail = Some(detail.into());
-        self
-    }
-
     /// A codicon before the trigger's label.
     #[must_use]
     pub fn icon(mut self, icon: &'static str) -> Self {
         self.icon = Some(icon);
+        self
+    }
+
+    /// Muted text after the trigger's label.
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
         self
     }
 
