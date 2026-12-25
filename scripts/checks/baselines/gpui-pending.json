@@ -129,11 +129,6 @@
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
     "studio/tree.spec.ts › project tree — expansion, caching, disconnect/reconnect, search, filters, menus": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › contract: the run log keeps ANSI colour": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker logs: ANSI colour renders as styled spans": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker logs: filter keeps matching lines and marks them": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker rows: Enter opens the Logs tab, right-click selects the container": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › tab strip: Alt+ArrowRight moves the focused tab one place": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
