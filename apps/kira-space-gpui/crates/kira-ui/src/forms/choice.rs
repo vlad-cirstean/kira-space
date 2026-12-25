@@ -348,7 +348,7 @@ fn radio_circle(checked: bool) -> Div {
         })
 }
 
-const RADIO_SIZE: f32 = 16.0;
+const RADIO_SIZE: f32 = 14.0;
 const RADIO_DOT: f32 = 6.0;
 
 /// One radio standing alone, its name read out and not drawn: a table's "active" column.
