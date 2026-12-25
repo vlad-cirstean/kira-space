@@ -219,7 +219,7 @@ test('Query console — Format reformats a script past the inline limit', async 
   const view = page.locator('[data-testid="console-view"]');
   // A paste event: a browser types this much for over a minute.
   await view.locator(part('editor-lines')).click();
-  await pasteText(view.locator('textarea'), LARGE_SCRIPT);
+  await pasteText(view.locator(part('editor-native-input')), LARGE_SCRIPT);
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view), { timeout: 30_000 }).toMatch(/^select\n/);
 });
