@@ -284,10 +284,11 @@ impl gpui::RenderOnce for FormRadioGroup {
                 })
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_3))
+                .gap(px(lengths::S_4))
                 .cursor_default()
                 .focus_ring()
                 .text_scale(TextSize::Md)
+                .font_weight(FontWeight::MEDIUM)
                 .when_some(step, |el, step| el.on_key_down(step))
                 .child(radio_circle(checked))
                 .child(text(label.clone()));
