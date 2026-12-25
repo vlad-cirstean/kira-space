@@ -92,7 +92,13 @@ impl PlanView {
                     .items_center()
                     .gap_1p5()
                     .child(activity_icon(activity_kind(session)))
-                    .child(div().flex_1().min_w_0().truncate().child(text(name)))
+                    .child(
+                        mark(
+                            "ade-session-name",
+                            div().flex_1().min_w_0().truncate().child(text(name)),
+                        )
+                        .font_data(),
+                    )
                     .child(
                         div()
                             .flex_none()

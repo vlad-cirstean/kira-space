@@ -40,7 +40,6 @@ use crate::text::count;
 pub(super) struct Base {
     /// The base without its first path segment, empty inside the same task.
     name: String,
-    others: bool,
     pending: bool,
 }
 
@@ -98,7 +97,6 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
             } else {
                 String::new()
             },
-            others: parent.kind == "review",
             pending,
         });
     }
@@ -109,13 +107,11 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
             } else {
                 branch.base.clone()
             },
-            others: false,
             pending,
         });
     }
     Some(Base {
         name: short_branch_name(&branch.base).to_string(),
-        others: !branch.base_owner.is_empty(),
         pending,
     })
 }
@@ -731,24 +727,32 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
         .base
         .as_ref()
         .filter(|b| unnamed || !b.name.is_empty() || b.pending)?;
-    let body = div()
-        .flex()
-        .flex_row()
-        .gap_1()
-        .text_color(if base.pending {
-            colours::WARN.hsla()
-        } else if base.others {
-            colours::ACCENT.hsla()
-        } else {
-            colours::FG_SUBTLE.hsla()
-        })
-        .child(icon("git-branch"))
-        .child(text(base.name.clone()));
-    let mut marker = mark("ade-base-marker", body);
-    if base.pending {
-        marker = marker.data("pending", "true");
+    let variant = if base.pending {
+        BadgeVariant::Warn
+    } else {
+        BadgeVariant::Default
+    };
+    let mut chip = badge("ade-base-marker")
+        .variant(variant)
+        .icon("git-branch")
+        .attr("chip", "branch")
+        .data_font(true)
+        .truncate(true);
+    if !base.name.is_empty() {
+        chip = chip.label(base.name.clone());
     }
-    Some(marker.into_any_element())
+    if base.pending {
+        chip = chip.attr("pending", "true");
+    }
+    // Web `max-w-28`.
+    Some(
+        div()
+            .flex()
+            .min_w_0()
+            .max_w(px(112.0))
+            .child(chip)
+            .into_any_element(),
+    )
 }
 
 fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
