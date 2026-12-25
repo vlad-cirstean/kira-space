@@ -1,0 +1,60 @@
+# P965: review of the accepted look differences
+
+Base `ff56fc2fad`. File reviewed: `apps/kira-space-gpui/specs/look/accepted.ts`, 29 rows. Method: own
+GPUI look run at the base against the web dumps, every hit of every row listed per state, then the
+pictures of both sides stacked and read by eye.
+
+At the base: 128 states, 16,914 values differ, 2,341 accepted, 0 dead rows.
+
+Rows are numbered in file order from 1. "Hits" counts all states.
+
+## Rows that go: they hide a real difference
+
+| Row | Hits | Why it goes |
+| --- | --- | --- |
+| 3 `editor-list(-row)` size and text | 12 | Completion rows are 8px taller, menu 316px narrower, kind icons missing. All visible. |
+| 14 `proof-markdown` text places and weight | 23 | Prose stands 4px too far left and up: pane padding is 8px, web 12px. Tables fill the pane with a filled head, web draws a content-wide table without fill. |
+| 19 `console-result-(cell\|gutter-cell)` borders | 1267 | Reason is false. GPUI marks carry borders and they differ: web rules four sides of every cell in `#4a4a52`, GPUI two sides, and the gutter in the dimmer `#323237`. |
+| 20 `console-result-row` place and width | 53 | Place: compare pairs recycled rows by DOM order, so row 3 is held against row 40. Pair by `data-row`. Width: GPUI row runs past its last column to the pane edge. |
+| 21 `editor*` in the proof window | 92 | From statement line 2 on, keywords and numbers have other colours than web, JSON keys too; editor box is 7px short. |
+| 22 `proof-diagram` | 118 | Labels are stated in one stack at the top left, so a wrong picture cannot show. Drawn picture stands 4px left and 2px up. |
+| 26 `docker-(group\|row...)` height | 11 | Compose group row is 16px too tall. Visible. |
+| 29 `op-row`, `op-detail` width | 6 | Web keeps 12px for the scrollbar. GPUI rows run under it and the thumb covers the copy icons. |
+
+## Rows that are narrowed
+
+| Row | Hits | What it let through, and the new bound |
+| --- | --- | --- |
+| 7, 10, 11, 18 unnamed hooks | 211 | Kind is right (`present` no on web, yes in GPUI) but generic names (`badge`, `card`, `status-dot`, `input-group-addon`, `script-row-name`) held in every state. Each is bound to the states it was checked in. `script-row-name` stood in two rows. |
+| 9, 12 shortcut glyphs | 12 | Any text and any width passed. Now the exact pair of chords. |
+| 13 unseen prose copy colour | 7 | Kept for the unseen colour alone. |
+| 15, 16 diagram bars and slices | 18 | 1px stubs. Real boxes come from the SVG, the rows go if they then match. |
+| 17 `docker-row-(name\|image)` width | 8 | Any width. Now only a wider GPUI cell. |
+| 23 proof title parts | 114 | Hid the missing "Save screenshots" button and folder buttons 4px out of place. Now y, height and text centre within the bar inset, no `text`, no `x`. |
+| 24 `proof-step-description` | 20 | Unbounded. Now within the row padding. |
+| 25 `docker-show-stopped` | 18 | Unbounded, and hid a box 2px left and 4px high. |
+| 27 `op-detail-line` | 2 | Any line. Now the line with the stderr box. |
+| 28 `op-connection-cell` | 27 | Unbounded. Now within the chip padding. |
+
+## Rows that stay as they are
+
+1 Monaco layers, 2 line numbers, 4 grid header hooks, 5 `definition-data`, 6 `virtual-list`, 8
+`grid-canvas`. Each speaks of `present` only, of element trees that cannot be alike, and draws nothing.
+
+## Open items, not mine to edit
+
+wt-2 (kira-ops, kira-data, operations):
+
+- Docker group rows: 28px on web, 44px in GPUI. One `uniform_list` height is no limit: a list of
+  varying row heights draws it.
+- Operations rows and details: keep 12px at the right for the scrollbar.
+- Docker "Show stopped" box: 2px left, 4px high against web.
+- Proof title: "Save screenshots" button missing, folder buttons 4px off, date with a plain space
+  where web has a narrow no-break space.
+- Proof statement box (`proof/step.rs`, query line height): 7px short.
+
+kira-editor (off limits):
+
+- SQL highlight colours change from the second line of a statement; JSON key colour `#93c6e8`, web
+  `#9cdcfe`.
+- Completion menu: row height, width, kind icons (already in `requests-P965.md`).
