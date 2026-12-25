@@ -2,19 +2,20 @@
 //! screens share one space whose origin is the top left of the primary screen.
 
 use gpui::{Bounds, DisplayId, Pixels, Point, Size, point, px, size};
+use kira_ui::scale;
 use kira_wire::hostcall::WindowKind;
 
-const DEFAULT: Size<Pixels> = size(px(1280.), px(800.));
-pub(crate) const MINIMUM: Size<Pixels> = size(px(1024.), px(640.));
-const PROOF: Size<Pixels> = size(px(1152.), px(720.));
+const DEFAULT: Size<Pixels> = size(px(scale::WINDOW_W), px(scale::WINDOW_H));
+pub(crate) const MINIMUM: Size<Pixels> = size(px(scale::WINDOW_MIN_W), px(scale::WINDOW_MIN_H));
+const PROOF: Size<Pixels> = size(px(scale::PROOF_W), px(scale::PROOF_H));
 /// For a popup the backend sent no size for.
-const POPUP: Size<Pixels> = size(px(560.), px(320.));
+const POPUP: Size<Pixels> = size(px(scale::POPUP_W), px(scale::POPUP_H));
 /// What a default size leaves free of the work area.
-const MARGIN: Pixels = px(40.);
-const CASCADE: Pixels = px(24.);
+const MARGIN: Pixels = px(scale::WINDOW_MARGIN);
+const CASCADE: Pixels = px(scale::WINDOW_CASCADE);
 /// The title bar's height and how much of its width must show for a window to be draggable.
-const TITLE_BAR: Pixels = px(32.);
-const GRIP: Pixels = px(100.);
+const TITLE_BAR: Pixels = px(scale::WINDOW_TITLE_BAR);
+const GRIP: Pixels = px(scale::WINDOW_GRIP);
 
 /// One screen. The primary one comes first in a list.
 #[derive(Clone, Copy, Debug)]
