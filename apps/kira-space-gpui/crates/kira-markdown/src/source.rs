@@ -8,8 +8,9 @@ use markdown::{ParseOptions, to_mdast};
 
 use crate::Flavour;
 
+/// A run of a document that draws on its own.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Block {
+pub enum Block {
     /// Markdown for one text view.
     Prose(String),
     /// A whole document read in one view, so references and footnotes resolve. Each heading has

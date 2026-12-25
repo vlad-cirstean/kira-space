@@ -41,8 +41,9 @@ const SERIES: [Colour; 12] = [
     colours::CAT_CYAN,
 ];
 
+/// Why a diagram source gave no picture.
 #[derive(Debug)]
-pub(crate) enum Failure {
+pub enum Failure {
     /// Over the source or drawing limit.
     TooLarge,
     Invalid(anyhow::Error),
