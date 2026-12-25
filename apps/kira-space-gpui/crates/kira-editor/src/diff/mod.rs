@@ -15,8 +15,8 @@ use gpui::{
 };
 use gpui_component::ActiveTheme as _;
 use gpui_component::diff::{
-    Diff, DiffDecoration, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffLineRange, DiffLook,
-    DiffMode, DiffSide, DiffSpanHighlight, DiffState,
+    Diff, DiffDecoration, DiffFile, DiffHunkSeparator, DiffInlineUnit, DiffLinePosition,
+    DiffLineRange, DiffLook, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
 };
 use kira_ui::controls::{SpinnerIcon, delayed, spinner};
 use kira_ui::mark::mark;
@@ -366,6 +366,8 @@ impl DiffView {
                 DiffState::new(files, cx)
                     .with_mode(mode)
                     .with_context_lines(context)
+                    // The web diff editor marks changed characters.
+                    .with_inline_unit(Some(DiffInlineUnit::Character))
             }),
         });
         self.unfold(marked(&self.marks), cx);

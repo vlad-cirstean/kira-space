@@ -176,6 +176,8 @@ pub enum DiffBoxKind {
     Line {
         position: DiffLinePosition,
         changed: bool,
+        /// A run of characters in it is painted as changed.
+        inline: bool,
     },
     /// One line's number in the gutter.
     Number { position: DiffLinePosition },
@@ -2586,6 +2588,15 @@ fn code_line(
                 DiffBoxKind::Line {
                     position: position.clone(),
                     changed,
+                    inline: changed
+                        && code
+                            .presentations
+                            .get(file)
+                            .and_then(Option::as_ref)
+                            .is_some_and(|presentation| {
+                                let line = &code.files[file].lines(side)[ix];
+                                presentation.inline_changes(line, side, ix).next().is_some()
+                            }),
                 },
             );
             match split_offset {
