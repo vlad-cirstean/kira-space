@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Subscription, WeakEntity, Window, div,
+    Subscription, WeakEntity, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
@@ -16,7 +16,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_a
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
@@ -136,6 +136,7 @@ impl PlanView {
             .child(
                 div()
                     .bg(task_hue(archived.task.color).bands().0.hsla())
+                    .rounded_t(px(lengths::RADIUS))
                     .child(self.archived_header(&archived, cx))
                     .child(self.archived_tab_row(task_id, tab, cx)),
             )

@@ -4,6 +4,7 @@
 use kira_ui::column;
 use kira_ui::controls::{RowMenu as _, error_alert, muted};
 use kira_ui::controls::{focus_for, pressable};
+use kira_ui::panel::framed;
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -385,6 +386,6 @@ impl PlanView {
                     .child(lists)
                     .thumbs(),
             );
-        mark("ade-later", body)
+        mark("ade-later", framed(body.size_full()))
     }
 }

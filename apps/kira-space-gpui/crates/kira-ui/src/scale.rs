@@ -289,6 +289,8 @@ pub const ENGINE_ROW_ICON: f32 = 15.0;
 
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
+/// The rule between two groups of chips on one line.
+pub const CHIP_RULE_H: f32 = 10.0;
 
 /// Fixed lengths of screen boxes, each named for the web class it stands for.
 pub const TITLEBAR_INSET_LEFT: f32 = lengths::TITLEBAR_INSET_LEFT;

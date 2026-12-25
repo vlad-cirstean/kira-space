@@ -1,7 +1,7 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
 use kira_ui::forms::section_heading;
-use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
+use kira_ui::scale::{Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -10,7 +10,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, div,
+    Styled as _, Task, WeakEntity, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
@@ -22,10 +22,10 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state, error_alert,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
-use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
+use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, framed, split_panes, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::lengths;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AttachWorktreeArgs, Board, Task as TaskRecord, TaskPatch, UpdateTaskArgs,
@@ -54,6 +54,8 @@ struct StoredText<'a> {
     task_id: String,
     patch: fn(String) -> TaskPatch,
     allow_empty: bool,
+    /// The task's title, drawn as a heading.
+    strong: bool,
 }
 
 impl StoredText<'_> {
@@ -65,9 +67,10 @@ impl StoredText<'_> {
             task_id,
             patch,
             allow_empty,
+            strong,
         } = self;
         cx.new(|cx| {
-            InlineEdit::new(
+            let field = InlineEdit::new(
                 testid,
                 label,
                 value,
@@ -77,7 +80,8 @@ impl StoredText<'_> {
                 cx,
             )
             .once(false)
-            .allow_empty(allow_empty)
+            .allow_empty(allow_empty);
+            if strong { field.strong() } else { field }
         })
     }
 }
@@ -192,6 +196,7 @@ impl PlanView {
                 },
                 // A task without a Jira key needs its title.
                 allow_empty: task.jira.is_some(),
+                strong: true,
             }
             .field(window, cx);
             self.panel.title = Some((task_id.clone(), title));
@@ -206,6 +211,7 @@ impl PlanView {
                     ..TaskPatch::default()
                 },
                 allow_empty: true,
+                strong: false,
             };
             self.panel.waiting = Some(waiting.field(window, cx));
             self.panel.estimating.reset();
@@ -383,7 +389,8 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let room = f32::from(window.viewport_size().width);
+        // The row the two panes share: the window less the frame around it.
+        let room = f32::from(window.viewport_size().width) - 2.0 * PANE_GAP;
         let max = (room - PANEL_MIN_PAGE_W).max(PANEL_MIN_W);
         let stored = self.layout.read(cx).layout(cx).panel.ade.width as f32;
         let width = if stored > 0. {
@@ -403,14 +410,14 @@ impl PlanView {
                 .divider_label(t(cx, space::ADE_PANEL_RESIZE_LABEL, &[]))
                 .divider_testid("ade-panel-resize-handle"),
         ];
-        let split = split_panes("ade-panel-split", gpui::Axis::Horizontal, panes).on_resize(
-            move |sizes, _, cx| {
+        let split = split_panes("ade-panel-split", gpui::Axis::Horizontal, panes)
+            .gutter(PANE_GAP)
+            .on_resize(move |sizes, _, cx| {
                 if let Some(&size) = sizes.get(1) {
                     let width = f64::from((size + 0.01).floor());
                     layout.update(cx, |store, cx| store.set_ade_width(width, cx));
                 }
-            },
-        );
+            });
         div().flex_1().min_h_0().child(split).into_any_element()
     }
 
@@ -464,10 +471,7 @@ impl PlanView {
         };
         mark(
             "ade-panel",
-            kira_ui::column(Space::S0)
-                .size_full()
-                .bg(colours::BG_CHROME.hsla())
-                .child(body),
+            framed(column(Space::S0).size_full().child(body)),
         )
     }
 
@@ -510,8 +514,10 @@ impl PlanView {
             .pt(Space::S4.px())
             .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
+            .rounded_t(px(lengths::RADIUS))
             .child(
                 kira_ui::row(Space::S3)
+                    .tall(Height::ControlLg)
                     .child(self.status_cell(card, CellPlace::Panel, cx))
                     .child(host_badge("panel", &card.host_id, cx))
                     .children(

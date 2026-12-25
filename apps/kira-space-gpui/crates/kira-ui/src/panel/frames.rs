@@ -323,7 +323,8 @@ const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
 const CENTRE_MIN: f32 = 200.0;
 const MAIN_MIN: f32 = 80.0;
-const PANE_GAP: f32 = 6.0;
+/// Between two framed panes, and from them to the window's sides.
+pub const PANE_GAP: f32 = 6.0;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -418,7 +419,7 @@ impl WorkbenchFrame {
 }
 
 /// A pane's box on the window's chrome.
-fn framed(content: impl IntoElement) -> gpui::Div {
+pub fn framed(content: impl IntoElement) -> gpui::Div {
     div()
         .size_full()
         .min_w_0()
