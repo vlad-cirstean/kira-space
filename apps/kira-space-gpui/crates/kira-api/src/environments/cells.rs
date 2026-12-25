@@ -426,6 +426,7 @@ impl EnvironmentsView {
                         div()
                             .whitespace_nowrap()
                             .font_family(DATA_FONT)
+                            .text_color(colours::FG_SUBTLE.hsla())
                             .child(text(MASK)),
                     )
                     .data("slot", "masked-value")
@@ -464,7 +465,10 @@ impl EnvironmentsView {
                 }
                 content
             }
-            "secret" | "secretEmpty" => content.child(set_button(cx)),
+            "secret" | "secretEmpty" => {
+                // The button's own padding would push its words off the values' edge.
+                content.child(div().ml(px(-lengths::S_4)).child(set_button(cx)))
+            }
             "inherited" => {
                 let value = inherited.map_or_else(String::new, |v| {
                     if v.is_secret {

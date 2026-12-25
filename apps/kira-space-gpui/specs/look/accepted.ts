@@ -720,6 +720,31 @@ export const ACCEPTED: Accepted[] = [
     prop: /^x$/,
     reason: 'GPUI snaps boxes to whole pixels and the web keeps fractions, adding up along a row',
   },
+  // API views.
+  {
+    state: /^(variables|colour-band--api)/,
+    testid: /^matrix-cell-token-env-\d+$/,
+    web: /^72\./,
+    within: 11,
+    prop: /^text right$/,
+    reason: 'gpui 0.3 has no letter spacing, so the tracked mask dots are narrower',
+  },
+  {
+    state: /request-variables$/,
+    testid: /^request-variables-all$/,
+    within: 31,
+    prop: /^(x|w)$/,
+    reason: 'as much wider as the words Ctrl+Alt+E are than ⌥⌘E; its right edge stays',
+  },
+  {
+    state: /request-variables$/,
+    testid: /^request-variables-all(-shortcut)?$/,
+    web: /^(yes|no)$/,
+    gpui: /^(yes|no)$/,
+    prop: /^(text|present)$/,
+    reason:
+      'web runs as macOS and draws ⌥⌘E; GPUI prints the chord of the Linux host in a chip of its own',
+  },
   // Shell.
   {
     testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,

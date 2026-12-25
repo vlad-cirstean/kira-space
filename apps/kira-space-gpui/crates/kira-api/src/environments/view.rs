@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, Styled as _, Subscription, Window,
-    canvas, div, px,
+    canvas, div, px, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
@@ -33,6 +33,8 @@ use super::history::History;
 use super::reveal::{Revealed, Revealer};
 use super::{ConfigProblems, Focus, dialog_host, focus_of};
 use crate::panel::CollectionsPanel;
+use crate::request::picker_trigger;
+use kira_wire::model::VariableScope;
 
 /// Below this the grid shows one column, picked in the toolbar.
 const NARROW: f32 = 760.0;
@@ -507,14 +509,19 @@ impl EnvironmentsView {
         if self.narrow && !matrix.owners().is_empty() {
             let at = view.clone();
             let name = shown.map(|o| o.name.clone()).unwrap_or_default();
-            bar = bar.child(
-                button("matrix-env-picker", name.into(), "chevron-down").on_press(
-                    move |window, cx| {
-                        let point = window.mouse_position();
-                        at.update(cx, |this, cx| this.owner_menu(window, point, cx));
-                    },
-                ),
-            );
+            let collection_owner = shown.is_some_and(|o| o.scope != VariableScope::ENVIRONMENT);
+            let value = div()
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
+                .children(collection_owner.then(|| kira_ui::icon("library").size(13.0)))
+                .child(text(name));
+            bar = bar.child(picker_trigger("matrix-env-picker", value).on_press(
+                move |window, cx| {
+                    let point = window.mouse_position();
+                    at.update(cx, |this, cx| this.owner_menu(window, point, cx));
+                },
+            ));
         }
         bar = bar.child(div().flex_1());
         match &self.adding {
@@ -804,6 +811,7 @@ impl Render for EnvironmentsView {
             .flex_col()
             .size_full()
             .min_h_0()
+            .line_height(relative(1.5))
             .child(probe)
             .child(self.head(&matrix, cx))
             .child(self.toolbar(&matrix, cx))
