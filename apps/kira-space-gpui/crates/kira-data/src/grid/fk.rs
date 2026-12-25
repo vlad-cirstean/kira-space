@@ -17,6 +17,7 @@ use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::RECORD_PREVIEW_H;
@@ -389,12 +390,11 @@ impl DataView {
                     view.open_target(&target, false, cx);
                 });
             });
-        let mut head = div().flex().justify_between().gap_by(Space::S4).child(
-            div()
-                .min_w_0()
-                .truncated(Truncate::End)
-                .child(text(table.clone())),
-        );
+        let mut head = div()
+            .flex()
+            .justify_between()
+            .gap_by(Space::S4)
+            .child(clipped(table.clone()));
         let body = match &preview.state {
             State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
             State::Failed(message) => {

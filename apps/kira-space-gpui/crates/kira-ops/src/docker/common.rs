@@ -133,9 +133,8 @@ pub(super) fn origin_icon(testid: &'static str, container: &Container, cx: &App)
     let el = div()
         .id(SharedString::from(format!("origin-{}", container.id)))
         .flex_none()
-        .text_color(colour.hsla())
         .delayed_tooltip(tip(origin_tooltip(container, cx)))
-        .child(icon(glyph).sized(IconSize::Sm));
+        .child(icon(glyph).sized(IconSize::Sm).ink(colour.hsla()));
     mark(testid, el)
         .data("origin", container.origin.clone())
         .into_any_element()
@@ -280,9 +279,9 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 )
                 .child(text(context.clone()))
                 .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("chevron-down").sized(IconSize::Xs)),
+                    icon("chevron-down")
+                        .sized(IconSize::Xs)
+                        .ink(colours::FG_MUTED.hsla()),
                 ),
         )
         .on_press(move |window, cx| {
@@ -357,9 +356,12 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 "docker-insecure",
                 div()
                     .id("docker-insecure")
-                    .text_color(colours::WARN.hsla())
                     .delayed_tooltip(tip(t(cx, docker::ENDPOINT_INSECURE_TOOLTIP, &[])))
-                    .child(icon("warning").sized(IconSize::Sm)),
+                    .child(
+                        icon("warning")
+                            .sized(IconSize::Sm)
+                            .ink(colours::WARN.hsla()),
+                    ),
             ))
         })
         .into_any_element()
