@@ -16,6 +16,7 @@ use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
+use gpui::prelude::FluentBuilder as _;
 
 #[derive(Clone, Debug)]
 pub struct TabSpec {
@@ -75,6 +76,7 @@ pub struct Tabs {
     tabs: Vec<TabSpec>,
     selected: SharedString,
     on_select: Option<OnTab>,
+    chips: bool,
 }
 
 /// Tabs with `selected` chosen. Tabs are `<id>-tab`.
@@ -88,11 +90,19 @@ pub fn tabs(
         tabs,
         selected: selected.into(),
         on_select: None,
+        chips: false,
     }
 }
 
 impl Tabs {
     on_select_method!();
+
+    /// A window's tab strip: bordered chips on the chrome ground, long labels cut.
+    #[must_use]
+    pub fn chips(mut self) -> Self {
+        self.chips = true;
+        self
+    }
 }
 
 impl RenderOnce for Tabs {
@@ -128,7 +138,17 @@ impl RenderOnce for Tabs {
             }
             cx.stop_propagation();
         };
-        let mut row = div().flex().items_end().gap(px(lengths::S_2));
+        let chips = self.chips;
+        let mut row = div().flex().gap(px(if chips { 2.0 } else { lengths::S_2 }));
+        row = if chips {
+            row.items_center()
+                .h(px(lengths::TABBAR_H))
+                .px(px(lengths::S_2))
+                .overflow_hidden()
+                .bg(colours::BG_CHROME.hsla())
+        } else {
+            row.items_end()
+        };
         for tab in &self.tabs {
             let on = tab.id == self.selected;
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
@@ -136,12 +156,8 @@ impl RenderOnce for Tabs {
                 .id(ElementId::Name(format!("tab-{}", tab.id).into()))
                 .role(Role::Button)
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
-                .px(px(lengths::S_4))
-                .h(px(lengths::H_MD))
-                .flex()
-                .items_center()
+                .flex_none()
                 .text_scale(TextSize::Md)
-                .border_b_2()
                 .text_color(if tab.disabled {
                     colours::FG_SUBTLE.hsla()
                 } else if on {
@@ -149,22 +165,33 @@ impl RenderOnce for Tabs {
                 } else {
                     colours::FG_MUTED.hsla()
                 })
-                .border_color(if on {
-                    colours::ACCENT.hsla()
-                } else {
-                    gpui::transparent_black()
-                })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
                 .children(tab.icon.map(crate::icon))
-                .child(text(tab.label.clone()))
+                .child(div().min_w_0().truncate().child(text(tab.label.clone())))
                 .children(tab.count.map(|count| {
                     badge(format!("{}-count", tab.id))
                         .variant(BadgeVariant::Count)
                         .attr("slot", "badge")
                         .label(count.to_string())
                 }));
+            item = if chips {
+                item.h(px(lengths::CONTROL_H_LG))
+                    .max_w(px(208.0))
+                    .px(px(lengths::S_3))
+                    .radius_sm()
+                    .when(on, |el| el.bg(colours::BG_ELEVATED.hsla()))
+            } else {
+                item.h(px(lengths::H_MD))
+                    .px(px(lengths::S_4))
+                    .border_b_2()
+                    .border_color(if on {
+                        colours::ACCENT.hsla()
+                    } else {
+                        gpui::transparent_black()
+                    })
+            };
             if !disabled {
                 item = item.on_click(move |_, window, cx| {
                     if let Some(f) = &on_select {
@@ -194,8 +221,7 @@ impl RenderOnce for Tabs {
             row.id(row_id)
                 .track_focus(&focus)
                 .on_key_down(keys)
-                .border_b_1()
-                .edge(),
+                .when(!chips, |el| el.border_b_1().edge()),
         )
         .focus(&focus)
         .widget(Widget {

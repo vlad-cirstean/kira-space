@@ -33,7 +33,7 @@ use kira_ui::controls::{
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::adewire::Board;
 use kira_wire::bridge::{
@@ -387,7 +387,8 @@ impl ProofWindow {
                 .into_any_element(),
                 None => empty_state("").loading(true).fill(true).into_any_element(),
             };
-            return mark("proof-centre", column.child(shown)).into_any_element();
+            let column = column.child(shown).bg(colours::BG.hsla());
+            return framed(mark("proof-centre", column.radius_sm().overflow_hidden()));
         };
         if !detail.summary.is_empty() {
             let summary = div()
@@ -417,14 +418,16 @@ impl ProofWindow {
             .collect();
         let selected = active.map(|s| s.ordinal.to_string()).unwrap_or_default();
         let view = cx.entity().downgrade();
-        let strip = tabs("proof-step-tabs", specs, selected).on_select(move |id, _, cx| {
-            let chosen = id.parse().ok();
-            view.update(cx, |this, cx| {
-                this.chosen = chosen;
-                cx.notify();
-            })
-            .ok();
-        });
+        let strip = tabs("proof-step-tabs", specs, selected)
+            .chips()
+            .on_select(move |id, _, cx| {
+                let chosen = id.parse().ok();
+                view.update(cx, |this, cx| {
+                    this.chosen = chosen;
+                    cx.notify();
+                })
+                .ok();
+            });
         column = column.child(mark("proof-tabs", div().flex_none().child(strip)));
         if let Some(active) = active {
             let (rev, ordinal) = (detail.current.rev, active.ordinal);
@@ -449,8 +452,25 @@ impl ProofWindow {
                 column = column.child(mark("proof-body", body));
             }
         }
-        mark("proof-centre", column).into_any_element()
+        framed(mark(
+            "proof-centre",
+            column.radius_sm().overflow_hidden().bg(colours::BG.hsla()),
+        ))
     }
+}
+
+/// The window body: a rounded pane in a chrome gutter.
+fn framed(pane: impl IntoElement) -> AnyElement {
+    div()
+        .flex_1()
+        .min_h_0()
+        .flex()
+        .flex_col()
+        .px(px(lengths::S_3))
+        .pb(px(2.0))
+        .bg(colours::BG_CHROME.hsla())
+        .child(pane)
+        .into_any_element()
 }
 
 impl Render for ProofWindow {
