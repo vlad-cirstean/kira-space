@@ -7,9 +7,9 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::reset_button;
 use kira_ui::controls::toned;
+use kira_ui::layout::spacer;
 use kira_ui::row;
 use kira_ui::scale::BODY_MAX_H;
-use kira_ui::spacer;
 use std::rc::Rc;
 
 use gpui::{

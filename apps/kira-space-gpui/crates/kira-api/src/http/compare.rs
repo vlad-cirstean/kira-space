@@ -21,7 +21,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
-use kira_ui::controls::muted_of;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{Tone, muted, muted_sm, note};
 use kira_ui::mark::{mark, text};
@@ -204,7 +204,7 @@ impl CompareDialog {
                     .flex_col()
                     .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
-                    .child(muted_of(at.clone()))
+                    .child(muted_box(at.clone()))
                     .child(
                         row(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))

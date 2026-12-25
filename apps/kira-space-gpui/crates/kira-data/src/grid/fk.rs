@@ -1,9 +1,14 @@
 //! Foreign key navigation: the jump button, the menu entries and the referenced row preview.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, AnyWindowHandle, App, Context, Global, Pixels, Point, Task, Window, div};
+use gpui::{
+    AnyElement, AnyWindowHandle, App, Context, Global, Pixels, Point, SharedString, Task, Window,
+    div, px,
+};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::tree_panel::density;
 use kira_grid::{NavKind, Selection, SqlWriter as _};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -13,14 +18,15 @@ use kira_studio::page::{Page, TabularPage, TypeClass};
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, note};
 use kira_ui::overlay::point_popover;
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::RECORD_PREVIEW_H;
-use kira_ui::{KiraStyle as _, Truncate, mark, text};
+use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
+use kira_ui::{KiraStyle as _, Space, Truncate, Width, column, row, text};
 use kira_wire::model::ForeignKeyMeta;
 
+use super::source::column_kind;
 use super::sql::qualified_name;
 use super::{DataView, KIND, state_of};
 use crate::view::on_view;
@@ -388,24 +394,34 @@ impl DataView {
                     view.open_target(&target, false, cx);
                 });
             });
-        let mut head = div().flex().justify_between().gap_by(Space::S4).child(
-            div()
-                .min_w_0()
-                .truncated(Truncate::End)
-                .child(text(table.clone())),
-        );
+        let title = div()
+            .min_w_0()
+            .truncated(Truncate::End)
+            .medium()
+            .child(text(table.clone()));
+        let mut head = toolbar().kind(ToolbarKind::Popover).child(title);
         let body = match &preview.state {
-            State::Loading => div()
-                .child(text(say(common::STATE_LOADING_LOADING, cx)))
-                .into_any_element(),
-            State::Failed(message) => div().child(text(message.clone())).into_any_element(),
+            State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
+            State::Failed(message) => {
+                let failed = QueryState::Failed {
+                    message: message.clone().into(),
+                    retry: None,
+                };
+                query_state(QueryVariant::Inline, failed, cx).element()
+            }
             State::Ready { page, .. } if page.row_count == 0 => {
                 let said = say_with(
                     studio::GRID_FK_PREVIEW_NO_MATCH_EMPTY,
                     &[("table", Arg::from(table.as_str()))],
                     cx,
                 );
-                mark("fk-preview-empty", div().child(text(said))).into_any_element()
+                let empty = QueryState::Empty {
+                    glyph: "table",
+                    title: said.into(),
+                    hint: None,
+                    testid: "fk-preview-empty",
+                };
+                query_state(QueryVariant::Inline, empty, cx).element()
             }
             State::Ready { page, more } => {
                 if *more {
@@ -415,16 +431,19 @@ impl DataView {
                         &[("count", Arg::from(count.as_str()))],
                         cx,
                     );
-                    head = head.child(mark("fk-preview-more", div().child(text(said))));
+                    let chip = badge("fk-preview-more").variant(BadgeVariant::Info);
+                    head = head.end(chip.label(said));
                 }
                 self.preview_rows(page, &preview.target.columns, cx)
             }
         };
         let close = cx.entity();
         let popover = point_popover("fk-preview", preview.at)
+            .flush(true)
+            .width(Width::W80.px().into())
             .on_close(move |_, cx| close.update(cx, |view, cx| view.close_preview(cx)))
             .child(head)
-            .child(div().child(open))
+            .child(toolbar().kind(ToolbarKind::Popover).child(open))
             .child(body);
         Some(popover.into_any_element())
     }
@@ -432,46 +451,73 @@ impl DataView {
     /// The first row of `page`, a line per column, masked as the grid draws it.
     fn preview_rows(&self, page: &TabularPage, targets: &[String], cx: &App) -> AnyElement {
         let masks = self.privacy.masks.as_ref();
-        let mut body = column(Space::S0)
+        let rows = page
+            .columns
+            .iter()
+            .zip(&page.chunks)
+            .map(|(column, chunk)| {
+                let keys = [
+                    (
+                        column.is_primary_key,
+                        Tone::Warn,
+                        studio::DEFINITION_PRIMARY_KEY_LABEL,
+                    ),
+                    (
+                        targets.contains(&column.name),
+                        Tone::Info,
+                        studio::DEFINITION_FOREIGN_KEY_LABEL,
+                    ),
+                ];
+                let mut name = row(Space::S2).child(text(column.name.clone()));
+                let mut said = vec![(SharedString::from(column.name.clone()), px(0.0))];
+                for (_, tone, label) in keys.into_iter().filter(|(on, ..)| *on) {
+                    let label = say(label, cx);
+                    said.push((label.clone(), Space::S2.px()));
+                    name = name.child(note(tone, label));
+                }
+                let name = said.into_iter().fold(
+                    Cell::element(name)
+                        .medium()
+                        .ink(column_kind(column.type_class).ink()),
+                    |cell, (word, gap)| cell.measured(word, gap),
+                );
+                let value = if chunk.is_null(0) {
+                    let null = badge("fk-preview-null").variant(BadgeVariant::Info);
+                    Cell::element(null.label(say(studio::COMMON_NULL_VALUE_LABEL, cx)))
+                } else {
+                    let raw = chunk.text(0).into_owned();
+                    let shown = masks
+                        .and_then(|m| m.apply(&column.name, &raw))
+                        .unwrap_or(raw);
+                    let drawn = kira_grid::drawn(&shown);
+                    if chunk.is_truncated(0) {
+                        let id =
+                            SharedString::from(format!("fk-preview-truncated-{}", column.name));
+                        let cut = badge(id)
+                            .variant(BadgeVariant::Warn)
+                            .label(say(studio::COMMON_TRUNCATED_STATUS, cx));
+                        let line = div().min_w_0().truncated(Truncate::End).child(text(drawn));
+                        Cell::element(row(Space::S2).min_w_0().child(line).child(cut))
+                    } else {
+                        Cell::text(drawn)
+                    }
+                };
+                table_row([name, value])
+            });
+        let columns = [
+            table_column("").width(ColumnWidth::Content),
+            table_column("").wrap(),
+        ];
+        let rows = table("fk-preview-table", columns)
+            .headless()
+            .dividers()
+            .density(density(cx))
+            .rows(rows);
+        let body = column(Space::S0)
             .id("fk-preview-rows")
-            .max_h(gpui::px(RECORD_PREVIEW_H))
-            .overflow_y_scroll();
-        for (column, chunk) in page.columns.iter().zip(&page.chunks) {
-            let mut name = column.name.clone();
-            if column.is_primary_key {
-                name = format!("{name} {}", say(studio::DEFINITION_PRIMARY_KEY_LABEL, cx));
-            }
-            if targets.contains(&column.name) {
-                name = format!("{name} {}", say(studio::DEFINITION_FOREIGN_KEY_LABEL, cx));
-            }
-            let value = if chunk.is_null(0) {
-                let null = say(studio::COMMON_NULL_VALUE_LABEL, cx);
-                mark("fk-preview-null", div().child(text(null))).into_any_element()
-            } else {
-                let raw = chunk.text(0).into_owned();
-                let shown = masks
-                    .and_then(|m| m.apply(&column.name, &raw))
-                    .unwrap_or(raw);
-                let cut = chunk
-                    .is_truncated(0)
-                    .then(|| text(say(studio::COMMON_TRUNCATED_STATUS, cx)));
-                let line = text(kira_grid::drawn(&shown));
-                div()
-                    .flex()
-                    .gap_by(Space::S2)
-                    .min_w_0()
-                    .child(div().min_w_0().truncated(Truncate::End).child(line))
-                    .children(cut)
-                    .into_any_element()
-            };
-            body = body.child(
-                div()
-                    .flex()
-                    .gap_by(Space::S4)
-                    .child(div().flex_none().child(text(name)))
-                    .child(div().min_w_0().child(value)),
-            );
-        }
+            .max_h(px(RECORD_PREVIEW_H))
+            .overflow_y_scroll()
+            .child(rows);
         body.thumbs().into_any_element()
     }
 }

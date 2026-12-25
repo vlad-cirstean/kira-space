@@ -354,6 +354,42 @@ impl DataView {
                         view.open_columns(window.mouse_position(), window, cx);
                     })),
             );
+        let writable = self.writable(cx);
+        let marked = self.selected_rows(cx);
+        let add_tip = if writable {
+            studio::GRID_ADD_ROW_LABEL
+        } else if self.stale(cx) {
+            studio::COMMON_CONNECTION_LOST_TOOLTIP
+        } else if self.privacy.on() {
+            studio::GRID_MASKED_EDIT_TOOLTIP
+        } else {
+            studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP
+        };
+        bar = bar
+            .child(separator(Separator::Gap))
+            .child(
+                tool_button("toolbar-add-row", "add", say(add_tip, cx))
+                    .name(say(studio::GRID_ADD_ROW_LABEL, cx))
+                    .disabled(!(writable && has_page) || self.edit.committing)
+                    .on_press(press(cx, |view, _, cx| view.add_row(cx))),
+            )
+            .child(
+                tool_button(
+                    "toolbar-delete-row",
+                    "trash",
+                    self.delete_tooltip(&marked, cx),
+                )
+                .name(say(studio::GRID_DELETE_ROWS_ARIA, cx))
+                .tooltip(
+                    tooltip_card(self.delete_tooltip(&marked, cx))
+                        .shortcut(chord(ShortcutId::GridDeleteRows, cx)),
+                )
+                .disabled(!self.can_delete(cx) || marked.is_empty())
+                .on_press(press(cx, |view, _, cx| {
+                    let marked = view.selected_rows(cx);
+                    view.delete_rows(&marked, cx);
+                })),
+            );
         bar = bar.child(
             tool_button(
                 "toolbar-search",
@@ -384,41 +420,6 @@ impl DataView {
                     .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
             );
         }
-        let writable = self.writable(cx);
-        let marked = self.selected_rows(cx);
-        let add_tip = if writable {
-            studio::GRID_ADD_ROW_LABEL
-        } else if self.stale(cx) {
-            studio::COMMON_CONNECTION_LOST_TOOLTIP
-        } else if self.privacy.on() {
-            studio::GRID_MASKED_EDIT_TOOLTIP
-        } else {
-            studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP
-        };
-        bar = bar
-            .child(
-                tool_button("toolbar-add-row", "add", say(add_tip, cx))
-                    .name(say(studio::GRID_ADD_ROW_LABEL, cx))
-                    .disabled(!(writable && has_page) || self.edit.committing)
-                    .on_press(press(cx, |view, _, cx| view.add_row(cx))),
-            )
-            .child(
-                tool_button(
-                    "toolbar-delete-row",
-                    "trash",
-                    self.delete_tooltip(&marked, cx),
-                )
-                .name(say(studio::GRID_DELETE_ROWS_ARIA, cx))
-                .tooltip(
-                    tooltip_card(self.delete_tooltip(&marked, cx))
-                        .shortcut(chord(ShortcutId::GridDeleteRows, cx)),
-                )
-                .disabled(!self.can_delete(cx) || marked.is_empty())
-                .on_press(press(cx, |view, _, cx| {
-                    let marked = view.selected_rows(cx);
-                    view.delete_rows(&marked, cx);
-                })),
-            );
         if !self.pending.is_empty() {
             let count = self.pending.len() as i64;
             let label = counted(studio::GRID_PENDING_ROWS_STATUS, count, cx);

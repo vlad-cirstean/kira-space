@@ -17,7 +17,7 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::muted_of;
+use kira_ui::controls::muted_box;
 use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
@@ -257,7 +257,7 @@ impl HttpView {
     ) -> AnyElement {
         let status = format!("{} {}", entry.status, entry.status_text);
         let mut meta = row(Space::S2)
-            .child(muted_of(at.clone()).min_w(px(MIN_W_16)))
+            .child(muted_box(at.clone()).min_w(px(MIN_W_16)))
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",

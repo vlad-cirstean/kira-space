@@ -69,10 +69,7 @@ impl GridView {
             _ if value.null => colours::FG_SUBTLE,
             _ if value.masked => colours::FG_MUTED,
             _ if !self.coloured => colours::FG,
-            ColumnKind::Number => colours::SYNTAX_NUMBER,
-            ColumnKind::Boolean => colours::SYNTAX_KEYWORD,
-            ColumnKind::Temporal => colours::SYNTAX_CONTROL,
-            ColumnKind::Text => colours::FG,
+            kind => kind.ink(),
         };
         if let Some(editor) = self.editor_at(at) {
             let host = cell_box(("cell", at.column), x, self.widths[at.column])
