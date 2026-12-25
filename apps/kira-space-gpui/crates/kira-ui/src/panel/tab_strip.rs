@@ -150,6 +150,10 @@ pub struct TornOff {
 
 /// The widest a tab grows before its title truncates, as the web's chip.
 const TAB_MAX_W: f32 = 208.0;
+/// Glyph sizes of a chip: its own icon, a file's, and the close button's box.
+const TAB_GLYPH: f32 = 13.0;
+const TAB_FILE_GLYPH: f32 = 14.0;
+const TAB_CLOSE_BOX: f32 = 16.0;
 
 type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
 type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
@@ -356,7 +360,10 @@ impl RenderOnce for TabStrip {
         let row = div()
             .id(ElementId::Name(format!("{}-row", self.testid).into()))
             .flex()
-            .flex_1()
+            .items_center()
+            .h_full()
+            .gap(px(lengths::S_1))
+            .px(px(lengths::S_2))
             .min_w_0()
             .overflow_x_scroll()
             .track_scroll(&scroll)
@@ -451,7 +458,13 @@ impl RenderOnce for TabStrip {
                 .bg(colours::BG_CHROME.hsla())
                 .child(mark(
                     "tab-strip-pinned",
-                    div().flex().flex_none().children(pinned),
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .gap(px(lengths::S_1))
+                        .when(!pinned.is_empty(), |d| d.pl(px(lengths::S_2)))
+                        .children(pinned),
                 ))
                 .child(row)
                 .children(self.actions),
@@ -488,26 +501,30 @@ impl TabStrip {
             .aria_selected(tab.active)
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
-            .h_full()
+            .gap(px(lengths::S_2))
+            .h(px(lengths::CONTROL_H_LG))
             .flex_none()
+            .radius_sm()
+            .border_1()
+            .border_color(gpui::transparent_black())
             .max_w(px(TAB_MAX_W))
-            .px(px(lengths::S_4))
+            .px(px(if tab.pinned {
+                lengths::S_2
+            } else {
+                lengths::S_3
+            }))
             .text_scale(TextSize::Md)
             .text_color(if tab.active {
                 colours::FG.hsla()
             } else {
                 colours::FG_MUTED.hsla()
-            })
-            .border_b_2()
-            .border_color(if tab.active {
-                colours::ACCENT.hsla()
-            } else {
-                gpui::transparent_black()
             });
+        if !tab.active && tab.selected.is_none() && tab.tint.is_none() {
+            body = body.hover(|style| style.bg(colours::BG_INPUT.hsla()));
+        }
         if tab.active {
             let at = active_at.clone();
-            body = body.bg(colours::BG.hsla()).relative().child(
+            body = body.bg(colours::BG_ELEVATED.hsla()).relative().child(
                 canvas(move |tab, _, _| at.set(tab.bottom_left()), |_, (), _, _| {})
                     .absolute()
                     .size_full(),
@@ -525,7 +542,8 @@ impl TabStrip {
         if dragging {
             body = body.text_color(colours::FG_SUBTLE.hsla());
         }
-        if let Some(rail) = tab.rail {
+        // A tinted chip is filled with its hue; the rail stands in only without a fill.
+        if let Some(rail) = tab.rail.filter(|_| tab.tint.is_none()) {
             body = body.relative().child(
                 div()
                     .absolute()
@@ -537,8 +555,12 @@ impl TabStrip {
             );
         }
         let glyph = match (&tab.file_icon, &tab.icon) {
-            (Some(path), _) => Some(file_icon(path.clone()).into_any_element()),
-            (None, Some(name)) => Some(icon(name.clone()).into_any_element()),
+            (Some(path), _) => Some(
+                file_icon(path.clone())
+                    .size(TAB_FILE_GLYPH)
+                    .into_any_element(),
+            ),
+            (None, Some(name)) => Some(icon(name.clone()).size(TAB_GLYPH).into_any_element()),
             (None, None) => None,
         };
         // A pinned tab is its icon alone; the title is its name and tooltip.
@@ -601,7 +623,15 @@ impl TabStrip {
                             f(&id, window, cx);
                         }
                     })
-                    .child(mark("tab-close", icon("close"))),
+                    .child(mark(
+                        "tab-close",
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(TAB_CLOSE_BOX))
+                            .child(icon("close").size(TAB_GLYPH)),
+                    )),
             );
         }
         let drag = Dragged {

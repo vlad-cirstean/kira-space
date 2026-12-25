@@ -128,7 +128,7 @@ impl RenderOnce for Tabs {
             }
             cx.stop_propagation();
         };
-        let mut row = div().flex().items_end().gap(px(lengths::S_2));
+        let mut row = div().flex().items_center().gap(px(lengths::S_1));
         for tab in &self.tabs {
             let on = tab.id == self.selected;
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
@@ -136,23 +136,18 @@ impl RenderOnce for Tabs {
                 .id(ElementId::Name(format!("tab-{}", tab.id).into()))
                 .role(Role::Button)
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
-                .px(px(lengths::S_4))
-                .h(px(lengths::H_MD))
-                .flex()
-                .items_center()
+                .px(px(lengths::S_3))
+                .h(px(lengths::CONTROL_H_LG))
+                .radius_sm()
+                .border_1()
+                .border_color(gpui::transparent_black())
                 .text_scale(TextSize::Md)
-                .border_b_2()
                 .text_color(if tab.disabled {
                     colours::FG_SUBTLE.hsla()
                 } else if on {
                     colours::FG.hsla()
                 } else {
                     colours::FG_MUTED.hsla()
-                })
-                .border_color(if on {
-                    colours::ACCENT.hsla()
-                } else {
-                    gpui::transparent_black()
                 })
                 .flex()
                 .items_center()
@@ -165,6 +160,11 @@ impl RenderOnce for Tabs {
                         .attr("slot", "badge")
                         .label(count.to_string())
                 }));
+            if on {
+                item = item.bg(colours::BG_ELEVATED.hsla());
+            } else if !disabled {
+                item = item.hover(|style| style.bg(colours::BG_INPUT.hsla()));
+            }
             if !disabled {
                 item = item.on_click(move |_, window, cx| {
                     if let Some(f) = &on_select {
@@ -191,11 +191,7 @@ impl RenderOnce for Tabs {
         let row_id = ElementId::Name(format!("{}-row", self.testid).into());
         mark(
             self.testid,
-            row.id(row_id)
-                .track_focus(&focus)
-                .on_key_down(keys)
-                .border_b_1()
-                .edge(),
+            row.id(row_id).track_focus(&focus).on_key_down(keys),
         )
         .focus(&focus)
         .widget(Widget {
