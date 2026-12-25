@@ -149,7 +149,11 @@ impl GrpcView {
                 hub::subscribe(GRPC_CALL, cx, move |push, cx| {
                     view.update(cx, |view, cx| match push.payload {
                         Ok(event) => view.apply_event(event, cx),
-                        Err(error) => view.refused_event(error.to_string(), cx),
+                        Err(error) => {
+                            let call_id = push.refused.as_ref().and_then(|v| v.get("callId"));
+                            let call_id = call_id.and_then(|v| v.as_str());
+                            view.refused_event(call_id, error.to_string(), cx);
+                        }
                     })
                     .ok();
                 })

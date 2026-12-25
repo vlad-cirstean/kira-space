@@ -241,9 +241,15 @@ impl GrpcView {
     }
 
     /// A refused event may have carried this call's messages or its end, and nothing reads them
-    /// again: the running call fails.
-    pub(super) fn refused_event(&mut self, error: String, cx: &mut Context<Self>) {
-        if !self.run.running {
+    /// again: the running call fails. One that names another call is that call's; one whose id
+    /// cannot be read could be any call's.
+    pub(super) fn refused_event(
+        &mut self,
+        call_id: Option<&str>,
+        error: String,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.run.running || call_id.is_some_and(|id| id != self.run.id) {
             return;
         }
         self.stop(cx);
