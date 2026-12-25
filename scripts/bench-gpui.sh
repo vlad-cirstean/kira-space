@@ -17,6 +17,8 @@ exec sh scripts/build-gate.sh batch sh -eu -c '
   target="$(sh scripts/cargo.sh target-dir)/release"
   backend="$target/kira-bench-backend"
   go build -o "$backend" ./apps/kira-space/cmd/kira-backend
+  # Every run gets a fresh HOME; a shader cache of their own keeps start-up figures warm and alike.
+  export MESA_SHADER_CACHE_DIR="$target/kira-bench-shaders"
 
   wanted=" $* "
   while read -r subject args; do
