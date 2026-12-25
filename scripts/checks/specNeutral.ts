@@ -38,6 +38,7 @@ const BROWSER_MEMBERS = new Set([
 const PORTABLE_HELPERS = new Set([
   'appNow',
   'debugShot',
+  'dividerDrawn',
   'isMacUserAgent',
   'lastClipboardWrite',
   'recordClipboard',
