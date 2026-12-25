@@ -4,6 +4,8 @@ use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::close_button;
+use kira_ui::layout::row;
+use kira_ui::list::list_row;
 use std::time::Duration;
 
 use gpui::{
@@ -503,16 +505,9 @@ impl GrpcView {
             method.name.clone(),
             method.request_template.clone(),
         );
-        let mut row = div()
-            .id(gpui::SharedString::from(format!(
-                "grpc-method-{}-{}",
-                service.full_name, method.name
-            )))
-            .flex()
-            .items_center()
+        let body = row(Space::S2)
+            .w_full()
             .justify_between()
-            .pad_x(Space::S2)
-            .cursor_pointer()
             .child(mark(
                 "grpc-method-name",
                 div().child(text(method.name.clone())),
@@ -521,8 +516,13 @@ impl GrpcView {
                 badge("grpc-method-streaming-badge")
                     .label(t(cx, label, &[]))
                     .variant(variant),
-            )
-            .on_click(move |_, window, cx| {
+            );
+        list_row("grpc-method-row", method.name.clone())
+            .focus_key(format!("grpc-method-{}-{}", service.full_name, method.name))
+            .inset(Space::S2)
+            .body(body)
+            .selected(selected)
+            .on_press(move |window, cx| {
                 view.update(cx, |view, cx| {
                     view.select_method(
                         service_name.clone(),
@@ -533,12 +533,7 @@ impl GrpcView {
                     );
                 })
                 .ok();
-            });
-        if selected {
-            row = row.bg(colours::SELECT.hsla());
-        }
-        mark("grpc-method-row", row)
-            .data("selected", if selected { "true" } else { "false" })
+            })
             .into_any_element()
     }
 

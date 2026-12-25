@@ -6,14 +6,15 @@ use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, SharedString,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
+    IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
+    Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
@@ -1011,6 +1012,15 @@ impl EnvironmentsView {
             let (names_for_key, total) = (names.clone(), columns.len());
             let (owner_menu, name_menu) = (owner.clone(), name.clone());
             let (owner_chord, name_chord) = (owner.clone(), name.clone());
+            let table = cx.weak_entity();
+            let open_cell_menu: MenuAt = Rc::new(move |at, window, cx| {
+                table
+                    .update(cx, |this, cx| {
+                        let items = this.cell_menu(&owner_menu, &name_menu, cx);
+                        open_menu(window, at, items, cx);
+                    })
+                    .ok();
+            });
             cells.push(
                 div()
                     .id(SharedString::from(format!("cell-host-{name}-{}", owner.id)))
@@ -1026,14 +1036,7 @@ impl EnvironmentsView {
                         Some(owner_chord),
                         cx,
                     ))
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
-                            cx.stop_propagation();
-                            let items = this.cell_menu(&owner_menu, &name_menu, cx);
-                            open_menu(window, event.position, items, cx);
-                        }),
-                    )
+                    .row_menu(&focus, open_cell_menu)
                     .child(cell)
                     .into_any_element(),
             );
