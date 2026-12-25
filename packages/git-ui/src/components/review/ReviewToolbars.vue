@@ -122,6 +122,7 @@ const listModeItems = computed(() => {
     label: t(o.label),
     icon: o.icon,
     tooltip: t(o.label),
+    testid: `review-list-mode-${o.id}`,
   }));
 });
 
