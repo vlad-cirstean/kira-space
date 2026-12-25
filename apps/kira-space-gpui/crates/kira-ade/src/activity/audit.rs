@@ -96,7 +96,7 @@ impl PlanView {
                     .truncate()
             }))
             .child(chip)
-            .children(duration.map(|d| kira_ui::controls::subtle(d)))
+            .children(duration.map(kira_ui::controls::subtle))
             .child(kira_ui::spacer())
             .children(self.origin_session(&format!("audit-{}", e.id), task_id, &e.session_id, cx));
         let mut body = entry_card(head);

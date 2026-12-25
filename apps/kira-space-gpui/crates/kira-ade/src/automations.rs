@@ -99,7 +99,7 @@ impl PlanView {
             .delayed_tooltip(tooltip_of(tip))
             .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
-            .children(elapsed.map(|elapsed| kira_ui::controls::caption(elapsed)))
+            .children(elapsed.map(kira_ui::controls::caption))
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 open(&run, window, cx);
