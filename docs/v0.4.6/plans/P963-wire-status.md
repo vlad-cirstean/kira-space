@@ -141,3 +141,8 @@ Pass now with no change: `list-keyboard`, `studio/data-view`, `studio/panel-size
 2207 passed, 318 failed; 24 failing and not pending. gpui-pending 294 to 294; most left: ade 97, studio 97, repo 24, copy 14, consistency 9.
 `agent-usage.spec.ts` 10, `ui-leftovers.spec.ts` 5, `panel-resize.spec.ts` 3, `studio/copy-coverage-docker-automations.spec.ts` 2, `ade-v2-dialogs.spec.ts` 1, `ade-v2-review-uncommitted.spec.ts` 1, `host-offline.spec.ts` 1, `scrollbars.spec.ts` 1
 Phase check: conventions red (N23, N27 fixed after this tip; N28 mixed lock commits 03346b8f36, 96f32e6319, 70f1f5939d need the owner).
+
+## Full run on 55e6b8f2c8 (pending included)
+
+2249 passed, 276 failed; 7 failing and not pending: `agent-usage.spec.ts` 4, `studio/copy-coverage-docker-automations.spec.ts` 2, `scrollbars.spec.ts` 1. gpui-pending 243.
+Phase check: conventions red, 26 N28 hits from 96f32e6319, 03346b8f36, 70f1f5939d (owner decides).
