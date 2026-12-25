@@ -17,8 +17,8 @@ use kira_query::hub;
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, inline_state,
-    kbd,
+    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, error_alert,
+    inline_state, kbd,
 };
 use kira_ui::forms::form_input;
 use kira_ui::mark::{mark, text};
@@ -254,12 +254,10 @@ impl CaptureWindow {
                 muted(t(cx, space::CAPTURE_REVIEW_BODY, &[])),
             ));
         }
-        if let Some(error) = self.confirm.error() {
-            body = body.child(mark(
-                "capture-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        body = body.children(error_alert(
+            "capture-error",
+            self.confirm.error().map(str::to_owned),
+        ));
         if !self.notice.is_empty() {
             body = body.child(mark(
                 "capture-notice",

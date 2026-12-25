@@ -18,14 +18,18 @@ use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
+use kira_core::dialogs::confirm::Question;
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call};
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
+};
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
@@ -37,7 +41,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::configsync::{ModuleInfo, Status};
 
-use super::ask;
 use crate::config_sync::{ConfigSync, module_label, open_review};
 
 type Modes = SelectState<Vec<Choice>>;
@@ -327,13 +330,18 @@ impl ConfigSyncPane {
                 let title = t(cx, space::SETTINGS_CONFIG_SYNC_REMOVE_CONFIRM_TITLE, &[]);
                 let body = t(cx, space::SETTINGS_CONFIG_SYNC_REMOVE_CONFIRM_BODY, &[]);
                 let confirm = t(cx, common::ACTION_REMOVE_LABEL, &[]);
-                ask(title, body, confirm, window, cx, move |cx| {
-                    pane.update(cx, |pane, cx| {
-                        let call = client::call(CONFIG_SYNC_SERVICE_REMOVE_REPO, [], cx);
-                        pane.change(call, cx);
-                    })
-                    .ok();
-                });
+                ask(
+                    Question::danger(title, body, confirm),
+                    window.window_handle().window_id(),
+                    cx,
+                    move |cx| {
+                        pane.update(cx, |pane, cx| {
+                            let call = client::call(CONFIG_SYNC_SERVICE_REMOVE_REPO, [], cx);
+                            pane.change(call, cx);
+                        })
+                        .ok();
+                    },
+                );
             },
         );
         mark(
@@ -442,12 +450,7 @@ impl Render for ConfigSyncPane {
         let configured = status.as_ref().is_some_and(|s| s.configured);
         let mut view =
             column(Space::S4).child(hint(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
-        if let Some(failure) = failure {
-            view = view.child(mark(
-                "config-sync-pane-error",
-                alert(AlertVariant::Error).child(text(failure)),
-            ));
-        }
+        view = view.children(error_alert("config-sync-pane-error", failure));
         if !configured || self.editing {
             view = view.child(self.form(cx));
         }

@@ -3,10 +3,9 @@
 use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
-use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
-use kira_ui::controls::muted;
+use kira_ui::controls::clipped;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::cell::OnceCell;
@@ -17,25 +16,31 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Toggled, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::capped::CappedList;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, error_alert,
+    inline_state, muted, muted_sm,
+};
 use kira_ui::forms::{InputSize, form_checkbox, search_field};
+use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::{DialogSize, tooltip};
+use kira_ui::tree::twisty_button;
 use kira_wire::bridge::{
     FILTERS_SERVICE_LIST, FILTERS_SERVICE_REPLACE, FiltersListArgs, FiltersReplaceArgs,
 };
 use kira_wire::model::TreeVisibility;
 
-use crate::dialogs::{Dialogs, Layered, frame, guarded};
+use crate::dialogs::{Dialogs, Layered, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
 use crate::paint::{colours, icon, mark, text};
 use crate::row::group_label;
@@ -278,10 +283,9 @@ impl FiltersDialog {
     }
 
     fn empty(cx: &Context<Self>) -> AnyElement {
-        div()
-            .pad(Space::S2)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHE_EMPTY, &[])))
+        let words = t(cx, studio::PROJECT_FILTERS_DIALOG_CACHE_EMPTY, &[]);
+        inline_state(InlineKind::Empty)
+            .child(text(words))
             .into_any_element()
     }
 
@@ -299,14 +303,7 @@ impl FiltersDialog {
                 this.edit(|v| v.hidden_kinds = if on { Vec::new() } else { names }, cx);
             },
         );
-        let mut list = div()
-            .id("filter-kinds")
-            .flex()
-            .flex_col()
-            .max_h(px(224.0))
-            .overflow_y_scroll()
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla());
+        let mut list = list_box("filter-kinds", Height::ListMd);
         if kinds.is_empty() {
             list = list.child(Self::empty(cx));
         }
@@ -315,45 +312,19 @@ impl FiltersDialog {
             let label = group_label(kind, &engine, cx);
             let this = cx.entity().downgrade();
             let held = kind.clone();
-            let toggle = Rc::new(move |cx: &mut gpui::App| {
-                this.update(cx, |this, cx| this.edit(|v| toggle_kind(v, &held), cx))
-                    .ok();
-            });
-            let pressed = toggle.clone();
-            let check = form_checkbox(format!("filter-kind-check-{kind}"), label.clone())
-                .bare()
-                .checked(on)
-                .on_change(move |_, _, cx| toggle(cx));
-            let row = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
-                .tall(Height::ControlLg)
-                .pad_x(Space::S2)
-                .child(check)
-                .child(
-                    div()
-                        .id(SharedString::from(format!("filter-kind-name:{kind}")))
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .on_click(move |_, _, cx| pressed(cx))
-                        .child(text(label)),
-                )
-                .child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(count(found))),
-                );
-            list = list.child(
-                mark(format!("filter-kind-row-{kind}"), row)
-                    .data("check", if on { "on" } else { "off" }),
-            );
+            let state = if on { Toggled::True } else { Toggled::False };
+            let row = list_row(format!("filter-kind-row-{kind}"), label)
+                .height(Height::ControlLg)
+                .inset(Space::S2)
+                .check(state, move |_, _, cx| {
+                    this.update(cx, |this, cx| this.edit(|v| toggle_kind(v, &held), cx))
+                        .ok();
+                })
+                .meta(muted_sm(count(found)))
+                .data("check", if on { "on" } else { "off" });
+            list = list.child(row);
         }
-        vec![
-            heading,
-            mark("filter-kind-list", list.thumbs()).into_any_element(),
-        ]
+        vec![heading, mark("filter-kind-list", list).into_any_element()]
     }
 
     fn twisty(&self, row: &NodeRow, cx: &mut Context<Self>) -> AnyElement {
@@ -362,27 +333,27 @@ impl FiltersDialog {
         }
         let open = self.expanded.contains(&row.path);
         let path = row.path.clone();
-        let toggle = cx.listener(move |this, _, _, cx| {
-            if !this.expanded.remove(&path) {
-                this.expanded.insert(path.clone());
-            }
-            this.stale(cx);
-        });
-        let glyph = if open {
-            "chevron-down"
+        let this = cx.entity().downgrade();
+        let (name, label) = if open {
+            ("chevron-down", common::ACTION_COLLAPSE_LABEL)
         } else {
-            "chevron-right"
+            ("chevron-right", common::ACTION_EXPAND_LABEL)
         };
-        mark(
+        twisty_button(
             "tree-twisty",
-            div()
-                .id(SharedString::from(format!("filter-twisty:{}", row.path)))
-                .flex_none()
-                .square(Height::Inline)
-                .on_click(toggle)
-                .child(icon(glyph).sized(IconSize::Sm)),
+            format!("filter-twisty:{}", row.path),
+            t(cx, label, &[]).into(),
+            icon(name).sized(IconSize::Sm).into_any_element(),
+            move |_, cx| {
+                this.update(cx, |this, cx| {
+                    if !this.expanded.remove(&path) {
+                        this.expanded.insert(path.clone());
+                    }
+                    this.stale(cx);
+                })
+                .ok();
+            },
         )
-        .into_any_element()
     }
 
     fn object(&self, row: &NodeRow, engine: &str, cx: &mut Context<Self>) -> AnyElement {
@@ -429,13 +400,11 @@ impl FiltersDialog {
             })
             .child(check)
             .child(
-                div()
+                clipped(row.name.clone())
                     .id(SharedString::from(format!("filter-name:{}", row.path)))
                     .flex_1()
                     .min_w_0()
-                    .truncate()
-                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx)))
-                    .child(text(row.name.clone())),
+                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx))),
             );
         let line = div()
             .flex()
@@ -447,11 +416,7 @@ impl FiltersDialog {
             .child(self.twisty(row, cx))
             .child(mark("object-checkbox-label", label))
             .when(row.has_children, |el| {
-                el.child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(count(row.child_count))),
-                )
+                el.child(muted(count(row.child_count)))
             });
         mark("filter-object-row", line)
             .data("path", row.path.clone())
@@ -590,7 +555,7 @@ impl Render for FiltersDialog {
             self.save.error().map(str::to_owned)
         };
         let save = cx.listener(|this, _: &(), _, cx| this.submit(cx));
-        let view = frame("filters-dialog", title, cx);
+        let view = framed("filters-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Lg)
             .top(self.top)
@@ -609,11 +574,8 @@ impl Render for FiltersDialog {
                 "cached-note",
                 muted(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT, &[])),
             ));
-        if let Some(error) = error {
-            view = view.body(mark(
-                "filters-error",
-                alert(AlertVariant::Error).child(text(error)),
-            ));
+        for error in error_alert("filters-error", error) {
+            view = view.body(error);
         }
         let scope = t(
             cx,

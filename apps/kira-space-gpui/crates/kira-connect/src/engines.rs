@@ -17,9 +17,11 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
+use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::forms::{InputSize, search_field};
 use kira_ui::icon::engine_icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::style::FocusRing as _;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
 
@@ -58,7 +60,8 @@ pub(crate) fn engine_grid(
     search: &Entity<InputState>,
     selected: &str,
     pick: &Pick,
-    cx: &App,
+    window: &mut Window,
+    cx: &mut App,
 ) -> impl IntoElement {
     let needle = Needle::new(&search.read(cx).value());
     let search_label: SharedString = t(
@@ -74,10 +77,12 @@ pub(crate) fn engine_grid(
             let checked = engine.kind == selected;
             let kind = engine.kind;
             let pick = pick.clone();
+            let focus = focus_for(&format!("connection-kind-{kind}").into(), window, cx);
+            let press: Press = Rc::new(move |window, cx| pick(kind, window, cx));
             mark(
                 format!("connection-kind-{kind}"),
-                div()
-                    .id(kind)
+                pressable(kind, &focus, false, Some(press))
+                    .focus_ring()
                     .role(Role::RadioButton)
                     .aria_toggled(if checked {
                         Toggled::True
@@ -85,7 +90,6 @@ pub(crate) fn engine_grid(
                         Toggled::False
                     })
                     .aria_label(engine.label)
-                    .tab_index(0)
                     .flex()
                     .items_center()
                     .gap_by(Space::S2)
@@ -99,7 +103,6 @@ pub(crate) fn engine_grid(
                     })
                     .when(checked, |el| el.bg(colours::SELECT.hsla()))
                     .hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                    .on_click(move |_, window, cx| pick(kind, window, cx))
                     .child(mark(
                         "kind-icon",
                         div().size(IconSize::Md.px()).children(engine_icon(kind)),
@@ -107,7 +110,8 @@ pub(crate) fn engine_grid(
                     .child(text(engine.label)),
             )
             .data("slot", "radio-group-card")
-        });
+        })
+        .collect::<Vec<_>>();
     div()
         .flex()
         .flex_col()

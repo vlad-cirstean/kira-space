@@ -2,14 +2,11 @@
 //! over to the file dialog once the file exists.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Empty, Entity, IntoElement, Render, SharedString,
-    Subscription, Window,
+    AnyElement, AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, Window,
 };
-use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
-use kira_i18n::messages::catalog::common;
 use kira_query::hub;
-use kira_ui::overlay::{Dialog, dialog};
+use kira_ui::overlay::Dialog;
 use kira_wire::channels::{MENU_IMPORT_DATA_GRIP, MENU_NEW_CONNECTION};
 
 use crate::credentials_dialog::CredentialsDialog;
@@ -18,7 +15,6 @@ use crate::file_dialog::{FileDialog, Section};
 use crate::filters_dialog::FiltersDialog;
 use crate::new_dialog::NewDialog;
 use kira_core::view::dialog_host;
-use kira_core::view::overlays::OverlayRegistry;
 
 /// A dialog view that answers Escape only while it is the top layer.
 pub(crate) trait Layered: Sized + 'static {
@@ -29,11 +25,6 @@ pub(crate) trait Layered: Sized + 'static {
             cx.notify();
         }
     }
-}
-
-/// A dialog with the shared close button label.
-pub(crate) fn frame(testid: &'static str, title: impl Into<SharedString>, cx: &App) -> Dialog {
-    dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
 }
 
 /// [`dialog_host::guarded`] for a dialog whose close needs no window.
@@ -209,10 +200,8 @@ impl ConnectHost {
         }
         if self.file.as_ref().map(|(name, _)| name) != file.as_ref() {
             let dialogs = self.dialogs.clone();
-            let confirm = OverlayRegistry::of(window.window_handle().window_id(), cx)
-                .map(|overlays| overlays.confirm);
             self.file = file.map(|name| {
-                let view = cx.new(|cx| FileDialog::new(dialogs, confirm, name.clone(), window, cx));
+                let view = cx.new(|cx| FileDialog::new(dialogs, name.clone(), window, cx));
                 (name, view)
             });
         }

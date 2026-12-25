@@ -23,8 +23,8 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
 - `kira-data` definition tables: fixed column widths; the web's table sizes columns by content.
 - `kira-data` console result pane opens about 100 px higher, its result tab has no chip, find input has no
   search icon and clear button; a failed read gives the web's filter box a red border (`studio-tabs-hover`).
-- `kira-connect` privacy tab: rule and review labels are muted with a 6 px gap on the web; `FormCheckbox`
-  has one label look.
+- `kira-connect` privacy tab: review labels are muted with a 6 px gap on the web. Rule checkboxes use
+  `field_label`.
 - `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
 - `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
   disabled toolbar buttons report opacity 1.
@@ -596,3 +596,11 @@ collection row (`kira-api/src/row.rs`) and of a repo row (`kira-git/src/repo_row
 click by hand. Wanted beside `row_action`: `row_editor(element) -> Div`, which stops the left press
 and leaves every key to the box. Both rows then use it. Until then `lint:dup` counts the
 collection row in `gpui-hand-press`.
+
+## N4 and N5 screens
+
+- `kira-ui` `list_row` check rows: a disabled state, a slot before the box (depth and twisty), and the
+  square reporting its checked state. Filter object rows and MCP table rows keep their own box and name
+  click until then. Open.
+- `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Open.
+- `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Open.
