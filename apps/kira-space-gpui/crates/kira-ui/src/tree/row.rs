@@ -84,6 +84,35 @@ pub fn row_surface(shell: &RowShell) -> Stateful<Div> {
     row
 }
 
+/// The expand control before a row's name. A press stays off the row under it.
+pub fn twisty_button(
+    testid: &'static str,
+    id: String,
+    label: SharedString,
+    glyph: AnyElement,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
+    mark(
+        testid,
+        div()
+            .id(ElementId::Name(id.into()))
+            .role(Role::Button)
+            .aria_label(label)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(TWISTY))
+            .text_color(colours::FG_MUTED.hsla())
+            .on_click(move |_, window: &mut Window, cx: &mut App| {
+                cx.stop_propagation();
+                on_toggle(window, cx);
+            })
+            .child(glyph),
+    )
+    .into_any_element()
+}
+
 fn twisty(
     shell: &RowShell,
     testid: &'static str,
@@ -108,25 +137,13 @@ fn twisty(
         };
         icon(name).size(CHEVRON).into_any_element()
     };
-    mark(
+    twisty_button(
         testid,
-        div()
-            .id(ElementId::Name(format!("twisty:{}", shell.key).into()))
-            .role(Role::Button)
-            .aria_label(SharedString::from(label))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(TWISTY))
-            .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, window: &mut Window, cx: &mut App| {
-                cx.stop_propagation();
-                on_toggle(window, cx);
-            })
-            .child(glyph),
+        format!("twisty:{}", shell.key),
+        label.into(),
+        glyph,
+        on_toggle,
     )
-    .into_any_element()
 }
 
 /// `name` with every occurrence of the lower-cased `query` marked; an empty query marks nothing.

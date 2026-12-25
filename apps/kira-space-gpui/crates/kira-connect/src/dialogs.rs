@@ -5,7 +5,6 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, IntoElement, Render, SharedString,
     Subscription, Window,
 };
-use kira_core::per_window::PerWindow;
 use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::common;
@@ -58,9 +57,7 @@ pub(crate) struct Dialogs {
 }
 
 impl Dialogs {
-    pub(crate) fn of(window_key: &str, cx: &mut App) -> Entity<Self> {
-        PerWindow::of(window_key, cx, |_| Self::default())
-    }
+    kira_core::window_default!();
 
     pub(crate) fn open_new(&mut self, cx: &mut Context<Self>) {
         self.new_open = true;

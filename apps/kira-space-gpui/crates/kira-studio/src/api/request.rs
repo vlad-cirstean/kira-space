@@ -129,6 +129,23 @@ pub enum FieldKind {
     File,
 }
 
+/// A form field between the tab's row and the saved one: they differ in the kind alone.
+macro_rules! form_row {
+    ($row:ident, $from:ident, $kind:expr) => {
+        $row {
+            name: $from.name.clone(),
+            kind: $kind,
+            value: $from.value.clone(),
+            path: $from.path.clone(),
+            file_name: $from.file_name.clone(),
+            file_size: $from.file_size,
+            content_type: $from.content_type.clone(),
+            enabled: $from.enabled,
+            description: $from.description.clone(),
+        }
+    };
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FormRow {
@@ -399,17 +416,7 @@ impl HttpState {
             form_data: self
                 .form_data
                 .iter()
-                .map(|f| SavedFormField {
-                    name: f.name.clone(),
-                    kind: f.kind.name().to_owned(),
-                    value: f.value.clone(),
-                    path: f.path.clone(),
-                    file_name: f.file_name.clone(),
-                    file_size: f.file_size,
-                    content_type: f.content_type.clone(),
-                    enabled: f.enabled,
-                    description: f.description.clone(),
-                })
+                .map(|f| form_row!(SavedFormField, f, f.kind.name().to_owned()))
                 .collect(),
             binary_file: self.binary_file.as_ref().map(|f| SavedFile {
                 path: f.path.clone(),
@@ -444,17 +451,7 @@ impl HttpState {
         self.form_data = saved
             .form_data
             .iter()
-            .map(|f| FormRow {
-                name: f.name.clone(),
-                kind: FieldKind::parse(&f.kind),
-                value: f.value.clone(),
-                path: f.path.clone(),
-                file_name: f.file_name.clone(),
-                file_size: f.file_size,
-                content_type: f.content_type.clone(),
-                enabled: f.enabled,
-                description: f.description.clone(),
-            })
+            .map(|f| form_row!(FormRow, f, FieldKind::parse(&f.kind)))
             .collect();
         self.binary_file = saved.binary_file.as_ref().map(|f| BinaryFile {
             path: f.path.clone(),

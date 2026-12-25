@@ -11,6 +11,6 @@ mod rows;
 mod widget;
 
 pub use reorder::{drop_slot, landing, move_key};
-pub use row::{RowShell, matched_text, row_shell, row_shell_marked, row_surface};
+pub use row::{RowShell, matched_text, row_shell, row_shell_marked, row_surface, twisty_button};
 pub use rows::{NodeExtra, TreeNode, TreeRow, flatten, reveal};
 pub use widget::{Tree, tree};
