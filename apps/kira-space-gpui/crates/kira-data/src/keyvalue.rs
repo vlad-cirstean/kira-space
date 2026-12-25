@@ -35,6 +35,7 @@ use crate::paged::{
 };
 use crate::pager::page_size_of;
 use crate::view::{self, patch_tab, say};
+use kira_studio::view_op::Status;
 
 pub(crate) const KIND: &str = "keyvalue";
 
@@ -402,13 +403,16 @@ impl KeyValuePane {
     }
 
     fn loading_panel(&self, cx: &App) -> AnyElement {
-        let title = match self.shown {
-            Some(_) => say(studio::KEY_VALUE_NO_DATA_EMPTY, cx),
-            None => say(common::STATE_LOADING_LOADING, cx),
+        // A read that failed leaves no page, and is not loading either.
+        let loading = self.shown.is_none() && self.state.status != Status::Error;
+        let title = if loading {
+            say(common::STATE_LOADING_LOADING, cx)
+        } else {
+            say(studio::KEY_VALUE_NO_DATA_EMPTY, cx)
         };
         empty_state(title)
             .icon("database")
-            .loading(self.shown.is_none())
+            .loading(loading)
             .fill(true)
             .into_any_element()
     }

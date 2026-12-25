@@ -165,10 +165,8 @@ impl KeyValuePane {
 
     /// Keys or fields loaded, and the last count.
     fn status_line(&self, cx: &App) -> String {
-        let Some(page) = &self.shown else {
-            return String::new();
-        };
-        let args = [("count", Arg::from(page.row_count as i64))];
+        let loaded = self.shown.as_ref().map_or(0, |page| page.row_count);
+        let args = [("count", Arg::from(loaded as i64))];
         let mut line = say_with(studio::KEY_VALUE_STATUS_LOADED_STATUS, &args, cx);
         if let Some(count) = self.state.count {
             let total = count_float(&self.locale(cx), count.value);

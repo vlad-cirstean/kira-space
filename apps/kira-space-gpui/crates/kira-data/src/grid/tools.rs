@@ -2,7 +2,6 @@
 
 use kira_ui::controls::tool_button;
 use kira_ui::row;
-use kira_ui::scale::FILTER_BAR_H;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Height, Separator, Space, Width, separator};
 use std::rc::Rc;
@@ -574,7 +573,7 @@ impl DataView {
             });
         let bar = row(Space::S4)
             .pad_x(Space::S4)
-            .h(px(FILTER_BAR_H))
+            .tall(Height::Bar)
             .child(history)
             .child(
                 div()

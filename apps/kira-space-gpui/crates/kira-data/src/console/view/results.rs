@@ -13,6 +13,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
 use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
+use kira_ui::IconSize;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
@@ -113,12 +114,19 @@ impl ConsoleView {
             .items()
             .iter()
             .any(|r| r.seq == seq && matches!(r.page, Body::KeyValue(_)));
+        let glyph = if planned {
+            "list-tree"
+        } else if listed {
+            "json"
+        } else if keyed {
+            "symbol-key"
+        } else {
+            "table"
+        };
         let name = row(Space::S2)
             .id(("console-result", seq))
             .min_w_0()
-            .children(planned.then(|| icon("list-tree")))
-            .children(listed.then(|| icon("json")))
-            .children(keyed.then(|| icon("symbol-key")))
+            .child(icon(glyph).sized(IconSize::Sm))
             .child(text(label))
             .on_click(move |_, _, cx| {
                 select.update(cx, |view, cx| {
