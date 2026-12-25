@@ -16,7 +16,7 @@ use kira_review::blame::{BlameSource, GitBlame, TaskBlame};
 use kira_review::diff_io::{DiffIo, HeadDiffIo, RevisionDiffIo, WorkingDiffIo};
 use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile, LayerSpec, ReviewSite};
 use kira_review::multi_diff::{MultiDiff, OpenPane};
-use kira_review::review::{CommittedSource, window_review};
+use kira_review::review::{CommittedSource, WorkingSource, window_review};
 use kira_wire::model::TabRecord;
 
 /// What every diff of one tab shares.
@@ -68,6 +68,28 @@ impl Repo {
                 };
                 tabs.open_repo_file(&repo_id, &path, opts, cx);
             });
+        })
+    }
+
+    /// The review layer of an uncommitted file, in the window of its branch.
+    fn working_layer(&self, state: &RepoDiffState, path: &str, cx: &mut App) -> Option<LayerSpec> {
+        let working = state.working.as_ref()?;
+        let branch = window_review(&self.window_key, cx)
+            .filter(|w| w.branch_id == working.branch_id)?
+            .branch;
+        let held = self.held(cx)?;
+        let source = WorkingSource {
+            git: held.git,
+            hold: held.hold,
+            repo_id: held.git_repo_id,
+            branch_id: working.branch_id.clone(),
+            branch,
+            path: path.to_owned(),
+            hash: Default::default(),
+        };
+        Some(LayerSpec {
+            source: Rc::new(source),
+            requests: None,
         })
     }
 
@@ -206,7 +228,9 @@ pub(crate) fn view(
                 (io, Some(go), Some(Repo::blame(&held, right, &path)))
             }
         };
-    let layer = repo.committed_layer(&state, &path, cx);
+    let layer = repo
+        .committed_layer(&state, &path, cx)
+        .or_else(|| repo.working_layer(&state, &path, cx));
     let spec = DiffSpec {
         path,
         prefix: "repo-diff",

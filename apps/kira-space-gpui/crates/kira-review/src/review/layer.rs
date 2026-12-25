@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, Focusable as _, Subscription, Task, WeakEntity, Window,
+    App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, Subscription, Task,
+    WeakEntity, Window,
 };
 use gpui_component::diff::DiffSide;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -26,6 +27,11 @@ const IDS: DiffMarkIds = DiffMarkIds {
     row: "review-hunk-mark",
     rail: "review-line-reviewed",
 };
+
+/// A mark was refused because the file moved on since it was read.
+pub struct MarkMoved;
+
+impl EventEmitter<MarkMoved> for ReviewLayer {}
 
 /// Why the layer shows less than it should.
 #[derive(Clone, PartialEq)]
@@ -346,9 +352,12 @@ impl ReviewLayer {
             end: i64::from(range.end),
         };
         let marked = self.source.mark(range, reviewed, cx);
-        self.marking = Some(cx.spawn(async move |_, _| {
+        self.marking = Some(cx.spawn(async move |this, cx| {
             if let Err(error) = marked.await {
-                kira_core::log::warn("review", "mark failed", Some(&error.as_str()));
+                kira_core::log::warn("review", "mark failed", Some(&error.message.as_str()));
+                if error.moved {
+                    this.update(cx, |_, cx| cx.emit(MarkMoved)).ok();
+                }
             }
         }));
     }
