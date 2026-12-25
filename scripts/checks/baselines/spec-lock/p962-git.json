@@ -11,6 +11,12 @@
       "old": "0496714e54b42e45e7d9cf172d137ffd734738bd",
       "new": "9d1f138d6a2bb9d5b386a745c08a901ce83d67ee",
       "reason": "Add branch picker rows: change request badge, inline rename, tag and stash details"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts",
+      "old": "b816f868053f29a7799d9ce21098effffca63780",
+      "new": "edc6a162190d48d97b6c96bcda67b5a1e0990125",
+      "reason": "Cover the pending-refresh dot and the toolbar tooltips"
     }
   ]
 }

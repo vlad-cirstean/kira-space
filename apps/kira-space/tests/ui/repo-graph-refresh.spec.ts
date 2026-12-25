@@ -6,15 +6,18 @@ import {
   manyRowShas,
   manyRows,
   openPortGraph,
+  PICKER_RESULTS,
   PORT_REPO,
   persistedViewState,
   type Relaunch,
+  refRow,
   refsAtTip,
   restorePortGraph,
   rootRow,
   SHA_A,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
+import { buildGraphStreamChunk, buildPackedChunk } from './support/graphStreamFixture';
 import { trackErrors } from './support/pageErrors';
 
 // How the shared git-ui graph reacts to daemon events and restored state: which repo.changed kinds
@@ -49,6 +52,65 @@ test('refsChanged for the open repo refreshes the graph; other kinds and other r
   await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
   await runCoalesceWindow(page);
   await expect.poll(() => refreshes(page), { timeout: 15_000 }).toBe(before + 1);
+});
+
+test('a refs change dots the refresh button until a refresh ends', async ({ relaunch }) => {
+  const page = await bootOne(relaunch);
+  const button = page.getByRole('button', { name: 'Refresh', exact: true });
+  const dot = button.locator('[data-slot="status-dot"]');
+  await expect(dot).toHaveCount(0);
+  await freezeClock(page);
+
+  await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
+  await expect(dot).toHaveCount(1);
+  await runCoalesceWindow(page);
+  await expect(dot).toHaveCount(0);
+});
+
+test('the fetch, stopped auto-fetch and load more buttons explain themselves', async ({
+  relaunch,
+}) => {
+  const page = await openPortGraph(relaunch, {
+    chunks: [
+      buildGraphStreamChunk(
+        PORT_REPO.repoId,
+        0,
+        buildPackedChunk([rootRow(SHA_A, 'Add the graph column fixture')], {
+          from: 0,
+          dictionary: ['Fake Author', 'fake@example.com'],
+        }),
+        { exhausted: false, remaining: 5, ...{ loaded: 0 } },
+      ),
+    ],
+    results: {
+      'refs.list': {
+        ...PICKER_RESULTS['refs.list'],
+        remoteBranches: [
+          refRow('origin/main', { refname: 'refs/remotes/origin/main', kind: 'remoteBranch' }),
+        ],
+      },
+    },
+  });
+  await expect(row(page, 0)).toBeVisible({ timeout: 15_000 });
+  const tooltip = page.getByRole('tooltip');
+
+  await page.locator('[data-testid="fetch-button"]').hover();
+  await expect(tooltip).toContainText('Fetch origin');
+
+  await page.getByRole('button', { name: /^Load / }).hover();
+  await expect(tooltip).toContainText('Alt-click to load everything remaining.');
+
+  await gitStreamEmit(page, 'autoFetch.changed', {
+    repoId: PORT_REPO.repoId,
+    autoFetch: {
+      state: 'stopped',
+      kind: 'AuthFailed',
+      message: 'denied',
+      at: '2026-01-01T00:00:00Z',
+    },
+  });
+  await page.locator('[data-testid="autofetch-stopped"]').hover();
+  await expect(tooltip).toContainText('Fetch to resume.');
 });
 
 test('a refresh keeps the scroll position', async ({ relaunch }) => {
