@@ -1,8 +1,10 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
 use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::forms::section_heading;
+use kira_ui::mark::caps;
 use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
-use kira_ui::{column, row};
+use kira_ui::{column, row, sr_only};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -695,18 +697,13 @@ impl PlanView {
         )
         .absolute()
         .size_full();
-        let head = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(mark(
-                "ade-links-title",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .line_height(Leading::L18.px())
-                    .child(text(title)),
-            ))
-            .children((!links.archived).then(|| div().relative().child(add).child(anchor)));
+        let heading = (!links.archived).then(|| div().relative().child(add).child(anchor));
+        let head = mark(
+            "ade-links-title",
+            heading
+                .into_iter()
+                .fold(section_heading(title).flush(), |head, add| head.action(add)),
+        );
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
                 let source = ("source", Arg::Text(gap.source.clone()));
@@ -732,7 +729,7 @@ impl PlanView {
         });
         let hint = (!links.sections.is_empty()).then(|| {
             let words = t(cx, space::ADE_LINKS_ROW_HINT, &[]);
-            mark("ade-links-hint", subtle(words))
+            mark("ade-links-hint", sr_only(words))
         });
         let sections: Vec<AnyElement> = links
             .sections
@@ -806,8 +803,9 @@ impl PlanView {
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .line_height(Leading::L18.px())
+                    .text_color(colours::FG_SUBTLE.hsla())
                     .child(icon(glyph))
-                    .child(div().min_w_0().truncate().child(text(title.clone())));
+                    .child(div().min_w_0().truncate().child(caps(title.clone())));
                 let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
                     let rows: Vec<AnyElement> = chunk
                         .iter()
