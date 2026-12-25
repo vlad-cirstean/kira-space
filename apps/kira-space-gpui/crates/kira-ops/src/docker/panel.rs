@@ -17,9 +17,9 @@ use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, DATA_FONT, action_button, empty_state, spinner, status_dot,
+    ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
 };
-use kira_ui::forms::{ToggleItem, form_checkbox, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, search_field, toggle_group};
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
@@ -195,6 +195,7 @@ impl DockerPanel {
         let selected = vec![SharedString::new_static(docker_store.section.key())];
         let weak = cx.weak_entity();
         toggle_group("docker-section", items, selected)
+            .size(ToggleSize::Kira)
             .on_change(move |values, window, cx| {
                 let Some(section) = Section::ALL
                     .into_iter()
@@ -684,7 +685,7 @@ fn group_row(
     let name = project.to_owned();
     let action = |testid: &'static str,
                   glyph: &'static str,
-                  tone: &'static str,
+                  tone: Tone,
                   label: String,
                   group: GroupAction| {
         let targets: Vec<String> = group
@@ -694,7 +695,8 @@ fn group_row(
             .collect();
         let store = store.clone();
         icon_button(testid, glyph, label)
-            .data("tone", tone)
+            .variant(ButtonVariant::Toolbar)
+            .tone(tone)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
                 let action = match group {
@@ -726,14 +728,14 @@ fn group_row(
         (
             "docker-group-start",
             "play",
-            "ok",
+            Tone::Ok,
             common::ACTION_START_ALL_LABEL,
             GroupAction::Start,
         ),
         (
             "docker-group-stop",
             "debug-stop",
-            "error",
+            Tone::Error,
             common::ACTION_STOP_ALL_LABEL,
             GroupAction::Stop,
         ),
@@ -794,12 +796,14 @@ fn container_row(
             "debug-stop",
             action_label(Action::Stop, cx),
         )
-        .data("tone", "error")
+        .variant(ButtonVariant::Toolbar)
+        .tone(Tone::Error)
         .on_press(act(Action::Stop))
         .into_any_element()
     } else {
         icon_button("docker-row-start", "play", action_label(Action::Start, cx))
-            .data("tone", "ok")
+            .variant(ButtonVariant::Toolbar)
+            .tone(Tone::Ok)
             .on_press(act(Action::Start))
             .into_any_element()
     };
@@ -824,8 +828,8 @@ fn container_row(
             el.child(mark(
                 "docker-row-state",
                 div()
-                    .text_scale(TextSize::Xs)
-                    .text_color(colours::FG_SUBTLE.hsla())
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
                     .child(text(container.state.clone())),
             ))
         });
