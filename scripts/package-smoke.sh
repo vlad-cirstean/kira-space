@@ -1,7 +1,7 @@
 #!/bin/sh
 # package-smoke.sh: starts the staged bundle on a virtual X server with a throwaway home. Passes
 # when the shell starts the backend inside the bundle and shows a window, the version and a runner
-# resolve from the bundle, and ending the shell ends the backend. Linux only.
+# resolve from the bundle, and Quit ends both processes. Linux only.
 # Usage: scripts/package-app.sh --stage && scripts/package-smoke.sh [<app>]
 set -eu
 
@@ -76,11 +76,12 @@ got="$("$backend_exe" --version </dev/null)"
 # The backend installs the bundle's runner into the home and starts it.
 pgrep -f "$WORK/home/runner/$VERSION/kira-runner daemon" >/dev/null || die "no runner daemon from the bundle"
 
-# Nothing outside the app can press Quit here, so the shell is ended: the backend must follow it.
-kill -TERM "$SHELL_PID"
+# The app's own Quit, as a user presses it. No window manager runs, so the focus is set by hand.
+xdotool windowfocus --sync "$window"
+xdotool key ctrl+q
 tries=0
 while alive "$SHELL_PID" || alive "$BACKEND_PID"; do
-  [ "$tries" -lt 40 ] || die "processes left after the app ended"
+  [ "$tries" -lt 40 ] || die "processes left after Quit"
   tries=$((tries + 1))
   sleep 1
 done
