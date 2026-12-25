@@ -24,8 +24,9 @@ macro_rules! scale {
 }
 
 scale!(
-    /// The spacing steps, `--kira-s-*`: 2, 4, 6, 8, 12 and 16.
+    /// The spacing steps, `--kira-s-*`: 2, 4, 6, 8, 12 and 16, and none.
     Space {
+        S0 = 0.0,
         S1 = lengths::S_1,
         S2 = lengths::S_2,
         S3 = lengths::S_3,

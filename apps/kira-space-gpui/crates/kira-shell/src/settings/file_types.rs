@@ -6,6 +6,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 
@@ -107,7 +108,7 @@ impl FileTypesPane {
             row(Space::S3)
                 .child(switch)
                 .child(data_text(format!(".{name}")))
-                .child(div().flex_1())
+                .child(spacer())
                 .child(mark(
                     format!("file-types-handler-{name}"),
                     div().child(hint(handler)),
@@ -148,7 +149,7 @@ impl FileTypesPane {
             available,
             cx,
         );
-        let mut head = div().flex().flex_col().child(text(label));
+        let mut head = column(Space::S0).child(text(label));
         if selves > 0 && !on {
             head = head.child(mark(
                 format!("file-types-some-{id}"),

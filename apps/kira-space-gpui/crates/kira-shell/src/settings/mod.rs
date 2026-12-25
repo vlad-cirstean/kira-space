@@ -26,13 +26,14 @@ use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::toned;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use std::ops::Deref;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
@@ -431,7 +432,7 @@ impl Render for SettingsView {
             ),
             None => mark(
                 "settings-footer-status",
-                div().flex_1().child(text(if dirty {
+                spacer().child(text(if dirty {
                     t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[])
                 } else {
                     String::new()

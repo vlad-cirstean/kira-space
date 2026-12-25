@@ -11,6 +11,8 @@ defineProps<{ status: number; statusText?: string }>();
 
 <template>
   <TextTooltip :text="statusHint(status)">
-    <Badge data :variant="statusClass(status)" v-bind="$attrs">{{ status }} {{ statusText }}</Badge>
+    <Badge data :variant="statusClass(status)" :data-tone="statusClass(status)" v-bind="$attrs"
+      >{{ status }} {{ statusText }}</Badge
+    >
   </TextTooltip>
 </template>

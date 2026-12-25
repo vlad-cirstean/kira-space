@@ -51,6 +51,17 @@ pub(crate) fn clear_probe(group: SharedString) -> Option<gpui::AnyElement> {
     }
 }
 
+/// A child that hides the mark around its parent while the pointer is off `group`.
+pub(crate) fn hidden_probe(group: SharedString) -> Option<gpui::AnyElement> {
+    #[cfg(feature = "record")]
+    return Some(probe::hidden(group));
+    #[cfg(not(feature = "record"))]
+    {
+        let _ = group;
+        None
+    }
+}
+
 /// Records the value or placeholder `state`'s input paints, for the look compare. Goes after the
 /// input, inside its box.
 pub fn field_text<M: gpui_base::input::InputModeKind>(

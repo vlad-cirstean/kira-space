@@ -6,6 +6,7 @@ use kira_ui::scale;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -91,10 +92,8 @@ fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement)
         .w(px(scale::EXEC_CAPTION_W))
         .text_color(colours::FG_MUTED.hsla())
         .children(caption);
-    let glyph = div()
-        .flex()
+    let glyph = kira_ui::row(Space::S0)
         .justify_center()
-        .items_center()
         .flex_none()
         .w(px(scale::EXEC_ICON))
         .tall(Height::ControlSm)
@@ -103,7 +102,7 @@ fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement)
         .items_start()
         .child(caption)
         .child(glyph)
-        .child(div().flex_1().min_w_0().child(cell))
+        .child(spacer().min_w_0().child(cell))
 }
 
 /// The raw view's lines: a new one starts at each token the backend marked `wrap`.
@@ -156,7 +155,7 @@ impl ExecCard {
                     .text_color(tone_colour(found).hsla())
                     .child(icon(exec::glyph(found)).sized(IconSize::Xs)),
             )
-            .child(div().min_w_0().flex_1().child(text(words.to_owned())));
+            .child(spacer().min_w_0().child(text(words.to_owned())));
         // Kept in the tree when narrow, so a reader of the card still finds the words.
         let body = if self.narrow {
             body.w(px(0.0)).h(px(0.0)).overflow_hidden()
@@ -318,7 +317,7 @@ impl ExecCard {
             .flex()
             .gap_by(Space::S2)
             .child(caption)
-            .child(div().flex_1().min_w_0().child(cell));
+            .child(spacer().min_w_0().child(cell));
         Some(line.into_any_element())
     }
 
@@ -521,7 +520,7 @@ impl ExecCard {
     fn lines(&self, cx: &mut Context<Self>) -> AnyElement {
         let lines = raw_lines(&self.view.tokens);
         let (on, _) = self.attach(&lines);
-        let mut column = div().flex().flex_col().flex_1().min_w_0();
+        let mut column = column(Space::S0).flex_1().min_w_0();
         for (at, line) in lines.iter().enumerate() {
             let mut command = tokens(line).pl(px(if at == 0 { 0.0 } else { lengths::S_6 }));
             if at + 1 < lines.len() {
@@ -531,8 +530,7 @@ impl ExecCard {
                 command = command.child(slash);
             }
             let mut row = div().flex().items_start().child(
-                div()
-                    .flex_1()
+                spacer()
                     .min_w_0()
                     .child(mark(format!("{}-raw-line", self.prefix), command)),
             );
@@ -631,9 +629,7 @@ impl Render for ExecCard {
         )
         .w_full()
         .h(px(0.0));
-        div()
-            .flex()
-            .flex_col()
+        column(Space::S0)
             .child(measure)
             .child(self.command(cx))
             .children(self.popover(cx))

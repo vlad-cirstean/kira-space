@@ -253,9 +253,7 @@ fn tooltip_body(lines: &[Line]) -> AnyElement {
             div().child(text(line.label.clone())),
         )
         .role(Role::Term, line.label.clone());
-        let value = div()
-            .flex()
-            .flex_col()
+        let value = column(Space::S0)
             .child(mark(
                 "agent-usage-tip-used",
                 div()

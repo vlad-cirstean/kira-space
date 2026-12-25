@@ -16,6 +16,7 @@ use kira_ui::mark::mark;
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 
 use super::draft::merged;
@@ -317,7 +318,7 @@ impl AgentPane {
         row(Space::S3)
             .items_start()
             .child(
-                div().flex_1().child(
+                spacer().child(
                     field(label)
                         .description(t(cx, space::SETTINGS_AGENT_PROVIDER_DESCRIPTION, &[]))
                         .children(select),
