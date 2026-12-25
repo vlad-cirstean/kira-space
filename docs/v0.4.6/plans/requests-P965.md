@@ -342,7 +342,7 @@ Medium:
   node's icon (`kira-data/src/browse.rs`). **Fixed**.
 - `studio-tabs-hover`, `studio-tabs` (failed read): the `Read-write` badge is gone and search and add are
   disabled; web keeps the badge and both enabled. The badge needs loaded rows, the buttons a page.
-  `kira-data/src/grid/tools.rs`.
+  `kira-data/src/grid/tools.rs`. **Fixed**; the badge also no longer asks for a primary key, as the web's does not.
 - Still seen, listed under M5: find bar input 641 px with no search icon or clear button and the note after
   the counter; definition table column widths; no S3 download button; no red filter border on a failed read.
 
