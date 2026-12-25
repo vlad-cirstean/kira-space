@@ -16,7 +16,7 @@ use gpui_component::input::{
     TextareaState,
 };
 
-use crate::controls::{ButtonVariant, action_button};
+use crate::controls::{ButtonSize, ButtonVariant, action_button};
 use crate::forms::{InputSize, SuggestField, SuggestSource, form_checkbox, form_textarea};
 use crate::mark::mark;
 use crate::tokens::lengths;
@@ -504,6 +504,7 @@ impl FieldTable {
             .icon("close")
             .name(self.spec.remove_name.clone())
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .disabled(trailing)
             .on_press(move |_, cx| {
                 table.update(cx, |this, cx| this.remove(at, cx)).ok();
