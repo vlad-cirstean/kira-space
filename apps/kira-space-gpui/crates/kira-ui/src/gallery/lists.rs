@@ -1,18 +1,22 @@
 //! Gallery page of the `lists` family.
 
+use std::rc::Rc;
+
 use gpui::{
-    App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
+    App, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Styled as _, Window, div, px,
 };
 
+use crate::controls::{RowMenu as _, pressable};
 use crate::forms::InputSize;
 use crate::icon::icon;
-use crate::list::{ListRow, drag_ghost, drop_line, virtual_list};
+use crate::list::{ListHandle, ListRow, drag_ghost, drop_line, roving, virtual_list};
 use crate::mark::{mark, text};
 use crate::picker::{
     BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker, combobox,
     picker_popover, project_options, project_picker,
 };
-use crate::style::Density;
+use crate::style::{Density, FocusRing as _};
 use crate::tokens::colours;
 use crate::tree::{
     RowShell, TreeNode, matched_text, row_box, row_shell, row_shell_marked, row_surface, tree,
@@ -101,8 +105,30 @@ fn shell_row() -> impl IntoElement {
         ))
 }
 
+/// Rows a view draws itself: one Tab stop, arrow keys over them, a menu on each.
+fn roving_rows(window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let handle = window.use_keyed_state("gallery-roving", cx, |_, _| ListHandle::new());
+    let handle = handle.read(cx).clone();
+    let keys = roving(sample_rows("roving", 4), &handle);
+    let rows: Vec<_> = (0..4)
+        .map(|index| {
+            let key = format!("roving-{index}");
+            let focus = keys.stop(&key, cx);
+            pressable(SharedString::from(key), &focus, index == 2, None)
+                .row_menu(&focus, Rc::new(|_, _, _| {}))
+                .focus_ring()
+                .px(px(8.0))
+                .child(text(format!("Item {index}")))
+        })
+        .collect();
+    div()
+        .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
+        .children(rows)
+}
+
 impl RenderOnce for Lists {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let drawn_rows = section("Rows drawn by the view", roving_rows(window, cx));
         let row = |label: SharedString, testid: SharedString| {
             mark(testid, div().px(px(8.0)).child(text(label)))
         };
@@ -291,5 +317,6 @@ impl RenderOnce for Lists {
                     .expanded(["src", "docs"])
                     .density(Density::Compact),
             ))
+            .child(drawn_rows)
     }
 }

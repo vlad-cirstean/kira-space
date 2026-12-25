@@ -12,7 +12,7 @@ mod sticky;
 mod virtual_list;
 
 pub use edge::{drag_ghost, drop_line, edge_scroll};
-pub use keys::{NavAction, NavRow, Typeahead, navigate};
+pub use keys::{NavAction, NavRow, Roving, Typeahead, navigate, roving};
 pub use row::{ItemRow, list_row};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};

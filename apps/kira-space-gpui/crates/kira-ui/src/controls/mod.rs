@@ -24,7 +24,7 @@ pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outlin
 pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
-pub use press::{Press, focus_for, pressable};
+pub use press::{MenuAt, Press, RowMenu, focus_for, is_menu_key, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
     clipped, data_of, data_text, field_help, glyph_line, hint, hint_of, inked, inked_medium,
