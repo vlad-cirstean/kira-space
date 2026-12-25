@@ -303,6 +303,11 @@ jobs:
         timeout-minutes: 10
         with:
           bindings: "false"
+          # The backend links Wails, whose cgo packages need the GTK headers even with `-tags server`.
+          gtk: "true"
+          # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
+          go-cache: rust
+          cache-save: "false"
       - uses: ./.github/actions/rust
       - run: sh scripts/ci-apt-install.sh openbox vim less tmux
       # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
@@ -316,12 +321,7 @@ jobs:
           # The backend embeds the built phone page.
           bun run build:mobile
           go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
-      - run: >-
-          bun test ./apps/kira-space-gpui/specs/grid-copy.spec.ts
-          ./apps/kira-space-gpui/specs/parity.spec.ts
-          ./apps/kira-space-gpui/specs/windows.spec.ts
-          ./apps/kira-space-gpui/specs/shell.spec.ts
-          ./apps/kira-space-gpui/specs/terminal.spec.ts
+      - run: bun test ./apps/kira-space-gpui/specs
 
   # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
   app-macos:
