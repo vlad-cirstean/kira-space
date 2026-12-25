@@ -1,7 +1,8 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { clipboard, expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpRequestView } from './support/apiMode';
+import { installClipboardShim } from './support/clipboard';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,6 +110,7 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.collectionsList, response: TREE }];
   const { window: page } = await relaunch({ control: CONTROL });
+  await installClipboardShim(page);
 
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="collection-row"][data-id="col-1"]')).toBeVisible();
@@ -144,4 +146,8 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
   const secondSample = await guidRow.locator('[data-testid="dynamic-values-sample"]').innerText();
   expect(secondSample).toMatch(UUID_RE);
   expect(secondSample).not.toBe(firstSample);
+
+  await emailRow.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => clipboard.read(page)).toBe('{{fake.internet.email}}');
 });
