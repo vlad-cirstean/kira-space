@@ -34,7 +34,9 @@ use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::controls::{ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, action_button};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, action_button, tool_button,
+};
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action, row_press};
 use kira_ui::mark::{mark, text};
@@ -352,11 +354,12 @@ impl ReviewView {
                 .pad_x(Space::S2)
                 .child(text(t(cx, git::REVIEW_STALE_STATUS, &[])))
                 .child(
-                    action_button("review-stale-refresh")
-                        .size(ButtonSize::KiraIcon)
-                        .icon("refresh")
-                        .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-                        .on_press(move |window, cx| refresh(&(), window, cx)),
+                    tool_button(
+                        "review-stale-refresh",
+                        "refresh",
+                        t(cx, common::ACTION_REFRESH_LABEL, &[]),
+                    )
+                    .on_press(move |window, cx| refresh(&(), window, cx)),
                 );
             mark("review-stale-banner", line)
         });
@@ -508,18 +511,20 @@ impl ReviewView {
             .flex()
             .flex_none()
             .child(
-                action_button(format!("{testid}-open-all"))
-                    .size(ButtonSize::KiraIcon)
-                    .icon("diff-multiple")
-                    .name(t(cx, git::COMMIT_OPEN_ALL_CHANGES_TOOLTIP, &[]))
-                    .on_press(move |window, cx| all(&(), window, cx)),
+                tool_button(
+                    format!("{testid}-open-all"),
+                    "diff-multiple",
+                    t(cx, git::COMMIT_OPEN_ALL_CHANGES_TOOLTIP, &[]),
+                )
+                .on_press(move |window, cx| all(&(), window, cx)),
             )
             .child(
-                action_button(format!("{testid}-open-graph"))
-                    .size(ButtonSize::KiraIcon)
-                    .icon("git-commit")
-                    .name(t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]))
-                    .on_press(move |window, cx| graph(&(), window, cx)),
+                tool_button(
+                    format!("{testid}-open-graph"),
+                    "git-commit",
+                    t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]),
+                )
+                .on_press(move |window, cx| graph(&(), window, cx)),
             );
         // Enter on the focused row toggles it (`commit_key`); the header is the pointer's way.
         let header = kira_ui::row(Space::S2)
