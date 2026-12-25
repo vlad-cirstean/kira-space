@@ -105,8 +105,7 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
             };
             div()
                 .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon(glyph).sized(IconSize::Sm))
+                .child(icon(glyph).sized(IconSize::Sm).ink(colours::FG_MUTED))
                 .into_any_element()
         }
     }

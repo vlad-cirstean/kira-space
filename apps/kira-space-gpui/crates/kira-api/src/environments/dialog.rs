@@ -7,6 +7,7 @@ use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::{inked, toned};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
 use std::collections::HashMap;
@@ -427,11 +428,7 @@ impl FileDialog {
             .child(text(label))
             .child(control);
         if let Some(error) = pointer.and_then(|p| self.error_for(p)) {
-            field = field.child(
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_owned())),
-            );
+            field = field.child(toned(Tone::Error, error.to_owned()));
         }
         field
     }
@@ -697,10 +694,7 @@ impl FileDialog {
             .child(div().min_w_0().child(text(name.clone())));
         if secret {
             head = head.child(
-                div()
-                    .pad_x(Space::S2)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, common::SECRET_LABEL, &[]))),
+                inked(colours::FG_SUBTLE, t(cx, common::SECRET_LABEL, &[])).pad_x(Space::S2),
             );
         }
         let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
@@ -750,19 +744,16 @@ impl FileDialog {
                 error.map(|error| {
                     mark(
                         format!("api-agent-hosts-error-{name}"),
-                        div().text_color(colours::ERROR.hsla()).child(text(error)),
+                        toned(Tone::Error, error),
                     )
                 }),
             ));
             block = block.child(
-                div()
-                    .pl(px(32.0))
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(
-                        cx,
-                        workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT,
-                        &[],
-                    ))),
+                inked(
+                    colours::FG_SUBTLE,
+                    t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]),
+                )
+                .pl(px(32.0)),
             );
         }
         mark(format!("api-agent-row-{name}"), block).into_any_element()
@@ -796,10 +787,10 @@ impl FileDialog {
                 cx,
                 workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
             )))
-            .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(say(
-                cx,
-                workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY,
-            ))))
+            .child(inked(
+                colours::FG_SUBTLE,
+                say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY),
+            ))
             .child(self.review("read", cx))
             .child(self.review("write", cx));
         let rows = self.variables();
@@ -811,22 +802,20 @@ impl FileDialog {
             .flex()
             .flex_col()
             .gap_by(Space::S3)
-            .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(say(
-                cx,
-                workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY,
-            ))))
+            .child(inked(
+                colours::FG_SUBTLE,
+                say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY),
+            ))
             .child(reads)
-            .children(self.error_for("/agentAutoApproveReads").map(|e| {
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(e.to_owned()))
-            }))
+            .children(
+                self.error_for("/agentAutoApproveReads")
+                    .map(|e| toned(Tone::Error, e.to_owned())),
+            )
             .child(mark("api-agent-review", review))
-            .children(self.error_for("/agentReview").map(|e| {
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(e.to_owned()))
-            }))
+            .children(
+                self.error_for("/agentReview")
+                    .map(|e| toned(Tone::Error, e.to_owned())),
+            )
             .child(mark("api-agent-variables", list));
         if rows.is_empty() {
             body = body.child(mark(
@@ -870,11 +859,10 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-last-good",
-                    div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                        cx,
-                        workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT,
-                        &[],
-                    ))),
+                    inked(
+                        colours::FG_SUBTLE,
+                        t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
+                    ),
                 )
                 .into_any_element(),
             );
