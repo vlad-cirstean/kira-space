@@ -17,7 +17,7 @@ use crate::layout::{
     Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
     title_band,
 };
-use crate::list::list_row;
+use crate::list::{list_box, list_row};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
@@ -214,6 +214,11 @@ fn headings() -> impl IntoElement {
         )
 }
 
+fn list_boxes() -> impl IntoElement {
+    let rows = (0..12).map(|i| text(format!("Kind {i}")));
+    list_box("gallery-list-box", Height::ListSm).children(rows)
+}
+
 fn list_rows() -> impl IntoElement {
     column(Space::S1)
         .child(
@@ -285,7 +290,7 @@ impl RenderOnce for Panels {
                     "gallery-tabs",
                     vec![
                         TabSpec::new("one", "One"),
-                        TabSpec::new("two", "Two"),
+                        TabSpec::new("two", "Two").count(2).count_tone(Tone::Error),
                         TabSpec::new("three", "Three").disabled(true),
                     ],
                     selected,
@@ -511,6 +516,7 @@ impl RenderOnce for Panels {
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
             .child(section("List rows", 80.0, list_rows()))
+            .child(section("List box", 212.0, list_boxes()))
             .child(section(
                 "Panel with start slot",
                 60.0,

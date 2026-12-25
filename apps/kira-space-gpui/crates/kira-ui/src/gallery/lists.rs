@@ -16,7 +16,8 @@ use crate::picker::{
     BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker, combobox,
     picker_popover, project_options, project_picker,
 };
-use crate::style::{Density, FocusRing as _};
+use crate::scale::Space;
+use crate::style::{Density, FocusRing as _, KiraStyle as _};
 use crate::tokens::colours;
 use crate::tree::{
     RowShell, TreeNode, matched_text, row_box, row_shell, row_shell_marked, row_surface, tree,
@@ -117,7 +118,7 @@ fn roving_rows(window: &mut Window, cx: &mut App) -> impl IntoElement {
             pressable(SharedString::from(key), &focus, index == 2, None)
                 .row_menu(&focus, Rc::new(|_, _, _| {}))
                 .focus_ring()
-                .px(px(8.0))
+                .pad_x(Space::S5)
                 .child(text(format!("Item {index}")))
         })
         .collect();
