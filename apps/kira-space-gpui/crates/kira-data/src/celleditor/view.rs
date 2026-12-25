@@ -13,7 +13,7 @@ use kira_studio::beautify::{self, Mode};
 use kira_studio::celleditor::{self as cells, CellFormat, FORMAT_GROUPS, Generator, Note};
 use kira_studio::path;
 use kira_ui::controls::{
-    ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
+    ActionButton, Badge, BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state,
 };
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::overlay::{point_popover, tooltip_card};
@@ -96,6 +96,7 @@ fn button(
     action_button(testid)
         .icon(glyph)
         .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
         .name(label.clone())
         .tooltip(tooltip_card(label))
         .on_press(move |window, cx| {

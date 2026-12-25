@@ -266,7 +266,6 @@ impl DocumentView {
                 cx,
             ))
             .child(separator(Separator::Gap))
-            .child(add)
             .child(
                 tool_button("document-count", "symbol-number", count_tip)
                     .on_press(press(cx, |view, _, cx| view.count(cx))),
@@ -316,6 +315,8 @@ impl DocumentView {
                 .disabled(!has_page)
                 .on_press(press(cx, |view, _, cx| view.set_all_open(false, cx))),
             )
+            .child(separator(Separator::Gap))
+            .child(add)
             .child(
                 tool_button(
                     "document-toolbar-search",

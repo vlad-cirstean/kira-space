@@ -314,7 +314,7 @@ High:
 - `console`, `console-completion`, `console-error`, `console-find`: the console tab is grey; web tints it with
   the connection colour, as data tabs are tinted here. The colour marks which server a query runs on.
   `ConsoleKind` has no `rail_colour`, so the trait's `None` applies. Fix: implement it with
-  `view::rail_colour`. `kira-data/src/console/view.rs`.
+  `view::rail_colour`. `kira-data/src/console/view.rs`. **Fixed**; `console.spec.ts` asserts `data-color`.
 
 Medium:
 
@@ -322,19 +322,19 @@ Medium:
   22 (result close 16), so headers and find options spread apart. `find_button`, the cell editor's `button`,
   the result close and the calendar button set no `ButtonSize::KiraIcon`. `kira-ui/src/panel/frames.rs`,
   `kira-data/src/celleditor/view.rs`, `kira-data/src/console/view/results.rs`,
-  `kira-data/src/stream/filter.rs`.
+  `kira-data/src/stream/filter.rs`. **Fixed**; result close is `ButtonSize::Inline` (no 16 px size).
 - Toolbar order differs from the web's. Grid: search sits before add and delete, web after
   (`kira-data/src/grid/tools.rs`). Documents: add sits first, web before search
   (`kira-data/src/documents/tools.rs`). Stream: add sits before the page sizes, web after
   (`kira-data/src/stream/tools.rs`). Console: search sits before Saved queries, web after
-  (`kira-data/src/console/view.rs`).
+  (`kira-data/src/console/view.rs`). **Fixed**.
 - `stream-view`: `Offset` and `Since` are labels outside their fields, in the UI font; web draws them as a
-  prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`.
+  prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`. **Fixed**; both boxes 160 px (web `w-40`, the 105 is the input beside the prefix).
 - `console-completion`: popup about 120 px wide, web 430; rows 28 px, web 18; no kind icons. The highlight
   colours the first three letters of each row (`SER`, `SMA`), web the letters that match `sel`. The library's
   default is `highlight_prefix`; set a highlighter from `kira-editor/src/view.rs`
   (`vendor/gpui-component/src/input/popovers/completion_menu.rs`). Kind icons and row size already listed
-  under M5.
+  under M5. Highlight **fixed** (`highlight_characters`); width, row height and icons stay under M5.
 - `console`, `definition-source`: syntax colours differ. Web colours brackets gold, `sum` magenta and `*`,
   `=` and `NOT NULL` grey; GPUI draws brackets and some names white. `kira-editor/src/highlight.rs`,
   `kira-ui/src/theme.rs`.
