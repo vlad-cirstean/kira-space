@@ -26,6 +26,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Pick, ToggleVariant, pick_select};
 use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::panel::toolbar;
 use kira_ui::tokens::colours;
 
 use super::pane::tipped_segmented;
@@ -275,14 +276,7 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad_x(Space::S3)
-            .pad_y(Space::S2)
-            .child(group);
+        let mut bar = toolbar().child(group);
         if shown == "code" {
             bar = bar.child(
                 pick_select(
@@ -305,12 +299,13 @@ impl HttpView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.beautify(window, cx)).ok();
             });
-            bar = bar.child(div().flex_1()).child(beautify);
+            bar = bar.end(beautify);
         }
         let caption = self.content_type_caption(cx).map(|caption| {
             let line = inked(colours::FG_SUBTLE, caption)
                 .text_scale(TextSize::Sm)
-                .pad_x(Space::S3);
+                .pad_x(Space::S3)
+                .pb(Space::S2.px());
             mark("http-body-content-type-caption", line)
         });
         let content = match mode {
