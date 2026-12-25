@@ -4,8 +4,8 @@
  * prints the named crates and everything depending on them. Every hit fails.
  *
  * Each member declares `[package.metadata.kira] layer`, so a new crate cannot escape the rules.
- * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) never depend on
- * `kira-backend`. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other
+ * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) depend on
+ * `kira-backend` in tests only. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other
  * crate of this repo, the `core` crate on no `widget` or `slice`. Outside a `test` crate, only a
  * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and
  * the app where it starts it.
@@ -60,7 +60,8 @@ function dependencyHits(
   const theirs = inner ? layers.get(d.name) : undefined;
   if (layer === 'slice' && theirs === 'slice')
     hits.push(`slice depends on slice ${d.name}; move the shared part down`);
-  if (VIEW_LAYERS.has(layer) && d.name === BACKEND)
+  // A dev-dependency stays in tests, which drive a view on the fake backend.
+  if (VIEW_LAYERS.has(layer) && d.name === BACKEND && d.kind !== 'dev')
     hits.push(`a ${layer} crate depends on ${BACKEND}; views go through queries`);
   if (inner && layer === 'i18n') hits.push(`the i18n crate depends on ${d.name}; it stands alone`);
   if (theirs && BARRED[layer]?.includes(theirs))
