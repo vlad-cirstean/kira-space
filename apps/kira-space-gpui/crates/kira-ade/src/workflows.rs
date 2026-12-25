@@ -1,6 +1,7 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
 use kira_ui::controls::{Tone, caption, hint, muted, toned};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -416,7 +417,7 @@ impl WorkflowsPage {
                 .id(("ade-wf-row-error", at))
                 .flex_none()
                 .text_color(colours::ERROR.hsla())
-                .tooltip(tooltip(e.message.clone(), None))
+                .delayed_tooltip(tooltip(e.message.clone(), None))
                 .child(mark("ade-wf-row-error", div().child(icon("error"))))
         });
         let head = row(Space::S3)

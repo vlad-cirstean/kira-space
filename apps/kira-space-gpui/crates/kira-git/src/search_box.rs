@@ -6,6 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, deferred, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::short_sha;
 use kira_core::text::{t, toggle_items};
@@ -15,6 +16,9 @@ use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::Tone;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
@@ -22,12 +26,15 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
 use kira_ui::overlay::surface::Surface as _;
-use kira_ui::tokens::{colours, lengths, numbers};
+use kira_ui::scale::Height;
+use kira_ui::scale::LIST_MAX_H;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::{colours, numbers};
 
 /// Rows a section draws; the rest is counted.
 const SECTION_CAP: usize = 50;
 const PANEL_WIDTH: f32 = 480.0;
-const PANEL_MAX_HEIGHT: f32 = 320.0;
 
 pub(crate) enum SearchEvent {
     /// Show this commit.
@@ -286,12 +293,9 @@ impl SearchBox {
             Some(at) => field.active_descendant(&format!("search-option-{at}")),
             None => field,
         };
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
+        let mut row = kira_ui::row(Space::S2)
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .child(mark("search-input", div().flex_1().min_w_0().child(field)));
         let toggles = [
             (
@@ -362,13 +366,7 @@ impl SearchBox {
                 }),
         );
         if let Some(count) = self.count_label(cx) {
-            row = row.child(mark(
-                "search-count",
-                div()
-                    .whitespace_nowrap()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(count)),
-            ));
+            row = row.child(mark("search-count", muted(count).whitespace_nowrap()));
         }
         let this = cx.entity().downgrade();
         row.child(
@@ -412,12 +410,7 @@ impl SearchBox {
 
     fn option(&self, at: usize, hit: Hit, cx: &mut Context<Self>) -> AnyElement {
         let on = self.cursor.selected == Some(at);
-        let muted = |content: String| {
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(content))
-        };
+        let muted = |content: String| muted(content).flex_none();
         let (mut body, fields, name) = match &hit {
             Hit::Ref(found) => {
                 let glyph = match found.row.kind.as_str() {
@@ -465,9 +458,9 @@ impl SearchBox {
             .aria_selected(on)
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .h(px(lengths::ROW_HEIGHT))
-            .px(px(lengths::S_4))
+            .gap_by(Space::S2)
+            .tall(Height::Row)
+            .pad_x(Space::S4)
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.select(&hit, cx)));
         let row = if on {
@@ -485,15 +478,7 @@ impl SearchBox {
     fn footers(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let search = self.search.read(cx);
         let note = |id: &'static str, content: String| {
-            mark(
-                id,
-                div()
-                    .px(px(lengths::S_4))
-                    .py(px(lengths::S_1))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(content)),
-            )
-            .into_any_element()
+            mark(id, muted(content).pad_x(Space::S4).pad_y(Space::S1)).into_any_element()
         };
         let mut out = Vec::new();
         if search.tail_stale() {
@@ -566,10 +551,7 @@ impl SearchBox {
             let said = error
                 .rsplit_once(": ")
                 .map_or(error.as_str(), |(_, said)| said);
-            let body = div()
-                .p(px(lengths::S_4))
-                .text_color(colours::ERROR.hsla())
-                .child(text(said.to_owned()));
+            let body = toned(Tone::Error, said.to_owned()).pad(Space::S4);
             return Some(mark("search-error", body).into_any_element());
         }
         if !self.visible(cx) {
@@ -577,16 +559,12 @@ impl SearchBox {
         }
         let sections = self.sections(cx);
         let empty = sections.is_empty();
-        let mut list = div()
-            .id("search-listbox")
-            .role(Role::ListBox)
-            .flex()
-            .flex_col();
+        let mut list = v_flex().id("search-listbox").role(Role::ListBox);
         if self.search.read(cx).searching() {
             list = list.child(mark(
                 "search-status",
                 div()
-                    .px(px(lengths::S_4))
+                    .pad_x(Space::S4)
                     .child(text(t(cx, common::SEARCHING_LOADING, &[]))),
             ));
         }
@@ -608,20 +586,18 @@ impl SearchBox {
                     git::SEARCH_HIDDEN_HINT,
                     &[("count", Arg::Count(section.hidden as i64))],
                 );
-                list = list.child(div().px(px(lengths::S_4)).child(text(hidden)));
+                list = list.child(div().pad_x(Space::S4).child(text(hidden)));
             }
         }
         if empty {
             let none = t(cx, common::STATE_NO_MATCHES_EMPTY, &[]);
-            list = list.child(div().px(px(lengths::S_4)).child(text(none)));
+            list = list.child(div().pad_x(Space::S4).child(text(none)));
         }
         let label = t(cx, common::SEARCH_RESULTS_ARIA, &[]);
         let list = mark("search-listbox", list).role(Role::ListBox, label);
-        let body = div()
+        let body = v_flex()
             .id("search-results-scroll")
-            .flex()
-            .flex_col()
-            .max_h(px(PANEL_MAX_HEIGHT))
+            .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
             .child(list)
             .children(self.footers(cx))
@@ -634,7 +610,7 @@ impl Render for SearchBox {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let row = self.row(cx);
         let panel = self.panel(cx).map(|panel| {
-            div().absolute().top_full().left(px(lengths::S_4)).child(
+            div().absolute().top_full().left(Space::S4.px()).child(
                 deferred(
                     div()
                         .w(px(PANEL_WIDTH))

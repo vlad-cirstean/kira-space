@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::caption;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::{Extent, IconSize, Space};
@@ -96,7 +97,7 @@ impl PlanView {
             .role(Role::Button)
             .flex_none()
             .cursor_pointer()
-            .tooltip(tooltip_of(tip))
+            .delayed_tooltip(tooltip_of(tip))
             .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
             .children(elapsed.map(|elapsed| {

@@ -15,6 +15,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
@@ -79,7 +80,7 @@ fn tipped(id: &'static str, tip: SharedString, content: impl IntoElement) -> Any
     div()
         .id(id)
         .flex_none()
-        .tooltip(tooltip_of(tooltip_card(tip)))
+        .delayed_tooltip(tooltip_of(tooltip_card(tip)))
         .child(content)
         .into_any_element()
 }

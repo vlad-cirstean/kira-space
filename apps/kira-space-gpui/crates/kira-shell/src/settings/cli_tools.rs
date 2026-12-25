@@ -20,6 +20,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{GIT_HOST_SERVICE_TOOLS, Tool, ToolsArgs};
 
@@ -81,7 +82,7 @@ impl CliToolsPane {
                     .flex()
                     .items_center()
                     .gap_by(Space::S3)
-                    .child(div().flex_1().child(text(tool.label.clone())))
+                    .child(spacer().child(text(tool.label.clone())))
                     .child(
                         badge(format!("cli-tool-status-{provider}"))
                             .variant(variant)
@@ -122,7 +123,7 @@ impl CliToolsPane {
                 step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
             let command = step.command.clone();
             steps = steps.child(
-                div().flex().flex_col().child(hint(label)).child(
+                column(Space::S0).child(hint(label)).child(
                     row(Space::S2)
                         .child(data_text(step.command.clone()).flex_1().min_w_0())
                         .child(

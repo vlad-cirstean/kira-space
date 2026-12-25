@@ -1,5 +1,9 @@
 //! The files of one branch row: the tree beside the viewer, the name filter and the launchers.
 
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -7,7 +11,7 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, IntoElement,
     ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -29,7 +33,7 @@ use kira_ui::forms::{search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{TreeNode, tree};
 use kira_wire::Method;
 use kira_wire::adewire::BranchArgs;
@@ -55,7 +59,6 @@ const SEARCH: Duration = Duration::from_millis(150);
 const WIDTH_KEY: &str = "kira.ade.files.paneWidth";
 const WIDTH: f32 = 220.0;
 const MIN_TREE: f32 = 140.0;
-const MIN_VIEWER: f32 = 160.0;
 
 fn query<A, R>(method: Method<(A,), R>, args: A, cx: &mut App) -> Option<Query<R>>
 where
@@ -509,12 +512,9 @@ impl TaskFiles {
             t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]),
             t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
-        div()
-            .flex()
+        row(Space::S2)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_2))
+            .pad(Space::S2)
             .children(main.then(|| {
                 hinted(
                     "ade-files-main",
@@ -526,7 +526,7 @@ impl TaskFiles {
             .child(self.mode(cx))
             .child(
                 div()
-                    .w(px(224.0))
+                    .w(Width::W56.px())
                     .children((!self.searching).then_some(filter)),
             )
             .child(div().flex_1())
@@ -672,7 +672,8 @@ impl Render for TaskFiles {
         let right = div().size_full().min_h_0().child(self.viewer.clone());
         let width = Persisted::read::<f64>(WIDTH_KEY, cx).map_or(WIDTH, |w| w as f32);
         let room = f32::from(window.viewport_size().width);
-        let max = (room - MIN_VIEWER).max(MIN_TREE);
+        let min_viewer = f32::from(Width::W40.px());
+        let max = (room - min_viewer).max(MIN_TREE);
         let shown = width.clamp(MIN_TREE, max);
         let panes = split_panes(
             "ade-files-split",
@@ -684,7 +685,7 @@ impl Render for TaskFiles {
                     .fixed()
                     .divider_label(t(cx, space::ADE_FILES_RESIZE_LABEL, &[]))
                     .divider_testid("ade-files-resize-handle"),
-                SplitPane::new(right).min_size(MIN_VIEWER),
+                SplitPane::new(right).min_size(min_viewer),
             ],
         )
         .on_resize(move |sizes, _, cx| {

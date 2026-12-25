@@ -1,5 +1,6 @@
 //! What a host draws over the modified side of a diff: cards under lines and marks on line numbers.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -160,7 +161,7 @@ fn row_above(
             .items_center()
             .px_2()
             .cursor_pointer()
-            .tooltip(tooltip(row.hint.clone(), None))
+            .delayed_tooltip(tooltip(row.hint.clone(), None))
             .on_click(move |_: &ClickEvent, _, cx| {
                 view.update(cx, |_, cx| cx.emit(DiffLineAction::Row(index)));
             })
@@ -193,7 +194,7 @@ fn number(
         .items_center()
         .justify_end()
         .cursor_pointer()
-        .tooltip(tooltip(hint, None))
+        .delayed_tooltip(tooltip(hint, None))
         .on_click(move |_: &ClickEvent, _, cx| {
             view.update(cx, |_, cx| cx.emit(DiffLineAction::Number(line)));
         });

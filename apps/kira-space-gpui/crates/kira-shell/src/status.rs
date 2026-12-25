@@ -150,13 +150,13 @@ fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
         .map(|((id, usage), label)| {
             let row = div()
                 .flex()
-                .child(div().flex_1().child(text(label)))
+                .child(spacer().child(text(label)))
                 .children(cells(figures(usage), true));
             mark("app-metrics-row", row).data("group", id)
         });
     mark(
         "app-metrics-breakdown",
-        div().flex().flex_col().child(head).children(rows),
+        kira_ui::column(Space::S0).child(head).children(rows),
     )
     .into_any_element()
 }
@@ -226,7 +226,10 @@ impl Render for MetricsItem {
                     .flex()
                     .gap_by(Space::S2)
                     .child(figure("app-metrics-cpu", cpu, 36.0))
-                    .child(div().child(text("·")))
+                    .child(kira_ui::controls::toned(
+                        kira_ui::controls::Tone::Muted,
+                        "·",
+                    ))
                     .child(figure("app-metrics-mem", memory, 60.0)),
             )
             .into_any_element()

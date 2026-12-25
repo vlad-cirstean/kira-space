@@ -112,7 +112,7 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
             .child(div().min_w_0().child(text(shown)));
         mark(format!("{row}-{}", v.name), line)
     });
-    div().child(mark(testid, div().flex().flex_col().children(lines)))
+    div().child(mark(testid, column(Space::S0).children(lines)))
 }
 
 impl Render for Details {

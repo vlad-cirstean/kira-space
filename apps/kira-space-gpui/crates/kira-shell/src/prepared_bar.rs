@@ -153,9 +153,7 @@ impl PreparedTerminal {
 impl Render for PreparedTerminal {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bar = self.script(cx).map(|script| self.bar(script, cx));
-        div()
-            .flex()
-            .flex_col()
+        column(Space::S0)
             .size_full()
             .children(bar)
             .child(div().flex_1().min_h_0().child(self.view.clone()))

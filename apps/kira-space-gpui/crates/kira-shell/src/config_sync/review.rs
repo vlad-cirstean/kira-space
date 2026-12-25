@@ -325,10 +325,8 @@ impl ReviewWindow {
                 modules.push(&row.module);
             }
         }
-        let mut list = div()
+        let mut list = column(Space::S0)
             .id("config-sync-list")
-            .flex()
-            .flex_col()
             .flex_none()
             .w(px(kira_ui::scale::REVIEW_LIST_W))
             .min_h_0()
@@ -368,7 +366,7 @@ impl ReviewWindow {
             .size_full()
             .min_h_0()
             .child(list.thumbs())
-            .child(div().flex_1().min_w_0().min_h_0().child(diff))
+            .child(spacer().min_w_0().min_h_0().child(diff))
             .into_any_element()
     }
 }
@@ -408,10 +406,8 @@ impl Render for ReviewWindow {
                         .ok();
                 }
             });
-        let title = div()
-            .flex()
+        let title = row(Space::S0)
             .flex_none()
-            .items_center()
             .tall(Height::TitleBar)
             .pl(px(kira_ui::scale::TITLEBAR_INSET_LEFT))
             .bg(colours::BG_CHROME.hsla())
@@ -420,9 +416,7 @@ impl Render for ReviewWindow {
                 div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
             ));
         let content = self.content(preview, cx);
-        let mut view = div()
-            .flex()
-            .flex_col()
+        let mut view = column(Space::S0)
             .size_full()
             .bg(colours::BG.hsla())
             .child(title);
@@ -437,7 +431,7 @@ impl Render for ReviewWindow {
         }
         mark(
             "config-sync-window",
-            view.child(div().flex_1().min_h_0().child(content)).child(
+            view.child(spacer().min_h_0().child(content)).child(
                 row(Space::S2)
                     .flex_none()
                     .pad_x(Space::S3)
@@ -445,7 +439,7 @@ impl Render for ReviewWindow {
                     .border_t(px(HAIRLINE))
                     .border_color(colours::BORDER.hsla())
                     .child(mark("config-sync-commit", div().child(text(footer_commit))))
-                    .child(div().flex_1())
+                    .child(spacer())
                     .child(cancel)
                     .child(pull),
             ),

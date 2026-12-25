@@ -54,9 +54,29 @@ read from the first failing step, not debugged.
 | wire | behaviour | Element, state or value missing or different (first failing step) | 1 | `github-links-browser` 59: fixed, passes and left the pending list |
 | wire | UI harness | Spec drives the browser page (`webPage`) | 1 | `graph-blank-rows` 320: stays pending, it races the browser layout worker and GPUI has none |
 
+State: `studio/tooltips` 75 and `studio/grid-commit-in-flight` 153 pass on GPUI and left the pending list.
+
+Main GPUI rows, rerun on the chapter tip (line numbers have moved since the run above):
+
+- Closed, green: `repos.rs` (29); behaviour except the rows below, `ade-v2-card-icons` 113 among them (fixed: hover
+  actions read as hidden until hover or keyboard focus); `text no mark records` (2); title bar (1); mocks (1);
+  `ade-v2-task-files-window` 218,230; `studio-mcp-copy` 12,39.
+- Open, plain Markdown by owner decision: `ade-v2-details-files` 40,87, `ade-v2-handover` 64, `ade-v2-notes`
+  112,134,148,166,203, `ade-v2-panel` 212, `ui-leftovers` 70; `[contenteditable]` in `ade-v2-archived` 89 and
+  `ade-v2-notes` 185.
+- Open, marks cannot express it: `ade-v2-notes` 81 (role `strong` inside Markdown) and 224 (option `level`, bullet
+  text), `ade-v2-links-strip` 261 (`id`, `aria-describedby`), `ade-v2-proof-chain` 157 (`aria-roledescription`),
+  `ade-v2-task-files-window` 22 (`class`), `ade-v2-last-said` 129 (line clamp), `ade-v2-task-title-line` 61 (line height).
+- Open, `webPage`: `ade-v2-details-links` 193,206, `ade-v2-later` 72, `ade-v2-notes` 274, `ade-v2-task-file-edit` 183.
+- Open, `ui-leftovers` 601: the test host finishes the formatting inside the click, so the indicator never shows. The
+  200,000-row body then costs seconds a frame (the editor's line probe colours the whole document each frame) and the
+  soft wrap outlasts the 120-frame settle.
+
 ## Web driver (15 failed)
 
 All 15 fail again in one rerun with 1 worker. Causes not debugged; no comparison with an older tree.
+
+State: every main row passes on the chapter tip (`slick-grid` in `ui-timing`).
 
 | Owner | Spec and line | First failing step |
 |---|---|---|
@@ -90,8 +110,9 @@ Close press on the only window hides it. After reopen:
 - Grid cell edit, staged: kept after reopen; not written to `kira.db`.
 - Task note draft in the composer: kept after reopen; not written to `kira.db`.
 - Repository file edit, unsaved: closing its window asks "Close window with unsaved changes".
-- Quit key with the cell edit and note draft pending: app ends with code 0 and asks nothing, so both are lost. Not
-  compared with the web app; owner main to decide whether that is intended.
+- Quit key with the cell edit and note draft pending: app ends with code 0 and asks nothing, so both are lost. The
+  web app does the same: its quit gate counts live work and unsaved repository files only (`useUnsavedClose.ts`), and
+  both drafts live in memory only. Parity; nothing changed.
 
 ## Speed
 

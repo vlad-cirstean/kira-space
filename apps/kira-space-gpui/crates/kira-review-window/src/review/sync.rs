@@ -1,12 +1,15 @@
 //! The strip of the header that says where the branch and its base stand against the remote, with
 //! Fetch and a fast-forward of the side that is behind.
 
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::row;
+use kira_ui::scale::Space;
 use std::time::Duration;
 
 use super::error_line;
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -22,7 +25,7 @@ use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::adewire::{
     BranchArgs, ChangeRequestsResult, RefSync, ReviewSync, ReviewUpdateLocalArgs,
     ReviewWindowTarget,
@@ -283,7 +286,7 @@ pub(super) fn hinted_pill(
     div()
         .id(SharedString::from(format!("{testid}-hint")))
         .flex_none()
-        .tooltip(tooltip(hint.into(), None))
+        .delayed_tooltip(tooltip(hint.into(), None))
         .child(pill)
 }
 
@@ -309,12 +312,7 @@ impl Render for SyncStrip {
         let Some(sync) = self.sync.as_ref().and_then(|q| q.state(cx).data).cloned() else {
             return div().into_any_element();
         };
-        let mut strip = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .min_w_0()
-            .gap(px(lengths::S_3));
+        let mut strip = row(Space::S3).flex_none().min_w_0();
         if !sync.remote.is_empty() {
             strip = strip.child(self.fetch_button(&sync, cx));
         }

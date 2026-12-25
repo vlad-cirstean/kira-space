@@ -48,11 +48,6 @@ use kira_git_state::session::{SessionRelease, forget_window};
 use kira_i18n::messages::catalog::common;
 use kira_wire::model::TabRecord;
 
-/// The web's icon edge in rows and view heads; the icon box's own is larger.
-pub(crate) const ICON: f32 = 13.0;
-/// The web's edge for a row's trailing state glyphs.
-pub(crate) const ICON_SM: f32 = 12.0;
-
 pub struct GitSlice;
 
 /// The windows that hold git state, by the key it is kept under.

@@ -8,12 +8,14 @@ use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::scale;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 
 use crate::settings_dialog;
@@ -52,13 +54,7 @@ impl HostIndicator {
             .map(|host| {
                 let line = popover_row()
                     .child(state_dot(&host.state, cx))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(host.name.clone())),
-                    )
+                    .child(spacer().min_w_0().truncate().child(text(host.name.clone())))
                     .child(muted(t(cx, state_label(&host.state), &[])).flex_none());
                 mark(format!("host-indicator-row-{}", host.id), line)
             })
@@ -79,10 +75,8 @@ impl HostIndicator {
             .flush(true)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
             .child(
-                div()
+                column(Space::S0)
                     .id("host-indicator-list")
-                    .flex()
-                    .flex_col()
                     .max_h(px(scale::LIST_MAX_H))
                     .overflow_y_scroll()
                     .children(rows)
