@@ -1,18 +1,24 @@
 //! The selected commit beside the graph: its subject and facts, the rest behind "Show more", and
 //! the files it changed.
 
+use gpui_component::v_flex;
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::toolbar;
+use kira_ui::scale::Height;
+use kira_ui::scale::Radius;
+use kira_ui::scale::Space;
 use std::ops::Range;
 
 use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, EventEmitter, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
-use gpui_component::ActiveTheme as _;
+
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -21,17 +27,19 @@ use kira_git_state::store::DecorationRef;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_loading};
 
 /// What the host of pull requests is called.
 struct Words {
@@ -231,7 +239,7 @@ impl CommitPane {
             .for_commit(&commit.sha)
             .and_then(<[_]>::first)
             .map(|r| (r.number, r.title.clone(), r.state.clone()));
-        let mut head = pane_head().child(div().flex_1().min_w_0().truncate().child(mark(
+        let mut head = toolbar().child(div().flex_1().min_w_0().truncate().child(mark(
             "meta-subject",
             div().child(text(commit.subject.clone())),
         )));
@@ -276,18 +284,14 @@ impl CommitPane {
         if let Some(suffix) = suffix {
             line = format!("{line} {suffix}");
         }
-        mark(
-            "meta-identity",
-            div().text_color(colours::FG_MUTED.hsla()).child(text(line)),
-        )
-        .into_any_element()
+        mark("meta-identity", muted(line)).into_any_element()
     }
 
     fn body(&self, body: &str, cx: &mut Context<Self>) -> AnyElement {
-        let mut column = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut column = kira_ui::column(Space::S4);
         let mut link = 0usize;
         for paragraph in body.split("\n\n").map(str::trim).filter(|p| !p.is_empty()) {
-            let mut lines = div().flex().flex_col();
+            let mut lines = v_flex();
             for line in paragraph.lines() {
                 let found = links(line);
                 if found.is_empty() {
@@ -333,32 +337,20 @@ impl CommitPane {
         let rows = trailers.iter().map(|trailer| {
             div()
                 .flex()
-                .gap(px(lengths::S_3))
-                .child(
-                    div()
-                        .flex_none()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(trailer.token.clone())),
-                )
+                .gap_by(Space::S3)
+                .child(muted(trailer.token.clone()).flex_none())
                 .child(div().min_w_0().child(text(trailer.value.clone())))
         });
-        mark("meta-trailers", div().flex().flex_col().children(rows)).into_any_element()
+        mark("meta-trailers", v_flex().children(rows)).into_any_element()
     }
 
     /// A term and its value, as the web's description list.
     fn term(name: String, value: impl IntoElement) -> AnyElement {
-        let label = mark(
-            "meta-term",
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(name.clone())),
-        )
-        .role(Role::Term, name);
+        let label = mark("meta-term", muted(name.clone()).flex_none()).role(Role::Term, name);
         div()
             .flex()
             .items_start()
-            .gap(px(lengths::S_3))
+            .gap_by(Space::S3)
             .child(label)
             .child(div().flex_1().min_w_0().child(value))
             .into_any_element()
@@ -431,10 +423,7 @@ impl CommitPane {
                     let (state, variant) = change_request_state(&request.state, cx);
                     let number = request.number;
                     let view = cx.weak_entity();
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_2))
+                    kira_ui::row(Space::S2)
                         .child(
                             badge("meta-change-request-state")
                                 .variant(variant)
@@ -453,7 +442,7 @@ impl CommitPane {
                                 }),
                         )
                 });
-                Some(div().flex().flex_col().children(rows).into_any_element())
+                Some(v_flex().children(rows).into_any_element())
             }
         }
     }
@@ -484,13 +473,13 @@ impl CommitPane {
                 div()
                     .flex()
                     .items_center()
-                    .h(px(lengths::CONTROL_H_SM))
-                    .px(px(lengths::S_2))
-                    .rounded(px(lengths::RADIUS_SM))
+                    .tall(Height::ControlSm)
+                    .pad_x(Space::S2)
+                    .round(Radius::Sm)
                     .bg(colours::BG_INPUT.hsla())
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
-                    .font_family(cx.theme().mono_font_family.clone())
+                    .font_data()
                     .font_weight(FontWeight::NORMAL)
                     .child(text(short_sha(&commit.sha).to_owned())),
             )
@@ -518,13 +507,10 @@ impl CommitPane {
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| this.open_all(cx)).ok();
             });
-        div()
-            .flex()
+        kira_ui::row(Space::S4)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_4))
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
             .child(toggle)
             .child(div().flex_1())
             .child(copy)
@@ -545,17 +531,14 @@ impl CommitPane {
 
     fn meta(&self, commit: &CommitDetail, cx: &mut Context<Self>) -> AnyElement {
         let head = self.head(commit, cx);
-        let mut inner = div()
+        let mut inner = kira_ui::column(Space::S2)
             .id("commit-meta-scroll")
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .px(px(lengths::S_5));
+            .pad_x(Space::S5);
         if self.expanded {
-            inner = inner.py(px(lengths::S_3));
+            inner = inner.pad_y(Space::S3);
             if !commit.body.trim().is_empty() {
                 inner = inner.child(self.body(&commit.body, cx));
             }
@@ -572,9 +555,7 @@ impl CommitPane {
         let footer = self.footer(commit, cx);
         mark(
             "commit-meta",
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_none()
                 .min_h_0()
                 .overflow_hidden()
@@ -743,16 +724,14 @@ impl Render for CommitPane {
         let commit = detail.detail().cloned();
         let selected = detail.sha().is_some();
         let failed = error.is_some();
-        let mut pane = div().flex().flex_col().size_full().min_h_0();
+        let mut pane = v_flex().size_full().min_h_0();
         if let Some(error) = error {
             let params = [("error", Arg::from(error.as_str()))];
             let message = t(cx, git::DETAIL_LOAD_ERROR_ERROR, &params);
             pane = pane.child(
-                div()
-                    .id("detail-error")
-                    .role(Role::Alert)
-                    .p(px(lengths::S_4))
-                    .text_color(colours::ERROR.hsla())
+                alert(AlertVariant::Error)
+                    .strip(true)
+                    .testid("detail-error")
                     .child(text(message)),
             );
         }

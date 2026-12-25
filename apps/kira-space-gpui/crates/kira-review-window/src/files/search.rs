@@ -1,6 +1,11 @@
 //! Content search of the worktree: the query, its options and the matches as they stream in.
 
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
@@ -410,11 +415,8 @@ impl Search {
             t(cx, common::ACTION_SEARCH_LABEL, &[]),
             t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         );
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .p(px(lengths::S_2))
+        kira_ui::row(Space::S1)
+            .pad(Space::S2)
             .child(div().flex_1().min_w_0().child(field))
             .children(options)
             .child(run)
@@ -433,16 +435,13 @@ impl Search {
         let list = virtual_list(
             PREFIX,
             list_rows.clone(),
-            px(lengths::ROW_HEIGHT),
+            Height::Row.px(),
             move |at, _, cx| {
                 let key = &keys[at.index].key;
                 let focus = stops.row_focus(key, at.active, cx);
                 let chosen = selected.as_ref() == Some(key);
-                let body = div()
-                    .flex()
-                    .items_center()
+                let body = kira_ui::row(Space::S2)
                     .size_full()
-                    .gap(px(lengths::S_2))
                     .track_focus(&focus)
                     .when(chosen, |el| el.bg(colours::SELECT.hsla()));
                 let marked = match drawn[at.index] {
@@ -520,16 +519,14 @@ fn file_row(
     };
     let count = text(SharedString::from(group.matches.len().to_string()));
     let cut = group.truncated.then(|| {
-        let plus = div()
+        let plus = muted("+")
             .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
-            .text_color(colours::FG_MUTED.hsla())
-            .delayed_tooltip(kira_ui::overlay::tooltip(cut_tip, None))
-            .child(text("+"));
+            .delayed_tooltip(kira_ui::overlay::tooltip(cut_tip, None));
         mark("ade-files-search-cut", plus)
     });
     let row = body
-        .pl(px(lengths::S_3))
-        .pr(px(lengths::S_3))
+        .pl(Space::S3.px())
+        .pr(Space::S3.px())
         .child(icon(chevron))
         .child(file_icon(group.path.clone()))
         .child(
@@ -558,14 +555,8 @@ fn match_row(group: &FileMatches, n: usize, body: gpui::Div) -> kira_ui::mark::M
         text(SharedString::from(found.preview.clone())).highlights([(match_range(found), style)]);
     let row = body
         .pl(px(lengths::S_3 + lengths::ICON_BOX))
-        .pr(px(lengths::S_3))
-        .child(
-            div()
-                .flex_none()
-                .min_w(px(40.0))
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(SharedString::from(at))),
-        )
+        .pr(Space::S3.px())
+        .child(muted(SharedString::from(at)).flex_none().min_w(px(40.0)))
         .child(div().min_w_0().truncate().child(preview));
     mark("ade-files-search-row", row)
         .data("path", group.path.clone())
@@ -586,9 +577,7 @@ impl Render for Search {
                 div().child(alert(variant).strip(true).child(text(message))),
             )
         });
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .size_full()
             .min_h_0()
             .child(self.bar(cx))

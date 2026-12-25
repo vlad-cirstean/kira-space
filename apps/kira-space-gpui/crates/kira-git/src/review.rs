@@ -1,12 +1,19 @@
 //! The Review tab of the Git panel: one branch of a repository read against its base.
 
+use gpui_component::v_flex;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::muted;
+use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
@@ -26,19 +33,16 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::list_mode_toggle;
-use kira_ui::controls::{
-    ButtonSize, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
 use kira_ui::sr_only;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
 
-use crate::ICON;
 use crate::dialogs::branch_choices;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
@@ -559,11 +563,7 @@ impl ReviewView {
                 common::DOT_PAIR_LABEL,
                 &[("first", commits.into()), ("second", files.into())],
             );
-            row = row.child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(summary)),
-            );
+            row = row.child(muted(summary));
         }
         row
     }
@@ -708,8 +708,8 @@ impl ReviewView {
         ));
         let field = self.filter_shown.then(|| {
             div()
-                .px(px(lengths::S_2))
-                .pb(px(lengths::S_2))
+                .pad_x(Space::S2)
+                .pb(Space::S2.px())
                 .child(search_field(
                     "review-file-filter",
                     &self.filter,
@@ -717,9 +717,7 @@ impl ReviewView {
                     t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
                 ))
         });
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .flex_none()
             .child(mark("review-toolbar", row))
             .children(field)
@@ -732,20 +730,13 @@ impl ReviewView {
             |this, branch, cx| this.pick_branch(branch, cx),
             cx,
         );
-        let column = div()
+        let column = kira_ui::column(Space::S2)
             .id("review-no-branch")
-            .flex()
-            .flex_col()
             .size_full()
             .min_h_0()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_4))
+            .pad(Space::S4)
             .child(text(t(cx, git::REVIEW_START_TITLE, &[])))
-            .child(div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-                cx,
-                git::REVIEW_NO_BRANCH_EMPTY_HINT,
-                &[],
-            ))))
+            .child(muted(t(cx, git::REVIEW_NO_BRANCH_EMPTY_HINT, &[])))
             .child(div().flex_1().min_h_0().child(PickerBody(Box::new(body))));
         mark("review-no-branch", column).into_any_element()
     }
@@ -790,11 +781,8 @@ impl ReviewView {
                     this.commits.forget();
                     this.review.update(cx, Review::retry);
                 });
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S2)
                     .items_center()
-                    .gap(px(lengths::S_2))
                     .child(state)
                     .child(
                         action_button("review-retry")
@@ -833,13 +821,10 @@ fn branch_name(branch: SharedString) -> impl IntoElement {
 
 /// The height of one line of the panel's bars.
 fn bar() -> gpui::Div {
-    div()
-        .flex()
+    kira_ui::row(Space::S2)
         .flex_none()
-        .items_center()
-        .gap(px(lengths::S_2))
-        .h(px(lengths::BAR_H))
-        .px(px(lengths::S_4))
+        .tall(Height::Bar)
+        .pad_x(Space::S4)
 }
 
 /// A head glyph, at the web's edge and ink.
@@ -847,7 +832,7 @@ fn head_icon(name: &'static str) -> gpui::Div {
     div()
         .flex_none()
         .text_color(colours::FG_MUTED.hsla())
-        .child(icon(name).size(ICON))
+        .child(icon(name).sized(IconSize::Sm))
 }
 
 type Draw = Box<dyn Fn(&mut Window, &mut App) -> AnyElement>;
@@ -913,9 +898,15 @@ impl Render for ReviewView {
             _ => None,
         };
         if let Some(error) = failed {
-            let state = empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
-                .description(error)
-                .fill(true);
+            let state = query_state(
+                QueryVariant::Pane,
+                QueryState::Failed {
+                    message: error.into(),
+                    retry: None,
+                },
+                cx,
+            )
+            .element();
             return mark("repo-review-host", root.child(state));
         }
         if self.review.read(cx).branch().is_none() {
@@ -956,7 +947,7 @@ impl Render for ReviewView {
                 Pane::Files => self.files_body(cx),
                 Pane::Comments => review_comments_pane::render(self, cx),
             };
-            root = root.child(div().flex().flex_col().flex_1().min_h_0().child(body));
+            root = root.child(v_flex().flex_1().min_h_0().child(body));
         }
         mark("repo-review-host", root)
     }

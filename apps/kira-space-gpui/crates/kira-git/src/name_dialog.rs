@@ -2,7 +2,7 @@
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::text::t;
@@ -11,11 +11,14 @@ use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{field, form_input, form_textarea};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::Space;
+
 use kira_wire::gitpreflight::StashBranchPreflight;
 
 use crate::dialogs::{closable, close_on_success, flag_box, keep_latest};
@@ -235,16 +238,7 @@ impl Render for NameDialog {
         if let Some(error) = verdict.error {
             name = name.error(error);
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(description)),
-            )
-            .child(name);
+        let mut body = column(Space::S4).child(muted(description)).child(name);
         let warn = |message: String| alert(AlertVariant::Warn).child(text(message));
         match &self.ask {
             Ask::NewBranch(_) => {

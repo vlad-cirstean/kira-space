@@ -12,7 +12,10 @@ mod submit;
 pub(crate) mod sync;
 mod working;
 
+use gpui_component::v_flex;
 use kira_review::review::{WindowReview, clear_window_review, set_window_review};
+use kira_ui::controls::Tone;
+use kira_ui::controls::note;
 use std::rc::Rc;
 
 use crate::queries;
@@ -39,21 +42,16 @@ use kira_query::client;
 use kira_query::hub;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::text;
-use kira_ui::tokens::colours;
+
 use kira_wire::adewire::{Board, ReposResult, ReviewWindowTarget};
 use kira_wire::bridge::ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET;
 use kira_wire::channels::ADETASK_BOARD;
 
 /// A failed action's message, cut to one short line.
 fn error_line(error: &str) -> Div {
-    div()
+    note(Tone::Error, error.to_owned())
         .max_w(px(256.0))
         .truncate()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::ERROR.hsla())
-        .child(text(error.to_owned()))
 }
 
 /// The left pane and the tab strip of one target.
@@ -387,9 +385,7 @@ impl ReviewWindow {
         };
         let panes = panes::panes(left, strip.into(), agent.into(), centre, window, cx);
         Some(
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .size_full()
                 .child(header)
                 .child(send)
