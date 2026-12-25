@@ -581,14 +581,15 @@ impl Render for ImportDialog {
                     div().child(alert(AlertVariant::Error).child(text(error.to_owned()))),
                 ));
             }
-            Some(Ok(parsed)) if !blank => {
+            _ if !blank => {
+                // The line stands empty until the preview catches up.
+                let parsed = parsed.and_then(Result::ok);
+                let line = parsed.as_ref().map(|p| summary(p, cx)).unwrap_or_default();
                 view = view.body(mark(
                     "import-curl-summary",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(summary(&parsed, cx))),
+                    div().text_color(colours::FG_MUTED.hsla()).child(text(line)),
                 ));
-                if !parsed.warnings.is_empty() {
+                if let Some(parsed) = parsed.filter(|p| !p.warnings.is_empty()) {
                     view = view.body(warning_list(
                         "import-curl-warnings",
                         "import-curl-warning",

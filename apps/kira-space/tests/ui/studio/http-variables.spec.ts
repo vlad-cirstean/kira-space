@@ -1,6 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test, type UiPage } from '../fixtures';
-import { contract } from '../support/contract';
+import { contract, sendAnswer } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
   bindActiveEnvironment,
@@ -459,7 +459,7 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
       args: { scope: 'environment', ownerId: envs[0].id },
       response: vars,
     },
-    { channel: IPC.httpSend, response: contract('api-boot', 'HttpService.Send', { origins }) },
+    { channel: IPC.httpSend, response: sendAnswer('api-boot', { origins }) },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
@@ -523,7 +523,7 @@ test('a secret reference stays literal in the send args and the history list', a
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
     ...apiHttpEnvControl(),
-    { channel: IPC.httpSend, response: contract('api-http', 'HttpService.Send') },
+    { channel: IPC.httpSend, response: sendAnswer('api-http') },
     { channel: IPC.historyList, response: history },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
