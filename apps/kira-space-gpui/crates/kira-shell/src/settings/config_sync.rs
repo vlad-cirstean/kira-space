@@ -1,11 +1,15 @@
 //! Settings > Shared config: the repository, its fetch and pull, and each module's mode. It acts on
 //! the service at once, outside the dialog's draft.
 
+use kira_ui::column;
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Task, Window, div, px,
+    Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
@@ -22,7 +26,6 @@ use kira_query::error::error_text;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::{
     CONFIG_SYNC_SERVICE_APPLY, CONFIG_SYNC_SERVICE_FETCH_NOW, CONFIG_SYNC_SERVICE_PREVIEW,
     CONFIG_SYNC_SERVICE_REMOVE_REPO, CONFIG_SYNC_SERVICE_SET_FETCH_MINUTES,
@@ -291,10 +294,7 @@ impl ConfigSyncPane {
             |this, _, cx| this.save_repo(cx),
         )
         .disabled(typed || self.action.pending());
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        column(Space::S3)
             .child(
                 field(t(cx, space::SETTINGS_CONFIG_SYNC_URL_LABEL, &[]))
                     .child(form_input("config-sync-url", &self.url)),
@@ -336,24 +336,13 @@ impl ConfigSyncPane {
         );
         mark(
             "config-sync-repo",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
+            column(Space::S1)
                 .child(mark(
                     "config-sync-repo-url",
-                    div()
-                        .font_family("monospace")
-                        .child(text(status.url.clone())),
+                    div().font_data().child(text(status.url.clone())),
                 ))
                 .child(muted(status.branch.clone()))
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(lengths::S_3))
-                        .child(change)
-                        .child(remove),
-                ),
+                .child(div().flex().gap_by(Space::S3).child(change).child(remove)),
         )
         .into_any_element()
     }
@@ -365,11 +354,8 @@ impl ConfigSyncPane {
         } else {
             t(cx, space::SETTINGS_CONFIG_SYNC_UP_TO_DATE_STATUS, &[])
         };
-        let mut line = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .child(mark("config-sync-changes-status", div().child(text(words))));
+        let mut line =
+            row(Space::S3).child(mark("config-sync-changes-status", div().child(text(words))));
         if status.changes > 0 {
             line = line
                 .child(Self::button(
@@ -400,7 +386,7 @@ impl ConfigSyncPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let column = |content: AnyElement| div().flex_1().min_w_0().child(content);
-        let line = || div().flex().items_center().gap(px(lengths::S_3));
+        let line = || row(Space::S3);
         let head = [
             space::SETTINGS_CONFIG_SYNC_MODULE_LABEL,
             common::MODE_LABEL,
@@ -408,11 +394,7 @@ impl ConfigSyncPane {
             space::SETTINGS_CONFIG_SYNC_DEACTIVATED_LABEL,
         ]
         .map(|label| column(muted(t(cx, label, &[])).into_any_element()));
-        let mut table = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .child(line().children(head));
+        let mut table = kira_ui::column(Space::S2).child(line().children(head));
         for module in &status.modules {
             let name = module_label(&module.name, cx);
             let state = self.mode_select(module, window, cx);
@@ -465,11 +447,8 @@ impl Render for ConfigSyncPane {
             .map(str::to_owned)
             .or_else(|| shared.error(cx).map(error_text));
         let configured = status.as_ref().is_some_and(|s| s.configured);
-        let mut view = div().flex().flex_col().gap(px(lengths::S_4)).child(muted(t(
-            cx,
-            space::SETTINGS_CONFIG_SYNC_DESCRIPTION,
-            &[],
-        )));
+        let mut view =
+            column(Space::S4).child(muted(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
         if let Some(failure) = failure {
             view = view.child(mark(
                 "config-sync-pane-error",
@@ -532,10 +511,7 @@ impl Render for ConfigSyncPane {
                     .child(form_input("config-sync-interval", &self.minutes)),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_3))
+                row(Space::S3)
                     .child(fetch)
                     .child(mark("config-sync-fetched", div().child(muted(fetched)))),
             )

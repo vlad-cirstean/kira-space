@@ -3,7 +3,7 @@
 //! never answers.
 
 use gpui::{
-    AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div,
 };
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
@@ -14,7 +14,10 @@ use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::tokens::lengths;
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::approvals::Item;
 
 use super::Approvals;
@@ -170,7 +173,7 @@ impl Approvals {
             });
         div()
             .flex()
-            .pt(px(lengths::S_4))
+            .pt(Space::S4.px())
             .child(strip)
             .into_any_element()
     }
@@ -184,7 +187,7 @@ impl Approvals {
         let words = kind_of(current, cx).and_then(|kind| kind.labels(current, cx));
         let approve_words = words.as_ref().map(|(approve, _)| approve.clone());
         let deny_words = words.map(|(_, deny)| deny);
-        let mut row = div().flex().flex_1().items_center().gap(px(lengths::S_3));
+        let mut row = row(Space::S3).flex_1();
         if group.len() > 1 {
             let ids: Vec<String> = group.iter().map(|item| item.id.clone()).collect();
             let me = cx.weak_entity();
@@ -218,7 +221,7 @@ impl Approvals {
                 me.update(cx, |this, cx| this.answer(vec![id], false, cx))
                     .ok();
             });
-        let mut buttons = div().flex().gap(px(lengths::S_2)).child(deny);
+        let mut buttons = div().flex().gap_by(Space::S2).child(deny);
         if self.approvable(current, cx) {
             let blank = blank_input(current, self, cx);
             let (me, id) = (cx.weak_entity(), current.id.clone());
@@ -248,15 +251,8 @@ impl Approvals {
             }
             buttons = buttons.child(approve);
         }
-        let actions = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .children(option)
-            .child(buttons);
-        row = row
-            .child(div().flex_1())
-            .child(mark("approval-actions", actions));
+        let actions = kira_ui::row(Space::S3).children(option).child(buttons);
+        row = row.child(spacer()).child(mark("approval-actions", actions));
         mark("approval-footer", row).into_any_element()
     }
 }

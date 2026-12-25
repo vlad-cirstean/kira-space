@@ -1,12 +1,15 @@
 //! The window's title bar: the app's name, the module switcher, the panel toggles, Settings and
 //! the window actions.
 
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Space;
 use std::sync::Arc;
 
 use gpui::{
-    App, AppContext as _, Context, Div, Entity, FontWeight, Image, ImageFormat,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
+    App, AppContext as _, Context, Div, Entity, Image, ImageFormat, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -28,7 +31,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 
 use crate::host_indicator::HostIndicator;
@@ -37,8 +40,6 @@ use crate::settings_dialog;
 /// The app icon the web title bar shows.
 const APP_ICON: &[u8] =
     include_bytes!("../../../../kira-space/build/appicon-xmas.icon/Assets/kira_icon_vector.svg");
-/// The web's `size-4` with a 22.37% corner.
-const APP_ICON_SIZE: f32 = 16.0;
 
 /// The modules in switcher order, each with its name and codicon.
 const MODES: [(&str, Message, &str); 6] = [
@@ -144,10 +145,7 @@ impl TitleBar {
         });
         mark(
             "mode-switcher",
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_1))
+            row(Space::S1)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .children(tabs),
         )
@@ -232,10 +230,7 @@ impl TitleBar {
 
         mark(
             "titlebar-actions",
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_1))
+            row(Space::S1)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(self.hosts.clone())
                 .child(toggle_project)
@@ -284,11 +279,11 @@ fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -
 /// The title bar draws its glyphs at their design size, as the web's.
 fn title_glyph(glyph: &'static str) -> Div {
     div()
-        .size(px(lengths::ICON_BOX))
+        .size(px(scale::ICON_BOX))
         .flex()
         .items_center()
         .justify_center()
-        .child(icon(glyph).size(lengths::ICON_BOX))
+        .child(icon(glyph).size(scale::ICON_BOX))
 }
 
 impl Render for TitleBar {
@@ -297,24 +292,21 @@ impl Render for TitleBar {
             .min_w_0()
             .truncate()
             .text_scale(TextSize::Md)
-            .font_weight(FontWeight::MEDIUM)
+            .medium()
             .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
         // Icon and words share the mark, as the web's.
         let title = mark(
             "titlebar-app-title",
-            div()
+            row(Space::S3)
                 .id("titlebar-app-title")
                 .overflow_hidden()
                 .track_scroll(&self.title_scroll)
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
                 .min_w_0()
                 .child(
                     img(self.icon.clone())
-                        .size(px(APP_ICON_SIZE))
+                        .size(px(scale::APP_ICON))
                         .flex_none()
-                        .rounded(px(APP_ICON_SIZE * 0.2237)),
+                        .rounded(px(scale::APP_ICON * scale::APP_ICON_CORNER)),
                 )
                 .child(words),
         )
@@ -326,7 +318,7 @@ impl Render for TitleBar {
                     .flex()
                     .items_center()
                     .size_full()
-                    .pl(px(lengths::TITLEBAR_INSET_LEFT))
+                    .pl(px(scale::TITLEBAR_INSET_LEFT))
                     .bg(colours::BG_CHROME.hsla())
                     .child(mark(
                         "opened-files-title",
@@ -351,8 +343,8 @@ impl Render for TitleBar {
             .flex()
             .items_center()
             .size_full()
-            .pl(px(lengths::TITLEBAR_INSET_LEFT))
-            .pr(px(lengths::S_3))
+            .pl(px(scale::TITLEBAR_INSET_LEFT))
+            .pr(Space::S3.px())
             .bg(colours::BG_CHROME.hsla());
         mark(
             "titlebar",

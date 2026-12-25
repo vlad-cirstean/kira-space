@@ -7,8 +7,6 @@ use kira_ui::mark::mark;
 use kira_ui::tokens::{QR_INK, QR_PAPER};
 use qrcode::{Color, EcLevel, QrCode};
 
-/// Side of the square, and the light margin around the code, in modules.
-const SIDE: f32 = 144.0;
 const BORDER: usize = 2;
 
 pub(super) fn qr(url: &str, label: String) -> Option<impl IntoElement> {
@@ -35,7 +33,7 @@ pub(super) fn qr(url: &str, label: String) -> Option<impl IntoElement> {
             }
         },
     )
-    .size(px(SIDE))
+    .size(px(kira_ui::scale::QR_SIDE))
     .flex_none();
     let code = div().child(mark("mobile-access-qr-code", paint));
     Some(mark("mobile-access-qr", code).image(label))

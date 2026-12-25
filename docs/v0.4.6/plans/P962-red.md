@@ -12,7 +12,7 @@ Owners: **main** = ADE, studio, other shell; **helper** = ops, proof, shell, rev
 | 3 tier B look compare | ran; 16,440 values differ |
 | 4 web driver, changed locked specs | 205 specs, 1,520 tests: 1,505 passed, 15 failed |
 | 5 close flush | passed for request and repository file; see below for cell edit and note |
-| 6 speed | 1 bench over limit; 2 subjects not run |
+| 6 speed | within limits (diff re-measured); 2 subjects not run |
 | 7 pending reasons | not run here: owned by other sessions |
 
 ## Unlisted GPUI failures (wire)
@@ -97,7 +97,12 @@ Close press on the only window hides it. After reopen:
 
 `scripts/bench-gpui.sh`, 3 runs, median, lavapipe, release build. Limits: `apps/kira-space-gpui/bench/limits.json`.
 
-- **Finding (helper):** 5 MB split diff settles in 9,046 ms; limit 7,700 ms, P957 baseline 6.4 s (41 % slower).
+- 5 MB split diff: 9,046 ms did not reproduce, no product code changed. State: closed, load on the box.
+  `scripts/bench-gpui.sh diff-split`, 5 runs, at `ff21bd87bc`: median 6,810 ms (6,085 to 9,051), block 134 ms, RSS
+  674 MiB, within the limit. 7 runs each, alternated: `8bbea8a51c` 6,259 ms, block 117 ms, RSS 972 MiB; `ff21bd87bc`
+  6,193 ms, block 119 ms, RSS 669 MiB. `681ba01f3d` and `60267ecdbd` are not in `8bbea8a51c`, so neither made the
+  figure. With 4 busy loops on the 4 cores, 3 runs take 7,684 to 9,196 ms. On an idle box one binary spends 7.0 to
+  9.4 CPU seconds per run, so one run or three can differ by more than 1 s.
 - Within limits: unified diff 7,310 ms; grid draw p50 6 to 14 ms (worst p95 18.5 ms, 200 columns jumping); graph draw p50
   2.4 to 4.7 ms, page append blocks at most 12.6 ms; terminal largest gap 32 ms; start 320 ms; idle draws 0; growth
   survivors 0, RSS spread 0.07 %.

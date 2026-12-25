@@ -3,12 +3,13 @@
 
 use super::kinds::KEPT_ALPHA;
 use kira_ui::controls::tint;
+use kira_ui::scale::Space;
 use std::ops::Range;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, div,
 };
 use kira_core::view::method::method_colour;
 use kira_studio::api::reference::spans;
@@ -16,7 +17,7 @@ use kira_studio::api::url;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -212,7 +213,7 @@ fn token(url: &str, token: &Token, kept: &[Range<usize>], in_origin: bool) -> An
     let el = div()
         .min_w_0()
         .text_color(token.kind.colour().hsla())
-        .when(semibold, |el| el.font_weight(FontWeight::SEMIBOLD))
+        .when(semibold, |el| el.semibold())
         .child(words);
     mark("api-approval-token", el)
         .data("token", token.kind.name())
@@ -232,8 +233,8 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
     let line = tokenize(url);
     let verb = method.to_ascii_uppercase();
     let verb_el = div()
-        .mr(px(lengths::S_4))
-        .font_weight(FontWeight::SEMIBOLD)
+        .mr(Space::S4.px())
+        .semibold()
         .text_color(method_colour(&verb).hsla())
         .child(text(method.to_owned()));
     let verb_el = mark("api-approval-token", verb_el)
@@ -258,7 +259,7 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
             .flex_basis(gpui::relative(1.0))
             .min_w_0()
             .max_w_full()
-            .pl(px(lengths::S_6))
+            .pl(Space::S6.px())
             .child(run(url, &pair.lead, kept, false).flex_none())
             .children(value);
         mark("api-approval-query-pair", row)
@@ -269,7 +270,7 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
         .flex_wrap()
         .items_baseline()
         .min_w_0()
-        .font_family("JetBrains Mono")
+        .font_data()
         .text_scale(TextSize::Md)
         .child(verb_el)
         .child(mark(

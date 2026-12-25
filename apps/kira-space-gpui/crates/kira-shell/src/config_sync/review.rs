@@ -3,6 +3,13 @@
 
 use kira_core::text::short_sha;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
+use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
+use kira_ui::style::KiraStyle as _;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -24,7 +31,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleSize, form_checkbox, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     CONFIG_SYNC_SERVICE_APPLY, CONFIG_SYNC_SERVICE_CLOSE_REVIEW, CONFIG_SYNC_SERVICE_PREVIEW,
     CONFIG_SYNC_SERVICE_SET_DEACTIVATED, ConfigSyncApplyArgs, ConfigSyncDeactivateArgs,
@@ -32,8 +39,6 @@ use kira_wire::bridge::{
 use kira_wire::configsync::{Preview, Row};
 
 use super::module_label;
-
-const LIST_WIDTH: f32 = 384.0;
 
 pub(crate) struct ReviewWindow {
     preview: Option<Query<Preview>>,
@@ -159,12 +164,12 @@ impl ReviewWindow {
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(content))
         };
-        let mut head = div().flex().items_center().gap(px(lengths::S_2)).child(
+        let mut head = kira_ui::row(Space::S2).child(
             div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .font_family("monospace")
+                .font_data()
                 .child(text(unit_key(row))),
         );
         if row.runs_commands {
@@ -184,11 +189,8 @@ impl ReviewWindow {
         );
         let weak = cx.weak_entity();
         let pick = id.clone();
-        let mut select = div()
+        let mut select = column(Space::S1)
             .id(SharedString::from(format!("config-sync-select:{id}")))
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
             .child(head)
             .on_click(move |_, _, cx| {
                 weak.update(cx, |this, cx| {
@@ -221,7 +223,7 @@ impl ReviewWindow {
         }
         let select = mark(format!("config-sync-select-{id}"), select).flag("pressed", selected);
 
-        let mut controls = div().flex().items_center().gap(px(lengths::S_3));
+        let mut controls = kira_ui::row(Space::S3);
         if row.kind == "conflict" {
             let items = toggle_items(
                 &[
@@ -254,7 +256,7 @@ impl ReviewWindow {
         if row.kind != "unmatched" {
             let (weak, held) = (cx.weak_entity(), row.clone());
             let label = t(cx, space::CONFIG_SYNC_ROW_DEACTIVATE_LABEL, &[]);
-            controls = controls.child(div().flex_1()).child(
+            controls = controls.child(spacer()).child(
                 form_checkbox(format!("config-sync-deactivate-{id}"), label)
                     .checked(row.deactivated)
                     .on_change(move |off, _, cx| {
@@ -263,13 +265,10 @@ impl ReviewWindow {
                     }),
             );
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_2))
-            .border_b_1()
+        let mut body = column(Space::S1)
+            .pad_x(Space::S3)
+            .pad_y(Space::S2)
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(select)
             .child(controls);
@@ -340,20 +339,17 @@ impl ReviewWindow {
             .flex()
             .flex_col()
             .flex_none()
-            .w(px(LIST_WIDTH))
+            .w(px(kira_ui::scale::REVIEW_LIST_W))
             .min_h_0()
             .overflow_y_scroll()
-            .border_r_1()
+            .border_r(px(HAIRLINE))
             .border_color(colours::BORDER.hsla());
         for module in modules {
             let held: Vec<&Row> = rows.iter().filter(|row| row.module == module).collect();
             list = list.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_1))
+                row(Space::S2)
+                    .pad_x(Space::S3)
+                    .pad_y(Space::S1)
                     .bg(colours::BG_CHROME.hsla())
                     .child(text(module_label(module, cx)))
                     .child(
@@ -429,8 +425,8 @@ impl Render for ReviewWindow {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(lengths::TITLEBAR_H))
-            .pl(px(lengths::TITLEBAR_INSET_LEFT))
+            .tall(Height::TitleBar)
+            .pl(px(kira_ui::scale::TITLEBAR_INSET_LEFT))
             .bg(colours::BG_CHROME.hsla())
             .child(mark(
                 "config-sync-title",
@@ -447,22 +443,19 @@ impl Render for ReviewWindow {
             view = view.child(mark(
                 "config-sync-error",
                 div()
-                    .mx(px(lengths::S_3))
-                    .mt(px(lengths::S_2))
+                    .mx(Space::S3.px())
+                    .mt(Space::S2.px())
                     .child(alert(AlertVariant::Error).child(text(failure))),
             ));
         }
         mark(
             "config-sync-window",
             view.child(div().flex_1().min_h_0().child(content)).child(
-                div()
-                    .flex()
+                row(Space::S2)
                     .flex_none()
-                    .items_center()
-                    .gap(px(lengths::S_2))
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_2))
-                    .border_t_1()
+                    .pad_x(Space::S3)
+                    .pad_y(Space::S2)
+                    .border_t(px(HAIRLINE))
                     .border_color(colours::BORDER.hsla())
                     .child(mark("config-sync-commit", div().child(text(footer_commit))))
                     .child(div().flex_1())

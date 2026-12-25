@@ -110,6 +110,11 @@ pub trait KiraStyle: Styled + Sized {
         self.font_weight(FontWeight::MEDIUM)
     }
 
+    /// The weight of a value that must stand out from its line.
+    fn semibold(self) -> Self {
+        self.font_weight(FontWeight::SEMIBOLD)
+    }
+
     /// The font of a value that came from data: code, ids, paths, commands.
     fn font_data(self) -> Self {
         self.font_family(DATA_FONT)
