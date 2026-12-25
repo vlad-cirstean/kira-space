@@ -326,6 +326,30 @@ test('contract: recreate confirms losses, then selects the new container', async
   await expect(tid(page, 'docker-edit-pending')).toHaveCount(0);
 });
 
+test('the detail says the container is being recreated until the engine answers', async ({
+  relaunch,
+}) => {
+  let finish: (value: unknown) => void = () => {};
+  const answer = new Promise<unknown>((resolve) => {
+    finish = resolve;
+  });
+  const { page } = await setup(relaunch, {
+    handlers: { RecreateContainer: () => answer },
+  });
+  await openEdit(page);
+  await showTab(page, 'recreate');
+  await tid(page, 'docker-edit-image').fill('alpine:3.21');
+  await tid(page, 'docker-edit-apply-recreate').click();
+  await tid(page, 'docker-edit-confirm').click();
+
+  await expect(tid(page, 'docker-detail-recreating')).toContainText('Recreating…');
+  await expect(tid(page, 'docker-edit')).toHaveCount(0);
+
+  finish({ error: { code: 'E_INTERNAL', message: 'no such image' } });
+  await expect(tid(page, 'docker-detail-recreating')).toHaveCount(0);
+  await expect(tid(page, 'docker-edit-error')).toContainText('no such image');
+});
+
 test('contract: failures keep the draft and explain the state', async ({ relaunch }) => {
   const rollback = contract<{ code: string; details: Json; message: string }>(
     'docker-edit',
