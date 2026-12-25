@@ -95,6 +95,30 @@
       "old": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
       "new": "11e5d863ccf00e4f6a5cf2c4f2f2bc848354215b",
       "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "6861e6fb15cf3421d33df4d4120df0f3c77d540d",
+      "new": "3d13294e7934bfc90c793953715bd300b2e73ae0",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "6130294196529a3cbaf22b85a5ca44600e58e5e1",
+      "new": "90d6da5d99a716b91d37f1df39de3af55e5695bd",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "11e5d863ccf00e4f6a5cf2c4f2f2bc848354215b",
+      "new": "f92cb18d6c0293ddf0d6066085a5ad4b1ba919fc",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewOverlays.ts",
+      "old": null,
+      "new": "3bcdfda058d5c45742fa783f67d73bdee047f2a0",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
     }
   ]
 }
