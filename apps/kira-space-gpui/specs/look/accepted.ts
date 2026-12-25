@@ -120,7 +120,14 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^diagram-(bar|slice)$/,
-    prop: /^(x|y|w|h|opacity|radius|background)$/,
+    gpui: /^1$/,
+    prop: /^(w|h)$/,
+    reason: 'GPUI draws the diagram as one picture; these marks are 1px stubs that state the count',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^diagram-(bar|slice)$/,
+    prop: /^(x|y|opacity|radius|background)$/,
     reason: 'GPUI draws the diagram as one picture; these marks are 1px stubs that state the count',
   },
   {
