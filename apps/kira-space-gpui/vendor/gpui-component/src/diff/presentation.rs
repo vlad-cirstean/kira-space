@@ -25,6 +25,8 @@ pub enum DiffInlineUnit {
 /// Paired lines sharing less than this proportion of content are emphasized as
 /// whole lines only in `Word` units; marking nearly every word adds noise, not signal.
 const MIN_INLINE_SIMILARITY: f32 = 0.25;
+/// Character runs this few unchanged characters apart draw as one.
+const MAX_SHORT_MATCH: usize = 2;
 
 /// Settings that determine prepared presentation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -316,7 +318,11 @@ pub(crate) fn changed_runs(
 fn push_run(runs: &mut Vec<Range<u32>>, range: Range<usize>, text: &str, unit: DiffInlineUnit) {
     if let Some(last) = runs.last_mut() {
         let gap = &text[last.end as usize..range.start];
-        if gap.is_empty() || unit == DiffInlineUnit::Word && gap.trim().is_empty() {
+        let joins = match unit {
+            DiffInlineUnit::Word => gap.trim().is_empty(),
+            DiffInlineUnit::Character => gap.chars().count() <= MAX_SHORT_MATCH,
+        };
+        if joins {
             last.end = range.end as u32;
             return;
         }
@@ -400,6 +406,9 @@ mod tests {
         assert!(old.is_empty() || old == [2..3]);
         let (old, new) = changed_runs("colour", "color", DiffInlineUnit::Character);
         assert_eq!((old, new), (vec![4..5], vec![]));
+        // Scattered shared letters do not split a rewrite into one-letter marks.
+        let (old, new) = changed_runs("a1b2c3", "x1y2z3", DiffInlineUnit::Character);
+        assert_eq!((old, new), (vec![0..5], vec![0..5]));
         let (old, new) = changed_runs("alpha", "zzzzzzzzz", DiffInlineUnit::Word);
         assert!(old.is_empty() && new.is_empty());
     }

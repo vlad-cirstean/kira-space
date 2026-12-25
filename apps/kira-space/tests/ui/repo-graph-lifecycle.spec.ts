@@ -153,4 +153,11 @@ test('the graph tells the backend whether it is looked at', async ({ relaunch })
 
   await repoTab(page, 'repo-graph').click();
   await expect.poll(async () => (await focused()).at(-1)).toBe(true);
+
+  // Another module hides the graph while its tab stays the repository's active one.
+  await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
+  await expect.poll(async () => (await focused()).at(-1)).toBe(false);
+
+  await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
+  await expect.poll(async () => (await focused()).at(-1)).toBe(true);
 });

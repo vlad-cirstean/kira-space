@@ -379,6 +379,7 @@ impl DataView {
             };
             bar = bar.child(
                 tool_button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
+                    .name(say(studio::GRID_MASK_PREVIEW_ARIA, cx))
                     .disabled(!self.pending.is_empty() && !self.privacy.on())
                     .pressed(self.privacy.on())
                     .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
@@ -398,6 +399,7 @@ impl DataView {
         bar = bar
             .child(
                 tool_button("toolbar-add-row", "add", say(add_tip, cx))
+                    .name(say(studio::GRID_ADD_ROW_LABEL, cx))
                     .disabled(!(writable && has_page) || self.edit.committing)
                     .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
@@ -407,6 +409,7 @@ impl DataView {
                     "trash",
                     self.delete_tooltip(&marked, cx),
                 )
+                .name(say(studio::GRID_DELETE_ROWS_ARIA, cx))
                 .tooltip(
                     tooltip_card(self.delete_tooltip(&marked, cx))
                         .shortcut(chord(ShortcutId::GridDeleteRows, cx)),

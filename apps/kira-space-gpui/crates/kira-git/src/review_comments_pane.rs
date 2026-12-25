@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
 };
 use gpui_component::v_flex;
 use kira_core::announce::announce;
@@ -20,6 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tipped;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
@@ -28,7 +29,6 @@ use kira_ui::tokens::colours;
 use kira_wire::gitreview::CommentAnchor;
 use kira_wire::gitsession::CommentEntry;
 
-use crate::refs_popover::tipped;
 use crate::review::ReviewView;
 
 pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> AnyElement {
@@ -242,7 +242,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         })
         .children(anchor_hint(comment, cx).map(|hint| {
             tipped(
-                format!("review-comment-anchor-{}", comment.id),
+                SharedString::from(format!("review-comment-anchor-{}", comment.id)),
                 "review-comment-anchor",
                 hint,
                 div().flex_none().text_color(colours::WARN.hsla()),
