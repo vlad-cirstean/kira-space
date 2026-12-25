@@ -1,6 +1,8 @@
 //! The side panel: engine chip, section switch and the section's list.
 
 use gpui_component::{h_flex, v_flex};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::Press;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
@@ -662,27 +664,16 @@ fn network_resource(network: &Network) -> Resource {
 }
 
 fn list_loading(cx: &App) -> AnyElement {
-    let state = empty_state(t(cx, common::STATE_LOADING_LOADING, &[]))
-        .loading(true)
-        .fill(true)
-        .testid("query-loading");
-    div().size_full().child(state).into_any_element()
+    query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
 }
 
 fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
-    let mut state = empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
-        .icon("warning")
-        .description(error)
-        .fill(true);
-    if retryable {
-        let retry = action_button("query-retry")
-            .icon("refresh")
-            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .on_press(|_, cx| Docker::reread(cx));
-        state = state.child(retry);
-    }
-    mark("query-error", div().size_full().child(state)).into_any_element()
+    let retry: Press = Rc::new(|_, cx| Docker::reread(cx));
+    let state = QueryState::Failed {
+        message: error.into(),
+        retry: retryable.then_some(retry),
+    };
+    query_state(QueryVariant::Pane, state, cx).element()
 }
 
 fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {
