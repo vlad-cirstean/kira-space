@@ -4,6 +4,7 @@ use gpui::{
     App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
+use crate::icon::icon;
 use crate::list::{ListRow, virtual_list};
 use crate::mark::{mark, text};
 use crate::picker::{
@@ -12,7 +13,9 @@ use crate::picker::{
 };
 use crate::style::Density;
 use crate::tokens::colours;
-use crate::tree::{RowShell, TreeNode, matched_text, row_shell, row_shell_marked, tree};
+use crate::tree::{
+    RowShell, TreeNode, matched_text, row_shell, row_shell_marked, row_surface, tree, twisty_button,
+};
 
 /// One page: every list widget in every state.
 #[derive(IntoElement, Default)]
@@ -66,6 +69,17 @@ fn shell_row() -> impl IntoElement {
         ..shell
     };
     let own = row_shell_marked(&marked, "gallery-twisty", "Expand".to_owned(), |_, _| {});
+    let bare = RowShell {
+        key: "gallery-row-surface".into(),
+        ..marked
+    };
+    let surface = row_surface(&bare).child(twisty_button(
+        "gallery-twisty-button",
+        "gallery-twisty-button".to_owned(),
+        "Collapse".into(),
+        icon("chevron-down").into_any_element(),
+        |_, _| {},
+    ));
     div()
         .child(mark(
             "gallery-row-shell",
@@ -74,6 +88,10 @@ fn shell_row() -> impl IntoElement {
         .child(mark(
             "gallery-row-shell-marked",
             own.child(matched_text("README.md", "me")),
+        ))
+        .child(mark(
+            "gallery-row-surface",
+            surface.child(text("README.md")),
         ))
 }
 
