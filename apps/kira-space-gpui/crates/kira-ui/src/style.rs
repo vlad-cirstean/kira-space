@@ -33,6 +33,9 @@ impl Density {
 
 const DOUBLE_EXTRA: f32 = 16.0;
 
+/// The line of a single-line editor and of a text area.
+pub(crate) const EDITOR_LINE: f32 = 16.0;
+
 /// The type scale: `--kira-t-*`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TextSize {

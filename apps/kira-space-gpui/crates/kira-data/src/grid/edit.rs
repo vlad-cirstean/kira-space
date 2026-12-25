@@ -18,6 +18,7 @@ use kira_studio::data::{self, Scope};
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
 use kira_ui::mark;
+use kira_ui::style::TextSize;
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
@@ -70,7 +71,10 @@ impl CellEditor {
 impl Render for CellEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Not `form_textarea`: its box is at least 64 px, taller than a row.
-        let field = Textarea::new(&self.input).appearance(false).h_full();
+        let field = Textarea::new(&self.input)
+            .text_size(TextSize::Md.size())
+            .appearance(false)
+            .h_full();
         let drawn = kira_ui::mark::field_text(&self.input);
         let field = mark(self.testid, div().size_full().child(field).child(drawn))
             .focus(&self.input.focus_handle(cx))

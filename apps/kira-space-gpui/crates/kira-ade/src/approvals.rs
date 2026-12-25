@@ -14,6 +14,7 @@ use kira_i18n::messages::catalog::space;
 use kira_markdown::{Fit, Flavour, Markdown};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use serde_json::Value;
@@ -274,7 +275,7 @@ impl Render for Body {
                 );
             let script = div()
                 .font_family(DATA_FONT)
-                .text_sm()
+                .text_scale(TextSize::Sm)
                 .child(text(r.script.clone()));
             mark(
                 "ade-worktree-prepare-repo",
