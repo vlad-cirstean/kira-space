@@ -55,6 +55,7 @@ const CONTROL: ControlSnapshot[] = [
           id: COL,
           name: 'Orders API',
           file: 'orders-api.collection.yaml',
+          environment: '',
           sortOrder: 0,
           createdAt: NOW,
           updatedAt: NOW,
