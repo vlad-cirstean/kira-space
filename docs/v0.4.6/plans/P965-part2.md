@@ -122,6 +122,10 @@ bars, chips or states.
 | `const` | module constants of `f32` or `Pixels` that reach a `px(..)` or a size call | G |
 | `step` | numeric style steps (`p_2`, `gap_1p5`, `w_40`); `_0`, `_full`, `_auto` allowed | G |
 | `font` | `font_family("..")` | G (38 today, 31 in `kira-shell`) |
+| `num` | any other typed number that reaches a style: in a length expression, bare to a setter, in a `let` or a constant a style reads | G |
+| `preset` | `rounded_sm`, `border_1`, `shadow_md`, `text_xs`, font weights | G |
+| `mono` | the theme font read in place of a named one | G |
+| `override` | a shared component restyled on its chain; the share counts it as own look | G |
 | `own` | own-look sites, in parts per thousand of own plus shared | G reports it, F1 turns it on |
 | `token` | `px(lengths::..)` in a screen | F1, once the scale methods exist |
 
