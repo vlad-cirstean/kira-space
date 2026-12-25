@@ -11,7 +11,7 @@ use gpui::{
     Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_grid::{GridView, Pos, Selection};
+use kira_grid::{GridView, Pos};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::page::TabularPage;
@@ -94,10 +94,7 @@ pub(crate) fn reveal_cell(grid: &Entity<GridView>, row: usize, column: usize, cx
         row: row as u64,
         column,
     };
-    grid.update(cx, |grid, cx| {
-        grid.select(Selection::cell(at), cx);
-        grid.show_cell(at, cx);
-    });
+    grid.update(cx, |grid, cx| grid.show_cell(at, cx));
 }
 
 pub(crate) struct Find {

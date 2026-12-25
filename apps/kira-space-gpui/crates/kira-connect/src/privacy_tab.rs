@@ -19,8 +19,8 @@ use kira_studio::connections::is_file_kind;
 use kira_studio::mask::review::applies;
 use kira_studio::mask::{MaskKind, MaskingRule, visible};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
-    empty_state,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
+    disclosure, empty_state,
 };
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::tokens::lengths;
@@ -455,8 +455,9 @@ impl FileDialog {
                     studio::PROJECT_CONNECTION_DIALOG_REMOVE_RULE_TOOLTIP,
                     &[],
                 ))
-                .icon("trash")
-                .variant(ButtonVariant::Ghost)
+                .icon("close")
+                .variant(ButtonVariant::Toolbar)
+                .tone(Tone::Error)
                 .size(ButtonSize::KiraIcon)
                 .disabled(disabled)
                 .on_press(move |window, cx| remove(&(), window, cx)),
