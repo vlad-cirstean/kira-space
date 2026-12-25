@@ -22,6 +22,11 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
   (`connection-privacy-*`); key-value row margin and browse toolbar run-state dash. About 5900 compared values of 25
   L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
   `bun apps/kira-space-gpui/specs/look/compare.ts`.
+- L1 pictures also read: document view (GPUI card head has no resting fill, no engine brand icon in the view head),
+  S3 browse (no "0 loaded" label, no "No data" empty state), schema dialog (description larger, note text accent
+  coloured, no mono spans), privacy tab (no section cards or uppercase section titles). Open.
+- L1 numbers: the 19 `specs/visual/studio` L1 states went 5564 to 4617 differing values; most of the rest is shell
+  chrome, `kira-ui` causes above, and editor text (`kira-editor`).
 - L1 not L1's: 4 `colour-band` look failures (approvals dialog header, proof `ade-task-band`, git `repo-row`,
   automations `script-s-a`); `ade-agent-settings` and `ade-agents-tab` UI specs fail with no mock for
   `kira:agentport:list`.
