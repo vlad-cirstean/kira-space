@@ -53,6 +53,12 @@
       "old": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
       "new": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
       "reason": "large-script format case; pasteText works on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "f06cf82af6e66a8e1d236e88350ebcdefb6c9572",
+      "new": "76db565b737a723bec25a4b83d0e30b0548da75c",
+      "reason": "key-value row menu cases"
     }
   ]
 }
