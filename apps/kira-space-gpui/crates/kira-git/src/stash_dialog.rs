@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, primary_button};
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -16,7 +16,7 @@ use kira_ui::forms::{field, form_input};
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
 
-use crate::dialogs::{closable, close_on_success, flag_box};
+use crate::dialogs::{closable, close_on_success, flag_box, submitting};
 use crate::repo_settings::Closed;
 
 pub(crate) struct StashDialog {
@@ -106,24 +106,16 @@ impl Render for StashDialog {
                 )
                 .code("--keep-index"),
             );
-        let submit = cx.entity().downgrade();
-        closable(
+        let surface = closable(
             framed("stash-dialog", t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]), cx)
                 .top(self.top)
                 .size(DialogSize::Md)
                 .dirty(!self.message.read(cx).value().is_empty()),
             cx,
         )
-        .body(body)
-        .footer(
-            primary_button(
-                "stash-confirm",
-                t(cx, git::TOOLBAR_STASH_LABEL, &[]),
-                Tone::Primary,
-            )
-            .on_press(move |_, cx| {
-                submit.update(cx, |this, cx| this.submit(cx)).ok();
-            }),
-        )
+        .body(body);
+        let label = t(cx, git::TOOLBAR_STASH_LABEL, &[]);
+        let button = ("stash-confirm", label, Tone::Primary);
+        submitting(surface, button, true, Self::submit, cx)
     }
 }

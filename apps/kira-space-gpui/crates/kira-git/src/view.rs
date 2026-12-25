@@ -1769,6 +1769,7 @@ impl Render for RepoGraphView {
                 &[("error", Arg::from(error.as_str()))],
             );
             let retry = action_button("boot-retry")
+                .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
                 .icon("refresh")
                 .label(t(cx, common::ACTION_RETRY_LABEL, &[]))

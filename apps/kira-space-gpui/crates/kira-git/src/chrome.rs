@@ -1,6 +1,5 @@
 //! What frames the commit list: head, and the panels shown instead of a graph.
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div,
 };
@@ -9,15 +8,13 @@ use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
-use kira_ui::row;
 use kira_ui::scale::IconSize;
 use kira_ui::{
     controls::{BadgeVariant, badge, empty_state},
     icon::icon,
     mark::{mark, text},
+    panel::toolbar,
     picker::{ProjectItem, inline_picker, project_options, project_picker},
-    scale::{Height, Space},
-    style::KiraStyle as _,
     tokens::colours,
 };
 use kira_wire::gitclient::GitStatus;
@@ -152,10 +149,7 @@ impl RepoGraphView {
             .min_w_0()
             .truncate()
             .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
-        let mut bar = row(Space::S4)
-            .pad_x(Space::S4)
-            .tall(Height::Bar)
-            .flex_none()
+        let mut bar = toolbar()
             .child(
                 icon("source-control")
                     .sized(IconSize::Sm)
@@ -189,13 +183,13 @@ impl RepoGraphView {
                 .iter()
                 .map(|(key, value)| (*key, Arg::from(value.as_str())))
                 .collect();
-            bar = bar.child(div().flex_1()).child(
+            bar = bar.end(
                 badge("git-view-head-operation")
                     .variant(BadgeVariant::Warn)
                     .label(t(cx, message, &params)),
             );
         }
-        let bar = bar.when_some(hue::band(&repo.color), |el, (rest, _)| el.bg(rest.hsla()));
+        let bar = bar.band(hue::band(&repo.color).map(|(rest, _)| rest.hsla()));
         Some(
             mark("git-view-head", bar)
                 .data("hue", hue::resolved(&repo.color).to_owned())

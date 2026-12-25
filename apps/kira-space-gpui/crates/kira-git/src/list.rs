@@ -23,7 +23,7 @@ use kira_graph::{Colors, graph_cell};
 use kira_i18n::format;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::scale::{GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE};
+use kira_ui::scale::{GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, HAIRLINE};
 use kira_ui::style::search_match;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
@@ -37,6 +37,8 @@ const CELL_PADDING: f32 = lengths::S_4;
 #[derive(Clone, Copy)]
 pub(crate) struct RowMetrics {
     pub(crate) font: f32,
+    /// A badge's words, one hairline under a row's.
+    pub(crate) badge_font: f32,
     /// The badge line.
     pub(crate) line: f32,
     /// A row with one line, and one with a badge line over it.
@@ -55,6 +57,7 @@ pub(crate) fn row_metrics(cx: &App) -> RowMetrics {
     let compact = lengths::ROW_HEIGHT.max(line + lengths::S_1);
     RowMetrics {
         font,
+        badge_font: font - HAIRLINE,
         line,
         compact,
         tall: compact + line,
