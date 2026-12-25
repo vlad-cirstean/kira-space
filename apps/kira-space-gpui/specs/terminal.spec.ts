@@ -1,7 +1,7 @@
 // The terminal of the real app against real programs on a private X display: a PTY of the real
 // backend, keys and clicks through X. Needs vim, less, tmux, Xvfb, openbox and Go; the `claude`
-// case runs with an empty HOME and sends no prompt. File links are the web specs'
-// (`apps/kira-space/tests/ui/terminal-file-links.spec.ts`).
+// case runs with an empty HOME, sends no prompt and reaches no Anthropic service. File links are
+// the web specs' (`apps/kira-space/tests/ui/terminal-file-links.spec.ts`).
 
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -150,6 +150,17 @@ test('less: search, scroll by keys and wheel', async () => {
   await ended();
 }, 90_000);
 
+// The Bedrock switches skip the Anthropic connectivity check and login; the dead proxy refuses
+// whatever is left.
+const CLAUDE_OFFLINE = [
+  'CLAUDE_CODE_USE_BEDROCK=1',
+  'CLAUDE_CODE_SKIP_BEDROCK_AUTH=1',
+  'AWS_REGION=us-east-1',
+  'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1',
+  'HTTPS_PROXY=http://127.0.0.1:9',
+  'HTTP_PROXY=http://127.0.0.1:9',
+].join(' ');
+
 test('claude draws its start screen and redraws on resize', async () => {
   const which = (name: string) => execFileSync('which', [name], { encoding: 'utf8' }).trim();
   const [bin, node] = [which('claude'), which('node')];
@@ -157,7 +168,7 @@ test('claude draws its start screen and redraws on resize', async () => {
   await start(
     [
       'mkdir -p "$HOME/claude"',
-      `exec env -i HOME="$HOME/claude" PATH=${path} TERM=xterm-256color LANG=C.UTF-8 ${bin}`,
+      `exec env -i HOME="$HOME/claude" PATH=${path} TERM=xterm-256color LANG=C.UTF-8 ${CLAUDE_OFFLINE} ${bin}`,
     ].join('\n'),
   );
   await app.openTerminal('');

@@ -82,9 +82,10 @@ jobs:
           go-cache: rust
           gtk: "true"
       - run: bun run build:mobile
-      # The tags of scripts/rust-check.sh and of the sidecar tests.
+      # The server tag of scripts/rust-check.sh. The sidecar tests add a tag of their own, which
+      # recompiles only the main package.
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
-      - run: go build -tags server,loopbacklan -o /dev/null ./apps/kira-space/cmd/kira-backend
+      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
 
   # Mirrors the Go build cache of pr.yml `app (macOS)`.
   go-macos-app:
