@@ -511,7 +511,7 @@ impl FormInput {
     #[must_use]
     pub(super) fn strong(mut self) -> Self {
         self.look.strong = true;
-        self.look.size = InputSize::Fluid;
+        self.look.size = InputSize::KiraLg;
         self
     }
 
