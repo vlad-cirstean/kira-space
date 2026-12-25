@@ -23,7 +23,8 @@ pub fn focus_for(id: &SharedString, window: &mut Window, cx: &mut App) -> FocusH
         .clone()
 }
 
-/// An element that takes focus and presses on click, Enter or Space. A disabled one does neither.
+/// An element that takes focus and presses on click, or on Enter or Space while it is focused
+/// itself: a focused child keeps its keys. A disabled one does neither.
 pub fn pressable(
     id: impl Into<ElementId>,
     focus: &FocusHandle,
@@ -37,6 +38,7 @@ pub fn pressable(
     let el = el.track_focus(focus);
     let Some(press) = on_press else { return el };
     let on_click = press.clone();
+    let own = focus.clone();
     // GPUI also clicks on the key's release; the key press below is the one that counts.
     el.on_click(move |event, window, cx| {
         if !matches!(event, ClickEvent::Keyboard(_)) {
@@ -44,7 +46,8 @@ pub fn pressable(
         }
     })
     .on_key_down(move |event: &KeyDownEvent, window, cx| {
-        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+        // Stopping a child's key would also keep a space out of a text box in the row.
+        if own.is_focused(window) && matches!(event.keystroke.key.as_str(), "enter" | "space") {
             cx.stop_propagation();
             press(window, cx);
         }
@@ -101,8 +104,10 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Context, FocusHandle, IntoElement, KeyUpEvent, Keystroke, Render, TestAppContext, Window,
+        AppContext as _, Context, Entity, FocusHandle, IntoElement, KeyUpEvent, Keystroke,
+        ParentElement as _, Render, TestAppContext, Window,
     };
+    use gpui_component::input::{Input, InputState};
 
     use super::pressable;
 
@@ -133,5 +138,33 @@ mod tests {
             });
         }
         assert_eq!(count.get(), 2);
+    }
+
+    struct Editing(FocusHandle, Entity<InputState>, Rc<Cell<u32>>);
+
+    impl Render for Editing {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let count = self.2.clone();
+            let press =
+                Rc::new(move |_: &mut Window, _: &mut gpui::App| count.set(count.get() + 1));
+            pressable("row", &self.0, false, Some(press)).child(Input::new(&self.1))
+        }
+    }
+
+    #[gpui::test]
+    fn a_text_box_in_a_pressable_row_takes_a_space(cx: &mut TestAppContext) {
+        cx.update(gpui_component::init);
+        let count = Rc::new(Cell::new(0));
+        let seen = count.clone();
+        let (host, cx) = cx.add_window_view(move |window, cx| {
+            let input = cx.new(|cx| InputState::new(window, cx));
+            Editing(cx.focus_handle(), input, seen)
+        });
+        let input = cx.update(|_, cx| host.read(cx).1.clone());
+        cx.update(|window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
+        cx.run_until_parked();
+        cx.simulate_keystrokes("a space b");
+        cx.update(|_, cx| assert_eq!(input.read(cx).value().as_ref(), "a b"));
+        assert_eq!(count.get(), 0);
     }
 }

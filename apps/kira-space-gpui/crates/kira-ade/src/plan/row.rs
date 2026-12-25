@@ -28,8 +28,8 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
-    clipped, inked, named_colour_chip,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, Press, RowMenu as _, action_button,
+    badge, clipped, inked, named_colour_chip, pressable,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
@@ -994,16 +994,15 @@ pub(super) fn draw(
         )
     });
     let (pick_view, pick_branch) = (view.clone(), row.id.clone());
-    let body = div()
-        .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
+    let id = SharedString::from(format!("ade-branch-row-{}", row.id));
+    let pick: Press = Rc::new(move |_, cx| {
+        pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
+    });
+    let body = pressable(id, &focus, false, Some(pick))
         .bg(colours::BG_CHROME.hsla())
         .group(ROW_GROUP)
         .cursor_pointer()
-        .track_focus(&focus)
-        .row_menu(&focus, row_menu(&row.id, view))
-        .on_click(move |_, _, cx| {
-            pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
-        });
+        .row_menu(&focus, row_menu(&row.id, view));
     mark(
         "ade-branch-row",
         body.flex()

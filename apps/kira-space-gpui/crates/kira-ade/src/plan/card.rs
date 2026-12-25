@@ -11,7 +11,7 @@ use gpui::{
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{MenuAt, RowMenu as _, hint};
+use kira_ui::controls::{MenuAt, RowMenu as _, hint, pressable};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::{CARD_GRIP_W, Height, Leading, Space};
@@ -179,20 +179,23 @@ impl PlanView {
         } else {
             band
         };
-        let head = kira_ui::row(Space::S3)
-            .id(SharedString::from(format!("ade-card-head-{task_id}")))
+        let id = SharedString::from(format!("ade-card-head-{task_id}"));
+        let select = Self::press_of(cx, move |this, cx| {
+            this.selected = Some(task_id.clone());
+            cx.notify();
+        });
+        let head = pressable(id, &head_focus, false, Some(select))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .tall(Height::BoardRow)
             .cursor_pointer()
             .bg(ground.hsla())
             .hover(move |style| style.bg(lifted.hsla()))
             .group(HEAD_GROUP)
-            .track_focus(&head_focus)
             .row_menu(&head_focus, menu)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(task_id.clone());
-                cx.notify();
-            }))
             .child(mark(
                 "ade-row-lead",
                 div()
