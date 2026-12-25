@@ -14,6 +14,7 @@ use kira_git_state::host::Host;
 use kira_git_state::session::GitSession;
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Translator;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
 
@@ -84,21 +85,36 @@ impl PaneFiles {
     }
 }
 
+/// A menu row that copies `text` and hands the announcement under `said` to `say`.
+pub(crate) fn copy_item(
+    id: &'static str,
+    label: Message,
+    said: Message,
+    text: String,
+    say: impl Fn(String, &mut App) + 'static,
+    cx: &App,
+) -> MenuItem {
+    let entry = Entry::new(id, t(cx, label, &[]), "copy");
+    MenuItem::item(entry, move |cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+        say(t(cx, said, &[]), cx);
+    })
+}
+
 /// The menu row that copies `path` and hands the announcement to `say`.
 pub(crate) fn copy_path_item(
     path: String,
     say: impl Fn(String, &mut App) + 'static,
     cx: &App,
 ) -> MenuItem {
-    let entry = Entry::new(
+    copy_item(
         "copyPath",
-        t(cx, common::ACTION_COPY_PATH_LABEL, &[]),
-        "copy",
-    );
-    MenuItem::item(entry, move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
-        say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[]), cx);
-    })
+        common::ACTION_COPY_PATH_LABEL,
+        git::COPY_FILE_PATH_ANNOUNCE,
+        path,
+        say,
+        cx,
+    )
 }
 
 /// What a pane shows until its files are read.
