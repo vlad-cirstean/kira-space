@@ -120,7 +120,7 @@ impl OpsPanel {
                     .child(text(words::module_name(&record.module, cx))),
             )
             .child(mark("op-source-cell", div().child(text(source))))
-            .children(parent.map(|words| muted(words)))
+            .children(parent.map(muted))
             .into_any_element()
     }
 

@@ -1,5 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -422,7 +423,7 @@ impl WorkflowsPage {
                 .id(("ade-wf-row-error", at))
                 .flex_none()
                 .text_color(colours::ERROR.hsla())
-                .tooltip(tooltip(e.message.clone(), None))
+                .delayed_tooltip(tooltip(e.message.clone(), None))
                 .child(mark("ade-wf-row-error", div().child(icon("error"))))
         });
         let head = div()

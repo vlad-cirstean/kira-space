@@ -1,5 +1,6 @@
 //! The side panel: the run files as rows, and the live runs under them.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -1318,7 +1319,7 @@ fn script_row(
     );
     el = el.child(mark("script-run-slot", slot));
     let command = script.command.clone();
-    el = el.tooltip(tooltip_of(tooltip_card(command)));
+    el = el.delayed_tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)
         .focus(focus)
         .data("nav-key", key.clone())
@@ -1371,7 +1372,7 @@ fn broken_row(
                         .text_color(colours::ERROR.hsla()),
                 ),
         )
-        .tooltip(tooltip_of(tooltip_card(t(
+        .delayed_tooltip(tooltip_of(tooltip_card(t(
             cx,
             common::CONFIG_FORM_UNREADABLE_STATUS,
             &[],

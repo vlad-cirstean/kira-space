@@ -1,11 +1,11 @@
 //! The header row: select zone, name, key badge, sort control, resize handle and the corner.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::ops::Range;
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
-    div, px,
+    MouseMoveEvent, ParentElement as _, SharedString, Styled as _, div, px,
 };
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
@@ -206,7 +206,7 @@ impl GridView {
         tip.meta = Some(meta.type_name.clone()).filter(|name| !name.is_empty());
         let plain = SharedString::from(tip.plain(&meta.title));
         let cell = lined(cell_box(("header", column), x, width), self.line())
-            .tooltip(tooltip_of(tooltip_card(meta.title.clone()).attribute(tip)))
+            .delayed_tooltip(tooltip_of(tooltip_card(meta.title.clone()).attribute(tip)))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag
                     && drag.moved

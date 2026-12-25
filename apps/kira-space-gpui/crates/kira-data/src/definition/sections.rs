@@ -21,6 +21,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
 use kira_ui::mark::Mark;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{icon, mark, text};
@@ -302,7 +303,7 @@ impl DefinitionView {
                     div()
                         .id(SharedString::from(format!("type-info:{}", column.name)))
                         .text_color(colours::FG_SUBTLE.hsla())
-                        .tooltip(tooltip_of(tooltip_card(meaning)))
+                        .delayed_tooltip(tooltip_of(tooltip_card(meaning)))
                         .child(icon("info")),
                 );
             }

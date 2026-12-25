@@ -1,5 +1,6 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -509,7 +510,7 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
         .role(Role::Button)
         .aria_label(SharedString::from(pr.title.clone()))
         .text_color(tone_colour(look.tone).hsla())
-        .tooltip(pr_tip::builder(&pr.tip))
+        .delayed_tooltip(pr_tip::builder(&pr.tip))
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             external::open_url(&url, cx);
@@ -894,7 +895,7 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
         .flex_none()
         .role(Role::Image)
         .aria_label(SharedString::from(tag_label(&row.tag, cx)))
-        .tooltip(tooltip(tip, None))
+        .delayed_tooltip(tooltip(tip, None))
         .child(icon(glyph).size(13.0));
     // An urgent state fills its circle; the rest only colour the glyph.
     let body = if urgent {
@@ -940,7 +941,7 @@ pub(super) fn draw(
     // The row's card opens from the name and its marks only, clear of the actions at the end.
     let tipped = div()
         .id(tip::part_id("facts", &row.id))
-        .tooltip(tip::builder(&row.tip))
+        .delayed_tooltip(tip::builder(&row.tip))
         .flex()
         .flex_row()
         .min_w_0()
@@ -989,7 +990,7 @@ pub(super) fn draw(
             "ade-branch-line2",
             div()
                 .id(tip::part_id("line2", &row.id))
-                .tooltip(tip::builder(&row.tip))
+                .delayed_tooltip(tip::builder(&row.tip))
                 .flex()
                 .flex_row()
                 .justify_end()
@@ -1103,7 +1104,7 @@ pub(super) fn draw_panel(
         .child(menu);
     let facts = div()
         .id(tip::part_id("panel-facts", &row.id))
-        .tooltip(tip::builder(&row.tip))
+        .delayed_tooltip(tip::builder(&row.tip))
         .flex_1()
         .min_w_0()
         .flex()

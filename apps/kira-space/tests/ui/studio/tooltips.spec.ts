@@ -89,7 +89,8 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await runToJustBeforeTooltipDelay(page);
   await expect(tooltipContent(page)).toHaveCount(0);
   await runPastTooltipDelay(page);
-  await expect(tooltipContent(page)).toBeVisible({ timeout: 3_000 });
+  // Short: a longer delay than the web's must not pass by the clock running on.
+  await expect(tooltipContent(page)).toBeVisible({ timeout: 90 });
   await expect(tooltipContent(page)).toContainText('Refresh');
 
   await page.mouse.move(4, 4);
@@ -141,9 +142,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   const wasVisible = (await projectPanel.count()) > 0;
   const toggleButton = page.locator('[data-testid="toggle-project-panel"]');
   await assertTooltipShows(page, toggleButton, 'Connections');
-  const describedById = await toggleButton.getAttribute('aria-describedby');
-  expect(describedById).toBeTruthy();
-  await expect(page.locator(`#${describedById}`)).toContainText('Connections');
+  await expect(toggleButton).toHaveAccessibleDescription(/Connections/);
   await expect(toggleButton).toHaveAttribute('aria-label', 'Connections');
 
   await toggleButton.click();
@@ -245,6 +244,7 @@ test('tooltips — flips below the trigger when there is no room above', { tag: 
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
   await openConnectionAndGrid(page);
   await page.setViewportSize({ width: 1000, height: 400 });
+  await settle(page, 'the grid lays out at the new viewport before the trigger is placed');
 
   // Almost no room above, plenty below: reka's default `side: "top"` cannot fit, so avoidCollisions
   // flips it.

@@ -1,8 +1,9 @@
 //! The Privacy tab: the file's masking rules and what they change for the agent.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
-use gpui::prelude::{InteractiveElement as _, StatefulInteractiveElement as _};
+use gpui::prelude::InteractiveElement as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     SharedString, Styled as _, Subscription, Window, div, px,
@@ -425,7 +426,7 @@ impl FileDialog {
             head = head.child(
                 div()
                     .id(("mask-rule-ignored", index))
-                    .tooltip(tooltip(why, None))
+                    .delayed_tooltip(tooltip(why, None))
                     .child(
                         badge("mask-rule-table-ignored")
                             .variant(BadgeVariant::Warn)

@@ -10,6 +10,7 @@ mod popover;
 mod tab;
 mod variables;
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
@@ -18,8 +19,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, Global, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, WeakEntity, Window,
+    IntoElement as _, ParentElement as _, SharedString, Styled as _, Subscription, Task,
+    WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
@@ -82,7 +83,7 @@ pub(crate) fn tone_chip(
         .when_some(fill, |el, fill| el.bg(fill))
         .id(SharedString::from(format!("{testid}-chip")))
         .child(text(label))
-        .tooltip(tooltip_of(tooltip_card(SharedString::from(meaning))));
+        .delayed_tooltip(tooltip_of(tooltip_card(SharedString::from(meaning))));
     mark(testid, chip)
         .variant(variant.name())
         .data("tone", tone)

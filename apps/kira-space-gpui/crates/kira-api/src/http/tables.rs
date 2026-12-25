@@ -2,14 +2,14 @@
 //! rewritten only when the state says something else.
 
 use crate::request::RequestView as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    WeakEntity, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -412,7 +412,7 @@ fn file_cell(
                     .id(SharedString::from(format!("formdata-caption-{row}")))
                     .flex_none()
                     .text_color(colours::FG_MUTED.hsla())
-                    .tooltip(tooltip_of(tooltip_card(path)))
+                    .delayed_tooltip(tooltip_of(tooltip_card(path)))
                     .child(text(caption)),
             ))
             .child(

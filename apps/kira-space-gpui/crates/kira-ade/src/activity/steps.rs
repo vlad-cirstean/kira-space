@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, div, px,
+    SharedString, Styled as _, Subscription, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -12,6 +12,7 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, badge, progress};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
@@ -249,7 +250,7 @@ impl PlanView {
             let hover = div()
                 .id(SharedString::from(format!("ade-step-divergence-{path}")))
                 .child(chip)
-                .tooltip(tooltip(step.divergence.clone(), None));
+                .delayed_tooltip(tooltip(step.divergence.clone(), None));
             line = line.child(mark("ade-step-rail-divergence", hover));
         }
         let progressed =

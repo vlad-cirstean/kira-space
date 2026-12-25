@@ -3,6 +3,7 @@
 
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::ops::Range;
 
 use gpui::{
@@ -532,7 +533,7 @@ impl CommitPane {
                     .id("commit-age")
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
-                    .tooltip(kira_ui::overlay::tooltip(
+                    .delayed_tooltip(kira_ui::overlay::tooltip(
                         format::absolute_utc(seconds),
                         Option::<SharedString>::None,
                     ))
