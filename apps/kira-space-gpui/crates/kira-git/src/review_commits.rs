@@ -32,9 +32,9 @@ use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button, pressable};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, roving, row_action};
+use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
@@ -286,12 +286,19 @@ impl ReviewView {
         .with_scroll_handle(&self.commits.scroll)
         .track_scroll(&self.commits.scroll);
         list.style().overflow.y = Some(Overflow::Scroll);
+        let view = cx.weak_entity();
         let viewport = div()
             .id("review-commit-rows")
             .role(Role::Tree)
             .aria_label(t(cx, common::MODULE_COMMITS_LABEL, &[]))
             .track_focus(&self.commits.focus)
-            .on_key_down(cx.listener(Self::commit_key))
+            .on_key_down(move |event, window, cx| {
+                let keys = view.update(cx, |this, cx| this.commit_key(event, window, cx));
+                // Run outside the update: the callbacks update this view.
+                if let Some(keys) = keys.ok().flatten() {
+                    keys.key_down(event, window, cx);
+                }
+            })
             .flex_1()
             .min_h_0()
             .relative()
@@ -479,6 +486,7 @@ impl ReviewView {
             .pad_x(Space::S2)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+            .on_click(move |_, window, cx| press(window, cx))
             .child(icon(if open {
                 "chevron-down"
             } else {
@@ -528,7 +536,9 @@ impl ReviewView {
                     .children(content),
             )
         });
-        let item = pressable(testid.clone(), &focus, false, Some(press))
+        let item = div()
+            .id(ElementId::Name(testid.clone().into()))
+            .track_focus(&focus)
             .role(Role::TreeItem)
             .aria_label(subject)
             .aria_expanded(open)
@@ -553,11 +563,14 @@ impl ReviewView {
     }
 
     /// Arrows, Home, End and the tree keys among the commits; Escape closes the focused one.
-    fn commit_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn commit_key(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Roving> {
         // A key inside an open tree is the tree's.
-        let Some(focused) = self.commits.handle.focused_row(window) else {
-            return;
-        };
+        let focused = self.commits.handle.focused_row(window)?;
         let review = self.review.read(cx);
         let store = review.store();
         if event.keystroke.key == "escape" {
@@ -566,7 +579,7 @@ impl ReviewView {
                     .update(cx, |review, cx| review.toggle(&focused, cx));
                 cx.stop_propagation();
             }
-            return;
+            return None;
         }
         let rows: Vec<ListRow> = (0..store.len())
             .map(|row| {
@@ -577,8 +590,17 @@ impl ReviewView {
                 item
             })
             .collect();
-        let (moved, toggled) = (cx.weak_entity(), cx.weak_entity());
-        roving(rows, &self.commits.handle)
+        let (moved, view) = (cx.weak_entity(), cx.weak_entity());
+        let toggle_at = Rc::new(move |at: usize, cx: &mut App| {
+            view.update(cx, |this, cx| {
+                let sha = this.review.read(cx).store().sha(at as u32);
+                this.review.update(cx, |review, cx| review.toggle(&sha, cx));
+                cx.notify();
+            })
+            .ok();
+        });
+        let toggled = toggle_at.clone();
+        let keys = roving(rows, &self.commits.handle)
             .on_move(move |to, _, cx| {
                 moved
                     .update(cx, |this, cx| {
@@ -591,15 +613,9 @@ impl ReviewView {
                     })
                     .ok();
             })
-            .on_toggle(move |at, _, _, cx| {
-                toggled
-                    .update(cx, |this, cx| {
-                        let sha = this.review.read(cx).store().sha(at as u32);
-                        this.review.update(cx, |review, cx| review.toggle(&sha, cx));
-                        cx.notify();
-                    })
-                    .ok();
-            })
-            .key_down(event, window, cx);
+            // Enter alone toggles, as on web: Space does nothing on a commit row.
+            .on_open(move |at, _, cx| toggle_at(at, cx))
+            .on_toggle(move |at, _, _, cx| toggled(at, cx));
+        Some(keys)
     }
 }
