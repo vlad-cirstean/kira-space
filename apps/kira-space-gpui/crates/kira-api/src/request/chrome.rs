@@ -4,6 +4,7 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::measured;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
@@ -13,8 +14,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Context, Div, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Point, SharedString, Styled as _, WeakEntity, Window, canvas, div,
+    AnyElement, App, Axis, Bounds, Context, Div, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, point, px,
     relative,
 };
 use kira_core::commands::Commands;
@@ -157,25 +158,20 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     |e| e.name.clone(),
                 )
         };
-        // The menu opens under the trigger, ending where it ends.
-        let under = Rc::new(Cell::new(Point::default()));
-        let (drawn, view) = (under.clone(), cx.weak_entity());
+        let view = cx.weak_entity();
+        let under = Rc::new(Cell::new(Bounds::default()));
+        let held = under.clone();
         let trigger = picker_trigger("api-environment-select", div().child(text(shown)))
             .data("value", binding)
             .on_press(move |window, cx| {
                 let Ok(items) = view.update(cx, |view, cx| view.environment_menu(cx)) else {
                     return;
                 };
-                open_named_menu_ending(window, under.get(), "api-environment-menu", items, cx);
+                let at = under.get().bottom_right() + point(px(0.0), Space::S2.px());
+                open_named_menu_ending(window, at, "api-environment-menu", items, cx);
             });
-        let bounds = canvas(move |b, _, _| drawn.set(b.bottom_right()), |_, (), _, _| {})
-            .absolute()
-            .size_full();
-        div()
-            .relative()
-            .child(trigger)
-            .child(bounds)
-            .into_any_element()
+        // The menu opens under the trigger, ending where it ends.
+        measured(held, trigger).into_any_element()
     }
 
     fn environment_menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {

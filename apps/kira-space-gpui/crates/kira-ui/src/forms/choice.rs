@@ -684,6 +684,7 @@ struct Extras {
     plain_count: bool,
     icon_only: bool,
     tooltip: Option<SharedString>,
+    disabled: bool,
 }
 
 /// A toggle inside a row.
@@ -708,6 +709,7 @@ fn joined_toggle(
         plain_count,
         icon_only,
         tooltip,
+        disabled,
     } = extras;
     // A toggle without a glyph would draw empty.
     let icon_only = icon_only && glyph.is_some();
@@ -717,7 +719,7 @@ fn joined_toggle(
         Some((_, count)) => SharedString::from(format!("{label} {count}")),
         None => label.clone(),
     };
-    let el = pressable(testid.clone(), &focus, false, on_press)
+    let el = pressable(testid.clone(), &focus, disabled, on_press)
         .role(Role::Button)
         .aria_label(name.clone())
         .flex()
@@ -764,7 +766,9 @@ fn joined_toggle(
             } else {
                 colours::FG_MUTED.hsla()
             })
-            .hover(|style| style.text_color(colours::FG.hsla()))
+            .when(!disabled, |el| {
+                el.hover(|style| style.text_color(colours::FG.hsla()))
+            })
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
         .map(|el| {
@@ -799,6 +803,7 @@ fn joined_toggle(
         .flag("pressed", pressed)
         .focus(&focus)
         .widget(Widget {
+            disabled,
             role: Some(Role::Button),
             label: Some(name),
             checked: Some(if pressed {
@@ -925,7 +930,7 @@ impl ToggleGroup {
         self
     }
 
-    /// Values shown dimmed, which a press leaves alone.
+    /// Disabled values: dimmed, and no press reaches them.
     #[must_use]
     pub fn disabled_values(mut self, values: impl IntoIterator<Item = SharedString>) -> Self {
         self.disabled = values.into_iter().collect();
@@ -1024,6 +1029,7 @@ impl gpui::RenderOnce for ToggleGroup {
                             .get(index)
                             .cloned()
                             .or_else(|| self.icon_only.then(|| item.label.clone())),
+                        disabled: off,
                     },
                     window,
                     cx,

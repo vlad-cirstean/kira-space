@@ -575,16 +575,13 @@ Medium:
 - `settings-Mobile`: agent input text says "Agent", web names the agent ("Claude Code"); network
   lines bright and unpadded; switch descriptions use large line height. `mobile.rs`. Fixed.
 - Connection editor tabs scroll away with the body; web keeps them pinned and scrolls only the tab
-  content. Needs kira-ui: a fixed part of `dialog` between header and scrolling body
-  (`kira-ui/src/overlay/dialog.rs`). Open.
+  content. Fixed: `Dialog::pinned`.
 - MCP access choices are separate buttons with a blue border; web draws one joined group with a
-  filled choice. Needs kira-ui: `toggle_group` disabled values must report disabled, then
-  `mcp_tab.rs` can take the Outline group (`connection-mcp-access.spec.ts` asserts `toBeDisabled`).
-  Open.
-- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Needs
-  kira-ui: that look on `list_box` (`kira-ui/src/list/list_box.rs`). Open.
+  filled choice. Fixed: `toggle_group` disabled values report disabled.
+- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Fixed:
+  `list_box(..).filled()`.
 - Disabled or read-only inputs (cache usage and hit rate, capture shortcut) are filled; web draws no
-  fill. Needs kira-ui `forms/input.rs`. Open.
+  fill. Fixed.
 
 Low (all Open):
 
@@ -700,19 +697,15 @@ Fixed in `kira-api` (Medium):
 - matrix rename items drew the text cursor, not the pencil.
 - copy as curl: command box as import curl, dialog at the web's `xl`.
 
+Fixed in `kira-ui`, `kira-core` and `kira-editor`: menu icon size, separators and position; Save key
+hint; disabled number field (web draws no spin control at rest, so none added); read-only textarea
+fill; dialog subtitle; tab close cross; named UI font for the form data toggle; edit raw URL
+underline.
+
 Open, not `kira-api`:
 
-- `kira-ui` menu: icons larger and separators tighter than the web's; a column menu opens at the press,
-  12 px above the web's; the environment menu sits 12 px lower than the web's.
-- `kira-ui` `SaveFooter`: Save has no key hint (environment dialog).
-- `kira-ui` `form_input`: a disabled number field draws a filled box and no spin control.
-- `kira-ui` `form_textarea`: a read-only box is filled; web leaves it clear (copy as curl).
-- `kira-ui` dialog: a subtitle draws as body text at body size; web puts it small under the title
-  (edit raw request).
-- `kira-editor`: the edit raw request URL has no link underline.
-- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`.
-- `kira-ui` tab strip: close cross smaller than the web's.
-- `kira-ui`: no named UI font, so the form data Text/File toggle draws in the data font of its cell.
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Owner
+  decision.
 
 ## P965 Part 2 audit, `kira-api` (seams still missing)
 
