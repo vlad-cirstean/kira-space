@@ -1125,7 +1125,8 @@ impl Render for RefsPopover {
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
         let root = column(Space::S2)
             .id("refs-popover")
-            .size_full()
+            .w_full()
+            .min_h_0()
             // The filter's input takes Down as its own action, before any key listener.
             .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
                 this.focus_row(0, window, cx);
@@ -1143,7 +1144,6 @@ impl Render for RefsPopover {
                     "branch-rows",
                     div()
                         .id("branch-rows")
-                        .flex_1()
                         .min_h_0()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)

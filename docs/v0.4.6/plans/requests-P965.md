@@ -750,12 +750,11 @@ Fixed after, checked by `look` pictures:
 - file viewer text starts at the top, as the web's editor.
 - review thread text 12px.
 
-Left, both need a line in a file another writer held:
+Fixed once their files were free:
 
-- commit detail pane draws a divider the web lacks. Needs a `split_panes` option drawing no rule and
-  taking no room, called on `repo-graph-split` in `kira-git/src/view.rs`.
-- refs popover keeps a fixed height. Needs `.fitted()` on the `branch-trigger` picker in
-  `kira-git/src/toolbar.rs`, and `refs_popover.rs`'s root sized by its content.
+- commit detail pane drew a divider the web lacks: `repo-graph-split` is `split_panes(..).unruled()`.
+- refs popover kept a fixed height: the `branch-trigger` picker is `.fitted()`, its body sized by content.
+  It stops at the picker's ten rows (280px); the web stops at 520px.
 
 Seen on the way, not fixed: repo settings textarea 4px shorter than web; review window toolbar about
 3px shorter than web.
