@@ -15,6 +15,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{CONFIG_SYNC_SERVICE_DISMISS, ConfigSyncDismissArgs};
 
@@ -100,14 +101,16 @@ impl ToastHost {
             .child(mark(
                 "config-sync-toast-count",
                 div()
+                    .text_scale(TextSize::Sm)
+                    .line_height(gpui::relative(1.5))
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(count)),
             ));
         let card = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_3))
+            .gap(px(lengths::S_5))
+            .p(px(lengths::S_5))
             .floating_surface()
             .occlude()
             .child(words)

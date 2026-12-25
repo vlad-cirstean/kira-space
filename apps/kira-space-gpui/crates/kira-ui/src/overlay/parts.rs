@@ -71,6 +71,7 @@ pub(super) fn close_button(
     focus: &FocusHandle,
     on_click: Callback,
     card: Option<TooltipCard>,
+    ring: bool,
 ) -> AnyElement {
     let mut button = controls::action_button(testid)
         .name(label)
@@ -78,6 +79,7 @@ pub(super) fn close_button(
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::IconSm)
         .focus_handle(focus)
+        .ring(ring)
         .data("dialog-dismiss", "true")
         .on_press(move |window, cx| on_click(window, cx));
     if let Some(card) = card {

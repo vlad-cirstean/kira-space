@@ -180,6 +180,7 @@ const PARTS = {
   'native-datetime-input': { web: 'input[type="datetime-local"]', mark: 'native-datetime-input' },
   'editor-native-input': { web: 'textarea.inputarea', mark: 'editor-native-input' },
   'ansi-span': { web: 'span', mark: 'ansi-span' },
+  'api-approval-token': { web: 'span', mark: 'api-approval-token' },
   'method-label': { web: '.method', mark: 'method-label' },
   'find-widget-open': {
     web: '.find-widget.visible',

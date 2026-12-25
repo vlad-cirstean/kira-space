@@ -95,6 +95,7 @@ impl Approvals {
         .footer_testid("approvals-footer")
         .size(DialogSize::Xxl)
         .fixed_height(true)
+        .flush_ends()
         .prompt(true)
         .top(self.top)
         .on_close(move |_, cx| {
@@ -161,12 +162,16 @@ impl Approvals {
             .map(|(key, items)| (key.clone(), items[0].id.clone()))
             .collect();
         let me = cx.weak_entity();
-        tabs("approvals-sessions", specs, shown.to_owned())
-            .on_select(move |key, _, cx| {
+        let strip =
+            tabs("approvals-sessions", specs, shown.to_owned()).on_select(move |key, _, cx| {
                 if let Some((_, first)) = firsts.iter().find(|(k, _)| k == key) {
                     me.update(cx, |this, cx| this.open(Some(first), cx)).ok();
                 }
-            })
+            });
+        div()
+            .flex()
+            .pt(px(lengths::S_4))
+            .child(strip)
             .into_any_element()
     }
 

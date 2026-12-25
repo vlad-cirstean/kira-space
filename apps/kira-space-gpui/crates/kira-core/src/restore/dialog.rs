@@ -27,7 +27,9 @@ use super::{Row, RowState};
 use crate::text::t;
 
 /// Where a row's label starts: the checkbox and its gap.
-const UNDER_LABEL: f32 = 24.0;
+const UNDER_LABEL: f32 = 22.0;
+/// The web's `leading-normal`.
+const LEADING: f32 = 1.5;
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -66,6 +68,8 @@ pub struct Sheet<'a> {
     pub dismissing: bool,
     pub rows: &'a [Row],
     pub pending: bool,
+    /// The app offered it by itself, at its start.
+    pub unasked: bool,
     pub call_error: &'a str,
 }
 
@@ -144,6 +148,7 @@ pub fn restore_dialog<V: RestoreDialog>(
     )
     .close_testid("restore-close")
     .size(DialogSize::Lg)
+    .ring_close(sheet.unasked)
     .on_close(move |w, cx| close(&(), w, cx))
     .description(text(sheet.description));
     if !ready.is_empty() {
@@ -210,6 +215,7 @@ fn selection_bar<V: RestoreDialog>(
         .child(
             div()
                 .text_scale(TextSize::Sm)
+                .line_height(gpui::relative(LEADING))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(mark("restore-selection", div().child(text(words)))),
         )
@@ -274,7 +280,7 @@ fn draw_row<V: RestoreDialog>(
     let mut head = div()
         .flex()
         .items_center()
-        .gap(px(lengths::S_1))
+        .gap(px(lengths::S_3))
         .child(lead)
         .children(
             row.badges
@@ -309,6 +315,7 @@ fn draw_row<V: RestoreDialog>(
         .gap(px(lengths::S_1))
         .px(px(lengths::S_5))
         .py(px(lengths::S_4))
+        .line_height(gpui::relative(LEADING))
         .child(head)
         .when(!row.detail.is_empty() || !row.folder.is_empty(), |d| {
             let mut line = div()
@@ -355,8 +362,9 @@ fn draw_row<V: RestoreDialog>(
             });
             let checked = view.picks().checked(&row.id);
             d.child(
-                div().pl(px(UNDER_LABEL)).child(
+                div().pl(px(UNDER_LABEL)).pt(px(lengths::S_3)).child(
                     form_checkbox("restore-option-toggle", choice.label)
+                        .secondary()
                         .checked(checked && view.picks().choice_on(row))
                         .disabled(!checked || choice.required)
                         .on_change(move |on, w, cx| set(&on, w, cx)),
@@ -454,14 +462,11 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
         .label(title)
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::Kira)
+        .align_start()
         .on_press(move |w, cx| toggle(&(), w, cx));
     mark(
         "restore-unavailable",
-        div()
-            .flex()
-            .flex_col()
-            .child(div().flex().child(head))
-            .children(list),
+        div().flex().flex_col().child(head).children(list),
     )
     .into_any_element()
 }

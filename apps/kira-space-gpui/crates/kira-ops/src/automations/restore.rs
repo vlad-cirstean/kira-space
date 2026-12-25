@@ -253,6 +253,7 @@ impl RestoreSheet {
             dismissing: self.dismissing,
             rows: &rows,
             pending: self.pending,
+            unasked: false,
             call_error: &self.call_error,
         };
         Some(restore_dialog(self, sheet, cx))
