@@ -10,6 +10,7 @@ use gpui::{
 };
 
 use super::virtual_list::ListRow;
+use crate::mark::mark;
 
 /// Connection, database, schema: deeper ancestors waste a narrow panel.
 pub const STICKY_MAX_ROWS: usize = 3;
@@ -101,21 +102,46 @@ impl UniformListDecoration for Band {
             f32::from(height),
             self.max,
         );
-        // The decoration's origin scrolls with the content, so the offset is taken back off. A
-        // deeper row is painted first: one pushed out slides under the row above it.
+        // The decoration's origin scrolls with the content, so the offset is taken back off. A row
+        // pushed out is cut where the row above it ends, so they paint outermost first, the order
+        // a spec reads them in.
+        let row = f32::from(height);
+        let mut above = f32::NEG_INFINITY;
+        if slots.is_empty() {
+            return div().into_any_element();
+        }
+        let tall = slots.iter().map(|s| s.top + row).fold(0.0, f32::max);
+        let pinned = slots.into_iter().map(|slot| {
+            let top = slot.top.max(above);
+            let cut = (top - slot.top).min(row);
+            above = slot.top + row;
+            div()
+                .absolute()
+                .left_0()
+                .w_full()
+                .h(gpui::px(row - cut))
+                .top(gpui::px(top))
+                .overflow_hidden()
+                .occlude()
+                .child(
+                    div()
+                        .relative()
+                        .top(gpui::px(-cut))
+                        .h(height)
+                        .child((self.render)(slot.index, window, cx)),
+                )
+        });
+        let band = div()
+            .absolute()
+            .left_0()
+            .w_full()
+            .top(-scroll.y)
+            .h(gpui::px(tall.max(0.0)))
+            .children(pinned);
         div()
             .relative()
             .size_full()
-            .children(slots.into_iter().rev().map(|slot| {
-                div()
-                    .absolute()
-                    .left_0()
-                    .w_full()
-                    .h(height)
-                    .top(gpui::px(slot.top) - scroll.y)
-                    .occlude()
-                    .child((self.render)(slot.index, window, cx))
-            }))
+            .child(mark("tree-sticky-band", band))
             .into_any_element()
     }
 }
