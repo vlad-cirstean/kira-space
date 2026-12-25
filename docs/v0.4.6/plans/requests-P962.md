@@ -707,3 +707,46 @@ Open, by cause:
   revealed opacity as hidden (card icons).
 - Not diagnosed: `task-row` column geometry reads NaN; markdown editor Undo gives "r" (the testhost types
   `insertText` key by key); `task-files-window` title band colour.
+
+## Handover, shared-specs writer (p962-shared)
+
+37 cases in my specs remain pending, plus one unlisted failure. Errors are from runs on this chapter's tip.
+
+Needs an owner or a product decision:
+- Unlisted failure `scrollbars` "a nested scroller shows only while the pointer is inside it": `webPage: this
+  page has no browser behind it`. The case injects DOM scrollers; GPUI draws thumbs only on the data grid. It
+  left the pending list in 61a866c190. Choose: thumbs on GPUI panes, a `@web` tag (spec lock allows 158), or
+  listing it again (raises the list).
+- `copy-coverage` "plan board…" and "task panel, every tab": text in `kira-ade` not marked as data
+  (`ade-base-marker` "search-schema", `ade-main-open-*`). For the `kira-ade` owner.
+- `host-offline`, 3 picker cases: `has no value: not an input`, no `option` role. The GPUI host picker is a menu
+  in `kira-ade/src/plan/add.rs`. For the `kira-ade` owner. The read-only banner case fails
+  `[data-readonly="false"]` count 2, expected 1; not diagnosed.
+- `agent-provider` "lists every provider": `selectOption: GPUI has no native select`. A driver `selectOption`
+  that clicks the select, then the row, did not open the popup in the settings dialog (no rows drawn; cause not
+  found: check by hand whether a user's click opens it).
+- `ui-leftovers` "review code event… a window keydown does not": GPUI's Ctrl+Shift+R is the menu accelerator
+  itself, so the keydown opens the review. "notes toolbar toggles": notes are plain Markdown.
+
+Open, first error:
+- `consistency`: `[data-testid="ade-view"] [data-slot="module-start"]` no element;
+  `ade-estimate-unit-d` secondary tabs no element; swatch tooltip "Blue" no element.
+- `color-rails`: `repo-worktree-row` no element (2); swatch `rgb(248, 142, 141)`, expected `rgb(62, 24, 24)`;
+  connection row `data-hue` cyan, expected sky.
+- `toast-placement`: no `[data-sonner-toaster]`; stack offset 874; `ade-task-branch-menu` not visible; no
+  `corner-stack`.
+- `list-keyboard`: `ade-repos-repo` no `aria-selected`; project and collections tree rows not focused; `no mock
+  answers kira:history:get`.
+- `ui-leftovers`: no `jump` link in `ade-files-markdown`; no `[data-slot="alert"]` on a failed review diff; no
+  `confirm-dialog` on outside click; `http-dirty` stays after Ctrl+S; pane InlineState times out at 60 s.
+- `shortcut-hints`: unmocked `GitService.AppInit`/`RepoOpen`/`kira:docker:*`; `view.run` and `form.submit`
+  chords not drawn.
+- `module-state`: `script-script-39` not drawn after the round trip; terminal output reads "".
+- `terminal-file-links` (2): `webPage: this page has no browser behind it`.
+- `automations-mcp` (2): `run-log` holds only the last lines, "line 2 of the log" absent.
+
+Also seen: the variables matrix header paints its columns right to left, so mark order (and likely Tab order) is
+reversed from the web's; `selection-colour` now picks the radios by id.
+
+The GPUI rem fix (12 px against the web's 16) had not landed. Rerun `panel-resize`, `selection-colour`,
+`consistency`, `toast-placement` and `agent-usage` after it; none of my changes compensates for it.
