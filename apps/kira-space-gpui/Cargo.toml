@@ -55,6 +55,8 @@ alacritty_terminal = "=0.26.0"
 vte = "=0.15.0"
 global-hotkey = "=0.11.0"
 markdown = "1"
+# The features gpui builds it with, so the same font and picture code.
+resvg = { version = "0.49", default-features = false, features = ["memmap-fonts", "raster-images", "system-fonts", "text"] }
 merman = "=0.13.1"
 x11rb = { version = "0.13.2", features = ["xtest"] }
 swr-core = "=0.4.1"

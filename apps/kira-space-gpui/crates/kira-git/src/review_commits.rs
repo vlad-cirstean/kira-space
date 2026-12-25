@@ -4,6 +4,8 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
+use kira_ui::scale::REVIEW_HEAD_H;
+use kira_ui::scale::REVIEW_NOTE_H;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
@@ -43,10 +45,8 @@ use crate::pane::{copy_item, copy_path_item};
 use crate::review::ReviewView;
 use crate::view::load_more_label;
 
-const HEAD: f32 = 44.0;
 /// Rows of an open commit's files before the tree scrolls inside.
 const CAP: usize = 12;
-const NOTE: f32 = 28.0;
 
 /// The files of an open commit.
 struct Open {
@@ -246,7 +246,7 @@ impl ReviewView {
                     let rows = files.read(cx).row_count().clamp(1, CAP);
                     rows as f32 * lengths::ROW_HEIGHT + lengths::S_2
                 }
-                None => NOTE,
+                None => REVIEW_NOTE_H,
             };
             heights.insert(row, height);
         }
@@ -286,7 +286,7 @@ impl ReviewView {
                 .map(|row| {
                     size(
                         px(0.0),
-                        px(HEAD + heights.get(&row).copied().unwrap_or(0.0)),
+                        px(REVIEW_HEAD_H + heights.get(&row).copied().unwrap_or(0.0)),
                     )
                 })
                 .collect(),
@@ -525,7 +525,7 @@ impl ReviewView {
         let header = kira_ui::row(Space::S2)
             .id(ElementId::Name(format!("{testid}-header").into()))
             .flex_none()
-            .h(px(HEAD))
+            .h(px(REVIEW_HEAD_H))
             .pad_x(Space::S2)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
@@ -590,7 +590,7 @@ impl ReviewView {
             .flex()
             .flex_col()
             .w_full()
-            .h(px(HEAD + body.unwrap_or(0.0)))
+            .h(px(REVIEW_HEAD_H + body.unwrap_or(0.0)))
             .when(focus.is_focused(window), |el| {
                 el.bg(colours::BG_ELEVATED.hsla())
             })

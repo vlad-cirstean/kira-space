@@ -455,6 +455,125 @@ pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;
 pub(crate) const INLINE_PICKER_MAX_W: f32 = 420.0;
 pub(crate) const INLINE_PICKER_H: f32 = 160.0;
 
+/// A list's indent in a drawn document, in text sizes, and a quote's bar.
+pub const PROSE_INDENT_EMS: f32 = 1.5;
+pub const PROSE_QUOTE_BAR_W: f32 = 2.0;
+/// The most a tab chip takes, and its glyph's side.
+pub const CHIP_MAX_W: f32 = 208.0;
+pub const TAB_GLYPH: f32 = 13.0;
+/// The read-only editor's gutter, in digits of the code face.
+pub const GUTTER_DIGITS: f32 = 5.0;
+
+/// A host badge stops here and its name truncates.
+pub const HOST_BADGE_MAX_W: f32 = 96.0;
+
+/// Where a restore row's label starts: the checkbox and its gap.
+pub const RESTORE_UNDER_LABEL: f32 = 22.0;
+
+/// The web's `leading-normal`.
+pub const LEADING_NORMAL: f32 = 1.5;
+
+/// The blame line of the status bar truncates here.
+pub const BLAME_STATUS_MAX_W: f32 = 240.0;
+
+/// The line of a run's state label.
+pub const RUN_STATE_LINE_H: f32 = 16.5;
+
+/// A spinner beside small text.
+pub const SPINNER_SM: f32 = 12.0;
+
+/// A spinner that stands for a row or a panel being read.
+pub const SPINNER: f32 = 13.0;
+
+/// How far a picked swatch's ring sits outside it.
+pub const SWATCH_RING_INSET: f32 = -4.0;
+
+/// A colour swatch of a picker.
+pub const SWATCH: f32 = 16.0;
+
+/// The placeholder of a window title still loading.
+pub const TITLE_SKELETON_W: f32 = 160.0;
+pub const TITLE_SKELETON_H: f32 = 14.0;
+
+/// The most of a window bar its title takes while metadata shares it.
+pub const TITLE_SHARE: f32 = 0.5;
+
+/// A ref badge's text truncates here; the full name is its tooltip.
+pub const REF_BADGE_MAX_W: f32 = 190.0;
+pub const REF_BADGE_PAD_X: f32 = 3.0;
+
+/// The most of the commit detail its message takes, opened.
+pub const MESSAGE_SHARE_OPEN: f32 = 0.7;
+pub const MESSAGE_SHARE: f32 = 0.2;
+
+/// A list of paths in a dialog scrolls past this.
+pub const PATHS_MAX_H: f32 = 160.0;
+
+/// The column of the current-branch dot.
+pub const REF_DOT_COLUMN_W: f32 = 10.0;
+
+/// The most of a repository row its hint takes.
+pub const REPO_HINT_SHARE: f32 = 5.0 / 12.0;
+
+/// A number field of the repository settings.
+pub const SETTING_FIELD_W: f32 = 128.0;
+
+/// The most of the review pane a list takes while another shares it.
+pub const FILES_SHARE: f32 = 0.4;
+
+/// A review commit's header.
+pub const REVIEW_HEAD_H: f32 = 44.0;
+
+/// The note under a review commit.
+pub const REVIEW_NOTE_H: f32 = 28.0;
+
+/// The object browser's list, until it is dragged.
+pub const BROWSE_LIST_W: f64 = 320.0;
+pub const BROWSE_LIST_MIN_W: f32 = 220.0;
+pub const BROWSE_LIST_MAX_W: f32 = 900.0;
+
+/// The cell editor's dock, at its least and most.
+pub const DOCK_MIN_H: f32 = 120.0;
+pub const DOCK_MAX_H: f32 = 480.0;
+
+/// The field column of a key's value in the console.
+pub const CONSOLE_FIELD_W: f32 = 208.0;
+
+/// The field column of a key's value.
+pub const KEY_FIELD_W: f32 = 224.0;
+
+/// The fixed columns of a stream's messages.
+pub const STREAM_COLUMN_WIDTHS: [f32; 4] = [160.0, 160.0, 140.0, 140.0];
+
+/// A dragged stream column stops here.
+pub const STREAM_COLUMN_MIN_W: f32 = 40.0;
+
+/// The fill under a usage line.
+pub const SPARK_AREA_ALPHA: f32 = 0.15;
+
+/// A control in the review window's header stops here.
+pub const HEADER_PICKER_MAX_W: f32 = 256.0;
+
+/// The review window's file tree, until dragged, and at its least.
+pub const REVIEW_TREE_W: f32 = 220.0;
+pub const REVIEW_TREE_MIN_W: f32 = 140.0;
+
+/// The review panes, at their least and before a drag.
+pub const REVIEW_LEFT_MIN_W: f32 = 180.0;
+pub const REVIEW_RIGHT_MIN_W: f32 = 280.0;
+pub const REVIEW_LEFT_W: f32 = 260.0;
+pub const REVIEW_RIGHT_W: f32 = 380.0;
+
+/// The borders of a review pane.
+pub const REVIEW_PANE_CHROME: f32 = 2.0;
+
+/// A removed comment's old lines scroll past this.
+pub const REMOVED_MAX_H: f32 = 160.0;
+pub const REMOVED_GUTTER_W: f32 = 32.0;
+
+/// The review's summary box.
+pub const SUBMIT_BODY_MIN_H: f32 = 96.0;
+
 #[cfg(test)]
 mod tests {
     use gpui::px;

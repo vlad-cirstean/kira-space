@@ -2,13 +2,17 @@
 
 mod page;
 mod saved;
+mod shot;
 mod step;
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, Bounds, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Render, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, canvas, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
@@ -21,6 +25,7 @@ use kira_core::view::hue::task_face;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{CallError, Keep};
 use kira_query::key::Key;
@@ -48,6 +53,7 @@ use kira_wire::proof::Detail;
 
 use crate::view::say;
 use saved::ViewStates;
+use shot::{ShotRun, Source};
 use step::StepView;
 
 pub(crate) fn window_content(win: &SliceWindow, cx: &mut App) -> AnyView {
@@ -59,6 +65,15 @@ pub(crate) fn window_content(win: &SliceWindow, cx: &mut App) -> AnyView {
 enum Stale {
     Changed,
     Removed,
+}
+
+impl Stale {
+    fn words(self) -> (&'static str, Message) {
+        match self {
+            Self::Changed => ("changed", studio::PROOF_STALE_CHANGED_STATUS),
+            Self::Removed => ("removed", studio::PROOF_STALE_REMOVED_STATUS),
+        }
+    }
 }
 
 struct ProofWindow {
@@ -75,6 +90,12 @@ struct ProofWindow {
     action: AsyncAction,
     /// Names and colours the proof's task.
     board: Option<Query<Board>>,
+    shot: Entity<ShotRun>,
+    /// The pane as last laid out; a screenshot is as large.
+    pane: Rc<Cell<Bounds<Pixels>>>,
+    /// A change told while a screenshot ran, to read once it ends.
+    missed: bool,
+    _shot: Subscription,
     _changed: Subscription,
     _board: Option<Subscription>,
 }
@@ -103,7 +124,19 @@ impl ProofWindow {
             .ok()
             .map(|key: Key<_, Board>| Query::new(&key, Keep::Idle, cx));
         let observed = board.as_ref().map(|board| board.observe(cx));
+        let shot = cx.new(ShotRun::new);
+        let ran = cx.observe(&shot, |this, shot, cx| {
+            if this.missed && !shot.read(cx).running() {
+                this.missed = false;
+                this.changed("", cx);
+            }
+            cx.notify();
+        });
         Self {
+            shot,
+            pane: Rc::default(),
+            missed: false,
+            _shot: ran,
             board,
             _board: observed,
             target: None,
@@ -157,6 +190,10 @@ impl ProofWindow {
             return;
         };
         if !session.is_empty() && session != id {
+            return;
+        }
+        if self.shot.read(cx).running() {
+            self.missed = true;
             return;
         }
         let args = ProofSessionArgs { session_id: id };
@@ -272,6 +309,10 @@ impl ProofWindow {
         };
         let view = cx.entity().downgrade();
         let (open, reveal, delete) = (view.clone(), view.clone(), view);
+        let me = cx.entity().downgrade();
+        let read = move |cx: &mut App| me.upgrade()?.read(cx).source(cx);
+        let tabs = !detail.current.steps.is_empty();
+        let shot = ShotRun::button(&self.shot, tabs, read, cx);
         bar.when(!task.is_empty(), |bar| {
             bar.meta(mark("proof-task", clipped(task)))
         })
@@ -281,6 +322,7 @@ impl ProofWindow {
             "proof-path",
             clipped(format!("proofs/{}", detail.slug)).font_family(DATA_FONT),
         ))
+        .action(shot)
         .action(
             button(
                 "proof-folder-open",
@@ -315,11 +357,24 @@ impl ProofWindow {
         .into_any_element()
     }
 
+    /// What a screenshot started now draws.
+    fn source(&self, cx: &App) -> Option<Source> {
+        let detail = self.detail()?.clone();
+        let (_, states) = self.states.as_ref()?;
+        let (_, active, view) = self.step.as_ref()?;
+        Some(Source {
+            detail,
+            pane: self.pane.get(),
+            active: *active,
+            stale: self.stale.map(|stale| say(stale.words().1, cx).to_string()),
+            states: states.clone(),
+            view: view.clone(),
+            layout: self.layout.clone(),
+        })
+    }
+
     fn stale_strip(&self, stale: Stale, cx: &mut Context<Self>) -> AnyElement {
-        let (state, message) = match stale {
-            Stale::Changed => ("changed", studio::PROOF_STALE_CHANGED_STATUS),
-            Stale::Removed => ("removed", studio::PROOF_STALE_REMOVED_STATUS),
-        };
+        let (state, message) = stale.words();
         let mut strip = alert(AlertVariant::Warn)
             .strip(true)
             .child(text(say(message, cx)));
@@ -329,6 +384,7 @@ impl ProofWindow {
                 action_button("proof-stale-reload")
                     .label(say(common::ACTION_REFRESH_LABEL, cx))
                     .variant(ButtonVariant::DialogPrimary)
+                    .disabled(self.shot.read(cx).running())
                     .on_press(move |_, cx| {
                         view.update(cx, Self::reload).ok();
                     }),
@@ -346,6 +402,9 @@ impl ProofWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mut column = column(Space::S0).flex_1().min_h_0();
+        if let Some(strip) = ShotRun::strip(&self.shot, cx) {
+            column = column.child(strip);
+        }
         if let Some(stale) = self.stale {
             column = column.child(self.stale_strip(stale, cx));
         }
@@ -443,9 +502,18 @@ impl ProofWindow {
                 column = column.child(mark("proof-body", body));
             }
         }
+        let pane = self.pane.clone();
+        let measure = canvas(move |bounds, _, _| pane.set(bounds), |_, _, _, _| {})
+            .absolute()
+            .size_full();
         framed(mark(
             "proof-centre",
-            column.radius().overflow_hidden().bg(colours::BG.hsla()),
+            column
+                .relative()
+                .child(measure)
+                .radius()
+                .overflow_hidden()
+                .bg(colours::BG.hsla()),
         ))
     }
 }

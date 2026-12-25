@@ -2546,17 +2546,17 @@ pub struct ProofShotFolderResult {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
-pub struct ProofSaveJpegToArgs {
+pub struct ProofSavePngToArgs {
     #[serde(rename = "folderId")]
     pub folder_id: String,
     pub filename: String,
-    #[serde(rename = "jpegBase64")]
-    pub jpeg_base64: String,
+    #[serde(rename = "pngBase64")]
+    pub png_base64: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-pub struct ProofSaveJpegToResult {
+pub struct ProofSavePngToResult {
     pub path: String,
 }
 
@@ -4012,8 +4012,8 @@ pub const PROOF_SERVICE_REVEAL_FOLDER: Method<(ProofSessionArgs,), ()> =
     Method::new("ProofService.RevealFolder");
 pub const PROOF_SERVICE_REVEAL_SHOT_FOLDER: Method<(ProofShotFolderArgs,), ()> =
     Method::new("ProofService.RevealShotFolder");
-pub const PROOF_SERVICE_SAVE_JPEG_TO: Method<(ProofSaveJpegToArgs,), ProofSaveJpegToResult> =
-    Method::new("ProofService.SaveJpegTo");
+pub const PROOF_SERVICE_SAVE_PNG_TO: Method<(ProofSavePngToArgs,), ProofSavePngToResult> =
+    Method::new("ProofService.SavePngTo");
 pub const PROOF_SERVICE_SESSION: Method<(ProofSessionArgs,), proof::Detail> =
     Method::new("ProofService.Session");
 pub const PROOF_SERVICE_SET_VIEW_STATE: Method<(ProofSetViewStateArgs,), ()> =

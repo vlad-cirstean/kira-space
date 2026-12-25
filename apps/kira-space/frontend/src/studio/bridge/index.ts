@@ -47,7 +47,7 @@ import type {
   ProofCommitShotClipResult,
   ProofDetail,
   ProofOpenResult,
-  ProofSaveJpegToResult,
+  ProofSavePngToResult,
   ProofShotClipboard,
   ProofShotClipResult,
   ProofShotFolderResult,
@@ -410,13 +410,13 @@ const studioControl = {
     unwrap(ProofService.OpenShotFolder({ sessionName })).then((r) =>
       trust<ProofShotFolderResult>(r),
     ),
-  proofSaveJpegTo: (
+  proofSavePngTo: (
     folderId: string,
     filename: string,
-    jpegBase64: string,
-  ): Promise<ProofSaveJpegToResult> =>
-    unwrap(ProofService.SaveJpegTo({ folderId, filename, jpegBase64 })).then((r) =>
-      trust<ProofSaveJpegToResult>(r),
+    pngBase64: string,
+  ): Promise<ProofSavePngToResult> =>
+    unwrap(ProofService.SavePngTo({ folderId, filename, pngBase64 })).then((r) =>
+      trust<ProofSavePngToResult>(r),
     ),
   proofCloseShotFolder: (folderId: string): Promise<void> =>
     unwrap(ProofService.CloseShotFolder({ folderId })),

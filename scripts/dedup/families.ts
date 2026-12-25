@@ -533,6 +533,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\bsplit_button\(/ },
   },
   {
+    id: 'gpui-svg-text',
+    rs: {
+      body: /"<(?:svg|text)[\s>]/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-markdown\/|kira-ui\/build\.rs$|kira-data\/src\/proof\/shot\/canvas\.rs$)/,
+    },
+    lib: { rs: /\bCanvas::new\(/ },
+  },
+  {
     id: 'gpui-bar',
     rs: {
       body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,

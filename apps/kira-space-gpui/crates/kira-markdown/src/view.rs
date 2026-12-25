@@ -223,6 +223,17 @@ impl Markdown {
     }
 }
 
+/// A heading of `level` against the body size.
+pub fn heading_scale(level: u8) -> f32 {
+    match level {
+        1 => 1.6,
+        2 => 1.4,
+        3 => 1.2,
+        4 => 1.05,
+        _ => 1.0,
+    }
+}
+
 /// The web's `.kira-prose`: headings scaled from the body size, tables as wide as their content
 /// with bold heads, code on the field colour.
 fn prose() -> TextViewStyle {
@@ -248,16 +259,7 @@ fn prose() -> TextViewStyle {
         .round(Radius::Sm);
     TextViewStyle::default()
         .paragraph_gap(rems(PARAGRAPH_REMS))
-        .heading_font_size(|level, body| {
-            let scale = match level {
-                1 => 1.6,
-                2 => 1.4,
-                3 => 1.2,
-                4 => 1.05,
-                _ => 1.0,
-            };
-            body * scale
-        })
+        .heading_font_size(|level, body| body * heading_scale(level))
         .table(table)
         .table_head(head)
         .table_cell(cell)

@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-copy-all.spec.ts",
+      "old": "2be60451ea319c9007d7964d342a7a1f012ba9d3",
+      "new": "e4586815716b41e7baec994e4317fe00e5cd4d36",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-image.spec.ts",
+      "old": "bb6b448930db3134d0c503cdf9dbf59a323dbfae",
+      "new": "ab6c445e93b94f744c96fc695495b8c30255780b",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "93427b2b2601c7fdddccd688c9f4aa496212c600",
+      "new": "b743b00541e3b312f13c94c4413ef371aff0cc7d",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "9aa3a9cedb21649e0eeae5d97d335b4e46ac5ed4",
+      "new": "05747dbf648f06f1cce81687d2d8ffea719c87cf",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/ipcChannels.ts",
+      "old": "b2f78e911adbf8381993c1d8883519df4c7e063a",
+      "new": "057261a38deedecd48e3f7bce16c8b99719f2d5c",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "9bffef5b25aaeeb6e45bbba413fdaf5cba4b3d5a",
+      "new": "d7bc3df56c10180194a0b77f39c20aa4340a9fd3",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "4dc7ad571b21c36807b16cd3c68f29449efcc399",
+      "new": "8e129402c6599d503a499b0cc5a9f8aa6e421a6c",
+      "reason": "a native spec holds the drawn screenshot to the pane, and the fixtures let it ask for window pictures"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": null,
+      "new": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
+      "reason": "a native spec holds the drawn screenshot to the pane, and the fixtures let it ask for window pictures"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-copy-all.spec.ts",
+      "old": "e4586815716b41e7baec994e4317fe00e5cd4d36",
+      "new": "55aea45a4e953e2507d381beeaa0eb9367668178",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "05747dbf648f06f1cce81687d2d8ffea719c87cf",
+      "new": "ffcbdf31aa052c210e188ef6abcf34fad0e27a86",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
+      "new": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    }
+  ],
+  "desktopAdded": 1
+}

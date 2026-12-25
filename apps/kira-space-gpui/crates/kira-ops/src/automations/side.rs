@@ -14,6 +14,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
 use kira_ui::scale::SCRIPT_ROW_LINE;
+use kira_ui::scale::SPINNER;
 use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
@@ -1260,7 +1261,7 @@ fn script_row(
         ));
         slot = slot.child(mark(
             "script-running",
-            div().child(spinner(13.0, SpinnerIcon::Loading, None)),
+            div().child(spinner(SPINNER, SpinnerIcon::Loading, None)),
         ));
     }
     let play_label = if row.live_tab {

@@ -6,6 +6,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
+use kira_ui::scale::KEY_FIELD_W;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -21,7 +22,6 @@ use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
 const GUTTER: f32 = NUMBER_GUTTER_W;
-const FIELD: f32 = 224.0;
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
 const SHOWN_CHARS: usize = 2_000;
 
@@ -93,7 +93,7 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
         .bg(colours::BG_ELEVATED.hsla())
         .text_scale(TextSize::Sm)
         .child(cell(Some(GUTTER)))
-        .child(cell(Some(FIELD)).child(text(field)))
+        .child(cell(Some(KEY_FIELD_W)).child(text(field)))
         .child(cell(None).child(text(value)))
 }
 
@@ -104,7 +104,7 @@ impl KeyValuePane {
         };
         let line = |chunk: &Chunk| shown_text(&chunk.text(at));
         let data_cell = |width| cell(width).font_data();
-        let field = found(data_cell(Some(FIELD)), self.find.matched_cell(at, 0));
+        let field = found(data_cell(Some(KEY_FIELD_W)), self.find.matched_cell(at, 0));
         let value = found(data_cell(None), self.find.matched_cell(at, 1));
         let number = data_cell(Some(GUTTER))
             .justify_end()

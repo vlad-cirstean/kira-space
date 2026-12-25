@@ -20,6 +20,7 @@ use gpui::{
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::format;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::beautify;
 use kira_studio::document::{self, Kind, Node, Token};
@@ -253,7 +254,7 @@ pub(crate) fn copy_document_menu(body: &str, cx: &App) -> MenuItem {
     }
 }
 
-fn token_colour(token: Token) -> Colour {
+pub(crate) fn token_colour(token: Token) -> Colour {
     match token {
         Token::String => colours::SYNTAX_STRING,
         Token::Number => colours::SYNTAX_NUMBER,
@@ -264,6 +265,11 @@ fn token_colour(token: Token) -> Colour {
 
 /// What a closed object or array shows.
 fn summary(node: &Node, cx: &App) -> String {
+    summary_with(node, |noun, count| counted(noun, count, cx).to_string())
+}
+
+/// `summary` in the words of whoever draws it.
+pub(crate) fn summary_with(node: &Node, counted: impl FnOnce(Message, i64) -> String) -> String {
     let count = node.children.len() as i64;
     let (empty, open, noun) = if node.kind == Kind::Object {
         ("{}", "{…}", studio::DOCUMENTS_ROW_FIELD_COUNT_STATUS)
@@ -273,7 +279,7 @@ fn summary(node: &Node, cx: &App) -> String {
     if count == 0 {
         empty.to_owned()
     } else {
-        format!("{open} {}", counted(noun, count, cx))
+        format!("{open} {}", counted(noun, count))
     }
 }
 

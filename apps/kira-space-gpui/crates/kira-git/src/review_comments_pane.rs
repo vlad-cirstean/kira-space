@@ -25,6 +25,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::IconSize;
+use kira_ui::scale::SPINNER_SM;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::gitreview::CommentAnchor;
@@ -61,7 +62,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             let label = t(cx, git::REVIEW_COMMENTS_REFRESHING_STATUS, &[]).into();
             el.child(mark(
                 "review-comments-refreshing",
-                div().child(spinner(12.0, SpinnerIcon::Loading, Some(label))),
+                div().child(spinner(SPINNER_SM, SpinnerIcon::Loading, Some(label))),
             ))
         })
         .child(

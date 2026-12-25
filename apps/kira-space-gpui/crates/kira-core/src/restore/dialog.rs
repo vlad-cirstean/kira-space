@@ -1,6 +1,9 @@
 //! The dialog that offers what a restart cut: a presentation of [`Row`]s. The host owns the data,
 //! the calls and the placement.
 
+use kira_ui::scale::IconSize;
+use kira_ui::scale::LEADING_NORMAL;
+use kira_ui::scale::RESTORE_UNDER_LABEL;
 use std::collections::{HashMap, HashSet};
 
 use gpui::prelude::FluentBuilder as _;
@@ -26,11 +29,6 @@ use kira_ui::{
 use super::{Row, RowState};
 use crate::text::t;
 use crate::view::dialog_host::framed;
-
-/// Where a row's label starts: the checkbox and its gap.
-const UNDER_LABEL: f32 = 22.0;
-/// The web's `leading-normal`.
-const LEADING: f32 = 1.5;
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -212,7 +210,7 @@ fn selection_bar<V: RestoreDialog>(
         .child(
             div()
                 .text_scale(TextSize::Sm)
-                .line_height(gpui::relative(LEADING))
+                .line_height(gpui::relative(LEADING_NORMAL))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(mark("restore-selection", div().child(text(words)))),
         )
@@ -315,7 +313,7 @@ fn draw_row<V: RestoreDialog>(
         .gap(px(lengths::S_1))
         .px(px(lengths::S_5))
         .py(px(lengths::S_4))
-        .line_height(gpui::relative(LEADING))
+        .line_height(gpui::relative(LEADING_NORMAL))
         .child(head)
         .when(!row.detail.is_empty() || !row.folder.is_empty(), |d| {
             let mut line = div()
@@ -324,7 +322,7 @@ fn draw_row<V: RestoreDialog>(
                 .gap(px(lengths::S_5))
                 .min_w_0()
                 .pl(px(if ready {
-                    UNDER_LABEL
+                    RESTORE_UNDER_LABEL
                 } else {
                     scale::RESTORE_UNDER_SPINNER
                 }))
@@ -340,7 +338,7 @@ fn draw_row<V: RestoreDialog>(
                         .min_w_0()
                         .gap(px(lengths::S_2))
                         .text_color(muted)
-                        .child(icon("folder").size(12.0))
+                        .child(icon("folder").sized(IconSize::Xs))
                         .child(detail(&row.folder)),
                 );
             }
@@ -348,7 +346,7 @@ fn draw_row<V: RestoreDialog>(
         })
         .children(row.members.iter().map(|(id, name, error)| {
             let line = div()
-                .ml(px(UNDER_LABEL + lengths::S_5))
+                .ml(px(RESTORE_UNDER_LABEL + lengths::S_5))
                 .text_scale(TextSize::Sm)
                 .text_color(muted)
                 .child(text(name.clone()))
@@ -366,13 +364,16 @@ fn draw_row<V: RestoreDialog>(
             });
             let checked = view.picks().checked(&row.id);
             d.child(
-                div().pl(px(UNDER_LABEL)).pt(px(lengths::S_3)).child(
-                    form_checkbox("restore-option-toggle", choice.label)
-                        .secondary()
-                        .checked(checked && view.picks().choice_on(row))
-                        .disabled(!checked || choice.required)
-                        .on_change(move |on, w, cx| set(&on, w, cx)),
-                ),
+                div()
+                    .pl(px(RESTORE_UNDER_LABEL))
+                    .pt(px(lengths::S_3))
+                    .child(
+                        form_checkbox("restore-option-toggle", choice.label)
+                            .secondary()
+                            .checked(checked && view.picks().choice_on(row))
+                            .disabled(!checked || choice.required)
+                            .on_change(move |on, w, cx| set(&on, w, cx)),
+                    ),
             )
         });
     // An id per row keeps the two checkboxes' focus apart.
@@ -442,7 +443,7 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
             .pt(px(lengths::S_2))
             .pl(px(scale::RESTORE_GONE_INDENT))
             .text_scale(TextSize::Sm)
-            .line_height(gpui::relative(LEADING))
+            .line_height(gpui::relative(LEADING_NORMAL))
             .children(rows.iter().map(|row| {
                 let mut line = div()
                     .flex()

@@ -1,6 +1,8 @@
 //! Starting a task agent, shared by the ADE views and the review window: the ask before a start
 //! whose repositories need services Kira does not run, and the repeat while a worktree prepares.
 
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::future::Future;
@@ -233,7 +235,7 @@ fn service_row<N: ServiceNames>(
     let head = div()
         .flex()
         .items_center()
-        .gap_2()
+        .gap_by(Space::S4)
         .child(text(names.repo_name(&service.code_repo_id, cx)))
         .child(
             div()
@@ -264,7 +266,7 @@ fn service_row<N: ServiceNames>(
                     .on_press(move |window, cx| run_service(&gate, &service, window, cx)),
             )
         }));
-    let mut row = div().flex().flex_col().gap_1().child(head);
+    let mut row = div().flex().flex_col().gap_by(Space::S2).child(head);
     if service.state == "invalid" {
         let params = [
             ("script", Arg::Text(service.script.clone())),
@@ -296,7 +298,7 @@ pub fn services_dialog<N: ServiceNames>(
     let body = div()
         .flex()
         .flex_col()
-        .gap_3()
+        .gap_by(Space::S5)
         .child(text(t(
             cx,
             space::ADE_SERVICES_GATE_BODY,

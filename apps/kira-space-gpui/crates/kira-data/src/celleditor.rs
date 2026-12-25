@@ -1,6 +1,8 @@
 //! The cell editor under a grid: the selected cell's value in the format it reads as, staged back
 //! through the host's edits.
 
+use kira_ui::scale::DOCK_MAX_H;
+use kira_ui::scale::DOCK_MIN_H;
 use kira_ui::{Space, column};
 use std::any::Any;
 use std::collections::HashMap;
@@ -31,11 +33,7 @@ use crate::view::say;
 mod timestamp;
 mod view;
 
-pub(crate) use view::reason;
-
-/// The height range of the dock.
-const DOCK_MIN: f32 = 120.0;
-const DOCK_MAX: f32 = 480.0;
+pub(crate) use view::{auto_label, reason};
 
 /// The loaded page a cell was read from: indexes mean nothing on any other.
 #[derive(Clone)]
@@ -662,7 +660,7 @@ pub(crate) fn dock(
         SplitPane::new(column(Space::S0).size_full().child(content)),
         SplitPane::new(docked)
             .size(height)
-            .range(DOCK_MIN, DOCK_MAX)
+            .range(DOCK_MIN_H, DOCK_MAX_H)
             .fixed()
             .divider_label(say(studio::CELL_EDITOR_RESIZE_ARIA, cx)),
     ];
