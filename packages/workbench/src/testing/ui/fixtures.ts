@@ -36,6 +36,8 @@ export interface UiFixturesOptions {
   /** Runs the app as on macOS where the driver's host is another system; the web run's browser
    * reports macOS by itself. */
   readonly mac?: boolean;
+  /** Lets the native driver draw pictures of the window, as a look run does. */
+  readonly pixels?: boolean;
   readonly prepare?: (page: Page) => Promise<void>;
 }
 
@@ -247,7 +249,7 @@ export function createUiFixtures<
           timezone: options?.timezoneId,
           locale: options?.locale,
           mac: options?.mac ?? config.mac,
-          pixels: LOOK_PICTURES,
+          pixels: options?.pixels ?? LOOK_PICTURES,
         });
         await session.page.waitForSelector(readySelector);
         return { window: page, ...extra } as KiraApp<TExtra>;
