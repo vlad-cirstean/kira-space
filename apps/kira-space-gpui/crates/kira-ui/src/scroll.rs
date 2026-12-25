@@ -179,7 +179,7 @@ impl<E: Element> Element for Thumbs<E> {
         let inner = self
             .inner
             .prepaint(own, inspector_id, bounds, &mut layout.0, window, cx);
-        // After the scroller's own hitboxes, so a child that occludes does not count as covering it.
+        // After the scroller's hitboxes, so a child that occludes does not count as covering it.
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
         let handle = self
             .handle
