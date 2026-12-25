@@ -59,6 +59,12 @@
       "old": "f06cf82af6e66a8e1d236e88350ebcdefb6c9572",
       "new": "76db565b737a723bec25a4b83d0e30b0548da75c",
       "reason": "key-value row menu cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "877c96be1957f3e6853126fc001b9bf9d7fff577",
+      "new": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
+      "reason": "preview failure case"
     }
   ]
 }
