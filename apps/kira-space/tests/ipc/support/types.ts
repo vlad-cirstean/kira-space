@@ -42,6 +42,8 @@ export type LogicalPortResponse =
 
 interface LogicalPageBase {
   position: PagePosition;
+  /** Document, key-value and stream pages: the rows whose body or value was cut. */
+  cutRows?: number[];
 }
 
 interface LogicalTabularPage extends LogicalPageBase {

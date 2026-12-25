@@ -94,7 +94,8 @@ const KEPT_SECTION: &str = "Studio MCP variables";
 macro_rules! database_target {
     () => {
         fn target_icon(&self, item: &Item) -> Option<AnyElement> {
-            engine_icon(&item.target.kind).map(IntoElement::into_any_element)
+            engine_icon(&item.target.kind)
+                .map(|brand| mark("kind-icon", div().flex_none().child(brand)).into_any_element())
         }
     };
 }

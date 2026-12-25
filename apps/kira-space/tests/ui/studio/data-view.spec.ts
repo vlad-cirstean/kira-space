@@ -29,6 +29,7 @@ import {
   NULLS_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows } from './support/tooltip';
 import { findRow, settleFrames } from './support/tree';
 import { expectCurrentMatchContrast } from './support/webOnly';
 
@@ -840,6 +841,19 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await dragColumnRow('hash', 'id');
   await expect(columnsDot).toHaveCount(0);
 
+  // Alt+Up and Alt+Down step the focused row, which keeps the focus.
+  await page.click('[data-testid="toolbar-columns"]');
+  await page
+    .locator('[data-testid="columns-menu-row"][data-name="hash"]')
+    .locator('[data-testid="columns-menu-item"]')
+    .focus();
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect.poll(menuOrder).toEqual(['hash', 'id']);
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect.poll(menuOrder).toEqual(['id', 'hash']);
+  await page.keyboard.press('Escape');
+  await expect(columnsDot).toHaveCount(0);
+
   const idSortArrow =
     '[data-testid="grid-header-cell"][data-column="id"] [data-testid="grid-header-sort"]';
   await page.click(idSortArrow);
@@ -914,6 +928,8 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="search-scope"]')).toContainText(
     'Showing 3 of 10 loaded rows',
   );
+  await assertTooltipShows(page, filterToggle, 'Showing only matching rows');
+  await page.mouse.move(4, 4);
 
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');

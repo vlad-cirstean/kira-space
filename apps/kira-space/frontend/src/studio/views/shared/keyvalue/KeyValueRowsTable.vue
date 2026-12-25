@@ -231,7 +231,7 @@ function cellClass(row: number, col: 'field' | 'value') {
                 <TextTooltip
                   v-if="rowAt(entry.i)?.isTruncated"
                   :text="t('studio.common.cellTruncated.tooltip', { size: formatBytes(64 * 1024) })"
-                  ><Badge class="ml-1.5 shrink-0">{{
+                  ><Badge class="ml-1.5 shrink-0" data-testid="keyvalue-truncated">{{
                     t('studio.common.truncated.status')
                   }}</Badge></TextTooltip
                 >

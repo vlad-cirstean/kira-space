@@ -1,6 +1,7 @@
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { recordClipboard } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
 import {
   NULLS_AND_UNICODE_COLUMNS,
   NULLS_AND_UNICODE_ROWS,
@@ -16,6 +17,7 @@ import {
   nullsAndUnicodeFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertCellTipShows, CUT_TIP } from './support/tooltip';
 import { findRow } from './support/tree';
 
 // Copying a cell the engine cut at 64 KiB says so, never a plain copy. Go half: dbflow
@@ -49,12 +51,22 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-test('copying a truncated cell announces the truncation', async ({ relaunch }) => {
-  test.setTimeout(120_000);
+async function openTruncatedGrid(relaunch: Relaunch): Promise<UiPage> {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-  await recordClipboard(page);
   await connectAndExpand(page, 'Truncated DB', 'green');
   await (await findRow(page, NULLS_PATH)).dblclick();
+  return page;
+}
+
+test('a truncated cell says why it is cut', async ({ relaunch }) => {
+  const page = await openTruncatedGrid(relaunch);
+  await assertCellTipShows(page, gridCell(page, 3, 'big_text'), CUT_TIP);
+});
+
+test('copying a truncated cell announces the truncation', async ({ relaunch }) => {
+  test.setTimeout(120_000);
+  const page = await openTruncatedGrid(relaunch);
+  await recordClipboard(page);
   const live = page.locator('[data-testid="app-live-region"]');
   const chord = await primaryChord(page, 'c');
   const grid = page.locator(`[data-testid="data-grid"] ${part('grid-focus')}`).first();

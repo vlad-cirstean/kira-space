@@ -1,10 +1,14 @@
 //! The inputs of a script's parameters, holding their values; secrets stay masked.
 
+use kira_ui::layout::column;
+use kira_ui::scale::PARAM_LABEL_LINE;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, EventEmitter, FontWeight, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _,
+    Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
@@ -17,7 +21,7 @@ use kira_ui::forms::{
     sync_placeholder, toggle_group,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::scripts::Param;
 
 struct Field {
@@ -275,7 +279,7 @@ impl ParamsForm {
                     .into_any_element()
             }
             _ => {
-                let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+                let mut column = column(Space::S1);
                 for option in &p.options {
                     let on = current.contains(option);
                     let pick = cx.weak_entity();
@@ -314,17 +318,14 @@ impl ParamsForm {
         };
         mark(
             format!("run-param-{name}"),
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
+            column(Space::S1)
                 .child(
                     mark(
                         "run-param-label",
                         div()
                             .font_family(DATA_FONT)
-                            .font_weight(FontWeight::MEDIUM)
-                            .line_height(px(14.0))
+                            .medium()
+                            .line_height(px(PARAM_LABEL_LINE))
                             .text_color(colours::FG_MUTED.hsla())
                             .child(text(label)),
                     )
@@ -338,7 +339,7 @@ impl ParamsForm {
 
 impl Render for ParamsForm {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut out = div().flex().flex_col().gap(px(lengths::S_3));
+        let mut out = column(Space::S3);
         for p in self.params.clone() {
             let saved = p.secret && self.saved.contains(&p.name);
             out = out.child(self.param(&p, saved, window, cx));

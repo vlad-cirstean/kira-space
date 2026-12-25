@@ -1,11 +1,14 @@
 //! The scripts a quit or crash ended: the panel's banner and the dialog that starts them again.
 //! Nothing opens by itself.
 
+use kira_ui::layout::row;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
@@ -21,7 +24,6 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreState, Started};
 
@@ -95,16 +97,13 @@ impl Render for RestoreBanner {
                 settle(cx);
                 dialogs.update(cx, Dialogs::open_restore);
             });
-        let row = div()
-            .flex()
+        let row = row(Space::S3)
             .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_3))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .flex_basis(px(192.0))
+                    .flex_basis(Width::W48.px())
                     .child(text(words)),
             )
             .child(div().flex_none().ml_auto().child(review));

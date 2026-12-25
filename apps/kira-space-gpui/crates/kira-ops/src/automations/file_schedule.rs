@@ -1,8 +1,13 @@
 //! The Schedule tab: when, where and how a run starts.
 
+use kira_ui::controls::muted;
+use kira_ui::forms::field;
+use kira_ui::layout::spacer;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Window};
 use kira_core::clock::{Clock, time_zones};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::picker_labels;
@@ -25,7 +30,7 @@ use kira_wire::scriptruns::NextFiresArgs;
 use super::ade::search_picker;
 use super::file_dialog::FileDialog;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{column, error_line, field, hint, row};
+use super::form_parts::error_line;
 use super::run_model::{at, cron_error, flag_at, is_smart, list_at, one_or_many, text_at};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
@@ -227,7 +232,11 @@ impl FileDialog {
                 window,
                 cx,
             );
-            out.push(field(name, form_input(testid, &state)).into_any_element());
+            out.push(
+                field(name)
+                    .child(form_input(testid, &state))
+                    .into_any_element(),
+            );
         }
         out
     }
@@ -238,7 +247,7 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let on = at(&self.form.model, &["schedule"]).is_some_and(Json::is_object);
-        let mut out = column().child(Self::check(
+        let mut out = column(Space::S3).child(Self::check(
             "script-schedule",
             t(cx, msg::SCHEDULE_ENABLE_LABEL, &[]),
             on,
@@ -255,7 +264,7 @@ impl FileDialog {
             self.fires.asked = (cron, zone.clone());
             self.fires.delay.call(cx, Self::ask_fires);
         }
-        let mut fields = column();
+        let mut fields = column(Space::S3);
         let weak = cx.weak_entity();
         let presets = action_button("schedule-preset")
             .label(t(cx, msg::SCHEDULE_PRESETS_OPTION, &[]))
@@ -266,10 +275,8 @@ impl FileDialog {
                     .ok();
             });
         let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
-        let mut repeat = field(
-            t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]),
-            row().child(div().flex_1().child(input)).child(presets),
-        );
+        let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
+            .child(row(Space::S2).child(spacer().child(input)).child(presets));
         if let Some(error) = &self.fires.error {
             repeat = repeat.child(error_line("schedule-cron-error", error.clone()));
         } else if !self.fires.times.is_empty() {
@@ -282,15 +289,14 @@ impl FileDialog {
                 .join(", ");
             repeat = repeat.child(mark(
                 "schedule-next",
-                hint(t(cx, msg::SCHEDULE_NEXT_LABEL, &[("times", times.into())])),
+                muted(t(cx, msg::SCHEDULE_NEXT_LABEL, &[("times", times.into())])),
             ));
         } else {
-            repeat = repeat.child(hint(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[])));
+            repeat = repeat.child(muted(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[])));
         }
-        fields = fields.child(repeat).child(field(
-            t(cx, msg::SCHEDULE_TIMEZONE_LABEL, &[]),
-            self.zone_picker(&zone, cx),
-        ));
+        fields = fields.child(repeat).child(
+            field(t(cx, msg::SCHEDULE_TIMEZONE_LABEL, &[])).child(self.zone_picker(&zone, cx)),
+        );
         fields = fields.child(Self::check(
             "schedule-enabled",
             t(cx, msg::SCHEDULE_ENABLED_LABEL, &[]),
@@ -322,22 +328,20 @@ impl FileDialog {
                 },
                 cx,
             ))
-            .child(mark("schedule-quiet-why", hint(t(cx, why, &[]))));
+            .child(mark("schedule-quiet-why", muted(t(cx, why, &[]))));
         if !is_smart(&self.form.model) {
             let timeout = self.text_line("schedule-timeout", &["schedule", "timeout"], window, cx);
             fields = fields.child(
-                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]), timeout).child(hint(t(
-                    cx,
-                    msg::SCHEDULE_TIMEOUT_RANGE_HINT,
-                    &[],
-                ))),
+                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
+                    .child(timeout)
+                    .child(muted(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[]))),
             );
         }
         for param in self.schedule_params(window, cx) {
             fields = fields.child(param);
         }
         let note = t(cx, msg::SCHEDULE_NOTE_HINT, &[("app", PRODUCT.into())]);
-        fields = fields.child(mark("schedule-note", hint(note)));
+        fields = fields.child(mark("schedule-note", muted(note)));
         out = out.child(mark("schedule-fields", fields));
         if let Some(error) = cron_error(&self.form.model, cx) {
             out = out.child(error_line("script-dialog-cron-error", error));

@@ -49,8 +49,9 @@ use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
+use super::language::Formatter;
 use super::run::Body;
-use super::{ConsoleRun, format_console, run, run_all, run_statement};
+use super::{ConsoleRun, run, run_all, run_statement};
 use crate::find::{self, Find};
 use crate::grid::source::Empty;
 use crate::view::{self, patch_tab};
@@ -122,6 +123,9 @@ pub(super) fn editor_language(kind: &str) -> EditorLanguage {
     EditorLanguage::of_connection(kind, SqlDialect::of_kind(kind).is_some())
 }
 
+/// Scripts up to this are formatted in place, as the web's `INLINE_CHARS`.
+const INLINE_BYTES: usize = 64 * 1024;
+
 pub(crate) struct ConsoleView {
     tab_id: String,
     connection_id: String,
@@ -145,6 +149,8 @@ pub(crate) struct ConsoleView {
     format_error: Option<String>,
     format_warning: Option<String>,
     format_note: Option<String>,
+    /// The format of a large script, off the UI thread.
+    formatting: Option<Task<()>>,
     explain_error: Option<String>,
     /// Whether Explain takes the statement, for the text and caret last looked at.
     can_explain: Option<(SharedString, usize, bool)>,
@@ -256,6 +262,7 @@ impl ConsoleView {
             format_error: None,
             format_warning: None,
             format_note: None,
+            formatting: None,
             explain_error: None,
             can_explain: None,
             warning: None,
@@ -384,20 +391,57 @@ impl ConsoleView {
     }
 
     fn format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.formatting.is_some() {
+            return;
+        }
         let typed = self.typed(cx);
         let cursor = self.editor.read(cx).cursor(cx);
         self.clear_messages();
-        let Some(language) = self.language(cx) else {
-            return;
-        };
-        let Some(Formatted {
-            text: formatted,
-            failures,
-            ok,
-        }) = format_console(&language, &typed)
+        let Some(formatter) = self
+            .language(cx)
+            .and_then(|language| Formatter::of(&language))
         else {
             return;
         };
+        if typed.len() <= INLINE_BYTES {
+            let out = formatter.run(&typed);
+            self.formatted(typed, cursor, out, window, cx);
+            return;
+        }
+        self.formatting = Some(cx.spawn_in(window, async move |view, cx| {
+            let text = typed.clone();
+            let out = cx
+                .background_executor()
+                .spawn(async move { formatter.run(&text) })
+                .await;
+            view.update_in(cx, |view, window, cx| {
+                view.formatting = None;
+                if view.typed(cx) == typed {
+                    view.formatted(typed, cursor, out, window, cx);
+                } else {
+                    let note = studio::CONSOLE_FORMAT_STALE_BODY;
+                    view.format_note = Some(say(note, cx).to_string());
+                    cx.notify();
+                }
+            })
+            .ok();
+        }));
+        cx.notify();
+    }
+
+    fn formatted(
+        &mut self,
+        typed: SharedString,
+        cursor: usize,
+        out: Formatted,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Formatted {
+            text: formatted,
+            failures,
+            ok,
+        } = out;
         let options = run::lex_options(&self.kind);
         let before = split_statements(&typed, &options);
         let first = failures.first().map(|(at, reason)| {

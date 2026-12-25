@@ -409,7 +409,7 @@ impl RowStop {
 pub(crate) struct RowActs<V> {
     pub draw: fn(&V, usize, &RowStop, &Entity<V>, &App) -> AnyElement,
     pub select: fn(&mut V, usize, &mut Context<V>),
-    pub menu: fn(&V, usize, &App) -> Vec<MenuItem>,
+    pub menu: fn(&mut V, usize, &mut Window, &mut Context<V>) -> Vec<MenuItem>,
 }
 
 /// The virtual list over the `drawn` page rows.
@@ -442,7 +442,7 @@ pub(crate) fn row_list<V: 'static>(
         }
     };
     let menu = move |index: usize, at, window: &mut Window, cx: &mut App| {
-        let items = (acts.menu)(view.read(cx), drawn[index], cx);
+        let items = view.update(cx, |view, cx| (acts.menu)(view, drawn[index], window, cx));
         open_menu(window, at, items, cx);
     };
     virtual_list(id, rows, row_height(cx), render)
