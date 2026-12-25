@@ -2,6 +2,7 @@
 //! measurements and the focus of list rows.
 
 use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::meter;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
@@ -12,8 +13,8 @@ use kira_ui::scale::SKELETON_LINE_H;
 use kira_ui::scale::SKELETON_LINE_W;
 use kira_ui::scale::SKELETON_TITLE_H;
 use kira_ui::scale::SKELETON_TITLE_W;
+use kira_ui::scale::Space;
 use kira_ui::scale::USAGE_BAR_H;
-use kira_ui::scale::{Radius, Space};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -149,17 +150,10 @@ fn usage_colour(percent: f64) -> Colour {
 
 pub(super) fn usage_bar(percent: f64) -> AnyElement {
     let shown = percent.clamp(0.0, 100.0);
-    let track = div()
-        .w_full()
-        .h(px(USAGE_BAR_H))
-        .round(Radius::Sm)
-        .bg(colours::BORDER.hsla())
-        .child(
-            div()
-                .h_full()
-                .w(gpui::relative(shown as f32 / 100.0))
-                .bg(usage_colour(shown).hsla()),
-        );
+    let track = meter(
+        px(USAGE_BAR_H),
+        [(shown as f32 / 100.0, usage_colour(shown))],
+    );
     mark("docker-usage-bar", track).into_any_element()
 }
 
@@ -437,20 +431,13 @@ pub(super) fn measured_section(
         ));
     } else {
         out = out.child(
-            row(Space::S3)
-                .child(
-                    div()
-                        .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(section.not_measured)),
-                )
-                .child(
-                    action_button(format!("{id}-measure"))
-                        .label(t(cx, docker::MEASURE_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .tooltip(tooltip_card(tooltip_text))
-                        .on_press(move |window, cx| measure(window, cx)),
-                ),
+            row(Space::S3).child(muted_sm(section.not_measured)).child(
+                action_button(format!("{id}-measure"))
+                    .label(t(cx, docker::MEASURE_LABEL, &[]))
+                    .variant(ButtonVariant::Toolbar)
+                    .tooltip(tooltip_card(tooltip_text))
+                    .on_press(move |window, cx| measure(window, cx)),
+            ),
         );
     }
     let card = titled(section.title, Some(actions.into_any_element()), out);

@@ -13,6 +13,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::{
     AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, chip, path_chip,
 };
+use kira_ui::controls::{Tone, toned};
 use kira_ui::icon::icon;
 use kira_ui::layout::column;
 use kira_ui::mark::{Mark, mark, text};
@@ -245,9 +246,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
     if !preview.secret_issue.is_empty() {
         rows = rows.child(mark(
             "run-secret-issue",
-            div()
-                .text_color(colours::ERROR.hsla())
-                .child(text(preview.secret_issue.clone())),
+            toned(Tone::Error, preview.secret_issue.clone()),
         ));
     }
     if smart {

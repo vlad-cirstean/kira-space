@@ -2,6 +2,7 @@
 
 use super::form_parts::error_line;
 use super::strip::smart_badge;
+use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::cell::Cell;
@@ -386,11 +387,7 @@ impl ScheduleConfirm {
                     column(Space::S1)
                         .child(text(t(cx, common::PROMPT_LABEL, &[])))
                         .child(text(words))
-                        .child(
-                            div()
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(preview.suffix.clone())),
-                        ),
+                        .child(muted(preview.suffix.clone())),
                 )
                 .into_any_element(),
             );

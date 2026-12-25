@@ -3,6 +3,7 @@
 use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
+use kira_ui::controls::meter;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::spacer;
@@ -219,30 +220,21 @@ impl OverviewView {
         let of = |total: String| t(cx, docker::ENGINE_OF_LABEL, &[("total", total.into())]);
 
         let total = (engine.running + engine.paused + engine.stopped).max(1) as f32;
-        let part = |count: i64, colour: kira_ui::tokens::Colour| {
-            div()
-                .h_full()
-                .w(gpui::relative(count as f32 / total))
-                .bg(colour.hsla())
-        };
+        let part = |count: i64, colour: kira_ui::tokens::Colour| (count as f32 / total, colour);
         let status = column(Space::S2)
             .child(amount(
                 "docker-engine-count",
                 engine.running.to_string(),
                 t(cx, common::STATE_RUNNING_STATUS, &[]),
             ))
-            .child(
-                div()
-                    .flex()
-                    .w_full()
-                    .h(px(SHARE_BAR_H))
-                    .overflow_hidden()
-                    .rounded_full()
-                    .bg(colours::BG_INPUT.hsla())
-                    .child(part(engine.running, colours::OK))
-                    .child(part(engine.paused, colours::WARN))
-                    .child(part(engine.stopped, colours::FG_SUBTLE)),
-            )
+            .child(meter(
+                px(SHARE_BAR_H),
+                [
+                    part(engine.running, colours::OK),
+                    part(engine.paused, colours::WARN),
+                    part(engine.stopped, colours::FG_SUBTLE),
+                ],
+            ))
             .child(mark(
                 "docker-engine-counts",
                 muted_sm(t(

@@ -2,6 +2,7 @@
 
 use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::data_text;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::{column, row};
@@ -176,11 +177,7 @@ impl ContainerView {
             .child(mark(
                 "docker-detail-id",
                 row(Space::S2)
-                    .child(
-                        div()
-                            .font_family(DATA_FONT)
-                            .child(text(short_id(&c.id).to_owned())),
-                    )
+                    .child(data_text(short_id(&c.id).to_owned()))
                     .child(copy),
             ));
         if !c.status.is_empty() {

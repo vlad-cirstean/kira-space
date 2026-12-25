@@ -15,15 +15,15 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::code_block;
 use kira_ui::controls::data_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::detail_header;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
@@ -153,17 +153,6 @@ impl RunView {
     }
 }
 
-/// A command or prompt, selectable as code.
-fn code(body: String) -> gpui::Div {
-    div()
-        .flex_none()
-        .pad(Space::S3)
-        .bg(colours::SELECT.hsla())
-        .font_data()
-        .text_scale(TextSize::Sm)
-        .child(text(body))
-}
-
 impl Render for RunView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let store = self.store.read(cx);
@@ -216,10 +205,10 @@ impl Render for RunView {
                         })
                         .ok();
                     })
-                    .child(code(run.prompt.clone())),
+                    .child(code_block("script-run-prompt-text", run.prompt.clone())),
             ));
         } else {
-            body = body.child(mark("script-run-command", code(run.command.clone())));
+            body = body.child(code_block("script-run-command", run.command.clone()));
         }
         if run.state != "waiting" && run.state != "skipped" {
             let id = run.id.clone();

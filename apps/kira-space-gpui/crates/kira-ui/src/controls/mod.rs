@@ -30,7 +30,7 @@ pub use quiet::{data_text, hint, muted, muted_sm, note, toned};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
-pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
+pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
     KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section, disclosure,
