@@ -86,6 +86,7 @@ impl Approvals {
             t(cx, workbench::APPROVALS_DIALOG_TITLE, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .header_testid("approvals-header")
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
