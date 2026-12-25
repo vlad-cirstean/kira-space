@@ -1,17 +1,37 @@
-//! The row of a list that is no tree: leading glyph, title, meta and actions.
+//! The row of a list that is no tree: checkbox, leading glyph, title or body, meta and actions.
+
+use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, Div, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Toggled, Window, div,
 };
 
-use crate::controls::{Press, focus_for, muted_sm, pressable};
+use crate::controls::{MenuAt, Press, RowMenu as _, focus_for, muted_sm, pressable};
+use crate::forms::check_square;
 use crate::layout::row;
-use crate::mark::{mark, text};
+use crate::mark::{Widget, mark, text};
 use crate::scale::{Height, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, Truncate};
-use crate::tokens::colours;
+use crate::tokens::{Colour, colours};
+
+type OnCheck = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
+/// Holds a row's button: its click and its Enter and Space do not reach the row.
+pub fn row_action(element: impl IntoElement) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_key_down(|event: &KeyDownEvent, _, cx| {
+            if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+            }
+        })
+        .child(element)
+}
 
 #[derive(IntoElement)]
 pub struct ItemRow {
@@ -25,12 +45,17 @@ pub struct ItemRow {
     actions: Vec<AnyElement>,
     selected: bool,
     fill: bool,
+    ink: Option<Colour>,
+    height: Option<Height>,
+    body: Option<AnyElement>,
+    check: Option<(Toggled, OnCheck)>,
+    menu: Option<MenuAt>,
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     data: Vec<(SharedString, SharedString)>,
 }
 
-/// One row of a list, one row height high.
+/// One row of a list, one row height high. `title` is also its accessible name.
 pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>) -> ItemRow {
     ItemRow {
         testid: testid.into(),
@@ -43,6 +68,11 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         actions: Vec::new(),
         selected: false,
         fill: false,
+        ink: None,
+        height: None,
+        body: None,
+        check: None,
+        menu: None,
         on_press: None,
         focus_key: None,
         data: Vec::new(),
@@ -50,7 +80,12 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
 }
 
 impl ItemRow {
-    push_methods!(leading => leading, meta => meta, action => actions);
+    push_methods!(
+        leading => leading,
+        meta => meta,
+        /// A button at the end of the row; its press is not the row's.
+        action => actions,
+    );
     press_methods!();
 
     /// Muted words that follow the title.
@@ -71,6 +106,50 @@ impl ItemRow {
     #[must_use]
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// The colour of the title.
+    #[must_use]
+    pub fn ink(mut self, ink: Colour) -> Self {
+        self.ink = Some(ink);
+        self
+    }
+
+    /// Its height, in place of one row height.
+    #[must_use]
+    pub fn height(mut self, height: Height) -> Self {
+        self.height = Some(height);
+        self
+    }
+
+    /// Drawn in place of the title and note: two lines, or mixed pieces. The row is then as tall
+    /// as its body, one row height at least.
+    #[must_use]
+    pub fn body(mut self, body: impl IntoElement) -> Self {
+        self.body = Some(body.into_any_element());
+        self
+    }
+
+    /// A checkbox in front, and the whole row toggles it: `on_toggle` gets the next state. `Mixed`
+    /// is a parent with some children checked. Replaces `on_press`.
+    #[must_use]
+    pub fn check(
+        mut self,
+        state: Toggled,
+        on_toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.check = Some((state, Rc::new(on_toggle)));
+        self
+    }
+
+    /// The row's menu: a right click, the menu key or Shift+F10.
+    #[must_use]
+    pub fn row_menu(
+        mut self,
+        open: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.menu = Some(Rc::new(open));
         self
     }
 
@@ -96,22 +175,47 @@ impl RenderOnce for ItemRow {
             None => focus_for(key, window, cx),
         };
         let selected = self.selected;
-        let title = div()
-            .truncated(Truncate::End)
-            .child(text(self.title.clone()));
-        let title = match self.note {
-            None => title.flex_1(),
-            Some(note) => row(Space::S2)
-                .items_stretch()
-                .flex_1()
-                .min_w_0()
-                .child(title.min_w_0())
-                .child(muted_sm(note)),
+        let ink = self.ink;
+        let has_body = self.body.is_some();
+        let title = match self.body {
+            Some(body) => div().flex_1().min_w_0().child(body).into_any_element(),
+            None => {
+                let title = div()
+                    .truncated(Truncate::End)
+                    .when_some(ink, |el, ink| el.text_color(ink.hsla()))
+                    .child(text(self.title.clone()));
+                match self.note {
+                    None => title.flex_1().into_any_element(),
+                    Some(note) => row(Space::S2)
+                        .items_stretch()
+                        .flex_1()
+                        .min_w_0()
+                        .child(title.min_w_0())
+                        .child(muted_sm(note))
+                        .into_any_element(),
+                }
+            }
         };
-        let line = pressable(key.clone(), &focus, false, self.on_press)
-            .role(Role::ListBoxOption)
+        let state = self.check.as_ref().map(|(state, _)| *state);
+        let press = match self.check {
+            Some((state, toggle)) => Some(Rc::new(move |window: &mut Window, cx: &mut App| {
+                toggle(state != Toggled::True, window, cx);
+            }) as Press),
+            None => self.on_press,
+        };
+        let role = match state {
+            Some(_) => Role::CheckBox,
+            None => Role::ListBoxOption,
+        };
+        let height = self.height.unwrap_or(Height::Row);
+        let fill = self.fill;
+        let line = pressable(key.clone(), &focus, false, press)
+            .role(role)
             .aria_label(self.title.clone())
-            .aria_selected(selected)
+            .map(|el| match state {
+                Some(state) => el.aria_toggled(state),
+                None => el.aria_selected(selected),
+            })
             .flex()
             .items_center()
             .gap_by(Space::S3)
@@ -119,10 +223,12 @@ impl RenderOnce for ItemRow {
             .pad_x(self.inset)
             .focus_ring()
             .map(|el| {
-                if self.fill {
+                if fill {
                     el.h_full()
+                } else if has_body && self.height.is_none() {
+                    el.min_h(height.px())
                 } else {
-                    el.tall(Height::Row)
+                    el.tall(height)
                 }
             })
             .map(|el| {
@@ -132,6 +238,10 @@ impl RenderOnce for ItemRow {
                     el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
                 }
             })
+            .children(state.map(|state| {
+                let square = check_square(state);
+                mark(format!("{}-check", self.testid), square).data("slot", "checkbox")
+            }))
             .children(self.leading)
             .child(title)
             .when(!self.meta.is_empty(), |el| {
@@ -143,12 +253,19 @@ impl RenderOnce for ItemRow {
                 )
             })
             .when(!self.actions.is_empty(), |el| {
-                el.child(row(Space::S2).flex_none().children(self.actions))
-            });
+                let actions = self.actions.into_iter().map(row_action);
+                el.child(row(Space::S2).flex_none().children(actions))
+            })
+            .when_some(self.menu, |el, open| el.row_menu(&focus, open));
         let mut marked = mark(self.testid, line)
             .focus(&focus)
             .selected(selected)
-            .role(Role::ListBoxOption, self.title);
+            .widget(Widget {
+                role: Some(role),
+                label: Some(self.title),
+                checked: state,
+                ..Widget::default()
+            });
         for (name, value) in self.data {
             marked = marked.data(&name, value);
         }

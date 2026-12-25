@@ -270,17 +270,6 @@ impl<E: gpui::IntoElement> gpui::IntoElement for Faded<E> {
     }
 }
 
-/// What follows the pointer while a row or a tab is dragged.
-pub(crate) fn drag_ghost(label: SharedString) -> Div {
-    div()
-        .px(px(lengths::S_4))
-        .h(px(lengths::H_MD))
-        .bg(colours::BG_ELEVATED.hsla())
-        .text_color(colours::FG.hsla())
-        .text_scale(TextSize::Md)
-        .child(label)
-}
-
 /// `--kira-search-match`, a colour-mix the token generator skips: the warn colour at 25%.
 pub fn search_match() -> gpui::Hsla {
     gpui::Hsla {

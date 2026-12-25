@@ -7,8 +7,10 @@
  * only or as own look. A shared call that restyles its component on the chain is own look, not
  * shared. Share = shared / (shared + hand-styled).
  * `row`, `column`, `spacer`, `h_flex` and `v_flex` count only once their chain adds a look; `grow`
- * is a content box and counts as layout. A bare name resolves through the file's imports, else to
- * the crate's own free function.
+ * is a content box and counts as layout, and so is a gapless row or column around one child. The
+ * other rows and columns are neutral: they are printed apart, with the share that counting them as
+ * layout would give. A bare name resolves through the file's imports, else to the crate's own free
+ * function; a call of a closure the file binds is never own look.
  */
 import {
   type Crate,
@@ -83,6 +85,25 @@ const NEUTRAL = new Set(['mark', 'text', 'tooltip_card']);
 const LAYOUT_HELPER = new Set(['row', 'column', 'spacer', 'grow']);
 /** The same helpers of `gpui_component`, which `row` and `column` wrap. */
 const LIBRARY_HELPER = new Set(['h_flex', 'v_flex']);
+/** The helpers that are a plain box once they hold one child and no gap. */
+const BOXING = new Set(['row', 'column', 'h_flex', 'v_flex']);
+const NO_GAP = /^\(\s*(?:(?:\w+::)*Space::S0)?\s*\)$/;
+
+/** Whether the call is a `row` or `column` that only boxes its one child. */
+function boxesOne(code: string, name: string, call: RegExpExecArray, links: readonly Link[]) {
+  if (!BOXING.has(name)) return false;
+  const open = call.index + call[0].length - 1;
+  if (!NO_GAP.test(code.slice(open, closing(code, open)))) return false;
+  const added = links.flatMap((link) =>
+    /^child(?:ren)?$/.test(link.name)
+      ? [link.name]
+      : SAME_ELEMENT.test(link.name)
+        ? [...code.slice(...link.args).matchAll(/\.\s*(child(?:ren)?)\s*\(/g)].map((m) => m[1])
+        : [],
+  );
+  return added.length === 1 && added[0] === 'child';
+}
+
 const ELEMENT_RETURN = /\b(?:impl\s+(?:\w+::)*(?:Into)?Element|AnyElement|Div|Stateful)\b/;
 const ELEMENT_IMPL =
   /\bimpl(?:<[^>]*>)?\s+(?:\w+::)*(?:Render|RenderOnce|IntoElement|Element)\s+for\s+(\w+)/g;
@@ -225,7 +246,7 @@ function siteKind(
   shared: Shared,
   local: Local,
   imports: Imports,
-): keyof Share | undefined {
+): keyof Share | 'neutral' | undefined {
   const [, path, name] = call;
   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
   const type = /(\w+)::$/.exec(path)?.[1];
@@ -243,7 +264,8 @@ function siteKind(
   if (isLocal(path, name, local.free, imports)) return;
   if (shared.layout.has(name) || LIBRARY_HELPER.has(name)) {
     if (look() === 'own') return 'own';
-    return name === 'grow' ? 'layout' : undefined;
+    if (name === 'grow' || boxesOne(code, name, call, linksOf(code, call))) return 'layout';
+    return BOXING.has(name) ? 'neutral' : undefined;
   }
   return shared.free.has(name) && !NEUTRAL.has(name) ? reused() : undefined;
 }
@@ -277,18 +299,33 @@ const localNames = (crate: Crate): Local => {
   };
 };
 
-/** `ownSites` collects where the own look of `crate` stands. */
-export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): Share {
+/** `local` with the closures `code` binds. A call of one restyles no shared component. */
+const withClosures = (local: Local, code: string): Local => {
+  const bound = [...code.matchAll(/\blet\s+(\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => m[1]);
+  return bound.length === 0 ? local : { ...local, free: new Set([...local.free, ...bound]) };
+};
+
+/** What a share leaves out. `ownSites` collects where the own look of a crate stands. */
+export interface Notes {
+  ownSites?: OwnSite[];
+  /** Rows and columns counted in no column. */
+  neutral?: number;
+}
+
+export function crateShare(crate: Crate, shared: Shared, notes: Notes = {}): Share {
   const count: Share = { shared: 0, layout: 0, own: 0 };
   const local = localNames(crate);
   for (const { path, code, lines } of crate.files) {
     const imports = fileImports(code);
+    const inFile = withClosures(local, code);
     for (const call of code.matchAll(CALL)) {
       const kind = siteKind(code, call, shared, local, imports);
-      if (kind) count[kind]++;
-      if (kind === 'own' && ownSites) {
+      if (kind === 'own' && !siteKind(code, call, shared, inFile, imports)) continue;
+      if (kind === 'neutral') notes.neutral = (notes.neutral ?? 0) + 1;
+      else if (kind) count[kind]++;
+      if (kind === 'own' && notes.ownSites) {
         const line = lineAt(code, call.index);
-        ownSites.push({ file: path, line, text: lines[line - 1].trim() });
+        notes.ownSites.push({ file: path, line, text: lines[line - 1].trim() });
       }
     }
   }
@@ -300,6 +337,7 @@ export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile;
   const local = localNames(crate);
   return crate.files.flatMap((file) => {
     const imports = fileImports(file.code);
+    const inFile = withClosures(local, file.code);
     return [...file.code.matchAll(CALL)].flatMap((call) => {
       const [, path, name] = call;
       const type = /(\w+)::$/.exec(path)?.[1];
@@ -307,7 +345,9 @@ export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile;
         type && /^[A-Z]/.test(type)
           ? shared.assoc.has(`${type}::${name}`)
           : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
-      return component && siteKind(file.code, call, shared, local, imports) === 'own'
+      return component &&
+        siteKind(file.code, call, shared, local, imports) === 'own' &&
+        siteKind(file.code, call, shared, inFile, imports) === 'own'
         ? [{ file, index: call.index }]
         : [];
     });
@@ -344,8 +384,9 @@ export const summary = (s: Share): string =>
   `shared ${s.shared}, layout only ${s.layout}, own look ${s.own}`;
 
 async function main(): Promise<number> {
-  const shares = screenShares(await loadCrates());
-  const row = (name: string, s: Share) =>
+  const crates = await loadCrates();
+  const shared = sharedExports(crates);
+  const row = (name: string, s: Share, neutral: number) =>
     [
       name.padEnd(20),
       String(s.shared).padStart(7),
@@ -353,11 +394,23 @@ async function main(): Promise<number> {
       String(s.own).padStart(9),
       `${percent(s.shared, s.shared + s.layout + s.own)} %`.padStart(8),
       `${percent(s.shared, s.shared + s.own)} %`.padStart(14),
+      String(neutral).padStart(9),
+      `${percent(s.shared, s.shared + s.layout + s.own + neutral)} %`.padStart(14),
     ].join('');
-  console.log('crate                shared layout only own look   share without layout');
+  console.log(
+    'crate                shared layout only own look   share without layout  row/col  with row/col',
+  );
+  const shares: Share[] = [];
+  let neutral = 0;
   // Rows keep the workspace member order.
-  for (const [name, s] of shares) console.log(row(name, s));
-  console.log(row('total', total(shares.values())));
+  for (const crate of crates.filter(isScreen)) {
+    const notes: Notes = {};
+    const share = crateShare(crate, shared, notes);
+    shares.push(share);
+    neutral += notes.neutral ?? 0;
+    console.log(row(crate.name, share, notes.neutral ?? 0));
+  }
+  console.log(row('total', total(shares), neutral));
   return 0;
 }
 

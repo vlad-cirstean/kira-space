@@ -6,6 +6,7 @@
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
 //! scroll handle are gpui's.
 
+use crate::controls::is_menu_key;
 use crate::overlay::DelayedTooltip as _;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -19,11 +20,12 @@ use gpui::{
 };
 
 use crate::icon::{file_icon, icon};
+use crate::list::drag_ghost;
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
 use crate::style::sr_only;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, drag_ghost};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Debug)]
@@ -402,7 +404,7 @@ impl RenderOnce for TabStrip {
             let (held_by, moved) = (held_by.clone(), self.on_move.clone());
             move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
                 let stroke = &event.keystroke;
-                if stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift) {
+                if is_menu_key(stroke) {
                     // The focused tab; the active one while the strip itself holds focus.
                     let own = held_by
                         .iter()

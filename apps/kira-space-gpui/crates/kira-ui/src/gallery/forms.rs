@@ -16,12 +16,14 @@ use crate::forms::{
     Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, Pick, SelectSize, Tint,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
     form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
-    form_textarea, input_group, number_stepper, pick_select, save_bar, search_field, secret_input,
-    section_heading, sync_placeholder, tags_input, tint_layer, toggle_button, toggle_group,
+    form_textarea, icon_switch, input_group, number_stepper, pick_select, save_bar, search_field,
+    secret_input, section_heading, sync_placeholder, tags_input, tint_layer, toggle_button,
+    toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
 use crate::tokens::{colours, lengths};
+use crate::{Fit, Width};
 
 /// The widgets this page draws, one name per public widget of `forms`.
 pub const WIDGETS: &[&str] = &[
@@ -44,6 +46,7 @@ pub const WIDGETS: &[&str] = &[
     "form_switch",
     "toggle_button",
     "toggle_group",
+    "icon_switch",
     "tags_input",
     "inline_edit",
     "save_bar",
@@ -677,17 +680,29 @@ impl Render for FormsGallery {
                     .variant(ToggleVariant::Outline)
                     .size(ToggleSize::Kira)
                     .into_any_element(),
+                    icon_switch(
+                        "toggles-views",
+                        ["list", "tree"]
+                            .map(|value| ToggleItem {
+                                value: value.into(),
+                                label: value.into(),
+                                icon: None,
+                            })
+                            .to_vec(),
+                        ["list-flat", "list-tree"],
+                        false,
+                        |_, _, _| {},
+                    )
+                    .into_any_element(),
                 ]),
             ))
             .child(section(
                 "pick_select",
-                row(vec![pick_select(
-                    "pick",
-                    &self.picks,
-                    "Branch",
-                    &gallery_picks(),
-                    cx,
-                )]),
+                row(vec![
+                    pick_select("pick", &self.picks, "Branch", &gallery_picks(), cx)
+                        .fit(Fit::Wide(Width::W40))
+                        .into_any_element(),
+                ]),
             ))
             .child(section(
                 "pair_wrapping",

@@ -12,9 +12,9 @@ use crate::controls::{
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
     QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
     chip, clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
-    flush_detail_section, inline_state, kbd, key_value_list, key_value_row, meter, module_start,
-    path_chip, progress, progress_toned, query_view, save_error, script_progress, skeleton,
-    spinner, status_dot, value_chip,
+    error_alert, flush_detail_section, inline_state, kbd, key_value_list, key_value_row, meter,
+    module_start, path_chip, progress, progress_toned, query_view, save_error, script_progress,
+    skeleton, spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -47,6 +47,7 @@ pub const WIDGETS: &[&str] = &[
     "alert",
     "save_error",
     "empty_state",
+    "error_alert",
     "module_start",
     "inline_state",
     "disclosure",
@@ -485,6 +486,21 @@ impl Render for ControlsGallery {
                                 )
                                 .into_any_element()])
                             .collect(),
+                    ))
+                    .child(section(
+                        "error_alert",
+                        vec![
+                            div()
+                                .flex()
+                                .flex_col()
+                                .w(Width::W80.px())
+                                .children(error_alert("gallery-error", Some("Could not read")))
+                                .children(
+                                    error_alert("gallery-error-strip", Some("Banner")).strip(),
+                                )
+                                .children(error_alert("gallery-error-absent", None::<&str>))
+                                .into_any_element(),
+                        ],
                     ))
                     .child(section(
                         "save_error",

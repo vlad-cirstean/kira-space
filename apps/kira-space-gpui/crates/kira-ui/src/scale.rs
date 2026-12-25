@@ -50,6 +50,10 @@ scale!(
         TitleBar = lengths::TITLEBAR_H,
         TabBar = lengths::TABBAR_H,
         BoardRow = lengths::BOARD_ROW_H,
+        /// The limits of a `list_box`: the web's `max-h-48`, `max-h-56` and `max-h-105`.
+        ListSm = 192.0,
+        ListMd = 224.0,
+        ListLg = 420.0,
     }
 );
 
