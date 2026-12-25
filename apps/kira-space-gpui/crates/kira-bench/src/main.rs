@@ -8,7 +8,7 @@ mod subjects;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: kira-bench grid [--rows N] [--cols N] | editor-small | editor-large | \
-diff-split | diff-unified | terminal | graph [--rows N] [--lanes repo|busy] | log [--rows N] | \
+diff-split | diff-unified | response-large | terminal | graph [--rows N] [--lanes repo|busy] | log [--rows N] | \
 start --backend PATH | growth; --idle counts the draws of an untouched view";
 
 fn main() -> ExitCode {

@@ -46,14 +46,17 @@ grid --rows 1000000
 grid --rows 1000000 --cols 200
 editor-small
 editor-large
+response-large
 diff-split
 diff-unified
 terminal
 graph --rows 1000 --lanes repo
+graph --rows 4400 --lanes repo
 graph --rows 49000 --lanes repo
 graph --rows 50000 --lanes repo
 graph --rows 200000 --lanes repo
 graph --rows 1000 --lanes busy
+graph --rows 4400 --lanes busy
 graph --rows 49000 --lanes busy
 graph --rows 50000 --lanes busy
 graph --rows 200000 --lanes busy

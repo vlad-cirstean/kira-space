@@ -117,6 +117,48 @@ pub(super) fn large() {
     });
 }
 
+/// An HTTP response's body editor taking the pretty text of a 200,000-row JSON body, which is
+/// what is left on the UI thread once the format pass has run off it.
+pub(super) fn response() {
+    env::run(async move |mut cx| {
+        let cx = &mut cx;
+        let subject = "response-large";
+        let rows: Vec<String> = (0..200_000)
+            .map(|i| format!("    {{\n      \"id\": {i},\n      \"v\": \"x\"\n    }}"))
+            .collect();
+        let pretty = format!("{{\n  \"rows\": [\n{}\n  ]\n}}", rows.join(",\n"));
+        let (tx, rx) = async_channel::bounded(1);
+        let window = env::open_window(cx, move |window, cx| {
+            let options = EditorOptions {
+                label: "bench".into(),
+                readonly: true,
+                soft_wrap: true,
+                ..EditorOptions::default()
+            };
+            let editor = Editor::new(options, "", window, cx);
+            tx.try_send(editor.clone()).ok();
+            editor.into()
+        })
+        .await?;
+        let editor = rx.recv().await.context("the editor")?;
+        sample::settle(cx).await?;
+
+        let beat = Heartbeat::start(cx);
+        let begun = sample::now(cx);
+        window.update(cx, |_, window, cx| {
+            editor.update(cx, |editor, cx| {
+                editor.set_language(EditorLanguage::Json, cx);
+                editor.set_text(pretty, window, cx);
+            });
+        })?;
+        let settled = sample::settle(cx).await?;
+        emit(subject, "show 9 MB", "settled_ms", ms(settled - begun));
+        emit(subject, "show 9 MB", "block_ms", ms(beat.worst()));
+        emit(subject, "show 9 MB", "rss_mib", sample::rss_mib());
+        Ok(())
+    });
+}
+
 pub(super) fn diff(inline: bool, args: Args) {
     let subject = if inline { "diff-unified" } else { "diff-split" };
     env::run(async move |mut cx| {
