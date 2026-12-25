@@ -4,6 +4,7 @@ use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_ui::layout;
 use kira_ui::layout::spacer;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
 use kira_ui::scale::SCRIPT_ROW_LINE;
@@ -1316,7 +1317,7 @@ fn script_row(
     );
     el = el.child(mark("script-run-slot", slot));
     let command = script.command.clone();
-    el = el.tooltip(tooltip_of(tooltip_card(command)));
+    el = el.delayed_tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)
         .focus(focus)
         .data("nav-key", key.clone())
@@ -1367,7 +1368,7 @@ fn broken_row(
                         .text_color(colours::ERROR.hsla()),
                 ),
         )
-        .tooltip(tooltip_of(tooltip_card(t(
+        .delayed_tooltip(tooltip_of(tooltip_card(t(
             cx,
             common::CONFIG_FORM_UNREADABLE_STATUS,
             &[],

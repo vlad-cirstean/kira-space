@@ -715,16 +715,14 @@ mod tests {
     #[cfg(feature = "record")]
     impl Render for Covered {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            use gpui::{
-                InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _,
-                Styled as _, div, px,
-            };
+            use crate::overlay::DelayedTooltip as _;
+            use gpui::{InteractiveElement as _, ParentElement as _, Styled as _, div, px};
 
             let button = div()
                 .id("button")
                 .w(px(80.0))
                 .h(px(24.0))
-                .tooltip(crate::overlay::tooltip::tooltip("New", None));
+                .delayed_tooltip(crate::overlay::tooltip::tooltip("New", None));
             let mut root = div().size_full().child(button);
             if self.open {
                 root = root.child(dialog("d", "Title", "Close"));

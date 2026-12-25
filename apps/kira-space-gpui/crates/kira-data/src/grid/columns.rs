@@ -12,7 +12,7 @@ use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use serde_json::json;
 
@@ -174,7 +174,7 @@ impl DataView {
             .id(("column-check", at))
             .when(key, |el| {
                 let tip = say(studio::GRID_COLUMNS_PRIMARY_KEY_TOOLTIP, cx);
-                el.tooltip(kira_ui::overlay::tooltip(tip, None))
+                el.delayed_tooltip(kira_ui::overlay::tooltip(tip, None))
             })
             .child(checkbox);
         // Display only: a hidden column has no cells to scroll to.
@@ -191,7 +191,7 @@ impl DataView {
             .icon("eye")
             .variant(ButtonVariant::Toolbar)
             .disabled(!rendered)
-            .tooltip(kira_ui::overlay::tooltip_card(tip))
+            .tooltip(tooltip_card(tip))
             .on_press(move |_, cx| {
                 reveal.update(cx, |view, cx| view.reveal_column(&target, cx));
             });

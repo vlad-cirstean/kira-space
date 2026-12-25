@@ -4,6 +4,7 @@
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SKELETON_LINE_H;
@@ -19,8 +20,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, canvas, div, point, px,
+    ParentElement as _, PathBuilder, Pixels, Point, SharedString, Styled as _, Window, canvas, div,
+    point, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
@@ -127,7 +128,7 @@ pub(super) fn origin_icon(testid: &'static str, container: &Container, cx: &App)
         .id(SharedString::from(format!("origin-{}", container.id)))
         .flex_none()
         .text_color(colour.hsla())
-        .tooltip(tip(origin_tooltip(container, cx)))
+        .delayed_tooltip(tip(origin_tooltip(container, cx)))
         .child(icon(glyph).sized(IconSize::Sm));
     mark(testid, el)
         .data("origin", container.origin.clone())
@@ -356,7 +357,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 div()
                     .id("docker-insecure")
                     .text_color(colours::WARN.hsla())
-                    .tooltip(tip(t(cx, docker::ENDPOINT_INSECURE_TOOLTIP, &[])))
+                    .delayed_tooltip(tip(t(cx, docker::ENDPOINT_INSECURE_TOOLTIP, &[])))
                     .child(icon("warning").sized(IconSize::Sm)),
             ))
         })

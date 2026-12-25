@@ -13,6 +13,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::{mark, text};
 
@@ -237,7 +238,7 @@ impl CellPanel {
                 div()
                     .id("cell-editor-timestamp-field-wrap")
                     .w(px(220.0))
-                    .tooltip(tooltip_of(tooltip_card(help)))
+                    .delayed_tooltip(tooltip_of(tooltip_card(help)))
                     .child(field),
             )
             .child(calendar);

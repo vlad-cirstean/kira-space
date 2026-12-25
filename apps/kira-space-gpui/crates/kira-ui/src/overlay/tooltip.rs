@@ -6,11 +6,13 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyView, App, Div, ElementId, FocusHandle, FontWeight, Global,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, RenderOnce, Role,
-    SharedString, Stateful, Styled as _, Window, anchored, deferred, div, px,
+    SharedString, Stateful, StatefulInteractiveElement, Styled as _, Window, anchored, deferred,
+    div, px,
 };
 
 use crate::controls::Chord;
@@ -51,6 +53,25 @@ impl Attribute {
     }
 }
 
+/// The web `TooltipProvider`'s open delay.
+const SHOW_DELAY: Duration = Duration::from_millis(400);
+
+/// A hover card after the app's own delay, not GPUI's.
+pub trait DelayedTooltip: StatefulInteractiveElement {
+    #[must_use]
+    fn delayed_tooltip(
+        mut self,
+        build: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
+    ) -> Self {
+        let element = self.interactivity();
+        element.tooltip_show_delay(SHOW_DELAY);
+        element.tooltip(build);
+        self
+    }
+}
+
+impl<E: StatefulInteractiveElement> DelayedTooltip for E {}
+
 /// The width the hint of a detailed card wraps at.
 const HINT_MAX_W: f32 = 280.0;
 
@@ -64,6 +85,7 @@ pub struct TooltipCard {
     attribute: Option<Attribute>,
     shortcut: Option<Chord>,
     testid: &'static str,
+    owner: Option<SharedString>,
 }
 
 // The card holds closures, so it names its text only.
@@ -83,10 +105,18 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
         attribute: None,
         shortcut: None,
         testid: "tooltip",
+        owner: None,
     }
 }
 
 impl TooltipCard {
+    /// The test id of the control the card describes: the card's `data-for`.
+    #[must_use]
+    pub(crate) fn owner(mut self, owner: impl Into<SharedString>) -> Self {
+        self.owner = Some(owner.into());
+        self
+    }
+
     #[must_use]
     pub fn details(mut self, details: impl Into<SharedString>) -> Self {
         self.details = Some(details.into());
@@ -315,8 +345,11 @@ impl RenderOnce for TooltipCard {
             .px(px(lengths::S_2))
             .py(px(lengths::S_1))
             .floating_surface();
-        mark(self.testid, body)
-            .data("slot", "tooltip-content")
+        let mut card = mark(self.testid, body);
+        if let Some(owner) = self.owner {
+            card = card.data("for", owner);
+        }
+        card.data("slot", "tooltip-content")
             .variant("default")
             .widget(Widget {
                 role: Some(Role::Tooltip),

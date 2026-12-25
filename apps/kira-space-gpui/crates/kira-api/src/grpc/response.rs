@@ -1,6 +1,7 @@
 //! The response area: status line, messages, metadata and history of a call.
 
 use kira_ui::forms::ToggleVariant;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
@@ -296,7 +297,7 @@ impl GrpcView {
                 .id(gpui::SharedString::from(format!("grpc-truncated-{seq}")))
                 .text_color(colours::WARN.hsla())
                 .child(icon("warning"))
-                .tooltip(kira_ui::overlay::tooltip_of(
+                .delayed_tooltip(kira_ui::overlay::tooltip_of(
                     kira_ui::overlay::tooltip_card(tip),
                 ));
             head = head.child(mark("grpc-message-truncated", warning));

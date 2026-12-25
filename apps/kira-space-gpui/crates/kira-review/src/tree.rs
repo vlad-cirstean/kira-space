@@ -2,6 +2,7 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -347,7 +348,7 @@ fn row(
                         .text_scale(TextSize::Sm)
                         .line_height(relative(1.0))
                         .text_color(status.tone.token().hsla())
-                        .tooltip(tooltip(status.tip.clone(), None))
+                        .delayed_tooltip(tooltip(status.tip.clone(), None))
                         .child(text(status.letter));
                     el.child(
                         mark(format!("{testid}-status"), letter)
