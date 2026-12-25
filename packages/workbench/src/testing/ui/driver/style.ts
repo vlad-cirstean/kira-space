@@ -12,6 +12,8 @@ const SUPPORTED = [
   'width',
   'height',
   'opacity',
+  'font-size',
+  'font-weight',
 ];
 
 export function checkStyleProperty(property: string): void {
@@ -33,6 +35,22 @@ function rgb(hex: string | undefined): string {
   return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`;
 }
 
+/** The one size or weight the mark's texts are shaped with. */
+function fontOf(mark: MarkNode, property: 'font-size' | 'font-weight'): string {
+  const key = property === 'font-size' ? 'size' : 'weight';
+  const values = new Set(
+    textsOf(mark).flatMap(({ font, runs }) => {
+      const own = runs?.length ? runs.map((run) => run[key] ?? font?.[key]) : [font?.[key]];
+      return own.filter((value) => value !== undefined);
+    }),
+  );
+  if (values.size !== 1) {
+    throw new Error(`${property}: the mark "${mark.testid}" draws ${values.size} values, not one`);
+  }
+  const [value] = values;
+  return property === 'font-size' ? `${value}px` : String(value);
+}
+
 export function styleOf(mark: MarkNode, property: string): string {
   checkStyleProperty(property);
   if (property === 'opacity') return String(mark.opacity ?? 1);
@@ -49,6 +67,7 @@ export function styleOf(mark: MarkNode, property: string): string {
       .map((corner) => `${corner}px`)
       .join(' ');
   }
+  if (property === 'font-size' || property === 'font-weight') return fontOf(mark, property);
   if (property === 'background-color') return rgb(mark.background);
   if (property === 'border-color') return rgb(mark.border);
   const colours = new Set(textsOf(mark).flatMap((text) => text.runs?.map((r) => r.color) ?? []));

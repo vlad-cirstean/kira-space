@@ -1,8 +1,8 @@
 //! One row of the project tree.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Div, DragMoveEvent, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
+    AnyElement, App, AppContext as _, Div, DragMoveEvent, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
 };
 use kira_core::text::t;
@@ -205,7 +205,7 @@ pub(crate) fn render(
     query: &str,
     selected: bool,
     panel: &WeakEntity<ProjectPanel>,
-    pinned: bool,
+    focus: Option<&FocusHandle>,
     cx: &App,
 ) -> AnyElement {
     let connection = row.kind == "connection";
@@ -234,6 +234,9 @@ pub(crate) fn render(
         weak.update(cx, |panel, cx| panel.toggle(&key, window, cx))
             .ok();
     });
+    if let Some(focus) = focus {
+        el = el.track_focus(focus);
+    }
     el = drag_target(el, row, &name, under.draggable, panel);
     if let Some(after) = under.drop_after {
         let line = div()
@@ -266,14 +269,17 @@ pub(crate) fn render(
     }
     let query = if row.matched { query } else { "" };
     // The name keeps its width: what follows it gives way first.
-    el = el.child(mark(
-        "tree-label",
-        div()
-            .flex_none()
-            .max_w_full()
-            .truncate()
-            .child(matched_text(&name, query)),
-    ));
+    el = el.child(
+        mark(
+            "tree-label",
+            div()
+                .flex_none()
+                .max_w_full()
+                .truncate()
+                .child(matched_text(&name, query).mark_highlights("text-mark")),
+        )
+        .data("slot", "highlighted-text"),
+    );
     if connection && under.unreadable {
         el = el.child(problem(cx));
     }
@@ -305,6 +311,8 @@ pub(crate) fn render(
     } else if let Some(detail) = &row.detail {
         el = el.child(meta(detail).ml_auto().min_w_0().truncate());
     }
+    // The pinned copy of a row has no focus of its own: the row itself holds it.
+    let pinned = focus.is_none();
     let testid = if pinned {
         "tree-sticky-row"
     } else {
@@ -313,14 +321,10 @@ pub(crate) fn render(
     let mut marked = mark(testid, el)
         .data("path", row.path.clone())
         .data("kind", row.kind.clone())
-        .data(
-            "hue",
-            if band.is_some() {
-                under.colour.clone()
-            } else {
-                String::new()
-            },
-        );
+        .data("hue", hue::resolved(&under.colour).to_owned());
+    if let Some(focus) = focus {
+        marked = marked.roving(focus);
+    }
     if connection {
         marked = marked
             .data("connection-id", row.connection_id.clone())

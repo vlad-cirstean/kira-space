@@ -12,7 +12,7 @@ import {
 } from '../../packages/workbench/src/testing/ui/driver/selectorSyntax';
 import { ROOT } from '../dedup/config';
 import { dotted, lineOf, type Node, parseTs, walk } from './astWalk';
-import { WEB_TAG } from './webTag';
+import { DESKTOP_TAG, WEB_TAG } from './webTag';
 
 /** Members that only a browser has. */
 const BROWSER_MEMBERS = new Set([
@@ -173,15 +173,19 @@ export interface NeutralHit {
 
 /** Whether a test or describe call carries the web tag, in its details or its title. A tag that
  * is no literal counts, so none hides behind a name. */
-export function isWebTagged(call: Node): boolean {
-  if (WEB_TAG.test(selectorText(call.arguments[0]) ?? '')) return true;
+function isTagged(call: Node, wanted: RegExp, opaque: boolean): boolean {
+  if (wanted.test(selectorText(call.arguments[0]) ?? '')) return true;
   const details = call.arguments[1] as Node | undefined;
   if (details?.type !== 'ObjectExpression') return false;
   const tag = (details.properties as Node[]).find((p) => p.key?.name === 'tag');
   if (!tag) return false;
   const values: Node[] = tag.value.type === 'ArrayExpression' ? tag.value.elements : [tag.value];
-  return values.some((v) => v.type !== 'StringLiteral' || WEB_TAG.test(v.value));
+  return values.some((v) => (v.type === 'StringLiteral' ? wanted.test(v.value) : opaque));
 }
+
+/** A tag that cannot be read counts as `@web`, the one the lock caps hardest. */
+export const isWebTagged = (call: Node): boolean => isTagged(call, WEB_TAG, true);
+export const isDesktopTagged = (call: Node): boolean => isTagged(call, DESKTOP_TAG, false);
 
 /** Raw web calls written in the body of a test that every driver runs. */
 const within = (outer: Node, inner: Node): boolean =>

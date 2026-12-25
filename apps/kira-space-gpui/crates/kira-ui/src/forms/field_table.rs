@@ -2,6 +2,7 @@
 //! that becomes real when typed in, an enabled box, a filter and arrow keys between cells. Cells
 //! wrap, grow and keep the line breaks of a saved value.
 
+use crate::ThumbsOf as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -157,6 +158,12 @@ impl FieldTable {
     }
 
     /// The rows without the trailing blank one.
+    /// Takes a spec with new words; the rows and their inputs stay.
+    pub fn respec(&mut self, spec: FieldTableSpec, cx: &mut Context<Self>) {
+        self.spec = spec;
+        cx.notify();
+    }
+
     pub fn rows(&self, cx: &App) -> Vec<FieldRow> {
         let real = self.rows.len().saturating_sub(1);
         self.rows[..real].iter().map(|row| row.read(cx)).collect()
@@ -561,7 +568,8 @@ impl Render for FieldTable {
             .capture_action(cx.listener(|this, _: &OutdentInline, window, cx| {
                 this.tab(true, window, cx);
             }))
-            .children(lines);
+            .children(lines)
+            .thumbs_of(&self.scroll);
         mark(testid, table).scroll(&self.scroll)
     }
 }

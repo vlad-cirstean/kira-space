@@ -120,8 +120,8 @@ test('contract: stored rows carry their kind', async ({ relaunch }) => {
   await expect(row(page, 'feat/x')).toHaveAttribute('data-kind', 'branch');
   const card = await openCard(page, 'feat/x');
   await expect(card.locator(`${t('ade-links-card-kind-branch')}`)).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await page.keyboard.press('Escape');
   const detected = await openCard(page, 'api!7');

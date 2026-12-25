@@ -9,11 +9,11 @@ use gpui::{
     MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px,
 };
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
 
 use crate::clipboard::columns_to_tsv;
-use crate::layout::{self, MIN_WIDTH, ScrollTop};
+use crate::layout::{self, ScrollTop};
 use crate::selection::{Pos, Selection};
 use crate::{GridEvent, RowSource, scrollbar};
 
@@ -69,6 +69,8 @@ impl GridMarks {
 /// The grid over one row source.
 pub struct GridView {
     pub(crate) marks: GridMarks,
+    /// The colour of the rules between cells.
+    pub(crate) line: Colour,
     pub(crate) source: Rc<dyn RowSource>,
     pub(crate) widths: Vec<f64>,
     /// Widths the user dragged, by column key: they outlive a reload.
@@ -113,6 +115,20 @@ pub fn drawn(value: &str) -> SharedString {
     out.into()
 }
 
+fn header_floor(source: &dyn RowSource, column: usize) -> f64 {
+    let chars = source.columns()[column].title.chars().count();
+    let info = source.header(column);
+    let name = chars as f64 * ADVANCE * f64::from(lengths::T_SM);
+    layout::header_floor(name, info.sortable, info.key.is_some())
+}
+
+/// Keys and sorting can arrive after a column settled, so every new source is floored again.
+fn floor_headers(widths: &mut [f64], source: &dyn RowSource) {
+    for (column, width) in widths.iter_mut().enumerate() {
+        *width = width.max(header_floor(source, column));
+    }
+}
+
 fn measured(source: &dyn RowSource) -> Vec<f64> {
     let advance = ADVANCE * f64::from(lengths::T_MD);
     let wide = |chars: usize| chars as f64 * advance;
@@ -132,9 +148,11 @@ fn measured(source: &dyn RowSource) -> Vec<f64> {
 
 impl GridView {
     pub fn new(source: Rc<dyn RowSource>) -> Self {
-        let widths = measured(source.as_ref());
+        let mut widths = measured(source.as_ref());
+        floor_headers(&mut widths, source.as_ref());
         Self {
             marks: GridMarks::DATA,
+            line: colours::BORDER,
             source,
             widths,
             dragged: HashMap::new(),
@@ -152,6 +170,13 @@ impl GridView {
             coloured: true,
             focus: None,
         }
+    }
+
+    /// Rules that read apart, as the proof window's tables draw them.
+    #[must_use]
+    pub fn ruled(mut self) -> Self {
+        self.line = colours::GRID_LINE;
+        self
     }
 
     #[must_use]
@@ -184,6 +209,7 @@ impl GridView {
     /// Shows another page from its top; the horizontal position and dragged widths stay.
     pub fn set_source(&mut self, source: Rc<dyn RowSource>, cx: &mut Context<Self>) {
         self.widths = self.widths_for(source.as_ref());
+        floor_headers(&mut self.widths, source.as_ref());
         self.source = source;
         self.top = ScrollTop::default();
         self.revealed = None;
@@ -198,6 +224,7 @@ impl GridView {
         if source.columns() != self.source.columns() {
             self.widths = self.widths_for(source.as_ref());
         }
+        floor_headers(&mut self.widths, source.as_ref());
         self.source = source;
         cx.notify();
     }
@@ -544,7 +571,8 @@ impl GridView {
             return;
         };
         let delta = f64::from(f32::from(event.position.x - resize.from));
-        let width = (resize.width + delta).max(MIN_WIDTH);
+        let floor = header_floor(self.source.as_ref(), resize.column);
+        let width = (resize.width + delta).max(floor);
         if let (Some(slot), Some(column)) = (
             self.widths.get_mut(resize.column),
             self.source.columns().get(resize.column),

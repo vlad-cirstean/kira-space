@@ -4,16 +4,13 @@
 use gpui::{
     AnyElement, Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Styled as _, WeakEntity, Window,
-    div, px,
+    px,
 };
 use kira_ui::mark;
-use kira_ui::tokens::colours;
+use kira_ui::scroll::{WIDTH, thumb, thumb_bar};
 
 use crate::layout::ScrollTop;
 use crate::view::{GUTTER, GridView, row_height};
-
-const WIDTH: f64 = 8.0;
-const MIN_THUMB: f64 = 24.0;
 
 /// A held thumb follows the pointer and the release anywhere in the window.
 pub(crate) fn follow(grid: WeakEntity<GridView>, window: &mut Window) {
@@ -36,16 +33,6 @@ pub(crate) struct Grab {
     vertical: bool,
     from: f64,
     at: f64,
-}
-
-/// Thumb length and offset on a track of `track` pixels, `None` when everything shows.
-fn thumb(track: f64, content: f64, position: f64) -> Option<(f64, f64)> {
-    if content <= track || track <= 0.0 {
-        return None;
-    }
-    let length = (track * track / content).max(MIN_THUMB).min(track);
-    let offset = position / (content - track) * (track - length);
-    Some((length, offset.clamp(0.0, track - length)))
 }
 
 impl GridView {
@@ -85,28 +72,23 @@ impl GridView {
     }
 
     fn thumb_element(&self, vertical: bool, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
-        div()
-            .id(if vertical { "thumb-y" } else { "thumb-x" })
-            .absolute()
-            .bg(colours::SCROLLBAR.hsla())
-            .hover(|thumb| thumb.bg(colours::SCROLLBAR_HOVER.hsla()))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
-                    cx.stop_propagation();
-                    let point = event.position;
-                    grid.thumb = Some(Grab {
-                        vertical,
-                        from: f64::from(f32::from(if vertical { point.y } else { point.x })),
-                        at: if vertical {
-                            grid.vertical_position()
-                        } else {
-                            grid.left
-                        },
-                    });
-                    cx.notify();
-                }),
-            )
+        thumb_bar(if vertical { "thumb-y" } else { "thumb-x" }).on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                let point = event.position;
+                grid.thumb = Some(Grab {
+                    vertical,
+                    from: f64::from(f32::from(if vertical { point.y } else { point.x })),
+                    at: if vertical {
+                        grid.vertical_position()
+                    } else {
+                        grid.left
+                    },
+                });
+                cx.notify();
+            }),
+        )
     }
 
     pub(crate) fn drag_thumb(&mut self, pointer: Point<Pixels>, cx: &mut Context<Self>) {

@@ -1,6 +1,8 @@
 //! The selected commit beside the graph: its subject and facts, the rest behind "Show more", and
 //! the files it changed.
 
+use kira_core::text::short_sha;
+use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 
 use gpui::{
@@ -9,6 +11,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
@@ -23,6 +26,7 @@ use kira_i18n::{Arg, format};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
@@ -86,9 +90,7 @@ impl CommitPane {
         if self.pane.shown != sha {
             self.pane.shown = sha;
             self.expanded = false;
-            self.pane
-                .tree
-                .update(cx, |files, cx| files.reset(window, cx));
+            self.pane.tree.update(cx, |files, cx| files.reset(cx));
         }
         if let Some(commit) = read {
             let labels = self.parent_labels(&commit, cx);
@@ -109,7 +111,7 @@ impl CommitPane {
             .enumerate()
             .map(|(at, sha)| {
                 let number = Arg::Count(at as i64 + 1);
-                let short: String = sha.chars().take(7).collect();
+                let short = short_sha(sha).to_owned();
                 let subject = store.row_of_sha(sha).map(|row| store.subject(row));
                 let label = match subject {
                     Some(subject) => t(
@@ -179,14 +181,7 @@ impl CommitPane {
         let open = host.open_all_changes(&sha, Some(parent), cx);
         let task = cx.spawn(async move |_, cx| {
             let outcome = open.await;
-            Some(cx.update(|cx| match outcome {
-                Ok(count) => t(
-                    cx,
-                    git::DETAIL_OPEN_ALL_ANNOUNCE,
-                    &[("count", Arg::Count(count as i64))],
-                ),
-                Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
-            }))
+            Some(cx.update(|cx| opened_all(outcome, cx)))
         });
         self.announce_after(task, cx);
     }
@@ -492,7 +487,19 @@ impl CommitPane {
         let (view, sha) = (cx.weak_entity(), commit.sha.clone());
         let copy = action_button("commit-meta-sha")
             .size(ButtonSize::Inline)
-            .label(commit.sha.chars().take(7).collect::<String>())
+            .content(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(px(lengths::CONTROL_H_SM))
+                    .px(px(lengths::S_2))
+                    .rounded(px(lengths::RADIUS_SM))
+                    .bg(colours::BG_INPUT.hsla())
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .font_family(cx.theme().mono_font_family.clone())
+                    .child(text(short_sha(&commit.sha).to_owned())),
+            )
             .name(copy_tip.clone())
             .tooltip(tooltip_card(copy_tip))
             .on_press(move |_, cx| {
@@ -511,7 +518,7 @@ impl CommitPane {
         let view = cx.weak_entity();
         let open_all = action_button("open-all-changes-button")
             .icon("diff-multiple")
-            .size(ButtonSize::IconSm)
+            .size(ButtonSize::KiraIcon)
             .name(all.clone())
             .tooltip(tooltip_card(all))
             .on_press(move |_, cx| {
@@ -530,6 +537,7 @@ impl CommitPane {
             .child(
                 div()
                     .id("commit-age")
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .tooltip(kira_ui::overlay::tooltip(
                         format::absolute_utc(seconds),
@@ -583,10 +591,10 @@ impl CommitPane {
                         el.max_h(gpui::relative(0.2))
                     }
                 })
-                .border_b_1()
-                .border_color(colours::BORDER.hsla())
                 .child(head)
-                .child(mark("commit-meta-scroll", inner).scroll(&self.scroll))
+                .child(
+                    mark("commit-meta-scroll", inner.thumbs_of(&self.scroll)).scroll(&self.scroll),
+                )
                 .child(footer),
         )
         .into_any_element()
@@ -615,6 +623,18 @@ pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {
             git::FILE_TREE_OPEN_ERROR_ERROR,
             &[("path", path.into()), ("error", error.into())],
         ),
+    }
+}
+
+/// What "open all changes" came to.
+pub(crate) fn opened_all(outcome: Result<usize, String>, cx: &App) -> String {
+    match outcome {
+        Ok(count) => t(
+            cx,
+            git::DETAIL_OPEN_ALL_ANNOUNCE,
+            &[("count", Arg::Count(count as i64))],
+        ),
+        Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
     }
 }
 

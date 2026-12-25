@@ -234,6 +234,9 @@ impl ReposPage {
     }
 
     fn pick_file(&mut self, file: String, cx: &mut Context<Self>) {
+        if self.picked_file == file {
+            return;
+        }
         self.leave(
             move |this, cx| {
                 this.picked_file = file;
@@ -311,7 +314,7 @@ impl ReposPage {
     }
 
     fn import(&mut self, cx: &mut Context<Self>) {
-        let title = "Import repository…".to_owned();
+        let title = t(cx, space::ADE_REPOS_IMPORT_LABEL, &[]);
         self.choose_folder(
             title,
             |path, this, cx| {

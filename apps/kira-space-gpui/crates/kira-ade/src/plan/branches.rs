@@ -15,10 +15,17 @@ use kira_core::external;
 use kira_core::hosts::pane_notice;
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
+use kira_core::view::toasts::toast_error;
 use kira_git_state::ref_name::{RefNameError, validate_ref_name};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::{client, client::Keep, error::error_text, key::Key, query::Query};
+use kira_query::{
+    client,
+    client::Keep,
+    error::error_text,
+    key::{Key, Prefix},
+    query::Query,
+};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
@@ -295,8 +302,9 @@ impl PlanView {
     fn board_branch(&self, branch_id: &str, cx: &Context<Self>) -> Option<Branch> {
         self.board(cx)?
             .branches
-            .into_iter()
+            .iter()
             .find(|b| b.id == branch_id)
+            .cloned()
     }
 
     /// The edit menu of a branch row.
@@ -386,7 +394,12 @@ impl PlanView {
                         let args = args.clone();
                         let call =
                             client::call(bridge::ADE_TASK_SERVICE_SET_BRANCH_TEMP, (args,), cx);
-                        cx.spawn(async move |_| call.await).detach();
+                        cx.spawn(async move |cx| {
+                            if let Err(error) = call.await {
+                                cx.update(|cx| toast_error(id, error_text(&error), cx));
+                            }
+                        })
+                        .detach();
                     }),
                 },
             ]
@@ -431,7 +444,17 @@ impl PlanView {
             window,
             |cx| {
                 let call = client::call(method, (args,), cx);
-                async move { call.await.map(drop).map_err(|error| error_text(&error)) }
+                cx.spawn(async move |_, cx| {
+                    let done = call.await.map(drop).map_err(|error| error_text(&error));
+                    if done.is_err() {
+                        // A refused discard: the set changed since it was shown.
+                        cx.update(|cx| {
+                            let board = Prefix::method(bridge::ADE_TASK_SERVICE_BOARD);
+                            client::invalidate(&board, cx);
+                        });
+                    }
+                    done
+                })
             },
             cx,
         );

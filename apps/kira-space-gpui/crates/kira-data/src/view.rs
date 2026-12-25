@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
-    IntoElement as _, ParentElement as _, SharedString, Styled as _, Task, WeakEntity, Window, div,
-    px,
+    HighlightStyle, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
+    WeakEntity, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::announce::announce;
@@ -34,7 +34,7 @@ use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
-use kira_ui::tokens::lengths;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
@@ -355,19 +355,43 @@ pub(crate) fn connect<V: 'static>(
     cx.notify();
 }
 
-/// The head of a connection view: a band in the connection's colour, the tinted `glyph`, the path
-/// above the target, then what the view says about it.
+/// The head of a connection view: a band in the connection's colour, the tinted `glyph`, the title,
+/// then what the view says about it. A title `.prefixed()` shows the path above the target.
+pub(crate) struct Title {
+    testid: &'static str,
+    name: String,
+    prefixed: bool,
+}
+
+impl Title {
+    pub(crate) fn new(testid: &'static str, name: impl Into<String>) -> Self {
+        Self {
+            testid,
+            name: name.into(),
+            prefixed: false,
+        }
+    }
+
+    pub(crate) fn prefixed(mut self) -> Self {
+        self.prefixed = true;
+        self
+    }
+}
+
 pub(crate) fn view_head(
     connection_id: &str,
     path: &str,
     glyph: &'static str,
+    title: Title,
     rest: Vec<AnyElement>,
+    actions: Vec<AnyElement>,
     cx: &App,
 ) -> AnyElement {
     let mut head = div()
         .flex()
+        .flex_none()
         .items_center()
-        .gap_2()
+        .gap_1p5()
         .px_2()
         .h(px(lengths::BAR_H));
     let all = Shared::<Connections>::try_get(cx);
@@ -379,26 +403,52 @@ pub(crate) fn view_head(
         let (rest, _) = band(&r.color)?;
         Some((r.color.clone(), hue(&r.color)?, rest))
     });
-    if let Some((name, colour, rest)) = &tinted {
-        let glyph = div()
+    let slot = |colour: gpui::Hsla| {
+        div()
+            .flex()
             .flex_none()
-            .text_color(colour.hsla())
-            .child(icon(glyph));
-        head = head
-            .bg(rest.hsla())
-            .child(mark(format!("hue-icon-{name}"), glyph));
+            .size(px(16.0))
+            .items_center()
+            .justify_center()
+            .text_color(colour)
+            .child(icon(glyph).size(13.0))
+    };
+    match &tinted {
+        Some((name, colour, rest)) => {
+            head = head
+                .bg(rest.hsla())
+                .child(mark(format!("hue-icon-{name}"), slot(colour.hsla())));
+        }
+        None => head = head.child(slot(colours::FG_MUTED.hsla())),
     }
     let parts: Vec<String> = connection.into_iter().chain(path::parents(path)).collect();
-    if !parts.is_empty() {
-        head = head.child(text(format!("{} / ", parts.join(" / "))));
+    let prefix = match title.prefixed && !parts.is_empty() {
+        true => format!("{} / ", parts.join(" / ")),
+        false => String::new(),
+    };
+    let subtle = HighlightStyle {
+        color: Some(colours::FG_SUBTLE.hsla()),
+        ..HighlightStyle::default()
+    };
+    let shown = text(format!("{prefix}{}", title.name)).highlights([(0..prefix.len(), subtle)]);
+    head = head
+        .child(mark(title.testid, div().min_w_0().truncate().child(shown)))
+        .children(rest);
+    if !actions.is_empty() {
+        head = head.child(
+            div()
+                .ml_auto()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap_1()
+                .children(actions),
+        );
     }
     let hue = tinted.map_or_else(String::new, |(name, ..)| name);
-    mark("view-head", head.children(rest))
-        .data("hue", hue)
-        .into_any_element()
+    mark("view-head", head).data("hue", hue).into_any_element()
 }
 
-/// What a tree node kind is called.
 pub(crate) fn node_kind_label(kind: &str, cx: &App) -> SharedString {
     let message = match kind {
         "connection" => common::FIELD_CONNECTION_LABEL,

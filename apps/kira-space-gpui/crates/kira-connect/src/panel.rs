@@ -44,7 +44,8 @@ use crate::menu::{self, Ctx};
 use crate::row::{self, Under};
 
 /// Draws the row at an index of the shown rows, or its pinned copy.
-type DrawRow = Rc<dyn Fn(usize, bool, &mut App) -> AnyElement>;
+/// A row by index: the pinned copy, or the listed one with whether it is the tab stop.
+type DrawRow = Rc<dyn Fn(usize, Option<bool>, &mut App) -> AnyElement>;
 
 pub(crate) struct ProjectPanel {
     draw: Option<DrawRow>,
@@ -339,9 +340,10 @@ impl ProjectPanel {
         let drop = self.drop.clone().filter(|_| cx.has_active_drag());
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());
+        let list = self.list.clone();
         let draw: DrawRow = {
             let selected = selected.clone();
-            Rc::new(move |index: usize, pinned: bool, cx: &mut App| {
+            Rc::new(move |index: usize, listed: Option<bool>, cx: &mut App| {
                 let Some(row) = rows.get(index) else {
                     return Empty.into_any_element();
                 };
@@ -352,11 +354,13 @@ impl ProjectPanel {
                     .filter(|d| row.kind == "connection" && d.connection_id == row.connection_id)
                     .map(|d| d.after);
                 let on = selected.as_deref() == Some(row.key.as_str());
-                row::render(row, &under, &query, on, &weak, pinned, cx)
+                let focus = listed.map(|stop| list.row_focus(&row.key, stop, cx));
+                row::render(row, &under, &query, on, &weak, focus.as_ref(), cx)
             })
         };
         self.draw = Some(draw.clone());
-        let row = move |at: RowCtx, _: &mut Window, cx: &mut App| draw(at.index, false, cx);
+        let row =
+            move |at: RowCtx, _: &mut Window, cx: &mut App| draw(at.index, Some(at.active), cx);
         let mut view = tree_scope("tree-list", list_rows, row, self, cx)
             .capture_key_down(cx.listener(Self::cancel_drag));
         if shown.incomplete {
@@ -429,7 +433,7 @@ impl TreePanel for ProjectPanel {
     const STICKY: usize = STICKY_MAX_ROWS;
 
     fn sticky_row(&mut self, index: usize, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let row = self.draw.as_ref().map(|draw| draw(index, true, cx));
+        let row = self.draw.as_ref().map(|draw| draw(index, None, cx));
         // Its own id scope: the row's ids repeat those of the row in the list.
         div()
             .id("tree-pinned")
@@ -451,6 +455,10 @@ impl TreePanel for ProjectPanel {
     }
 
     /// Double click and Enter: open a tab, else expand or collapse.
+    fn focused(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.select(key, window, cx);
+    }
+
     fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.row(key).cloned() else {
             return;

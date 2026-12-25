@@ -1,5 +1,6 @@
 //! The reviewed commits, newest first; an open one lists its files under it.
 
+use kira_ui::ThumbsOf as _;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -31,7 +32,7 @@ use kira_ui::list::{ListHandle, NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
-use crate::detail_pane::went_to;
+use crate::detail_pane::{opened, opened_all, went_to};
 use crate::pane::copy_path_item;
 use crate::review::ReviewView;
 use crate::view::load_more_label;
@@ -110,7 +111,7 @@ impl ReviewView {
                             }
                             return;
                         }
-                        FilesEvent::Mode(_) | FilesEvent::Parent(_) => return,
+                        FilesEvent::Parent(_) => return,
                     };
                     let Some(path) = files.read(cx).file(file).map(|f| f.path.clone()) else {
                         return;
@@ -124,7 +125,14 @@ impl ReviewView {
                             pinned,
                             fallback_sha: None,
                         };
-                        host.open_in_editor(open, cx).detach();
+                        let path = open.path.clone();
+                        let opening = host.open_in_editor(open, cx);
+                        // A preview follows every arrow key, so only a failure is said.
+                        cx.spawn(async move |_, cx| {
+                            let Err(error) = opening.await else { return };
+                            cx.update(|cx| announce(opened(&path, Some(error), cx), cx));
+                        })
+                        .detach();
                     }
                 }
             }),
@@ -178,11 +186,10 @@ impl ReviewView {
         let open: Vec<(u32, String, Entity<Detail>)> = {
             let review = self.review.read(cx);
             let store = review.store();
-            (0..store.len())
-                .filter_map(|row| {
-                    let sha = store.sha(row);
-                    let detail = review.expanded(&sha)?.clone();
-                    Some((row, sha, detail))
+            review
+                .expanded_commits()
+                .filter_map(|(sha, detail)| {
+                    Some((store.row_of_sha(sha)?, sha.to_owned(), detail.clone()))
                 })
                 .collect()
         };
@@ -283,7 +290,7 @@ impl ReviewView {
             .min_h_0()
             .relative()
             .overflow_hidden()
-            .child(list)
+            .child(list.thumbs_of(&*self.commits.scroll))
             .children(kept);
         let viewport =
             mark("review-commit-rows", viewport).scroll(self.commits.scroll.base_handle());
@@ -413,9 +420,15 @@ impl ReviewView {
         let all = {
             let sha = sha.clone();
             cx.listener(move |this, (): &(), _, cx| {
-                if let Some(host) = this.host(cx) {
-                    host.open_all_changes(&sha, None, cx).detach();
-                }
+                let Some(host) = this.host(cx) else {
+                    return;
+                };
+                let opening = host.open_all_changes(&sha, None, cx);
+                cx.spawn(async move |_, cx| {
+                    let outcome = opening.await;
+                    cx.update(|cx| announce(opened_all(outcome, cx), cx));
+                })
+                .detach();
             })
         };
         let graph = {

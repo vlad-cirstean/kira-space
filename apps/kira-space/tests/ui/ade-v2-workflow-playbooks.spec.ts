@@ -42,7 +42,7 @@ test('a playbook opens in the markdown editor; typing then Cmd+S saves the text'
   expect(calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(0);
   // A click on the lines sometimes leaves Monaco unfocused, so Cmd+S goes nowhere.
   await area.getByRole('textbox', { name: 'Playbook markdown' }).focus();
-  await expect(area.locator(part('editor'))).toHaveClass(/focused/);
+  await expect(area.getByRole('textbox', { name: 'Playbook markdown' })).toBeFocused();
   await page.keyboard.press('Meta+s');
   await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskSavePlaybook)[0]?.args).toMatchObject({

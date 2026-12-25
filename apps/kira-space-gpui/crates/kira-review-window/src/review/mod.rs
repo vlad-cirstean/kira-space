@@ -19,6 +19,7 @@ use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div,
 };
+use kira_ade_state::repos::repo_label;
 use kira_core::repos::CodeRepos;
 use kira_core::slices::{SliceWindow, Slices};
 use kira_core::stores::Shared;
@@ -53,6 +54,7 @@ struct Body {
     send: Entity<send_bar::SendBar>,
     _listed: Subscription,
     _marked: [Subscription; 3],
+    _synced: Subscription,
 }
 
 pub(crate) struct ReviewWindow {
@@ -86,7 +88,8 @@ impl ReviewWindow {
                     sync::read_again(cx);
                     let removed = body.removed.read(cx).state();
                     removed.update(cx, |removed, cx| removed.reload(cx));
-                    body.requests.update(cx, |requests, cx| requests.reload(cx));
+                    body.requests
+                        .update(cx, |requests, cx| requests.reload_if_old(cx));
                 }
             }),
         ];
@@ -131,9 +134,13 @@ impl ReviewWindow {
         let (Some(body), Some(board)) = (&self.body, &self.board) else {
             return;
         };
-        if let Some(board) = board.state(cx).data.cloned() {
-            body.uncommitted
-                .update(cx, |part, cx| part.board_read(&board, cx));
+        let uncommitted = body.uncommitted.clone();
+        let signature = board
+            .state(cx)
+            .data
+            .and_then(|board| uncommitted.read(cx).signature(board));
+        if let Some(signature) = signature {
+            uncommitted.update(cx, |part, cx| part.board_read(signature, cx));
         }
     }
 
@@ -224,7 +231,9 @@ impl ReviewWindow {
                 removed.update(cx, |removed, cx| removed.reload_soon(cx));
             }),
         ];
-        let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), cx));
+        let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), requests.clone(), cx));
+        // The header's base hint reads what the strip holds.
+        let synced = cx.observe(&sync, |_, _, cx| cx.notify());
         let actions = {
             let (branch, requests) = (target.branch_id.clone(), requests.clone());
             cx.new(|cx| actions::Actions::new(branch, requests, window, cx))
@@ -247,6 +256,7 @@ impl ReviewWindow {
             send,
             _listed: listed,
             _marked: marked,
+            _synced: synced,
         });
         self.read_board(cx);
         self.follow(cx);
@@ -356,7 +366,7 @@ impl ReviewWindow {
 
     fn face(&self, target: &ReviewWindowTarget, cx: &App) -> Option<(String, &'static str)> {
         let board = self.board.as_ref()?.state(cx).data?;
-        queries::task_face(board, &target.task_id, &header::untitled(cx))
+        kira_core::view::hue::task_face(board, &target.task_id, &header::untitled(cx))
     }
 
     fn repo_label(&self, code_repo_id: &str, cx: &App) -> String {
@@ -364,7 +374,7 @@ impl ReviewWindow {
             .repos
             .as_ref()
             .and_then(|q| q.state(cx).data)
-            .and_then(|repos| queries::repo_label(repos, code_repo_id));
+            .and_then(|repos| repo_label(&repos.repos, code_repo_id));
         configured
             .or_else(|| {
                 let repos = Shared::<CodeRepos>::try_get(cx)?;

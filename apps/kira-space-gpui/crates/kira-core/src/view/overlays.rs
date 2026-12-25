@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Entity, Global, Pixels, Point, Window, WindowId};
 
+use super::corner::Corner;
 use super::layers::LayerStack;
 use super::palette::Palette;
 use super::toasts::Toasts;
@@ -21,6 +22,7 @@ pub struct WindowOverlays {
     pub confirm: Entity<ConfirmDialog>,
     pub menu: Entity<ContextMenu>,
     pub toasts: Entity<Toasts>,
+    pub corner: Entity<Corner>,
     pub palette: Entity<Palette>,
     pub update: Entity<UpdateDialog>,
 }
@@ -34,6 +36,7 @@ impl WindowOverlays {
             confirm: cx.new(|_| ConfirmDialog::default()),
             menu: cx.new(|_| ContextMenu::default()),
             toasts: cx.new(|_| Toasts::default()),
+            corner: cx.new(|_| Corner::default()),
             palette: cx.new(|cx| Palette::new(cx)),
         }
     }

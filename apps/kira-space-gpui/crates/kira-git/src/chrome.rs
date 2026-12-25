@@ -1,7 +1,11 @@
 //! What frames the commit list: head, and the panels shown instead of a graph.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div, px,
+};
 use kira_core::text::t;
+use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -113,22 +117,24 @@ impl RepoGraphView {
             .rsplit('/')
             .nth(1)
             .map(|dir| format!("{dir}/"));
-        let mut name = div().flex().min_w_0();
-        if let Some(dir) = parent {
-            name = name.child(div().text_color(colours::FG_MUTED.hsla()).child(text(dir)));
-        }
+        let dir = parent.unwrap_or_default();
+        let subtle = HighlightStyle {
+            color: Some(colours::FG_SUBTLE.hsla()),
+            ..HighlightStyle::default()
+        };
+        let name = div()
+            .min_w_0()
+            .truncate()
+            .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
         let mut bar = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap_1p5()
             .px(px(lengths::S_4))
             .h(px(lengths::BAR_H))
             .flex_none()
             .child(icon("source-control"))
-            .child(mark(
-                "git-view-head-name",
-                name.child(text(repo.name.clone())),
-            ));
+            .child(mark("git-view-head-name", name));
         let session = self.session.read(cx);
         let refs = session.refs.read(cx);
         if let Some(head) = refs.head() {
@@ -162,9 +168,10 @@ impl RepoGraphView {
                     .label(t(cx, message, &params)),
             );
         }
+        let bar = bar.when_some(hue::band(&repo.color), |el, (rest, _)| el.bg(rest.hsla()));
         Some(
             mark("git-view-head", bar)
-                .data("hue", repo.color.clone())
+                .data("hue", hue::resolved(&repo.color).to_owned())
                 .into_any_element(),
         )
     }

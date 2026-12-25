@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, ClipboardItem, Context, Div, MouseButton, Pixels, Point, SharedString, Stateful,
     Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::announce::announce;
 use kira_core::behaviour::query::matches_query;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -15,67 +16,97 @@ use kira_studio::definition::{self, ConstraintRow};
 use kira_studio::glossary::column_type_icon;
 use kira_studio::path;
 use kira_studio::tab_requests::{self, TabRequest};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
 use kira_ui::mark::Mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{Colour, colours};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::Json;
 use kira_wire::model::{ColumnMeta, DefinitionSection, IndexMeta};
 
 use super::{DefinitionView, Loaded};
 use crate::view::{say, say_with, type_text};
+use kira_core::view::tree_panel::row_height;
 
+const ICON_W: f32 = 32.0;
 const NAME_W: f32 = 180.0;
+/// Index and constraint names run long.
+const LONG_NAME_W: f32 = 240.0;
 const KEY_W: f32 = 40.0;
 const TYPE_W: f32 = 200.0;
 const NULL_W: f32 = 80.0;
 
+/// A column's box: full height, divided from the next.
+fn boxed() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .h_full()
+        .min_w_0()
+        .px_2()
+        .border_r_1()
+        .border_color(colours::BORDER.hsla())
+        .truncate()
+}
+
 fn cell(width: f32) -> Div {
-    div().flex_none().w(px(width)).min_w_0().truncate()
+    boxed().flex_none().w(px(width))
 }
 
 fn grow() -> Div {
-    div().flex_1().min_w_0().truncate()
+    boxed().flex_1()
 }
 
 /// A cell of data rather than copy.
-fn data_cell(cell: Div) -> Mark<Div> {
+fn data_cell(cell: Div, cx: &gpui::App) -> Mark<Div> {
+    let data = cx.theme().mono_font_family.clone();
+    let cell = cell.font_family(data).text_color(colours::FG_MUTED.hsla());
     mark("definition-data", cell).font_data()
 }
 
-fn line() -> Div {
-    div().flex().items_center().gap_2().px_2().min_h(px(22.0))
+fn line(cx: &gpui::App) -> Div {
+    div().flex().items_center().h(row_height(cx))
 }
 
 /// A table row a spec and a screen reader find by its role.
-fn table_row(id: String) -> Stateful<Div> {
-    line().id(SharedString::from(id)).role(gpui::Role::Row)
+fn table_row(id: String, cx: &gpui::App) -> Stateful<Div> {
+    line(cx).id(SharedString::from(id)).role(gpui::Role::Row)
 }
 
-fn head_row(labels: Vec<(Option<f32>, SharedString)>) -> Div {
-    labels.into_iter().fold(line(), |row, (width, label)| {
-        let slot = width.map_or_else(grow, cell);
-        row.child(
-            slot.text_color(colours::FG_SUBTLE.hsla())
-                .child(text(label)),
-        )
-    })
+fn head_row(labels: Vec<(Option<f32>, SharedString)>, cx: &gpui::App) -> Div {
+    let row = line(cx)
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_size(px(lengths::T_SM))
+        .text_color(colours::FG_MUTED.hsla());
+    let last = labels.len() - 1;
+    labels
+        .into_iter()
+        .enumerate()
+        .fold(row, |row, (at, (width, label))| {
+            let slot = width.map_or_else(grow, cell);
+            let slot = slot.when(at == last, |el| el.border_r_0());
+            row.child(slot.child(text(label)))
+        })
 }
 
 fn section(label: SharedString, count: Option<usize>) -> (Div, Div) {
-    let mut heading = line().child(text(label));
+    let label = SharedString::from(label.to_uppercase());
+    let mut heading = div()
+        .flex()
+        .items_center()
+        .gap_1p5()
+        .px_1p5()
+        .h(px(lengths::CONTROL_H_SM))
+        .text_size(px(lengths::T_SM))
+        .text_color(colours::FG_SUBTLE.hsla())
+        .child(text(label));
     if let Some(count) = count {
-        heading = heading.child(
-            div()
-                .ml_auto()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(count.to_string())),
-        );
+        heading = heading.child(div().ml_auto().child(text(count.to_string())));
     }
-    (div().flex().flex_col().gap_1(), heading)
+    (div().flex().flex_col(), heading.mb_1p5())
 }
 
 fn framed(testid: &'static str, body: Div) -> AnyElement {
@@ -190,18 +221,15 @@ impl DefinitionView {
             );
         }
         for row in &section_of.rows {
-            let line = table_row(format!(
-                "definition-property:{}:{}",
-                section_of.title, row.name
-            ))
-            .child(data_cell(
-                cell(NAME_W)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(row.name.clone())),
-            ))
-            .child(data_cell(grow().child(text(row.value.clone()))))
+            let line = table_row(
+                format!("definition-property:{}:{}", section_of.title, row.name),
+                cx,
+            )
+            .child(data_cell(cell(NAME_W).child(text(row.name.clone())), cx))
+            .child(data_cell(grow().child(text(row.value.clone())), cx))
             .child(
                 grow()
+                    .border_r_0()
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(row.detail.clone().unwrap_or_default())),
             );
@@ -219,15 +247,18 @@ impl DefinitionView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (body, heading) = section(say(studio::COMMON_COLUMNS_LABEL, cx), Some(columns.len()));
-        let mut body = body.child(heading).child(head_row(vec![
-            (Some(16.0), "".into()),
-            (Some(NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-            (Some(KEY_W), say(common::FIELD_KEY_LABEL, cx)),
-            (Some(TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
-            (Some(NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
-            (None, say(common::STATE_DEFAULT_OPTION, cx)),
-            (None, say(common::COMMENT_LABEL, cx)),
-        ]));
+        let mut body = body.child(heading).child(head_row(
+            vec![
+                (Some(ICON_W), "".into()),
+                (Some(NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(KEY_W), say(common::FIELD_KEY_LABEL, cx)),
+                (Some(TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
+                (Some(NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
+                (None, say(common::STATE_DEFAULT_OPTION, cx)),
+                (None, say(common::COMMENT_LABEL, cx)),
+            ],
+            cx,
+        ));
         for column in columns {
             let glyph = column_type_icon(&column.data_type);
             let selected = self.selected_column.as_deref() == Some(column.name.as_str());
@@ -259,10 +290,10 @@ impl DefinitionView {
             };
             let name = column.name.clone();
             let pressed = name.clone();
-            let mut row = table_row(format!("definition-column:{name}"))
+            let mut row = table_row(format!("definition-column:{name}"), cx)
                 .aria_selected(selected)
                 .child(
-                    cell(16.0)
+                    cell(ICON_W)
                         .text_color(type_colour(glyph).hsla())
                         .child(icon(glyph)),
                 )
@@ -271,12 +302,18 @@ impl DefinitionView {
                     cell(NAME_W).child(text(name.clone())),
                 ))
                 .child(cell(KEY_W).children(key))
-                .child(data_cell(cell(TYPE_W).child(kind)))
-                .child(data_cell(cell(NULL_W).child(text(say(nullable, cx)))))
+                .child(data_cell(cell(TYPE_W).child(kind), cx))
+                .child(data_cell(cell(NULL_W).child(text(say(nullable, cx))), cx))
                 .child(data_cell(
                     grow().child(text(column.default_expr.clone().unwrap_or_default())),
+                    cx,
                 ))
-                .child(grow().child(text(column.comment.clone().unwrap_or_default())))
+                .child(
+                    grow()
+                        .border_r_0()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(column.comment.clone().unwrap_or_default())),
+                )
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.selected_column = Some(pressed.clone());
                     cx.notify();
@@ -306,12 +343,15 @@ impl DefinitionView {
             say(studio::DEFINITION_INDEXES_HEADING_LABEL, cx),
             Some(indexes.len()),
         );
-        let mut body = body.child(heading).child(head_row(vec![
-            (Some(NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-            (Some(NULL_W), say(common::FIELD_KIND_LABEL, cx)),
-            (Some(NULL_W), say(studio::DEFINITION_METHOD_LABEL, cx)),
-            (None, say(studio::COMMON_COLUMNS_LABEL, cx)),
-        ]));
+        let mut body = body.child(heading).child(head_row(
+            vec![
+                (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(NULL_W), say(common::FIELD_KIND_LABEL, cx)),
+                (Some(NULL_W), say(studio::DEFINITION_METHOD_LABEL, cx)),
+                (None, say(studio::COMMON_COLUMNS_LABEL, cx)),
+            ],
+            cx,
+        ));
         for index in indexes {
             let label = if index.primary {
                 Some(studio::DEFINITION_INDEX_PRIMARY_LABEL)
@@ -325,14 +365,18 @@ impl DefinitionView {
                 )))
                 .label(say(label, cx))
             });
-            let line = table_row(format!("definition-index:{}", index.name))
-                .child(cell(NAME_W).child(text(index.name.clone())))
+            let line = table_row(format!("definition-index:{}", index.name), cx)
+                .child(cell(LONG_NAME_W).child(text(index.name.clone())))
                 .child(cell(NULL_W).children(chip))
                 .child(data_cell(
                     cell(NULL_W).child(text(index.method.clone().unwrap_or_default())),
+                    cx,
                 ))
                 .child(data_cell(
-                    grow().child(text(format!("({})", index.columns.join(", ")))),
+                    grow()
+                        .border_r_0()
+                        .child(text(format!("({})", index.columns.join(", ")))),
+                    cx,
                 ));
             body =
                 body.child(mark("definition-row", line).role(gpui::Role::Row, index.name.clone()));
@@ -345,12 +389,15 @@ impl DefinitionView {
             say(studio::DEFINITION_CONSTRAINTS_HEADING_LABEL, cx),
             Some(rows.len()),
         );
-        let mut body = body.child(heading).child(head_row(vec![
-            (Some(NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-            (Some(NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
-            (None, say(studio::DEFINITION_DEFINITION_LABEL, cx)),
-            (Some(NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
-        ]));
+        let mut body = body.child(heading).child(head_row(
+            vec![
+                (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
+                (None, say(studio::DEFINITION_DEFINITION_LABEL, cx)),
+                (Some(NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
+            ],
+            cx,
+        ));
         for row in rows {
             let id = format!("{}:{}", row.kind, row.name);
             let kind = match row.kind.as_str() {
@@ -386,11 +433,11 @@ impl DefinitionView {
                         view.update(cx, |view, cx| view.open_definition(target.clone(), cx));
                     })
             });
-            let line = table_row(format!("definition-constraint:{id}"))
-                .child(cell(NAME_W).child(text(row.name.clone())))
+            let line = table_row(format!("definition-constraint:{id}"), cx)
+                .child(cell(LONG_NAME_W).child(text(row.name.clone())))
                 .child(cell(NULL_W).child(kind))
-                .child(data_cell(grow().child(text(row.detail.clone()))))
-                .child(cell(NAME_W).children(table));
+                .child(data_cell(grow().child(text(row.detail.clone())), cx))
+                .child(cell(NAME_W).border_r_0().children(table));
             body = body.child(mark("definition-row", line).role(gpui::Role::Row, row.name.clone()));
         }
         framed("definition-constraints", body)
@@ -425,7 +472,9 @@ impl DefinitionView {
         });
         for (testid, value) in chips.into_iter().flatten() {
             if let Some(value) = value {
-                heading = heading.child(data_cell(div().child(badge(testid).label(value))));
+                heading = heading.child(
+                    mark("definition-data", div().child(badge(testid).label(value))).font_data(),
+                );
             }
         }
         let mut body = body.child(heading);
@@ -450,13 +499,18 @@ impl DefinitionView {
                         )))
                         .label(say(common::REQUIRED_LABEL, cx))
                     });
-                    let line = table_row(format!("definition-field:{}", field.name))
-                        .child(data_cell(cell(NAME_W).child(text(field.name.clone()))))
+                    let line = table_row(format!("definition-field:{}", field.name), cx)
+                        .child(data_cell(cell(NAME_W).child(text(field.name.clone())), cx))
                         .child(data_cell(
                             cell(TYPE_W).child(text(field.bson_type.unwrap_or_default())),
+                            cx,
                         ))
                         .child(cell(NULL_W).children(chip))
-                        .child(grow().child(text(field.description.unwrap_or_default())));
+                        .child(
+                            grow()
+                                .border_r_0()
+                                .child(text(field.description.unwrap_or_default())),
+                        );
                     body =
                         body.child(mark("definition-row", line).role(gpui::Role::Row, field.name));
                 }
@@ -529,7 +583,8 @@ impl DefinitionView {
             .p_3()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .children(parts);
+            .children(parts)
+            .thumbs();
         mark("definition-body", body)
             .scroll(&self.scroll)
             .into_any_element()

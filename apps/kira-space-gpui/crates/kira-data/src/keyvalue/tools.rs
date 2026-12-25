@@ -11,6 +11,7 @@ use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
@@ -49,7 +50,10 @@ impl KeyValuePane {
             "refresh",
             say(common::ACTION_REFRESH_LABEL, cx),
         )
-        .shortcut(chord(ShortcutId::ViewRefresh, cx))
+        .tooltip(
+            tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
+                .shortcut(chord(ShortcutId::ViewRefresh, cx)),
+        )
         .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("keyvalue-stop", loading, cx);
         row()
@@ -245,7 +249,10 @@ impl KeyValuePane {
             say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
         )
         .pressed(self.find.open)
-        .shortcut(chord(ShortcutId::ViewFind, cx))
+        .tooltip(
+            tooltip_card(say(studio::COMMON_SEARCH_PAGE_LABEL, cx))
+                .shortcut(chord(ShortcutId::ViewFind, cx)),
+        )
         .on_press(press(cx, toggle_find));
         bar = bar.child(count).child(pager::separator());
         for write in self.writes(cx) {

@@ -30,6 +30,11 @@ pub fn base_name(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
+/// The seven characters a commit is named by; all of a shorter one.
+pub fn short_sha(sha: &str) -> &str {
+    sha.get(..7).unwrap_or(sha)
+}
+
 /// Wraps every message in `⟦ ⟧`, so a spec sees text that bypassed the catalog.
 pub fn set_pseudo(locale: Locale, cx: &mut App) {
     let mut translator = Translator::new(locale).pseudo(true);
@@ -60,6 +65,15 @@ pub fn set_message_defaults(defaults: Vec<(String, Arg)>, cx: &mut App) {
 pub fn t(cx: &App, message: Message, params: &[(&str, Arg)]) -> String {
     cx.global::<Text>().0.t(message, params)
 }
+
+/// Runs `run` when the app's catalog changes, for a view that keeps translated text.
+pub fn observe_locale<V: 'static>(
+    cx: &mut gpui::Context<V>,
+    run: impl FnMut(&mut V, &mut gpui::Context<V>) + 'static,
+) -> gpui::Subscription {
+    cx.observe_global::<Text>(run)
+}
+
 /// The texts every picker's own controls share.
 pub fn picker_labels(cx: &App) -> ComboboxLabels {
     ComboboxLabels::new(

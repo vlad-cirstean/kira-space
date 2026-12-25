@@ -6,6 +6,7 @@ import {
 } from '../ipc/redis/redis.fixture';
 import {
   apiTest,
+  codicon,
   expect,
   part,
   settle,
@@ -61,6 +62,9 @@ import type { ControlSnapshot } from './support/types';
 // Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
 
 const t = (id: string) => `[data-testid="${id}"]`;
+// --kira-search-match (25% warn), as either driver spells it.
+const SEARCH_MATCH =
+  /^(rgba\(213, 180, 73, 0\.25\d*\)|color\(srgb 0\.835\d* 0\.70\d* 0\.28\d* \/ 0\.25\))$/;
 
 test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -288,7 +292,7 @@ studioTest.describe('databases module', () => {
     await gridCell(page, 0, 'name').dblclick();
     await page.locator('[data-testid="grid-cell-input"]').fill('staged value');
     await page.keyboard.press('Enter');
-    await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+    await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   }
 
   studioTest(
@@ -306,7 +310,7 @@ studioTest.describe('databases module', () => {
       await expect(page.locator('[data-testid="confirm-dialog-confirm"]')).toHaveText('Discard');
       await cancelConfirm(page);
       await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
-      await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+      await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
       await page
         .locator('[data-testid="tab"]')
@@ -652,7 +656,7 @@ studioTest.describe('databases module', () => {
     await page.fill('[data-testid="tree-search"]', 'Alpha');
     const mark = page.locator(`[data-slot="highlighted-text"] ${part('text-mark')}`).first();
     await expect(mark).toHaveText('Alpha');
-    await expect(mark).toHaveClass(/bg-search-match/);
+    await expect(mark).toHaveCSS('background-color', SEARCH_MATCH);
   });
 
   studioTest('collections tree expansion survives a reload', async ({ relaunch }) => {
@@ -733,12 +737,13 @@ studioTest.describe('databases module', () => {
       const SAVED = {
         id: 'q-1',
         connectionId: GRID_ID,
+        path: COMPOSITE_PK_PATH,
         name: 'Small ids',
         kind: 'filter',
         pinned: false,
         body: { where: 'id <= 5', orderBy: '' },
         createdAt: NOW,
-        updatedAt: NOW,
+        usedAt: null,
       };
       const { window: page, control } = await relaunch({
         control: [
@@ -758,7 +763,8 @@ studioTest.describe('databases module', () => {
       const pin = panel
         .locator('[data-testid="saved-entry"] [data-testid="saved-entry-pin"]')
         .first();
-      await expect(pin).toHaveClass(/text-subtle/);
+      // --kira-fg-subtle, the unpinned star.
+      await expect(pin.locator(codicon('star-empty'))).toHaveCSS('color', 'rgb(142, 142, 151)');
 
       await pin.click();
       await expect

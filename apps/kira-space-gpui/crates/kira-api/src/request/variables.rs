@@ -7,7 +7,9 @@ use std::rc::Rc;
 use gpui::{App, Entity, SharedString};
 use gpui_component::input::TextareaState;
 use kira_core::text::t;
-use kira_editor::{Completion, CompletionKind, CompletionSource, Completions};
+use kira_editor::{
+    Completion, CompletionKind, CompletionSource, Completions, Hover, HoverSource, Tints,
+};
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -84,6 +86,33 @@ impl Scope {
                 .map(|n| ((*n).to_owned(), dynamic.clone())),
         );
         names
+    }
+
+    /// One tint per `{{reference}}` of `text`, marked by what it resolves to.
+    fn tints(&self, text: &str) -> Vec<Tint> {
+        spans(text)
+            .into_iter()
+            .filter_map(|span| {
+                let parsed = span.reference?;
+                let (colour, alpha, part) = match self.kind(&parsed.name) {
+                    ReferenceKind::Resolved => (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var"),
+                    ReferenceKind::Deferred => {
+                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var-secret")
+                    }
+                    ReferenceKind::Dynamic if is_catalogued(&parsed.name) => {
+                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var")
+                    }
+                    _ => (colours::WARN, UNKNOWN_ALPHA, "editor-var-unknown"),
+                };
+                let mut colour = colour.hsla();
+                colour.a = alpha;
+                Some(Tint {
+                    range: span.range,
+                    colour,
+                    part,
+                })
+            })
+            .collect()
     }
 
     fn lines(&self, inner: &str, cx: &App) -> Vec<String> {
@@ -276,30 +305,7 @@ impl SuggestSource for FieldSource {
     }
 
     fn tints(&self, text: &str, _: &App) -> Vec<Tint> {
-        let scope = self.scope.borrow();
-        spans(text)
-            .into_iter()
-            .filter_map(|span| {
-                let parsed = span.reference?;
-                let (colour, alpha, part) = match scope.kind(&parsed.name) {
-                    ReferenceKind::Resolved => (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var"),
-                    ReferenceKind::Deferred => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var-secret")
-                    }
-                    ReferenceKind::Dynamic if is_catalogued(&parsed.name) => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var")
-                    }
-                    _ => (colours::WARN, UNKNOWN_ALPHA, "editor-var-unknown"),
-                };
-                let mut colour = colour.hsla();
-                colour.a = alpha;
-                Some(Tint {
-                    range: span.range,
-                    colour,
-                    part,
-                })
-            })
-            .collect()
+        self.scope.borrow().tints(text)
     }
 
     fn hover(&self, text: &str, offset: usize, cx: &App) -> Option<Vec<SharedString>> {
@@ -318,8 +324,9 @@ impl SuggestSource for FieldSource {
     }
 }
 
-/// The same names in a body editor, which asks without a context.
+/// The same names, tints and hover in a body editor.
 pub(crate) struct BodySource {
+    scope: SharedScope,
     names: Vec<(String, String)>,
     transforms: Vec<(String, String)>,
 }
@@ -327,9 +334,30 @@ pub(crate) struct BodySource {
 impl BodySource {
     pub(crate) fn new(scope: &SharedScope, cx: &App) -> Self {
         Self {
+            scope: scope.clone(),
             names: scope.borrow().names(cx),
             transforms: Scope::transforms(cx),
         }
+    }
+}
+
+impl BodySource {
+    pub(crate) fn tints(scope: SharedScope) -> Tints {
+        Rc::new(move |text| scope.borrow().tints(text))
+    }
+}
+
+impl HoverSource for BodySource {
+    fn hover(&self, text: &str, offset: usize, cx: &App) -> Option<Hover> {
+        let span = spans(text)
+            .into_iter()
+            .find(|s| s.reference.is_some() && s.range.contains(&offset))?;
+        let inner = text[span.range.start + 2..span.range.end - 2].trim();
+        Some(Hover {
+            lines: self.scope.borrow().lines(inner, cx),
+            range: span.range,
+            value: None,
+        })
     }
 }
 

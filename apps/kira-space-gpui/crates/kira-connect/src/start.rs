@@ -110,10 +110,7 @@ impl StudioStart {
                 .on_click(cx.listener(move |this, _, _, cx| this.open(&entry, cx)));
             rows.push(
                 mark("recent-table", row)
-                    .data(
-                        "hue",
-                        hue::hue(&colour).map_or("", |_| colour.as_str()).to_owned(),
-                    )
+                    .data("hue", hue::resolved(&colour).to_owned())
                     .into_any_element(),
             );
         }

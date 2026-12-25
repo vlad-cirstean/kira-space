@@ -14,6 +14,7 @@
 //!   the first 700 ms.
 //! - Resizable: handles on the right and bottom edge; the dialog grows from its centre.
 
+use crate::ThumbsOf as _;
 use gpui::ScrollHandle;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -32,7 +33,7 @@ use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
-use crate::tokens::{lengths, numbers};
+use crate::tokens::{colours, lengths, numbers};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -83,6 +84,8 @@ pub struct Dialog {
     title: SharedString,
     close_label: SharedString,
     close_testid: Option<SharedString>,
+    header_testid: Option<SharedString>,
+    description: Option<SharedString>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
@@ -115,6 +118,8 @@ pub fn dialog(
         title: title.into(),
         close_label: close_label.into(),
         close_testid: None,
+        header_testid: None,
+        description: None,
         size: DialogSize::Md,
         fixed_height: false,
         destructive: false,
@@ -160,6 +165,20 @@ setters!(Dialog {
 });
 
 impl Dialog {
+    /// The header's test id; unmarked without one.
+    #[must_use]
+    pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
+        self.header_testid = Some(id.into());
+        self
+    }
+
+    /// A quiet line under the title.
+    #[must_use]
+    pub fn description(mut self, words: impl Into<SharedString>) -> Self {
+        self.description = Some(words.into());
+        self
+    }
+
     /// The close button's test id; `{testid}-close` without one.
     #[must_use]
     pub fn close_testid(mut self, id: impl Into<SharedString>) -> Self {
@@ -264,7 +283,13 @@ impl RenderOnce for Dialog {
         if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
-            window.defer(cx, move |window, cx| window.focus(&target, cx));
+            // Asked again once this frame is drawn: a popup focused while opening is not in
+            // the last frame yet.
+            window.defer(cx, move |window, cx| {
+                if !target.contains_focused(window, cx) {
+                    window.focus(&target, cx);
+                }
+            });
         }
         if !was_open && !self.inline {
             cover();
@@ -305,17 +330,29 @@ impl RenderOnce for Dialog {
             .px(px(lengths::S_4))
             .py(px(lengths::S_3))
             .child(
-                div().flex_1().min_w_0().child(
-                    mark(
-                        format!("{}-title", self.testid),
-                        div()
-                            .text_scale(TextSize::Lg)
-                            .truncated(crate::Truncate::End)
-                            .child(text(self.title.clone())),
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(lengths::S_1))
+                    .child(
+                        mark(
+                            format!("{}-title", self.testid),
+                            div()
+                                .text_scale(TextSize::Lg)
+                                .truncated(crate::Truncate::End)
+                                .child(text(self.title.clone())),
+                        )
+                        .data("slot", "dialog-title")
+                        .heading(2),
                     )
-                    .data("slot", "dialog-title")
-                    .heading(2),
-                ),
+                    .children(self.description.clone().map(|words| {
+                        div()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(words))
+                    })),
             )
             .child(close_button(
                 self.close_testid
@@ -368,7 +405,10 @@ impl RenderOnce for Dialog {
                     on_key(window, cx);
                 }
             })
-            .when(self.header, |el| el.child(header))
+            .when(self.header, |el| match self.header_testid.clone() {
+                Some(testid) => el.child(mark(testid, header).data("slot", "dialog-header")),
+                None => el.child(header),
+            })
             .when(!self.header && !self.title.is_empty(), |el| {
                 el.child(
                     mark(
@@ -398,7 +438,8 @@ impl RenderOnce for Dialog {
                                     .p(px(lengths::S_4))
                             }
                         })
-                        .children(self.body),
+                        .children(self.body)
+                        .thumbs_of(&scroll),
                 )
                 .data("slot", "dialog-body")
                 .scroll(&scroll),

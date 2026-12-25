@@ -1,15 +1,18 @@
 //! A document: prose through the library's text view, diagrams between, one scroll pane.
 
+use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Bounds, Context, ElementId, Entity, EventEmitter, ImageSource,
-    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, Role, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Bounds, Context, ElementId, Entity, EventEmitter, FontWeight,
+    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Overflow,
+    ParentElement as _, Pixels, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
+    rems, transparent_black,
 };
-use gpui_component::text::{TextView, TextViewState};
+use gpui_component::text::{TextView, TextViewState, TextViewStyle};
 use gpui_component::tooltip::Tooltip;
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -170,6 +173,7 @@ impl Markdown {
     fn view(&self, view: TextView, cx: &mut Context<Self>) -> AnyElement {
         let view = view
             .selectable(true)
+            .style(prose())
             // No document loads anything: images are source text, and this covers the rest.
             .image_source(|_| ImageSource::Custom(Arc::new(|_, _| None)));
         match self.flavour {
@@ -188,6 +192,49 @@ impl Markdown {
     }
 }
 
+/// The web's `.kira-prose`: headings scaled from the body size, tables as wide as their content
+/// with bold heads, code on the field colour.
+fn prose() -> TextViewStyle {
+    let mut table = StyleRefinement::default();
+    table.overflow.x = Some(Overflow::Scroll);
+    table.corner_radii.top_left = Some(px(0.0).into());
+    table.corner_radii.top_right = Some(px(0.0).into());
+    table.corner_radii.bottom_left = Some(px(0.0).into());
+    table.corner_radii.bottom_right = Some(px(0.0).into());
+    let head = StyleRefinement::default()
+        .bg(transparent_black())
+        .text_color(colours::FG.hsla())
+        .font_weight(FontWeight::BOLD);
+    let cell = StyleRefinement::default()
+        .px(px(lengths::S_2))
+        .py(px(lengths::S_1))
+        .whitespace_nowrap();
+    let code = StyleRefinement::default()
+        .bg(colours::BG_INPUT.hsla())
+        .p(px(lengths::S_2))
+        .rounded(px(lengths::RADIUS_SM));
+    TextViewStyle::default()
+        .paragraph_gap(rems(0.5))
+        .heading_font_size(|level, body| {
+            let scale = match level {
+                1 => 1.6,
+                2 => 1.4,
+                3 => 1.2,
+                4 => 1.05,
+                _ => 1.0,
+            };
+            body * scale
+        })
+        .table(table)
+        .table_head(head)
+        .table_cell(cell)
+        .code_block(code)
+        .inline_code(HighlightStyle {
+            background_color: Some(colours::BG_INPUT.hsla()),
+            ..Default::default()
+        })
+}
+
 /// A text view records no text, so a recording build also states it, unseen, with its tables.
 fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
     let block = div().relative().w_full().flex_none().child(view);
@@ -201,7 +248,9 @@ fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
         .size_full()
         .overflow_hidden()
         .text_color(unseen())
-        .child(kira_ui::mark::text(source::plain(text)));
+        .child(kira_ui::mark::text(
+            source::plain(text).trim_end().to_owned(),
+        ));
     block
         .child(said)
         .children(tables.and_then(stated::tables))
@@ -253,9 +302,12 @@ impl Render for Markdown {
                 Fit::Content => el,
             })
             .children(blocks);
-        mark(format!("{}-markdown", self.prefix), pane)
-            .role(Role::Region, label)
-            .scroll(&self.scroll)
+        mark(
+            format!("{}-markdown", self.prefix),
+            pane.thumbs_of(&self.scroll),
+        )
+        .role(Role::Region, label)
+        .scroll(&self.scroll)
     }
 }
 

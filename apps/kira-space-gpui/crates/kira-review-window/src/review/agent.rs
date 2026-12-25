@@ -8,6 +8,7 @@ use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div, px,
 };
+use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
 use kira_core::log;
 use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore, hand_over};
@@ -336,7 +337,9 @@ impl ServiceNames for AgentPane {
     fn task_title(&self, task_id: &str, cx: &Context<Self>) -> String {
         let board = self.board.as_ref().and_then(|q| q.state(cx).data);
         board
-            .and_then(|board| queries::task_face(board, task_id, &header::untitled(cx)))
+            .and_then(|board| {
+                kira_core::view::hue::task_face(board, task_id, &header::untitled(cx))
+            })
             .map(|(title, _)| title)
             .unwrap_or_default()
     }
@@ -351,7 +354,7 @@ impl ServiceNames for AgentPane {
         self.repos
             .as_ref()
             .and_then(|q| q.state(cx).data)
-            .and_then(|repos| queries::repo_label(repos, code_repo_id))
+            .and_then(|repos| repo_label(&repos.repos, code_repo_id))
             .unwrap_or_else(|| code_repo_id.to_owned())
     }
 }

@@ -7,12 +7,14 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
+use kira_core::text::short_sha;
 use kira_core::text::{t, toggle_items};
 use kira_git_state::search::{SearchField, SearchQuery, SearchScope};
 use kira_git_state::search_state::{CommitHit, MIN_TAIL_QUERY_LENGTH, RefHit, Search};
 use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
 use kira_ui::icon::icon;
@@ -433,7 +435,7 @@ impl SearchBox {
                 (body, &found.fields, name)
             }
             Hit::Commit(found) => {
-                let short: String = found.sha.chars().take(7).collect();
+                let short = short_sha(&found.sha).to_owned();
                 let age = format::age_compact(
                     &self.translator,
                     found.author_time,
@@ -622,7 +624,8 @@ impl SearchBox {
             .max_h(px(PANEL_MAX_HEIGHT))
             .overflow_y_scroll()
             .child(list)
-            .children(self.footers(cx));
+            .children(self.footers(cx))
+            .thumbs();
         Some(mark("search-results", body).into_any_element())
     }
 }

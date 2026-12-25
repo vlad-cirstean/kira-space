@@ -3,22 +3,22 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Context, Div, InteractiveElement as _, IntoElement as _,
+    AnyElement, App, Axis, Context, Div, FontWeight, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::shortcuts::{Scope, ShortcutId, chord};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
-use kira_core::view::overlays::open_menu;
+use kira_core::view::overlays::{open_menu, open_named_menu};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::environments::{
-    BINDING_ACTIVE, BINDING_OFF, active_environment, environment_name, environment_stem,
+    BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{
-    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone,
+    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, Tone as UiTone,
     action_button, alert, badge, status_dot,
 };
 use kira_ui::forms::search_field;
@@ -26,6 +26,7 @@ use kira_ui::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
@@ -57,6 +58,49 @@ pub(crate) struct Frame {
     pub response: AnyElement,
 }
 
+const GLYPH_BOX: f32 = 16.0;
+const GLYPH: f32 = 13.0;
+
+/// The web's bordered field trigger of a menu: the value, then a chevron.
+pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
+    let content = div()
+        .flex()
+        .flex_1()
+        .items_center()
+        .min_w_0()
+        .gap(px(lengths::S_3))
+        .px(px(lengths::S_4))
+        .h(px(lengths::CONTROL_H - 2.0))
+        .rounded(px(lengths::RADIUS_SM))
+        .bg(colours::BG_INPUT.hsla())
+        .font_weight(FontWeight::NORMAL)
+        .child(value.flex_1().min_w_0().truncate())
+        .child(
+            div()
+                .flex_none()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(icon("chevron-down").size(12.0)),
+        );
+    action_button(id)
+        .content(content)
+        .variant(ButtonVariant::Dialog)
+        .size(ButtonSize::Inline)
+}
+
+/// The box of a value chip: the web's `Badge data`.
+pub(crate) fn chip_box() -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(lengths::CONTROL_H_SM))
+        .px(px(lengths::S_2))
+        .rounded(px(lengths::RADIUS_SM))
+        .whitespace_nowrap()
+        .text_scale(TextSize::Sm)
+        .font_family(DATA_FONT)
+}
+
 /// A row as high as a bar.
 pub(crate) fn plain_bar() -> Div {
     div()
@@ -64,7 +108,7 @@ pub(crate) fn plain_bar() -> Div {
         .flex_none()
         .items_center()
         .gap(px(lengths::S_3))
-        .px(px(lengths::S_3))
+        .px(px(lengths::S_4))
         .h(px(lengths::BAR_H))
 }
 
@@ -113,25 +157,21 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         Some(mark(testid, div().child(body)).into_any_element())
     }
 
-    /// The display name of an environment binding that is a file stem.
-    fn environment_label(&self, stem: &str, cx: &App) -> String {
-        self.environments(cx)
-            .iter()
-            .find(|e| environment_stem(e) == stem)
-            .map_or_else(|| environment_name(stem).to_owned(), |e| e.name.clone())
-    }
-
     /// A press that opens `items` as a menu under the pointer.
     fn opens_menu(
         view: WeakEntity<Self>,
         items: fn(&Self, &mut Context<Self>) -> Vec<MenuItem>,
+        menu: Option<&'static str>,
     ) -> impl Fn(&mut Window, &mut App) + 'static {
         move |window, cx| {
             let at = window.mouse_position();
             let Some(items) = view.update(cx, |view, cx| items(view, cx)).ok() else {
                 return;
             };
-            open_menu(window, at, items, cx);
+            match menu {
+                Some(testid) => open_named_menu(window, at, testid, items, cx),
+                None => open_menu(window, at, items, cx),
+            }
         }
     }
 
@@ -166,25 +206,25 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
 
     fn environment_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let binding = self.binding(cx);
-        let shown = match binding.as_str() {
-            BINDING_OFF => t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-            BINDING_ACTIVE => {
-                let active = self.display_environment(cx);
-                if active.is_empty() {
-                    t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
-                } else {
-                    self.environment_label(&active, cx)
-                }
-            }
-            stem => self.environment_label(stem, cx),
+        let shown = if binding == BINDING_OFF {
+            t(cx, common::OFF_STATUS, &[])
+        } else {
+            let id = self.display_environment(cx);
+            self.environments(cx)
+                .iter()
+                .find(|e| e.id == id)
+                .map_or_else(
+                    || t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
+                    |e| e.name.clone(),
+                )
         };
-        action_button("api-environment-select")
-            .icon("server-environment")
-            .label(shown)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        picker_trigger("api-environment-select", div().child(text(shown)))
             .data("value", binding)
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::environment_menu))
+            .on_press(Self::opens_menu(
+                cx.weak_entity(),
+                Self::environment_menu,
+                Some("api-environment-menu"),
+            ))
             .into_any_element()
     }
 
@@ -211,20 +251,29 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             radio(
                 "api-environment-option-off",
                 BINDING_OFF,
-                &t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-                None,
+                &t(cx, common::OFF_STATUS, &[]),
+                Some("none".to_owned()),
             ),
             radio(
                 "api-environment-option-active",
                 BINDING_ACTIVE,
                 &active,
-                None,
+                Some(
+                    active_environment(self.environments(cx))
+                        .map_or_else(|| "none".to_owned(), |e| e.color.clone()),
+                ),
             ),
         ];
+        // An in-memory pick names the row; a pinned binding names the file stem.
+        let in_memory = is_private(self.tab_id()) && self.binding(cx) == BINDING_ACTIVE;
         rows.extend(self.environments(cx).iter().map(|e| {
             radio(
                 "api-environment-option",
-                &e.id,
+                if in_memory {
+                    &e.id
+                } else {
+                    environment_stem(e)
+                },
                 &e.name,
                 Some(e.color.clone()),
             )
@@ -256,14 +305,14 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             let (rest, _) = band(&name)?;
             Some((hue(&name)?, rest, name))
         });
-        let mut head = div()
+        let mut head = plain_bar();
+        let mut glyph = div()
             .flex()
             .flex_none()
+            .justify_center()
             .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::BAR_H));
-        let mut glyph = div().flex_none().child(icon(glyph_name));
+            .size(px(GLYPH_BOX))
+            .child(icon(glyph_name).size(GLYPH));
         if let Some((colour, rest, _)) = &tint {
             head = head.bg(rest.hsla());
             glyph = glyph.text_color(colour.hsla());
@@ -275,7 +324,8 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                 div().min_w_0().truncate().child(text(self.title(cx))),
             ))
             .children(chip);
-        if dirty {
+        // An unbound draft has nothing to differ from: no dot, though a close still asks.
+        if dirty && self.bound(cx) {
             let label = t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[]);
             head = head.child(mark(
                 id("dirty"),
@@ -409,7 +459,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     ) -> AnyElement {
         let view = cx.weak_entity();
         let label = t(cx, common::MODULE_VARIABLES_LABEL, &[]);
-        let button = tool_button(variables, "symbol-variable", label)
+        let button = tool_button(variables, "variable-group", label)
             .pressed(self.core().popover.is_some())
             .on_press(move |window, cx| {
                 let at: gpui::Point<Pixels> = window.mouse_position();
@@ -464,7 +514,8 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
             .whitespace_nowrap()
-            .key_context(Scope::View.key_context().unwrap_or_default())
+            // A form too: the request saves by its chord.
+            .key_context("KiraView KiraForm")
             .flex()
             .flex_col()
             .size_full()

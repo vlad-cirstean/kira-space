@@ -317,13 +317,14 @@ fn preview(height: f32) -> impl IntoElement {
             .child(cell(Some(150.0), id))
             .child(cell(None, email))
     };
-    div()
+    let rows = div()
         .flex()
         .flex_col()
         .radius_sm()
         .child(row("", "id", "email", true))
         .child(row("1", "c1d0-88ae", "rowan.brooks@example.com", false))
-        .child(row("2", "7f2b-19cd", "amari.osei@example.com", false))
+        .child(row("2", "7f2b-19cd", "amari.osei@example.com", false));
+    mark("row-density-preview", rows).font_data()
 }
 
 impl Render for AppearancePane {

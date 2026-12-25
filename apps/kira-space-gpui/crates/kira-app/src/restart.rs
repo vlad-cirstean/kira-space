@@ -59,7 +59,7 @@ fn restarted(cx: &mut App) {
     let mut popups = Vec::new();
     for key in Windows::keys(cx) {
         match Windows::role(&key, cx) {
-            // A popup has no stored row: no backend asks for it again.
+            // The new backend drops a popup's row: it never asks for that popup again.
             Some(WindowRole::Capture) => popups.push(key),
             Some(WindowRole::OpenedFiles | WindowRole::TaskFiles) if !dirty(&key, cx) => {
                 doomed.insert(key);

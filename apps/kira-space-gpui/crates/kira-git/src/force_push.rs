@@ -6,6 +6,7 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::dialog_host::DialogView;
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
@@ -80,11 +81,11 @@ impl ForcePushDialog {
     fn description(&self, cx: &Context<Self>) -> String {
         let preflight = &self.pending.preflight;
         let target = format!("{}/{}", self.pending.remote, self.resolved());
-        let sha: String = preflight
+        let sha = preflight
             .remote_tip
-            .iter()
-            .flat_map(|tip| tip.chars().take(7))
-            .collect();
+            .as_deref()
+            .map_or("", short_sha)
+            .to_owned();
         let message = if preflight.remote_tip.is_none() {
             git::DIALOG_FORCE_PUSH_CONFIRM_BODY_NEW_BODY
         } else {

@@ -37,6 +37,8 @@ pub(crate) struct FilesWindow {
     files: Option<(Entity<TaskFiles>, Subscription)>,
     /// The file a push or the boot target asks for, until the tree is there to show it.
     wanted: Option<FileOpen>,
+    /// The open the query's last answer carried.
+    answered: Option<FileOpen>,
     window_key: String,
     _subscriptions: Vec<Subscription>,
 }
@@ -50,7 +52,17 @@ impl FilesWindow {
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
         let board = queries::board(cx).ok();
-        let mut subscriptions: Vec<Subscription> = target.iter().map(|q| q.observe(cx)).collect();
+        // The host hands a pending open out once, to whichever read asks first: the query's answer
+        // may carry it as well as a drain's.
+        let mut subscriptions: Vec<Subscription> = target
+            .iter()
+            .map(|q| {
+                q.on_change(cx, |this: &mut Self, cx| {
+                    this.take_answered(cx);
+                    cx.notify();
+                })
+            })
+            .collect();
         subscriptions.extend(board.iter().map(|q| q.observe(cx)));
         // A push only rings: what to open is what the target holds.
         let (me, key) = (cx.weak_entity(), win.key.clone());
@@ -68,9 +80,11 @@ impl FilesWindow {
             board,
             files: None,
             wanted: None,
+            answered: None,
             window_key: win.key.clone(),
             _subscriptions: subscriptions,
         };
+        view.take_answered(cx);
         // A push may have come before the subscription.
         view.drain(win.key.clone(), window, cx);
         view
@@ -93,6 +107,17 @@ impl FilesWindow {
             .ok();
         })
         .detach();
+    }
+
+    fn take_answered(&mut self, cx: &App) {
+        let open = self.read_target(cx).and_then(|target| target.open);
+        if open == self.answered {
+            return;
+        }
+        self.answered.clone_from(&open);
+        if open.is_some() {
+            self.wanted = open;
+        }
     }
 
     fn read_target(&self, cx: &App) -> Option<TaskFilesWindowTarget> {
@@ -121,7 +146,7 @@ impl FilesWindow {
         };
         if self.files.is_none() {
             let (id, worktree) = (branch.id.clone(), branch.worktree.clone());
-            let host = !task.host_id.is_empty();
+            let host = task.host_id.clone();
             let key = self.window_key.clone();
             let files = cx.new(|cx| TaskFiles::new(id, worktree, host, key, window, cx));
             let changed = cx.observe(&files, |_, _, cx| cx.notify());
@@ -149,7 +174,7 @@ impl Render for FilesWindow {
             .as_ref()
             .and_then(|s| s.data)
             .zip(task_id.as_deref())
-            .and_then(|(board, id)| queries::task_face(board, id, ""));
+            .and_then(|(board, id)| kira_core::view::hue::task_face(board, id, ""));
         let loading = board.is_some_and(|s| s.loading);
         let (title, hue) =
             face.map_or_else(|| (String::new(), None), |(title, hue)| (title, Some(hue)));

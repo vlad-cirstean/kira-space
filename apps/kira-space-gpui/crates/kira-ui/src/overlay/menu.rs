@@ -11,6 +11,8 @@
 //!
 //! A submenu opens to the right of its row, or to the left when only that side has room.
 
+use crate::ThumbsOf as _;
+use crate::controls::colour_dot;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -45,6 +47,8 @@ pub struct Row {
     pub detail: Option<SharedString>,
     pub icon: Option<SharedString>,
     pub swatch: Option<Colour>,
+    /// Draws the no-colour swatch.
+    pub swatch_none: bool,
     /// Why the row is disabled or what it does; shown as a tooltip and kept as text a spec reads.
     pub hint: Option<SharedString>,
     /// A card of its own instead of the plain hint as the tooltip.
@@ -58,6 +62,7 @@ setters!(Row {
     detail: opt_text,
     icon: opt_text,
     swatch: opt(Colour),
+    swatch_none: val(bool),
     hint: opt_text,
     card: opt(TooltipCard),
     shortcut: opt_text,
@@ -613,7 +618,8 @@ impl RenderOnce for Menu {
                 }
                 cx.stop_propagation();
             })
-            .child(level(&ctx, &ctx.items, 0, max_height));
+            .child(level(&ctx, &ctx.items, 0, max_height))
+            .thumbs_of(&scrolls.level(0));
         mark(self.testid, panel).focus(&focus).widget(Widget {
             role: Some(Role::Menu),
             ..Widget::default()
@@ -836,6 +842,7 @@ fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> 
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
         .child(level(ctx, items, depth, max_height))
+        .thumbs_of(&ctx.scrolls.level(depth))
         .into_any_element()
 }
 
@@ -893,11 +900,12 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .items_center()
         .justify_center()
         .when_some(row.icon.clone(), |el, name| el.child(icon(name)))
-        .when_some(row.swatch, |el, colour| {
-            el.child(mark(
-                "menu-swatch",
-                div().size(px(SWATCH)).radius_sm().bg(colour.hsla()),
-            ))
+        .when(row.swatch.is_some() || row.swatch_none, |el| {
+            let dot = mark("menu-swatch", colour_dot(SWATCH, row.swatch));
+            el.child(match row.swatch {
+                Some(_) => dot,
+                None => dot.data("class", "swatch-none"),
+            })
         });
     let label = div()
         .flex_1()

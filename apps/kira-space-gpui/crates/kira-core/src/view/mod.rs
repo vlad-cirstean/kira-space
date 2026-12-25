@@ -12,6 +12,7 @@ pub mod chord;
 pub mod collection_menu;
 pub mod config_secrets;
 pub mod confirm;
+pub mod corner;
 pub mod dialog_host;
 pub mod frame;
 pub mod hue;

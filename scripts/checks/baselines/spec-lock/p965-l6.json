@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/field.rs",
+      "old": "6e12d67a4e75db6139f882cbb3f6f4d9784dc072",
+      "new": "9f24737d383453caad090263438f8932362c2032",
+      "reason": "one rem is 16 px: the input text probe measures in px, not rem"
+    }
+  ]
+}

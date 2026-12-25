@@ -364,7 +364,7 @@ the renderer build, typecheck, lint, the Go unit tests, and the static half of `
 jobs, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
-only through a PR). Only the four aggregates (`ui (Linux)`, `go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
+only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
 
 | Job | Runner | What it does |
 |---|---|---|
@@ -373,6 +373,11 @@ only through a PR). Only the four aggregates (`ui (Linux)`, `go (Linux)`, `test-
 | `ui (Linux, shard N/10)` | `ubuntu-latest` | Playwright `ui` project in 10 shards, fail-fast off |
 | `ui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui |
 | `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend and ui-clipboard, then ui-timing alone on an idle machine |
+| `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
+| `ui-gpui (Linux, shard N/4)` | `ubuntu-24.04` | The UI specs on the GPUI test host, fail-fast off |
+| `ui-gpui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui-gpui |
+| `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
+| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), then `verify:packaging` |
 | `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit), then the `screenshots` project (site shots; a console error or fixture miss fails the PR) |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
@@ -592,7 +597,8 @@ gone.
 1. Ruleset "Protected branches" (`refs/heads/main`): add **Require status checks to pass**, source
    GitHub Actions. Add these checks: `checks (macOS)`, `checks (Linux)`, `ui (Linux)`,
    `ui-extra (Linux)`, `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`,
-   `test-matrix (Linux)`, `db-compat (Linux)`. Each matrix job (ui shards, go shards, test-matrix groups,
+   `test-matrix (Linux)`, `db-compat (Linux)`, `rust (Linux)`, `ui-gpui (Linux)`,
+   `gpui-window (Linux)`, `app (macOS)`. Each matrix job (ui shards, ui-gpui shards, go shards, test-matrix groups,
    db-compat min/max) gates through its aggregate; never list leg names or `go-split (Linux)`. Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges
    the moment it is enabled.

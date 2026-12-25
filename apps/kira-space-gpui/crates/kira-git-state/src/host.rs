@@ -1,5 +1,6 @@
 //! What the graph asks of the app around it: editor tabs, links and the kept review session.
 
+use kira_core::text::short_sha;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -81,16 +82,12 @@ pub enum GoneTo {
     Unavailable { reason: String },
 }
 
-fn short(sha: &str) -> String {
-    sha.chars().take(7).collect()
-}
-
 fn revisions(base: Option<&str>, sha: &str) -> Revisions {
     Revisions {
         left: base.unwrap_or(EMPTY_TREE_SHA).to_owned(),
         right: sha.to_owned(),
-        left_label: base.map_or_else(|| "empty tree".to_owned(), short),
-        right_label: short(sha),
+        left_label: base.map_or("empty tree", short_sha).to_owned(),
+        right_label: short_sha(sha).to_owned(),
     }
 }
 

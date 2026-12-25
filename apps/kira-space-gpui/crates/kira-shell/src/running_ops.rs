@@ -1,6 +1,7 @@
 //! The status bar's running operations: a count, and a popover listing each with its stop. Hidden
 //! while nothing runs.
 
+use kira_ui::ScrollThumbs as _;
 use std::time::Duration;
 
 use gpui::{
@@ -227,7 +228,8 @@ impl RunningOps {
                     .flex_col()
                     .max_h(px(320.0))
                     .overflow_y_scroll()
-                    .children(list),
+                    .children(list)
+                    .thumbs(),
             )
             .child(div().px(px(lengths::S_3)).py(px(lengths::S_2)).child(open))
     }

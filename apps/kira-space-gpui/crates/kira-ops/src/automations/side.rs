@@ -43,7 +43,7 @@ use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::tree::{RowShell, row_shell};
+use kira_ui::tree::{RowShell, row_shell, row_surface};
 use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{NextFiresArgs, Run};
@@ -997,7 +997,7 @@ impl SidePanel {
         let tall = draws
             .iter()
             .any(|d| matches!(d, Draw::Script(row) if row.scheduled.is_some()));
-        let height = row_height(cx) + px(16.0 + if tall { THIRD_LINE } else { 0.0 });
+        let height = row_height(cx) + px(14.5 + if tall { THIRD_LINE } else { 0.0 });
         let draws = Rc::new(draws);
         let selected = self.selected.clone();
         let renaming = self.renaming.clone();
@@ -1104,11 +1104,16 @@ fn row_shelled(
     } else {
         t(cx, common::ACTION_EXPAND_LABEL, &[])
     };
-    let row = row_shell(&shell, label, move |_, cx| {
-        if let Some((panel, key)) = &toggle {
-            panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
-        }
-    });
+    // A script row has no chevron column; only a group folds.
+    let row = if shell.has_children {
+        row_shell(&shell, label, move |_, cx| {
+            if let Some((panel, key)) = &toggle {
+                panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
+            }
+        })
+    } else {
+        row_surface(&shell)
+    };
     (testid, row.track_focus(focus))
 }
 

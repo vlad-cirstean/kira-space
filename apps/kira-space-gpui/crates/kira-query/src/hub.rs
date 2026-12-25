@@ -1,6 +1,8 @@
 //! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
 //! would steal events. Handlers run on the foreground thread, in arrival order.
 
+use std::time::Duration;
+
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, Global, Subscription,
 };
@@ -15,6 +17,9 @@ use crate::client::{self, Client};
 
 /// Events waiting behind a stalled foreground thread past this many are dropped.
 const BACKLOG: usize = 4096;
+
+/// How long queued events are handled before the window gets a turn.
+const SLICE: Duration = Duration::from_millis(8);
 
 struct Hub;
 
@@ -66,7 +71,24 @@ pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
     let hub = cx.new(|_| Hub);
     let weak = hub.downgrade();
     cx.spawn(async move |cx| {
-        while let Ok(event) = events.recv().await {
+        let clock = cx.background_executor().clone();
+        let mut since = clock.now();
+        loop {
+            // A queue that never empties, as under a flood of output, never waits in `recv`. Only
+            // that gives up a turn, and before taking: an event after a wait is never held.
+            let waits = events.is_empty();
+            if !waits && clock.now().saturating_duration_since(since) >= SLICE {
+                cx.background_executor()
+                    .timer(Duration::from_millis(1))
+                    .await;
+                since = clock.now();
+            }
+            let Ok(event) = events.recv().await else {
+                break;
+            };
+            if waits {
+                since = clock.now();
+            }
             // Dropping the backlog loses pushes, so every cached answer is read again and every
             // snapshot holder is told.
             let lagged = events.len() > backlog;
@@ -241,6 +263,22 @@ mod tests {
         assert!(fake.publish(NAMES, &"c".to_owned()).is_ok());
         cx.run_until_parked();
         assert_eq!(got.borrow().len(), 2);
+    }
+
+    #[gpui::test]
+    fn an_event_after_idle_time_is_not_held(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        let got = Rc::new(Cell::new(0));
+        let seen = got.clone();
+        let _subscription = cx.update(|cx| {
+            super::install(fake.events(), cx);
+            super::subscribe(NAMES, cx, move |_, _| seen.set(seen.get() + 1))
+        });
+        cx.run_until_parked();
+        cx.executor().advance_clock(super::SLICE + super::SLICE);
+        assert!(fake.publish(NAMES, &"a".to_owned()).is_ok());
+        cx.run_until_parked();
+        assert_eq!(got.get(), 1);
     }
 
     #[gpui::test]

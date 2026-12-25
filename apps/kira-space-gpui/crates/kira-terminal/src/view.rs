@@ -27,6 +27,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::{client, error::error_text};
 use kira_ui::controls::DATA_FONT;
+use kira_ui::mark::Mark;
 use kira_ui::overlay::context_menu;
 use kira_ui::overlay::menu::{MenuEntry, Row};
 use kira_ui::timer::Debounce;
@@ -73,6 +74,35 @@ struct Style {
     italic: bool,
     underline: bool,
     strike: bool,
+}
+
+/// What a row is drawn with, for specs: the style of its first visible cell and the columns of
+/// its wide ones. The row's text itself is not painted.
+fn drawn<E>(mut row: Mark<E>, cells: &[Cell]) -> Mark<E> {
+    let hex = |c: Rgba| {
+        let byte = |v: f32| (v * 255.0).round() as u8;
+        format!("#{:02x}{:02x}{:02x}", byte(c.r), byte(c.g), byte(c.b))
+    };
+    if let Some(cell) = cells.iter().find(|c| c.c != ' ') {
+        row = row
+            .data("color", hex(cell.style.color))
+            .data("bold", cell.style.bold.to_string())
+            .data("italic", cell.style.italic.to_string())
+            .data("underline", cell.style.underline.to_string());
+        if let Some(background) = cell.background {
+            row = row.data("background", hex(background));
+        }
+    }
+    let wide: Vec<String> = cells
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.wide)
+        .map(|(column, _)| column.to_string())
+        .collect();
+    if !wide.is_empty() {
+        row = row.data("wide", wide.join(","));
+    }
+    row
 }
 
 struct Cell {
@@ -146,6 +176,8 @@ pub struct TerminalView {
     readonly: bool,
     metrics: Option<Metrics>,
     grid: (usize, usize),
+    /// The size a waiting resize leads to.
+    fitting: Option<(usize, usize)>,
     /// Window position of the first cell, from the last layout.
     origin: Point<Pixels>,
     height: Pixels,
@@ -183,6 +215,7 @@ impl TerminalView {
                 readonly: false,
                 metrics: None,
                 grid: (0, 0),
+                fitting: None,
                 origin: Point::default(),
                 height: px(0.),
                 resize: Debounce::new(RESIZE_DELAY),
@@ -267,8 +300,14 @@ impl TerminalView {
             let view = cx.entity();
             // Starting a process changes entities, which a paint pass must not.
             cx.defer(move |cx| view.update(cx, |this, cx| this.attach(cx)));
-        } else if grid != self.grid {
+        } else if grid == self.grid {
+            self.fitting = None;
+            self.resize.cancel();
+        } else if self.fitting != Some(grid) {
+            // Only a new size restarts the wait: output redraws more often than the delay.
+            self.fitting = Some(grid);
             self.resize.call(cx, move |this, cx| {
+                this.fitting = None;
                 this.grid = grid;
                 this.fit(cx);
             });
@@ -859,7 +898,7 @@ impl TerminalView {
                     // Read by specs, painted by the canvas.
                     .text_color(kira_ui::mark::unseen())
                     .child(text(line.trim_end().to_owned()));
-                mark("terminal-row", cells).into_any_element()
+                drawn(mark("terminal-row", cells), row).into_any_element()
             })
             .collect()
     }
@@ -1189,7 +1228,8 @@ impl Render for TerminalView {
             .on_mouse_up(MouseButton::Right, cx.listener(Self::mouse_up))
             .on_mouse_up(MouseButton::Middle, cx.listener(Self::mouse_up))
             .on_scroll(cx.listener(Self::wheel))
-            .child(mark("terminal-screen", screen));
+            // The web's xterm root, for a spec.
+            .child(mark("terminal", mark("terminal-screen", screen)));
         let footer = self.footer(cx);
         let menu = self.menu.clone().map(|(at, link)| {
             let view = cx.entity();
@@ -1218,5 +1258,47 @@ impl Render for TerminalView {
             .child(mark("repo-terminal-host", host).focus(&self.focus))
             .children(footer)
             .children(menu)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Bounds, TestAppContext, point, px, size};
+    use kira_backend::Backend as _;
+    use kira_backend::fake::Fake;
+
+    use super::{Metrics, RESIZE_DELAY, TerminalView};
+    use crate::screen;
+
+    #[gpui::test]
+    fn redraws_do_not_restart_the_resize_wait(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        let view = cx.update(|cx| {
+            kira_query::client::install(fake.clone(), cx);
+            kira_query::hub::install(fake.events(), cx);
+            let view = TerminalView::new("t", cx);
+            let screen = screen::screen("t", "", cx);
+            view.update(cx, |view, _| {
+                view.screen = Some(screen);
+                view.metrics = Some(Metrics {
+                    font_size: px(13.),
+                    cell: (px(10.), px(20.)),
+                });
+            });
+            view
+        });
+        let mut draw = |width: f32| {
+            let area = Bounds::new(point(px(0.), px(0.)), size(px(width), px(400.)));
+            view.update(cx, |view, cx| view.layout(area, cx));
+            cx.executor().advance_clock(RESIZE_DELAY / 2);
+            cx.run_until_parked();
+            view.read_with(cx, |view, _| view.grid.0)
+        };
+        let narrow = (0..4).map(|_| draw(500.)).last().unwrap_or_default();
+        assert!(narrow > 0, "output redraws held the resize back");
+        // Back to the size in force before the wait ends: nothing changes.
+        draw(900.);
+        let after = (0..4).map(|_| draw(500.)).last().unwrap_or_default();
+        assert_eq!(after, narrow);
     }
 }

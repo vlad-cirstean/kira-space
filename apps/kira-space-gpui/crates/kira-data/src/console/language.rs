@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use gpui::App;
 use kira_editor::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Hover,
     HoverSource, Severity,
@@ -156,7 +157,7 @@ impl Diagnostics for ConsoleService {
 }
 
 impl HoverSource for ConsoleService {
-    fn hover(&self, text: &str, offset: usize) -> Option<Hover> {
+    fn hover(&self, text: &str, offset: usize, _: &App) -> Option<Hover> {
         let ConsoleLanguage::Sql {
             dialect, schema, ..
         } = &self.language

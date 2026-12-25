@@ -2,19 +2,25 @@
 
 use std::ops::Range;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, MouseMoveEvent, ParentElement as _, Stateful, Styled as _, div, px,
 };
 use kira_ui::controls::{TINT, tint};
 use kira_ui::search_match;
-use kira_ui::tokens::{colours, lengths};
-use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
+use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
 use crate::selection::Selection;
 use crate::view::{GUTTER, GridMarks, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
+
+/// A hovered row lifts its untinted cells.
+const ROW_GROUP: &str = "grid-row";
+const NAV_SIZE: f32 = 16.0;
+const NAV_PADDING: f32 = 24.0;
 
 impl GridView {
     fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
@@ -54,9 +60,17 @@ impl GridView {
             };
             let button = div()
                 .id(("nav", at.column))
-                .flex_none()
+                .absolute()
+                .left(px(lengths::S_2))
+                .top(px((row_height() as f32 - 1.0 - NAV_SIZE) / 2.0))
+                .size(px(NAV_SIZE))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(lengths::RADIUS_SM))
+                .bg(colours::BG_ELEVATED.hsla())
                 .text_color(colours::FG_SUBTLE)
-                .child(icon(glyph))
+                .child(icon(glyph).size(lengths::T_LG))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |_, event: &MouseDownEvent, _, cx| {
@@ -87,67 +101,75 @@ impl GridView {
             () if value.staged => Some(tint(colours::WARN, TINT)),
             () => None,
         };
-        let cell = lined(cell_box(("cell", at.column), x, self.widths[at.column]))
-            .text_color(colour)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                    // An insert cell is an input: one press types into it.
-                    if state == RowState::Insert && event.click_count == 1 {
-                        cx.emit(GridEvent::Activate {
-                            row: at.row,
-                            column: at.column,
-                        });
-                    }
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                }),
-            )
-            .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
-                let dragging = event.pressed_button == Some(MouseButton::Left);
-                if dragging && grid.resize.is_none() && grid.drag.is_none() && grid.thumb.is_none()
-                {
-                    let next = grid.selection.move_to(at, true);
-                    grid.select(next, cx);
+        let cell = lined(
+            cell_box(("cell", at.column), x, self.widths[at.column]),
+            self.line,
+        )
+        .border_b_1()
+        // The nav button keeps its own room, so it never covers a value.
+        .when(nav.is_some(), |el| el.pl(px(NAV_PADDING)))
+        .text_color(colour)
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                grid.take_focus(window, cx);
+                grid.press_cell(at, event, cx);
+                // An insert cell is an input: one press types into it.
+                if state == RowState::Insert && event.click_count == 1 {
+                    cx.emit(GridEvent::Activate {
+                        row: at.row,
+                        column: at.column,
+                    });
                 }
-            }))
-            .children((state == RowState::Insert).then(|| {
-                mark("grid-cell-insert-input", div().absolute().inset_0())
-                    .text_input(value.text.clone())
-            }))
-            .children(nav)
-            .child(body)
-            .children(hit(found))
-            .children(value.truncated.then(|| {
-                mark(
-                    "grid-truncated",
-                    div().flex_none().text_color(colours::WARN).child(text("…")),
-                )
-            }))
-            .children(head.then(|| {
-                let ring = mark(
-                    "grid-focus",
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border_1()
-                        .border_color(colours::FOCUS),
-                );
-                // The driver focuses through the handle; a click would move the selection.
-                match &self.focus {
-                    Some(handle) => ring.focus(handle),
-                    None => ring,
-                }
-            }));
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                grid.take_focus(window, cx);
+                grid.press_cell(at, event, cx);
+            }),
+        )
+        .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
+            let dragging = event.pressed_button == Some(MouseButton::Left);
+            if dragging && grid.resize.is_none() && grid.drag.is_none() && grid.thumb.is_none() {
+                let next = grid.selection.move_to(at, true);
+                grid.select(next, cx);
+            }
+        }))
+        .children((state == RowState::Insert).then(|| {
+            mark("grid-cell-insert-input", div().absolute().inset_0())
+                .text_input(value.text.clone())
+        }))
+        .children(nav)
+        .child(body)
+        .children(hit(found))
+        .children(value.truncated.then(|| {
+            mark(
+                "grid-truncated",
+                div().flex_none().text_color(colours::WARN).child(text("…")),
+            )
+        }))
+        .children(head.then(|| {
+            let ring = mark(
+                "grid-focus",
+                div()
+                    .absolute()
+                    .inset_0()
+                    .border_1()
+                    .border_color(colours::FOCUS),
+            );
+            // The driver focuses through the handle; a click would move the selection.
+            match &self.focus {
+                Some(handle) => ring.focus(handle),
+                None => ring,
+            }
+        }));
         let cell = match tint {
             Some(tint) => cell.bg(tint),
+            None if state != RowState::Insert && state != RowState::Deleted => {
+                cell.group_hover(ROW_GROUP, |s| s.bg(colours::BG_INPUT.hsla()))
+            }
             None => cell,
         };
         let cell = mark(cell_mark(self.marks, state), cell)
@@ -194,11 +216,13 @@ impl GridView {
             .flex()
             .items_center()
             .justify_end()
-            .px(px(lengths::S_3))
-            .bg(colours::BG_CHROME.hsla())
+            .pr(px(lengths::S_4))
+            .bg(colours::BG_ELEVATED.hsla())
             .border_r_1()
+            .border_b_1()
             .border_color(colours::BORDER)
             .text_color(colours::FG_SUBTLE)
+            .text_scale(TextSize::Xs)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
@@ -247,13 +271,12 @@ impl GridView {
             .child(text(self.source.gutter(row)));
         let line = div()
             .id(("row", row))
+            .group(ROW_GROUP)
             .absolute()
             .left_0()
             .top(px(y as f32))
             .w_full()
-            .h(px(row_height() as f32))
-            .border_b_1()
-            .border_color(colours::GRID_LINE);
+            .h(px(row_height() as f32));
         let line = match state {
             RowState::Deleted => line.bg(tint(colours::ERROR, TINT)).line_through(),
             RowState::Insert => line.bg(tint(colours::OK, TINT)).italic(),
@@ -321,11 +344,11 @@ pub(crate) fn cell_box(id: impl Into<ElementId>, x: f64, width: f64) -> Stateful
 }
 
 /// A cell's content line and its right rule.
-pub(crate) fn lined(cell: Stateful<Div>) -> Stateful<Div> {
+pub(crate) fn lined(cell: Stateful<Div>, line: Colour) -> Stateful<Div> {
     cell.flex()
         .items_center()
         .gap(px(lengths::S_2))
         .px(px(lengths::S_4))
         .border_r_1()
-        .border_color(colours::GRID_LINE)
+        .border_color(line)
 }

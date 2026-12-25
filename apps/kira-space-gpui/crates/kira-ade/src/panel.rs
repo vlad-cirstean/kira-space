@@ -14,12 +14,13 @@ use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::{client, error::error_text};
+use kira_query::{client, error::error_text, key::Prefix};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -30,7 +31,7 @@ use kira_wire::bridge;
 use crate::activity::Activity;
 use crate::archived::Archived;
 use crate::forward::Forward;
-use crate::links::Links;
+use crate::links::{LinkWrites, Links};
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
 use crate::plan::card::menu_on_right_click;
@@ -103,6 +104,7 @@ pub(crate) struct Panel {
     /// The task whose attach failed or is running.
     attaching: String,
     pub(crate) links: Links,
+    pub(crate) link_writes: HashMap<String, LinkWrites>,
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
     pub(crate) branches: Branches,
@@ -161,7 +163,7 @@ impl PlanView {
         let placeholder = SharedString::from(card.default_title.clone());
         let Some(task) = self
             .board(cx)
-            .and_then(|board| board.tasks.into_iter().find(|task| task.id == task_id))
+            .and_then(|board| board.tasks.iter().find(|task| task.id == task_id).cloned())
         else {
             return;
         };
@@ -361,14 +363,19 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        div()
+        let bar = div()
             .flex()
             .items_center()
             .pl_3()
             .pr_2()
-            .bg(card.hue.bands().0.hsla())
             .child(div().flex_1().min_w_0().child(row))
-            .child(self.panel_actions(card, cx))
+            .child(self.panel_actions(card, cx));
+        mark(
+            "ade-panel-bar-band",
+            div()
+                .bg(card.hue.bands().0.hsla())
+                .child(mark("panel-bar", bar).data("slot", "panel-bar")),
+        )
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -422,9 +429,13 @@ impl PlanView {
         let card = model.and_then(|model| self.selected_card(model));
         let body = match (model, card) {
             (_, Some(card)) => {
-                let task = self
-                    .board(cx)
-                    .and_then(|board| board.tasks.into_iter().find(|task| task.id == card.task_id));
+                let task = self.board(cx).and_then(|board| {
+                    board
+                        .tasks
+                        .iter()
+                        .find(|task| task.id == card.task_id)
+                        .cloned()
+                });
                 let body = task.map(|task| match self.panel_tab(&task.id) {
                     PanelTab::Main => self.main_tab(&task, card, cx).into_any_element(),
                     PanelTab::Activity => self.activity_tab(&task.id, window, cx),
@@ -518,7 +529,20 @@ impl PlanView {
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
                     ),
             )
-            .children(title.map(|field| div().flex().text_lg().child(field)));
+            .children(title.map(|field| div().flex().text_scale(TextSize::Lg).child(field)));
+        // Empty notes take no padding: the tab row then sits right under the band.
+        let mut notes: Vec<AnyElement> = runs
+            .into_iter()
+            .map(IntoElement::into_any_element)
+            .collect();
+        notes.extend(self.unattached(&card.task_id, board.as_deref(), cx));
+        notes.extend(review.map(IntoElement::into_any_element));
+        notes.extend(
+            self.forward_bar(cx)
+                .into_iter()
+                .map(IntoElement::into_any_element),
+        );
+        notes.extend(self.action_error(&card.task_id));
         div()
             .flex()
             .flex_col()
@@ -529,19 +553,17 @@ impl PlanView {
                     head.on_mouse_down(MouseButton::Right, menu_on_right_click(&card.task_id, cx)),
                 ),
             ))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .px_3()
-                    .py_1()
-                    .children(runs)
-                    .children(self.unattached(&card.task_id, board.as_ref(), cx))
-                    .when_some(review, |el, note| el.child(note))
-                    .children(self.forward_bar(cx))
-                    .children(self.action_error(&card.task_id)),
-            )
+            .when(!notes.is_empty(), |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .px_3()
+                        .py_1()
+                        .children(notes),
+                )
+            })
     }
 
     pub(crate) fn action_error(&self, task_id: &str) -> Option<AnyElement> {
@@ -618,12 +640,26 @@ impl PlanView {
 fn attach(view: &WeakEntity<PlanView>, args: AttachWorktreeArgs, cx: &mut App) {
     view.update(cx, |this, cx| {
         this.panel.attaching.clone_from(&args.task_id);
+        // The row leaves before the write answers; the read after it puts a refused one back.
+        if let Some(mut board) = this.board(cx).map(|board| (*board).clone()) {
+            board
+                .unattached
+                .retain(|w| w.code_repo_id != args.code_repo_id || w.path != args.path);
+            client::set_answer(bridge::ADE_TASK_SERVICE_BOARD, [(); 0], board, cx);
+        }
         this.panel.attach.run(
             cx,
             |this: &mut PlanView| &mut this.panel.attach,
             |cx| {
                 let call = client::call(bridge::ADE_TASK_SERVICE_ATTACH_WORKTREE, (args,), cx);
-                async move { call.await }
+                cx.spawn(async move |_, cx| {
+                    let done = call.await;
+                    cx.update(|cx| {
+                        let board = Prefix::method(bridge::ADE_TASK_SERVICE_BOARD);
+                        client::invalidate(&board, cx);
+                    });
+                    done
+                })
             },
             |_, _, _| {},
         );

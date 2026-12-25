@@ -4,6 +4,7 @@ mod page;
 mod saved;
 mod step;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
@@ -15,19 +16,30 @@ use kira_core::dialogs::confirm::{Question, Run};
 use kira_core::layout::LayoutStore;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
+use kira_core::view::hue::task_face;
 use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::CallError;
+use kira_query::client::{CallError, Keep};
 use kira_query::error::error_text;
+use kira_query::key::Key;
+use kira_query::query::Query;
 use kira_query::{client, hub};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
+};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::{icon, mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::Board;
 use kira_wire::bridge::{
-    PROOF_SERVICE_DELETE, PROOF_SERVICE_OPEN_FOLDER, PROOF_SERVICE_REVEAL_FOLDER,
-    PROOF_SERVICE_SESSION, PROOF_SERVICE_WINDOW_TARGET, ProofSessionArgs, ProofWindowKeyArgs,
+    ADE_TASK_SERVICE_BOARD, PROOF_SERVICE_DELETE, PROOF_SERVICE_OPEN_FOLDER,
+    PROOF_SERVICE_REVEAL_FOLDER, PROOF_SERVICE_SESSION, PROOF_SERVICE_WINDOW_TARGET,
+    ProofSessionArgs, ProofWindowKeyArgs,
 };
 use kira_wire::channels::PROOF_CHANGED;
 use kira_wire::proof::Detail;
@@ -59,7 +71,10 @@ struct ProofWindow {
     layout: Entity<LayoutStore>,
     stale: Option<Stale>,
     action: AsyncAction,
+    /// Names and colours the proof's task.
+    board: Option<Query<Board>>,
     _changed: Subscription,
+    _board: Option<Subscription>,
 }
 
 impl ProofWindow {
@@ -82,7 +97,13 @@ impl ProofWindow {
             me.update(cx, |this, cx| this.changed(&event.session_id, cx))
                 .ok();
         });
+        let board = Key::new(ADE_TASK_SERVICE_BOARD, &[])
+            .ok()
+            .map(|key: Key<_, Board>| Query::new(&key, Keep::Idle, cx));
+        let observed = board.as_ref().map(|board| board.observe(cx));
         Self {
+            board,
+            _board: observed,
             target: None,
             session: None,
             chosen: None,
@@ -217,16 +238,38 @@ impl ProofWindow {
     }
 
     fn header(&self, detail: Option<&Detail>, cx: &mut Context<Self>) -> AnyElement {
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap_2()
-            .px_3()
-            .py_1()
-            .child(icon("checklist"))
-            .child(text(say(studio::PROOF_KIND_LABEL, cx)));
+        let face = detail.and_then(|detail| {
+            let board = self.board.as_ref()?.state(cx).data?;
+            task_face(board, &detail.task_id, "")
+        });
+        let (task, hue) =
+            face.map_or_else(|| (String::new(), None), |(title, hue)| (title, Some(hue)));
+        let bar = task_bar(
+            "proof-header",
+            "proof-title",
+            say(studio::PROOF_KIND_LABEL, cx),
+            "beaker",
+            detail.map(|d| d.name.clone()).unwrap_or_default(),
+        )
+        .hue(hue)
+        .loading(self.session.is_none() && self.target != Some(None));
         let Some(detail) = detail else {
-            return mark("proof-header", row).into_any_element();
+            return bar.into_any_element();
+        };
+        let fact = |words: String| {
+            div()
+                .flex_none()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(words))
+        };
+        let clipped = |words: String| {
+            div()
+                .min_w_0()
+                .truncate()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(words))
         };
         let date =
             kira_i18n::format::date_time(Clock::locale(cx), detail.closed_at, &Clock::zone(cx));
@@ -235,61 +278,56 @@ impl ProofWindow {
             studio::PROOF_SESSION_STEPS_LABEL,
             &[("count", Arg::from(detail.current.steps.len() as i64))],
         );
-        row = row
-            .child(mark(
-                "proof-title",
-                div().min_w_0().child(text(detail.name.clone())),
-            ))
-            .child(mark("proof-steps", div().child(text(steps))))
-            .children(date.map(|date| div().child(text(date))))
-            .child(mark(
-                "proof-path",
-                div()
-                    .min_w_0()
-                    .child(text(format!("proofs/{}", detail.slug))),
-            ))
-            .child(div().flex_1());
         let button = |testid: &'static str, glyph: &'static str, tip| {
             action_button(testid)
                 .icon(glyph)
-                .variant(ButtonVariant::Toolbar)
+                .variant(ButtonVariant::Title)
+                .size(ButtonSize::Title)
                 .tooltip(tooltip_card(say(tip, cx)))
         };
         let view = cx.entity().downgrade();
         let (open, reveal, delete) = (view.clone(), view.clone(), view);
-        row = row
-            .child(
-                button(
-                    "proof-folder-open",
-                    "folder-opened",
-                    studio::PROOF_FOLDER_OPEN_LABEL,
-                )
-                .on_press(move |_, cx| {
-                    open.update(cx, |this, cx| this.open_folder(false, cx)).ok();
-                }),
+        bar.when(!task.is_empty(), |bar| {
+            bar.meta(mark("proof-task", clipped(task)))
+        })
+        .meta(mark("proof-steps", fact(steps)))
+        .when_some(date, |bar, date| bar.meta(fact(date)))
+        .meta(mark(
+            "proof-path",
+            clipped(format!("proofs/{}", detail.slug)).font_family(DATA_FONT),
+        ))
+        .action(
+            button(
+                "proof-folder-open",
+                "folder-opened",
+                studio::PROOF_FOLDER_OPEN_LABEL,
             )
-            .child(
-                button(
-                    "proof-folder-reveal",
-                    "folder",
-                    studio::PROOF_FOLDER_REVEAL_LABEL,
-                )
-                .on_press(move |_, cx| {
-                    reveal
-                        .update(cx, |this, cx| this.open_folder(true, cx))
+            .on_press(move |_, cx| {
+                open.update(cx, |this, cx| this.open_folder(false, cx)).ok();
+            }),
+        )
+        .action(
+            button(
+                "proof-folder-reveal",
+                "folder",
+                studio::PROOF_FOLDER_REVEAL_LABEL,
+            )
+            .on_press(move |_, cx| {
+                reveal
+                    .update(cx, |this, cx| this.open_folder(true, cx))
+                    .ok();
+            }),
+        )
+        .action(
+            button("proof-delete", "trash", studio::PROOF_DELETE_TOOLTIP).on_press(
+                move |window, cx| {
+                    delete
+                        .update(cx, |this, cx| this.ask_delete(window, cx))
                         .ok();
-                }),
-            )
-            .child(
-                button("proof-delete", "trash", studio::PROOF_DELETE_TOOLTIP).on_press(
-                    move |window, cx| {
-                        delete
-                            .update(cx, |this, cx| this.ask_delete(window, cx))
-                            .ok();
-                    },
-                ),
-            );
-        mark("proof-header", row).into_any_element()
+                },
+            ),
+        )
+        .into_any_element()
     }
 
     fn stale_strip(&self, stale: Stale, cx: &mut Context<Self>) -> AnyElement {
@@ -359,7 +397,8 @@ impl ProofWindow {
                 .overflow_y_scroll()
                 .px_3()
                 .py_2()
-                .child(text(detail.summary.clone()));
+                .child(text(detail.summary.clone()))
+                .thumbs();
             column = column.child(mark("proof-summary", summary));
         }
         let steps = &detail.current.steps;

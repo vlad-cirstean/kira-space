@@ -405,9 +405,9 @@ impl PlanView {
         let Some(saved) = self.board(cx).and_then(|board| {
             board
                 .tasks
-                .into_iter()
+                .iter()
                 .find(|task| task.id == task_id)
-                .map(|task| task.sandbox)
+                .map(|task| task.sandbox.clone())
         }) else {
             return;
         };

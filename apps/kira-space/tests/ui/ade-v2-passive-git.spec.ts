@@ -115,6 +115,7 @@ test('contract: an unattached worktree waits on each candidate and Attach posts 
   });
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: withIt },
+    { channel: IPC.adeTaskAttachWorktree, response: null },
   ]);
   await expect(
     page.locator(`[data-testid="ade-card"][data-task-id="${TASK}"] ${t('ade-task-status')}`),

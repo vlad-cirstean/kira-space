@@ -5,6 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph_view::Loading;
@@ -62,9 +63,8 @@ fn source_label(source: &PullStrategySource, cx: &gpui::App) -> String {
     t(cx, message, &params)
 }
 
-/// The remote names of `refs` and the one a fetch without a name goes to: the current branch's
-/// upstream, else `origin`, else the first.
-fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
+/// The remotes `refs` has branches of.
+pub(crate) fn remote_names(refs: &kira_wire::gitsession::RefsResult) -> Vec<&str> {
     let mut names: Vec<&str> = refs
         .remote_branches
         .iter()
@@ -72,6 +72,13 @@ fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
         .collect();
     names.sort_by(|a, b| kira_i18n::collate::natural_cmp(a, b));
     names.dedup();
+    names
+}
+
+/// The one a fetch without a name goes to: the current branch's
+/// upstream, else `origin`, else the first.
+fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
+    let names = remote_names(refs);
     let upstream = refs
         .branches
         .iter()
@@ -115,7 +122,7 @@ impl RepoGraphView {
                 let params = [("name", Arg::from(head.name.as_str()))];
                 t(cx, git::PICKER_UNBORN_LABEL, &params)
             }
-            Some(head) => head.sha.chars().take(7).collect(),
+            Some(head) => short_sha(&head.sha).to_owned(),
         };
 
         let popover = self.refs_popover.clone();
@@ -138,6 +145,7 @@ impl RepoGraphView {
             .h(px(lengths::BAR_H))
             .flex_none()
             .child(branches)
+            .child(separator())
             .child(
                 action_button("refresh-button")
                     .size(ButtonSize::IconSm)
@@ -148,7 +156,7 @@ impl RepoGraphView {
                     .on_press(press(cx, |this, _, cx| this.refresh(cx))),
             );
         if let Some(remote) = remote {
-            bar = bar.child(
+            bar = bar.child(separator()).child(
                 action_button("fetch-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
@@ -194,9 +202,9 @@ impl RepoGraphView {
                     .on_press(press(cx, |this, window, cx| this.open_stash(window, cx))),
             )
             .child(div().flex_1());
-        bar = bar.child(separator()).child(
+        bar = bar.child(
             action_button("graph-collapse-toggle")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("list-tree")
                 .name(t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]))
                 .pressed(collapsed)
@@ -204,7 +212,7 @@ impl RepoGraphView {
         );
         bar = bar.child(
             action_button("search-toggle-button")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("search")
                 .name(t(cx, common::ACTION_SEARCH_LABEL, &[]))
                 .pressed(search_open)
@@ -215,7 +223,7 @@ impl RepoGraphView {
         );
         bar = bar.child(
             action_button("repo-settings-button")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("settings-gear")
                 .name(t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]))
                 .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
@@ -418,7 +426,7 @@ impl RepoGraphView {
                         this.pull(main_remote.clone(), main_branch.clone(), None, cx);
                     })),
                 action_button("pull-strategy-trigger")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("chevron-down")
                     .name(t(cx, git::TOOLBAR_PULL_OPTIONS_ARIA, &[]))
                     .disabled(disabled)
@@ -449,7 +457,7 @@ impl RepoGraphView {
                     drop(ops.update(cx, |ops, cx| ops.run_push(remote, branch, cx)));
                 })),
             action_button("push-overflow-trigger")
-                .size(ButtonSize::IconSm)
+                .size(ButtonSize::KiraIcon)
                 .icon("chevron-down")
                 .name(t(cx, git::TOOLBAR_PUSH_OPTIONS_ARIA, &[]))
                 .disabled(disabled)

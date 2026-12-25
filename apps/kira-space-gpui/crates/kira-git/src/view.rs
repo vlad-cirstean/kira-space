@@ -1,5 +1,6 @@
 //! The graph of one repository: its head, toolbar, banners and commit list.
 
+use kira_core::text::short_sha;
 use std::rc::Rc;
 
 use gpui::{
@@ -55,6 +56,7 @@ use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
 use crate::pane::PaneEvent;
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
+use crate::refs_popover::local_name;
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
@@ -434,7 +436,7 @@ impl RepoGraphView {
             }
             Some("detached") => {
                 if let Some(head) = refs.head() {
-                    let short: String = head.sha.chars().take(7).collect();
+                    let short = short_sha(&head.sha).to_owned();
                     tips.push(tip(&head.sha, format!("detached:{}", head.sha), &short));
                 }
             }
@@ -800,10 +802,6 @@ impl RepoGraphView {
     fn pane_said(&mut self, event: &PaneEvent, cx: &mut Context<Self>) {
         match event {
             PaneEvent::Say(message) => self.say(message.clone(), cx),
-            PaneEvent::Mode(mode) => {
-                self.view.file_list_mode = *mode;
-                self.save_view(cx);
-            }
         }
     }
 
@@ -976,7 +974,7 @@ impl RepoGraphView {
     ) {
         let refs = self.session.read(cx).refs.read(cx);
         let target = if remote {
-            let local = name.split_once('/').map_or(name, |(_, local)| local);
+            let local = local_name(name);
             let checkout = if refs.branch(local).is_some() {
                 local
             } else {

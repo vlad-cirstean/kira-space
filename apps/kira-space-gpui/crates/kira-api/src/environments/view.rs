@@ -11,7 +11,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
-use kira_core::view::hue::hue;
+use kira_core::view::hue::band;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::error::error_text;
@@ -19,9 +19,9 @@ use kira_studio::environments::matrix::Matrix;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
-use kira_ui::forms::{InlineEdit, search_field};
+use kira_ui::forms::{InlineEdit, InputSize, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::environments::VariableEdit;
 
@@ -425,27 +425,38 @@ impl EnvironmentsView {
         );
     }
 
+    /// The view head, on the shown environment's band.
     fn head(&self, matrix: &Matrix, cx: &App) -> impl IntoElement + use<> {
         let shown = matrix.shown(self.shown.as_deref());
-        let edge = shown
+        let tint = shown
             .filter(|o| o.is_environment())
-            .and_then(|o| hue(&o.color));
-        div()
+            .and_then(|o| band(&o.color));
+        let mut head = div()
             .flex()
             .flex_none()
             .items_center()
+            .gap(px(lengths::S_3))
             .h(px(lengths::BAR_H))
-            .px(px(lengths::S_5))
-            .bg(colours::BG_CHROME.hsla())
-            .border_b_2()
-            .border_color(edge.map_or(colours::BORDER.hsla(), |c| c.hsla()))
-            .child(
-                mark(
-                    "variables-target",
-                    text(t(cx, common::MODULE_VARIABLES_LABEL, &[])),
-                )
-                .heading(1),
+            .px(px(lengths::S_4));
+        if let Some((rest, _)) = tint {
+            head = head.bg(rest.hsla());
+        }
+        head.child(
+            div()
+                .flex()
+                .flex_none()
+                .justify_center()
+                .w(px(16.0))
+                .text_color(colours::FG_MUTED.hsla())
+                .child(kira_ui::icon("variable-group").size(13.0)),
+        )
+        .child(
+            mark(
+                "variables-target",
+                text(t(cx, common::MODULE_VARIABLES_LABEL, &[])),
             )
+            .heading(1),
+        )
     }
 
     fn toolbar(&self, matrix: &Matrix, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -469,16 +480,19 @@ impl EnvironmentsView {
             .flex_none()
             .items_center()
             .gap(px(lengths::S_3))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_2))
-            .border_b_1()
-            .edge()
-            .child(div().w(px(224.0)).child(search_field(
-                "variables-filter",
-                &self.filter,
-                t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
-            )));
+            .h(px(lengths::BAR_H))
+            .px(px(lengths::S_4))
+            .child(
+                div().w(px(224.0)).child(
+                    search_field(
+                        "variables-filter",
+                        &self.filter,
+                        t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
+                        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                    )
+                    .size(InputSize::Kira),
+                ),
+            );
         if collections.len() > 1 {
             let at = view.clone();
             bar = bar.child(
@@ -680,7 +694,7 @@ impl EnvironmentsView {
             "matrix-empty",
             div().flex().flex_col().flex_1().child(
                 empty_state(t(cx, workbench::ENVIRONMENTS_VARIABLES_EMPTY_TITLE, &[]))
-                    .icon("symbol-variable")
+                    .icon("variable-group")
                     .description(t(
                         cx,
                         workbench::ENVIRONMENTS_VARIABLES_EMPTY_DESCRIPTION,
@@ -716,11 +730,12 @@ impl EnvironmentsView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
+            .gap(px(lengths::S_5))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_3))
             .border_t_1()
             .edge()
+            .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla())
             .child(mark("matrix-footer-counts", text(counts)));
         let missing = matrix.missing();
@@ -729,6 +744,7 @@ impl EnvironmentsView {
                 "matrix-footer-missing",
                 div()
                     .flex()
+                    .items_center()
                     .gap(px(lengths::S_2))
                     .text_color(colours::WARN.hsla())
                     .child(kira_ui::icon("warning").size(12.0))
@@ -752,6 +768,12 @@ impl EnvironmentsView {
 impl Render for EnvironmentsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.data.ensure(&self.collection, cx);
+        for (input, placeholder) in [
+            (&self.filter, common::FIELD_FILTER_BY_NAME_PLACEHOLDER),
+            (&self.new_name, common::ACTION_ADD_VARIABLE_LABEL),
+        ] {
+            sync_placeholder(input, t(cx, placeholder, &[]).into(), window, cx);
+        }
         let matrix = self.matrix(cx);
         let empty = !self.started_adding
             && !matrix.has_names()

@@ -13,10 +13,11 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Render, Styled as _, Subscription, Window, div, px,
+    Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::slices::{Contributions, PromptFactory, RoutedPrompt, SliceWindow};
 use kira_core::text::t;
+use kira_core::view::corner::{Corner, CornerSlot};
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::collate::natural_cmp;
@@ -24,7 +25,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
@@ -75,6 +76,7 @@ pub(crate) struct PromptHost {
     /// This window's dialog layer, held while a prompt or the approvals dialog shows.
     layer: LayerSlot,
     layers: Option<Entity<LayerStack>>,
+    corner: Entity<Corner>,
     /// Whether that layer is the top one; the open dialog reads it each draw.
     top: Rc<Cell<bool>>,
     /// The open view draws a dialog of its own (the update one has its own layer).
@@ -91,8 +93,10 @@ impl PromptHost {
         let approvals = cx.new(|cx| Approvals::new(win, window, cx));
         let pushed = cx.weak_entity();
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
+        let corner = Corner::of(window, cx);
         let mut subscriptions = vec![
             cx.observe(&approvals, |_, _, cx| cx.notify()),
+            cx.observe(&corner, |_, _, cx| cx.notify()),
             list.observe(cx),
             list.on_change(cx, |this, cx| this.prune(cx)),
             hub::subscribe(PROMPTS_REVEAL, cx, move |push, cx| {
@@ -112,6 +116,7 @@ impl PromptHost {
             more: Rc::default(),
             layer: LayerSlot::default(),
             layers,
+            corner,
             top: Rc::default(),
             stacks: false,
             deferred: None,
@@ -275,24 +280,17 @@ impl Render for PromptHost {
             });
         }
         let deferred = self.deferred.clone();
-        if self.open.is_none() && deferred.is_none() && approvals.is_empty() {
-            return div();
-        }
         // Fills the window: a dialog's scrim and the toasts are placed against it.
         let mut host = div().absolute().inset_0();
         if let Some((_, view)) = &self.open {
             host = host.child(view.clone());
         }
-        let toasts = div()
-            .absolute()
-            .right(px(lengths::S_4))
-            .bottom(px(lengths::S_4))
-            .flex()
-            .flex_col()
-            .items_end()
-            .gap(px(lengths::S_2))
-            .children(deferred.map(|(title, more)| self.toast(&title, more, cx)))
-            .children(approvals.toast);
+        let chips = approvals
+            .toast
+            .into_iter()
+            .chain(deferred.map(|(title, more)| self.toast(&title, more, cx)));
+        let chips: Vec<AnyElement> = chips.collect();
+        let toasts = Corner::block(&self.corner, CornerSlot::Prompts, chips, cx);
         host.children(approvals.dialog).child(toasts)
     }
 }

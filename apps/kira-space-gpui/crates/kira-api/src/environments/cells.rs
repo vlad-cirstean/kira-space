@@ -10,7 +10,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Matrix, Owner};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -290,7 +290,7 @@ impl EnvironmentsView {
             .items_center()
             .h_full()
             .min_w_0()
-            .px(px(lengths::S_3))
+            .px(px(lengths::S_4))
             .focus_visible(|s| s.border_1().border_color(colours::ACCENT.hsla()))
             .on_click(cx.listener(move |this, _, window, cx| {
                 // A click inside the open field bubbles here; moving focus would close it.
@@ -382,7 +382,7 @@ impl EnvironmentsView {
             inherited,
             broken,
         } = shown;
-        let mono = |value: String| div().truncate().child(text(value));
+        let mono = |value: String| div().truncate().font_family(DATA_FONT).child(text(value));
         let variable = matrix.variable(&owner.id, name);
         let set_button = |cx: &mut Context<Self>| {
             let view = cx.entity();
@@ -392,6 +392,7 @@ impl EnvironmentsView {
                 .label(t(cx, common::CONFIG_SECRETS_SET_LABEL, &[]))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
+                .tone(Tone::Warn)
                 .disabled(broken)
                 .on_press(move |window, cx| {
                     view.update(cx, |this, cx| {

@@ -12,7 +12,7 @@ import {
   type UiLocator,
   type UiPage,
 } from '../ui/fixtures';
-import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
+import { modeTab } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
 import {
@@ -22,6 +22,7 @@ import {
   postgresConnectionSummary,
 } from '../ui/studio/support/postgresFixture';
 import { openProofWindow, SESSION_ID, session } from '../ui/studio/support/proof';
+import { customScript } from '../ui/studio/support/scriptFixture';
 import { connectionRow, expandRow, findRow } from '../ui/studio/support/tree';
 import {
   adeFixture,
@@ -33,11 +34,12 @@ import {
 } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { dbOp } from '../ui/support/dbOps';
-import { installGitStreamMock } from '../ui/support/gitStreamMock';
+import { openedRepo } from '../ui/support/gitStreamMock';
 import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { openWindow } from '../ui/support/reviewWindow';
 import { settleFonts } from './studio/support/settle';
+import { COL, variablesControl } from './studio/variablesFixtures';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
 // deviceScaleFactor 2.
@@ -98,100 +100,7 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await look(tree, 'studio-tree-hover.png');
 });
 
-const COL = 'col-1';
-const STAGING = 'env-staging';
-const LOCAL = 'env-local';
-const bandRow = (
-  scope: string,
-  ownerId: string,
-  name: string,
-  over: Record<string, unknown> = {},
-) => ({
-  id: `${ownerId}-${name}`,
-  scope,
-  ownerId,
-  name,
-  value: '',
-  isSecret: false,
-  secretSet: false,
-  sortOrder: 0,
-  description: '',
-  ...over,
-});
-const bandEnv = (id: string, name: string, order: number, isActive: boolean, color: string) => ({
-  id,
-  name,
-  sortOrder: order,
-  isActive,
-  color,
-  description: '',
-  file: `${name.toLowerCase()}.environment.yaml`,
-});
-const ITEM = {
-  id: 'item-1',
-  collectionId: COL,
-  parentId: null,
-  kind: 'request',
-  name: 'List orders',
-  sortOrder: 0,
-  method: 'GET',
-  url: 'https://{{base_url}}/orders?page={{page_size}}&key={{missing_key}}',
-  createdAt: NOW,
-  updatedAt: NOW,
-};
-const API: ControlSnapshot[] = [
-  {
-    channel: IPC.collectionsList,
-    response: {
-      collections: [
-        {
-          id: COL,
-          name: 'Orders API',
-          file: 'orders-api.collection.yaml',
-          sortOrder: 0,
-          createdAt: NOW,
-          updatedAt: NOW,
-        },
-      ],
-      items: [ITEM],
-    },
-  },
-  {
-    channel: IPC.collectionsGetRequest,
-    response: savedHttpRequest(ITEM.url),
-  },
-  {
-    channel: IPC.variablesListEnvironments,
-    response: [
-      bandEnv(STAGING, 'Staging', 0, true, 'green'),
-      bandEnv(LOCAL, 'Local', 1, false, 'violet'),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'collection', ownerId: COL },
-    response: [
-      bandRow('collection', COL, 'base_url', { value: 'api.example.com', description: 'API root' }),
-      bandRow('collection', COL, 'page_size', { value: '20' }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: STAGING },
-    response: [
-      bandRow('environment', STAGING, 'base_url', { value: 'staging.example.com' }),
-      bandRow('environment', STAGING, 'token', { isSecret: true, secretSet: true }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: LOCAL },
-    response: [
-      bandRow('environment', LOCAL, 'base_url', { value: 'localhost:8080' }),
-      bandRow('environment', LOCAL, 'token', { isSecret: true }),
-    ],
-  },
-];
+const API = variablesControl('violet');
 
 studioTest('api: http head, environment select, request variables', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: API });
@@ -415,6 +324,7 @@ const REPO = (id: string, name: string, order: number, color: string) => ({
   sortOrder: order,
   color,
   createdAt: NOW,
+  hidden: false,
 });
 const GIT_REPOS = [
   REPO('repo-a', 'acme-web', 1, 'violet'),
@@ -440,6 +350,7 @@ const WORKTREES = {
 };
 
 test('git: repo and worktree rows, repo tabs', async ({ relaunch }) => {
+  const opened = openedRepo({ repoId: '/tmp/acme-web', root: '/tmp/acme-web' });
   const { window: page } = await relaunch({
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: GIT_REPOS },
@@ -448,38 +359,33 @@ test('git: repo and worktree rows, repo tabs', async ({ relaunch }) => {
         { kind: 'repo-file', path: 'b.ts' },
       ]),
     ],
-  });
-  await installGitStreamMock(page, '/tmp/acme-web', {
-    'repo.open': undefined,
-    'worktree.list': WORKTREES,
+    gitStream: {
+      ...opened,
+      extraResults: { ...opened.extraResults, 'worktree.list': WORKTREES },
+    },
   });
   await page.setViewportSize({ width: 1400, height: 800 });
   const rowA = page.locator('[data-testid="repo-row"][data-repo-id="repo-a"]');
   await expect(rowA).toBeVisible();
   await rowA.locator(t('repo-row-expand')).click();
   await expect(page.locator(t('repo-worktree-row')).first()).toBeVisible();
-  await shot(page, rowA.locator('xpath=ancestor::*[@role="listbox"][1]'), 'git-repo-rows');
+  await shot(page, page.locator(t('repo-list')), 'git-repo-rows');
   const strip = page.locator(t('tab-strip-wrapper'));
   if (await strip.isVisible()) await shot(page, strip, 'git-repo-tabs');
 });
 
 test('automations: script rows and script run tabs', async ({ relaunch }) => {
-  const script = (id: string, name: string, color: string, order: number) => ({
-    id,
-    kind: 'script',
-    name,
-    command: 'npm run dev',
-    color,
-    params: [],
-    smart: null,
-    workingDir: '',
-    dirMode: 'kira',
-    useAdeDir: false,
-    collection: '',
-    sortOrder: order,
-    createdAt: NOW,
-    updatedAt: NOW,
-  });
+  const script = (id: string, name: string, color: string, order: number) =>
+    customScript({
+      id,
+      name,
+      command: 'npm run dev',
+      color,
+      params: [],
+      sortOrder: order,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
   const scripts = [
     script('s-a', 'Dev server', 'sky', 0),
     script('s-b', 'Lint', 'amber', 1),
@@ -495,5 +401,5 @@ test('automations: script rows and script run tabs', async ({ relaunch }) => {
   await modeTab(page, 'automations').click();
   await expect(page.locator(t('script-s-a'))).toBeVisible();
   await page.locator(t('script-s-a')).click();
-  await shot(page, page.locator(t('script-s-a')).locator('xpath=..'), 'automations-script-rows');
+  await shot(page, page.locator(t('script-list')), 'automations-script-rows');
 });

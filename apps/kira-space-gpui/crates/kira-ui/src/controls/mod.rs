@@ -23,7 +23,7 @@ pub use press::{Press, focus_for, pressable};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
-pub use status::{progress, skeleton, status_dot};
+pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
     KeyValueColumns, KeyValueDensity, alert, card, disclosure, empty_state, inline_state,

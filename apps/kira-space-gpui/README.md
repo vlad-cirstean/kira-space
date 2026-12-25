@@ -9,6 +9,8 @@ builds or imports it yet.
 ```sh
 apt-get install -y mesa-vulkan-drivers vulkan-tools xvfb xauth imagemagick fonts-inter \
   fonts-jetbrains-mono libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev pkg-config clang
+# Real-window specs (docs/DEV_ENVIRONMENT.md "GPUI real-window specs")
+apt-get install -y openbox vim less tmux
 ```
 
 `rustup` installs the pinned toolchain (`rust-toolchain.toml`, 1.100.1, about 600 MB) on the first `cargo` call

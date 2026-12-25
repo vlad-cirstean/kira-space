@@ -172,6 +172,9 @@ impl RenderOnce for Badge {
         let mut marked = mark(self.testid, el.children(self.children))
             .variant(self.variant.name())
             .flag("data", self.data);
+        if self.data {
+            marked = marked.font_data();
+        }
         for (name, value) in self.attrs {
             marked = marked.data(name, value);
         }

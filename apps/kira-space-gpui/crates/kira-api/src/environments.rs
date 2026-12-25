@@ -62,7 +62,7 @@ impl TabKind for EnvironmentsKind {
     }
 
     fn icon(&self, _: &TabRecord, _: &App) -> TabIcon {
-        TabIcon::Named("symbol-variable".into())
+        TabIcon::Named("variable-group".into())
     }
 
     fn drop_resources(&self, _: &str, _: &mut App) {}

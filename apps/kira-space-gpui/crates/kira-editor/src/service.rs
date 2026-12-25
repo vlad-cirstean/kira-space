@@ -49,7 +49,7 @@ pub struct Hover {
 }
 
 pub trait HoverSource {
-    fn hover(&self, text: &str, offset: usize) -> Option<Hover>;
+    fn hover(&self, text: &str, offset: usize, cx: &gpui::App) -> Option<Hover>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

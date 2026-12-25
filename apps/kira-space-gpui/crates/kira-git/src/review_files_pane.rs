@@ -113,7 +113,6 @@ impl ReviewView {
         .collect::<Vec<_>>();
         let count = |wanted| states.iter().filter(|a| **a == wanted).count();
         let (reviewed, changed) = (count(Attention::Reviewed), count(Attention::Changed));
-        self.sync_committed_tree(cx);
         let steps = self.can_step(cx);
         let mut items = toggle_items(
             &[
@@ -139,6 +138,7 @@ impl ReviewView {
                 };
                 weak.update(cx, |this, cx| {
                     this.files.update(cx, |files, cx| files.set_mode(mode, cx));
+                    this.save(cx);
                 })
                 .ok();
             },
@@ -152,8 +152,7 @@ impl ReviewView {
             .gap(px(lengths::S_2))
             .px(px(lengths::S_2))
             .py(px(lengths::S_1))
-            .child(compare)
-            .child(div().flex_1())
+            .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")
                     .size(ButtonSize::IconSm)

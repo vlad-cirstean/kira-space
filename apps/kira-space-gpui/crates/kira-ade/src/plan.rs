@@ -38,6 +38,7 @@ pub(crate) use shell::Tab;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
@@ -104,11 +105,22 @@ use kira_wire::channels::AGENT_EVENT;
 use self::model::{BandModel, HistoryLine, Inputs, PlanModel};
 use crate::text::count;
 
+/// The read repos, shared with the cache; empty until they load.
+pub(crate) struct Repos(Option<Arc<ReposResult>>);
+
+impl std::ops::Deref for Repos {
+    type Target = [Repo];
+
+    fn deref(&self) -> &[Repo] {
+        self.0.as_ref().map_or(&[], |read| read.repos.as_slice())
+    }
+}
+
 pub(crate) struct Queries {
     board: Query<Board>,
     sessions: Query<SessionsResult>,
     pub(crate) history: Query<HistoryResult>,
-    change_requests: Query<ChangeRequestsResult>,
+    pub(crate) change_requests: Query<ChangeRequestsResult>,
     repos: Query<ReposResult>,
     approvals: Query<Vec<Item>>,
     launchers: Query<AdeTaskLaunchers>,
@@ -590,22 +602,8 @@ impl PlanView {
         ]
     }
 
-    pub(crate) fn repos(&self, cx: &Context<Self>) -> Vec<Repo> {
-        self.queries
-            .as_ref()
-            .and_then(|q| q.repos.state(cx).data)
-            .map_or_else(Vec::new, |r| r.repos.clone())
-    }
-
-    /// The hosts' change requests, by branch.
-    pub(crate) fn change_requests(
-        &self,
-        cx: &Context<Self>,
-    ) -> std::collections::BTreeMap<String, kira_wire::adewire::ChangeRequest> {
-        self.queries
-            .as_ref()
-            .and_then(|q| q.change_requests.state(cx).data)
-            .map_or_else(Default::default, |r| r.branches.clone())
+    pub(crate) fn repos(&self, cx: &Context<Self>) -> Repos {
+        Repos(self.queries.as_ref().and_then(|q| q.repos.shared(cx)))
     }
 
     /// The repos a task already waits on a branch for.
@@ -669,8 +667,8 @@ impl PlanView {
         Some(PlanModel::build(&inputs, cx))
     }
 
-    pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Board> {
-        self.queries.as_ref()?.board.state(cx).data.cloned()
+    pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Arc<Board>> {
+        self.queries.as_ref()?.board.shared(cx)
     }
 
     /// The task, name and repo label of a branch row.
@@ -917,23 +915,40 @@ impl PlanView {
             .spans
             .iter()
             .map(|span| {
-                mark(
+                let selected = self.selected.as_ref() == Some(&span.task_id);
+                let task_id = span.task_id.clone();
+                let row = mark(
                     "ade-span-row",
                     div()
+                        .id(SharedString::from(format!("ade-span-row-{}", span.task_id)))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.selected = Some(task_id.clone());
+                            cx.notify();
+                        }))
                         .flex()
                         .flex_row()
                         .gap_2()
                         .px_2()
                         .rounded_sm()
                         .border_1()
-                        .border_color(span.hue.bands().0.hsla())
+                        .border_color(if selected {
+                            colours::FG.hsla()
+                        } else {
+                            span.hue.bands().0.hsla()
+                        })
                         .bg(span.hue.bands().0.hsla())
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(div().flex_1().truncate().child(text(span.title.clone())))
                         .child(text(format!("{}/{}", span.day, span.days))),
                 )
                 .data("task-id", span.task_id.clone())
-                .data("hue", span.hue.name())
+                .data("hue", span.hue.name());
+                if selected {
+                    row.data("selected", "true")
+                } else {
+                    row
+                }
             })
             .collect();
         let history: Vec<_> = band

@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/scrollbars.spec.ts",
+      "old": "468db9195f845f0ada8741de0bacf313684a1785",
+      "new": "f49e68b17a4034e8f1c15d6e1bac2337b92d48f3",
+      "reason": "GPUI draws scroll thumbs: the nested case runs there on two real scrollers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/scrollbars.ts",
+      "old": "e6404c6a42d6abd1a982c3bdaff27c84936df3c2",
+      "new": "8c13067c6d6567ce9d15d4efa212e159afdc6d71",
+      "reason": "GPUI draws scroll thumbs: the nested case runs there on two real scrollers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "aafb04ad0517c3a55fdcd3793dcfb3631ea53fa2",
+      "new": "e78b5674cd6a97f623af67063bd4f38db8149979",
+      "reason": "GPUI selectOption clicks the marked list row instead of throwing; surface exports its option type helper"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "e6f6697c96507de258c6f09b36956c87a5d2f987",
+      "new": "ac24a1fbc8b5eaa72039edab3f40712351afc2a9",
+      "reason": "GPUI selectOption clicks the marked list row instead of throwing; surface exports its option type helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/color-rails.spec.ts",
+      "old": "b8002ef2f6cf073b605804f7ea847460d39fffda",
+      "new": "3815727ee573238bff70054d05a694c2fb89c441",
+      "reason": "color-rails: full script record, git mock at launch, checked state read by role"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "53b5cbd19b62179a619f47b92a13d235a494b6f0",
+      "new": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "reason": "list-keyboard: answer the history read the http history test asks for"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
+      "new": "6c7935bb4c72984882cff3b58761bf2941e5dd46",
+      "reason": "list-keyboard: answer the history read the http history test asks for"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ pub struct GutterStyle {
     active_line_number_color: Option<Hsla>,
     line_number_font_family: Option<SharedString>,
     line_number_font_size: Option<AbsoluteLength>,
+    min_number_width: Option<Pixels>,
 }
 
 impl EditorLineNumberRenderer for GutterStyle {
@@ -41,7 +42,7 @@ impl EditorLineNumberRenderer for GutterStyle {
             .map(|digit| window.text_system().layout_width(font_id, font_size, digit))
             .fold(px(0.), Pixels::max)
             * digit_count;
-        (width, gap)
+        (width.max(self.min_number_width.unwrap_or_default()), gap)
     }
 
     fn resolve_line_number_baseline_offset(
@@ -123,6 +124,12 @@ impl GutterStyle {
         self
     }
 
+    /// Keeps the number column at least this wide.
+    pub fn with_min_number_width(mut self, width: Pixels) -> Self {
+        self.min_number_width = Some(width);
+        self
+    }
+
     /// Sets the color of line numbers outside the current line.
     pub fn with_line_number_color(mut self, color: Hsla) -> Self {
         self.line_number_color = Some(color);
@@ -177,6 +184,7 @@ impl GutterStyle {
     /// Applies only explicitly specified properties, including transparent colors.
     pub(crate) fn apply_overrides(&mut self, overrides: Self) {
         self.gap = overrides.gap.or(self.gap);
+        self.min_number_width = overrides.min_number_width.or(self.min_number_width);
         self.line_number_color = overrides.line_number_color.or(self.line_number_color);
         self.active_line_number_color = overrides
             .active_line_number_color

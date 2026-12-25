@@ -198,7 +198,7 @@ test('a task chip shows a running automation and a failed one until its run is o
     withBase({ channel: IPC.scriptRunsList, response: [run('running')] }),
   );
   const chip = page.locator(`${card('T_alerts')} ${t('ade-automation-chip')}`);
-  await expect(chip).toHaveAttribute('data-state', 'running');
+  await expect(chip).toHaveAttribute('data-run-state', 'running');
   await expect(chip).toContainText('Review diff');
 
   const ops = page.locator(t('status-ops'));
@@ -210,9 +210,12 @@ test('a task chip shows a running automation and a failed one until its run is o
   await emitWailsEvent(
     page,
     IPC.scriptRunsChanged,
-    run('failed', { outcome: { status: 'failed', reason: 'no diff to review' } }),
+    run('failed', {
+      // A whole outcome: the wire's decoder refuses one with fields left out.
+      outcome: { status: 'failed', reason: 'no diff to review', source: 'agent', reported: true },
+    }),
   );
-  await expect(chip).toHaveAttribute('data-state', 'failed');
+  await expect(chip).toHaveAttribute('data-run-state', 'failed');
   await expect(chip).toContainText('failed');
 
   await chip.click();
@@ -230,7 +233,7 @@ test('the task panel lists the task automations and stops a running one', async 
   await selectTask(page, 'T_alerts');
   const block = page.locator(t('ade-automations'));
   await expect(block.locator(t('ade-automation-row'))).toHaveCount(2);
-  await expect(block.locator(`${t('ade-automation-row')}[data-state="running"]`)).toContainText(
+  await expect(block.locator(`${t('ade-automation-row')}[data-run-state="running"]`)).toContainText(
     'feat/alerts',
   );
   await block.locator(t('ade-automation-stop')).click();
@@ -322,7 +325,7 @@ test('contract: a smart script runs in the task worktree, Running chip then Succ
     withBase(savedScripts([script]), { channel: IPC.scriptRunsList, response: [running] }),
   );
   const chip = page.locator(`${card('T_alerts')} ${t('ade-automation-chip')}`);
-  await expect(chip).toHaveAttribute('data-state', 'running');
+  await expect(chip).toHaveAttribute('data-run-state', 'running');
   await expect(chip).toContainText(script.name);
   await chip.click();
   await expect(page.locator(t('script-run-header')).locator(t('run-status'))).toHaveText('Running');

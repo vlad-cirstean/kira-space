@@ -418,6 +418,7 @@ impl FileView {
             auto_close: false,
         };
         let editor = Editor::new(options, text, window, cx);
+        editor.update(cx, |editor, cx| editor.set_file_viewer(window, cx));
         self.editor_events = Some(cx.subscribe(&editor, Self::on_editor));
         self.editor = Some(editor);
         // A new editor shows no annotation until painted.
@@ -740,7 +741,8 @@ impl FileView {
         });
     }
 
-    /// A window close that discards hides the page, which keeps its drafts: drop them now.
+    /// A window close that discards may only hide the window, which keeps its drafts: drop them
+    /// now.
     fn follow_discard(
         &mut self,
         edit: Entity<FileEdit>,
@@ -750,11 +752,28 @@ impl FileView {
         let generation = edit.read(cx).discard_gen;
         if generation != self.seen_discard {
             self.seen_discard = generation;
-            if self.dirty(cx) {
-                self.discard(window, cx);
+            if edit.read(cx).discarded.contains(&self.spec.tab_id) {
+                self.restore(window, cx);
             }
         }
         cx.notify();
+    }
+
+    /// The draft's session has ended: the buffer takes the disk text, and a file that is always
+    /// writable starts a new session.
+    fn restore(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_disk(window, cx, |this, fresh, window, cx| {
+            this.sync(fresh.text, fresh.hash.clone(), window, cx);
+            if this.spec.mode == Mode::Always {
+                let id = this.spec.tab_id.clone();
+                this.edit.update(cx, |edit, cx| {
+                    edit.begin(&id, fresh.hash, 0);
+                    cx.notify();
+                });
+            } else {
+                this.leave(window, cx);
+            }
+        });
     }
 
     fn is_markdown(&self) -> bool {

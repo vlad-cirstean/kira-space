@@ -1,6 +1,7 @@
 //! The Sessions dropdown of a task: every session in scope, Running then Stopped, and Take over.
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
@@ -35,7 +36,6 @@ use crate::text::keyed;
 const FILTER_FROM: usize = 6;
 const WIDTH: f32 = 480.0;
 const MAX_HEIGHT: f32 = 480.0;
-/// Between retries of a take over that waits for its worktree's prepare script.
 type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Default)]
@@ -44,8 +44,8 @@ pub(crate) struct Menu {
     /// The trigger's place, as last drawn.
     at: Rc<Cell<Bounds<Pixels>>>,
     trigger: Option<FocusHandle>,
-    /// The session whose take over is in flight; dropping it stops the wait.
-    taking: Option<(String, Task<()>)>,
+    /// Take overs in flight by session; dropping one cancels its call.
+    taking: HashMap<String, Task<()>>,
     /// The task and filter text of the list an archived task shows in its panel.
     inline: (String, String),
 }
@@ -63,7 +63,7 @@ impl Menu {
     }
 
     pub(crate) fn taking(&self, session_id: &str) -> bool {
-        self.taking.as_ref().is_some_and(|(id, _)| id == session_id)
+        self.taking.contains_key(session_id)
     }
 }
 
@@ -354,11 +354,8 @@ impl PlanView {
             .map(|b| b.name)
             .or_else(|| {
                 let board = self.board(cx)?;
-                let found = board
-                    .branches
-                    .into_iter()
-                    .find(|b| b.id == session.branch_id);
-                found.map(|b| b.name)
+                let found = board.branches.iter().find(|b| b.id == session.branch_id);
+                found.map(|b| b.name.clone())
             })
             .unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
         let kind = activity_kind(session);
@@ -437,7 +434,7 @@ impl PlanView {
             return;
         }
         self.panel.sessions.clear_error(&task_id);
-        let id = session_id.clone();
+        let (id, own) = (session_id.clone(), session_id.clone());
         // An archived task comes back before its session does.
         let restored = self
             .archived_task(&task_id, cx)
@@ -447,7 +444,7 @@ impl PlanView {
             if let Some(call) = restored {
                 if let Err(error) = call.await {
                     this.update(cx, |this, cx| {
-                        this.panel.sessions.menu.taking = None;
+                        this.panel.sessions.menu.taking.remove(&own);
                         this.panel.sessions.set_error(task_id, error_text(&error));
                         cx.notify();
                     })
@@ -456,7 +453,7 @@ impl PlanView {
                 }
             } else if !ensure_services(&this, &task_id, cx).await {
                 this.update(cx, |this, cx| {
-                    this.panel.sessions.menu.taking = None;
+                    this.panel.sessions.menu.taking.remove(&own);
                     cx.notify();
                 })
                 .ok();
@@ -471,7 +468,7 @@ impl PlanView {
             })
             .await;
             this.update(cx, |this, cx| {
-                this.panel.sessions.menu.taking = None;
+                this.panel.sessions.menu.taking.remove(&own);
                 match launched {
                     Ok(launch) => {
                         if !launch.terminal_id.is_empty() {
@@ -492,7 +489,7 @@ impl PlanView {
             })
             .ok();
         });
-        self.panel.sessions.menu.taking = Some((session_id, task));
+        self.panel.sessions.menu.taking.insert(session_id, task);
         cx.notify();
     }
 }

@@ -1,4 +1,4 @@
-//! The changed files of a commit, a stash or the working copy: filter, tree or flat, and the merge
+//! The changed files of a commit, a stash or the working copy, as a tree or flat, with the merge
 //! parent the files are diffed against.
 
 use std::collections::{HashMap, HashSet};
@@ -6,20 +6,15 @@ use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Pixels,
-    Point, Render, SharedString, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    Point, Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::{t, toggle_items};
-use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::forms::{
-    Choice, SelectSize, ToggleGroup, form_select, search_field, sync_placeholder, toggle_group,
-};
+use kira_ui::forms::{Choice, SelectSize, ToggleGroup, form_select, toggle_group};
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::tokens::lengths;
@@ -45,7 +40,6 @@ pub enum FilesEvent {
         file: usize,
         at: Point<Pixels>,
     },
-    Mode(FileListMode),
     /// The merge parent picked, by index.
     Parent(usize),
 }
@@ -86,7 +80,6 @@ pub fn list_mode_toggle(
 pub struct ChangedFiles {
     files: Rc<[FileChange]>,
     mode: FileListMode,
-    filter: Entity<InputState>,
     selected: Option<SharedString>,
     collapsed: HashSet<String>,
     rows: Rc<[Row]>,
@@ -96,10 +89,12 @@ pub struct ChangedFiles {
     list: ListHandle,
     parents: Vec<SharedString>,
     parent: Entity<Parents>,
-    /// Embedded under another view's toolbar: that view's filter, no toolbar of its own.
+    /// Embedded under another view's toolbar: that view's filter.
     embedded: Option<SharedString>,
     /// By path; rows carry a reviewed box while this is set.
     reviewed: Option<Rc<HashMap<String, Attention>>>,
+    /// Each row's state, while the files are under review.
+    row_states: Option<Rc<[Attention]>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -108,32 +103,22 @@ impl EventEmitter<ReviewToggled> for ChangedFiles {}
 
 impl ChangedFiles {
     pub fn new(mode: FileListMode, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let parent =
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
-        let subscriptions = vec![
-            cx.subscribe(&filter, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.rebuild(cx);
+        let subscriptions = vec![cx.subscribe(
+            &parent,
+            |this, parent, _: &SelectEvent<SearchableVec<Choice>>, cx| {
+                let picked = parent.read(cx).selected_value().cloned();
+                if let Some(at) =
+                    picked.and_then(|label| this.parents.iter().position(|p| *p == label))
+                {
+                    cx.emit(FilesEvent::Parent(at));
                 }
-            }),
-            cx.subscribe(
-                &parent,
-                |this, parent, _: &SelectEvent<SearchableVec<Choice>>, cx| {
-                    let picked = parent.read(cx).selected_value().cloned();
-                    if let Some(at) =
-                        picked.and_then(|label| this.parents.iter().position(|p| *p == label))
-                    {
-                        cx.emit(FilesEvent::Parent(at));
-                    }
-                },
-            ),
-        ];
+            },
+        )];
         Self {
             files: Rc::from([]),
             mode,
-            filter,
             selected: None,
             collapsed: HashSet::new(),
             rows: Rc::from([]),
@@ -144,6 +129,7 @@ impl ChangedFiles {
             parent,
             embedded: None,
             reviewed: None,
+            row_states: None,
             _subscriptions: subscriptions,
         }
     }
@@ -160,6 +146,7 @@ impl ChangedFiles {
     pub fn set_reviewed(&mut self, states: HashMap<String, Attention>, cx: &mut Context<Self>) {
         if self.reviewed.as_deref() != Some(&states) {
             self.reviewed = Some(Rc::new(states));
+            self.read_states();
             cx.notify();
         }
     }
@@ -196,8 +183,8 @@ impl ChangedFiles {
     }
 
     /// The files in the order the rows show them, folded ones included.
-    pub fn ordered_paths(&self, cx: &App) -> Vec<String> {
-        let shown = model::filtered(&self.files, self.filter_text(cx).as_str());
+    pub fn ordered_paths(&self) -> Vec<String> {
+        let shown = model::filtered(&self.files, self.filter_text());
         let rows = match self.mode {
             FileListMode::Flat => model::flat_rows(&self.files, &shown),
             FileListMode::Tree => model::tree_rows(&self.files, &shown, &HashSet::new()),
@@ -210,11 +197,8 @@ impl ChangedFiles {
             .collect()
     }
 
-    fn filter_text(&self, cx: &App) -> SharedString {
-        match &self.embedded {
-            Some(filter) => filter.clone(),
-            None => self.filter.read(cx).value(),
-        }
+    fn filter_text(&self) -> &str {
+        self.embedded.as_deref().unwrap_or_default()
     }
 
     /// The files a row stands for: its own, or those under its folder.
@@ -254,13 +238,11 @@ impl ChangedFiles {
         Some((self.file(file)?.path.clone(), pinned))
     }
 
-    /// Another commit's files: the selection, the folds and the filter start over.
-    pub fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Another commit's files: the selection and the folds start over.
+    pub fn reset(&mut self, cx: &mut Context<Self>) {
         self.selected = None;
         self.collapsed.clear();
         self.list = ListHandle::keeping_scroll();
-        self.filter
-            .update(cx, |input, cx| input.set_value("", window, cx));
         self.set_files(&[], cx);
     }
 
@@ -295,7 +277,7 @@ impl ChangedFiles {
     }
 
     fn rebuild(&mut self, cx: &mut Context<Self>) {
-        let shown = model::filtered(&self.files, &self.filter_text(cx));
+        let shown = model::filtered(&self.files, self.filter_text());
         self.rows = match self.mode {
             FileListMode::Flat => model::flat_rows(&self.files, &shown),
             FileListMode::Tree => model::tree_rows(&self.files, &shown, &self.collapsed),
@@ -303,11 +285,39 @@ impl ChangedFiles {
         .into();
         self.list_rows = Rc::new(self.rows.iter().map(|row| self.list_row(row)).collect());
         self.locate_selected();
+        self.read_states();
         cx.notify();
     }
 
+    /// A folder reads over every file under it, shown or not.
+    fn read_states(&mut self) {
+        let Some(states) = &self.reviewed else {
+            return;
+        };
+        let state = |path: &str| states.get(path).copied().unwrap_or_default();
+        // Per folder: whether all its files are reviewed, and whether all are unreviewed.
+        let mut folders: HashMap<&str, (bool, bool)> = HashMap::new();
+        for file in self.files.iter() {
+            let own = state(&file.path);
+            for (at, _) in file.path.match_indices('/') {
+                let folder = folders.entry(&file.path[..at]).or_insert((true, true));
+                folder.0 &= own == Attention::Reviewed;
+                folder.1 &= own == Attention::Unreviewed;
+            }
+        }
+        let read = |row: &Row| match row {
+            Row::File { file, .. } => state(&self.files[*file].path),
+            Row::Dir { path, .. } => match folders.get(path.as_str()) {
+                Some((true, _)) | None => Attention::Reviewed,
+                Some((_, true)) => Attention::Unreviewed,
+                Some(_) => Attention::Partial,
+            },
+        };
+        self.row_states = Some(self.rows.iter().map(read).collect());
+    }
+
     fn list_row(&self, row: &Row) -> ListRow {
-        // No label: a typed key goes to the filter, not to the list's type-ahead.
+        // No label: the list has no type-ahead.
         let mut out = ListRow::new(self.path(row).to_owned(), "file-tree-row");
         out.depth = row.depth();
         if let Row::Dir { expanded, .. } = row {
@@ -386,84 +396,34 @@ impl ChangedFiles {
         }
     }
 
-    fn set_mode(&mut self, mode: FileListMode, cx: &mut Context<Self>) {
-        if self.mode != mode {
-            self.mode = mode;
-            self.rebuild(cx);
-            cx.emit(FilesEvent::Mode(mode));
-        }
+    /// Only a merge has parents to pick between.
+    fn parent_select(&self, cx: &App) -> Option<impl IntoElement> {
+        (self.parents.len() > 1).then(|| {
+            div().flex_none().p(px(lengths::S_2)).child(form_select(
+                "file-tree-parent",
+                &self.parent,
+                t(cx, git::FILE_TREE_DIFF_AGAINST_LABEL, &[]),
+                SelectSize::Kira,
+                false,
+                false,
+                &self.parents,
+            ))
+        })
     }
+}
 
-    /// One reviewed box per row, while the files are under review.
-    fn checks(&self, cx: &App) -> Option<Rc<Vec<Check>>> {
-        let states = self.reviewed.as_ref()?;
-        let check = |row: &Row| {
-            let under = self.under(row);
-            let state = |p: &String| states.get(p).copied().unwrap_or_default();
-            let state = match under.as_slice() {
-                [one] if matches!(row, Row::File { .. }) => state(one),
-                many if many.iter().all(|p| state(p) == Attention::Reviewed) => Attention::Reviewed,
-                many if many.iter().all(|p| state(p) == Attention::Unreviewed) => {
-                    Attention::Unreviewed
-                }
-                _ => Attention::Partial,
-            };
-            let label = match (row, state) {
-                (Row::Dir { .. }, Attention::Reviewed) => common::MARK_FOLDER_UNREVIEWED_TOOLTIP,
-                (Row::Dir { .. }, _) => common::MARK_FOLDER_REVIEWED_TOOLTIP,
-                (_, Attention::Changed) => git::REVIEW_MARK_AGAIN_TOOLTIP,
-                (_, Attention::Unreviewed) => common::MARK_REVIEWED_TOOLTIP,
-                _ => common::MARK_UNREVIEWED_TOOLTIP,
-            };
-            Check {
-                state,
-                label: t(cx, label, &[]).into(),
-            }
-        };
-        Some(Rc::new(self.rows.iter().map(check).collect()))
-    }
-
-    fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let weak = cx.weak_entity();
-        let toggle = list_mode_toggle(
-            "file-tree-mode",
-            self.mode,
-            move |mode, cx| {
-                weak.update(cx, |this, cx| this.set_mode(mode, cx)).ok();
-            },
-            cx,
-        );
-        let filter_label = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
-        div()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_2))
-            .when(self.parents.len() > 1, |el| {
-                el.child(form_select(
-                    "file-tree-parent",
-                    &self.parent,
-                    t(cx, git::FILE_TREE_DIFF_AGAINST_LABEL, &[]),
-                    SelectSize::Kira,
-                    false,
-                    false,
-                    &self.parents,
-                ))
-            })
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
-                    .child(div().flex_1().min_w_0().child(search_field(
-                        "file-filter",
-                        &self.filter,
-                        filter_label,
-                        t(cx, common::ACTION_CLEAR_LABEL, &[]),
-                    )))
-                    .child(toggle),
-            )
+/// The reviewed box of one drawn row.
+fn check(row: &Row, state: Attention, cx: &App) -> Check {
+    let label = match (row, state) {
+        (Row::Dir { .. }, Attention::Reviewed) => common::MARK_FOLDER_UNREVIEWED_TOOLTIP,
+        (Row::Dir { .. }, _) => common::MARK_FOLDER_REVIEWED_TOOLTIP,
+        (_, Attention::Changed) => git::REVIEW_MARK_AGAIN_TOOLTIP,
+        (_, Attention::Unreviewed) => common::MARK_REVIEWED_TOOLTIP,
+        _ => common::MARK_UNREVIEWED_TOOLTIP,
+    };
+    Check {
+        state,
+        label: t(cx, label, &[]).into(),
     }
 }
 
@@ -558,23 +518,11 @@ fn item(files: &[FileChange], row: &Row, flat: bool, cx: &App) -> Item {
     }
 }
 
-impl PanelSearch for ChangedFiles {
-    fn search_input(&self) -> &Entity<InputState> {
-        &self.filter
-    }
-
-    fn show_field(&mut self, _: &mut Context<Self>) -> bool {
-        true
-    }
-}
-
 impl Render for ChangedFiles {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
-        sync_placeholder(&self.filter, placeholder.into(), window, cx);
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let flat = self.mode == FileListMode::Flat;
         let (files, rows) = (self.files.clone(), self.rows.clone());
-        let checks = self.checks(cx);
+        let states = self.row_states.clone();
         let label = if flat {
             git::FILE_TREE_LIST_ARIA
         } else {
@@ -589,7 +537,8 @@ impl Render for ChangedFiles {
                 rows: self.list_rows.clone(),
                 item: Rc::new(move |at, cx| {
                     let mut out = item(&files, &rows[at], flat, cx);
-                    out.check = checks.as_ref().and_then(|c| c.get(at).cloned());
+                    let state = states.as_ref().and_then(|s| s.get(at).copied());
+                    out.check = state.map(|state| check(&rows[at], state, cx));
                     out
                 }),
                 selected: self.selected_at,
@@ -600,11 +549,12 @@ impl Render for ChangedFiles {
             }),
         );
         let root = div().flex().flex_col().size_full().min_h_0();
-        let root = if self.embedded.is_some() {
-            root.child(list)
+        let select = if self.embedded.is_some() {
+            None
         } else {
-            panel_search(root, cx).child(self.toolbar(cx)).child(list)
+            self.parent_select(cx)
         };
+        let root = root.children(select).child(list);
         mark("file-tree", root)
     }
 }

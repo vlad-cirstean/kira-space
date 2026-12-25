@@ -52,7 +52,10 @@ function markOffenders(root: MarkNode, allowed: RegExp[]): Offender[] {
     for (const value of [mark.label, mark.placeholder]) {
       if (value?.trim()) check(value.trim(), `name of ${where}`, { open: 0 });
     }
+    // A textarea's text is its value, not chrome.
+    const typed = mark.role === 'textbox' && mark.value !== undefined;
     for (const child of mark.children ?? []) {
+      if (typed) break;
       if ('n' in child) visit(child);
       else if (child.text.trim()) check(child.text.trim(), `text in ${where}`, depth);
     }
@@ -84,7 +87,14 @@ export async function expectCatalogText(
 ): Promise<void> {
   const driver = otherDriver(locator.page());
   if (driver) {
-    expectNone(markOffenders(await driver.markTree(locator), options.allow ?? []));
+    // Every match, as the web's `evaluateAll` walks them; one match keeps the wait.
+    const count = await locator.count();
+    const roots = count > 1 ? Array.from({ length: count }, (_, i) => locator.nth(i)) : [locator];
+    const offenders: Offender[] = [];
+    for (const root of roots) {
+      offenders.push(...markOffenders(await driver.markTree(root), options.allow ?? []));
+    }
+    expectNone(offenders);
     return;
   }
   const allow = (options.allow ?? []).map((re) => ({ source: re.source, flags: re.flags }));

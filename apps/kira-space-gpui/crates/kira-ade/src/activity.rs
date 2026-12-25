@@ -8,6 +8,7 @@ mod steps;
 pub(crate) use line::tool_label;
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
@@ -85,7 +86,7 @@ pub(crate) struct Activity {
     /// 0 asks for the backend's first page.
     audit_limit: i64,
     /// The trail last read, shown while a wider page loads.
-    audit_shown: Option<DbAuditResult>,
+    audit_shown: Option<Arc<DbAuditResult>>,
     expanded: HashSet<String>,
     scroll: HashMap<String, ScrollHandle>,
 }
@@ -306,8 +307,8 @@ impl PlanView {
             self.read_audit(cx);
         }
         let audit = self.panel.activity.audit.as_ref();
-        if let Some(read) = audit.and_then(|q| q.0.state(cx).data) {
-            self.panel.activity.audit_shown = Some((*read).clone());
+        if let Some(read) = audit.and_then(|q| q.0.shared(cx)) {
+            self.panel.activity.audit_shown = Some(read);
         }
         let open: Vec<TaskProof> = self
             .proofs(cx)
@@ -315,8 +316,9 @@ impl PlanView {
             .filter(|p| self.panel.activity.expanded.contains(&proof::expand_key(p)))
             .collect();
         self.panel.activity.proof_steps.ensure(&open, window, cx);
-        for h in self.handovers(cx) {
-            let body = if author(&h) == "user" {
+        let read = self.handovers(cx);
+        for h in read.iter().flat_map(|d| &d.handovers) {
+            let body = if author(h) == "user" {
                 h.body.clone()
             } else {
                 kira_markdown::hard_breaks(&h.body)
@@ -360,13 +362,9 @@ impl PlanView {
             .map_or_else(Vec::new, |d| d.proofs.clone())
     }
 
-    fn handovers(&self, cx: &App) -> Vec<Handover> {
-        self.panel
-            .activity
-            .handovers
-            .as_ref()
-            .and_then(|q| q.0.state(cx).data)
-            .map_or_else(Vec::new, |d| d.handovers.clone())
+    /// The task's handovers, shared with the cache.
+    fn handovers(&self, cx: &App) -> Option<Arc<HandoversResult>> {
+        self.panel.activity.handovers.as_ref()?.0.shared(cx)
     }
 
     /// When the task was made, and its branches' id, name and arrival; the board's, or the
@@ -382,8 +380,8 @@ impl PlanView {
         }
         let board = self.board(cx)?;
         let created_at = board.tasks.iter().find(|t| t.id == task_id)?.created_at;
-        let branches = board.branches.into_iter().filter(|b| b.task_id == task_id);
-        let branches = branches.map(|b| (b.id, b.name, b.added_at));
+        let branches = board.branches.iter().filter(|b| b.task_id == task_id);
+        let branches = branches.map(|b| (b.id.clone(), b.name.clone(), b.added_at));
         Some(TaskHistory {
             created_at,
             branches: branches.collect(),
@@ -485,7 +483,8 @@ impl PlanView {
         let shows_timeline = Persisted::read::<bool>(TIMELINE_KEY, cx).unwrap_or(false);
         let mut entries: Vec<Entry> = self
             .handovers(cx)
-            .into_iter()
+            .iter()
+            .flat_map(|d| d.handovers.iter().cloned())
             .map(Entry::Handover)
             .collect();
         entries.extend(self.proofs(cx).into_iter().map(Entry::Proof));
@@ -497,7 +496,7 @@ impl PlanView {
         let audit = self.panel.activity.audit_shown.clone().unwrap_or_default();
         let (shown, total) = (audit.entries.len() as i64, audit.total);
         if shows_audit {
-            entries.extend(audit.entries.into_iter().map(Entry::Audit));
+            entries.extend(audit.entries.iter().cloned().map(Entry::Audit));
         }
         let readonly = self.archived_task(task_id, cx).is_some();
         let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
@@ -823,7 +822,11 @@ impl PlanView {
         let Some(editing) = &mut self.panel.activity.editing else {
             return;
         };
-        let Some(row) = rows.iter().find(|h| h.id == editing.id) else {
+        let Some(row) = rows
+            .iter()
+            .flat_map(|d| &d.handovers)
+            .find(|h| h.id == editing.id)
+        else {
             return;
         };
         let body = editing.draft.editor.read(cx).text(cx).to_string();
@@ -1166,7 +1169,8 @@ fn compose(view: &WeakEntity<PlanView>, task_id: String, window: &mut Window, cx
 
 fn edit_note(view: &WeakEntity<PlanView>, id: &str, window: &mut Window, cx: &mut App) {
     view.update(cx, |this, cx| {
-        let Some(row) = this.handovers(cx).into_iter().find(|h| h.id == id) else {
+        let read = this.handovers(cx);
+        let Some(row) = read.iter().flat_map(|d| &d.handovers).find(|h| h.id == id) else {
             return;
         };
         let label = keyed("space.ade.handover.edit.tooltip", cx);

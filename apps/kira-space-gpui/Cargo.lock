@@ -2313,8 +2313,6 @@ dependencies = [
 [[package]]
 name = "gpui-base"
 version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3de2f30a2c48143ede7656e7aab45684e39734f2f9eb087f4df2c71ac520c594"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -2926,6 +2924,7 @@ dependencies = [
  "kira-css",
  "kira-ui",
  "serde_json",
+ "x11rb",
 ]
 
 [[package]]
@@ -4358,6 +4357,7 @@ dependencies = [
  "async-channel",
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-i18n",
  "kira-query",
@@ -4389,6 +4389,7 @@ dependencies = [
  "kira-ui",
  "kira-wire",
  "log",
+ "raw-window-handle",
  "serde",
  "serde_json",
 ]

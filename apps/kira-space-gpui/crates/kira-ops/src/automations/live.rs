@@ -1,5 +1,6 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
+use kira_ui::ScrollThumbs as _;
 use std::time::Duration;
 
 use gpui::{
@@ -160,14 +161,16 @@ impl Render for LiveRuns {
                 running.then(|| Interval::new(Duration::from_secs(1), cx, |_, cx| cx.notify()));
         }
         let now = Clock::now(cx).as_millisecond();
-        let label = format!(
-            "{} ({})",
-            t(cx, common::STATE_RUNNING_STATUS, &[]),
-            rows.len()
-        );
+        let label = t(cx, common::STATE_RUNNING_STATUS, &[]);
+        let count = div()
+            .text_right()
+            .text_color(colours::FG_SUBTLE.hsla())
+            .child(text(rows.len().to_string()));
         let weak = cx.weak_entity();
         let header = disclosure("runs-toggle")
             .label(label)
+            .meta(true)
+            .aside(count)
             .open(self.open)
             .on_toggle(move |open, _, cx| {
                 weak.update(cx, |this, cx| {
@@ -198,11 +201,13 @@ impl Render for LiveRuns {
                 .child(mark(
                     "runs-empty",
                     div().child(
-                        inline_state(kira_ui::controls::InlineKind::Empty).child(text(t(
-                            cx,
-                            msg::RUNS_NONE_EMPTY_HINT,
-                            &[],
-                        ))),
+                        inline_state(kira_ui::controls::InlineKind::Empty).child(
+                            div().flex_1().min_w_0().child(text(t(
+                                cx,
+                                msg::RUNS_NONE_EMPTY_HINT,
+                                &[],
+                            ))),
+                        ),
                     ),
                 ))
                 .child(
@@ -227,7 +232,7 @@ impl Render for LiveRuns {
                 body = body.child(self.row(run, now, cx));
             }
         }
-        section = section.child(body);
+        section = section.child(body.thumbs());
         mark("runs-section", section)
     }
 }

@@ -7,8 +7,10 @@ use gpui::{
     SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
+use kira_core::commands::{Commands, Registration};
 use kira_core::persisted::Persisted;
 use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
 use kira_core::work::review_nav::{Arrival, Direction, Landing, ReviewNavigation};
 use kira_editor::{DiffCaret, DiffView, Editor, EditorOptions};
@@ -78,6 +80,8 @@ pub struct DiffPane {
     blame: Option<(Entity<LineBlame>, Subscription)>,
     _caret: Option<Subscription>,
     _view: Option<Subscription>,
+    /// The app's Find, held while this pane is the drawn one.
+    find_key: Option<Registration>,
     _activation: Option<Subscription>,
 }
 
@@ -107,6 +111,7 @@ impl DiffPane {
             blame: None,
             _caret: None,
             _view: None,
+            find_key: None,
             _activation: activation,
         };
         pane.load(window, cx);
@@ -142,12 +147,10 @@ impl DiffPane {
                     soft_wrap: false,
                     auto_close: false,
                 };
-                State::Deleted(Editor::new(
-                    options,
-                    gpui::SharedString::from(diff.head.text.clone()),
-                    window,
-                    cx,
-                ))
+                let text = gpui::SharedString::from(diff.head.text.clone());
+                let editor = Editor::new(options, text, window, cx);
+                editor.update(cx, |editor, cx| editor.set_file_viewer(window, cx));
+                State::Deleted(editor)
             }
             _ => {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
@@ -366,8 +369,19 @@ impl DiffPane {
 }
 
 impl Render for DiffPane {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.settle(cx);
+        self.find_key = match &self.state {
+            State::Found(view) => {
+                let view = view.downgrade();
+                let open = move |window: &mut Window, cx: &mut App| {
+                    view.update(cx, |view, cx| view.open_search(window, cx))
+                        .ok();
+                };
+                Some(Commands::register(window, ShortcutId::ViewFind, open, cx))
+            }
+            _ => None,
+        };
         let prefix = self.spec.prefix;
         let empty = |icon: &'static str, message, cx: &App| {
             empty_state(t(cx, message, &[]))

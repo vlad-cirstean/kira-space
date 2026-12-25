@@ -1,101 +1,12 @@
-import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, look, scroll, studioTest as test } from '../../ui/fixtures';
-import { openHttpMode, savedHttpRequest } from '../../ui/studio/support/apiMode';
+import { openHttpMode } from '../../ui/studio/support/apiMode';
 import { openVariablesTab } from '../../ui/studio/support/apiRows';
 import { IPC } from '../../ui/support/ipcChannels';
+import { COL, env, row, variablesControl } from './variablesFixtures';
 
 // The Variables tab at rest (grid, narrow single column) and the request's variables popover.
 
-const NOW = '2026-01-01T00:00:00Z';
-const COL = 'col-1';
-const STAGING = 'env-staging';
-const LOCAL = 'env-local';
-
-const row = (scope: string, ownerId: string, name: string, over: Record<string, unknown> = {}) => ({
-  id: `${ownerId}-${name}`,
-  scope,
-  ownerId,
-  name,
-  value: '',
-  isSecret: false,
-  secretSet: false,
-  sortOrder: 0,
-  description: '',
-  ...over,
-});
-const env = (id: string, name: string, order: number, isActive: boolean, color: string) => ({
-  id,
-  name,
-  sortOrder: order,
-  isActive,
-  color,
-  description: '',
-  file: `${name.toLowerCase()}.environment.yaml`,
-});
-
-const ITEM = {
-  id: 'item-1',
-  collectionId: COL,
-  parentId: null,
-  kind: 'request',
-  name: 'List orders',
-  sortOrder: 0,
-  method: 'GET',
-  url: 'https://{{base_url}}/orders?page={{page_size}}&key={{missing_key}}',
-  createdAt: NOW,
-  updatedAt: NOW,
-};
-
-const CONTROL: ControlSnapshot[] = [
-  {
-    channel: IPC.collectionsList,
-    response: {
-      collections: [
-        {
-          id: COL,
-          name: 'Orders API',
-          file: 'orders-api.collection.yaml',
-          sortOrder: 0,
-          createdAt: NOW,
-          updatedAt: NOW,
-        },
-      ],
-      items: [ITEM],
-    },
-  },
-  {
-    channel: IPC.collectionsGetRequest,
-    response: savedHttpRequest(ITEM.url),
-  },
-  {
-    channel: IPC.variablesListEnvironments,
-    response: [env(STAGING, 'Staging', 0, true, 'green'), env(LOCAL, 'Local', 1, false, 'blue')],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'collection', ownerId: COL },
-    response: [
-      row('collection', COL, 'base_url', { value: 'api.example.com', description: 'API root' }),
-      row('collection', COL, 'page_size', { value: '20' }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: STAGING },
-    response: [
-      row('environment', STAGING, 'base_url', { value: 'staging.example.com' }),
-      row('environment', STAGING, 'token', { isSecret: true, secretSet: true }),
-    ],
-  },
-  {
-    channel: IPC.variablesList,
-    args: { scope: 'environment', ownerId: LOCAL },
-    response: [
-      row('environment', LOCAL, 'base_url', { value: 'localhost:8080' }),
-      row('environment', LOCAL, 'token', { isSecret: true }),
-    ],
-  },
-];
+const CONTROL = variablesControl('blue');
 
 test('Variables tab at rest', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });

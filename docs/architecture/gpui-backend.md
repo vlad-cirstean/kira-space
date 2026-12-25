@@ -56,7 +56,8 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **Handshake.** Each side sends `hello` first. A different `protocol` (1) or `schema` ends the process with a clear
   error on stderr and in the log. No call runs before it.
 - **Order.** Control, event and host frames share one queue, first in first out. So an event sent before a result
-  arrives before it.
+  arrives before it. One exception: with events queued, the hub that reads them gives the window a 1 ms turn every
+  8 ms (`kira-query/src/hub.rs`), so under a flood a result can be handled before an event still queued.
 - **Priority.** Before each frame the writer takes from that queue, then round-robin from the bulk queues: each engine
   or graph stream, and each control payload over 64 KiB. A big result never delays a small call by more than one chunk.
 - **Chunks** of one `(lane, id)` stay in order. Chunks of different ids may interleave.
@@ -89,17 +90,18 @@ What the desktop shell must do, beyond answering host calls:
 
 `relay::Relay` is the one `Backend` the app holds. When the child ends without `app.exit`, calls in flight fail with
 `BackendGone`, new calls fail at once, and nothing is queued or sent again. The relay starts a replacement with
-`--restarted` after 0.25, 1 and 4 s. Window reports and `quit` made meanwhile reach the replacement. Three crashes
+`--restarted` after 0.25, 1 and 4 s. Window reports, OS events and `quit` made meanwhile reach the replacement. Three crashes
 within 60 s, three failed starts or one version mismatch end it: the app shows the launch failure view and exits 5.
 
-A new backend says hello before it serves, then runs the held calls, `quit` and window reports in no order. So the
+A new backend says hello before it serves, then runs the held calls, `quit` and reports in no order
+between the three. So the
 app sends `quit` or a window close only after `LifecycleService.SetUnsaved` answered for each window with unsaved
 edits (`window.rs`).
 
 On `RESTARTED` the app ends every terminal, reads all server state again and reports unsaved counts again. It closes
 the windows whose content the dead backend held only in memory:
 
-- capture popup: its item;
+- capture popup: its item (the new backend drops the popup's row and never asks for it);
 - opened-files window: the list of files it may save, and targets not yet read;
 - task Files window: its branch row and file session.
 

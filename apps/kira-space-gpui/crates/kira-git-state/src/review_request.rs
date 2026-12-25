@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, Subscription, Task};
+use kira_core::clock::Clock;
 use kira_core::timer::Debounce;
 use kira_wire::gitrpc;
 
@@ -12,6 +13,8 @@ use crate::scope::{RefsFollower, on_refs_changed, request};
 
 /// Wait after a ref change before asking the host again.
 const SETTLE: Duration = Duration::from_millis(300);
+/// How old an answer is before a returning window asks the host again, in milliseconds.
+const FRESH_MS: i64 = 60_000;
 
 #[derive(Clone, Debug)]
 pub struct Target {
@@ -42,6 +45,8 @@ pub struct ReviewRequest {
     state: Option<gitrpc::ChangeRequestReviewStateResult>,
     error: Option<String>,
     fetching: bool,
+    /// When `state` was read, in Unix milliseconds.
+    read_at: Option<i64>,
     settle: Debounce<Self>,
     loading: Option<Task<()>>,
     _refs: Subscription,
@@ -67,6 +72,7 @@ impl ReviewRequest {
             state: None,
             error: None,
             fetching: false,
+            read_at: None,
             settle: Debounce::new(SETTLE),
             loading: None,
             _refs: on_refs_changed(cx),
@@ -87,6 +93,14 @@ impl ReviewRequest {
 
     pub fn fetching(&self) -> bool {
         self.fetching
+    }
+
+    /// Reads the host again unless the last answer is still fresh.
+    pub fn reload_if_old(&mut self, cx: &mut Context<Self>) {
+        let now = Clock::now(cx).as_millisecond();
+        if self.read_at.is_none_or(|at| now - at >= FRESH_MS) {
+            self.reload(cx);
+        }
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
@@ -114,6 +128,7 @@ impl ReviewRequest {
                     Ok(read) => {
                         this.error = None;
                         this.state = Some(read);
+                        this.read_at = Some(Clock::now(cx).as_millisecond());
                     }
                     Err(error) => this.error = Some(error.to_string()),
                 }

@@ -35,7 +35,7 @@ pub use service::{
     Hover, HoverSource, Severity,
 };
 pub use view::{
-    AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp,
+    AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp, Tints,
     ToggleComment,
 };
 

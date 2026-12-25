@@ -17,6 +17,7 @@ kira-wire.workspace = true
 regex.workspace = true
 
 [dev-dependencies]
+kira-backend = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 
 [lints]

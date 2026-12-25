@@ -408,6 +408,7 @@ useTreeShortcuts(nav, {
     ref="listEl"
     class="flex flex-col"
     role="listbox"
+    data-testid="repo-list"
     :aria-label="t('common.module.repositories.label')"
   >
     <div v-for="repo in filteredRepos" :key="repo.id" class="repo-entry">

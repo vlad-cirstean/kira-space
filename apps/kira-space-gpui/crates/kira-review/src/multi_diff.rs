@@ -1,5 +1,6 @@
 //! One commit's files as sections, each a diff read while open.
 
+use kira_ui::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -139,6 +140,6 @@ impl Render for MultiDiff {
             let title = t(cx, space::REPO_VIEW_NO_CHANGES_EMPTY, &[]);
             body = body.child(empty_state(title).icon("git-compare").fill(true));
         }
-        mark("repo-multi-diff-view", body)
+        mark("repo-multi-diff-view", body.thumbs())
     }
 }

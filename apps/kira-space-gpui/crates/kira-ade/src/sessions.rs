@@ -28,6 +28,7 @@ use kira_query::{client, error::error_text};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
@@ -113,7 +114,7 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
             .items_center()
             .justify_center()
             .rounded_full()
-            .text_xs()
+            .text_scale(TextSize::Xs)
             .child(text(letter))
     };
     let drawn = match kind {
@@ -261,10 +262,11 @@ impl PlanView {
             .and_then(|board| {
                 board
                     .branches
-                    .into_iter()
+                    .iter()
                     .find(|b| b.id == session.branch_id)
+                    .map(|b| b.code_repo_id.clone())
             })
-            .map(|branch| self.repo_name(&branch.code_repo_id, cx));
+            .map(|code_repo_id| self.repo_name(&code_repo_id, cx));
         let first = format!("{} {}", self.agent_label(cx), short_id(&session.id));
         let scope = repo.unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
         let name = format!("{first} · {scope}");
@@ -464,8 +466,13 @@ impl PlanView {
         };
         let host_id = self
             .board(cx)
-            .and_then(|board| board.tasks.into_iter().find(|t| t.id == session.task_id))
-            .map(|task| task.host_id)
+            .and_then(|board| {
+                board
+                    .tasks
+                    .iter()
+                    .find(|t| t.id == session.task_id)
+                    .map(|t| t.host_id.clone())
+            })
             .unwrap_or_default();
         let banner = offline_banner(&host_id, cx);
         if let Some((_, view)) = held {

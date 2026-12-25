@@ -1,21 +1,24 @@
 //! One container's detail: header with its actions and the overview, logs, stats and inspect tabs.
 
+use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone,
-    action_button, alert, badge, empty_state, key_value_list, skeleton, status_dot,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, KeyValueColumns,
+    KeyValueDensity, Tone, action_button, alert, badge, empty_state, key_value_list, skeleton,
+    status_dot,
 };
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::{colours, lengths};
@@ -29,6 +32,9 @@ use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
 use super::store::{Action, DetailTab, Docker, watch};
 use super::{published_ports, short_id, state_tone};
+
+/// Half of the web overview's two column breakpoint of 768 px, less the gap.
+const COLUMN_MIN: f32 = 378.0;
 
 pub(super) struct ContainerView {
     store: Entity<Docker>,
@@ -97,14 +103,14 @@ impl ContainerView {
                 "docker-action-start",
                 "play",
                 !running,
-                Some("ok"),
+                Some(Tone::Ok),
             ),
             (
                 Action::Stop,
                 "docker-action-stop",
                 "debug-stop",
                 running,
-                Some("error"),
+                Some(Tone::Error),
             ),
             (
                 Action::Restart,
@@ -133,22 +139,24 @@ impl ContainerView {
                     .ok();
                 });
             if let Some(tone) = tone {
-                button = button.data("tone", tone);
+                button = button.tone(tone);
             }
             buttons = buttons.child(button);
         }
         let title = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
+            .h(px(lengths::CONTROL_H_LG))
+            .gap(px(lengths::S_4))
             .child(status_dot(tone, false, None))
             .child(mark(
                 "docker-detail-name",
                 div()
-                    .flex_none()
-                    .max_w(px(480.0))
+                    .flex_1()
+                    .min_w_0()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Lg)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(text(c.name.clone())),
             ))
             .child(
@@ -156,7 +164,6 @@ impl ContainerView {
                     .variant(badge_variant(tone))
                     .label(c.state.clone()),
             )
-            .child(div().flex_1())
             .child(buttons);
         let full_id = c.id.clone();
         let copy = icon_button(
@@ -164,7 +171,7 @@ impl ContainerView {
             "copy",
             t(cx, common::ACTION_COPY_ID_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(full_id.clone()));
         });
@@ -172,9 +179,10 @@ impl ContainerView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap_x(px(lengths::S_5))
+            .gap_y(px(lengths::S_2))
             .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
+            .text_color(colours::FG_SUBTLE.hsla())
             .child(mark(
                 "docker-detail-image",
                 div()
@@ -183,17 +191,19 @@ impl ContainerView {
                     .truncated(Truncate::End)
                     .child(text(c.image.clone())),
             ))
-            .child(
+            .child(mark(
+                "docker-detail-id",
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
-                    .child(mark(
-                        "docker-detail-id",
-                        div().child(text(short_id(&c.id).to_owned())),
-                    ))
+                    .gap(px(lengths::S_2))
+                    .child(
+                        div()
+                            .font_family(DATA_FONT)
+                            .child(text(short_id(&c.id).to_owned())),
+                    )
                     .child(copy),
-            );
+            ));
         if !c.status.is_empty() {
             meta = meta.child(text(c.status.clone()));
         }
@@ -210,8 +220,9 @@ impl ContainerView {
             .flex()
             .flex_none()
             .flex_col()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_4))
+            .gap(px(lengths::S_1))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
             .child(title)
             .child(meta)
             .into_any_element()
@@ -254,6 +265,7 @@ impl ContainerView {
                     items,
                     vec![SharedString::new_static(tab_key(tab))],
                 )
+                .size(ToggleSize::Kira)
                 // A stopped container has no shell.
                 .disabled_values((!running).then(|| tab_key(DetailTab::Terminal).into()))
                 .on_change(move |values, _, cx| {
@@ -320,11 +332,11 @@ impl ContainerView {
             .into_iter()
             .map(|(label, value)| (t(cx, label, &[]), value))
             .collect();
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4)).child(section(
+        let details = section(
             t(cx, common::DETAILS_TITLE, &[]),
             key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts),
-        ));
-
+        );
+        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).min_w_0();
         if !c.ports.is_empty() {
             let lines = c.ports.iter().map(|p| {
                 let public = (p.public_port > 0).then(|| {
@@ -398,9 +410,26 @@ impl ContainerView {
         if c.ports.is_empty() && detail.network_attachments.is_empty() && detail.mounts.is_empty() {
             body = body.child(mark(
                 "docker-overview-bare",
-                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[])),
+                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[]))
+                    .text_scale(TextSize::Md)
+                    .px(px(lengths::S_2)),
             ));
         }
+        // Two columns while each keeps half the web's 768 px breakpoint, else one.
+        let columns = div()
+            .flex()
+            .flex_wrap()
+            .items_start()
+            .gap(px(lengths::S_5))
+            .child(
+                div()
+                    .flex_1()
+                    .flex_basis(px(COLUMN_MIN))
+                    .min_w_0()
+                    .child(details),
+            )
+            .child(body.flex_1().flex_basis(px(COLUMN_MIN)));
+        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).child(columns);
         if !detail.env.is_empty() {
             let rows: Vec<AnyElement> = detail
                 .env
@@ -410,7 +439,11 @@ impl ContainerView {
                 .collect();
             body = body.child(section(
                 t(cx, common::FIELD_ENVIRONMENT_LABEL, &[]),
-                div().flex().flex_col().children(rows),
+                div()
+                    .flex()
+                    .flex_col()
+                    .font_family(DATA_FONT)
+                    .children(rows),
             ));
         }
         if !detail.labels.is_empty() {
@@ -443,7 +476,7 @@ impl ContainerView {
             if shown { "eye-closed" } else { "eye" },
             t(cx, common::ACTION_REVEAL_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-reveal-{index}"))
         .pressed(shown)
         .on_press(move |_, cx| {
@@ -461,7 +494,7 @@ impl ContainerView {
             "copy",
             t(cx, common::ACTION_COPY_VALUE_LABEL, &[]),
         )
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-copy-{index}"))
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(secret.clone()));
@@ -472,12 +505,17 @@ impl ContainerView {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .child(muted(format!("{key}=")))
+                .mx(px(-lengths::S_2))
+                .pl(px(lengths::S_2))
+                .min_h(row_height(cx))
+                .font_family(DATA_FONT)
+                .child(muted(format!("{key}=")).text_scale(TextSize::Md))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .truncated(Truncate::End)
+                        .when(!shown, |el| el.text_color(colours::FG_SUBTLE.hsla()))
                         .child(mark("docker-env-value", div().child(text(display)))),
                 )
                 .child(reveal)
@@ -530,7 +568,7 @@ impl ContainerView {
 
 /// A pane that scrolls its content.
 pub(super) fn scroller(testid: &'static str, body: impl IntoElement) -> AnyElement {
-    mark(testid, pane(testid, body)).into_any_element()
+    mark(testid, pane(testid, body).thumbs()).into_any_element()
 }
 
 /// A [`scroller`] whose position a spec can move, to reach what is below the fold.
@@ -540,7 +578,9 @@ pub(super) fn tracked_scroller(
     body: impl IntoElement,
 ) -> AnyElement {
     let pane = pane(testid, body).track_scroll(handle);
-    mark(testid, pane).scroll(handle).into_any_element()
+    mark(testid, pane.thumbs_of(handle))
+        .scroll(handle)
+        .into_any_element()
 }
 
 fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Div> {
@@ -548,7 +588,7 @@ fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Di
         .id(testid)
         .size_full()
         .overflow_y_scroll()
-        .p(px(lengths::S_4))
+        .p(px(lengths::S_5))
         .child(body)
 }
 

@@ -123,8 +123,12 @@ pub fn script_row(
 }
 
 /// A container is one row; a Compose project is one row for all its containers.
-pub fn docker_rows(state: &RestoreState, errors: &HashMap<String, String>, cx: &App) -> Vec<Row> {
-    let group = t(cx, common::PRODUCT_DOCKER_LABEL, &[]).to_string();
+pub fn docker_rows(
+    state: &RestoreState,
+    errors: &HashMap<String, String>,
+    group: &str,
+    cx: &App,
+) -> Vec<Row> {
     let waiting = t(cx, docker::RESTORE_DIALOG_WAITING_LABEL, &[]).to_string();
     let mut out: Vec<Row> = Vec::new();
     for item in &state.items {
@@ -133,7 +137,7 @@ pub fn docker_rows(state: &RestoreState, errors: &HashMap<String, String>, cx: &
             (item.id.clone(), item.name.clone(), failed.clone())
         };
         if item.status == "back" || item.status == "gone" {
-            let mut row = Row::new(&item.id, item.name.clone(), &item.status, &group);
+            let mut row = Row::new(&item.id, item.name.clone(), &item.status, group);
             row.state = RowState::Unavailable;
             let reason = if item.status == "back" {
                 docker::RESTORE_DIALOG_BACK_TITLE
@@ -145,7 +149,7 @@ pub fn docker_rows(state: &RestoreState, errors: &HashMap<String, String>, cx: &
             continue;
         }
         let at = if item.compose_project.is_empty() {
-            let mut row = Row::new(&item.id, item.name.clone(), &item.status, &group);
+            let mut row = Row::new(&item.id, item.name.clone(), &item.status, group);
             row.detail = item.image.clone();
             row.error = own().2;
             out.push(row);
@@ -155,7 +159,7 @@ pub fn docker_rows(state: &RestoreState, errors: &HashMap<String, String>, cx: &
             let at = out.iter().position(|row| row.id == id).unwrap_or_else(|| {
                 let name = [("name", Arg::from(item.compose_project.clone()))];
                 let label = t(cx, docker::RESTORE_DIALOG_PROJECT_LABEL, &name).to_string();
-                out.push(Row::new(&id, label, "restorable", &group));
+                out.push(Row::new(&id, label, "restorable", group));
                 out.len() - 1
             });
             out[at].members.push(own());

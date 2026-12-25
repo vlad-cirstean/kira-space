@@ -15,6 +15,9 @@ serde_json.workspace = true
 async-channel.workspace = true
 anyhow.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb.workspace = true
+
 [features]
 # Compiles Metal shaders at run time, for a macOS host without the Metal toolchain.
 runtime_shaders = ["gpui_platform/runtime_shaders"]

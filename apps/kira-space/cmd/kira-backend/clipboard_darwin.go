@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 )
 
-// imageClipboard writes NSPasteboard here: it takes several images and needs no run loop.
-func imageClipboard(*sidecar.Server) bridge.ProofClipboard {
+// proofPasteboard writes NSPasteboard here: it takes several images and needs no run loop.
+func proofPasteboard(*sidecar.Server) bridge.ProofClipboard {
 	return imageclip.New(func(write func()) { write() })
 }

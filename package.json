@@ -42,6 +42,7 @@
     "lint": "biome check . && bun run lint:rules",
     "lint:rules": "bun scripts/lint-rules.ts",
     "check:phase": "sh scripts/phase-check.sh",
+    "test:gpui:desktop": "sh scripts/build-gate.sh batch bun test ./apps/kira-space-gpui/specs/shell.spec.ts ./apps/kira-space-gpui/specs/terminal.spec.ts",
     "lint:docs": "bun site/scripts/check-docs.ts",
     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run",
     "lint:dead": "knip",

@@ -83,6 +83,31 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 The driver holds key modifiers itself (`keyboard.down`), and passes them on later mouse and key commands.
 
+### Real window
+
+`kira-testhost --window --backend <kira-backend>` (Linux, X11) runs `kira-app`'s own start on the real platform with
+a real backend and the data directory of `KIRA_SPACE_HOME`. Specs: `apps/kira-space-gpui/specs/desktop.ts`. Input goes
+through XTEST (`harness::xtest`). There is no virtual clock and no mock, so a command about either is `bad-request`, as
+`open` and `close` are. A request takes `window: n`; a reply carries that window's tree and `windows`
+(`n`, `key`, `title`, `active`, `minimized`, `bounds`).
+
+| `cmd` | Fields | `result` |
+|---|---|---|
+| `read` | | none: the tree as it is now |
+| `call` | `method`, `args` | `{ "ok": result }` or `{ "failed": message }` |
+| `closewindow` | | none: asks the window to close, as the window manager does |
+| `reopen` | | `{ "raised": bool }`: what a Dock click does on macOS |
+| `stats` | | `{ "rssKb", "maxGapMs" }`; the longest the window went without a turn since the last one |
+
+`mouse`, `key`, `text`, `resize` and `clipboard` work as above.
+
+The host ends the process inside its own quit handler. `kira-app`'s way out after the loop (stores drop, `ExitCode`
+from the shared code) therefore runs in no spec: exit codes 0 and 5 are proven for the host alone.
+
+A `terminal-row` carries what its first visible cell is drawn with (`data-color`, `data-background`, `data-bold`,
+`data-italic`, `data-underline`) and the columns of its wide cells (`data-wide`): the row's text is not painted, so its
+runs hold no colour.
+
 ### Tree
 
 ```
@@ -192,6 +217,7 @@ the compare only.
 - A test only a browser can run carries Playwright's `tag: '@web'`, never `@web` in its title. A spec takes web-only
   helpers (`testing/ui/webOnly.ts`) from its fixtures import. The raw hatches (`webEval`, `webEvalAll`,
   `cdpSession`, `webRoute`, `webInitScript`) sit in a helper or an `@web` test, never in an untagged test body.
+- A test of what only the desktop app does carries `@desktop` in its title; the web `ui` project leaves it out.
 - `scripts/checks/specLock.ts` locks each spec and the files that decide what a spec proves by git blob id. One
   lock file per stream, `baselines/spec-lock/<stream>.json`; `p961.json` also holds the first ids. The rows of all
   files must lead each path from its first id to its id in the tree, so two streams changing one spec from the same
@@ -329,6 +355,9 @@ by `[patch.crates-io]`, with one hunk (`table/state.rs`: the builder holds a `We
 Drop the copy and the patch entry when a release fixes it.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
+
+CI's `gpui-window` job names the window specs it runs: `grid-copy`, `parity`, `windows`, `shell` and `terminal`.
+`terminal` runs a pinned `claude` offline, up to its start screen only.
 
 On Linux the window specs run under Xvfb on lavapipe (default). On macOS run them with
 `KIRA_POC_HOST=direct bun test apps/kira-space-gpui/specs/<spec>`: the example opens a real window on the session

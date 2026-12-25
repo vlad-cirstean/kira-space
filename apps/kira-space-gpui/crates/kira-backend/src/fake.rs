@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kira_wire::hostcall::{CloseAction, CloseAnswer, WindowState};
+use kira_wire::hostcall::{CloseAction, CloseAnswer, OsEvent, WindowState};
 use kira_wire::{Channel, Json, Method};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -87,6 +87,7 @@ struct State {
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
     windows: Vec<WindowState>,
+    os: Vec<OsEvent>,
     close_action: CloseAction,
     quits: usize,
     gone: Option<BackendGone>,
@@ -220,6 +221,11 @@ impl Fake {
     /// Every window report, close requests included.
     pub fn windows(&self) -> Vec<WindowState> {
         lock(&self.state).windows.clone()
+    }
+
+    /// Every OS event, in order.
+    pub fn os_events(&self) -> Vec<OsEvent> {
+        lock(&self.state).os.clone()
     }
 
     /// What `request_close` answers; `close` by default.
@@ -366,6 +372,10 @@ impl Backend for Fake {
 
     fn report_window(&self, state: WindowState) {
         lock(&self.state).windows.push(state);
+    }
+
+    fn report_os(&self, event: OsEvent) {
+        lock(&self.state).os.push(event);
     }
 
     fn is_gone(&self) -> bool {

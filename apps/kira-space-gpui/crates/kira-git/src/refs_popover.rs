@@ -1,13 +1,16 @@
 //! The branch picker: branches, tags, stashes and worktrees under one filter.
 
 use gpui_component::input::MoveDown;
+use kira_ui::ThumbsOf as _;
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
     ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
@@ -24,10 +27,11 @@ use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
 };
-use kira_ui::forms::search_field;
+use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
@@ -120,9 +124,12 @@ pub(crate) fn track_text(track: &serde_json::Value) -> Option<String> {
 }
 
 /// The local branch a remote one checks out as.
-fn local_name(remote: &str) -> &str {
+pub(crate) fn local_name(remote: &str) -> &str {
     remote.split_once('/').map_or(remote, |(_, name)| name)
 }
+
+/// Where a row was drawn, filled by its paint.
+type DrawnAt = Rc<Cell<Point<Pixels>>>;
 
 pub(crate) struct RefsPopover {
     session: Entity<GitSession>,
@@ -137,8 +144,10 @@ pub(crate) struct RefsPopover {
     order: Vec<String>,
     /// The row holding the keys at the last draw.
     focused: Option<String>,
-    /// Each drawn row's menu target, for the menu key.
-    targets: HashMap<String, Target>,
+    /// Each drawn row's menu target and where it was drawn, for the menu key.
+    targets: HashMap<String, (Target, DrawnAt)>,
+    /// The filtered and sorted lists, until the refs or the filter change.
+    listed: Option<Rc<Lists>>,
     /// Why the last asked worktree removal did not run.
     refused: Option<(String, WorktreeRemovePreflight)>,
     _subscriptions: Vec<Subscription>,
@@ -169,11 +178,18 @@ impl RefsPopover {
             cx.subscribe(&filter, |this: &mut Self, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.more.clear();
+                    this.listed = None;
                     cx.notify();
                 }
             }),
-            cx.observe(&refs, |_, _, cx| cx.notify()),
-            cx.observe(&stashes, |_, _, cx| cx.notify()),
+            cx.observe(&refs, |this: &mut Self, _, cx| {
+                this.listed = None;
+                cx.notify();
+            }),
+            cx.observe(&stashes, |this: &mut Self, _, cx| {
+                this.listed = None;
+                cx.notify();
+            }),
             cx.observe(&worktrees, |this: &mut Self, worktrees, cx| {
                 // A refusal of a row that left the list says nothing any more.
                 let listed = worktrees.read(cx).entries();
@@ -182,6 +198,7 @@ impl RefsPopover {
                 {
                     this.refused = None;
                 }
+                this.listed = None;
                 cx.notify();
             }),
         ];
@@ -196,6 +213,7 @@ impl RefsPopover {
             order: Vec::new(),
             focused: None,
             targets: HashMap::new(),
+            listed: None,
             refused: None,
             _subscriptions: subscriptions,
         }
@@ -210,6 +228,7 @@ impl RefsPopover {
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.more.clear();
+        self.listed = None;
     }
 
     /// Head first, then checked out branches, then newest; tags by name; stashes by index.
@@ -322,10 +341,10 @@ impl RefsPopover {
             "end" if at.is_some() => self.focus_row(self.order.len() - 1, window, cx),
             key if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) => {
                 let target = at.and_then(|at| self.targets.get(&self.order[at]));
-                let Some(target) = target.cloned() else {
+                let Some((target, at)) = target.cloned() else {
                     return;
                 };
-                self.open_menu(target, window.mouse_position(), window, cx);
+                self.open_menu(target, at.get(), window, cx);
             }
             "up" => match at {
                 Some(0) => self.opened(window, cx),
@@ -362,8 +381,10 @@ impl RefsPopover {
             .or_insert_with(|| cx.focus_handle())
             .clone();
         self.order.push(id.clone());
+        let drawn_at = Rc::new(Cell::new(Point::default()));
         if let Some(target) = &target {
-            self.targets.insert(id.clone(), target.clone());
+            self.targets
+                .insert(id.clone(), (target.clone(), drawn_at.clone()));
         }
         let pressed = open.clone();
         let main = div()
@@ -374,7 +395,7 @@ impl RefsPopover {
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .h(px(lengths::ROW_HEIGHT))
+            .h(px(lengths::CONTROL_H))
             .px(px(lengths::S_4))
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
@@ -384,8 +405,17 @@ impl RefsPopover {
             .id(gpui::ElementId::Name(format!("ref-{id}").into()))
             .track_focus(&handle)
             .focus(|s| s.bg(colours::SELECT.hsla()))
+            .relative()
             .flex()
             .items_center()
+            .child(
+                canvas(
+                    move |row, _, _| drawn_at.set(row.bottom_left()),
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 let on_row = this.rows.values().any(|handle| handle.is_focused(window));
                 if on_row && matches!(event.keystroke.key.as_str(), "enter" | "space") {
@@ -455,6 +485,7 @@ impl RefsPopover {
             div()
                 .px(px(lengths::S_4))
                 .py(px(lengths::S_1))
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(title.clone())),
         );
@@ -571,9 +602,14 @@ impl RefsPopover {
                             let label = t(cx, git::PICKER_CREATE_TRACKING_LABEL, &params);
                             (label, row.short_name.clone())
                         };
+                        // The hint follows the name, as on the web.
                         let content = vec![
                             icon("cloud").into_any_element(),
-                            name(row.short_name.clone()),
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .child(text(row.short_name.clone()))
+                                .into_any_element(),
                             meta(label),
                         ];
                         let menu = Target::Remote {
@@ -918,13 +954,21 @@ impl Render for RefsPopover {
         if let Some((id, _)) = self.rows.iter().find(|(_, h)| h.is_focused(window)) {
             self.focused = Some(id.clone());
         }
-        let lists = self.lists(cx);
+        let lists = match &self.listed {
+            Some(lists) => lists.clone(),
+            None => {
+                let lists = Rc::new(self.lists(cx));
+                self.listed = Some(lists.clone());
+                lists
+            }
+        };
         let (label, placeholder) = TABS
             .iter()
             .find(|(tab, ..)| *tab == self.tab)
             .map_or((TABS[0].3, TABS[0].4), |found| (found.3, found.4));
         let title = t(cx, label, &[]);
         let filter_label = t(cx, placeholder, &[]);
+        sync_placeholder(&self.filter, filter_label.clone().into(), window, cx);
         self.order.clear();
         self.targets.clear();
         let tabs = self.tab_bar(&lists, cx);
@@ -961,7 +1005,8 @@ impl Render for RefsPopover {
                         .min_h_0()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)
-                        .children(body),
+                        .children(body)
+                        .thumbs_of(&self.scroll),
                 )
                 .scroll(&self.scroll),
             );

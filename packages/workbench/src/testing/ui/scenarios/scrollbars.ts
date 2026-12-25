@@ -1,12 +1,12 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { otherDriver, scroll, webPage } from '@workbench/testing/ui/driver/web';
 import { webLocator } from '@workbench/testing/ui/webOnly';
 import type { ScenarioFixtures, ScenarioTest } from './env';
 
 // Scrollbar thumbs show only while the pointer is inside the scroller, no backend half. The browser
-// probes injected scrollers under the bundled CSS (base.css); without a DOM the app's data grid is
-// the scroller and `openGrid` gets to it.
+// probes injected scrollers under the bundled CSS (base.css); without a DOM the scrollers are the
+// app's own: the data grid `openGrid` gets to, and the nested pair `nested` names.
 
 const GUTTER = 12;
 
@@ -123,11 +123,34 @@ async function gridKeepsADraggedThumb(page: UiPage): Promise<void> {
   await gridShows(page, 0);
 }
 
+/** A scroller inside a scroller, both overflowing. `outerOf` and `innerOf` are the element ids
+ * their thumbs carry; `outerOnly` lies in the outer one and outside the inner one. */
+export interface NestedScrollers {
+  test: ScenarioTest;
+  launch: NonNullable<Parameters<ScenarioFixtures['relaunch']>[0]> & { gitStream?: unknown };
+  outerOf: string;
+  innerOf: string;
+  inner(page: UiPage): UiLocator;
+  outerOnly(page: UiPage): UiLocator;
+}
+
+async function nestedShows(page: UiPage, nested: NestedScrollers): Promise<void> {
+  const thumb = (of: string) => page.locator(`[data-testid="scroll-thumb-y"][data-of="${of}"]`);
+  await nested.inner(page).hover();
+  await expect(thumb(nested.innerOf)).toHaveCount(1);
+  await expect(thumb(nested.outerOf)).toHaveCount(1);
+
+  await nested.outerOnly(page).hover();
+  await expect(thumb(nested.outerOf)).toHaveCount(1);
+  await expect(thumb(nested.innerOf)).toHaveCount(0);
+}
+
 export function registerScrollbarScenarios(env: {
   test: ScenarioTest;
   /** Mocks `openGrid` needs, with the app's own stream mocks. */
   launch: NonNullable<Parameters<ScenarioFixtures['relaunch']>[0]> & { stream?: unknown };
   openGrid(page: UiPage): Promise<void>;
+  nested: NestedScrollers;
 }): void {
   const { test } = env;
 
@@ -170,20 +193,27 @@ export function registerScrollbarScenarios(env: {
     await hidden(page, '#sb-a', 'right');
   });
 
-  test('a nested scroller shows only while the pointer is inside it', async ({ relaunch }) => {
-    const { window: page } = await relaunch();
-    await addProbe(page, 'sb-n', 300, true);
-    await page.mouse.move(5, 5);
+  env.nested.test(
+    'a nested scroller shows only while the pointer is inside it',
+    async ({ relaunch }) => {
+      const { window: page } = await relaunch(env.nested.launch);
+      if (otherDriver(page)) {
+        await nestedShows(page, env.nested);
+        return;
+      }
+      await addProbe(page, 'sb-n', 300, true);
+      await page.mouse.move(5, 5);
 
-    await centre(page, '#sb-n-inner');
-    await shown(page, '#sb-n-inner', 'right');
-    await shown(page, '#sb-n', 'right');
+      await centre(page, '#sb-n-inner');
+      await shown(page, '#sb-n-inner', 'right');
+      await shown(page, '#sb-n', 'right');
 
-    const outer = await boxOf(page, '#sb-n');
-    await page.mouse.move(outer.x + 60, outer.y + outer.height - 40);
-    await shown(page, '#sb-n', 'right');
-    await hidden(page, '#sb-n-inner', 'right');
-  });
+      const outer = await boxOf(page, '#sb-n');
+      await page.mouse.move(outer.x + 60, outer.y + outer.height - 40);
+      await shown(page, '#sb-n', 'right');
+      await hidden(page, '#sb-n-inner', 'right');
+    },
+  );
 
   test('a dragged thumb stays shown after the pointer leaves the scroller', async ({
     relaunch,

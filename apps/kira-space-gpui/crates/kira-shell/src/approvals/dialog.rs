@@ -86,6 +86,7 @@ impl Approvals {
             t(cx, workbench::APPROVALS_DIALOG_TITLE, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .header_testid("approvals-header")
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
@@ -216,7 +217,7 @@ impl Approvals {
                         .unwrap_or_else(|| t(cx, common::ACTION_APPROVE_LABEL, &[]).into()),
                 )
                 .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .chip_mark("approval-chord-approve")
+                .chip_mark("approval-chord-approve-shortcut")
                 .variant(ButtonVariant::DialogApprove)
                 .size(ButtonSize::KiraLg)
                 .pending(busy)

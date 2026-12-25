@@ -4,7 +4,7 @@ mod edit;
 mod rows;
 mod tools;
 
-pub(crate) use rows::{cell, shown_text, value_column};
+pub(crate) use rows::{cell, option_row, shown_text, value_column};
 
 use std::rc::Rc;
 
@@ -332,12 +332,13 @@ impl KeyValuePane {
             .iter()
             .filter(|s| s.starts_with("database:") || s.starts_with("bucket:"));
         let short: Vec<&str> = container.chain(segments.last()).copied().collect();
-        let target = mark("keyvalue-target", div().child(text(name))).into_any_element();
         view::view_head(
             &self.host.connection_id,
             &short.join("/"),
             glyph,
-            vec![target],
+            view::Title::new("keyvalue-target", name).prefixed(),
+            Vec::new(),
+            Vec::new(),
             cx,
         )
     }

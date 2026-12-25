@@ -16,7 +16,7 @@ mod tabs;
 
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Entity, Window};
+use gpui::{AnyView, App, AppContext as _, Context, Entity, Window};
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::per_window::PerWindow;
@@ -25,6 +25,8 @@ use kira_core::slices::{ModuleDef, Slice, SliceWindow, StatusItem, StatusSide};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::palette::PaletteCommand;
+use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{shared, studio};
 use kira_wire::model::TabRecord;
 
@@ -131,13 +133,48 @@ impl Slice for ApiSlice {
 
     fn status_items(&self) -> Vec<StatusItem> {
         vec![StatusItem {
-            side: StatusSide::Right,
-            order: 70,
+            side: StatusSide::Left,
+            order: 10,
             view: Rc::new(|win, window, cx| {
                 cx.new(|cx| environments::StatusView::new(win, window, cx))
                     .into()
             }),
         }]
+    }
+
+    /// API mode only: each command's sole other path is a menu or the start page.
+    fn palette_commands(&self, win: &SliceWindow, cx: &mut App) -> Vec<PaletteCommand> {
+        if win.role(cx) != WindowRole::Main || win.stores.mode.read(cx).active() != "api" {
+            return Vec::new();
+        }
+        let host = PerWindow::<Host>::of(&win.key, cx, |_| Host::default());
+        let Some(panel) = host.read(cx).0.clone() else {
+            return Vec::new();
+        };
+        let command =
+            |id: &'static str,
+             message,
+             run: fn(&mut CollectionsPanel, &mut Context<CollectionsPanel>)| {
+                let panel = panel.clone();
+                PaletteCommand {
+                    id: id.into(),
+                    label: t(cx, message, &[]).into(),
+                    run: Rc::new(move |cx: &mut App| panel.update(cx, run)),
+                    moves_focus: true,
+                }
+            };
+        vec![
+            command(
+                "api.dynamicValues",
+                studio::API_DYNAMIC_VALUES_TITLE,
+                |p, cx| p.dynamic_values(cx),
+            ),
+            command(
+                "api.importCurl",
+                studio::API_COMMON_IMPORT_CURL_LABEL,
+                |p, cx| p.import_curl(cx),
+            ),
+        ]
     }
 
     fn modules(&self) -> Vec<ModuleDef> {

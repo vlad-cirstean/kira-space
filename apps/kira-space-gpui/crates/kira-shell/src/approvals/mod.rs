@@ -10,6 +10,7 @@ mod exec_value;
 mod kinds;
 mod panels;
 mod response;
+mod script;
 
 pub(crate) use kinds::{KeptRow, kinds};
 
@@ -49,12 +50,6 @@ const WANT: &str = "approvals";
 pub(crate) struct Surface {
     pub(crate) dialog: Option<AnyElement>,
     pub(crate) toast: Option<AnyElement>,
-}
-
-impl Surface {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.dialog.is_none() && self.toast.is_none()
-    }
 }
 
 /// A kind's body and details views, built when an item is first shown.

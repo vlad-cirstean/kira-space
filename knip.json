@@ -3,7 +3,7 @@
   // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
   // since `lint:dead` dropped `--include`.
   // ImageMagick and Xvfb are apt packages the GPUI harness specs run.
-  "ignoreBinaries": ["go", "Xvfb", "convert", "identify", "import"],
+  "ignoreBinaries": ["go", "Xvfb", "openbox", "convert", "identify", "import"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
     // both the root devDependency and packages/git-ui's own dependency.

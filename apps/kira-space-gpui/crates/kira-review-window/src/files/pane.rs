@@ -11,6 +11,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::hosts::{HostList, pane_notice};
 use kira_core::log;
 use kira_core::persisted::Persisted;
 use kira_core::tabs::repo::Reveal;
@@ -40,7 +41,7 @@ use kira_wire::bridge::{
     AdeTaskFilesDirArgs, AdeTaskFilesFindArgs, AdeTaskLaunchers,
 };
 use kira_wire::codeworkspace::FileEntry;
-use kira_wire::filesearch::FoundPaths;
+use kira_wire::filesearch::{FoundPath, FoundPaths};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -81,10 +82,13 @@ pub(super) struct TaskFiles {
     debounce: Debounce<Self>,
     expanded: HashSet<SharedString>,
     selected: Option<SharedString>,
-    dirs: HashMap<String, Query<AdeTaskFileDir>>,
+    dirs: HashMap<String, (Query<AdeTaskFileDir>, Subscription)>,
     listings: HashMap<String, Vec<FileEntry>>,
     status: Option<Query<AdeTaskFileStatus>>,
-    find: Option<Query<FoundPaths>>,
+    find: Option<(Query<FoundPaths>, Subscription)>,
+    /// The filter's last answer, drawn until the next one arrives.
+    hits: Vec<FoundPath>,
+    host_id: String,
     launchers: Option<Query<AdeTaskLaunchers>>,
     viewer: Entity<Viewer>,
     search: Entity<Search>,
@@ -99,7 +103,7 @@ impl TaskFiles {
     pub(super) fn new(
         branch_id: String,
         worktree: String,
-        host_task: bool,
+        host_id: String,
         window_key: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -116,7 +120,8 @@ impl TaskFiles {
         let launchers = Key::new(ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, &[])
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
-        let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), host_task, cx));
+        let host_task = !host_id.is_empty();
+        let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), window_key.clone(), host_task, cx));
         let search = cx.new(|cx| Search::new(branch_id.clone(), window_key, window, cx));
         let mut subscriptions = vec![
             cx.observe(&viewer, |_, _, cx| cx.notify()),
@@ -130,12 +135,16 @@ impl TaskFiles {
                     this.debounce.call(cx, |this, cx| this.filtered(cx));
                 }
             }),
-            cx.observe_window_activation(window, |_, window, cx| {
+            cx.observe_window_activation(window, |this: &mut Self, window, cx| {
                 if window.is_window_active() {
-                    read_again(cx);
+                    this.read_again(window, cx);
                 }
             }),
         ];
+        if host_task {
+            let hosts = HostList::shared(cx);
+            subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
+        }
         if let Some(status) = &status {
             subscriptions.push(redraw_on(status, cx));
         }
@@ -162,6 +171,8 @@ impl TaskFiles {
             listings: HashMap::new(),
             status,
             find: None,
+            hits: Vec::new(),
+            host_id,
             launchers,
             viewer,
             search,
@@ -174,7 +185,7 @@ impl TaskFiles {
         files
     }
 
-    /// Reads a folder once; it stays read while the window lives.
+    /// Reads a folder, held until a refresh finds it collapsed.
     fn list(&mut self, dir: String, cx: &mut Context<Self>) {
         if self.dirs.contains_key(&dir) {
             return;
@@ -187,8 +198,7 @@ impl TaskFiles {
             return;
         };
         let observed = redraw_on(&read, cx);
-        self._subscriptions.push(observed);
-        self.dirs.insert(dir, read);
+        self.dirs.insert(dir, (read, observed));
         self.drawn = None;
     }
 
@@ -199,18 +209,18 @@ impl TaskFiles {
         }
         self.wanted.clone_from(&wanted);
         self.find = if wanted.is_empty() {
+            self.hits.clear();
             None
         } else {
             let args = AdeTaskFilesFindArgs {
                 branch_id: self.branch_id.clone(),
                 query: wanted,
             };
-            query(ADE_TASK_SERVICE_TASK_FILES_FIND, args, cx)
+            query(ADE_TASK_SERVICE_TASK_FILES_FIND, args, cx).map(|find| {
+                let observed = redraw_on(&find, cx);
+                (find, observed)
+            })
         };
-        if let Some(find) = &self.find {
-            let observed = redraw_on(find, cx);
-            self._subscriptions.push(observed);
-        }
         self.drawn = None;
         cx.notify();
     }
@@ -226,7 +236,7 @@ impl TaskFiles {
             .and_then(|q| q.state(cx).data)
             .map_or(&none, |s| &s.status);
         let (nodes, open) = if self.wanted.is_empty() {
-            for (dir, read) in &self.dirs {
+            for (dir, (read, _)) in &self.dirs {
                 if let Some(data) = read.state(cx).data {
                     let mut entries = data.entries.clone();
                     sort(&mut entries);
@@ -242,8 +252,10 @@ impl TaskFiles {
             );
             (nodes, open)
         } else {
-            let paths = self.find.as_ref().and_then(|q| q.state(cx).data);
-            found(paths.map_or(&[][..], |f| &f.paths), status)
+            if let Some(data) = self.find.as_ref().and_then(|(q, _)| q.state(cx).data) {
+                self.hits.clone_from(&data.paths);
+            }
+            found(&self.hits, status)
         };
         let nodes = Rc::new(nodes);
         self.drawn = Some(Drawn {
@@ -253,12 +265,21 @@ impl TaskFiles {
         (nodes, open)
     }
 
-    fn is_dir(&self, path: &str) -> bool {
-        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-        self.listings
-            .get(dir)
-            .and_then(|entries| entries.iter().find(|e| e.name == name))
-            .is_some_and(|e| e.dir)
+    /// Whether the drawn row of `path` is a folder: one the name filter shows may not be listed.
+    fn is_dir(&mut self, path: &str, cx: &mut Context<Self>) -> bool {
+        fn find<'a>(nodes: &'a [TreeNode], path: &str) -> Option<&'a TreeNode> {
+            nodes.iter().find_map(|node| {
+                if node.key.as_ref() == path {
+                    Some(node)
+                } else {
+                    find(&node.children, path)
+                }
+            })
+        }
+        let (nodes, _) = self.draw(cx);
+        find(&nodes, path)
+            .and_then(|node| node.extra.as_deref())
+            .is_some_and(|extra| extra.group)
     }
 
     fn toggle(&mut self, path: &str, open: bool, cx: &mut Context<Self>) {
@@ -269,6 +290,12 @@ impl TaskFiles {
         if open {
             self.expanded.insert(path.to_owned().into());
             self.list(path.to_owned(), cx);
+            // Folders left open inside it may have been dropped by a refresh meanwhile.
+            let under = format!("{path}/");
+            let inside = self.expanded.iter().filter(|dir| dir.starts_with(&under));
+            for dir in inside.map(ToString::to_string).collect::<Vec<_>>() {
+                self.list(dir, cx);
+            }
         } else {
             self.expanded.remove(path);
         }
@@ -279,7 +306,7 @@ impl TaskFiles {
     /// A click or Space: selects, then opens a file or toggles a folder.
     fn activate(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = Some(path.to_owned().into());
-        if self.is_dir(path) {
+        if self.is_dir(path, cx) {
             let open = !self.expanded.contains(path);
             self.toggle(path, open, cx);
         } else {
@@ -306,8 +333,20 @@ impl TaskFiles {
         self.viewer.read(cx).blame_byline(cx)
     }
 
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        read_again(cx);
+    /// Listings, badges, hits and the shown file are read again, as a refresh or a returning
+    /// window asks. A collapsed folder is dropped, to be read when it opens.
+    fn read_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let expanded = &self.expanded;
+        let shown = |dir: &str| {
+            let mut ancestors = dir.match_indices('/').map(|(at, _)| &dir[..at]);
+            dir.is_empty() || (expanded.contains(dir) && ancestors.all(|up| expanded.contains(up)))
+        };
+        self.dirs.retain(|dir, _| shown(dir));
+        client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES), cx);
+        client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_STATUS), cx);
+        client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_FIND), cx);
+        self.viewer
+            .update(cx, |viewer, cx| viewer.reread(window, cx));
     }
 
     /// Reveal and Open in VS Code act on the open file, else the worktree root.
@@ -358,7 +397,7 @@ impl TaskFiles {
     fn root(&self, cx: &App) -> String {
         self.dirs
             .get("")
-            .and_then(|q| q.state(cx).data)
+            .and_then(|(q, _)| q.state(cx).data)
             .map(|d| d.root.clone())
             .filter(|root| !root.is_empty())
             .unwrap_or_else(|| self.worktree.clone())
@@ -368,7 +407,7 @@ impl TaskFiles {
         self.selected = Some(path.to_owned().into());
         let me = cx.weak_entity();
         let mut items = Vec::new();
-        if self.is_dir(path) {
+        if self.is_dir(path, cx) {
             let open = self.expanded.contains(path);
             let label = if open {
                 common::ACTION_COLLAPSE_LABEL
@@ -463,7 +502,7 @@ impl TaskFiles {
                 .tooltip(tooltip_card(hint))
                 .on_press(move |window, cx| press(&(), window, cx))
         });
-        let refresh = cx.listener(|this, (): &(), _, cx| this.refresh(cx));
+        let refresh = cx.listener(|this, (): &(), window, cx| this.read_again(window, cx));
         let filter = search_field(
             "ade-files-filter",
             &self.filter,
@@ -532,14 +571,14 @@ impl TaskFiles {
                 message,
             ));
         }
-        let listing = self.dirs.get("").map(|q| q.state(cx));
+        let listing = self.dirs.get("").map(|(q, _)| q.state(cx));
         if let Some(error) = listing.as_ref().and_then(|s| s.error) {
             let message = error.to_string().into();
             notices.push(notice("ade-files-error", AlertVariant::Error, message));
         } else if self
             .dirs
             .values()
-            .any(|q| q.state(cx).data.is_some_and(|d| d.truncated))
+            .any(|(q, _)| q.state(cx).data.is_some_and(|d| d.truncated))
         {
             let message = t(cx, space::ADE_FILES_TRUNCATED_HINT, &[]).into();
             notices.push(notice("ade-files-truncated", AlertVariant::Info, message));
@@ -572,17 +611,10 @@ where
     })
 }
 
-/// Listings, badges and hits are read again, as a refresh or a returning window asks.
-fn read_again(cx: &mut App) {
-    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES), cx);
-    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_STATUS), cx);
-    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_FIND), cx);
-}
-
 impl Render for TaskFiles {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (nodes, open) = self.draw(cx);
-        let listing = self.dirs.get("").and_then(|q| q.state(cx).data);
+        let listing = self.dirs.get("").and_then(|(q, _)| q.state(cx).data);
         let main = listing.map_or(self.worktree.is_empty(), |d| d.main);
         let me = cx.entity().downgrade();
         let act = {
@@ -669,6 +701,7 @@ impl Render for TaskFiles {
                 .size_full()
                 .min_h_0()
                 .text_color(colours::FG.hsla())
+                .children((!self.host_id.is_empty()).then(|| pane_notice(&self.host_id, cx)))
                 .child(self.toolbar(main, cx))
                 .children(self.notices(cx))
                 .child(div().flex_1().min_h_0().child(panes)),

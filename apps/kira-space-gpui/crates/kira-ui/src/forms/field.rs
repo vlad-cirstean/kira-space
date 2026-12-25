@@ -136,15 +136,23 @@ impl RenderOnce for Field {
                 lengths::S_5
             }));
             if self.orientation == Orientation::Responsive {
-                el.items_start().children(
-                    label.map(|label| label.w(px(LABEL_COLUMN)).h(px(lengths::CONTROL_H_LG))),
-                )
+                el.items_start().children(label.map(|label| {
+                    slot_label(label.w(px(LABEL_COLUMN)).h(px(lengths::CONTROL_H_LG)))
+                }))
             } else {
-                el.items_center().children(label)
+                el.items_center().children(label.map(slot_label))
             }
         } else {
-            el.flex_col().gap(px(lengths::S_2)).children(label)
+            el.flex_col()
+                .gap(px(lengths::S_2))
+                .children(label.map(slot_label))
         };
-        mark("field", el.child(body)).data("orientation", self.orientation.name())
+        mark("field", el.child(body))
+            .data("slot", "field")
+            .data("orientation", self.orientation.name())
     }
+}
+
+fn slot_label(label: impl IntoElement) -> impl IntoElement {
+    mark("field-label", label).data("slot", "field-label")
 }

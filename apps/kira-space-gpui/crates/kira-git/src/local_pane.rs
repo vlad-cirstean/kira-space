@@ -8,6 +8,7 @@ use gpui::{
 };
 use kira_core::clock::Clock;
 use kira_core::tabs::store::TabsStore;
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_git_state::host::CommitFile;
 use kira_git_state::session::GitSession;
@@ -19,6 +20,7 @@ use kira_i18n::{Arg, format};
 use kira_ui::controls::{AlertVariant, alert, badge, empty_state, focus_for, pressable};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::porcelain::{FileChange, StashEntry};
 
@@ -53,19 +55,15 @@ impl LocalPane {
             (session.working.clone(), session.stashes.clone())
         };
         let subscriptions = [
-            cx.observe_in(&working, window, |this: &mut Self, _, window, cx| {
-                this.sync(window, cx)
-            }),
-            cx.observe_in(&stashes, window, |this: &mut Self, _, window, cx| {
-                this.sync(window, cx)
-            }),
+            cx.observe_in(&working, window, |this: &mut Self, _, _, cx| this.sync(cx)),
+            cx.observe(&stashes, |this: &mut Self, _, cx| this.sync(cx)),
             cx.subscribe_in(&pane.tree, window, Self::on_files),
         ];
         let mut this = Self {
             pane,
             _subscriptions: subscriptions,
         };
-        this.sync(window, cx);
+        this.sync(cx);
         this
     }
 
@@ -80,11 +78,11 @@ impl LocalPane {
         (sha, stashes.changes().unwrap_or_default().to_vec())
     }
 
-    fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn sync(&mut self, cx: &mut Context<Self>) {
         let (shown, files) = self.listed(cx);
         if self.pane.shown != shown {
             self.pane.shown = shown;
-            self.pane.tree.update(cx, |tree, cx| tree.reset(window, cx));
+            self.pane.tree.update(cx, |tree, cx| tree.reset(cx));
         }
         self.pane
             .tree
@@ -106,7 +104,7 @@ impl LocalPane {
             let title = t(cx, git::DETAIL_WORKING_TITLE, &[]);
             return mark("detail-head", bar.child(text(title))).into_any_element();
         };
-        let base: String = stash.base_sha.chars().take(7).collect();
+        let base = short_sha(&stash.base_sha).to_owned();
         let age = format::age_compact(
             &self.pane.translator,
             stash.timestamp,
@@ -277,6 +275,7 @@ impl RepoGraphView {
                 .id("uncommitted-strip-text")
                 .min_w_0()
                 .truncate()
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 .tooltip(tooltip(paths, None))
                 .child(text(label)),

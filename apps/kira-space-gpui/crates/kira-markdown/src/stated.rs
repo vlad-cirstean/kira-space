@@ -90,7 +90,11 @@ impl Shapes {
                     shapes.slices += usize::from(group.contains("-slice-"));
                 }
                 "text" => {
-                    let said: String = node.descendants().filter_map(|n| n.text()).collect();
+                    let said: String = node
+                        .descendants()
+                        .filter(roxmltree::Node::is_text)
+                        .filter_map(|n| n.text())
+                        .collect();
                     let said = said.trim();
                     if !said.is_empty() {
                         shapes.labels.push(said.to_owned().into());

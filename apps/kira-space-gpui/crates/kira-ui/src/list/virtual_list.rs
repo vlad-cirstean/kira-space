@@ -2,6 +2,7 @@
 //! keys and Alt+Up/Down reorder. The container holds focus and names the active row, so rows are
 //! plain elements the caller marks.
 
+use crate::ThumbsOf as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -221,6 +222,7 @@ pub struct VirtualList {
     drag_only: bool,
     handle: Option<ListHandle>,
     on_active: Option<OnActive>,
+    on_row_focus: Option<OnRow>,
     on_menu: Option<OnMenu>,
     on_visible: Option<OnVisible>,
     sticky: Option<(usize, RenderPinned)>,
@@ -247,6 +249,7 @@ pub fn virtual_list(
         drag_only: false,
         handle: None,
         on_active: None,
+        on_row_focus: None,
         on_menu: None,
         on_visible: None,
         sticky: None,
@@ -264,6 +267,13 @@ impl VirtualList {
     #[must_use]
     pub fn on_active_change(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
         self.on_active = Some(Rc::new(f));
+        self
+    }
+
+    /// A row that holds its own focus got it from outside the list's keys and clicks.
+    #[must_use]
+    pub fn on_row_focus(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_row_focus = Some(Rc::new(f));
         self
     }
 
@@ -384,8 +394,15 @@ impl RenderOnce for VirtualList {
             }
         }
         let held = self.handle.as_ref().and_then(|h| h.focused_row(window));
-        if let Some(key) = &held {
+        if let Some(key) = &held
+            && state.read(cx).active.as_ref() != Some(key)
+        {
             state.update(cx, |s, _| s.active = Some(key.clone()));
+            if let Some(f) = self.on_row_focus.clone()
+                && let Some(index) = rows.iter().position(|r| &r.key == key)
+            {
+                window.defer(cx, move |window, cx| f(index, window, cx));
+            }
         }
         let (focus, scroll, active_key) = {
             let s = state.read(cx);
@@ -527,6 +544,7 @@ impl RenderOnce for VirtualList {
                 Some(band) => list.with_decoration(band),
                 None => list,
             }
+            .thumbs_of(&scroll)
         };
 
         let handlers = KeyContext {

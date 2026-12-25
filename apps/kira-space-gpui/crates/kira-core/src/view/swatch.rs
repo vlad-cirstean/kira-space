@@ -7,8 +7,10 @@ use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
     StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
 };
+use kira_ui::controls::colour_dot;
 use kira_ui::mark;
-use kira_ui::tokens::colours;
+use kira_ui::overlay::tooltip;
+use kira_ui::tokens::{colours, lengths};
 
 use super::hue;
 use crate::text::t;
@@ -25,33 +27,41 @@ pub fn swatch_row(
         let checked = chosen == name;
         let label = t(cx, hue::label(name), &[]);
         let pick = pick.clone();
-        mark(
-            format!("color-{name}"),
+        let ring = checked.then(|| {
             div()
-                .id(name)
-                .role(Role::RadioButton)
-                .aria_toggled(if checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
-                .aria_label(label)
-                .tab_index(0)
-                .size(px(18.0))
+                .absolute()
+                .inset(px(-4.0))
                 .rounded_full()
                 .border_2()
-                .border_color(if checked {
-                    colours::FG.hsla()
-                } else {
-                    colours::BORDER.hsla()
-                })
-                .when_some(hue::hue(name), |el, colour| el.bg(colour.hsla()))
-                .on_click(move |_, window, cx| pick(name, window, cx)),
-        )
+                .border_color(colours::FG.hsla())
+        });
+        let fill = hue::dot(name);
+        let face = colour_dot(16.0, fill)
+            .relative()
+            .when(fill.is_some(), |el| {
+                el.border_1().border_color(colours::BORDER.hsla())
+            })
+            .children(ring)
+            .id(name)
+            .role(Role::RadioButton)
+            .aria_toggled(if checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            })
+            .aria_label(label.clone())
+            .tab_index(0)
+            .tooltip(tooltip(label, None))
+            .on_click(move |_, window, cx| pick(name, window, cx));
+        mark(format!("color-{name}"), face)
     });
     mark(
         testid.to_owned(),
-        div().flex().flex_wrap().gap(px(6.0)).children(dots),
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(lengths::S_2))
+            .children(dots),
     )
     .into_any_element()
 }

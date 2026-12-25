@@ -496,7 +496,7 @@ fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppCo
     // Without a refinement the rows keep the theme's monospace metrics.
     // Row heights snap to whole pixels.
     assert!(
-        (default_height - theme_size * 1.6).abs() < px(1.),
+        (default_height - theme_size * 1.5).abs() < px(1.),
         "{default_height:?}"
     );
 

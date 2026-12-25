@@ -41,7 +41,7 @@ impl PlanView {
     ) -> impl IntoElement + use<> {
         let task = self
             .board(cx)
-            .and_then(|board| board.tasks.into_iter().find(|t| t.id == card.task_id));
+            .and_then(|board| board.tasks.iter().find(|t| t.id == card.task_id).cloned());
         let row = div()
             .flex()
             .flex_none()

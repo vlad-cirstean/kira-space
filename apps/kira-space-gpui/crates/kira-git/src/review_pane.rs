@@ -99,7 +99,7 @@ impl ReviewView {
         files.iter().map(|e| e.change.path.clone()).collect()
     }
 
-    fn select_file(&mut self, path: &str, origin: FileOrigin, cx: &mut Context<Self>) {
+    pub(crate) fn select_file(&mut self, path: &str, origin: FileOrigin, cx: &mut Context<Self>) {
         self.set_cursor(origin, path.to_owned(), cx);
         match origin {
             FileOrigin::Committed => self
@@ -139,7 +139,7 @@ struct Navigator(WeakEntity<ReviewView>);
 impl ReviewNavigator for Navigator {
     fn adjacent_file(&self, path: &str, dir: Direction, cx: &App) -> Option<String> {
         let view = self.0.upgrade()?;
-        let order = view.read(cx).files_pane.tree.read(cx).ordered_paths(cx);
+        let order = view.read(cx).files_pane.tree.read(cx).ordered_paths();
         let at = order.iter().position(|p| p == path)?;
         let next = match dir {
             Direction::Next => at + 1,

@@ -3,7 +3,7 @@
  * keeps that assignability. No `evaluate`, `route`, `waitForTimeout` or CDP here. */
 import type { Locator, Page, expect as playwrightExpect } from '@playwright/test';
 
-type Opts<T extends (...args: never[]) => unknown, I extends number = 0> = Parameters<T>[I];
+export type Opts<T extends (...args: never[]) => unknown, I extends number = 0> = Parameters<T>[I];
 
 export interface UiBox {
   x: number;

@@ -5,7 +5,7 @@ use gpui::{
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
+use kira_core::view::overlays::open_named_menu;
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::messages::catalog::{automations as msg, common, workbench};
 use kira_query::client;
@@ -105,7 +105,7 @@ impl FileDialog {
                     this.environments = list;
                 }
                 let items = this.environment_menu(cx);
-                open_menu(window, at, items, cx);
+                open_named_menu(window, at, "api-environment-menu", items, cx);
                 cx.notify();
             })
             .ok();

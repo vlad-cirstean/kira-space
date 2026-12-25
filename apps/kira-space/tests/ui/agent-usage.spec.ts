@@ -1,5 +1,5 @@
 import { defaultSettings } from '../support/appConstants';
-import { codicon, expect, style, test, type UiPage, webEval } from './fixtures';
+import { codicon, expect, style, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -70,7 +70,7 @@ test('shows both windows, and the tooltip lists both reset times and the source 
     'aria-label',
     'Usage limits: Five-hour 23% and Weekly 41%',
   );
-  await expect(item(page)).not.toHaveClass(/(^|\s)text-(warn|error)(\s|$)/);
+  expect(await style(item(page), 'color')).toBe(await envColour(page));
   await item(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
   await expect(tip.locator('[data-testid="tooltip-details-title"]')).toHaveText(
@@ -89,18 +89,23 @@ test('shows both windows, and the tooltip lists both reset times and the source 
 });
 
 // Computed colours of the item, its icon and every text-bearing element inside it.
-const widgetColours = (page: UiPage) =>
-  webEval(item(page), (root) => {
-    const colour = (el: Element) => getComputedStyle(el).color;
-    const out = [colour(root)];
-    for (const icon of root.querySelectorAll('.codicon')) out.push(colour(icon));
-    for (const el of root.querySelectorAll('*'))
-      if (Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim()))
-        out.push(colour(el));
-    return out;
-  });
+const widgetColours = async (page: UiPage) => {
+  const parts = [
+    item(page),
+    item(page).locator(codicon('dashboard')),
+    text(page),
+    ...(await page.locator('[data-testid="agent-usage-window"]').all()),
+    ...(await page.locator('[data-testid="agent-usage-label"]').all()),
+    ...(await page.locator('[data-testid="agent-usage-value"]').all()),
+  ];
+  return Promise.all(parts.map((part) => style(part, 'color')));
+};
+// The neighbour draws only its icon while no environment is active, so its ink is the icon's.
 const envColour = (page: UiPage) =>
-  style(page.locator('[data-testid="status-environment"]'), 'color');
+  style(
+    page.locator(`[data-testid="status-environment"] ${codicon('server-environment')}`),
+    'color',
+  );
 
 // Unhovered, every part shares one colour, equal to the neighbouring status item.
 async function expectOneColour(page: UiPage): Promise<string> {
@@ -121,10 +126,7 @@ test('one colour and spaced parts', async ({ relaunch }) => {
     const r = (await page.locator(selector).nth(nth).boundingBox())!;
     return { left: r.x, right: r.x + r.width, width: r.width };
   };
-  const gap = (selector: string) => style(page.locator(selector).first(), 'column-gap');
   // Label to value, then window to window: spacing only.
-  expect(await gap('[data-testid="agent-usage-window"]')).toBe('6px');
-  expect(await gap('[data-testid="agent-usage-text"]')).toBe('16px');
   const label = await box('[data-testid="agent-usage-label"]');
   const value = await box('[data-testid="agent-usage-value"]');
   expect(Math.abs(value.left - label.right - 6)).toBeLessThanOrEqual(0.5);

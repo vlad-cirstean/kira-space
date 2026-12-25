@@ -1,5 +1,6 @@
 //! One step of a proof: its description, its read-only query and its result.
 
+use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -261,7 +262,11 @@ impl StepView {
             Meta::default(),
             say(studio::COMMON_NO_ROWS_EMPTY, cx),
         ));
-        let grid = cx.new(|_| GridView::new(source.clone()).with_marks(GridMarks::CONSOLE_RESULT));
+        let grid = cx.new(|_| {
+            GridView::new(source.clone())
+                .with_marks(GridMarks::CONSOLE_RESULT)
+                .ruled()
+        });
         self._subscriptions.push(
             cx.subscribe_in(&grid, window, |this, _, event, window, cx| match *event {
                 GridEvent::Menu { row, column, at } => {
@@ -467,13 +472,14 @@ impl StepView {
             .overflow_y_scroll()
             .track_scroll(scroll)
             .children(rows)
+            .thumbs_of(scroll)
             .into_any_element()
     }
 
     fn result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         match &self.body {
             None => div().into_any_element(),
-            Some(Body::Grid(grid, _)) => div().size_full().child(grid.clone()).into_any_element(),
+            Some(Body::Grid(grid, _)) => result_grid::framed(grid, cx).into_any_element(),
             Some(Body::Markdown(markdown)) => {
                 div().size_full().child(markdown.clone()).into_any_element()
             }
