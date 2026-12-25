@@ -198,7 +198,7 @@ The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a 
 used to hide. `lint:gpui-style` is red on `own/kira-shell` until M2 draws these with components;
 the baseline stays.
 
-- `kira-shell` (M2): `own/kira-shell` 170, baseline 156. Newly seen sites, under `src/`:
+- `kira-shell` (M2): `own/kira-shell` 169, baseline 156. Newly seen sites, under `src/`:
   `agent_usage.rs:382`, `approvals/card.rs:129`, `approvals/exec_card.rs:289`,
   `approvals/exec_value.rs:86`, `capture_window.rs:322`,
   `config_sync/review.rs:259`, `:328`, `:339`, `:409`, `:419`, `:435`,
@@ -211,3 +211,9 @@ the baseline stays.
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
   `status.rs`. Open.
+- `kira-ops` `docker/panel.rs` resource rows (M4 writer): `list_row` has no screen caller. It needs a
+  caller-supplied focus handle and a note beside the title, then the image, volume and network rows move
+  onto it. Open.
+- `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
+  `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
+  Their callers are under edit. Open.

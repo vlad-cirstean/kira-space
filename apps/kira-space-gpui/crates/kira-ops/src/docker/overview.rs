@@ -3,6 +3,7 @@
 use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
+use kira_i18n::message::Message;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
@@ -19,6 +20,7 @@ use kira_ui::scale::SHARE_BAR_H;
 use kira_ui::scale::SPARK_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
+use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row as cells_row};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -479,9 +481,6 @@ fn inline(kind: InlineKind, words: String) -> AnyElement {
     mark("docker-table-state", inline_state(kind).child(text(words))).into_any_element()
 }
 
-// A name sizes to its text up to here: a shrinking one is measured at passing widths.
-// One column only may grow: a list measures a row unbounded, where two split their content.
-
 fn table_row(
     container: &Container,
     sample: Option<&StatsSample>,
@@ -553,6 +552,8 @@ fn table_row(
         .child(
             div()
                 .flex_none()
+                // A name sizes to its text up to here: a shrinking one is measured at passing
+                // widths.
                 .max_w(px(CONTAINER_NAME_W))
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
@@ -569,6 +570,7 @@ fn table_row(
             false,
             None,
         )))
+        // One column only may grow: a list measures a row unbounded, where two split their content.
         .child(grow().child(name))
         .child(
             div()
@@ -606,59 +608,43 @@ fn table_row(
 }
 
 fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
-    let row = |name: AnyElement, cells: [AnyElement; 3]| {
-        row(Space::S4)
-            .items_stretch()
-            .child(grow().child(name))
-            .children(cells.into_iter().map(|cell| {
-                h_flex()
-                    .items_stretch()
-                    .wide(Width::W24)
-                    .flex_none()
-                    .justify_end()
-                    .child(cell)
-            }))
+    let number = |title: Message| {
+        table_column(t(cx, title, &[]))
+            .width(ColumnWidth::Fixed(Width::W24.px()))
+            .align_end()
     };
-    let empty = || div().into_any_element();
-    let mut table = column(Space::S1).child(row(
-        empty(),
+    let mut lines: Vec<_> = disk_rows(usage)
+        .into_iter()
+        .map(|disk| {
+            let c = disk.category;
+            cells_row([
+                Cell::text(t(cx, disk.label, &[])),
+                Cell::data(bytes(c.size as f64)).testid(format!("docker-disk-{}", disk.key)),
+                Cell::data(format!("{} ({})", c.count, c.active)),
+                Cell::data(bytes(c.reclaimable as f64)),
+            ])
+        })
+        .collect();
+    lines.push(cells_row([
+        Cell::text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])),
+        Cell::data(bytes(usage.total as f64)).testid("docker-disk-total"),
+        Cell::text(""),
+        Cell::text(""),
+    ]));
+    let categories = table(
+        "docker-disk-table",
         [
-            docker::FIELD_SIZE_LABEL,
-            docker::DISK_COUNT_ACTIVE_LABEL,
-            docker::DISK_RECLAIMABLE_LABEL,
-        ]
-        .map(|label| muted_sm(t(cx, label, &[])).into_any_element()),
-    ));
-    for disk in disk_rows(usage) {
-        let c = disk.category;
-        table = table.child(row(
-            text(t(cx, disk.label, &[])).into_any_element(),
-            [
-                mark(
-                    format!("docker-disk-{}", disk.key),
-                    div().child(text(bytes(c.size as f64))),
-                )
-                .into_any_element(),
-                text(format!("{} ({})", c.count, c.active)).into_any_element(),
-                text(bytes(c.reclaimable as f64)).into_any_element(),
-            ],
-        ));
-    }
-    table = table.child(row(
-        text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])).into_any_element(),
-        [
-            mark(
-                "docker-disk-total",
-                div().child(text(bytes(usage.total as f64))),
-            )
-            .into_any_element(),
-            empty(),
-            empty(),
+            table_column(""),
+            number(docker::FIELD_SIZE_LABEL),
+            number(docker::DISK_COUNT_ACTIVE_LABEL),
+            number(docker::DISK_RECLAIMABLE_LABEL),
         ],
-    ));
+    )
+    .rows(lines);
+    let mut out = column(Space::S1).child(categories);
     let volumes = volume_sizes(usage);
     if !volumes.shown.is_empty() {
-        table = table.child(muted_sm(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
+        out = out.child(muted_sm(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
         for volume in volumes.shown {
             let body = layout::row(Space::S4)
                 .items_baseline()
@@ -668,7 +654,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                         .child(text(volume.name.clone())),
                 )
                 .child(text(disk_size_text(volume.size)));
-            table = table.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
+            out = out.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
         }
         if volumes.more > 0 {
             let more = t(
@@ -676,10 +662,10 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                 docker::DISK_MORE_LABEL,
                 &[("count", volumes.more.into())],
             );
-            table = table.child(mark("docker-disk-more", muted_sm(more)));
+            out = out.child(mark("docker-disk-more", muted_sm(more)));
         }
     }
-    table.into_any_element()
+    out.into_any_element()
 }
 
 impl Render for OverviewView {

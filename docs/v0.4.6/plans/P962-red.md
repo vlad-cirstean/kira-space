@@ -72,6 +72,33 @@ Main GPUI rows, rerun on the chapter tip (line numbers have moved since the run 
   cost was the test host's line probe, which re-highlighted the whole document each frame; the product draws no probe.
   It now parses once per text and styles the lines on screen.
 
+## Ten pending cases (proof 9, graph 1)
+
+Run with `KIRA_UI_PENDING=include`. All ten stay in `gpui-pending.json`. No product code or spec changed.
+
+Owner decision, proof screenshot save and copy not ported (`P962-port-audit.md` row F1). Cause: GPUI 0.3 draws a window
+to an image only under `test-support` (`Window::render_to_image`), and `lint:crates` forbids that feature in the app.
+Choices: guard exception, gpui patch or operating system capture, or drop the feature. A screenshot button that cannot
+capture would be a stub, so none of the button or menu is ported.
+
+| Case | First failing step | What it needs |
+|---|---|---|
+| `proof-copy-all` copy puts every tab on the clipboard | no `proof-shot` | button, capture, clip calls |
+| `proof-copy-all` menu saves when copy is the default | no `proof-shot-more` | menu, capture, `SaveJpegTo` |
+| `proof-copy-all` failed copy shows the error | no `proof-shot` | button, capture, status strip |
+| `proof-copy-all` save stays the default | no `proof-shot` | button and menu only; same decision |
+| `proof-window` missing location | no `proof-shot` | button and status strip; no capture on this path |
+| `proof-window` saving does not wait on a failed step | no `proof-shot` | capture and save |
+| `proof-stale` Reload is off while a screenshot runs | no `proof-shot` | a running capture |
+| `proof-task-band` title bar structure | first action is `proof-folder-open`, spec expects `proof-shot` | the button |
+
+- `ade-v2-proof-chain` markdown step at full height: missing mark tooling. The spec finds the drawing by
+  `[aria-roledescription]`, which mermaid puts on its SVG. GPUI draws the diagram as an image, marks have no such
+  attribute, and gpui 0.3 has no builder for it. The behaviour is there: with the locator swapped to `diagram-svg` in a
+  temporary edit, the case passes (body 313 px, not clipped, drawing 247 px).
+- `graph-blank-rows` relayout race: needs a browser. It probes the browser layout worker (`installLayoutWorkerProbe`
+  calls `webPage`), and GPUI lays the graph out in place.
+
 ## Web driver (15 failed)
 
 All 15 fail again in one rerun with 1 worker. Causes not debugged; no comparison with an older tree.

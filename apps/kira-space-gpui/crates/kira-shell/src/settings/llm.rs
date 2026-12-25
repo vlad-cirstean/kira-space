@@ -799,7 +799,7 @@ impl LlmPane {
             let diff = cx.new(|cx| DiffView::new(original, shown, EditorLanguage::Text, cx));
             self.diff = Some((view.id.clone(), modified, diff));
         }
-        let mut frame = div().h(px(scale::PROMPT_EDITOR_H));
+        let mut frame = div().h(px(scale::LIST_MAX_H));
         if let Some((_, _, diff)) = &self.diff {
             frame = frame.child(diff.clone());
         }

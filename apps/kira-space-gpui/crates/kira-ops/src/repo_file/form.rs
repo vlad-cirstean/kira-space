@@ -521,8 +521,7 @@ impl RepoFile {
             },
             cx,
         );
-        let body = column(Space::S3)
-            .gap_by(Space::S2)
+        let body = column(Space::S2)
             .child(
                 row(Space::S2)
                     .child(div().wide(Width::W40).child(name))
@@ -661,8 +660,7 @@ impl RepoFile {
 
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.choices = Rc::new(Choices::read(cx));
-        let out = column(Space::S3)
-            .gap_by(Space::S4)
+        let out = column(Space::S4)
             .text_color(colours::FG.hsla())
             .child(self.repository(window, cx))
             .child(self.worktrees(window, cx))
