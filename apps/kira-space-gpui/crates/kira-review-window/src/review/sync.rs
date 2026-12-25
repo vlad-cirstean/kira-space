@@ -1,6 +1,7 @@
 //! The strip of the header that says where the branch and its base stand against the remote, with
 //! Fetch and a fast-forward of the side that is behind.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -8,7 +9,7 @@ use std::time::Duration;
 use super::error_line;
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -285,7 +286,7 @@ pub(super) fn hinted_pill(
     div()
         .id(SharedString::from(format!("{testid}-hint")))
         .flex_none()
-        .tooltip(tooltip(hint.into(), None))
+        .delayed_tooltip(tooltip(hint.into(), None))
         .child(pill)
 }
 

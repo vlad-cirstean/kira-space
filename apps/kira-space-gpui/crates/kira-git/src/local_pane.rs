@@ -18,6 +18,7 @@ use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
 use kira_ui::controls::{AlertVariant, alert, badge, focus_for, pressable};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
@@ -269,7 +270,7 @@ impl RepoGraphView {
                 .truncate()
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
-                .tooltip(tooltip(paths, None))
+                .delayed_tooltip(tooltip(paths, None))
                 .child(text(label)),
         ));
         Some(

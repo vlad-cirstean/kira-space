@@ -13,6 +13,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -75,7 +76,7 @@ impl TaskTag {
             .role(Role::Image)
             .aria_label(SharedString::from(label.clone()))
             .text_color(tone_colour(tone).hsla())
-            .tooltip(tooltip_of(tooltip_card(label).hint(tip)))
+            .delayed_tooltip(tooltip_of(tooltip_card(label).hint(tip)))
             .child(icon(glyph).size(13.0));
         mark("ade-tag", body)
             .kind(kind)
@@ -141,7 +142,7 @@ impl PlanView {
                 let what = [("what", Arg::Text(card.waiting_on.clone()))];
                 tip = tip.hint(t(cx, space::ADE_WAITING_ON_WHAT_LABEL, &what));
             }
-            cell.tooltip(tooltip_of(tip))
+            cell.delayed_tooltip(tooltip_of(tip))
         });
         mark("ade-status-cell", cell)
     }

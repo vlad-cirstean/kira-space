@@ -173,8 +173,7 @@ export const apiControl = {
         itemId,
         name,
         request,
-        expect: expect?.request ?? null,
-        expectName: expect?.name ?? null,
+        ...(expect && { expect: expect.request, expectName: expect.name }),
       }),
     ),
   // GetRequest/SaveRequest's own gRPC siblings.
@@ -191,8 +190,7 @@ export const apiControl = {
         itemId,
         name,
         request,
-        expect: expect?.request ?? null,
-        expectName: expect?.name ?? null,
+        ...(expect && { expect: expect.request, expectName: expect.name }),
       }),
     ),
   collectionsCreateCollection: (name: string): Promise<WailsModels.CollectionSummary> =>

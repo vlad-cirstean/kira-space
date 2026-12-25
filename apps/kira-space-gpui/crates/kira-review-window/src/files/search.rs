@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -13,7 +14,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, HighlightStyle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::tabs::repo::Reveal;
@@ -520,7 +521,7 @@ fn file_row(
     let cut = group.truncated.then(|| {
         let plus = muted("+")
             .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
-            .tooltip(kira_ui::overlay::tooltip(cut_tip, None));
+            .delayed_tooltip(kira_ui::overlay::tooltip(cut_tip, None));
         mark("ade-files-search-cut", plus)
     });
     let row = body

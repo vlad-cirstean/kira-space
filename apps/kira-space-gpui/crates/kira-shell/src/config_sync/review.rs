@@ -4,6 +4,10 @@
 use kira_core::text::short_sha;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
@@ -158,20 +162,9 @@ impl ReviewWindow {
         } else {
             &row.repo
         };
-        let muted = |content: String| {
-            div()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(content))
-        };
-        let mut head = kira_ui::row(Space::S2).child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_data()
-                .child(text(unit_key(row))),
-        );
+        let muted = |content: String| muted(content).truncate();
+        let mut head =
+            kira_ui::row(Space::S2).child(data_text(unit_key(row)).flex_1().min_w_0().truncate());
         if row.runs_commands {
             head = head.child(mark(
                 "config-sync-row-runs",
@@ -208,9 +201,7 @@ impl ReviewWindow {
         if !row.problem.is_empty() {
             select = select.child(mark(
                 format!("config-sync-row-problem-{id}"),
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(row.problem.clone())),
+                toned(Tone::Error, row.problem.clone()),
             ));
         }
         if !row.unset_secrets.is_empty() {
@@ -334,10 +325,8 @@ impl ReviewWindow {
                 modules.push(&row.module);
             }
         }
-        let mut list = div()
+        let mut list = column(Space::S0)
             .id("config-sync-list")
-            .flex()
-            .flex_col()
             .flex_none()
             .w(px(kira_ui::scale::REVIEW_LIST_W))
             .min_h_0()
@@ -352,11 +341,7 @@ impl ReviewWindow {
                     .pad_y(Space::S1)
                     .bg(colours::BG_CHROME.hsla())
                     .child(text(module_label(module, cx)))
-                    .child(
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(held.len().to_string())),
-                    ),
+                    .child(muted(held.len().to_string())),
             );
             for row in held {
                 list = list.child(self.unit(row, cx));
@@ -381,7 +366,7 @@ impl ReviewWindow {
             .size_full()
             .min_h_0()
             .child(list.thumbs())
-            .child(div().flex_1().min_w_0().min_h_0().child(diff))
+            .child(spacer().min_w_0().min_h_0().child(diff))
             .into_any_element()
     }
 }
@@ -421,10 +406,8 @@ impl Render for ReviewWindow {
                         .ok();
                 }
             });
-        let title = div()
-            .flex()
+        let title = row(Space::S0)
             .flex_none()
-            .items_center()
             .tall(Height::TitleBar)
             .pl(px(kira_ui::scale::TITLEBAR_INSET_LEFT))
             .bg(colours::BG_CHROME.hsla())
@@ -433,9 +416,7 @@ impl Render for ReviewWindow {
                 div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
             ));
         let content = self.content(preview, cx);
-        let mut view = div()
-            .flex()
-            .flex_col()
+        let mut view = column(Space::S0)
             .size_full()
             .bg(colours::BG.hsla())
             .child(title);
@@ -450,7 +431,7 @@ impl Render for ReviewWindow {
         }
         mark(
             "config-sync-window",
-            view.child(div().flex_1().min_h_0().child(content)).child(
+            view.child(spacer().min_h_0().child(content)).child(
                 row(Space::S2)
                     .flex_none()
                     .pad_x(Space::S3)
@@ -458,7 +439,7 @@ impl Render for ReviewWindow {
                     .border_t(px(HAIRLINE))
                     .border_color(colours::BORDER.hsla())
                     .child(mark("config-sync-commit", div().child(text(footer_commit))))
-                    .child(div().flex_1())
+                    .child(spacer())
                     .child(cancel)
                     .child(pull),
             ),

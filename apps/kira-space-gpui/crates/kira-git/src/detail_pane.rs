@@ -5,6 +5,7 @@ use gpui_component::v_flex;
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Height;
 use kira_ui::scale::Radius;
@@ -518,7 +519,7 @@ impl CommitPane {
                     .id("commit-age")
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
-                    .tooltip(kira_ui::overlay::tooltip(
+                    .delayed_tooltip(kira_ui::overlay::tooltip(
                         format::absolute_utc(seconds),
                         Option::<SharedString>::None,
                     ))

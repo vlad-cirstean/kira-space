@@ -2,8 +2,11 @@
 //! read on open and written at once, outside the draft.
 
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 
@@ -21,8 +24,6 @@ use kira_ui::forms::form_switch;
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{FILE_HANDLERS_SERVICE_SET, FILE_HANDLERS_SERVICE_STATUS};
 use kira_wire::filehandlers::{ExtStatus, Group, SetArgs, StatusResult};
-
-use super::muted;
 
 pub(crate) struct FileTypesPane {
     status: super::Followed<StatusResult>,
@@ -106,11 +107,11 @@ impl FileTypesPane {
             format!("file-types-row-{name}"),
             row(Space::S3)
                 .child(switch)
-                .child(div().font_data().child(text(format!(".{name}"))))
-                .child(div().flex_1())
+                .child(data_text(format!(".{name}")))
+                .child(spacer())
                 .child(mark(
                     format!("file-types-handler-{name}"),
-                    div().child(muted(handler)),
+                    div().child(hint(handler)),
                 )),
         )
         .into_any_element()
@@ -148,11 +149,11 @@ impl FileTypesPane {
             available,
             cx,
         );
-        let mut head = div().flex().flex_col().child(text(label));
+        let mut head = column(Space::S0).child(text(label));
         if selves > 0 && !on {
             head = head.child(mark(
                 format!("file-types-some-{id}"),
-                div().child(muted(t(
+                div().child(hint(t(
                     cx,
                     space::SETTINGS_FILE_TYPES_SOME_STATUS,
                     &[("count", selves.into())],
@@ -212,7 +213,7 @@ impl Render for FileTypesPane {
         let status = state.as_ref().and_then(|s| s.data).cloned();
         let failed = state.as_ref().and_then(|s| s.error).map(error_text);
         let mut view =
-            column(Space::S4).child(muted(t(cx, space::SETTINGS_FILE_TYPES_DESCRIPTION, &[])));
+            column(Space::S4).child(hint(t(cx, space::SETTINGS_FILE_TYPES_DESCRIPTION, &[])));
         if status.as_ref().is_some_and(|s| !s.supported) {
             return view.child(mark(
                 "file-types-unsupported",

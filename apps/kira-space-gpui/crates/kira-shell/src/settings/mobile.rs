@@ -2,6 +2,10 @@
 //! act on a running server, so they bypass the dialog's draft.
 
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -28,7 +32,6 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
     MOBILE_ACCESS_SERVICE_SET_AGENT_INPUT_ENABLED, MOBILE_ACCESS_SERVICE_SET_DEVICE_PERMISSIONS,
@@ -39,7 +42,7 @@ use kira_wire::bridge::{
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
 
-use super::{ask, muted};
+use super::ask;
 
 const PORTS: (i64, i64) = (1024, 65535);
 /// How often a phone's expiry is read again.
@@ -181,13 +184,11 @@ impl MobilePane {
 
     fn enabled_row(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_ENABLED_LABEL, &[]);
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(text(label.clone()))
-            .child(muted(t(
+            .child(hint(t(
                 cx,
                 space::SETTINGS_MOBILE_ACCESS_ENABLED_DESCRIPTION,
                 &[],
@@ -195,9 +196,7 @@ impl MobilePane {
         if !status.error.is_empty() {
             body = body.child(mark(
                 "mobile-access-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(status.error.clone())),
+                toned(Tone::Error, status.error.clone()),
             ));
         }
         let pane = cx.weak_entity();
@@ -265,7 +264,7 @@ impl MobilePane {
                 &[],
             ),
         };
-        set = set.child(mark("mobile-access-current", muted(current)));
+        set = set.child(mark("mobile-access-current", hint(current)));
         let can_trust = status.current.as_ref().is_some_and(|now| {
             status.trusted.as_ref().is_none_or(|was| {
                 was.subnet != now.subnet
@@ -358,14 +357,12 @@ impl MobilePane {
         let pane = cx.weak_entity();
         let mut field = column(Space::S1)
             .items_start()
-            .child(muted(t(cx, common::PORT_LABEL, &[])))
+            .child(hint(t(cx, common::PORT_LABEL, &[])))
             .child(number_stepper("mobile-access-port", &self.port));
         if let Some(error) = &error {
             field = field.child(mark(
                 "mobile-access-port-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.clone())),
+                toned(Tone::Error, error.clone()),
             ));
         }
         field
@@ -459,16 +456,14 @@ impl MobilePane {
         } else {
             device.label.clone()
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(div().truncate().child(text(name.clone())))
-            .child(muted(seen))
+            .child(hint(seen))
             .child(mark(
                 format!("mobile-device-expires-{}", device.id),
-                muted(expires),
+                hint(expires),
             ));
         let count = self
             .phones
@@ -559,7 +554,7 @@ impl MobilePane {
         if devices.is_empty() {
             list = list.child(mark(
                 "mobile-devices-empty",
-                muted(t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_NONE_EMPTY, &[])),
+                hint(t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_NONE_EMPTY, &[])),
             ));
         }
         for device in &devices {
@@ -605,7 +600,7 @@ impl Render for MobilePane {
                             &[("url", status.app_url.clone().into())],
                         ),
                     ))
-                    .child(div().font_data().child(text(status.app_url.clone()))),
+                    .child(data_text(status.app_url.clone())),
             ));
         }
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_LABEL, &[]);
@@ -629,13 +624,11 @@ impl Render for MobilePane {
                         }),
                 )
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
+                    column(Space::S0)
                         .flex_1()
                         .min_w_0()
                         .child(text(label))
-                        .child(muted(t(
+                        .child(hint(t(
                             cx,
                             space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_DESCRIPTION,
                             &names,

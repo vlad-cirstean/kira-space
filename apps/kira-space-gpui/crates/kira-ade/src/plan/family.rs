@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -43,7 +44,7 @@ pub(crate) fn parent_chip(
         .flex()
         .min_w_0()
         .max_w(px(160.))
-        .tooltip(tooltip_of(tooltip_card(title.clone()).hint(hint)))
+        .delayed_tooltip(tooltip_of(tooltip_card(title.clone()).hint(hint)))
         .child(chip);
     if parent.archived {
         return mark("ade-parent-chip", body)
@@ -83,7 +84,7 @@ pub(crate) fn orchestrator_badge(
     let body = div()
         .id(SharedString::from(format!("ade-orchestrator-{owner}")))
         .flex_none()
-        .tooltip(tooltip_of(tooltip_card(label.clone()).hint(hint)))
+        .delayed_tooltip(tooltip_of(tooltip_card(label.clone()).hint(hint)))
         .child(chip);
     mark("ade-orchestrator-badge", body)
         .role(Role::Image, label)

@@ -2,8 +2,11 @@
 //! while nothing runs.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::scale;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
@@ -28,7 +31,6 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE_STOP};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::{IdArgs, Run};
@@ -173,14 +175,8 @@ impl RunningOps {
                 ),
                 None => t(cx, workbench::STATUS_BAR_OPS_NOT_STOPPABLE_TOOLTIP, &[]),
             };
-            let muted = |content: String| {
-                div()
-                    .truncate()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(content))
-            };
-            let words = div()
-                .flex_1()
+            let muted = |content: String| muted(content).truncate();
+            let words = spacer()
                 .min_w_0()
                 .child(div().truncate().child(text(row.label)))
                 .children((!row.detail.is_empty()).then(|| muted(row.detail)));
@@ -221,10 +217,8 @@ impl RunningOps {
                 &[],
             ))))
             .child(
-                div()
+                column(Space::S0)
                     .id("status-ops-list")
-                    .flex()
-                    .flex_col()
                     .max_h(px(scale::LIST_MAX_H))
                     .overflow_y_scroll()
                     .children(list)

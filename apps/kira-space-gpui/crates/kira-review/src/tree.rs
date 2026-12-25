@@ -3,6 +3,7 @@
 //! as well as a whole list.
 
 use kira_ui::controls::DATA_FONT;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -341,7 +342,7 @@ fn row(
                         .text_scale(TextSize::Sm)
                         .line_height(relative(1.0))
                         .text_color(status.tone.token().hsla())
-                        .tooltip(tooltip(status.tip.clone(), None))
+                        .delayed_tooltip(tooltip(status.tip.clone(), None))
                         .child(text(status.letter));
                     el.child(
                         mark(format!("{testid}-status"), letter)

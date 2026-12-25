@@ -278,10 +278,8 @@ fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -
 
 /// The title bar draws its glyphs at their design size, as the web's.
 fn title_glyph(glyph: &'static str) -> Div {
-    div()
+    row(Space::S0)
         .size(px(scale::ICON_BOX))
-        .flex()
-        .items_center()
         .justify_center()
         .child(icon(glyph).size(scale::ICON_BOX))
 }
@@ -314,9 +312,7 @@ impl Render for TitleBar {
         if self.win.role(cx) == WindowRole::OpenedFiles {
             return mark(
                 "titlebar",
-                div()
-                    .flex()
-                    .items_center()
+                row(Space::S0)
                     .size_full()
                     .pl(px(scale::TITLEBAR_INSET_LEFT))
                     .bg(colours::BG_CHROME.hsla())
@@ -328,20 +324,16 @@ impl Render for TitleBar {
             .into_any_element();
         }
         // The switcher sits on the bar's own centre, whatever stands left and right of it.
-        let switcher = div()
+        let switcher = row(Space::S0)
             .absolute()
             .top_0()
             .bottom_0()
             .left_0()
             .right_0()
-            .flex()
-            .items_center()
             .justify_center()
             .child(self.switcher(cx));
-        let bar = div()
+        let bar = row(Space::S0)
             .relative()
-            .flex()
-            .items_center()
             .size_full()
             .pl(px(scale::TITLEBAR_INSET_LEFT))
             .pr(Space::S3.px())

@@ -205,9 +205,10 @@ async function buildMergeView(): Promise<void> {
   diffEditor.setModel({ original: originalModel, modified: modifiedModel });
   // Text seam for tests/ui: the diff sides are plain Monaco sub-editors, lacking
   // `data-kira-editor-text`.
-  if (__KIRA_DEBUG_HOOKS__ && mergeHostRef.value) {
-    mergeHostRef.value.setAttribute('data-kira-diff-original-text', originalModel.getValue());
-    mergeHostRef.value.setAttribute('data-kira-diff-modified-text', modifiedModel.getValue());
+  const merge = mergeHostRef.value?.querySelector('.monaco-diff-editor');
+  if (__KIRA_DEBUG_HOOKS__ && merge) {
+    merge.setAttribute('data-kira-diff-original-text', originalModel.getValue());
+    merge.setAttribute('data-kira-diff-modified-text', modifiedModel.getValue());
   }
 }
 

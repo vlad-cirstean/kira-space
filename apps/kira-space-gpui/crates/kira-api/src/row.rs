@@ -13,6 +13,7 @@ use kira_studio::api::tree::Row;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
@@ -182,7 +183,7 @@ pub(crate) fn render(
                     .id("name")
                     .min_w_0()
                     .truncate()
-                    .tooltip(tooltip(tip, None))
+                    .delayed_tooltip(tooltip(tip, None))
                     .child(matched_text(&row.name, query).mark_highlights("text-mark")),
             )
         }

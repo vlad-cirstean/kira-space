@@ -2,6 +2,7 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -417,7 +418,9 @@ impl FiltersDialog {
             .min_w_0()
             .items_center()
             .gap(px(lengths::S_2))
-            .when_some(reason, |el, reason| el.tooltip(tooltip(reason, None)))
+            .when_some(reason, |el, reason| {
+                el.delayed_tooltip(tooltip(reason, None))
+            })
             .child(check)
             .child(
                 div()

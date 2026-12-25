@@ -11,6 +11,8 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::hint;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
@@ -18,10 +20,9 @@ use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{GIT_HOST_SERVICE_TOOLS, Tool, ToolsArgs};
-
-use super::muted;
 
 pub(crate) struct CliToolsPane {
     tools: Vec<Tool>,
@@ -81,14 +82,14 @@ impl CliToolsPane {
                     .flex()
                     .items_center()
                     .gap_by(Space::S3)
-                    .child(div().flex_1().child(text(tool.label.clone())))
+                    .child(spacer().child(text(tool.label.clone())))
                     .child(
                         badge(format!("cli-tool-status-{provider}"))
                             .variant(variant)
                             .label(t(cx, state, &[])),
                     ),
             )
-            .child(muted(tool.cli.clone()));
+            .child(hint(tool.cli.clone()));
         let s = &tool.status;
         let details: Vec<String> = [&s.version, &s.account, &s.site]
             .into_iter()
@@ -102,7 +103,7 @@ impl CliToolsPane {
                     .flex()
                     .flex_wrap()
                     .gap_by(Space::S4)
-                    .children(details.into_iter().map(muted)),
+                    .children(details.into_iter().map(kira_ui::controls::hint)),
             ));
         }
         if s.kind != "ok" && !s.reason.is_empty() {
@@ -122,15 +123,9 @@ impl CliToolsPane {
                 step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
             let command = step.command.clone();
             steps = steps.child(
-                div().flex().flex_col().child(muted(label)).child(
+                column(Space::S0).child(hint(label)).child(
                     row(Space::S2)
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .font_data()
-                                .child(text(step.command.clone())),
-                        )
+                        .child(data_text(step.command.clone()).flex_1().min_w_0())
                         .child(
                             action_button(format!("cli-tool-copy-{provider}-{}", step.purpose))
                                 .label(t(cx, common::COPY_COMMAND_LABEL, &[]))
@@ -165,7 +160,7 @@ impl CliToolsPane {
 impl Render for CliToolsPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut view =
-            column(Space::S4).child(muted(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
+            column(Space::S4).child(hint(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
         if let Some(error) = self.probe.error().or_else(|| self.opening.error()) {
             view = view.child(mark(
                 "cli-tools-error",

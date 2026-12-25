@@ -11,10 +11,11 @@ use kira_core::view::approval::detail_row;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::column;
 use kira_ui::controls::DATA_FONT;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use serde::Deserialize;
 
@@ -83,10 +84,7 @@ struct Command(String);
 
 impl Render for Command {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let code = div()
-            .min_w_0()
-            .font_family(DATA_FONT)
-            .child(text(self.0.clone()));
+        let code = data_text(self.0.clone()).min_w_0();
         mark("db-mcp-approval-script-command", code)
     }
 }
@@ -110,15 +108,11 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
             .flex()
             .gap_by(Space::S2)
             .font_family(DATA_FONT)
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(v.name.clone())),
-            )
+            .child(muted(v.name.clone()))
             .child(div().min_w_0().child(text(shown)));
         mark(format!("{row}-{}", v.name), line)
     });
-    div().child(mark(testid, div().flex().flex_col().children(lines)))
+    div().child(mark(testid, column(Space::S0).children(lines)))
 }
 
 impl Render for Details {

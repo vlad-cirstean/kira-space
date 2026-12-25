@@ -1,6 +1,7 @@
 //! The grid: a row per name, a column per file, and the menus of its rows and columns.
 
 use kira_ui::ThumbsOf as _;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -918,7 +919,7 @@ impl EnvironmentsView {
                         div()
                             .id(SharedString::from(format!("note-{name}")))
                             .text_color(colours::FG_SUBTLE.hsla())
-                            .tooltip(kira_ui::overlay::tooltip_of(
+                            .delayed_tooltip(kira_ui::overlay::tooltip_of(
                                 kira_ui::overlay::tooltip_card(description),
                             ))
                             .child(kira_ui::icon("note").size(12.0)),
