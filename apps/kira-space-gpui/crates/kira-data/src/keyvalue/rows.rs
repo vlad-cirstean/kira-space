@@ -118,8 +118,8 @@ impl KeyValuePane {
         }
         // The web centres the two cells as one line of text each, not the row's height.
         let (field, value) = (
-            field.self_center().line_height(px(18.0)),
-            value.self_center().line_height(px(18.0)),
+            field.h_auto().self_center().line_height(px(18.0)),
+            value.h_auto().self_center().line_height(px(18.0)),
         );
         let selected = self.selected == Some(at);
         let row = option_row(("keyvalue-row", at), selected, stop)
