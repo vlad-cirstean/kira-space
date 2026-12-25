@@ -533,6 +533,10 @@ impl RenderOnce for ActionButton {
         if let Some(aria) = aria {
             marked = marked.data("keyshortcuts", aria);
         }
+        // The web's button carries this slot unless its caller names another.
+        if !self.data.iter().any(|(name, _)| name == "slot") {
+            marked = marked.data("slot", "button");
+        }
         for (name, value) in self.data {
             marked = marked.data(&name, value);
         }
