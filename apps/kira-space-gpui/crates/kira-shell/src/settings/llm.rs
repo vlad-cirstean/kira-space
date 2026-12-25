@@ -27,13 +27,15 @@ use gpui::{
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::prompts::llm_drafts::LlmPromptDrafts;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_editor::{
     Diagnostic, Diagnostics, DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
 };
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{self, common, llm_prompts as prompts};
-use kira_query::{client, hub};
+use kira_query::client::{self, CallError};
+use kira_query::hub;
 use kira_ui::controls::{AlertVariant, InlineKind};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
@@ -141,7 +143,7 @@ struct Argument {
 pub(super) struct LlmPane {
     /// Names the agent in the texts.
     info: super::Followed<Info>,
-    list: Option<Result<Rc<PromptList>, String>>,
+    list: Option<Result<Rc<PromptList>, CallError>>,
     pub(super) drafts: LlmPromptDrafts,
     selected: Option<String>,
     /// The detail column's scroll, marked so a field below the fold can be reached.
@@ -184,7 +186,7 @@ impl LlmPane {
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
             this.update(cx, |this, cx| {
-                this.list = Some(answer.map(Rc::new).map_err(|error| error.to_string()));
+                this.list = Some(answer.map(Rc::new));
                 // A saved prompt renders anew.
                 this.previews.clear();
                 cx.notify();
@@ -837,9 +839,22 @@ fn arguments_of<'a>(all: &'a [PromptView], parent: &str) -> Vec<&'a PromptView> 
 impl Render for LlmPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let list = match &self.list {
-            None => return inline_state(InlineKind::Loading).into_any_element(),
+            None => {
+                let loading = query_state(QueryVariant::Inline, QueryState::Loading, cx);
+                return loading.element();
+            }
             Some(Err(error)) => {
-                return error_line("llm-prompts-error", error.clone());
+                let view = cx.weak_entity();
+                let failed = query_failed(error, move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.list = None;
+                        this.load(cx);
+                        cx.notify();
+                    })
+                    .ok();
+                });
+                let failed = query_state(QueryVariant::Inline, failed, cx);
+                return failed.error_testid("llm-prompts-error").element();
             }
             Some(Ok(list)) => list.clone(),
         };

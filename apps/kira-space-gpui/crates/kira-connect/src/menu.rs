@@ -1,14 +1,15 @@
 //! The context menus of the tree. A failure shows on the row it was asked from.
 
-use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, Task};
+use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, Task, WindowId};
 use kira_core::actions::Actions;
 use kira_core::announce::announce;
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -38,7 +39,8 @@ pub(crate) struct Ctx {
     pub(crate) dialogs: Entity<Dialogs>,
     pub(crate) tabs: Entity<TabsStore>,
     pub(crate) uploads: Entity<Uploads>,
-    pub(crate) confirm: Option<Entity<ConfirmDialog>>,
+    /// The window a question is asked in.
+    pub(crate) window: WindowId,
 }
 
 /// The row a failure is shown on.
@@ -395,27 +397,6 @@ fn reveal_uri(at: At, name: String, confirmed: bool, cx: &mut App) {
     .detach();
 }
 
-/// Asks in the window's confirm dialog and acts on a yes.
-fn ask(mut at: At, question: Question, yes: impl FnOnce(At, &mut App) + 'static, cx: &mut App) {
-    // The dialog keeps the answer: a strong handle to itself inside it would never be freed.
-    let Some(dialog) = at.ctx.confirm.take() else {
-        return;
-    };
-    let weak = dialog.downgrade();
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    at.ctx.confirm = weak.upgrade();
-                    yes(at, cx);
-                }
-            },
-            cx,
-        );
-    });
-}
-
 fn confirm_reveal(at: At, name: String, cx: &mut App) {
     let title = t(cx, studio::PROJECT_URI_REVEAL_CONFIRM_TITLE, &[]);
     let message = t(
@@ -424,16 +405,10 @@ fn confirm_reveal(at: At, name: String, cx: &mut App) {
         &[("name", name.clone().into())],
     );
     let label = t(cx, common::ACTION_REVEAL_LABEL, &[]);
-    let reveal = move |at, cx: &mut App| reveal_uri(at, name, true, cx);
-    let question = Question {
-        title,
-        message,
-        confirm_label: label,
-        tone: Tone::Primary,
-        secondary_label: String::new(),
-        run: None,
-    };
-    ask(at, question, reveal, cx);
+    let question = Question::plain(title, message, label);
+    ask(question, at.ctx.window, cx, move |cx| {
+        reveal_uri(at, name, true, cx);
+    });
 }
 
 fn confirm_delete(at: At, name: &str, cx: &mut App) {
@@ -444,12 +419,12 @@ fn confirm_delete(at: At, name: &str, cx: &mut App) {
     );
     let title = t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]);
     let message = format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]));
-    let delete = |at: At, cx: &mut App| {
+    let question = Question::delete(title, message, cx);
+    ask(question, at.ctx.window, cx, move |cx| {
         let id = at.connection_id.clone();
         let task = at.ctx.connections.update(cx, |c, cx| c.delete(&id, cx));
         at.watch(task, cx);
-    };
-    ask(at, Question::delete(title, message, cx), delete, cx);
+    });
 }
 
 /// Opens on the row's own path, so the dialog starts expanded there.

@@ -9,7 +9,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::run_later;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -19,7 +19,7 @@ use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
 use kira_wire::execcmd::Action;
@@ -392,7 +392,7 @@ impl Render for RuleDialog {
         let targets = self.targets(cx);
         let label = |message: Message| t(cx, message, &[]);
         let weak = cx.weak_entity();
-        let mut view = dialog("exec-rule-dialog", title, label(common::ACTION_CLOSE_LABEL))
+        let mut view = framed("exec-rule-dialog", title, cx)
             .close_testid("exec-rule-close")
             .size(DialogSize::Lg)
             .top(self.top)

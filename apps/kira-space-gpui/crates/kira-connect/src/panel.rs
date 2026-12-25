@@ -17,7 +17,7 @@ use kira_core::mode::ModeStore;
 use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays::{OverlayRegistry, open_menu};
+use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
@@ -79,8 +79,6 @@ impl ProjectPanel {
     ) -> Self {
         let tree = Tree::shared(cx);
         let connections = Connections::shared(cx);
-        let confirm =
-            OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm);
         let (search, typed) = SearchField::new(
             window,
             cx,
@@ -109,7 +107,7 @@ impl ProjectPanel {
                 dialogs,
                 tabs,
                 uploads,
-                confirm,
+                window: window.window_handle().window_id(),
             },
             mode,
             search,

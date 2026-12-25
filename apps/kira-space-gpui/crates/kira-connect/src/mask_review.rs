@@ -13,11 +13,14 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
-use kira_query::key::Key;
+use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::mask::review::{
     ColumnRule, Filter, State, Status, allow, allow_all, applies, effective_filter, rows, shown,
@@ -34,7 +37,7 @@ use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REVIEW_COLUMNS, MaskReviewColumnsArgs};
 use kira_wire::maskreview::{ListedColumn, Listing};
 
-use crate::file_dialog::{FileDialog, danger_question};
+use crate::file_dialog::FileDialog;
 use crate::file_form::note;
 use crate::listing::{Listed, Memo};
 use crate::paint::{mark, text};
@@ -127,13 +130,13 @@ impl FileDialog {
             .unwrap_or_default()
     }
 
-    fn review_switch(&mut self, on: bool, cx: &mut Context<Self>) {
+    fn review_switch(&mut self, on: bool, window: &Window, cx: &mut Context<Self>) {
         if on {
             let live = self.live_columns(cx);
             self.set_reviewed(live.into_iter().map(|c| c.r#ref).collect(), cx);
             return;
         }
-        let question = danger_question(
+        let question = Question::danger(
             t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFF_CONFIRM_TITLE,
@@ -150,7 +153,7 @@ impl FileDialog {
                 &[],
             ),
         );
-        self.confirm_then(question, Self::drop_review, cx);
+        ask_view(question, window, cx, |this, _, cx| this.drop_review(cx));
     }
 
     fn drop_review(&mut self, cx: &mut Context<Self>) {
@@ -221,8 +224,8 @@ impl FileDialog {
             .as_ref()
             .and_then(|s| s.data)
             .is_some_and(|l| l.applicable);
-        let failed = state.as_ref().is_some_and(|s| s.error.is_some());
-        let pending = state.as_ref().is_some_and(|s| s.data.is_none()) && !failed;
+        let failed = state.as_ref().and_then(|s| s.error).cloned();
+        let pending = state.as_ref().is_some_and(|s| s.data.is_none()) && failed.is_none();
         let incomplete = state
             .as_ref()
             .and_then(|s| s.data)
@@ -233,21 +236,27 @@ impl FileDialog {
         let on = self.leaf_of(&["mask_review"]).is_some();
         let filter = effective_filter(self.privacy.review.filter, open);
         view = view.child(self.review_head(on, loaded, open, id.is_some(), cx));
-        if id.is_none() || failed || (!pending && !loaded) {
+        let offline = studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFFLINE_BODY;
+        if id.is_none() || (!pending && failed.is_none() && !loaded) {
             view = view.child(note(
                 "connection-privacy-review-offline",
-                t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_OFFLINE_BODY,
-                    &[],
-                ),
+                t(cx, offline, &[]),
             ));
-        } else if pending {
-            view = view.child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_REFRESH_TOOLTIP,
-                &[],
-            )));
+        } else if pending || failed.is_some() {
+            let loading = studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_REFRESH_TOOLTIP;
+            let retry = |_: &mut Window, cx: &mut App| {
+                let method = Prefix::method(MASK_RULES_SERVICE_REVIEW_COLUMNS);
+                client::invalidate(&method, cx);
+            };
+            let read = match &failed {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            let state = query_state(QueryVariant::Inline, read, cx)
+                .loading_label(t(cx, loading, &[]))
+                .error_label(t(cx, offline, &[]))
+                .error_testid("connection-privacy-review-offline");
+            view = view.child(state.element());
         } else {
             view = view.child(self.review_bar(filter, on, open, cx));
             view = view.child(self.review_list(derived, on, cx));
@@ -313,8 +322,9 @@ impl FileDialog {
                         )
                         .checked(on)
                         .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
-                        .on_change(move |on, _, cx| {
-                            this.update(cx, |this, cx| this.review_switch(on, cx)).ok();
+                        .on_change(move |on, window, cx| {
+                            this.update(cx, |this, cx| this.review_switch(on, window, cx))
+                                .ok();
                         }),
                     )
                     .child(div().pl(Height::Inline.px() + Space::S3.px()).child(hint(t(

@@ -25,6 +25,7 @@ use gpui::{
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::{t, toggle_items};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
@@ -300,10 +301,10 @@ impl ReviewWindow {
 
     fn content(&mut self, preview: Option<Preview>, cx: &mut Context<Self>) -> AnyElement {
         let Some(preview) = preview else {
-            return empty_state(t(cx, space::CONFIG_SYNC_WINDOW_LOADING_LOADING, &[]))
-                .fill(true)
-                .loading(true)
-                .into_any_element();
+            let words = t(cx, space::CONFIG_SYNC_WINDOW_LOADING_LOADING, &[]);
+            return query_state(QueryVariant::Pane, QueryState::Loading, cx)
+                .loading_label(words)
+                .element();
         };
         let rows = Self::rows(&preview);
         if rows.is_empty() {

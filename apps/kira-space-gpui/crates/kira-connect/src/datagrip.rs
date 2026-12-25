@@ -18,6 +18,7 @@ use gpui::{
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -36,7 +37,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
-use crate::dialogs::{Layered, frame};
+use crate::dialogs::Layered;
 use crate::paint::{colours, icon, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
@@ -573,7 +574,7 @@ impl Render for DatagripImport {
             studio::PROJECT_DATA_GRIP_IMPORT_DIALOG_TITLE
         };
         let close = cx.entity().downgrade();
-        let mut view = frame("datagrip-import-dialog", t(cx, title, &[]), cx)
+        let mut view = framed("datagrip-import-dialog", t(cx, title, &[]), cx)
             .size(DialogSize::Xl)
             .fixed_height(true)
             .top(self.top)

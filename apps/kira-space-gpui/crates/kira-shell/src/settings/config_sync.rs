@@ -18,8 +18,10 @@ use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
+use kira_core::dialogs::confirm::Question;
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
@@ -37,7 +39,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::configsync::{ModuleInfo, Status};
 
-use super::ask;
 use crate::config_sync::{ConfigSync, module_label, open_review};
 
 type Modes = SelectState<Vec<Choice>>;
@@ -327,13 +328,18 @@ impl ConfigSyncPane {
                 let title = t(cx, space::SETTINGS_CONFIG_SYNC_REMOVE_CONFIRM_TITLE, &[]);
                 let body = t(cx, space::SETTINGS_CONFIG_SYNC_REMOVE_CONFIRM_BODY, &[]);
                 let confirm = t(cx, common::ACTION_REMOVE_LABEL, &[]);
-                ask(title, body, confirm, window, cx, move |cx| {
-                    pane.update(cx, |pane, cx| {
-                        let call = client::call(CONFIG_SYNC_SERVICE_REMOVE_REPO, [], cx);
-                        pane.change(call, cx);
-                    })
-                    .ok();
-                });
+                ask(
+                    Question::danger(title, body, confirm),
+                    window.window_handle().window_id(),
+                    cx,
+                    move |cx| {
+                        pane.update(cx, |pane, cx| {
+                            let call = client::call(CONFIG_SYNC_SERVICE_REMOVE_REPO, [], cx);
+                            pane.change(call, cx);
+                        })
+                        .ok();
+                    },
+                );
             },
         );
         mark(

@@ -5,7 +5,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use std::rc::Rc;
 
-use crate::dialogs::{Layered, frame, guarded};
+use crate::dialogs::{Layered, guarded};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -13,6 +13,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
@@ -219,7 +220,7 @@ impl Render for NewDialog {
         } else {
             self.engines(cx)
         };
-        let mut view = frame("new-connection-dialog", title, cx)
+        let mut view = framed("new-connection-dialog", title, cx)
             .close_testid("new-connection-close")
             .size(DialogSize::Xxl)
             .fixed_height(true)

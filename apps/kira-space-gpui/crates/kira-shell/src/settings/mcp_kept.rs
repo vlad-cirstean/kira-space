@@ -7,11 +7,13 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
-use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::column;
@@ -34,7 +36,7 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
 use crate::approvals::KeptRow;
 
-use super::{ask, reset_button};
+use super::reset_button;
 
 const RETENTION: (i64, i64) = (5, 240);
 const RETENTION_TESTID: &str = "settings-kept-retention";
@@ -107,27 +109,21 @@ impl KeptPane {
     }
 
     fn clear_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let pane = cx.weak_entity();
-        ask(
+        let question = Question::danger(
             t(cx, studio::SETTINGS_KEPT_CLEAR_ALL_TITLE, &[]),
             t(cx, studio::SETTINGS_KEPT_CLEAR_ALL_BODY, &[]),
             t(cx, common::ACTION_CLEAR_ALL_LABEL, &[]),
-            window,
-            cx,
-            move |cx| {
-                pane.update(cx, |this, cx| {
-                    this.clear.run(
-                        cx,
-                        |this: &mut Self| &mut this.clear,
-                        |cx| client::call(KEPT_VARS_SERVICE_CLEAR_ALL, [(); 0], cx).wait(),
-                        |_, _, cx| {
-                            client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
-                        },
-                    );
-                })
-                .ok();
-            },
         );
+        ask_view(question, window, cx, |this, _, cx| {
+            this.clear.run(
+                cx,
+                |this: &mut Self| &mut this.clear,
+                |cx| client::call(KEPT_VARS_SERVICE_CLEAR_ALL, [(); 0], cx).wait(),
+                |_, _, cx| {
+                    client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
+                },
+            );
+        });
     }
 
     /// Keeps each row's entity, with what it revealed, while its variable is unchanged.
@@ -170,22 +166,15 @@ impl KeptPane {
             );
             return (list.into_any_element(), true);
         }
-        if let Some(error) = state.error {
-            let message = error_text(error);
-            let retry = action_button("query-retry")
-                .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-                .variant(ButtonVariant::Dialog)
-                .size(ButtonSize::KiraLg)
-                .on_press(|_, cx| {
-                    client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
-                });
-            let failed = mark("settings-kept-error", div().child(text(message)));
-            let failed = alert(AlertVariant::Error).child(failed);
-            let column = column(Space::S1);
-            return (column.child(failed).child(retry).into_any_element(), false);
-        }
-        let loading = hint(t(cx, common::STATE_LOADING_LOADING, &[]));
-        (loading.into_any_element(), false)
+        let retry = |_: &mut Window, cx: &mut App| {
+            client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
+        };
+        let read = match state.error {
+            Some(error) => query_failed(error, retry),
+            None => QueryState::Loading,
+        };
+        let read = query_state(QueryVariant::Inline, read, cx).error_testid("settings-kept-error");
+        (read.element(), false)
     }
 
     fn retention_field(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {

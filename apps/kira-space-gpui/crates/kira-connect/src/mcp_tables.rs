@@ -8,15 +8,16 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::Keep;
-use kira_query::key::Key;
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::connections::mcp::lists_tables;
 use kira_ui::forms::{form_checkbox, search_field};
@@ -161,14 +162,10 @@ impl FileDialog {
     }
 
     fn table_list(&mut self, enabled: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let offline = |cx: &App, message| {
-            vec![note("connection-mcp-tables-offline", t(cx, message, &[])).into_any_element()]
-        };
         let Some(id) = self.connection_id(cx) else {
-            return offline(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY,
-            );
+            let unsaved = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY;
+            let unsaved = note("connection-mcp-tables-offline", t(cx, unsaved, &[]));
+            return vec![unsaved.into_any_element()];
         };
         self.tables.listen(
             &id,
@@ -186,20 +183,20 @@ impl FileDialog {
         };
         let state = query.state(cx);
         let Some(listing) = state.data else {
-            if state.error.is_some() {
-                return offline(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_OFFLINE_BODY,
-                );
-            }
-            return vec![
-                hint(t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LOADING_LABEL,
-                    &[],
-                ))
-                .into_any_element(),
-            ];
+            let loading = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LOADING_LABEL;
+            let offline = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_OFFLINE_BODY;
+            let retry = |_: &mut Window, cx: &mut App| {
+                client::invalidate(&Prefix::method(DB_MCP_SERVICE_TABLES), cx);
+            };
+            let read = match state.error {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            let view = query_state(QueryVariant::Inline, read, cx)
+                .loading_label(t(cx, loading, &[]))
+                .error_label(t(cx, offline, &[]))
+                .error_testid("connection-mcp-tables-offline");
+            return vec![view.element()];
         };
         let truncated = listing.truncated;
         let derived = self.derived_tables(cx);

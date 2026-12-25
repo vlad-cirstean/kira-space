@@ -13,11 +13,12 @@ use gpui::{
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Verdict, WherePart};
 use kira_core::text::t;
 use kira_core::view::approval::boxed;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_editor::{EditorLanguage, FittedCode};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_studio::beautify;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingResponse};
@@ -173,7 +174,7 @@ struct ResponseBody {
     subscriptions: Vec<Subscription>,
     /// The result as an editor, when it is JSON.
     code: Option<FittedCode>,
-    error: Option<String>,
+    error: Option<CallError>,
 }
 
 impl ResponseBody {
@@ -187,7 +188,7 @@ impl ResponseBody {
             this.update_in(cx, |this, window, cx| {
                 match answer {
                     Ok(held) => this.hold(held, window, cx),
-                    Err(error) => this.error = Some(error.to_string()),
+                    Err(error) => this.error = Some(error),
                 }
                 cx.notify();
             })
@@ -249,11 +250,22 @@ impl Render for ResponseBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut body = column(Space::S4);
         let Some(held) = self.held.clone() else {
-            let words = self
-                .error
-                .clone()
-                .unwrap_or_else(|| t(cx, common::STATE_LOADING_LOADING, &[]));
-            let state = div().child(text(words));
+            let read = match &self.error {
+                Some(error) => {
+                    let view = cx.weak_entity();
+                    query_failed(error, move |window, cx| {
+                        view.update(cx, |this, cx| {
+                            this.error = None;
+                            this.fetch(window, cx);
+                            cx.notify();
+                        })
+                        .ok();
+                    })
+                }
+                None => QueryState::Loading,
+            };
+            let state = query_state(QueryVariant::Inline, read, cx).element();
+            let state = column(Space::S0).child(state);
             body = body.child(boxed("exec-review-box-state", state));
             return mark("exec-review-body", body);
         };

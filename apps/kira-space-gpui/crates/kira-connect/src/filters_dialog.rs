@@ -23,6 +23,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::capped::CappedList;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
 use kira_studio::Connections;
@@ -35,7 +36,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::model::TreeVisibility;
 
-use crate::dialogs::{Dialogs, Layered, frame, guarded};
+use crate::dialogs::{Dialogs, Layered, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
 use crate::paint::{colours, icon, mark, text};
 use crate::row::group_label;
@@ -590,7 +591,7 @@ impl Render for FiltersDialog {
             self.save.error().map(str::to_owned)
         };
         let save = cx.listener(|this, _: &(), _, cx| this.submit(cx));
-        let view = frame("filters-dialog", title, cx);
+        let view = framed("filters-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Lg)
             .top(self.top)

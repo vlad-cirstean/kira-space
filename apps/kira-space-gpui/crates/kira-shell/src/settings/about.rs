@@ -1,10 +1,12 @@
 //! Settings > About: the product, its version and the repository link.
 
-use gpui::{Context, IntoElement, ParentElement as _, Render, Window, div};
+use gpui::{App, Context, IntoElement, ParentElement as _, Render, Window, div};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::error::error_text;
+use kira_query::client;
+use kira_query::key::Prefix;
 use kira_ui::column;
 use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -34,7 +36,7 @@ impl Render for AboutPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.info.as_ref().map(|q| q.state(cx));
         let info = state.as_ref().and_then(|s| s.data).cloned();
-        let failed = state.as_ref().and_then(|s| s.error).map(error_text);
+        let failed = state.as_ref().and_then(|s| s.error).cloned();
         let mut view = column(Space::S3).child(mark(
             "settings-about-product",
             field_legend(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])),
@@ -62,10 +64,15 @@ impl Render for AboutPane {
                             .on_press(open),
                     ),
                 );
-        } else if let Some(failed) = failed {
-            view = view.child(hint(failed));
         } else {
-            view = view.child(hint(t(cx, common::STATE_LOADING_LOADING, &[])));
+            let retry = |_: &mut Window, cx: &mut App| {
+                client::invalidate(&Prefix::method(APP_SERVICE_INFO), cx);
+            };
+            let read = match &failed {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            view = view.child(query_state(QueryVariant::Inline, read, cx).element());
         }
         if let Some(error) = self.opening.error() {
             view = view.child(hint(error.to_owned()));

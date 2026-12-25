@@ -17,11 +17,13 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
+use kira_core::dialogs::confirm::Question;
 use kira_core::mobile::MobileAccess;
 use kira_core::stores::Shared;
 use kira_core::terminals::mobile::MobileTerminals;
 use kira_core::text::t;
 use kira_core::timer::Interval;
+use kira_core::view::confirm::ask;
 use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
@@ -40,8 +42,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
-
-use super::ask;
 
 const PORTS: (i64, i64) = (1024, 65535);
 /// How often a phone's expiry is read again.
@@ -287,21 +287,23 @@ impl MobilePane {
                     let Some(now) = network.clone() else { return };
                     let pane = trusts.clone();
                     ask(
-                        t(cx, space::SETTINGS_MOBILE_ACCESS_TRUST_CONFIRM_TITLE, &[]),
-                        t(
-                            cx,
-                            space::SETTINGS_MOBILE_ACCESS_TRUST_CONFIRM_BODY,
-                            &[
-                                ("subnet", now.subnet.into()),
-                                ("mac", now.router_mac.into()),
-                            ],
+                        Question::danger(
+                            t(cx, space::SETTINGS_MOBILE_ACCESS_TRUST_CONFIRM_TITLE, &[]),
+                            t(
+                                cx,
+                                space::SETTINGS_MOBILE_ACCESS_TRUST_CONFIRM_BODY,
+                                &[
+                                    ("subnet", now.subnet.into()),
+                                    ("mac", now.router_mac.into()),
+                                ],
+                            ),
+                            t(
+                                cx,
+                                space::SETTINGS_MOBILE_ACCESS_NETWORK_TRUST_VERB_LABEL,
+                                &[],
+                            ),
                         ),
-                        t(
-                            cx,
-                            space::SETTINGS_MOBILE_ACCESS_NETWORK_TRUST_VERB_LABEL,
-                            &[],
-                        ),
-                        window,
+                        window.window_handle().window_id(),
                         cx,
                         move |cx| {
                             apply(&pane, "network", "cannot trust the network", cx, |cx| {
@@ -325,10 +327,12 @@ impl MobilePane {
                     .on_press(move |window, cx| {
                         let pane = forgets.clone();
                         ask(
-                            t(cx, space::SETTINGS_MOBILE_ACCESS_FORGET_CONFIRM_TITLE, &[]),
-                            t(cx, space::SETTINGS_MOBILE_ACCESS_FORGET_CONFIRM_BODY, &[]),
-                            t(cx, space::SETTINGS_MOBILE_ACCESS_NETWORK_FORGET_LABEL, &[]),
-                            window,
+                            Question::danger(
+                                t(cx, space::SETTINGS_MOBILE_ACCESS_FORGET_CONFIRM_TITLE, &[]),
+                                t(cx, space::SETTINGS_MOBILE_ACCESS_FORGET_CONFIRM_BODY, &[]),
+                                t(cx, space::SETTINGS_MOBILE_ACCESS_NETWORK_FORGET_LABEL, &[]),
+                            ),
+                            window.window_handle().window_id(),
                             cx,
                             move |cx| {
                                 apply(&pane, "network", "cannot forget the network", cx, |cx| {
@@ -492,14 +496,16 @@ impl MobilePane {
             .on_press(move |window, cx| {
                 let id = id.clone();
                 ask(
-                    t(cx, space::SETTINGS_MOBILE_ACCESS_REVOKE_CONFIRM_TITLE, &[]),
-                    t(
-                        cx,
-                        space::SETTINGS_MOBILE_ACCESS_REVOKE_CONFIRM_BODY,
-                        &[("name", name.clone().into())],
+                    Question::danger(
+                        t(cx, space::SETTINGS_MOBILE_ACCESS_REVOKE_CONFIRM_TITLE, &[]),
+                        t(
+                            cx,
+                            space::SETTINGS_MOBILE_ACCESS_REVOKE_CONFIRM_BODY,
+                            &[("name", name.clone().into())],
+                        ),
+                        t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_REVOKE_LABEL, &[]),
                     ),
-                    t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_REVOKE_LABEL, &[]),
-                    window,
+                    window.window_handle().window_id(),
                     cx,
                     move |cx| {
                         let call =

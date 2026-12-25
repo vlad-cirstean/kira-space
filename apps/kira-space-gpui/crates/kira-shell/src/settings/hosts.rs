@@ -20,12 +20,14 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::{HostList, state_dot, state_label};
 use kira_core::text::t;
 use kira_core::timer::Interval;
+use kira_core::view::confirm::ask;
 use kira_core::view::dialog_host::run_later;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -38,7 +40,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{Choice, SelectSize, field, form_input, form_select, form_textarea};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::{
     HOSTS_SERVICE_ADD, HOSTS_SERVICE_BUILD, HOSTS_SERVICE_BUILD_LOG, HOSTS_SERVICE_RECREATE,
     HOSTS_SERVICE_REMOVE, HOSTS_SERVICE_START, HOSTS_SERVICE_STOP, HOSTS_SERVICE_UPDATE,
@@ -46,8 +48,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::hosts::ImageSpec;
 use serde::de::DeserializeOwned;
-
-use super::ask;
 
 /// The largest setup script the service stores.
 const SCRIPT_MAX_BYTES: usize = 64 * 1024;
@@ -185,9 +185,14 @@ impl HostsPane {
             Box::new(move |window: &mut Window, cx: &mut App| {
                 let (pane, id, name) = (pane.clone(), id.clone(), name.clone());
                 let (title, confirm) = (t(cx, title, &[]), t(cx, confirm, &[]));
-                ask(title, body.clone(), confirm, window, cx, move |cx| {
-                    pane.update(cx, |pane, cx| pane.act(id, name, act, cx)).ok();
-                });
+                ask(
+                    Question::danger(title, body.clone(), confirm),
+                    window.window_handle().window_id(),
+                    cx,
+                    move |cx| {
+                        pane.update(cx, |pane, cx| pane.act(id, name, act, cx)).ok();
+                    },
+                );
             }) as RowRun
         };
         let named =
@@ -602,31 +607,28 @@ impl Render for EditDialog {
         };
         let example = label(space::HOSTS_EDIT_DOCKERFILE_EXAMPLE);
         let copied = label(space::HOSTS_EDIT_COPIED_ANNOUNCE);
-        let mut view = dialog(
-            "host-edit-dialog",
-            label(title),
-            label(common::ACTION_CLOSE_LABEL),
-        )
-        .close_testid("host-edit-close")
-        .size(DialogSize::Md)
-        .top(self.top)
-        .dirty(dirty)
-        .on_close(close)
-        .on_discard(discard_and_close(self.owner.clone()))
-        .body(
-            field(label(common::FIELD_NAME_LABEL)).child(form_input("host-edit-name", &self.name)),
-        )
-        .body(
-            field(label(space::HOSTS_FIELD_IMAGE_LABEL)).child(form_select(
-                "host-edit-kind",
-                &self.kind,
-                label(space::HOSTS_FIELD_IMAGE_LABEL),
-                SelectSize::Kira,
-                false,
-                false,
-                &options,
-            )),
-        );
+        let mut view = framed("host-edit-dialog", label(title), cx)
+            .close_testid("host-edit-close")
+            .size(DialogSize::Md)
+            .top(self.top)
+            .dirty(dirty)
+            .on_close(close)
+            .on_discard(discard_and_close(self.owner.clone()))
+            .body(
+                field(label(common::FIELD_NAME_LABEL))
+                    .child(form_input("host-edit-name", &self.name)),
+            )
+            .body(
+                field(label(space::HOSTS_FIELD_IMAGE_LABEL)).child(form_select(
+                    "host-edit-kind",
+                    &self.kind,
+                    label(space::HOSTS_FIELD_IMAGE_LABEL),
+                    SelectSize::Kira,
+                    false,
+                    false,
+                    &options,
+                )),
+            );
         if self.custom {
             view = view.body(
                 field(label(space::HOSTS_FIELD_BASE_LABEL))
@@ -744,10 +746,10 @@ impl Render for LogDialog {
             mark("host-build-log-text", data_text(content)).into_any_element()
         };
         let owner = self.owner.clone();
-        dialog(
+        framed(
             "host-build-log",
             t(cx, space::HOSTS_BUILD_LOG_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .close_testid("host-build-log-close")
         .size(DialogSize::Lg)

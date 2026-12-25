@@ -13,13 +13,14 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_core::view::waiting::waiting_footer;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_input, secret_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::GitCredentialPrompt;
 
 use super::chorded;
@@ -131,10 +132,10 @@ impl Render for CredentialPrompt {
         let discard = self.hide.clone();
         let cancel = cx.listener(|this, _: &(), window, cx| this.answer(false, window, cx));
         let submit = cx.listener(|this, _: &(), window, cx| this.answer(true, window, cx));
-        let mut view = dialog(
+        let mut view = framed(
             "git-credential-dialog",
             t(cx, space::GIT_CREDENTIAL_DIALOG_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .top(self.top.get())
         .size(DialogSize::Sm)

@@ -16,8 +16,10 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -35,7 +37,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REGENERATE_KEY, MaskRulesRegenerateKeyArgs};
 
-use crate::file_dialog::{FileDialog, danger_question};
+use crate::file_dialog::FileDialog;
 use crate::file_form::failure;
 use crate::mask_review::ReviewView;
 use crate::paint::{colours, mark, text};
@@ -641,7 +643,7 @@ impl FileDialog {
                 &[],
             )));
         } else {
-            let ask = cx.listener(|this, _: &(), _, cx| this.ask_regenerate(cx));
+            let ask = cx.listener(|this, _: &(), window, cx| this.ask_regenerate(window, cx));
             view = view.child(
                 div().flex().child(
                     action_button("mask-regenerate-key")
@@ -681,13 +683,13 @@ impl FileDialog {
         view.into_any_element()
     }
 
-    fn ask_regenerate(&mut self, cx: &mut Context<Self>) {
+    fn ask_regenerate(&mut self, window: &Window, cx: &mut Context<Self>) {
         let body = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_REGENERATE_CONFIRM_BODY,
             &[],
         );
-        let question = danger_question(
+        let question = Question::danger(
             t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_REGENERATE_CONFIRM_TITLE,
@@ -696,7 +698,7 @@ impl FileDialog {
             format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
             t(cx, studio::COMMON_REGENERATE_LABEL, &[]),
         );
-        self.confirm_then(question, Self::regenerate_key, cx);
+        ask_view(question, window, cx, |this, _, cx| this.regenerate_key(cx));
     }
 
     fn regenerate_key(&mut self, cx: &mut Context<Self>) {

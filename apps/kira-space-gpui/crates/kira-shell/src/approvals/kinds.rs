@@ -30,18 +30,19 @@ use gpui::{
 use kira_core::announce::announce;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::{Choice, Question, Tone as ConfirmTone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_core::view::approval::{boxed, detail_row};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask_view;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::windows::Windows;
 use kira_editor::{EditorLanguage, FittedCode, Tints};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_i18n::{Translator, format};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_studio::api::reference::spans;
 use kira_studio::beautify;
@@ -1716,7 +1717,7 @@ pub(crate) struct KeptRow {
     asked: u64,
     grace: Debounce<KeptRow>,
     open: bool,
-    full: Option<Result<String, String>>,
+    full: Option<Result<String, CallError>>,
     full_code: Option<FittedCode>,
 }
 
@@ -1831,36 +1832,13 @@ impl KeptRow {
     }
 
     fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(dialog) =
-            OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm)
-        else {
-            return;
-        };
-        let question = Question {
-            title: t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
-            message: t(cx, studio::KEPT_REVEAL_BODY, &[]),
-            confirm_label: t(cx, common::ACTION_SHOW_LABEL, &[]),
-            tone: ConfirmTone::Primary,
-            secondary_label: String::new(),
-            run: None,
-        };
-        let this = cx.weak_entity();
-        let handle = window.window_handle();
-        dialog.update(cx, |dialog, cx| {
-            dialog.ask(
-                question,
-                move |choice, cx| {
-                    if choice == Choice::Confirm {
-                        handle
-                            .update(cx, |_, window, cx| {
-                                this.update(cx, |this, cx| this.reveal(true, window, cx))
-                                    .ok();
-                            })
-                            .ok();
-                    }
-                },
-                cx,
-            );
+        let question = Question::plain(
+            t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
+            t(cx, studio::KEPT_REVEAL_BODY, &[]),
+            t(cx, common::ACTION_SHOW_LABEL, &[]),
+        );
+        ask_view(question, window, cx, |this, window, cx| {
+            this.reveal(true, window, cx);
         });
     }
 
@@ -1868,7 +1846,7 @@ impl KeptRow {
     fn whole_value(
         &self,
         cx: &mut Context<Self>,
-        then: impl FnOnce(&mut Self, Result<String, String>, &mut Context<Self>) + 'static,
+        then: impl FnOnce(&mut Self, Result<String, CallError>, &mut Context<Self>) + 'static,
     ) {
         let args = KeptValueArgs {
             id: self.u.id.clone(),
@@ -1876,9 +1854,7 @@ impl KeptRow {
         let call = client::call(KEPT_VARS_SERVICE_VALUE, (args,), cx);
         cx.spawn(async move |this, cx| {
             let reply = call.wait().await;
-            let reply = reply
-                .map(|value| value.json)
-                .map_err(|error| error_text(&error));
+            let reply = reply.map(|value| value.json);
             this.update(cx, |this, cx| then(this, reply, cx)).ok();
         })
         .detach();
@@ -1887,14 +1863,17 @@ impl KeptRow {
     fn load_full(&mut self, cx: &mut Context<Self>) {
         self.open = !self.open;
         if self.open && self.full.is_none() {
-            self.whole_value(cx, |this, reply, cx| {
-                this.full = Some(match reply {
-                    Ok(json) => Ok(beautify::indent_json(&json).unwrap_or(json)),
-                    Err(error) => Err(error),
-                });
-                cx.notify();
-            });
+            self.fetch_full(cx);
         }
+        cx.notify();
+    }
+
+    fn fetch_full(&mut self, cx: &mut Context<Self>) {
+        self.full = None;
+        self.whole_value(cx, |this, reply, cx| {
+            this.full = Some(reply.map(|json| beautify::indent_json(&json).unwrap_or(json)));
+            cx.notify();
+        });
         cx.notify();
     }
 
@@ -1914,7 +1893,7 @@ impl KeptRow {
             self.whole_value(cx, move |this, reply, cx| match reply {
                 Ok(json) => copy(plain_text(&json), cx),
                 Err(error) => {
-                    this.refusal = Some(error);
+                    this.refusal = Some(error_text(&error));
                     cx.notify();
                 }
             });
@@ -2126,8 +2105,18 @@ impl Render for KeptRow {
                     });
                     row = row.child(code.element(cx));
                 }
-                Some(Err(error)) => row = row.child(failure("kept-value-error", error.clone())),
-                None => row = row.child(loading(cx)),
+                Some(Err(error)) => {
+                    let view = cx.weak_entity();
+                    let failed = query_failed(error, move |_, cx| {
+                        view.update(cx, Self::fetch_full).ok();
+                    });
+                    let failed = query_state(QueryVariant::Inline, failed, cx);
+                    row = row.child(failed.error_testid("kept-value-error").element());
+                }
+                None => {
+                    let loading = query_state(QueryVariant::Inline, QueryState::Loading, cx);
+                    row = row.child(loading.element());
+                }
             }
         }
         if let Some(refusal) = &self.refusal {
@@ -2168,10 +2157,6 @@ fn failure(testid: &'static str, message: String) -> impl IntoElement {
         testid,
         kira_ui::controls::toned(kira_ui::controls::Tone::Error, message),
     )
-}
-
-fn loading(cx: &App) -> impl IntoElement {
-    muted(t(cx, common::STATE_LOADING_LOADING, &[]))
 }
 
 fn heading(label: String) -> gpui::Div {
@@ -2392,7 +2377,7 @@ struct ResponseBody {
     filter: exec::Filter,
     statement: Entity<Statement>,
     kept: Option<Entity<KeptPanel>>,
-    held: Option<Result<Held, String>>,
+    held: Option<Result<Held, CallError>>,
     show_raw: bool,
     request_open: bool,
     _subscriptions: Vec<gpui::Subscription>,
@@ -2456,7 +2441,7 @@ impl ResponseBody {
                         this.hold(reply, &masked, window, cx);
                     }
                     (Err(error), _) | (_, Err(error)) => {
-                        this.held = Some(Err(error_text(&error)));
+                        this.held = Some(Err(error));
                     }
                 }
                 cx.notify();
@@ -2558,10 +2543,25 @@ impl Render for ResponseBody {
             column = column.child(self.request(cx));
         }
         match &mut self.held {
-            None => column = column.child(boxed("db-review-box-state", div().child(loading(cx)))),
+            None => {
+                let loading = query_state(QueryVariant::Inline, QueryState::Loading, cx);
+                let loading = kira_ui::column(Space::S0).child(loading.element());
+                column = column.child(boxed("db-review-box-state", loading));
+            }
             Some(Err(error)) => {
-                let failed = failure("db-review-box-error", error.clone());
-                column = column.child(boxed("db-review-box-state", div().child(failed)));
+                let view = cx.weak_entity();
+                let failed = query_failed(error, move |window, cx| {
+                    view.update(cx, |this, cx| {
+                        this.held = None;
+                        this.load(window, cx);
+                        cx.notify();
+                    })
+                    .ok();
+                });
+                let failed = query_state(QueryVariant::Inline, failed, cx)
+                    .error_testid("db-review-box-error");
+                let failed = kira_ui::column(Space::S0).child(failed.element());
+                column = column.child(boxed("db-review-box-state", failed));
             }
             Some(Ok(held)) if !self.filtered => {
                 let sent = div().children(held.sent.clone());

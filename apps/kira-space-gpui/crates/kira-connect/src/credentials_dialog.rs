@@ -8,6 +8,7 @@ use gpui::{
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::Connections;
@@ -17,7 +18,7 @@ use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, ConnectionsCredentialsArgs};
 
-use crate::dialogs::{Dialogs, Layered, frame};
+use crate::dialogs::{Dialogs, Layered};
 use crate::paste_panel::{Apply, PastePanel};
 
 pub(crate) struct CredentialsDialog {
@@ -98,7 +99,7 @@ impl Render for CredentialsDialog {
             &[("name", name.into())],
         );
         let dialogs = self.dialogs.clone();
-        let mut view = frame("credentials-update-dialog", title, cx)
+        let mut view = framed("credentials-update-dialog", title, cx)
             .size(DialogSize::Md)
             .top(self.top)
             .keep_on_outside_click()
