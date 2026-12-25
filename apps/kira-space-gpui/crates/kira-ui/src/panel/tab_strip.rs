@@ -22,7 +22,7 @@ use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
 use crate::style::sr_only;
-use crate::style::{KiraStyle as _, TextSize, Truncate, drag_ghost};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, drag_ghost};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Debug)]
@@ -367,7 +367,7 @@ impl RenderOnce for TabStrip {
                 let key = ElementId::Name(format!("{}-focus-{}", self.testid, tab.id).into());
                 let own = window
                     .use_keyed_state(key, cx, |_, cx| Held {
-                        focus: cx.focus_handle(),
+                        focus: cx.focus_handle().tab_stop(true),
                         at: Rc::default(),
                     })
                     .read(cx)
@@ -631,13 +631,19 @@ impl TabStrip {
                 .child(mark("tab-title", text(tab.title.clone())));
             if tab.preview { title.italic() } else { title }
         };
-        // The strip takes focus back on a click, so closing a tab does not lose it.
+        // The strip takes focus back on a click, so closing a tab does not lose it. Enter and Space
+        // on a focused tab activate it and keep focus there.
         let strip_focus = focus.clone();
+        let (by_key, key_id) = (activate.clone(), id.clone());
         let activate_body = div()
             .id(ElementId::Name(format!("title-{id}").into()))
             .track_focus(&own.focus)
             .min_w_0()
-            .on_click(move |_, window, cx| window.focus(&strip_focus, cx))
+            .focus_ring()
+            .on_click(move |event, window, cx| match &by_key {
+                Some(f) if event.is_keyboard() => f(&key_id, window, cx),
+                _ => window.focus(&strip_focus, cx),
+            })
             .child(activate_body);
         body = body.child(
             mark("tab-activate", activate_body)
