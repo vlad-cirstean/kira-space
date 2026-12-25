@@ -1,12 +1,14 @@
 //! The labelled field: label, control, description and errors.
 
 use gpui::{
-    AnyElement, App, FontWeight, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, App, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use super::input::error_text;
+use crate::controls::{Tone, status_dot};
 use crate::mark::{caps, mark, text};
+use crate::overlay::{tooltip_card, tooltip_of};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -62,6 +64,7 @@ pub struct Field {
     errors: Vec<SharedString>,
     orientation: Orientation,
     narrow: bool,
+    changed: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -73,6 +76,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         errors: Vec::new(),
         orientation: Orientation::Vertical,
         narrow: false,
+        changed: None,
         children: Vec::new(),
     }
 }
@@ -87,6 +91,14 @@ impl Field {
     #[must_use]
     pub fn narrow(mut self, narrow: bool) -> Self {
         self.narrow = narrow;
+        self
+    }
+
+    /// The value differs from the saved one: a warn dot after the label, the web's `EditField`.
+    /// `name` is what the dot and its tooltip say.
+    #[must_use]
+    pub fn changed(mut self, name: impl Into<SharedString>) -> Self {
+        self.changed = Some(name.into());
         self
     }
 
@@ -118,6 +130,12 @@ impl gpui::ParentElement for Field {
 
 impl RenderOnce for Field {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let changed = self.changed.map(|name| {
+            div()
+                .id(name.clone())
+                .child(status_dot(Tone::Warn, false, Some(name.clone())))
+                .tooltip(tooltip_of(tooltip_card(name)))
+        });
         let label = self.label.map(|label| {
             div()
                 .flex()
@@ -130,6 +148,7 @@ impl RenderOnce for Field {
                     self.required
                         .then(|| div().text_color(colours::ERROR.hsla()).child(text("*"))),
                 )
+                .children(changed)
         });
         let body = div()
             .flex()

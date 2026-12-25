@@ -1,5 +1,7 @@
 //! The form over the file's model.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     Styled as _, Window, div, px,
@@ -7,6 +9,7 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_query::error::error_text;
 use kira_ui::controls::{
     ActionButton, ButtonSize, ButtonVariant, InlineKind, action_button, inline_state,
 };
@@ -18,7 +21,7 @@ use kira_wire::Json;
 use kira_wire::bridge as b;
 
 use super::RepoFile;
-use super::refs::{Place, Target};
+use super::refs::{Choices, Place, Target};
 use crate::automations::{BoxHost, column, error_line, hint, list_at, put, strings, text_at};
 
 const SETUP_EXAMPLE: &str = "pnpm install";
@@ -405,16 +408,20 @@ impl RepoFile {
 
     fn choose_base_path(&mut self, cx: &mut Context<Self>) {
         let title = t(cx, space::REPO_CONFIG_BASE_PATH_CHOOSE_TITLE_TITLE, &[]);
+        self.error = None;
+        cx.notify();
         let args = b::FilesChooseFolderArgs { title };
         let call = client::call(b::FILES_SERVICE_CHOOSE_FOLDER, (args,), cx);
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                let Ok(chosen) = result else {
-                    return;
-                };
-                if let Some(path) = chosen.path.filter(|p| !chosen.canceled && !p.is_empty()) {
+            this.update(cx, |this, cx| match result.map(kira_core::folder::picked) {
+                Ok(Some(path)) => {
                     this.write_at(&["worktree", "base_path"], Some(Json::from(path)), cx);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    this.error = Some(error_text(&error));
+                    cx.notify();
                 }
             })
             .ok();
@@ -667,6 +674,7 @@ impl RepoFile {
     }
 
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.choices = Rc::new(Choices::read(cx));
         let out = column()
             .gap(px(lengths::S_4))
             .text_color(colours::FG.hsla())

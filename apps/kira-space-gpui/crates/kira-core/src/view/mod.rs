@@ -24,6 +24,7 @@ mod new_tab;
 pub mod overlays;
 pub mod palette;
 pub mod panel_search;
+pub mod query_state;
 pub mod relative;
 pub mod run_state;
 pub mod swatch;

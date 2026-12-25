@@ -306,7 +306,7 @@ impl ReposPage {
         self.write(
             call.wait(),
             move |chosen, _this, cx| {
-                if let Some(path) = chosen.path.filter(|p| !chosen.canceled && !p.is_empty()) {
+                if let Some(path) = kira_core::folder::picked(chosen) {
                     // The dialog's run is over, so the follow-up gets a run of its own.
                     let page = cx.weak_entity();
                     cx.defer(move |cx| {

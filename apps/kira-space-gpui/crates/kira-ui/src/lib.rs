@@ -20,6 +20,7 @@ mod scale;
 pub mod scroll;
 mod setters;
 pub mod style;
+pub mod table;
 pub mod theme;
 pub mod timer;
 pub mod tokens;
