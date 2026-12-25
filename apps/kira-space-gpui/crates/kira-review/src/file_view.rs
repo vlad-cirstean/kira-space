@@ -543,16 +543,17 @@ impl FileView {
                 this.fail(message, cx);
                 return;
             }
-            this.saved = fresh.text.into();
             if this.reading {
                 this.set_reading(false, window, cx);
             }
             cx.emit(FileViewEvent::Promote);
             let id = this.spec.tab_id.clone();
             this.edit.update(cx, |edit, cx| {
-                edit.begin(&id, fresh.hash, 0);
+                edit.begin(&id, fresh.hash.clone(), 0);
                 cx.notify();
             });
+            // The draft starts from the disk's text, which may be newer than the one shown.
+            this.sync(fresh.text, fresh.hash, window, cx);
             this.sync_blame(cx);
             this.set_writable(true, cx);
             if let Some(editor) = &this.editor {

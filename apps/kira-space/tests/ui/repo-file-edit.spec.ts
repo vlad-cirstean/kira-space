@@ -163,6 +163,22 @@ filesTest('contract: a file changed on disk offers Refresh and Overwrite', async
   expect(writes(control).at(-1)?.args).toMatchObject({ baseHash: CHANGED.hash });
 });
 
+filesTest('Edit starts from the text on disk, not the one shown', async ({ relaunch }) => {
+  const { window: page, control } = await openFile(relaunch, [
+    ...editSnap(CHANGED),
+    writeSnap(`${CHANGED.text}x`, CHANGED.hash, saved),
+  ]);
+  await startEditing(page);
+  await expect(lines(page)).toContainText('package other');
+  await page.keyboard.type('x');
+  await page.locator('[data-testid="repo-file-save"]').click();
+  await expect(page.locator('[data-testid="repo-file-modified"]')).toHaveCount(0);
+  expect(writes(control).at(-1)?.args).toMatchObject({
+    text: `${CHANGED.text}x`,
+    baseHash: CHANGED.hash,
+  });
+});
+
 filesTest('closing a tab with unsaved edits asks to discard', async ({ relaunch }) => {
   const { window: page } = await openFile(relaunch, editSnap(base));
   await startEditing(page);
