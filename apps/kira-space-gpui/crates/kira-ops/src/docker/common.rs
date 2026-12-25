@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, Entity, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Pixels, Point, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, px,
 };
@@ -278,7 +278,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
             div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_3))
+                .font_weight(FontWeight::MEDIUM)
                 .child(
                     mark(
                         "docker-status-dot",

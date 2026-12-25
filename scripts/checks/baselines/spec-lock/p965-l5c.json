@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/widgets/controls.spec.ts",
+      "old": "ac2292e3aee56ed482d18bbb823ba0645825bd49",
+      "new": "db098152d12fc2b788e7ce35834d054474a168ab",
+      "reason": "widget gallery gained script_progress and progress_toned entries; counts follow"
+    }
+  ]
+}

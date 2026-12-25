@@ -6,6 +6,7 @@ import type { Finding } from './pairs';
 const matches = (row: Accepted, finding: Finding): boolean =>
   (row.state?.test(finding.state) ?? true) &&
   (row.testid?.test(finding.testid) ?? true) &&
+  (row.under?.test(finding.under ?? '') ?? true) &&
   (row.text?.test(finding.text ?? '') ?? true) &&
   (row.web?.test(String(finding.web)) ?? true) &&
   (row.gpui?.test(String(finding.gpui)) ?? true) &&

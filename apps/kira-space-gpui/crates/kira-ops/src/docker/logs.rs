@@ -17,7 +17,9 @@ use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button, toggle_group,
+};
 use kira_ui::log::{LogLine, log_lines};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -55,6 +57,9 @@ pub(super) struct LogsView {
     error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
+
+/// A 192 px input, as the web's, after the field's search glyph.
+const SEARCH_W: f32 = 235.0;
 
 impl LogsView {
     pub(super) fn new(
@@ -233,20 +238,25 @@ impl LogsView {
         label: String,
         on: bool,
         flip: fn(&mut Self, &mut Context<Self>),
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let weak = cx.weak_entity();
-        action_button(testid)
-            .label(label)
-            .variant(ButtonVariant::Toolbar)
-            .pressed(on)
-            .on_press(move |_, cx| {
+        let spec = ToggleSpec {
+            testid: testid.into(),
+            label: label.into(),
+            glyph: None,
+            pressed: on,
+            variant: ToggleVariant::Default,
+            size: ToggleSize::Kira,
+            on_press: Some(Rc::new(move |_, cx| {
                 weak.update(cx, flip).ok();
-            })
-            .into_any_element()
+            })),
+        };
+        toggle_button(spec, window, cx).into_any_element()
     }
 
-    fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn toolbar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let follow = self.toggle(
             "docker-logs-follow",
             t(cx, common::LOGS_FOLLOW_LABEL, &[]),
@@ -255,6 +265,7 @@ impl LogsView {
                 this.follow = !this.follow;
                 cx.notify();
             },
+            window,
             cx,
         );
         let timestamps = self.toggle(
@@ -266,6 +277,7 @@ impl LogsView {
                 this.schedule_open(cx);
                 cx.notify();
             },
+            window,
             cx,
         );
         let wrap = self.toggle(
@@ -276,6 +288,7 @@ impl LogsView {
                 this.wrap = !this.wrap;
                 cx.notify();
             },
+            window,
             cx,
         );
         let tails = TAILS
@@ -338,14 +351,15 @@ impl LogsView {
             .flex_none()
             .flex_wrap()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
+            .min_h(px(lengths::BAR_H))
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_4))
             .py(px(lengths::S_2))
             .child(follow)
             .child(timestamps)
             .child(wrap)
             .child(tail)
-            .child(div().w(px(192.0)).child(search_field(
+            .child(div().w(px(SEARCH_W)).child(search_field(
                 "docker-logs-filter",
                 &self.input,
                 t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]),
@@ -393,7 +407,7 @@ impl LogsView {
 }
 
 impl Render for LogsView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut log = log_lines(
             "docker-log",
             self.shown.clone(),
@@ -409,7 +423,7 @@ impl Render for LogsView {
         if let Some(error) = &self.error {
             log = log.error(error.clone());
         }
-        let toolbar = self.toolbar(cx);
+        let toolbar = self.toolbar(window, cx);
         let footer = self.footer(cx);
         mark(
             "docker-logs",

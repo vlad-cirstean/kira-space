@@ -61,15 +61,18 @@ test('keys, spinners, progress bars and skeletons are drawn', async ({ kira }) =
   const page = kira.window;
   await expect(page.locator(`${id('kbd')}:has-text("Cmd+K")`)).toHaveCount(1);
   await expect(page.locator(`${id('kbd')}:has-text("Esc")`)).toHaveCount(1);
-  await expect(page.locator(id('spinner'))).toHaveCount(2);
+  // Two bare ones and the running script progress card's.
+  await expect(page.locator(id('spinner'))).toHaveCount(3);
   await expect(page.getByRole('status', { name: 'Syncing' })).toHaveCount(1);
-  await expect(page.locator(id('progress'))).toHaveCount(3);
+  // Three values and the two toned bars.
+  await expect(page.locator(id('progress'))).toHaveCount(5);
   await expect(page.locator(id('skeleton'))).toHaveCount(2);
 });
 
 test('cards carry their variant', async ({ kira }) => {
   const page = kira.window;
-  await expect(page.locator(id('card'))).toHaveCount(3);
+  // The three variants and the three script progress cards.
+  await expect(page.locator(id('card'))).toHaveCount(6);
   await expect(page.locator(`${id('card')}[data-variant="section"]`)).toHaveText('section');
 });
 

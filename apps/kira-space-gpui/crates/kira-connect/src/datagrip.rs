@@ -21,6 +21,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
 use kira_ui::forms::form_checkbox;
+use kira_ui::icon::engine_icon;
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     DATA_GRIP_SERVICE_IMPORT, DATA_GRIP_SERVICE_SCAN, DataGripImportArgs, DataGripScanArgs,
@@ -29,7 +30,6 @@ use kira_wire::bridge::{
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
 use crate::dialogs::{Layered, frame};
-use crate::engines::by_kind;
 use crate::paint::{colours, icon, lengths, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
@@ -330,26 +330,20 @@ impl DatagripImport {
                 }),
             );
         }
-        let accent = by_kind(&row.kind).map_or(colours::FG_MUTED, |e| e.accent);
-        line = line
-            .child(check)
-            .child(
-                div().text_color(accent.hsla()).child(
-                    icon(if row.importable {
-                        "database"
-                    } else {
-                        "circle-slash"
-                    })
-                    .size(14.0),
-                ),
-            )
-            .child(
-                div()
-                    .min_w_0()
-                    .max_w(px(224.0))
-                    .truncate()
-                    .child(text(row.name.clone())),
-            );
+        let brand = match engine_icon(&row.kind).filter(|_| row.importable) {
+            Some(engine) => engine.size(15.0).into_any_element(),
+            None => div()
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(icon("circle-slash").size(13.0))
+                .into_any_element(),
+        };
+        line = line.child(check).child(brand).child(
+            div()
+                .min_w_0()
+                .max_w(px(224.0))
+                .truncate()
+                .child(text(row.name.clone())),
+        );
         if row.importable {
             let mut address = match (&row.host, row.port) {
                 (Some(host), Some(port)) => format!("{host}:{port}"),
