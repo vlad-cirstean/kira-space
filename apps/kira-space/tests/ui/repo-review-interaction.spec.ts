@@ -69,6 +69,30 @@ test('Open in graph activates the graph tab on that commit', async ({ relaunch }
   ).toBeVisible();
 });
 
+test('the Files pane says what the open diff compares', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch, {
+    results: {
+      'review.fileDiff': {
+        path: REVIEW_FILE_NONE,
+        deltaSource: 'noSnapshot',
+        body: { kind: 'binary' },
+        reviewedRanges: [],
+        lineCount: 0,
+        reviewedAtSha: null,
+      },
+    },
+  });
+  await page.locator('[data-testid="review-toolbar"] [data-testid="review-pane-files"]').click();
+  const note = page.getByText('Never reviewed, showing the full range diff');
+  await expect(note).toHaveCount(0);
+  await page
+    .locator('[data-testid="review-files-tree"] [data-testid="file-tree-row"]', {
+      hasText: base(REVIEW_FILE_NONE),
+    })
+    .click();
+  await expect(note).toBeVisible();
+});
+
 test('the Files pane reviewed control is a checkbox with three states', async ({ relaunch }) => {
   const page = await openReviewListing(relaunch);
   await page.locator('[data-testid="review-toolbar"] [data-testid="review-pane-files"]').click();
@@ -220,6 +244,31 @@ test('the Review pane shows each comment kind, state and the agent reply', async
   await expect(chips.nth(0)).toHaveText('Change · Addressed');
   await expect(chips.nth(1)).toHaveText('Question · Open');
   await expect(host.getByText('Renamed.')).toBeVisible();
+});
+
+test('the Review pane warns on a comment whose lines are gone', async ({ relaunch }) => {
+  const comment = {
+    path: 'src/a.ts',
+    anchorSha: SHA_A,
+    createdAt: 1,
+    sentAt: 1,
+    origin: 'commit',
+    kind: 'change',
+    state: 'open',
+    reply: '',
+    repliedAt: null,
+  };
+  const comments = [
+    { ...comment, id: '1', range: { start: 3, end: 3 }, body: 'Gone.', anchor: 'removed' },
+    { ...comment, id: '2', range: { start: 9, end: 9 }, body: 'Rewritten.', anchor: 'stale' },
+  ];
+  const page = await openReviewListing(relaunch, {
+    results: { 'review.comment.list': { at: SHA_A, comments } },
+  });
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-pane-comments"]').click();
+  await expect(host.locator('[data-kira-tip^="These lines no longer exist."]')).toHaveCount(1);
+  await expect(host.locator('[data-kira-tip*="History was rewritten since."]')).toHaveCount(1);
 });
 
 async function openReviewBranch(page: UiPage) {

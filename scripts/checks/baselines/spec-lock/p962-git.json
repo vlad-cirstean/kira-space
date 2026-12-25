@@ -29,6 +29,12 @@
       "old": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
       "new": "14070af7aacc0a2ff192599f88bbacc700c34206",
       "reason": "Cover the change request focus sync on tab switches"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "6523e8a19ff2cbb53992cdc16ea7cdf8439e5113",
+      "new": "0966d6bdaa54aa49b77dd8d594223e0704289536",
+      "reason": "Cover the review delta note and the lost-anchor warnings"
     }
   ]
 }
