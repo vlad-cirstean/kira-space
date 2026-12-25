@@ -1,34 +1,16 @@
 import { scriptRunPreviewSchema } from '@shared/domain/scriptRuns';
-import {
-  runFormResultSchema,
-  scriptFileViewSchema,
-  scriptsSnapshotSchema,
-} from '@shared/domain/scripts';
+import { runFormResultSchema } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
-import { test as baseTest, expect, type UiPage } from './fixtures';
+import { expect, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-
-const test = baseTest.extend({
-  relaunch: async ({ relaunch }, use) => {
-    await use(completing(relaunch));
-  },
-});
+import { origins, runFileControl, SC, test } from './support/runsEnvironment';
 
 // Backend half: envflow.TestRunsEnvironment. Same scenario, same contract: a run file binds an
 // environment; the form writes one environment edit; the preview lists the environment rows (a
 // secret by name, never its value) and the variables the run does not get.
 
-const SC = 'runs-environment';
-const origins = { http: 'http://flow.test' };
-const list = contract(SC, 'CustomScriptsService.List', {
-  schema: scriptsSnapshotSchema,
-  origins,
-});
-const file = contract(SC, 'CustomScriptsService.File#off', { schema: scriptFileViewSchema });
-const read = contract(SC, 'CustomScriptsService.Form#read', { schema: runFormResultSchema });
 const bound = contract(SC, 'CustomScriptsService.Form#bind', { schema: runFormResultSchema });
 const bindArgs = contract<{ edits: unknown[] }>(SC, 'args:CustomScriptsService.Form#bind');
 const environments = contract(SC, 'EnvironmentsService.List', { origins });
@@ -39,10 +21,7 @@ const SECRET = 's3cr3t';
 
 function base(extra: readonly { channel: string; response?: unknown }[] = []) {
   return [
-    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
-    { channel: IPC.customScriptsList, response: list },
-    { channel: IPC.customScriptsFile, response: file },
-    { channel: IPC.customScriptsForm, response: read },
+    ...runFileControl(),
     { channel: IPC.variablesListEnvironments, response: environments },
     ...extra,
   ];

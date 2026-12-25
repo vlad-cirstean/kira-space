@@ -112,12 +112,12 @@ impl GitSession {
         &self.opening
     }
 
-    /// The backend's id, once open.
     /// What the editor and diff tabs of this session's repo are opened through.
     pub fn host(&self, tabs: Entity<TabsStore>, code_repo_id: &str, repo_id: &str) -> Host {
         Host::new(self.window.clone(), tabs, code_repo_id, repo_id)
     }
 
+    /// The backend's id, once open.
     pub fn repo_id(&self) -> Option<&str> {
         match &self.opening {
             Opening::Answered(opened) => client::repo_id(opened),

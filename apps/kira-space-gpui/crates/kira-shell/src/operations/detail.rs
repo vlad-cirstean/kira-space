@@ -77,6 +77,14 @@ fn cell(column: Column) -> gpui::Div {
     }
 }
 
+/// How a copy button reports.
+enum Copied<'a> {
+    /// On the row of this id, which shows the check.
+    OnRow(&'a str),
+    /// Elsewhere, by this announcement.
+    Said(kira_i18n::message::Message),
+}
+
 impl OpsPanel {
     fn source_cell(&self, record: &Record, via: bool, cx: &mut Context<Self>) -> AnyElement {
         let parent = via
@@ -323,10 +331,9 @@ impl OpsPanel {
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
             let button = self.copy_button(
                 "op-copy",
-                Some(&id),
+                Copied::OnRow(&id),
                 command,
                 common::COPY_COMMAND_LABEL,
-                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
                 cx,
             );
             hover = hover.child(revealed(div(), "op-row").child(button));
@@ -369,21 +376,26 @@ impl OpsPanel {
         }
     }
 
-    /// A copy button that says what it copied. One on a row, named by `row`, also shows the check.
+    /// A copy button that says what it copied.
     fn copy_button(
         &self,
         testid: &'static str,
-        row: Option<&str>,
+        copied: Copied<'_>,
         value: String,
         label: kira_i18n::message::Message,
-        done: kira_i18n::message::Message,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let copied = row.is_some() && self.copied.as_deref() == row;
-        let row = row.map(str::to_owned);
-        let copy = cx.listener(move |this: &mut Self, (), _, cx| match &row {
-            Some(id) => this.copy_command(id.clone(), value.clone(), cx),
-            None => this.copy(value.clone(), done, cx),
+        let (row, done) = match copied {
+            Copied::OnRow(id) => (Some(id.to_owned()), None),
+            Copied::Said(done) => (None, Some(done)),
+        };
+        let copied = row.is_some() && self.copied == row;
+        let copy = cx.listener(move |this: &mut Self, (), _, cx| {
+            if let Some(id) = &row {
+                this.copy_command(id.clone(), value.clone(), cx);
+            } else if let Some(done) = done {
+                this.copy(value.clone(), done, cx);
+            }
         });
         action_button(testid)
             .icon(if copied { "check" } else { "copy" })
@@ -465,10 +477,9 @@ impl OpsPanel {
                 .unwrap_or_default();
             let copy = self.copy_button(
                 "op-detail-copy-command",
-                None,
+                Copied::Said(workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE),
                 command.clone(),
                 common::COPY_COMMAND_LABEL,
-                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
                 cx,
             );
             let code = op_log_code_block("op-detail-command", command).highlights(highlights);
@@ -484,10 +495,9 @@ impl OpsPanel {
         if let Some(error) = record.error.clone().filter(|e| !e.is_empty()) {
             let copy = self.copy_button(
                 "op-detail-copy-error",
-                None,
+                Copied::Said(workbench::OP_LOG_COPIED_ERROR_ANNOUNCE),
                 error.clone(),
                 workbench::OP_LOG_COPY_ERROR_LABEL,
-                workbench::OP_LOG_COPIED_ERROR_ANNOUNCE,
                 cx,
             );
             let code = op_log_code_block("op-detail-error", error).error(true);

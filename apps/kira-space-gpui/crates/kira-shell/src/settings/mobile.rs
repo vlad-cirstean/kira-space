@@ -35,7 +35,6 @@ use kira_wire::bridge::{
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
 
-use super::rows::muted_div;
 use super::{ask, muted};
 
 const PORTS: (i64, i64) = (1024, 65535);
@@ -268,7 +267,7 @@ impl MobilePane {
                 &[],
             ),
         };
-        set = set.child(mark("mobile-access-current", muted_div(current)));
+        set = set.child(mark("mobile-access-current", muted(current)));
         let can_trust = status.current.as_ref().is_some_and(|now| {
             status.trusted.as_ref().is_none_or(|was| {
                 was.subnet != now.subnet
@@ -477,7 +476,7 @@ impl MobilePane {
             .child(muted(seen))
             .child(mark(
                 format!("mobile-device-expires-{}", device.id),
-                muted_div(expires),
+                muted(expires),
             ));
         let count = self
             .phones
@@ -575,7 +574,7 @@ impl MobilePane {
         if devices.is_empty() {
             list = list.child(mark(
                 "mobile-devices-empty",
-                muted_div(t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_NONE_EMPTY, &[])),
+                muted(t(cx, space::SETTINGS_MOBILE_ACCESS_DEVICES_NONE_EMPTY, &[])),
             ));
         }
         for device in &devices {
