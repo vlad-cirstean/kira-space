@@ -10,9 +10,9 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled,
-    Toggled, Window, div, px,
+    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Toggled, Window, div,
+    px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -151,6 +151,10 @@ pub(super) fn inset<E: Styled>(el: E) -> E {
         .bg(colours::BG_INPUT.hsla())
 }
 
+fn edged<E: Styled>(el: E, edge: Hsla) -> E {
+    el.border_1().border_color(edge)
+}
+
 /// What a card looks like, apart from what presses it.
 #[derive(Clone, Copy)]
 struct CardLook {
@@ -167,17 +171,17 @@ impl CardLook {
         } else {
             colours::BORDER
         };
-        el.flex()
+        let el = el
+            .flex()
             .items_center()
             .min_w_0()
             .radius()
             .gap(px(lengths::S_3))
             .px(px(CARD_PAD_X))
             .py(px(lengths::S_4))
-            .font_weight(FontWeight::MEDIUM)
-            .border_1()
-            .border_color(edge.hsla())
-            .when(checked, |el| el.bg(colours::SELECT.hsla()))
+            .medium()
+            .when(checked, |el| el.bg(colours::SELECT.hsla()));
+        edged(el, edge.hsla())
     }
 
     fn dress<E: Styled + FluentBuilder>(self, el: E) -> E {
@@ -212,7 +216,7 @@ impl CardLook {
         } else {
             self.selected.map(|_| gpui::transparent_black())
         };
-        el.when_some(edge, |el, edge| el.border_1().border_color(edge))
+        el.when_some(edge, edged)
     }
 }
 
