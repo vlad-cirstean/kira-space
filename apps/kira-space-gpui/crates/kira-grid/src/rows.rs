@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, MouseMoveEvent, ParentElement as _, Stateful, Styled as _, div, px,
@@ -18,6 +19,8 @@ use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
 
 /// A hovered row lifts its untinted cells.
 const ROW_GROUP: &str = "grid-row";
+const NAV_SIZE: f32 = 16.0;
+const NAV_PADDING: f32 = 24.0;
 
 impl GridView {
     fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
@@ -57,9 +60,17 @@ impl GridView {
             };
             let button = div()
                 .id(("nav", at.column))
-                .flex_none()
+                .absolute()
+                .left(px(lengths::S_2))
+                .top(px((row_height() as f32 - 1.0 - NAV_SIZE) / 2.0))
+                .size(px(NAV_SIZE))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(lengths::RADIUS_SM))
+                .bg(colours::BG_ELEVATED.hsla())
                 .text_color(colours::FG_SUBTLE)
-                .child(icon(glyph))
+                .child(icon(glyph).size(lengths::T_LG))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |_, event: &MouseDownEvent, _, cx| {
@@ -92,6 +103,8 @@ impl GridView {
         };
         let cell = lined(cell_box(("cell", at.column), x, self.widths[at.column]))
             .border_b_1()
+            // The nav button keeps its own room, so it never covers a value.
+            .when(nav.is_some(), |el| el.pl(px(NAV_PADDING)))
             .text_color(colour)
             .on_mouse_down(
                 MouseButton::Left,

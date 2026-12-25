@@ -11,7 +11,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InputSize, ToggleItem, form_input, toggle_group};
+use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -85,16 +85,11 @@ pub(crate) fn applies<V: Paged>(view: &V, event: &InputEvent, cx: &App) -> bool 
     }
 }
 
-/// The line between toolbar groups.
+/// The gap between toolbar groups: the web draws no rule there.
 pub(crate) fn separator() -> impl IntoElement {
     mark(
         "toolbar-separator",
-        div()
-            .flex_none()
-            .mx_0p5()
-            .w(px(1.0))
-            .h(px(14.0))
-            .bg(colours::BORDER.hsla()),
+        div().flex_none().mx_0p5().w(px(1.0)).h(px(14.0)),
     )
 }
 
@@ -227,6 +222,7 @@ pub(crate) fn pager<V: Paged>(
             div()
                 .mr_0p5()
                 .text_size(px(11.0))
+                .text_color(colours::FG_MUTED.hsla())
                 .child(text(of_total(view, cx))),
         )
         .child(
@@ -295,6 +291,8 @@ pub(crate) fn page_sizes_up_to<V: 'static>(
         items,
         vec![size.to_string().into()],
     )
+    .variant(ToggleVariant::Outline)
+    .size(ToggleSize::Kira)
     .on_change(move |chosen, window, cx| {
         // Pressing the current size clears a toggle group; a page always has a size.
         if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
