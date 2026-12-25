@@ -488,6 +488,7 @@ impl Driver {
             | Command::Hit { .. }
             | Command::Focus { .. }
             | Command::Blur {}
+            | Command::Activate { .. }
             | Command::Selection {}
             | Command::PseudoLocale {}
             | Command::Answer { .. }

@@ -156,6 +156,8 @@ pub(crate) struct ViewContext {
     shaped: shaped::Log,
     targets: Vec<Target>,
     sent: Option<Value>,
+    /// The empty window that is active while the app's is not.
+    away: Option<AnyWindowHandle>,
 }
 
 impl ViewContext {
@@ -241,6 +243,7 @@ impl ViewContext {
             shaped,
             targets: Vec::new(),
             sent: None,
+            away: None,
         })
     }
 
@@ -277,6 +280,35 @@ impl ViewContext {
         self.cx
             .update(|app| window.update(app, |_, window, app| run(window, app)))
             .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))
+    }
+
+    /// The test platform only moves activation from one window to another.
+    fn activate(&mut self, active: bool) -> Result<(), Error> {
+        if !active && self.away.is_none() {
+            let size = size(px(1.0), px(1.0));
+            self.away = Some(self.cx.open_window(size, |_, _| gpui::Empty)?);
+        }
+        let target = match (active, self.away) {
+            (false, Some(away)) => away,
+            _ => self.window,
+        };
+        self.cx
+            .update(|app| app.update_window(target, |_, window, _| window.activate_window()))
+            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
+        self.cx.run_until_parked();
+        if active {
+            self.close_away();
+        }
+        Ok(())
+    }
+
+    fn close_away(&mut self) {
+        if let Some(away) = self.away.take() {
+            self.cx.update(|app| {
+                away.update(app, |_, window, _| window.remove_window()).ok();
+            });
+            self.cx.run_until_parked();
+        }
     }
 
     fn send(&mut self, event: PlatformInput) -> Result<(), Error> {
@@ -346,12 +378,14 @@ impl ViewContext {
                 button,
                 clicks,
                 modifiers: held,
+                hold_focus,
             } => self.mouse(
                 r#type,
                 point(px(x), px(y)),
                 button,
                 clicks,
                 modifiers(&held)?,
+                hold_focus,
             ),
             Command::Wheel {
                 x,
@@ -452,6 +486,11 @@ impl ViewContext {
                 self.settle()?;
                 Ok(None)
             }
+            Command::Activate { active } => {
+                self.activate(active)?;
+                self.settle()?;
+                Ok(None)
+            }
             Command::PseudoLocale {} => {
                 self.cx.update(|cx| {
                     let locale = Clock::locale(cx).clone();
@@ -475,6 +514,7 @@ impl ViewContext {
         button: Button,
         clicks: Option<usize>,
         modifiers: Modifiers,
+        hold_focus: bool,
     ) -> Result<Option<Value>, Error> {
         let button = match button {
             Button::Left => MouseButton::Left,
@@ -508,7 +548,18 @@ impl ViewContext {
                 })
             }
         };
-        self.send(event)?;
+        if hold_focus {
+            // Given back before the next frame, so nothing sees it leave.
+            self.with_window(|window, app| {
+                let held = window.focused(app);
+                window.dispatch_event(event, app);
+                if let Some(held) = held {
+                    window.focus(&held, app);
+                }
+            })?;
+        } else {
+            self.send(event)?;
+        }
         Ok(None)
     }
 
@@ -728,6 +779,7 @@ impl ViewContext {
     /// Ends the context; the result names leaked entities and calls still open.
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
+        self.close_away();
         let window = self.window;
         // A focused input keeps a library timer (cursor blink) that holds its entity.
         self.cx.update(|app| {
