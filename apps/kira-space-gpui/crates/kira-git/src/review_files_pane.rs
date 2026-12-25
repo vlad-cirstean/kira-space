@@ -155,7 +155,7 @@ impl ReviewView {
             .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("arrow-up")
                     .name(t(cx, git::REVIEW_FILES_PREV_UNREVIEWED_TOOLTIP, &[]))
                     .disabled(!steps)
@@ -163,7 +163,7 @@ impl ReviewView {
             )
             .child(
                 action_button("review-next-unreviewed")
-                    .size(ButtonSize::IconSm)
+                    .size(ButtonSize::KiraIcon)
                     .icon("arrow-down")
                     .name(t(cx, git::REVIEW_FILES_NEXT_UNREVIEWED_TOOLTIP, &[]))
                     .disabled(!steps)

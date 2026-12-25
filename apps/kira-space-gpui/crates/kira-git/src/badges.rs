@@ -13,7 +13,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::BadgeVariant;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
 
 /// Badges past this many fold into a `+N`.
@@ -96,7 +96,8 @@ fn badge(spec: Spec, cx: &App) -> AnyElement {
         );
     if spec.current {
         let label = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
-        body = body.child(mark("badge-current", div().child(icon("check"))).data("name", label));
+        let check = div().text_color(colours::INFO.hsla()).child(icon("check"));
+        body = body.child(mark("badge-current", check).data("name", label));
     }
     mark(spec.testid, body)
         .data("kira-tip", spec.text.clone())

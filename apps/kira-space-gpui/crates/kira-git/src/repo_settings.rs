@@ -92,8 +92,8 @@ fn legend(content: String) -> impl IntoElement {
 /// The help line under a setting.
 fn hint(content: String) -> impl IntoElement {
     div()
-        .text_scale(TextSize::Md)
-        .text_color(colours::FG_MUTED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
         .child(text(content))
 }
 
