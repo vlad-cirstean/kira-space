@@ -403,11 +403,13 @@ impl RepoGraphView {
 
 /// The box the web puts around a text cell's content.
 fn inner_cell(child: AnyElement) -> AnyElement {
-    mark(
-        "grid-cell",
-        div().flex().flex_col().min_w_0().max_w_full().child(child),
-    )
-    .into_any_element()
+    div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .max_w_full()
+        .child(child)
+        .into_any_element()
 }
 
 /// The web text of a contracted branch; it has no catalog entry.

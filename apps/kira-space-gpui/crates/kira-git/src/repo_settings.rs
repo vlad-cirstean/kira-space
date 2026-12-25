@@ -20,6 +20,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
 
@@ -83,7 +84,16 @@ fn lines(value: &str) -> Vec<String> {
 
 fn legend(content: String) -> impl IntoElement {
     div()
+        .text_scale(TextSize::Sm)
         .text_color(colours::FG_SUBTLE.hsla())
+        .child(text(content))
+}
+
+/// The help line under a setting.
+fn hint(content: String) -> impl IntoElement {
+    div()
+        .text_scale(TextSize::Md)
+        .text_color(colours::FG_MUTED.hsla())
         .child(text(content))
 }
 
@@ -327,7 +337,7 @@ impl RepoSettingsDialog {
             .child(field(say(cx, common::FIELD_SCOPE_LABEL)).child(scope))
             .child(legend(say(cx, git::DIALOG_REPO_SETTINGS_CHECKOUT_LABEL)))
             .child(auto_stash)
-            .child(legend(say(cx, git::DIALOG_REPO_SETTINGS_AUTO_STASH_HINT)))
+            .child(hint(say(cx, git::DIALOG_REPO_SETTINGS_AUTO_STASH_HINT)))
             .child(legend(say(cx, git::TOOLBAR_STASH_LABEL)))
             .child(show_stash)
             .child(untracked)

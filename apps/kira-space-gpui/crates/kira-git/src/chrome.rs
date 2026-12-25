@@ -1,9 +1,11 @@
 //! What frames the commit list: head, and the panels shown instead of a graph.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div, px,
 };
 use kira_core::text::t;
+use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -166,9 +168,10 @@ impl RepoGraphView {
                     .label(t(cx, message, &params)),
             );
         }
+        let bar = bar.when_some(hue::band(&repo.color), |el, (rest, _)| el.bg(rest.hsla()));
         Some(
             mark("git-view-head", bar)
-                .data("hue", repo.color.clone())
+                .data("hue", hue::resolved(&repo.color).to_owned())
                 .into_any_element(),
         )
     }
