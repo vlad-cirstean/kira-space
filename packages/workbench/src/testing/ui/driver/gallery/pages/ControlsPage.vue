@@ -4,6 +4,7 @@ import Disclosure from '@theme/components/Disclosure.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import KeyValueList from '@theme/components/KeyValueList.vue';
+import ScriptProgress from '@theme/components/ScriptProgress.vue';
 import Spinner from '@theme/components/Spinner.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Alert } from '@theme/components/ui/alert';
@@ -13,6 +14,14 @@ import { Card } from '@theme/components/ui/card';
 import { Kbd } from '@theme/components/ui/kbd';
 import { Progress } from '@theme/components/ui/progress';
 import { Skeleton } from '@theme/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@theme/components/ui/table';
 import { ref } from 'vue';
 import GallerySection from '../components/GallerySection.vue';
 import { gallery } from '../data';
@@ -22,6 +31,7 @@ import { gallery } from '../data';
 const c = gallery.controls;
 const open = ref(true);
 const metaOpen = ref(false);
+const started = Date.now() - 4000;
 </script>
 
 <template>
@@ -35,8 +45,30 @@ const metaOpen = ref(false);
         <div v-for="p in c.progress" :key="p" class="w-40">
           <Progress data-testid="progress" :model-value="p" />
         </div>
+        <div v-for="tone in ['bg-ok', 'bg-error']" :key="tone" class="w-40">
+          <Progress data-testid="progress" :model-value="60" :indicator-class="tone" />
+        </div>
         <Skeleton data-testid="skeleton" class="h-3 w-40" />
         <Skeleton data-testid="skeleton" class="size-10" />
+      </div>
+    </GallerySection>
+    <GallerySection title="script_progress" :width="900" :height="70">
+      <div class="flex flex-wrap gap-2">
+        <div
+          v-for="s in ['running', 'ready', 'failed'] as const"
+          :key="s"
+          class="w-60"
+          data-testid="script-progress"
+        >
+          <ScriptProgress
+            data-testid="card"
+            :state="s"
+            title="Prepare worktree"
+            :started-at="started"
+            :finished-at="s === 'running' ? null : started + 4000"
+            note="Exit code 1"
+          />
+        </div>
       </div>
     </GallerySection>
     <GallerySection title="action_button: variants" :width="900" :height="60">
@@ -152,6 +184,26 @@ const metaOpen = ref(false);
           </template>
         </KeyValueList>
       </div>
+    </GallerySection>
+    <GallerySection title="table" :width="900" :height="90">
+      <Table data-testid="gallery-table" columns>
+        <TableHeader>
+          <TableRow>
+            <TableHead class="w-px">Branch</TableHead>
+            <TableHead>State</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell class="font-data">main</TableCell>
+            <TableCell>2 ahead</TableCell>
+          </TableRow>
+          <TableRow data-state="selected">
+            <TableCell class="font-data">chapter/v0.4.6</TableCell>
+            <TableCell>clean</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
     </GallerySection>
   </div>
 </template>

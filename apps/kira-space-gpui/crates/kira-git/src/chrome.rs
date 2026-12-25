@@ -2,9 +2,9 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div, px,
+    AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div,
 };
-use kira_core::text::t;
+use kira_core::text::{picker_labels, t};
 use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
@@ -13,10 +13,14 @@ use kira_ui::{
     controls::{BadgeVariant, badge, empty_state},
     icon::icon,
     mark::{mark, text},
-    tokens::{colours, lengths},
+    picker::{ProjectItem, inline_picker, project_options, project_picker},
+    scale::{Height, Space},
+    style::KiraStyle as _,
+    tokens::colours,
 };
 use kira_wire::gitclient::GitStatus;
 use kira_wire::gitrpc::RepoOpenResult;
+use kira_wire::model::CodeRepo;
 
 use crate::refs_popover::track_text;
 use crate::view::RepoGraphView;
@@ -84,14 +88,34 @@ impl RepoGraphView {
     pub(crate) fn blocked_panel(&self, opened: &RepoOpenResult, cx: &Context<Self>) -> AnyElement {
         match opened.git.as_ref().filter(|git| git.kind != "ok") {
             Some(status) => self.unusable_panel(status, cx),
-            None => mark(
-                "no-repository-panel",
-                empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
-                    .icon("source-control")
-                    .description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[])),
-            )
-            .into_any_element(),
+            None => self.no_repository(cx),
         }
+    }
+
+    /// Offers the workspace's folder to open again, as it may have become a repository since.
+    fn no_repository(&self, cx: &Context<Self>) -> AnyElement {
+        let panel = empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[])).icon("source-control");
+        let panel = match self.repo_record(cx) {
+            Some(repo) => panel.child(self.folder_picker(repo, cx)),
+            None => panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[])),
+        };
+        mark("no-repository-panel", panel).into_any_element()
+    }
+
+    fn folder_picker(&self, repo: CodeRepo, cx: &Context<Self>) -> AnyElement {
+        let options = project_options(&[ProjectItem {
+            id: repo.root.clone().into(),
+            name: repo.name.into(),
+            path: repo.root.into(),
+            current: false,
+        }]);
+        let session = self.session.clone();
+        let picker = project_picker("no-repository", options, picker_labels(cx))
+            .placeholder(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
+            .on_select(move |path, _, cx| {
+                session.update(cx, |session, cx| session.switch_to(path, cx));
+            });
+        inline_picker(picker).into_any_element()
     }
 
     pub(crate) fn empty_repository(&self, branch: &str, cx: &Context<Self>) -> AnyElement {
@@ -129,9 +153,9 @@ impl RepoGraphView {
         let mut bar = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
+            .tall(Height::Bar)
             .flex_none()
             .child(
                 div()

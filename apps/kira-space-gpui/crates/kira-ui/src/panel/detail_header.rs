@@ -2,14 +2,14 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString,
-    Styled as _, Window, div, relative,
+    AnyElement, App, Div, IntoElement, ParentElement, RenderOnce, SharedString, Styled as _,
+    Window, div, relative,
 };
 
 use crate::icon::icon;
 use crate::layout::{column, row, spacer};
 use crate::mark::{mark, text};
-use crate::scale::{Height, IconSize, Space};
+use crate::scale::{Height, IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::colours;
 
@@ -135,14 +135,14 @@ impl RenderOnce for DetailHeader {
             .flex_1()
             .min_w_0()
             .text_scale(TextSize::Lg)
-            .font_weight(FontWeight::MEDIUM)
+            .medium()
             .when(self.data, |el| el.font_data())
             .map(|el| {
                 if self.wrap {
                     el.flex()
                         .items_center()
                         .min_h(Height::ControlLg.px())
-                        .line_height(relative(1.375))
+                        .line_height(relative(SNUG_LINE))
                 } else {
                     el.truncated(Truncate::End)
                 }

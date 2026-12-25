@@ -3,6 +3,7 @@
 mod badge;
 mod button;
 mod clamped;
+mod code_block;
 mod kbd;
 mod press;
 mod quiet;
@@ -20,6 +21,7 @@ pub use badge::{
 };
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
 pub use clamped::{Clamped, clamped};
+pub use code_block::{CodeBlock, code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use quiet::{hint, muted, note};
@@ -30,7 +32,7 @@ pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
     KeyValueColumns, KeyValueDensity, alert, card, detail_section, disclosure, empty_state,
-    inline_state, key_value_list, module_start,
+    inline_state, key_value_list, key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{

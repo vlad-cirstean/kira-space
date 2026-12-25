@@ -39,6 +39,7 @@ pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<
         dot.into_any_element()
     };
     mark("status-dot", drawn)
+        .data("slot", "status-dot")
         .tone(tone.name())
         .flag("pulse", pulse)
         .widget(Widget {

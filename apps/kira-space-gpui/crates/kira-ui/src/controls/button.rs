@@ -15,6 +15,7 @@ use gpui::{
 
 use super::kbd::{Chord, chip};
 use super::press::{Press, focus_for, pressable};
+use super::status::status_dot;
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
@@ -163,6 +164,7 @@ const GLYPH: f32 = 13.0;
 #[derive(IntoElement)]
 pub struct ActionButton {
     content: Option<AnyElement>,
+    dot: Option<Tone>,
     testid: SharedString,
     label: Option<SharedString>,
     name: Option<SharedString>,
@@ -190,6 +192,7 @@ pub struct ActionButton {
 pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
     ActionButton {
         content: None,
+        dot: None,
         testid: testid.into(),
         label: None,
         name: None,
@@ -321,6 +324,13 @@ impl ActionButton {
     #[must_use]
     pub fn align_start(mut self) -> Self {
         self.align_start = true;
+        self
+    }
+
+    /// A status dot in the top right corner, as the web button's `badge` slot draws.
+    #[must_use]
+    pub fn dot(mut self, tone: Tone) -> Self {
+        self.dot = Some(tone);
         self
     }
 
@@ -542,6 +552,16 @@ impl RenderOnce for ActionButton {
             el = el.child(text(label));
         }
         el = el.children(self.content);
+        if let Some(tone) = self.dot {
+            let dot = status_dot(tone, false, None);
+            el = el.relative().child(
+                div()
+                    .absolute()
+                    .top(px(lengths::S_1))
+                    .right(px(lengths::S_1))
+                    .child(dot),
+            );
+        }
         let aria = self
             .shortcut
             .as_ref()
@@ -574,7 +594,6 @@ impl RenderOnce for ActionButton {
         let mut marked = mark(self.testid, faded_if(el, disabled))
             .variant(self.variant.name())
             .data("size", size.name())
-            .data("slot", "button")
             .focus(&focus)
             .widget(widget);
         if disabled {

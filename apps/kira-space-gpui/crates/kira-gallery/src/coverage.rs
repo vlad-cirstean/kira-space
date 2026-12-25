@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 24] = [
+const NOT_WIDGETS: [(&str, &str); 25] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -57,6 +57,10 @@ const NOT_WIDGETS: [(&str, &str); 24] = [
     ("module_start", "empty_state laid out from the top"),
     ("pair_wrapping", "bracket pairing wrapped around a field"),
     ("pick_select", "form_select over picks at the app's size"),
+    (
+        "inline_picker",
+        "box that draws a caller's picker open in a page",
+    ),
 ];
 
 /// Views that are structs with their own state, so no builder fn names them.

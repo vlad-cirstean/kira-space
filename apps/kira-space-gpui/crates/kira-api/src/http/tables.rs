@@ -194,13 +194,13 @@ impl Tables {
             .collect()
     }
 
-    /// The form rows with `apply` run on the row of table id `id`.
     /// A choice made on the blank row makes it a real one.
     pub(super) fn promote_form(&self, id: u64, window: &mut Window, cx: &mut App) {
         self.form_data
             .update(cx, |table, cx| table.promote(id, window, cx));
     }
 
+    /// The form rows with `apply` run on the row of table id `id`.
     pub(super) fn edit_form(
         &self,
         id: u64,

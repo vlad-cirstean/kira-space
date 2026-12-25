@@ -4,9 +4,18 @@
  * Screens are the `slice` and `app` crates; shared owners are `kira-ui` and the `core` and `widget`
  * layers. A shared site calls an element constructor an owner exports. A hand-styled site is a
  * `div`, `canvas`, `svg`, `img` or `uniform_list` with a style call on its chain, counted as layout
- * only or as own look. Share = shared / (shared + hand-styled).
+ * only or as own look. A shared call that restyles its component on the chain is own look, not
+ * shared. Share = shared / (shared + hand-styled).
  */
-import { type Crate, chain, closing, type Link, lineAt, loadCrates } from './gpuiSource';
+import {
+  type Crate,
+  chain,
+  closing,
+  type Link,
+  lineAt,
+  loadCrates,
+  type SourceFile,
+} from './gpuiSource';
 
 const SCREEN_LAYERS = new Set(['slice', 'app']);
 const OWNER_LAYERS = new Set(['core', 'widget']);
@@ -39,6 +48,26 @@ export function chainLook(code: string, links: readonly Link[]): Look {
     }
   }
   return look;
+}
+
+/**
+ * GPUI style setters that overrule a component's look. A component's own setters (`.active(..)`,
+ * `.font_data()`) are variants, not overrides.
+ */
+const RESTYLE =
+  /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_(?:color|size|bg|2xs|xs|sm|base|lg|xl|2xl|3xl|decoration_\w+)|font|font_family|font_weight|opacity|italic|underline|line_(?:through|height))$/;
+/** Press wrappers that are boxes to style: hand-styled with a look, but no component overruled. */
+const BOXES = new Set(['pressable']);
+/** Links whose closure styles the element they are on. */
+const SAME_ELEMENT = /^(?:when\w*|map|hover|active|group_hover|focus(?:_visible)?)$/;
+
+function restyles(code: string, links: readonly Link[]): boolean {
+  return links.some(
+    ({ name, args }) =>
+      RESTYLE.test(name) ||
+      (SAME_ELEMENT.test(name) &&
+        [...code.slice(...args).matchAll(/\.\s*(\w+)\s*\(/g)].some((m) => RESTYLE.test(m[1]))),
+  );
 }
 
 const NEUTRAL = new Set(['mark', 'text', 'tooltip_card']);
@@ -112,6 +141,9 @@ export interface Share {
 const CALL = /(?<![\w.])((?:\w+::)*)(\w+)\s*(?:::<[^()]*>)?\s*\(/g;
 const RAW = new Set(['div', 'canvas', 'svg', 'img', 'uniform_list']);
 
+const linksOf = (code: string, call: RegExpExecArray): Link[] =>
+  chain(code, closing(code, call.index + call[0].length - 1));
+
 /** What one call of a screen counts as; `local` holds the crate's own function and type names. */
 function siteKind(
   code: string,
@@ -119,12 +151,13 @@ function siteKind(
   shared: Shared,
   local: ReadonlySet<string>,
 ): keyof Share | undefined {
-  const [found, path, name] = call;
+  const [, path, name] = call;
   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
   const type = /(\w+)::$/.exec(path)?.[1];
+  const reused = (): keyof Share => (restyles(code, linksOf(code, call)) ? 'own' : 'shared');
   if (type && /^[A-Z]/.test(type))
-    return shared.assoc.has(`${type}::${name}`) && !local.has(type) ? 'shared' : undefined;
-  const look = () => chainLook(code, chain(code, closing(code, call.index + found.length - 1)));
+    return shared.assoc.has(`${type}::${name}`) && !local.has(type) ? reused() : undefined;
+  const look = () => chainLook(code, linksOf(code, call));
   if (RAW.has(name)) {
     const added = look();
     return added === 'none' ? undefined : added;
@@ -132,7 +165,7 @@ function siteKind(
   // A crate's own helper shadows a shared one of the same name.
   if (local.has(name) && !path.startsWith('kira_')) return;
   if (shared.layout.has(name)) return look() === 'own' ? 'own' : undefined;
-  return shared.free.has(name) && !NEUTRAL.has(name) ? 'shared' : undefined;
+  return shared.free.has(name) && !NEUTRAL.has(name) ? reused() : undefined;
 }
 
 export interface OwnSite {
@@ -142,10 +175,15 @@ export interface OwnSite {
 }
 
 /** `ownSites` collects where the own look of `crate` stands. */
+const localNames = (crate: Crate): Set<string> => {
+  const all = crate.files.map((f) => f.code).join('\n');
+  return new Set([...all.matchAll(/\b(?:fn|struct|enum)\s+(\w+)/g)].map((m) => m[1]));
+};
+
+/** `ownSites` collects where the own look of `crate` stands. */
 export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): Share {
   const count: Share = { shared: 0, layout: 0, own: 0 };
-  const all = crate.files.map((f) => f.code).join('\n');
-  const local = new Set([...all.matchAll(/\b(?:fn|struct|enum)\s+(\w+)/g)].map((m) => m[1]));
+  const local = localNames(crate);
   for (const { path, code, lines } of crate.files) {
     for (const call of code.matchAll(CALL)) {
       const kind = siteKind(code, call, shared, local);
@@ -157,6 +195,24 @@ export function crateShare(crate: Crate, shared: Shared, ownSites?: OwnSite[]): 
     }
   }
   return count;
+}
+
+/** Calls of a shared component that restyle it on the chain. */
+export function restyledCalls(crate: Crate, shared: Shared): { file: SourceFile; index: number }[] {
+  const local = localNames(crate);
+  return crate.files.flatMap((file) =>
+    [...file.code.matchAll(CALL)].flatMap((call) => {
+      const [, path, name] = call;
+      const type = /(\w+)::$/.exec(path)?.[1];
+      const component =
+        type && /^[A-Z]/.test(type)
+          ? shared.assoc.has(`${type}::${name}`)
+          : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
+      return component && siteKind(file.code, call, shared, local) === 'own'
+        ? [{ file, index: call.index }]
+        : [];
+    }),
+  );
 }
 
 export const isScreen = (crate: Crate): boolean => SCREEN_LAYERS.has(crate.layer);

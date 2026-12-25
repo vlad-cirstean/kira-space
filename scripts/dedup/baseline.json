@@ -16,7 +16,11 @@
     "family.form-validate": 122,
     "family.format": 17,
     "family.gpui-bar": 11,
+    "family.gpui-card": 7,
+    "family.gpui-query-state": 13,
     "family.gpui-quiet-text": 22,
+    "family.gpui-table-head": 3,
+    "family.gpui-table-head-fn": 1,
     "family.gpui-tool-button": 47,
     "family.id-gen": 22,
     "family.json": 22,
@@ -43,9 +47,9 @@
     "family.virtualization": 9,
     "go.prod": 669,
     "go.test": 304,
-    "rs.prod": 0,
+    "rs.prod": 14,
     "rs.test": 0,
     "ts.prod": 3304,
-    "ts.test": 14362
+    "ts.test": 14376
   }
 }

@@ -300,6 +300,42 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\btext::base_name\b/ },
   },
   {
+    id: 'gpui-query-state',
+    // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
+    rs: {
+      body: /\b(?:empty_state|inline_state)\((?:(?!;)[\s\S]){0,120}?STATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\baction_button\(\s*"query-retry"/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/query_state\.rs$/,
+    },
+    lib: { rs: /\bquery_state\(/ },
+  },
+  {
+    id: 'gpui-table-head',
+    // A head fill over hand-built cells is a table; `table` and the grid own that.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\b(?:head_)?cell(?:_at)?\b\s*[(),]/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-table-head-fn',
+    // The same table, its head cells drawn by a local `head` closure.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\bhead\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-card',
+    // Hairline border, radius and padding on one `div` is a card; `card` owns that.
+    rs: {
+      body: /\bdiv\(\)(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.border_1\(\))(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.rounded(?:_\w+)?\()(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.p[trblxy]?(?:_\d\w*)?\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/surface\.rs$/,
+    },
+    lib: { rs: /\bcard\(/ },
+  },
+  {
     id: 'library-tooltip',
     // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
     rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },

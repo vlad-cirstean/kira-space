@@ -53,8 +53,8 @@ struct Keys;
 
 impl Global for Keys {}
 
-/// Space between a line's end and its blame.
 const FOUND_MARGIN: usize = 200;
+/// Space between a line's end and its blame.
 const BLAME_GAP: Pixels = px(24.);
 /// Between a line number and its line, as on web.
 const GUTTER_GAP: Pixels = px(10.);

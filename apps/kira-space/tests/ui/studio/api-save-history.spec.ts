@@ -1,7 +1,7 @@
 // Saving a scratch request to a collection carries what it recorded over to the new item.
 
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { expect, type Relaunch, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, savedHttpRequest, UNARY_SCHEMA } from './support/apiMode';
 
@@ -36,6 +36,31 @@ function created(protocol: 'http' | 'grpc') {
     createdAt: NOW,
     updatedAt: NOW,
   };
+}
+
+/** Saves the open scratch tab, then expects its one history row to follow it to the new item. */
+async function saveKeepsHistory(
+  { window: page, control: ipc }: Awaited<ReturnType<Relaunch>>,
+  protocol: 'http' | 'grpc',
+  adopt: string,
+  tabId: string,
+) {
+  const rows = page.locator(`[data-testid="${protocol}-history-row"]`);
+  await expect(rows).toHaveCount(1);
+
+  await page.click(`[data-testid="${protocol}-save"]`);
+  await page.click('[data-testid="save-request-submit"]');
+  await expect(page.locator('[data-testid="save-request-dialog"]')).toHaveCount(0);
+
+  await expect
+    .poll(() =>
+      ipc
+        .log()
+        .filter((e) => e.channel === adopt)
+        .map((e) => e.args),
+    )
+    .toEqual([{ tabId, itemId: 'item-new' }]);
+  await expect(rows).toHaveCount(1);
 }
 
 test('saving a scratch HTTP request keeps its response history', async ({ relaunch }) => {
@@ -88,23 +113,7 @@ test('saving a scratch HTTP request keeps its response history', async ({ relaun
       response: [{ ...entry, itemId: 'item-new' }],
     },
   ];
-  const { window: page, control: ipc } = await relaunch({ control });
-  const rows = page.locator('[data-testid="http-history-row"]');
-  await expect(rows).toHaveCount(1);
-
-  await page.click('[data-testid="http-save"]');
-  await page.click('[data-testid="save-request-submit"]');
-  await expect(page.locator('[data-testid="save-request-dialog"]')).toHaveCount(0);
-
-  await expect
-    .poll(() =>
-      ipc
-        .log()
-        .filter((e) => e.channel === IPC.historyAdopt)
-        .map((e) => e.args),
-    )
-    .toEqual([{ tabId: 'tab-save-1', itemId: 'item-new' }]);
-  await expect(rows).toHaveCount(1);
+  await saveKeepsHistory(await relaunch({ control }), 'http', IPC.historyAdopt, 'tab-save-1');
 });
 
 test('saving a scratch gRPC request keeps its call history', async ({ relaunch }) => {
@@ -140,21 +149,5 @@ test('saving a scratch gRPC request keeps its call history', async ({ relaunch }
       response: [{ ...entry, itemId: 'item-new' }],
     },
   ];
-  const { window: page, control: ipc } = await relaunch({ control });
-  const rows = page.locator('[data-testid="grpc-history-row"]');
-  await expect(rows).toHaveCount(1);
-
-  await page.click('[data-testid="grpc-save"]');
-  await page.click('[data-testid="save-request-submit"]');
-  await expect(page.locator('[data-testid="save-request-dialog"]')).toHaveCount(0);
-
-  await expect
-    .poll(() =>
-      ipc
-        .log()
-        .filter((e) => e.channel === IPC.grpcHistoryAdopt)
-        .map((e) => e.args),
-    )
-    .toEqual([{ tabId: 'tab-grpc-1', itemId: 'item-new' }]);
-  await expect(rows).toHaveCount(1);
+  await saveKeepsHistory(await relaunch({ control }), 'grpc', IPC.grpcHistoryAdopt, 'tab-grpc-1');
 });

@@ -1,8 +1,8 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
 use gpui::{
-    Div, InteractiveElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement,
-    Styled, div, px,
+    Div, FontWeight, InteractiveElement, ParentElement, Pixels, SharedString,
+    StatefulInteractiveElement, Styled, div, px,
 };
 
 use crate::controls::DATA_FONT;
@@ -103,6 +103,11 @@ pub trait KiraStyle: Styled + Sized {
 
     fn edge(self) -> Self {
         self.border_color(colours::BORDER.hsla())
+    }
+
+    /// The weight of a label or a title that leads its block.
+    fn medium(self) -> Self {
+        self.font_weight(FontWeight::MEDIUM)
     }
 
     /// The font of a value that came from data: code, ids, paths, commands.

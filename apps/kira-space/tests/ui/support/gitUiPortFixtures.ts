@@ -350,10 +350,13 @@ export const PICKER_RESULTS = {
   },
 };
 
-export async function openRefsPopover(relaunch: Relaunch): Promise<UiPage> {
+export async function openRefsPopover(
+  relaunch: Relaunch,
+  results: Record<string, unknown> = {},
+): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: PICKER_RESULTS,
+    results: { ...PICKER_RESULTS, ...results },
   });
   await expect(
     page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),

@@ -18,15 +18,69 @@ describe('gpui style guard', () => {
     ['a length constant', 'const W: f32 = 4. * 2.;\nfn a() { div().w(px(W)); }', 'const/kira-x'],
     ['a numeric step', 'fn a() { div().gap_1p5(); }', 'step/kira-x'],
     ['a typed font', 'fn a() { div().font_family("Mono"); }', 'font/kira-x'],
+    ['a bare number to a setter', 'fn a() { icon("x").size(13.); }', 'num/kira-x'],
+    ['a bare component width', 'fn a() { popover().width(480.0); }', 'num/kira-x'],
+    ['a whole number to a setter', 'fn a() { popover().width(480); }', 'num/kira-x'],
+    ['a number in a length expression', 'fn a() { div().w(px(2.0 * T + 6.0)); }', 'num/kira-x'],
+    ['a number moved into a let', 'fn a() { let w = 240.0; div().w(px(w)); }', 'num/kira-x'],
+    [
+      'a tuple constant',
+      'const R: (f32, f32) = (200., 400.);\nfn a() { div().w(px(R.0)); }',
+      'num/kira-x',
+    ],
+    [
+      'a constant only a setter reads',
+      'const S: f32 = 13.;\nfn a() { popover().width(S); }',
+      'num/kira-x',
+    ],
+    ['a radius preset', 'fn a() { div().rounded_sm(); }', 'preset/kira-x'],
+    ['a border preset', 'fn a() { div().border_b_2(); }', 'preset/kira-x'],
+    ['a shadow preset', 'fn a() { div().shadow_md(); }', 'preset/kira-x'],
+    ['a text size preset', 'fn a() { div().text_xs(); }', 'preset/kira-x'],
+    ['a weight preset', 'fn a() { div().font_weight(FontWeight::BOLD); }', 'preset/kira-x'],
+    [
+      'the theme font',
+      'fn a() { div().font_family(cx.theme().mono_font_family.clone()); }',
+      'mono/kira-x',
+    ],
   ])('counts %s', (_, text, key) => {
     expect(screen(text)).toEqual([key]);
   });
 
-  test('skips zero, flex, borders, token aliases and constants that reach no length', () => {
+  test('flags a restyled component outside kira-ui', () => {
+    const ui = crate('kira-ui', 'ui', 'pub fn badge() -> impl IntoElement {}');
+    const view = crate(
+      'kira-x',
+      'slice',
+      `fn a() {
+         badge().bg(c);
+         badge().when(on, |b| b.rounded(r));
+         badge().active(on).font_data().child(div().bg(c)).on_click(|_, _, cx| cx.bg(c));
+       }`,
+    );
+    expect(keys(ui, view)).toEqual(['override/kira-x', 'override/kira-x']);
+    expect(crateShare(view, sharedExports([ui, view]))).toEqual({ shared: 1, layout: 0, own: 3 });
+  });
+
+  test('skips arithmetic, and numbers that reach no style', () => {
+    const text = `
+      fn a(w: f32, depth: usize) {
+        let wait = 3.5;
+        let h = w / 2.0;
+        let share = w.clamp(0.0, 100.0);
+        div().h(px(h)).w(px(2.0 * w)).left(px(w * 0.5)).pl(px(gap(depth + 1)));
+        div().w(relative(share / 100.0)).h(relative(1.)).top(px(w / w.max(1.0)));
+        sleep(wait);
+      }
+    `;
+    expect(screen(text)).toEqual([]);
+  });
+
+  test('skips zero, flex, token aliases and constants that reach no length', () => {
     const text = `
       const ROW: f32 = lengths::ROW_HEIGHT;
       const LIMIT: f32 = 40.;
-      fn a() { div().w(px(0.)).min_w_0().flex_1().border_1().w_full().h(px(ROW)); LIMIT; }
+      fn a() { div().w(px(0.)).min_w_0().flex_1().border_0().rounded_full().w_full().h(px(ROW)); LIMIT; }
     `;
     expect(screen(text)).toEqual([]);
   });
