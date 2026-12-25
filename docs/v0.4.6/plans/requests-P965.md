@@ -187,6 +187,9 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-editor` look, not done by M5: suggest widget rows and kind icons, query ligature `<=`, diff
   hatched filler and added or removed colours and markers, inline blame. Open.
 - `kira-data` S3 object pane has no download button; the web's has one. Feature gap, not look. Open.
+- `kira-data`: share 67.8 % (89.8 % without layout-only), target 75 % not reached; `own/kira-data` 102
+  (was 167). Still hand-built: definition tables (need the `table` density), grid-like key, stream and
+  document rows, view roots, the console result chip (no `kira-ui` chip with a close button). Open.
 
 ## P965p2 M review
 
