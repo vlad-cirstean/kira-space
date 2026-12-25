@@ -11,8 +11,8 @@ use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
     QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
-    clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
-    flush_detail_section, inline_state, kbd, key_value_list, key_value_row, module_start,
+    chip, clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
+    flush_detail_section, inline_state, kbd, key_value_list, key_value_row, meter, module_start,
     path_chip, progress, progress_toned, query_view, save_error, script_progress, skeleton,
     spinner, status_dot, value_chip,
 };
@@ -340,6 +340,19 @@ fn marks() -> impl IntoElement {
                 .collect(),
         ))
         .child(section(
+            "meter",
+            vec![
+                div()
+                    .w(px(160.0))
+                    .child(meter(px(4.0), [(0.35, colours::INFO)]))
+                    .into_any_element(),
+                div()
+                    .w(px(160.0))
+                    .child(meter(px(6.0), [(0.5, colours::OK), (0.25, colours::WARN)]))
+                    .into_any_element(),
+            ],
+        ))
+        .child(section(
             "progress_toned",
             [Tone::Ok, Tone::Error]
                 .iter()
@@ -631,6 +644,9 @@ fn extra_badges() -> Vec<AnyElement> {
             .variant(Tone::Ok.into())
             .label("200 OK")
             .tip("The request succeeded")
+            .into_any_element(),
+        chip(None, colours::FG_MUTED.hsla(), Some(colours::BORDER.hsla()))
+            .child(text("outlined"))
             .into_any_element(),
         badge("badge-removable")
             .label("status:open")
