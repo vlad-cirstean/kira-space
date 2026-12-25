@@ -4,11 +4,11 @@
  * prints the named crates and everything depending on them. Every hit fails.
  *
  * Each member declares `[package.metadata.kira] layer`, so a new crate cannot escape the rules.
- * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) depend on
- * `kira-backend` in tests only. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other
- * crate of this repo, the `core` crate on no `widget` or `slice`. Outside a `test` crate, only a
- * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and
- * the app where it starts it.
+ * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) depend on `kira-backend` in
+ * tests only. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other crate of
+ * this repo, the `core` crate on no `widget` or `slice`. Outside a `test` crate, only a
+ * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and the
+ * app where it starts it.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
