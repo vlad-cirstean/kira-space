@@ -347,6 +347,30 @@
       "old": null,
       "new": "a25b31528abaf6295235fa0e997ca83e0ac9a29b",
       "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "a1c2a3a3c950d493a9de4b4fef52998445a0ada4",
+      "new": "24610e1d592fbf9bb0763cdc10acab88f0799927",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "9b9deb8cdd001adc575a285b4cba47f4e94f61e0",
+      "new": "b842a569ccb0721bd7b9a5efbe182fc1b7a3698d",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "7ade6a212e161ecd76e93057bfb6b88058241790",
+      "new": "3a1d163c0281a02bf2ca97bc934448e42c4703d8",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/selectable.rs",
+      "old": "a25b31528abaf6295235fa0e997ca83e0ac9a29b",
+      "new": null,
+      "reason": "clippy: pass the selection reader as a function"
     }
   ]
 }
