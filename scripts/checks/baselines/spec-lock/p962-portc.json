@@ -17,6 +17,12 @@
       "old": "fa1cd9f5386da88e98023ce623be79b014c67572",
       "new": "877245d376dae7c662fe7af4e26113cdd56bbb29",
       "reason": "new case: Save tooltips"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": "877245d376dae7c662fe7af4e26113cdd56bbb29",
+      "new": "bb67b922d562ee6a66745f511f21fe9d548190a5",
+      "reason": "new case: body mode tooltips"
     }
   ]
 }

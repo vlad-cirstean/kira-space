@@ -79,3 +79,16 @@ test('Save says where it saves and why it is off', async ({ relaunch }) => {
   await save.hover({ force: true });
   await expect(tooltip).toContainText('Saving is off in an incognito tab');
 });
+
+test('each body mode says what it sends', async ({ relaunch }) => {
+  const control: ControlSnapshot[] = [
+    { channel: IPC.tabsList, response: [requestTab('tab-a', 0, { requestPane: 'body' })] },
+  ];
+  const { window: page } = await relaunch({ control });
+  const tooltip = page.locator('[data-slot="tooltip-content"]').first();
+
+  await page.locator('[data-testid="http-body-mode-none"]').hover();
+  await expect(tooltip).toContainText('No request body');
+  await page.locator('[data-testid="http-body-mode-file"]').hover();
+  await expect(tooltip).toContainText('One local file');
+});
