@@ -175,3 +175,19 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Open.
 - `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
+
+## P965p2 M review
+
+The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a method of the same name
+used to hide. `lint:gpui-style` is red on `own/kira-shell` until M2 draws these with components;
+the baseline stays.
+
+- `kira-shell` (M2): `own/kira-shell` 170, baseline 156. Newly seen sites, under `src/`:
+  `agent_usage.rs:382`, `approvals/card.rs:129`, `approvals/exec_card.rs:289`,
+  `approvals/exec_value.rs:86`, `capture_window.rs:322`,
+  `config_sync/review.rs:259`, `:328`, `:339`, `:409`, `:419`, `:435`,
+  `operations/detail.rs:442`, `:504`, `:701`, `prepared_bar.rs:137`, `settings/agent.rs:369`,
+  `settings/appearance.rs:342`, `settings/cli_tools.rs:76`, `settings/llm.rs:475`,
+  `window.rs:315`, `:335`. Open.
+- `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
+  `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.
