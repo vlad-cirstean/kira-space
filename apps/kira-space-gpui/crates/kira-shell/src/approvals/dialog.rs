@@ -7,6 +7,7 @@ use gpui::{
 };
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::mark;
@@ -90,6 +91,8 @@ impl Approvals {
         .fixed_height(true)
         .prompt(true)
         .top(self.top)
+        .header_testid("approvals-header")
+        .band(hue::band(&current.target.color).map(|(rest, _)| rest))
         .on_close(move |_, cx| {
             me.update(cx, |this, cx| this.minimise(cx)).ok();
         });
@@ -101,7 +104,7 @@ impl Approvals {
                 common::OF_TOTAL_LABEL,
                 &[("value", position.into()), ("total", items.len().into())],
             );
-            view = view.body(
+            view = view.description(
                 div().flex().child(
                     badge("approvals-position")
                         .variant(BadgeVariant::Count)

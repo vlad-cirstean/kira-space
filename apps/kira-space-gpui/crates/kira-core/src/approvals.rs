@@ -309,6 +309,11 @@ pub trait ApprovalKind {
         Vec::new()
     }
 
+    /// An icon leads the target's name.
+    fn target_icon(&self) -> bool {
+        false
+    }
+
     /// The body draws its own box per section, so the card adds no frame.
     fn sections(&self) -> bool {
         false

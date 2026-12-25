@@ -508,6 +508,10 @@ fn review_option(
 }
 
 impl ApprovalKind for DbQuery {
+    fn target_icon(&self) -> bool {
+        true
+    }
+
     fn footer_option(
         &self,
         item: &Item,
@@ -663,6 +667,10 @@ impl DbExemption {
 }
 
 impl ApprovalKind for DbExemption {
+    fn target_icon(&self) -> bool {
+        true
+    }
+
     fn footer_option(
         &self,
         item: &Item,
@@ -2253,6 +2261,10 @@ pub(super) fn staged_rows(
 struct DbResponse;
 
 impl ApprovalKind for DbResponse {
+    fn target_icon(&self) -> bool {
+        true
+    }
+
     fn operation(&self, _item: &Item, cx: &App) -> SharedString {
         t(cx, common::FIELD_RESULT_LABEL, &[]).into()
     }

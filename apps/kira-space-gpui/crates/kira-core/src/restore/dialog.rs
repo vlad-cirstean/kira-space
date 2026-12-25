@@ -13,7 +13,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, SpinnerIcon, action_button, alert, badge, spinner,
 };
-use kira_ui::forms::form_checkbox;
+use kira_ui::forms::{form_checkbox, section_heading};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
     icon::icon,
@@ -127,7 +127,7 @@ pub fn restore_dialog<V: RestoreDialog>(
     .close_testid("restore-close")
     .size(DialogSize::Lg)
     .on_close(move |w, cx| close(&(), w, cx))
-    .body(
+    .description(
         div()
             .text_color(colours::FG_MUTED.hsla())
             .child(text(sheet.description)),
@@ -205,6 +205,7 @@ fn selection_bar<V: RestoreDialog>(
                 .gap(px(lengths::S_1))
                 .child(
                     action_button("restore-select-all")
+                        .icon("check-all")
                         .label(t(cx, common::ACTION_SELECT_ALL_LABEL, &[]))
                         .variant(ButtonVariant::Toolbar)
                         .size(ButtonSize::Kira)
@@ -213,6 +214,7 @@ fn selection_bar<V: RestoreDialog>(
                 )
                 .child(
                     action_button("restore-select-none")
+                        .icon("clear-all")
                         .label(t(cx, common::ACTION_SELECT_NONE_LABEL, &[]))
                         .variant(ButtonVariant::Toolbar)
                         .size(ButtonSize::Kira)
@@ -360,12 +362,10 @@ fn sections<V: RestoreDialog>(view: &V, listed: &[&Row], cx: &mut Context<V>) ->
         .chunk_by(|a, b| a.group == b.group)
         .map(|chunk| {
             let group = chunk[0].group.clone();
-            let mut section = div().flex().flex_col().child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(group.clone())),
-            );
+            let mut section = div()
+                .flex()
+                .flex_col()
+                .child(section_heading(group.clone()));
             for row in chunk {
                 section = section.child(draw_row(view, index, row, cx));
                 index += 1;

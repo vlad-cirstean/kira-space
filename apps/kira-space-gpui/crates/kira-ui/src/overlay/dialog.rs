@@ -33,7 +33,7 @@ use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
-use crate::tokens::{lengths, numbers};
+use crate::tokens::{Colour, lengths, numbers};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,11 +84,15 @@ pub struct Dialog {
     title: SharedString,
     close_label: SharedString,
     close_testid: Option<SharedString>,
+    header_testid: Option<SharedString>,
+    band: Option<Colour>,
+    description: Option<AnyElement>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
     dirty: bool,
     top: bool,
+    upper: bool,
     inline: bool,
     header: bool,
     flush: bool,
@@ -116,11 +120,15 @@ pub fn dialog(
         title: title.into(),
         close_label: close_label.into(),
         close_testid: None,
+        header_testid: None,
+        band: None,
+        description: None,
         size: DialogSize::Md,
         fixed_height: false,
         destructive: false,
         dirty: false,
         top: true,
+        upper: false,
         inline: false,
         header: true,
         flush: false,
@@ -146,6 +154,7 @@ setters!(Dialog {
     dirty: val(bool),
     /// Whether this is the top layer; only the top one answers Escape.
     top: val(bool),
+    upper: val(bool),
     /// Draws the surface where it stands, without the scrim: the gallery and a layer test.
     inline: val(bool),
     /// A width in px instead of the size's.
@@ -162,6 +171,26 @@ setters!(Dialog {
 
 impl Dialog {
     /// The close button's test id; `{testid}-close` without one.
+    #[must_use]
+    pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
+        self.header_testid = Some(id.into());
+        self
+    }
+
+    /// A line under the title, inside the header.
+    #[must_use]
+    pub fn description(mut self, el: impl IntoElement) -> Self {
+        self.description = Some(el.into_any_element());
+        self
+    }
+
+    /// Fills the header with a hue's band.
+    #[must_use]
+    pub fn band(mut self, band: Option<Colour>) -> Self {
+        self.band = band;
+        self
+    }
+
     #[must_use]
     pub fn close_testid(mut self, id: impl Into<SharedString>) -> Self {
         self.close_testid = Some(id.into());
@@ -302,21 +331,29 @@ impl RenderOnce for Dialog {
         let header = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_3))
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_5))
+            .py(px(lengths::S_4))
+            .when_some(self.band, |el, band| el.bg(band.hsla()))
             .child(
-                div().flex_1().min_w_0().child(
-                    mark(
-                        format!("{}-title", self.testid),
-                        div()
-                            .text_scale(TextSize::Lg)
-                            .truncated(crate::Truncate::End)
-                            .child(text(self.title.clone())),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_1))
+                    .child(
+                        mark(
+                            format!("{}-title", self.testid),
+                            div()
+                                .text_scale(TextSize::Lg)
+                                .truncated(crate::Truncate::End)
+                                .child(text(self.title.clone())),
+                        )
+                        .data("slot", "dialog-title")
+                        .heading(2),
                     )
-                    .data("slot", "dialog-title")
-                    .heading(2),
-                ),
+                    .children(self.description),
             )
             .child(close_button(
                 self.close_testid
@@ -369,7 +406,12 @@ impl RenderOnce for Dialog {
                     on_key(window, cx);
                 }
             })
-            .when(self.header, |el| el.child(header))
+            .when(self.header, |el| {
+                let testid = self
+                    .header_testid
+                    .unwrap_or_else(|| format!("{}-header", self.testid).into());
+                el.child(mark(testid, header).data("slot", "dialog-header"))
+            })
             .when(!self.header && !self.title.is_empty(), |el| {
                 el.child(
                     mark(
@@ -395,8 +437,8 @@ impl RenderOnce for Dialog {
                             } else {
                                 el.overflow_y_scroll()
                                     .track_scroll(&scroll)
-                                    .gap(px(lengths::S_3))
-                                    .p(px(lengths::S_4))
+                                    .gap(px(lengths::S_5))
+                                    .p(px(lengths::S_5))
                             }
                         })
                         .children(self.body)
@@ -411,9 +453,9 @@ impl RenderOnce for Dialog {
                         .flex()
                         .items_center()
                         .justify_end()
-                        .gap(px(lengths::S_2))
-                        .px(px(lengths::S_4))
-                        .py(px(lengths::S_3))
+                        .gap(px(lengths::S_3))
+                        .px(px(lengths::S_5))
+                        .py(px(lengths::S_4))
                         .children(self.footer),
                 )
             });
@@ -461,8 +503,14 @@ impl RenderOnce for Dialog {
                         .w(viewport.width)
                         .h(viewport.height)
                         .flex()
-                        .items_center()
                         .justify_center()
+                        .map(|el| {
+                            if self.upper {
+                                el.items_start().pt(viewport.height / 3.0)
+                            } else {
+                                el.items_center()
+                            }
+                        })
                         .scrim()
                         .occlude()
                         .on_mouse_down(

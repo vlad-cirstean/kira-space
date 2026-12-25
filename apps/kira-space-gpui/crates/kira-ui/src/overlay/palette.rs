@@ -310,6 +310,7 @@ impl RenderOnce for Palette {
             .headerless()
             .flush_body()
             .width(WIDTH)
+            .upper(true)
             .top(self.top)
             .inline(self.inline)
             .initial_focus(&input_focus)
