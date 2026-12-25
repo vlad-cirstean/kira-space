@@ -611,3 +611,6 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
 
 - Helpers that return `AnyElement` (`input`, `text_line`, the docker `Control`) keep their `grow`/`wide` wrapper: nothing to call `fit` on. `SecretInput` and `Field` have no `fit`.
 - No word takes a size or weight beside its colour (`Xs` muted meta, medium clipped title, `Xs` glyph line). Those lines stay hand-styled.
+Done: `list_row` check rows have `disabled`, `before_check` and a square reporting its state,
+`list_box` has `track_scroll`, `Height::ListTall` is 256 px; the filter lists, MCP table rows and
+privacy review list use them.

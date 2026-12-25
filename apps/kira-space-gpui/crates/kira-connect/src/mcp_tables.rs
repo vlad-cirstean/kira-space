@@ -5,13 +5,13 @@ use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::hint;
-use kira_ui::list::list_box;
+use kira_ui::list::{list_box, list_row};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Toggled,
+    Window, div,
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
@@ -30,7 +30,7 @@ use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
 
 use crate::file_dialog::FileDialog;
 use crate::file_form::note;
-use crate::paint::{mark, text};
+use crate::paint::mark;
 
 /// The most names the server lists.
 const SHOWN_MAX: usize = 5000;
@@ -342,49 +342,29 @@ impl FileDialog {
             move |at, _, _| {
                 let row = &derived.rows[at.index];
                 let checked = derived.chosen.contains(&row.name);
-                let this_name = this.clone();
                 let (this, name) = (this.clone(), row.name.clone());
-                let line = div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .pad_x(Space::S3)
-                    .size_full()
-                    .child(
-                        form_checkbox(
-                            format!("connection-mcp-table-{}", row.name),
-                            row.name.clone(),
-                        )
-                        .bare()
-                        .checked(checked)
-                        .disabled(!enabled)
-                        .on_change(move |on, _, cx| {
-                            let names = [name.clone()];
-                            this.update(cx, |this, cx| this.toggle_tables(&names, on, cx))
-                                .ok();
-                        }),
-                    )
-                    .child({
-                        let (this, name) = (this_name.clone(), row.name.clone());
-                        div()
-                            .id(("connection-mcp-table-name", at.index))
-                            .flex_1()
-                            .min_w_0()
-                            .on_click(move |_, _, cx| {
-                                if enabled {
-                                    let names = [name.clone()];
-                                    this.update(cx, |this, cx| {
-                                        this.toggle_tables(&names, !checked, cx);
-                                    })
-                                    .ok();
-                                }
-                            })
-                            .child(text(row.name.clone()))
+                let state = if checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                };
+                let line = list_row("connection-mcp-table-row", row.name.clone())
+                    .focus_key(format!("connection-mcp-table:{}", row.name))
+                    .fill()
+                    .inset(Space::S3)
+                    .disabled(!enabled)
+                    .check(state, move |on, _, cx| {
+                        let names = [name.clone()];
+                        this.update(cx, |this, cx| this.toggle_tables(&names, on, cx))
+                            .ok();
                     })
-                    .children(row.stale.then(|| hint(stale_label.clone())));
-                mark("connection-mcp-table-row", line)
-                    .data("ref", row.name.clone())
-                    .into_any_element()
+                    .data("ref", row.name.clone());
+                if row.stale {
+                    line.meta(hint(stale_label.clone()))
+                } else {
+                    line
+                }
+                .into_any_element()
             },
         );
         list_box("connection-mcp-table-box", Height::ListSm)

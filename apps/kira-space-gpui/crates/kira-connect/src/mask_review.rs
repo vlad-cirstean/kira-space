@@ -534,7 +534,7 @@ impl FileDialog {
                     .unwrap_or_else(|_| div().into_any_element())
             },
         );
-        list_box("connection-privacy-review-box", Height::ListMd)
+        list_box("connection-privacy-review-box", Height::ListTall)
             .virtual_rows(list, count, height)
             .into_any_element()
     }
