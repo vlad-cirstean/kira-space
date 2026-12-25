@@ -372,6 +372,10 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
     }
 
     fn saved_request<'a>(&'a self, cx: &'a App) -> Option<&'a <Self::Draft as Draft>::Saved> {
+        let item = self.core().state.item_id();
+        if item.is_some_and(|id| self.env().orphaned(id, cx)) {
+            return None;
+        }
         self.core()
             .stored
             .request
