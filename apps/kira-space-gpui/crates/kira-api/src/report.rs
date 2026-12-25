@@ -164,7 +164,7 @@ fn import_report(
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .child(text(note))
+                .child(div().flex_1().min_w_0().child(text(note)))
                 .child(
                     action_button("import-report-open-variables")
                         .icon("variable-group")
