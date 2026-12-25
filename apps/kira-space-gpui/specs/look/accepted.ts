@@ -525,11 +525,11 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^console-result-doc-row$/,
-    web: /^92$/,
-    gpui: /^94$/,
-    prop: /^y$/,
+    web: /^(90|54)$/,
+    gpui: /^(88|52)$/,
+    prop: /^h$/,
     reason:
-      "the web's virtual list starts the second row 2px inside the first by its size estimate",
+      "the web's row box is 2px taller than its virtual list slot and the next row covers it; GPUI's row is the slot",
   },
   {
     state: /^proof-window/,
@@ -565,6 +565,15 @@ export const ACCEPTED: Accepted[] = [
     testid: /^proof-markdown$/,
     prop: /^text$/,
     reason: 'the stated copy is one run of the source, so its words split unlike those drawn',
+  },
+  {
+    state: /^proof-window/,
+    testid: /^document-body$/,
+    web: /^28$/,
+    gpui: /^26$/,
+    prop: /^y$/,
+    reason:
+      "the web's proof head measures 28px and its console rows 26px, which the row height spec states; GPUI has one head height",
   },
   // Shell.
 ];

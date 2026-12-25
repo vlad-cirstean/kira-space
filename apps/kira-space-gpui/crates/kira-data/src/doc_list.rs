@@ -32,7 +32,7 @@ use kira_ui::{mark, text};
 
 use crate::view::{copy_item, counted, say};
 
-const HEAD: f32 = 28.0;
+const HEAD: f32 = 26.0;
 const LINE: f32 = 18.0;
 const BODY_PADDING: f32 = 8.0;
 /// A body that does not parse shows as text in a box of this height.
