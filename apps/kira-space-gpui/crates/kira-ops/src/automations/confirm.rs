@@ -1,5 +1,6 @@
 //! Asks before a scheduled run: the resolved run and the secrets the schedule never stores.
 
+use super::form_parts::error_line;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::cell::Cell;
@@ -399,13 +400,6 @@ impl ScheduleConfirm {
         {
             out.push(params.clone().into_any_element());
         }
-        let error_line = |id: &'static str, words: String| {
-            mark(
-                id,
-                div().text_color(colours::ERROR.hsla()).child(text(words)),
-            )
-            .into_any_element()
-        };
         if let Some(error) = &self.preview_error {
             out.push(error_line("schedule-confirm-preview-error", error.clone()));
         } else if let Some(preview) = preview {

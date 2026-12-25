@@ -1,15 +1,13 @@
 //! The Parameters tab and the saved values section under the YAML.
 
 use kira_ui::controls::muted;
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Styled as _,
-    Window, div,
-};
+use gpui::{AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Window};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
@@ -166,7 +164,7 @@ impl FileDialog {
                 })
                 .ok();
             });
-        let mut line = row(Space::S2).child(div().flex_1().child(input));
+        let mut line = row(Space::S2).child(spacer().child(input));
         if saved {
             let weak = cx.weak_entity();
             let held = name.to_owned();
@@ -270,7 +268,7 @@ impl FileDialog {
             );
             let mut line = row(Space::S2)
                 .child(default)
-                .child(div().flex_1().child(form_input(testid, &state)));
+                .child(spacer().child(form_input(testid, &state)));
             for (suffix, glyph, label, by) in [
                 ("up", "arrow-up", common::MOVE_UP_TOOLTIP, -1_isize),
                 ("down", "arrow-down", common::MOVE_DOWN_TOOLTIP, 1),
@@ -387,7 +385,7 @@ impl FileDialog {
         });
         let mut out = column(Space::S3).child(
             row(Space::S2)
-                .child(div().flex_1().child(form_input(testid, &state)))
+                .child(spacer().child(form_input(testid, &state)))
                 .child(group)
                 .child(remove),
         );

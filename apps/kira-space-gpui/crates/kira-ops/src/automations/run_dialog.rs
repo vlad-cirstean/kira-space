@@ -1,5 +1,7 @@
 //! Parameters, the preview of what would run, and Start.
 
+use super::form_parts::error_line;
+use gpui_component::v_flex;
 use kira_ui::layout::column;
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -368,9 +370,7 @@ impl RunDialog {
                     ))))
             }
         };
-        let suffix = div()
-            .flex()
-            .flex_col()
+        let suffix = v_flex()
             .child(text(t(cx, common::RUN_ADDED_BY_KIRA_LABEL, &[])))
             .child(mark(
                 "run-suffix",
@@ -417,22 +417,15 @@ impl RunDialog {
             out.push(run_preview(preview, agent, cx));
         }
         if let Some(preview) = &preview {
-            let line = |id: &'static str, words: String| {
-                mark(
-                    id,
-                    div().text_color(colours::ERROR.hsla()).child(text(words)),
-                )
-                .into_any_element()
-            };
             if !preview.missing.is_empty() {
                 let names = preview.missing.join(", ");
-                out.push(line(
+                out.push(error_line(
                     "run-missing",
                     t(cx, msg::RUN_FILL_IN_ERROR, &[("names", names.into())]),
                 ));
             }
             if !preview.blocker.is_empty() {
-                out.push(line("run-blocker", preview.blocker.clone()));
+                out.push(error_line("run-blocker", preview.blocker.clone()));
             }
         }
         out.extend(failure_alert("run-error", self.error.as_ref()));
@@ -466,9 +459,7 @@ impl Render for RunDialog {
         for child in body {
             let enter = cx.weak_entity();
             surface = surface.body(
-                div()
-                    .flex()
-                    .flex_col()
+                v_flex()
                     .line_height(gpui::relative(1.5))
                     .capture_action(move |action: &Enter, _, cx| {
                         if action.secondary {

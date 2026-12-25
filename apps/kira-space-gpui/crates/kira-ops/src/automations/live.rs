@@ -1,7 +1,10 @@
 //! The panel's runs that are running or wait; finished ones are in the Operations panel.
 
+use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
 use kira_ui::layout::row;
+use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
 use std::time::Duration;
 
@@ -21,7 +24,6 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, Run};
 
@@ -74,7 +76,6 @@ impl LiveRuns {
     }
 
     fn row(&self, run: &Run, now: i64, cx: &mut Context<Self>) -> AnyElement {
-        let muted = colours::FG_MUTED.hsla();
         let mut name = div()
             .flex()
             .flex_1()
@@ -82,10 +83,7 @@ impl LiveRuns {
             .gap_by(Space::S2)
             .child(div().truncate().child(text(run.script_name.clone())));
         if let Some(note) = run_trigger_note(run, cx) {
-            name = name.child(mark(
-                "run-trigger",
-                div().text_color(muted).child(text(format!("· {note}"))),
-            ));
+            name = name.child(mark("run-trigger", muted(format!("· {note}"))));
         }
         let mut title = row(Space::S2).child(
             badge("run-status-badge")
@@ -107,10 +105,7 @@ impl LiveRuns {
             .child(name)
             .child(mark(
                 "run-elapsed",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(muted)
-                    .child(text(elapsed_text(run, now))),
+                muted(elapsed_text(run, now)).text_scale(TextSize::Sm),
             ));
         let mut row = row(Space::S2)
             .pad_x(Space::S3)
@@ -173,21 +168,11 @@ impl Render for LiveRuns {
                 })
                 .ok();
             });
-        let mut section = div()
-            .flex()
-            .flex_none()
-            .flex_col()
-            .max_h(relative(0.5))
-            .child(header);
+        let mut section = v_flex().flex_none().max_h(relative(0.5)).child(header);
         if !self.open {
             return mark("runs-section", section);
         }
-        let mut body = div()
-            .id("runs-list")
-            .flex()
-            .flex_col()
-            .min_h_0()
-            .overflow_y_scroll();
+        let mut body = v_flex().id("runs-list").min_h_0().overflow_y_scroll();
         if rows.is_empty() {
             let layout = self.win.layout.clone();
             body = body
@@ -195,11 +180,9 @@ impl Render for LiveRuns {
                     "runs-empty",
                     div().child(
                         inline_state(kira_ui::controls::InlineKind::Empty).child(
-                            div().flex_1().min_w_0().child(text(t(
-                                cx,
-                                msg::RUNS_NONE_EMPTY_HINT,
-                                &[],
-                            ))),
+                            spacer()
+                                .min_w_0()
+                                .child(text(t(cx, msg::RUNS_NONE_EMPTY_HINT, &[]))),
                         ),
                     ),
                 ))

@@ -12,6 +12,7 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
@@ -186,7 +187,6 @@ impl RunResult {
     }
 
     fn outcome(&mut self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
-        let muted = |line: String| div().text_color(colours::FG_MUTED.hsla()).child(text(line));
         let out = run.outcome.as_ref();
         let reason = out
             .map(|o| o.reason.clone())

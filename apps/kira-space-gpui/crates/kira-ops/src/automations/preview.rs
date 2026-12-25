@@ -1,6 +1,7 @@
 //! What a preview says would run.
 
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::message::Message;
@@ -204,7 +205,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         rows = rows.child(data("run-command", preview.command.clone()));
     }
     if !preview.env.is_empty() {
-        let mut env = div().flex().flex_col().font_family(DATA_FONT);
+        let mut env = v_flex().font_family(DATA_FONT);
         for e in &preview.env {
             let value = if !e.secret {
                 e.value.clone()

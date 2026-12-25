@@ -1,6 +1,8 @@
 //! The side panel: the run files as rows, and the live runs under them.
 
+use gpui_component::v_flex;
 use kira_ui::layout;
+use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
@@ -1266,9 +1268,7 @@ fn script_row(
                 .child(icon("error").size(12.0)),
         ));
     }
-    let mut lines = div()
-        .flex()
-        .flex_col()
+    let mut lines = v_flex()
         .flex_1()
         .min_w_0()
         .child(title)
@@ -1355,9 +1355,7 @@ fn broken_row(
                 .child(icon("error").size(13.0)),
         )
         .child(
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_1()
                 .min_w_0()
                 .child(div().truncated(Truncate::End).child(text(name)))
@@ -1423,8 +1421,7 @@ fn group_row(
             .child(
                 mark(
                     "script-group-toggle",
-                    div()
-                        .flex_1()
+                    spacer()
                         .truncated(Truncate::End)
                         .child(text(name.to_owned())),
                 )
@@ -1522,12 +1519,12 @@ impl Render for SidePanel {
             }
             state.into_any_element()
         } else {
-            let mut column = div().flex().flex_col().size_full();
+            let mut column = v_flex().size_full();
             if let Some(error) = error {
                 column = column.child(error);
             }
             column
-                .child(div().flex_1().min_h_0().child(self.tree(rows, draws, cx)))
+                .child(spacer().min_h_0().child(self.tree(rows, draws, cx)))
                 .into_any_element()
         };
         let body = mark(
@@ -1544,13 +1541,11 @@ impl Render for SidePanel {
                 .child(body),
         );
         let field = self.search.field("tree-search", cx).filter(|_| !empty);
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = v_flex()
             .size_full()
             .child(self.restore.clone())
             .children(field)
-            .child(div().flex_1().min_h_0().child(body))
+            .child(spacer().min_h_0().child(body))
             .child(self.running.clone());
         panel_search(
             div().size_full().child(

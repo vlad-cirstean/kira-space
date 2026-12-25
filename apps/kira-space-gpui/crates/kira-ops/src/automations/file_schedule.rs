@@ -1,11 +1,12 @@
 //! The Schedule tab: when, where and how a run starts.
 
 use kira_ui::controls::muted;
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Window};
 use kira_core::clock::{Clock, time_zones};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::picker_labels;
@@ -271,9 +272,7 @@ impl FileDialog {
         let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
         let mut repeat = field(
             t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]),
-            row(Space::S2)
-                .child(div().flex_1().child(input))
-                .child(presets),
+            row(Space::S2).child(spacer().child(input)).child(presets),
         );
         if let Some(error) = &self.fires.error {
             repeat = repeat.child(error_line("schedule-cron-error", error.clone()));

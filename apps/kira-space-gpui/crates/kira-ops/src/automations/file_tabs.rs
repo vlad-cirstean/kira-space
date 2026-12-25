@@ -1,6 +1,7 @@
 //! The Script, Folder and MCP tabs.
 
 use kira_ui::controls::muted;
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -305,7 +306,7 @@ impl FileDialog {
         );
         out = out.child(
             row(Space::S2)
-                .child(div().flex_1().child(collection))
+                .child(spacer().child(collection))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[]), swatches)),
         );
 
@@ -460,7 +461,7 @@ impl FileDialog {
                 row(Space::S2)
                     .child(mark(
                         "script-dialog-workingdir",
-                        div().flex_1().child(text(shown)),
+                        spacer().child(text(shown)),
                     ))
                     .child(choose),
             );

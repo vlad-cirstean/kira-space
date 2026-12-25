@@ -1,5 +1,7 @@
 //! A run's log: the first page read, then the pushed chunks.
 
+use gpui_component::v_flex;
+use kira_ui::layout::spacer;
 use std::time::Duration;
 
 use gpui::{
@@ -126,13 +128,11 @@ impl Render for RunLog {
             });
         mark(
             "script-run-log",
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_1()
                 .min_h_48()
                 .child(div().flex().flex_none().justify_end().child(copy))
-                .child(div().flex_1().min_h_0().child(log)),
+                .child(spacer().min_h_0().child(log)),
         )
     }
 }

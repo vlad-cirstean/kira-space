@@ -1,8 +1,10 @@
 //! The form over the file's model.
 
+use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::column;
 use kira_ui::layout::row;
+use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -321,9 +323,7 @@ impl RepoFile {
                 window,
                 cx,
             );
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .h(px(128.))
                 .child(
                     form_textarea("repo-prepare", &state)
@@ -397,7 +397,7 @@ impl RepoFile {
                 labelled(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
                     .child(
                         row(Space::S2)
-                            .child(div().flex_1().min_w_0().child(base))
+                            .child(spacer().min_w_0().child(base))
                             .child(choose),
                     )
                     .child(muted(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[])))
@@ -537,7 +537,7 @@ impl RepoFile {
             .child(
                 row(Space::S2)
                     .child(div().w(px(160.)).child(name))
-                    .child(div().flex_1())
+                    .child(spacer())
                     .child(remove),
             )
             .child(self.mode_tabs("repo-env-script", target, run, cx))
@@ -623,7 +623,7 @@ impl RepoFile {
         );
         let body = row(Space::S2)
             .items_start()
-            .child(div().flex_1().min_w_0().child(picker))
+            .child(spacer().min_w_0().child(picker))
             .child(remove);
         div()
             .id(("repo-service-row", at))

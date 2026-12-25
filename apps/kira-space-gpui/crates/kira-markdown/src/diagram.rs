@@ -1,5 +1,6 @@
 //! One Mermaid diagram: drawn off the UI thread, or the parser's message above the source.
 
+use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -181,9 +182,7 @@ impl Render for Diagram {
                     Fit::Pane => holder.flex_1().min_h_0(),
                 };
                 let label = t(cx, studio::PROOF_DIAGRAM_SOURCE_LABEL, &[]);
-                let column = div()
-                    .flex()
-                    .flex_col()
+                let column = v_flex()
                     .w_full()
                     .child(
                         empty_state(t(cx, studio::PROOF_DIAGRAM_INVALID_TITLE, &[]))
@@ -196,7 +195,7 @@ impl Render for Diagram {
                 mark(format!("{prefix}-diagram-error"), column).into_any_element()
             }
         };
-        let el = div().flex().flex_col().w_full().child(body);
+        let el = v_flex().w_full().child(body);
         match self.fit {
             Fit::Pane => el.h_full().min_h_0(),
             Fit::Content => el,

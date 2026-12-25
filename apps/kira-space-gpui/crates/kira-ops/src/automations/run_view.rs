@@ -6,6 +6,7 @@ use gpui::{
     div,
 };
 use gpui::{App, Div};
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
@@ -15,6 +16,7 @@ use kira_query::client;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
 use kira_ui::icon::icon;
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
@@ -157,12 +159,7 @@ impl RunView {
             column(Space::S2)
                 .flex_none()
                 .pad(Space::S4)
-                .child(
-                    row(Space::S3)
-                        .child(title)
-                        .child(div().flex_1())
-                        .child(actions),
-                )
+                .child(row(Space::S3).child(title).child(spacer()).child(actions))
                 .child(meta),
         )
         .into_any_element()
@@ -247,10 +244,8 @@ impl Render for RunView {
         }
         mark(
             "script-run-view",
-            div()
+            v_flex()
                 .size_full()
-                .flex()
-                .flex_col()
                 .min_h_0()
                 .child(self.header(&run, cx))
                 .child(body.thumbs()),

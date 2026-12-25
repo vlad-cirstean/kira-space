@@ -4,6 +4,7 @@ use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div,
 };
+use gpui_component::v_flex;
 use kira_core::slices::SliceWindow;
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
@@ -69,7 +70,7 @@ impl Render for ScriptStrip {
             self.tick = running
                 .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
         }
-        let mut out = div().flex().flex_none().flex_col();
+        let mut out = v_flex().flex_none();
         let Some(run) = run else {
             return out;
         };

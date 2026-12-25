@@ -1,5 +1,6 @@
 //! A document: prose through the library's text view, diagrams between, one scroll pane.
 
+use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::scale::{Radius, Space};
 use kira_ui::style::KiraStyle as _;
@@ -326,10 +327,8 @@ impl Render for Markdown {
             .collect();
         let params = [("description", Arg::from(self.description.to_string()))];
         let label = t(cx, studio::PROOF_MARKDOWN_REGION_ARIA, &params);
-        let pane = div()
+        let pane = v_flex()
             .id(SharedString::from(format!("{}-pane", self.prefix)))
-            .flex()
-            .flex_col()
             .w_full()
             .when(!self.flush, |el| el.pad(Space::S5))
             .line_height(relative(1.5))
