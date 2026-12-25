@@ -2,13 +2,21 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window, div,
 };
+use kira_core::behaviour::action::is_conflict;
+use kira_core::dialogs::confirm::{Choice, Question, Tone as AskTone};
+use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_query::client;
+use kira_query::error::error_text;
+use kira_ui::controls::{ButtonVariant, Tone, action_button};
 use kira_ui::{mark, text};
+use kira_wire::bridge::QUERIES_SERVICE_UPDATE;
 use kira_wire::model::SavedQuery;
+use kira_wire::{Json, Method};
+use serde_json::json;
 
 use crate::paged::RowStop;
 use crate::view::say;
@@ -54,7 +62,7 @@ pub(crate) fn saved_row<V: 'static>(
             apply(window, cx);
         });
     let tool = |id: &str, icon: &'static str, label, act: Act<V>| {
-        action_button(format!("{id}-{at}"))
+        action_button(id.to_owned())
             .icon(icon)
             .name(label)
             .variant(ButtonVariant::Toolbar)
@@ -65,18 +73,26 @@ pub(crate) fn saved_row<V: 'static>(
     } else {
         "star-empty"
     };
+    let pin_tone = if entry.pinned {
+        Tone::Warn
+    } else {
+        Tone::Muted
+    };
     let row = div()
         .id((testid, at))
         .when_some(stop.as_ref(), |el, stop| el.track_focus(&stop.focus))
         .flex()
         .items_center()
         .gap_1()
-        .child(tool(
-            "saved-entry-pin",
-            star,
-            say(studio::SAVED_LIST_PIN_TOOLTIP, cx),
-            acts.pin,
-        ))
+        .child(
+            tool(
+                "saved-entry-pin",
+                star,
+                say(studio::SAVED_LIST_PIN_TOOLTIP, cx),
+                acts.pin,
+            )
+            .tone(pin_tone),
+        )
         .child(label)
         .children(acts.rename.map(|rename| {
             let label = say(common::ACTION_RENAME_LABEL, cx);
@@ -94,4 +110,83 @@ pub(crate) fn saved_row<V: 'static>(
         None => marked,
     };
     marked.into_any_element()
+}
+
+/// The web sends an update's absent fields as `null`; the generated argument type omits them.
+const UPDATE: Method<(Json,), SavedQuery> = Method::new(QUERIES_SERVICE_UPDATE.name());
+
+/// What became of a guarded write of a saved entry.
+pub(crate) enum Guarded {
+    /// The overwrite question is open; one of the others follows.
+    Asking,
+    Written,
+    Declined,
+    Failed(String),
+}
+
+/// Writes `entry` as it was shown. One another window changed asks before overwriting.
+pub(crate) fn update_saved<V: 'static>(
+    entry: &SavedQuery,
+    name: Option<String>,
+    pinned: Option<bool>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+    report: fn(&mut V, Guarded, &mut Context<V>),
+) {
+    let guarded = json!({
+        "id": entry.id,
+        "name": name,
+        "pinned": pinned,
+        "expect": { "name": entry.name, "pinned": entry.pinned },
+    });
+    let mut plain = guarded.clone();
+    plain["expect"] = Json::Null;
+    let call = client::call(UPDATE, (guarded,), cx);
+    let handle = window.window_handle();
+    cx.spawn(async move |this, cx| {
+        let reply = call.wait().await;
+        this.update(cx, |view, cx| match reply {
+            Ok(_) => report(view, Guarded::Written, cx),
+            Err(error) if is_conflict(&error) => {
+                let message = error_text(&error);
+                let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
+                    return report(view, Guarded::Failed(message), cx);
+                };
+                let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
+                let question = Question {
+                    title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+                    message: format!("{message} {body}"),
+                    confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+                    tone: AskTone::Danger,
+                    secondary_label: String::new(),
+                    run: None,
+                };
+                report(view, Guarded::Asking, cx);
+                let view = cx.entity().downgrade();
+                let answer = move |choice: Choice, cx: &mut App| {
+                    view.update(cx, |view, cx| {
+                        if choice != Choice::Confirm {
+                            return report(view, Guarded::Declined, cx);
+                        }
+                        let call = client::call(UPDATE, (plain,), cx);
+                        cx.spawn(async move |this, cx| {
+                            let outcome = match call.wait().await {
+                                Ok(_) => Guarded::Written,
+                                Err(error) => Guarded::Failed(error.to_string()),
+                            };
+                            this.update(cx, |view, cx| report(view, outcome, cx)).ok();
+                        })
+                        .detach();
+                    })
+                    .ok();
+                };
+                overlays
+                    .confirm
+                    .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
+            }
+            Err(error) => report(view, Guarded::Failed(error.to_string()), cx),
+        })
+        .ok();
+    })
+    .detach();
 }

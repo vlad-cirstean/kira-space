@@ -89,6 +89,31 @@
       "old": "283158e61f59c4f690cc58ddeaab13877f38ae86",
       "new": "25f7b1ea5996c35d9b166c723ee77a7b050a6f59",
       "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "a96a46a2a38a34e8e61aff2b22c6cb9685f9a950",
+      "new": "c7c203435cab86e1af63f11ba72a7e9f772f1d51",
+      "reason": "the @desktop tag is counted and held like @web; a test carries one of them"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "d801eadb195c06a7644b874ed3d3fec4c5c69fa2",
+      "new": "bd6e134e0461f2d95d0a7e9cc9d58eb195b634e0",
+      "reason": "the @desktop tag is counted and held like @web; a test carries one of them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "9761db2a88294f3c37093275b5c51018e5c39261",
+      "new": "4a26959168b027c95e1e1fb19d78d72ddfffb9f6",
+      "reason": "only the measuring projects run without the grid state mirror"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "25f7b1ea5996c35d9b166c723ee77a7b050a6f59",
+      "new": "1e07758c3a6d6c61161ba69825873e7cd4789df4",
+      "reason": "the real-window host takes the shell version from the app crate"
     }
-  ]
+  ],
+  "desktopAdded": 1
 }

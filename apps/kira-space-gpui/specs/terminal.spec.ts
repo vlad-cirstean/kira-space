@@ -1,12 +1,13 @@
 // The terminal of the real app against real programs on a private X display: a PTY of the real
 // backend, keys and clicks through X. Needs vim, less, tmux, Xvfb, openbox and Go; the `claude`
-// case runs with an empty HOME, sends no prompt and reaches no Anthropic service.
+// case runs with an empty HOME, sends no prompt and reaches no Anthropic service. File links are
+// the web specs' (`apps/kira-space/tests/ui/terminal-file-links.spec.ts`).
 
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type App, find, type Node, rows, sleep, until, useStage } from './desktop';
+import { type App, find, type Node, rows, sleep, textOf, until, useStage } from './desktop';
 
 let app: App;
 const stage = useStage(() => app);
@@ -138,12 +139,13 @@ test('less: search, scroll by keys and wheel', async () => {
   await app.type('/NEEDLE', 0);
   await app.key('enter', 0);
   await top('line 300 NEEDLE');
-  // How far one notch scrolls is the system's: down goes forward, up goes back.
+  // How far one notch scrolls is the system's; one down and two up end as far above as it was
+  // below.
   const [x, y] = await cellPoint(cols, 10, 5);
   await app.send('wheel', { window: 0, x, y, dx: 0, dy: 40 });
   const down = await until('wheel down', topLine, (line) => line > 300);
   await app.send('wheel', { window: 0, x, y, dx: 0, dy: -80 });
-  await until('wheel up', topLine, (line) => line < down);
+  await until('wheel up', topLine, (line) => line === 600 - down);
   await app.type('q', 0);
   await ended();
 }, 90_000);
@@ -173,18 +175,111 @@ test('claude draws its start screen and redraws on resize', async () => {
   const drawn = (shown: string[]) => shown.filter((line) => line.trim()).length >= 5;
   await until('claude start screen', screen, drawn, 40_000);
   await sleep(2_000);
-  const width = async () => (await gridRows())[0]?.box.w ?? 0;
-  const before = await width();
+  // Its box spans the terminal: told the new size, it draws a longer line than before.
+  const longest = (shown: string[]) => Math.max(...shown.map((line) => line.length));
+  const before = longest(await screen());
   await app.send('resize', { window: 0, width: 1500, height: 900 });
-  await until('a wider grid', width, (now) => now > before);
-  await sleep(2_000);
-  // Its box spans the terminal: a redraw at the new width draws a longer line than the old one.
-  const longest = Math.max(...(await screen()).map((line) => line.length));
-  const cell = (await width()) / longest;
-  expect(longest * cell).toBeGreaterThan(before);
+  await until('a redraw at the new width', screen, (shown) => longest(shown) > before);
   expect(drawn(await screen())).toBe(true);
   expect(find(await app.look(0), 'repo-terminal-footer')).toHaveLength(0);
 }, 120_000);
+
+test('colours, styles, wide characters and box drawing', async () => {
+  const lines = [
+    '\\e[31mR16 ansi red',
+    '\\e[1;31mBRIGHT bold red',
+    '\\e[38;5;208mC256 orange',
+    '\\e[38;2;10;200;120mTRUE colour',
+    '\\e[1mBOLD',
+    '\\e[3mITALIC',
+    '\\e[4mUNDERLINE',
+    '\\e[7mINVERSE',
+    '\\e[41mON RED',
+    '\\e[48;5;21mON BLUE256',
+    '世界A wide',
+    '🎉 emoji',
+    '┌──┬──┐',
+    '│  │  │',
+    '└──┴──┘',
+  ];
+  const body = lines.map((line) => `printf '${line}\\e[0m\\n'`).join('\n');
+  await start(`${SIZE}\nprintf '\\e[2J\\e[H\\e[?25l'\n${body}\nexec sleep 100`);
+  await app.openTerminal('└──┴──┘');
+  const marks = await gridRows();
+  const attr = (row: number, name: string) => marks[row]?.attrs?.[`data-${name}`];
+
+  expect([0, 1, 2, 3].map((row) => attr(row, 'color'))).toEqual([
+    '#cc0000',
+    '#ef2929',
+    '#ff8700',
+    '#0ac878',
+  ]);
+  expect(attr(4, 'bold')).toBe('true');
+  expect(attr(5, 'italic')).toBe('true');
+  expect(attr(6, 'underline')).toBe('true');
+  // Inverse paints the default foreground behind.
+  expect(attr(7, 'background')).toBe(attr(10, 'color'));
+  expect([attr(8, 'background'), attr(9, 'background')]).toEqual(['#cc0000', '#0000ff']);
+  expect([attr(10, 'wide'), attr(11, 'wide')]).toEqual(['0,2', '0']);
+  const shown = await screen();
+  expect(shown[10]).toBe('世界A wide');
+  expect(shown.slice(12, 15)).toEqual(['┌──┬──┐', '│  │  │', '└──┴──┘']);
+}, 90_000);
+
+test('scrollback holds 5,000 lines, and a line reflows narrow and back', async () => {
+  const long = Array.from({ length: 300 }, (_, i) => String.fromCharCode(97 + (i % 26))).join('');
+  await start(`${SIZE}\nseq 1 6000\nprintf '%s\\n' ${long}\necho END\nexec sleep 100`);
+  await app.openTerminal('END');
+  const { rows: height, cols } = await size();
+  const [x, y] = await cellPoint(cols, 0, 0);
+  // 6000 numbers, the wrapped rows, `END` and the cursor's line, less what is kept.
+  const total = 6000 + Math.ceil(long.length / cols) + 2;
+  const oldest = String(total - 5000 - height + 1);
+  await app.send('wheel', { window: 0, x, y, dx: 0, dy: -80_000 });
+  await until('the oldest line kept', screen, (shown) => shown[0] === oldest, 60_000);
+  await app.send('wheel', { window: 0, x, y, dx: 0, dy: 80_000 });
+  await until('the bottom', screen, (shown) => shown.includes('END'), 60_000);
+
+  const head = async () => (await screen()).find((line) => line.startsWith('abcdefgh')) ?? '';
+  expect(await head()).toBe(long.slice(0, cols));
+  const open = app.windows.find((window) => window.n === 0);
+  if (!open) throw new Error('no window');
+  await app.send('resize', { window: 0, width: 1024, height: 640 });
+  await until('a shorter first row', head, (line) => line !== '' && line.length < cols);
+  expect(await screen()).toContain('END');
+  await app.send('resize', { window: 0, width: open.bounds.w, height: open.bounds.h });
+  await until('the first row as before', head, (line) => line === long.slice(0, cols));
+}, 180_000);
+
+test('the pointer over a web link names where it goes, OSC 8 or plain', async () => {
+  await start(
+    [
+      SIZE,
+      "printf '\\e[2J\\e[H'",
+      "printf '\\e]8;;https://example.com/osc\\e\\\\LINKTEXT\\e]8;;\\e\\\\\\n'",
+      "echo 'see https://example.org/path?q=1.'",
+      'exec sleep 100',
+    ].join('\n'),
+  );
+  await app.openTerminal('see https');
+  const { cols } = await size();
+  const hint = async (column: number, row: number) => {
+    const [x, y] = await cellPoint(cols, column, row);
+    await app.mouse('move', x, y, 0);
+    return until(
+      'a link hint',
+      async () =>
+        find(await app.look(0), 'terminal-link-hint')
+          .map(textOf)
+          .join(''),
+      (text) => text.includes('https://'),
+    );
+  };
+  expect(await hint(2, 0)).toContain('https://example.com/osc');
+  // The full stop after it is not part of the link.
+  expect(await hint(10, 1)).toContain('https://example.org/path?q=1');
+  expect(await hint(10, 1)).not.toContain('q=1.');
+}, 90_000);
 
 test('selection across a wrapped line copies it whole', async () => {
   const long = Array.from({ length: 300 }, (_, i) => String.fromCharCode(97 + (i % 26))).join('');

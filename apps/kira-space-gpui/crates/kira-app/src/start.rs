@@ -45,7 +45,7 @@ impl std::error::Error for LaunchError {}
 
 /// The data directory: `--data-dir`, else `KIRA_SPACE_HOME`, else `~/.kira-space`.
 /// The last two are the backend's own rule, so both sides name one directory.
-pub(crate) fn data_dir(args: impl IntoIterator<Item = OsString>) -> PathBuf {
+pub fn data_dir(args: impl IntoIterator<Item = OsString>) -> PathBuf {
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         if arg == "--data-dir" {

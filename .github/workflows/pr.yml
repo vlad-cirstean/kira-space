@@ -283,8 +283,7 @@ jobs:
           echo "ui-gpui shards: $RESULT"
           test "$RESULT" = success
 
-  # The specs that need a real window: Xvfb on lavapipe (software Vulkan). terminal.spec.ts is left
-  # out: its example is gone.
+  # The specs that need a real window: Xvfb on lavapipe (software Vulkan).
   gpui-window:
     name: gpui-window (Linux)
     runs-on: ubuntu-24.04

@@ -101,6 +101,13 @@ through XTEST (`harness::xtest`). There is no virtual clock and no mock, so a co
 
 `mouse`, `key`, `text`, `resize` and `clipboard` work as above.
 
+The host ends the process inside its own quit handler. `kira-app`'s way out after the loop (stores drop, `ExitCode`
+from the shared code) therefore runs in no spec: exit codes 0 and 5 are proven for the host alone.
+
+A `terminal-row` carries what its first visible cell is drawn with (`data-color`, `data-background`, `data-bold`,
+`data-italic`, `data-underline`) and the columns of its wide cells (`data-wide`): the row's text is not painted, so its
+runs hold no colour.
+
 ### Tree
 
 ```

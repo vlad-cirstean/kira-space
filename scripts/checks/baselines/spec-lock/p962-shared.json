@@ -11,6 +11,24 @@
       "old": "2159360ca7c45b0699ad98c79ecaa8f4453bcb47",
       "new": "b5fedfc82bae785d0be55f66249616cb5f841974",
       "reason": "agent usage: colour and class checks ported to marks, gap checks covered by the boxes; driver reads font size and weight"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/host-offline.spec.ts",
+      "old": "8722b2f5ed0bcf72f1f3b9a03df59f8fdda0274f",
+      "new": "54da2aae8a6f70823dee5b54645bca5ede3a90a5",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-resize.spec.ts",
+      "old": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
+      "new": "49df980b6e96a841a34566277dc2ff8b379b8904",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "35e77168209331e71725a116e9ba61d1f354b71f",
+      "new": "8fafe46403d5644f49513a6c4c2b4137164064d9",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
     }
   ]
 }

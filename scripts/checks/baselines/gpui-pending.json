@@ -1,5 +1,5 @@
 {
-  "base": "5b98932b8b16f9f4935ce11086ed31f42cc18fe5",
+  "base": "7320f64711f7a44ad366e023e6cf0f51a3ab94ac",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -141,7 +141,6 @@
     "graph-blank-rows.spec.ts › a relayout that races a scroll and a click leaves the rows painted and the click on its row": 1,
     "host-offline.spec.ts › contract: a host picked in the picker is sent with the new task": 1,
     "host-offline.spec.ts › contract: an offline host shows a banner over the agent and turns its terminal read-only": 1,
-    "host-offline.spec.ts › contract: git and file panes of a host task are read-only; a blocked op shows with its reason": 1,
     "host-offline.spec.ts › contract: the picker labels Local, a local-daemon host and a remote one": 1,
     "host-offline.spec.ts › contract: the picker lists Local and each host, and a down host is disabled": 1,
     "list-keyboard.spec.ts › databases module › collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return": 1,
@@ -152,9 +151,6 @@
     "module-state.spec.ts › Terminal tab: output scrolled up survives a module round trip": 1,
     "modules.spec.ts › round trip: a repo's tabs hide behind Terminal, a Terminal-module tab opens and closes out of view in Git, and Agents shows no \"+\"": 1,
     "panel-find.spec.ts › Git Review: Cmd+F reveals and focuses the file filter": 1,
-    "panel-resize.spec.ts › ade panel handle › drag and release over the page": 1,
-    "panel-resize.spec.ts › ade panel handle › drag out of the viewport and release": 1,
-    "panel-resize.spec.ts › ade panel handle › press and release in place": 1,
     "repo-config-file.spec.ts › a broken file's problem shows on the Form tab on every tab": 1,
     "repo-config-file.spec.ts › a repoConfig push re-reads the open file": 1,
     "repo-config-file.spec.ts › a save refused for a changed file offers Reload and Overwrite": 1,
@@ -294,13 +290,9 @@
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,
     "ui-leftovers.spec.ts › a review diff that fails to load shows an Alert with Retry, and Retry reloads": 1,
-    "ui-leftovers.spec.ts › databases module › Close others over a dirty tab asks once": 1,
     "ui-leftovers.spec.ts › databases module › Ctrl/Cmd+S in an HTTP request tab calls the save mock": 1,
-    "ui-leftovers.spec.ts › databases module › closing a data tab with a staged edit asks to discard; Cancel keeps the tab and the edit": 1,
-    "ui-leftovers.spec.ts › databases module › filter history: pin toggles the row without reopening the menu": 1,
     "ui-leftovers.spec.ts › databases module › new connection dialog with a typed name: outside click keeps it open; Esc and X ask to discard; Discard closes": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
-    "ui-leftovers.spec.ts › databases module › project tree search renders matches as highlighted marks": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1,
     "ui-leftovers.spec.ts › the review code event opens the review; a window keydown does not": 1
   }
