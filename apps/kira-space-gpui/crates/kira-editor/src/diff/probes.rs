@@ -93,9 +93,17 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
     let mut rail = Vec::new();
     for found in boxes {
         match &found.kind {
-            DiffBoxKind::Line { position, changed } if mine(&found.bounds) => {
+            DiffBoxKind::Line {
+                position,
+                changed,
+                inline,
+            } if mine(&found.bounds) => {
                 let line = sides.line(position.side(), position.line()).to_owned();
                 let gone = position.side() == DiffSide::Original;
+                if *inline && gone {
+                    let cell = placed(found.bounds, within);
+                    other.push(mark("diff-char-delete", cell).into_any_element());
+                }
                 if sides.inline && *changed && gone {
                     deleted.push((found.bounds, line));
                     continue;
@@ -117,17 +125,16 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                 }
                 let number = position.line();
                 let label = marked(sides, side, number);
-                let label = match sides.active == Some(number) && side == DiffSide::Modified {
-                    true => {
-                        mark("editor-line-number-active", div().child(label)).into_any_element()
-                    }
-                    false => label,
-                };
                 if side == DiffSide::Modified && sides.marks.railed(number) {
                     rail.push(found.bounds);
                 }
                 let cell = placed(found.bounds, within).child(label);
-                other.push(mark("editor-line-numbers", cell).into_any_element());
+                let numbers = mark("editor-line-numbers", cell);
+                let active = sides.active == Some(number) && side == DiffSide::Modified;
+                other.push(match active {
+                    true => numbers.data("active", "true").into_any_element(),
+                    false => numbers.into_any_element(),
+                });
             }
             // A fold spans both sides: each takes its own half.
             DiffBoxKind::Fold => {

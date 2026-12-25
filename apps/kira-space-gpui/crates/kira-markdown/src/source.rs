@@ -186,7 +186,7 @@ fn headings(node: &Node, seen: &mut HashMap<String, usize>, out: &mut Vec<(Strin
 
 pub(crate) fn blocks(text: &str, flavour: Flavour) -> Vec<Block> {
     let (source, tree) = neutralise(text, flavour);
-    if flavour == Flavour::Reading {
+    if flavour != Flavour::Proof {
         let mut found = Vec::new();
         if let Some(tree) = &tree {
             headings(tree, &mut HashMap::new(), &mut found);

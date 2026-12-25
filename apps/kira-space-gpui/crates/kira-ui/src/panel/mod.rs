@@ -5,16 +5,19 @@
 //! (preview, dirty, rail, badge, pinned slot, sideways wheel) and marked tabs, plus the frames,
 //! which only lay out slots.
 
+mod detail_header;
 mod frames;
 mod split;
 mod tab_strip;
 mod tabs;
+mod toolbar;
 
+pub use detail_header::{DetailHeader, detail_header};
 pub use frames::{
     FindBar, FindLabels, FindOption, FindOptions, Panel, SettingsEntry, SettingsFrame, StatusBar,
-    ViewBar, WorkbenchFrame, find_bar, panel, settings_frame, status_bar, view_bar,
-    workbench_frame,
+    WorkbenchFrame, find_bar, panel, settings_frame, status_bar, workbench_frame,
 };
 pub use split::{SplitPane, SplitPanes, split_panes};
 pub use tab_strip::{TabItem, TabStrip, TabTint, TornOff, step_tab, tab_strip};
 pub use tabs::{TabSpec, Tabs, tabs};
+pub use toolbar::{Toolbar, ToolbarKind, toolbar};

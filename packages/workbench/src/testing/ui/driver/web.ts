@@ -39,6 +39,10 @@ export interface UiDriverOps {
   selectedText(page: UiPage): Promise<string>;
   /** Whether the pointer at the point is on something `locator` holds; its own box passes it on. */
   insideAt(locator: UiLocator, x: number, y: number): Promise<boolean>;
+  /** Leaves the app's window for another one, or comes back. */
+  windowActive(active: boolean): Promise<void>;
+  /** A click that leaves the focus where it is. */
+  pressHoldingFocus(locator: UiLocator): Promise<void>;
   /** Forgets what was copied, so a later read shows only a later copy. */
   clipboardReset(): Promise<void>;
   /** `Date.now()` as the app sees it. */

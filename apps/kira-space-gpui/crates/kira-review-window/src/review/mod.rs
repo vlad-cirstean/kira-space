@@ -17,11 +17,13 @@ use std::rc::Rc;
 
 use crate::queries;
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, Context, Div, Entity, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, Context, Div, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
+    Window, div, px,
 };
 use kira_ade_state::repos::repo_label;
 use kira_core::repos::CodeRepos;
+use kira_core::shortcuts::Scope as KeyScope;
 use kira_core::slices::{SliceWindow, Slices};
 use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_DIFF;
@@ -80,6 +82,8 @@ pub(crate) struct ReviewWindow {
     tabs: TabViews,
     /// The open diff the list cursor follows.
     active: Option<(FileOrigin, String)>,
+    /// Holds the keyboard when the focused diff goes, so the step chords still arrive.
+    focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -112,6 +116,10 @@ impl ReviewWindow {
                 }
             }),
         ];
+        let focus = cx.focus_handle();
+        subscriptions.push(cx.on_focus_lost(window, |this, window, cx| {
+            window.focus(&this.focus, cx);
+        }));
         subscriptions.extend(target.iter().map(|q| q.observe(cx)));
         subscriptions.extend(board.iter().map(|q| q.observe(cx)));
         subscriptions.push(cx.observe_self(Self::read_board));
@@ -136,6 +144,7 @@ impl ReviewWindow {
             body: None,
             tabs: TabViews::default(),
             active: None,
+            focus,
             _subscriptions: subscriptions,
         }
     }
@@ -433,7 +442,13 @@ impl Render for ReviewWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync(window, cx);
         let content = self.content(window, cx);
-        let shell = div().size_full().children(content);
+        // The step chords work from the diff too, which is outside the file list.
+        let context = KeyScope::View.key_context().unwrap_or_default();
+        let shell = div()
+            .key_context(context)
+            .track_focus(&self.focus)
+            .size_full()
+            .children(content);
         kira_ui::mark::mark("ade-review-window", shell)
     }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { crateShare, sharedExports } from './gpuiShare';
 import { type Crate, sourceFile } from './gpuiSource';
-import { lengthTokens, metricKey, styleSites } from './gpuiStyle';
+import { lengthTokens, metricKey, ownLook, styleSites } from './gpuiStyle';
 
 const crate = (name: string, layer: string, text: string, path = 'view.rs'): Crate => ({
   name,
@@ -114,6 +114,20 @@ describe('gpui style guard', () => {
     const tokens = lengthTokens('--kira-row: 6px;\n--kira-s-3: 6px;');
     const [site] = styleSites([crate('kira-x', 'slice', 'fn a() { px(6.); }')], tokens);
     expect(site.hint).toBe('lengths::S_3 or lengths::ROW');
+  });
+
+  test('counts a token length in a screen only', () => {
+    const text = 'fn a() { div().w(px(lengths::S_3)).h(px(kira_ui::tokens::lengths::BAR_H)); }';
+    expect(screen(text)).toEqual(['token/kira-x', 'token/kira-x']);
+    expect(keys(crate('kira-core', 'core', text))).toEqual([]);
+  });
+
+  test('rates the own look of each screen', () => {
+    const ui = crate('kira-ui', 'ui', 'pub fn badge() -> impl IntoElement {}');
+    const view = crate('kira-x', 'slice', 'fn a() { badge(); badge(); div().bg(c); }');
+    expect([...ownLook([ui, view])].map(([name, o]) => [name, o.rate, o.sites.length])).toEqual([
+      ['kira-x', 333, 1],
+    ]);
   });
 
   test('splits screen sites into shared, layout only and own look', () => {

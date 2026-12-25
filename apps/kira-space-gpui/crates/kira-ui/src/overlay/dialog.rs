@@ -317,7 +317,7 @@ impl RenderOnce for Dialog {
         let dragged = resize.as_ref().map(|_| Dragged::keep(&key, window, cx));
         let size = dragged
             .as_ref()
-            .map(|state| *state.read(cx))
+            .map(|state| state.read(cx).size)
             .unwrap_or_default();
         if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
@@ -614,16 +614,8 @@ impl RenderOnce for Dialog {
                         .when_some(dragged, |el, state| {
                             el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
                                 let edge = *event.drag(cx);
-                                let viewport = window.viewport_size();
-                                let at = event.event.position;
-                                // Centred, so an edge moves by half the size change.
-                                let size = 2.0
-                                    * f32::from(match edge {
-                                        Edge::Right => at.x - viewport.width / 2.0,
-                                        Edge::Bottom => at.y - viewport.height / 2.0,
-                                    });
                                 state.update(cx, |state, cx| {
-                                    state.set(edge, size, window);
+                                    state.drag_to(edge, event.event.position, window);
                                     cx.notify();
                                 });
                             })

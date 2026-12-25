@@ -18,6 +18,7 @@ pub use engine::{EngineIcon, engine_icon};
 pub use file::{FileIcon, file_icon};
 
 use crate::mark::mark;
+use crate::scale::IconSize;
 use crate::tokens::lengths;
 
 /// Test id of every icon, so a spec finds one by `codicon(name)`.
@@ -68,7 +69,14 @@ impl KiraIcon {
         self
     }
 
-    /// The box edge in pixels; the web twin draws 12, 13, 16 or 24.
+    /// The box edge, as one of the web's sizes.
+    #[must_use]
+    pub fn sized(mut self, size: IconSize) -> Self {
+        self.size = f32::from(size.px());
+        self
+    }
+
+    /// The box edge in pixels, where no [`IconSize`] fits.
     #[must_use]
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
