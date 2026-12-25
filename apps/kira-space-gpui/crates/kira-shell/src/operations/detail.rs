@@ -504,7 +504,7 @@ impl OpsPanel {
             let line = row(Space::S3)
                 .child(div().text_color(tone).child(icon(name).sized(IconSize::Xs)))
                 .font_family(DATA_FONT)
-                .child(div().flex_1().truncate().child(text(step.argv.clone())))
+                .child(spacer().truncate().child(text(step.argv.clone())))
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
@@ -689,9 +689,7 @@ impl Render for OpsPanel {
             .thumbs_of(&self.list);
             let label = t(cx, common::MODULE_OPERATIONS_LABEL, &[]);
             let rows = mark("ops-list", div().size_full().child(rows)).role(Role::List, label);
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S0)
                 .flex_1()
                 .min_h_0()
                 .child(head)
@@ -700,9 +698,7 @@ impl Render for OpsPanel {
         };
         let keys = cx.listener(Self::keys);
         let measured = cx.entity();
-        let panel = div()
-            .flex()
-            .flex_col()
+        let panel = column(Space::S0)
             .size_full()
             .min_h_0()
             .text_scale(TextSize::Md)

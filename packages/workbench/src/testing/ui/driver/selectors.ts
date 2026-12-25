@@ -175,7 +175,7 @@ function textMatches(actual: string, wanted: string | RegExp, exact = false): bo
 export type Visibility = 'visible' | 'hidden' | 'clipped';
 
 /** A non-empty box: what `:visible` and `visible: true` keep, as a browser does. */
-const isLaidOut = (node: MarkNode): boolean => node.box.w > 0 && node.box.h > 0;
+const isLaidOut = (node: MarkNode): boolean => !node.hidden && node.box.w > 0 && node.box.h > 0;
 
 export function visibilityOf(node: MarkNode): Visibility {
   if (!isLaidOut(node)) return 'hidden';

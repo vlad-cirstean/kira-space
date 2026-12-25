@@ -115,7 +115,7 @@ pub(super) fn notes(notes: &[&Note], cx: &App) -> Option<AnyElement> {
         });
         let row = detail_row(
             t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTES_LABEL, &[]),
-            div().flex().flex_col().children(lines),
+            kira_ui::column(Space::S0).children(lines),
         );
         mark("exec-approval-notes", row).into_any_element()
     })

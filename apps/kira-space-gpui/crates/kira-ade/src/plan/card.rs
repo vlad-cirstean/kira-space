@@ -11,8 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::DATA_FONT;
 use kira_ui::overlay::tooltip;
-use kira_ui::style::revealed;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
@@ -92,6 +91,8 @@ impl PlanView {
     /// Two lines: the title and key, then the status cell, schedule and estimate.
     fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = card.task_id.clone();
+        let head_focus = self.focus_mark(format!("card:{task_id}"), cx);
+        let adding = self.card_add.as_ref().is_some_and(|a| a.task_id == task_id);
         // The add button lies over the title's end, so it covers neither the key nor reflows.
         let named = div()
             .relative()
@@ -101,12 +102,19 @@ impl PlanView {
             .items_center()
             .gap(px(6.0))
             .child(self.card_title(card, cx))
-            .child(mark(
+            .child(hover_actions(
                 "ade-card-actions",
-                revealed(div().absolute().top_0().bottom_0().right_0(), HEAD_GROUP)
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .right_0()
                     .flex()
                     .items_center()
                     .child(self.card_add_button(card, cx)),
+                HEAD_GROUP,
+                &head_focus,
+                adding,
             ));
         let title = div()
             .flex()
@@ -182,7 +190,6 @@ impl PlanView {
                     .w(px(2.0 * lengths::CONTROL_H + 6.0))
                     .child(self.estimate_chip(card, cx)),
             ));
-        let head_focus = self.focus_mark(format!("card:{task_id}"), cx);
         let key_task = task_id.clone();
         let (band, lifted) = card.hue.bands();
         let ground = if self.selected.as_deref() == Some(&task_id) {

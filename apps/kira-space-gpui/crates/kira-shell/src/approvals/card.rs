@@ -218,7 +218,7 @@ impl Approvals {
                     })
                     .ok();
                 });
-            let mut section = div().flex().flex_col().items_start().child(toggle);
+            let mut section = column(Space::S0).items_start().child(toggle);
             if open {
                 let body = column(Space::S2)
                     .pt(Space::S4.px())
