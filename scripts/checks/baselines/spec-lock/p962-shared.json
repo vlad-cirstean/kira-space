@@ -35,6 +35,12 @@
       "old": "a7a2e0f2781d7433b2bae16b188052f62e8ea1f6",
       "new": "a5d4d170e22001fcfa5737d62c6f18a632388a7f",
       "reason": "fix(gpui): do not loop when the Repositories page takes its ask; mark the shell tabs selected"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "d355485d639aa3bfb61848748915ce8b7a868828",
+      "new": "7593150410f3f47402e47caef0b58718535856ee",
+      "reason": "consistency: mock the git open the diff tab makes; read the empty icon's size as width"
     }
   ]
 }

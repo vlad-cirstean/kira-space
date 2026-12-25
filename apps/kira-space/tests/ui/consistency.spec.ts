@@ -101,6 +101,7 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
       DIFF_SNAP,
       restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
     ],
+    gitStream: { repoId: REPO.repoId, extraResults: { 'repo.open': null } },
   });
   await page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await expect(page.locator(t('repo-diff-editor'))).toBeVisible();
@@ -257,7 +258,7 @@ studioTest.describe('databases module', () => {
     await expect(panel.locator('[data-testid="query-retry"]')).toHaveText('Retry');
     const failure = panel.locator('[data-testid="query-error"]');
     await expect(failure.locator(`[data-slot="empty-icon"] ${codicon()}`)).toHaveCSS(
-      'font-size',
+      'width',
       '24px',
     );
     await expect(failure.locator(`${part('error-tone')}`)).toHaveCount(0);
