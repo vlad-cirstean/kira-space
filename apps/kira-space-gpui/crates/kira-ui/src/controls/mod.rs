@@ -40,8 +40,8 @@ pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_d
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
     InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,
-    disclosure, empty_state, error_alert, flush_detail_section, inline_state, key_value_list,
-    key_value_row, module_start,
+    disclosure, empty_state, error_alert, error_alert_around, flush_detail_section, inline_state,
+    key_value_list, key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{

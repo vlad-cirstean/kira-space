@@ -13,7 +13,7 @@ use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert,
-    badge,
+    badge, error_alert,
 };
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
@@ -365,8 +365,8 @@ impl SecretEntry<'_> {
             .on_close(move |window, cx| closes.update(cx, |this, cx| close(this, window, cx)))
             .body(field)
             .body(hint);
-        if let Some(error) = self.error {
-            surface = surface.body(alert(AlertVariant::Error).child(text(error.to_owned())));
+        for words in error_alert("alert", self.error.map(str::to_owned)) {
+            surface = surface.body(words);
         }
         surface.footer(
             action_button(format!("{prefix}-save"))
@@ -409,14 +409,11 @@ impl Render for ConfigSecrets {
         for row in self.list.rows.clone() {
             section = section.child(self.row(&row, cx));
         }
-        if self.target.is_none()
-            && let Some(error) = self.action.error()
-        {
-            section = section.child(mark(
-                format!("{prefix}-error"),
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        let error = self.action.error().filter(|_| self.target.is_none());
+        section = section.children(error_alert(
+            format!("{prefix}-error"),
+            error.map(str::to_owned),
+        ));
         if let Some(name) = self.target.clone() {
             section = section.child(self.entry(&name, cx));
         }

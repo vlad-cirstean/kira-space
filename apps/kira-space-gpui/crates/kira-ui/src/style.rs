@@ -228,6 +228,11 @@ pub fn row_hover<E: InteractiveElement>(element: E) -> E {
     element.hover(|style| style.bg(colours::BG_INPUT.hsla()))
 }
 
+/// The fill of a pressable row that holds the focus, for a list that shows it so instead of a ring.
+pub fn row_focus_fill<E: InteractiveElement>(element: E) -> E {
+    element.focus(|style| style.bg(colours::SELECT.hsla()))
+}
+
 /// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`
 /// holds them open: the web `hidden group-hover:flex`. Unlike [`revealed`], a spec finds them
 /// hidden otherwise. They are marked `testid`, which carries that state.

@@ -13,6 +13,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
+use kira_ui::style::row_focus_fill;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -440,16 +441,15 @@ impl RefsPopover {
                 }) as Press)
             }
         };
-        let row = pressable(
+        let row = row_focus_fill(pressable(
             SharedString::from(format!("ref-{id}")),
             &handle,
             false,
             press,
-        )
+        ))
         .flex()
         .items_center()
         .gap_by(Space::S1)
-        .focus(|s| s.bg(colours::SELECT.hsla()))
         .pad_x(Space::S2)
         .child(mark("branch-row-main", main))
         .children(parts.control.map(row_action));

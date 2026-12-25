@@ -20,6 +20,7 @@ use kira_query::client;
 use kira_studio::{Connections, console_defaults, definition, path};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    error_alert_around,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::list::ListHandle;
@@ -505,10 +506,8 @@ impl Render for DefinitionView {
             .child(self.head(cx))
             .child(self.toolbar(cx));
         if let Some(error) = &self.error {
-            let strip = alert(AlertVariant::Error)
-                .strip(true)
-                .child(mark("definition-data", div().child(text(error.clone()))).font_data());
-            root = root.child(mark("definition-error", strip));
+            let words = mark("definition-data", div().child(text(error.clone()))).font_data();
+            root = root.child(error_alert_around("definition-error", words).strip(true));
         }
         let notes = self.loaded.as_ref().map(|l| l.definition.notes.clone());
         if let Some(notes) = notes.filter(|n| self.pane == "source" && !n.is_empty()) {
