@@ -16,7 +16,7 @@ use kira_i18n::collate::natural_cmp;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{ToggleItem, ToggleSize, field, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, field, field_legend, form_input, toggle_group};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::picker::{PickerOption, picker_popover};
@@ -434,8 +434,12 @@ impl Render for WorktreeDialog {
                 })
                 .ok();
             });
-        let start =
-            field(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)).child(div().flex().child(mode));
+        let start = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))
+            .child(div().flex().child(mode));
         let mut body = div()
             .id("worktree-body")
             .flex()
