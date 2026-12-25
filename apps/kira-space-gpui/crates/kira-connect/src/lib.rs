@@ -16,6 +16,7 @@ mod filter_tree;
 mod filters_dialog;
 mod listing;
 mod mask_review;
+mod masking_prompt;
 mod mcp_settings;
 mod mcp_tab;
 mod mcp_tables;
@@ -35,10 +36,11 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::boot::{BootPhase, BootStep};
-use kira_core::slices::{ModuleDef, SettingsPane, Slice, SliceWindow};
+use kira_core::slices::{ModuleDef, PromptFactory, SettingsPane, Slice, SliceWindow};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::objects::Uploads;
 use kira_studio::{Connections, tree::Tree};
+use kira_wire::prompts::Kind;
 
 pub struct ConnectSlice;
 
@@ -78,6 +80,11 @@ impl Slice for ConnectSlice {
             cx.new(|cx| start::StudioStart::new(win, cx)).into()
         }));
         vec![module]
+    }
+
+    fn prompts(&self) -> Vec<(Kind, PromptFactory)> {
+        let masking: PromptFactory = Rc::new(masking_prompt::MaskingPrompt::routed);
+        vec![(Kind::MASKING, masking)]
     }
 
     fn settings_panes(&self) -> Vec<SettingsPane> {
