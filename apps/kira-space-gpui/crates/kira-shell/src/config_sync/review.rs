@@ -4,6 +4,10 @@
 use kira_core::text::short_sha;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
@@ -158,20 +162,9 @@ impl ReviewWindow {
         } else {
             &row.repo
         };
-        let muted = |content: String| {
-            div()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(content))
-        };
-        let mut head = kira_ui::row(Space::S2).child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_data()
-                .child(text(unit_key(row))),
-        );
+        let muted = |content: String| muted(content).truncate();
+        let mut head =
+            kira_ui::row(Space::S2).child(data_text(unit_key(row)).flex_1().min_w_0().truncate());
         if row.runs_commands {
             head = head.child(mark(
                 "config-sync-row-runs",
@@ -208,9 +201,7 @@ impl ReviewWindow {
         if !row.problem.is_empty() {
             select = select.child(mark(
                 format!("config-sync-row-problem-{id}"),
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(row.problem.clone())),
+                toned(Tone::Error, row.problem.clone()),
             ));
         }
         if !row.unset_secrets.is_empty() {
@@ -352,11 +343,7 @@ impl ReviewWindow {
                     .pad_y(Space::S1)
                     .bg(colours::BG_CHROME.hsla())
                     .child(text(module_label(module, cx)))
-                    .child(
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(held.len().to_string())),
-                    ),
+                    .child(muted(held.len().to_string())),
             );
             for row in held {
                 list = list.child(self.unit(row, cx));
