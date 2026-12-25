@@ -694,6 +694,38 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await expect(page.locator(part('editor-find-current'))).toHaveCount(0);
 });
 
+test('find in the request body counts and paints its matches, and finds nothing on another pane', async ({
+  relaunch,
+}) => {
+  const CONTROL: ControlSnapshot[] = [
+    {
+      channel: IPC.tabsList,
+      response: [
+        httpRequestTab('tab-1', 0, true, {
+          url: 'https://api.example.com/users',
+          requestPane: 'body',
+          bodyMode: 'raw',
+          body: 'Ada and Ada Lovelace',
+        }),
+      ],
+    },
+  ];
+  const { window: page } = await relaunch({ control: CONTROL });
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await page.fill('[data-testid="http-find-input"]', 'Ada');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
+  await page.click('[data-testid="http-find-next"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
+
+  await page.click('[data-testid="http-request-pane-params"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('No matches');
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
+});
+
 test('filtering the response headers pane, and filtering the request headers table without losing a row’s identity (D12/D13)', async ({
   relaunch,
 }) => {
