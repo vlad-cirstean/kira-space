@@ -23,6 +23,12 @@
       "old": "89e5405ca65806024548f00dd00b5cc8122bfa9c",
       "new": "831c29ff91da9e96bf0d8995bfe4cd25708b4997",
       "reason": "api lists gain keys-only steps: gRPC history Enter, method row Enter, dynamic value Enter, matrix cell menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "f630d9de9c64dc636aa8a3d67f8a27dc09e2c5d2",
+      "new": "f050753770885f3314ed02dc5c2fcf3f8dde05a0",
+      "reason": "the two history key walks share one helper, to stay under the duplication ratchet"
     }
   ]
 }

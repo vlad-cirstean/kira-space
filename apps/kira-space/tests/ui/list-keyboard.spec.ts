@@ -1,4 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -313,6 +314,27 @@ taskFilesWindowTest(
   },
 );
 
+/** Walks three history rows by keys, then views the second. */
+async function walkThenView(page: UiPage, testid: string): Promise<void> {
+  const row = `[data-testid="${testid}"]`;
+  const rows = page.locator(row);
+  await expect(rows).toHaveCount(3);
+
+  await rows.nth(0).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await expect(page.locator(`${row}[tabindex="0"]`)).toHaveCount(1);
+  await page.keyboard.press('End');
+  await expect(rows.nth(2)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(2)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(rows.nth(0)).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
+
 studioTest.describe('databases module', () => {
   // One key set for every list; Left/Right and expansion are covered in tree.spec.ts.
 
@@ -480,22 +502,7 @@ studioTest.describe('databases module', () => {
       });
       await openHttpModeAndNewRequest(page);
       await page.click('[data-testid="http-response-pane-history"]');
-      const rows = page.locator('[data-testid="http-history-row"]');
-      await expect(rows).toHaveCount(3);
-
-      await rows.nth(0).focus();
-      await page.keyboard.press('ArrowDown');
-      await expect(rows.nth(1)).toBeFocused();
-      await expect(page.locator('[data-testid="http-history-row"][tabindex="0"]')).toHaveCount(1);
-      await page.keyboard.press('End');
-      await expect(rows.nth(2)).toBeFocused();
-      await page.keyboard.press('ArrowDown');
-      await expect(rows.nth(2)).toBeFocused();
-      await page.keyboard.press('Home');
-      await expect(rows.nth(0)).toBeFocused();
-
-      await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
+      await walkThenView(page, 'http-history-row');
       await expect
         .poll(() => control.log().filter((e) => e.channel === IPC.historyGet).length)
         .toBeGreaterThan(0);
@@ -550,20 +557,7 @@ studioTest.describe('databases module', () => {
       ],
     });
     await modeTab(page, 'api').click();
-    const rows = page.locator('[data-testid="grpc-history-row"]');
-    await expect(rows).toHaveCount(3);
-
-    await rows.nth(0).focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(rows.nth(1)).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(rows.nth(2)).toBeFocused();
-    await page.keyboard.press('Home');
-    await expect(rows.nth(0)).toBeFocused();
-    await expect(page.locator('[data-testid="grpc-history-row"][tabindex="0"]')).toHaveCount(1);
-
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
+    await walkThenView(page, 'grpc-history-row');
     await expect(page.locator('[data-testid="grpc-history-band"]')).toBeVisible();
     expect(control.log().filter((e) => e.channel === IPC.grpcHistoryGet)).toHaveLength(1);
   });
