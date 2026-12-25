@@ -7,8 +7,8 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_text, hint, muted, note, reset_button, show_more,
-    tint, toned, tool_button,
+    TINT, Tone, close_button, copy_button, data_text, hint, muted, muted_sm, note, reset_button,
+    show_more, tint, toned, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -99,6 +99,7 @@ fn buttons() -> impl IntoElement {
 fn quiet_text() -> impl IntoElement {
     column(Space::S2)
         .child(mark("gallery-muted", muted("Muted")))
+        .child(mark("gallery-muted-sm", muted_sm("Muted, small")))
         .child(mark("gallery-hint", hint("A hint")))
         .child(mark("gallery-note", note(Tone::Warn, "A warning")))
         .child(mark("gallery-toned", toned(Tone::Warn, "A failure")))
