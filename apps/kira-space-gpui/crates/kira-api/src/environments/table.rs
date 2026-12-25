@@ -9,7 +9,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::dialogs::confirm::Tone;
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
+use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
@@ -91,24 +91,19 @@ pub(crate) fn radio<V: 'static>(
 ) -> RadioRow {
     let (view, value) = (view.clone(), id.to_owned());
     let chosen = value.clone();
-    RadioRow::Option(Box::new(RadioOption {
-        entry: Entry {
-            id: value.clone().into(),
-            test_id: Some(testid.into()),
-            label: label.to_owned().into(),
-            swatch: swatch.map(Into::into),
-            ..Entry::default()
-        },
-        value: Some(value.into()),
-        rerun: false,
-        run: Rc::new(move |cx: &mut App| {
+    RadioRow::value(
+        value,
+        testid,
+        label.to_owned(),
+        swatch.map(Into::into),
+        move |cx| {
             view.update(cx, |view, cx| {
                 set(view, chosen.clone(), cx);
                 cx.notify();
             })
             .ok();
-        }),
-    }))
+        },
+    )
 }
 
 pub(crate) fn radios(
