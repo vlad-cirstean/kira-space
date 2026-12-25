@@ -477,11 +477,9 @@ impl PlanView {
         let close = cx.entity();
         let remove = cx.entity();
         let save = cx.entity();
-        let input = form_input("ade-sandbox-hosts-field", &editor.input).label(t(
-            cx,
-            space::ADE_SANDBOX_HOSTS_ARIA,
-            &[],
-        ));
+        let input = form_input("ade-sandbox-hosts-field", &editor.input)
+            .label(t(cx, space::ADE_SANDBOX_HOSTS_ARIA, &[]))
+            .unboxed();
         let tags = tags_input(
             "ade-sandbox-hosts-input",
             editor.hosts.iter().cloned(),
