@@ -35,9 +35,8 @@ Read by eye: all 18 L5 states. Look at last run: 773 paired nodes, 20574 values,
 - `kira-ui` `key_value_list`: data font for values, web row step. Looks `docker-module--docker-container`, `proof` headers. Open.
 - `kira-ui` `virtual_list`: per-row height; web group rows are single height, container rows double. Look `docker-module*`. Open.
 - `kira-ui` `log_lines`: borderless, elevated-fill variant; toggle group bordered (see L4 `segmented`). Look `docker-module--docker-logs`. Open.
-- `kira-ui` `form_checkbox`: label draws larger than the web's, box colour differs. Looks `docker-module*`, restore dialogs. Open.
+- `kira-ui` `form_checkbox`: box is 16 px (web 14) and its colours differ; both set inside vendored `gpui-component`. Looks `docker-module*`, restore dialogs. Open.
 - `kira-ui` `SecondaryTabs`: no count beside a label, so section counts join the label text. Look `docker-module*`. Open.
-- `kira-ui` disabled button: web opacity 0.5, GPUI 1 on the mark. Look `docker-module--docker-container`. Open.
 - `kira-ui` picker trigger: bordered field (Docker endpoint chip is a ghost button). Look `docker-module*`. Open.
 - `kira-ui` tab strip: a scroll thumb shows over the Docker section tabs; the web hides it. Look `docker-module--docker-images`. Open.
 - `kira-ui` `ActionButton`: no full-width, left-aligned form ("Not restored" row). Look restore dialogs. Open.
@@ -64,7 +63,7 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
   doubled. Hide them.
 - `forms/input.rs`, `number_stepper`: textarea padding cuts the second line; the stepper shows no
   value and draws `- +` where web has spin arrows.
-- `form_checkbox` label draws 14px, web 12px (stash and settings dialogs).
+
 - Section headings (settings legends, picker sections): web is uppercase by CSS. Need a text
   transform that keeps the mark's text.
 - `tree/row.rs`: a leaf always keeps the twisty column. Worktree rows need none (text 18px right).
