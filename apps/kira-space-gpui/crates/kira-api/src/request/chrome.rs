@@ -498,6 +498,8 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             Axis::Vertical,
             vec![
                 SplitPane::new(parts.request)
+                    // The web's splitter names its panes after itself.
+                    .testid("request-splitter-pane-0")
                     .size(height)
                     .range(PANE_RANGE.0, PANE_RANGE.1)
                     .fixed()
