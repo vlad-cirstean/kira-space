@@ -448,6 +448,7 @@ impl Render for TabStripView {
                 .collect();
         }
         let (activate, close, moved) = (self.store.clone(), self.store.clone(), self.store.clone());
+        let promote = self.store.clone();
         let (menus, menu) = (self.store.clone(), self.menu.clone());
         let (escape, hinted, torn) = (self.store.clone(), self.store.clone(), self.store.clone());
         let slot = key.clone();
@@ -461,6 +462,9 @@ impl Render for TabStripView {
             .on_activate(move |id, window, cx| {
                 let held = window.modifiers();
                 activate.update(cx, |s, cx| select_or_activate(s, &slot, id, held, cx));
+            })
+            .on_promote(move |id, _, cx| {
+                promote.update(cx, |s, cx| s.promote(id, cx));
             })
             .on_escape(move |_, cx| {
                 escape.update(cx, |s, cx| {
