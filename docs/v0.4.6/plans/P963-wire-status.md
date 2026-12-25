@@ -162,3 +162,11 @@ with two temporary edits to `kira-wire/testdata/recorded`, then restored:
   `kira:adetask:board payload: no recorded value in events.json`.
 
 The unknown-field case failed by hand earlier. All three checks of `P963.md` are done.
+
+## P963-8, refused and dropped events (2026-12-25)
+
+- `29273e32d5`: a refused event fails the running gRPC call; git state only events feed is read again.
+- `kira-git-state`: a lost event (refused, or dropped: `hub::on_resync`) reads the state again, remote progress and
+  auto-fetch included (`scope.rs` `on_repo_event`, `on_repo_changed`; `repo_heads.rs`). Stale progress is cleared.
+- A refused gRPC event fails only the call whose `callId` it names (`Push::refused` keeps the value as sent). With no
+  readable `callId` every running call still fails: the event could be any of theirs, and nothing reads it again.
