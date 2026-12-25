@@ -23,7 +23,7 @@ use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -33,7 +33,7 @@ use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
 
 /// What the host of pull requests is called.
 struct Words {
@@ -775,17 +775,13 @@ impl Render for CommitPane {
                 .child(div().flex_1().min_h_0().child(self.pane.tree.clone()))
         } else if failed {
             pane
+        } else if selected {
+            pane.child(pane_loading(cx))
         } else {
-            let message = if selected {
-                common::STATE_LOADING_LOADING
-            } else {
-                git::DETAIL_NO_SELECTION_EMPTY_HINT
-            };
             pane.child(
-                div()
-                    .p(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, message, &[]))),
+                empty_state(t(cx, git::DETAIL_NO_SELECTION_EMPTY_HINT, &[]))
+                    .icon("git-commit")
+                    .fill(true),
             )
         };
         mark("detail-pane", pane)

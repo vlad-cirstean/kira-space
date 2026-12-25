@@ -9,6 +9,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
+use kira_ui::forms::ToggleVariant;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
@@ -127,7 +128,7 @@ impl GrpcView {
             .into_any_element()
     }
 
-    fn call_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn call_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let running = self.run.running;
         let [refresh, stop] = Self::run_buttons(
             ("grpc-request-refresh", "grpc-request-stop"),
@@ -150,6 +151,7 @@ impl GrpcView {
                 ("plaintext", t(cx, studio::GRPC_TLS_PLAINTEXT_OPTION, &[])),
             ],
             tls,
+            ToggleVariant::Outline,
             move |value, window, cx| {
                 let mode = if value == "plaintext" {
                     TlsMode::Plaintext
@@ -162,8 +164,6 @@ impl GrpcView {
                     })
                     .ok();
             },
-            window,
-            cx,
         );
         let resolved = self.chosen_method().is_some();
         let mut call = action_button("grpc-call")
@@ -201,7 +201,7 @@ impl GrpcView {
             .into_any_element()
     }
 
-    fn pane_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn pane_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.core.state;
         let enabled = state.wire_metadata().len();
         let metadata = t(cx, studio::GRPC_PANE_METADATA_OPTION, &[]);
@@ -221,6 +221,7 @@ impl GrpcView {
             "grpc-request-pane",
             items,
             pane_value(state.request_pane),
+            ToggleVariant::Default,
             move |value, window, cx| {
                 let pane = match value {
                     "metadata" => RequestPane::Metadata,
@@ -232,8 +233,6 @@ impl GrpcView {
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let mut bar = bar_row().child(toggle);
         if state.request_pane == RequestPane::Message {
@@ -292,10 +291,10 @@ impl Render for GrpcView {
             response_slot: "grpc-response-pane-slot",
             error: "grpc-request-error",
             request: self.request_pane(window, cx),
-            response: self.response_pane(window, cx).into_any_element(),
+            response: self.response_pane(cx).into_any_element(),
             head: self.head(cx),
-            toolbar: self.call_bar(window, cx),
-            pane_bar: self.pane_bar(window, cx),
+            toolbar: self.call_bar(cx),
+            pane_bar: self.pane_bar(cx),
         };
         self.request_frame(parts, window, cx)
     }

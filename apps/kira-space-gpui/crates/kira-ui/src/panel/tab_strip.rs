@@ -536,18 +536,25 @@ impl TabStrip {
                     .bg(rail.hsla()),
             );
         }
-        if let Some(path) = &tab.file_icon {
-            body = body.child(file_icon(path.clone()));
-        } else if let Some(name) = &tab.icon {
-            body = body.child(icon(name.clone()));
-        }
-        let title = div()
-            .min_w_0()
-            .truncated(Truncate::End)
-            .child(mark("tab-title", text(tab.title.clone())));
-        let title = if tab.preview { title.italic() } else { title };
+        let glyph = match (&tab.file_icon, &tab.icon) {
+            (Some(path), _) => Some(file_icon(path.clone()).into_any_element()),
+            (None, Some(name)) => Some(icon(name.clone()).into_any_element()),
+            (None, None) => None,
+        };
+        // A pinned tab is its icon alone; the title is its name and tooltip.
+        let activate_body = if tab.pinned {
+            body = body.tooltip(tooltip_of(tooltip_card(tab.title.clone())));
+            div().children(glyph)
+        } else {
+            body = body.children(glyph);
+            let title = div()
+                .min_w_0()
+                .truncated(Truncate::End)
+                .child(mark("tab-title", text(tab.title.clone())));
+            if tab.preview { title.italic() } else { title }
+        };
         body = body.child(
-            mark("tab-activate", title)
+            mark("tab-activate", activate_body)
                 .focus(focus)
                 .role(Role::Button, tab.title.clone()),
         );

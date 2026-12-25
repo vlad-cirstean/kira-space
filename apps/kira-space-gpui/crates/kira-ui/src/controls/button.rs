@@ -524,6 +524,7 @@ impl RenderOnce for ActionButton {
         let mut marked = mark(self.testid, faded_if(el, disabled))
             .variant(self.variant.name())
             .data("size", size.name())
+            .data("slot", "button")
             .focus(&focus)
             .widget(widget);
         if disabled {

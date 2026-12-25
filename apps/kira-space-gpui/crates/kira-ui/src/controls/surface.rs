@@ -9,7 +9,7 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
@@ -383,6 +383,7 @@ impl RenderOnce for InlineState {
 pub struct Disclosure {
     testid: SharedString,
     label: Option<SharedString>,
+    glyph: Option<(SharedString, Hsla)>,
     meta: bool,
     open: bool,
     fill: bool,
@@ -396,6 +397,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
     Disclosure {
         testid: testid.into(),
         label: None,
+        glyph: None,
         meta: false,
         open: false,
         fill: false,
@@ -410,6 +412,13 @@ impl Disclosure {
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// A coloured icon between the chevron and the label.
+    #[must_use]
+    pub fn glyph(mut self, name: impl Into<SharedString>, colour: Hsla) -> Self {
+        self.glyph = Some((name.into(), colour));
         self
     }
 
@@ -500,6 +509,9 @@ impl RenderOnce for Disclosure {
                             })
                             .size(12.0),
                         )
+                        .when_some(self.glyph, |el, (name, colour)| {
+                            el.child(div().text_color(colour).child(icon(name).size(13.0)))
+                        })
                         .when_some(self.label, |el, label| el.child(text(label))),
                 )
                 .data("slot", "collapsible-trigger"),
