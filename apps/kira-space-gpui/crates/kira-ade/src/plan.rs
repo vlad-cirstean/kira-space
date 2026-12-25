@@ -31,8 +31,8 @@ use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
 use kira_core::runs::RunList;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::toasts::toast_error;
-use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
 use kira_ui::{column, row};
 use later::ShelfDrag;
@@ -93,6 +93,7 @@ use kira_query::{
     error::error_text,
     hub,
     key::Key,
+    key::Prefix,
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
@@ -1048,7 +1049,7 @@ impl Render for PlanView {
         let error = self
             .queries
             .as_ref()
-            .and_then(|q| q.board.state(cx).error.map(ToString::to_string));
+            .and_then(|q| q.board.state(cx).error.cloned());
         if self.tab == Tab::Later
             && let Some(model) = &model
         {
@@ -1143,12 +1144,18 @@ impl Render for PlanView {
                             .thumbs_of(&self.scroll),
                     )
             }
-            (None, Some(error)) => content.child(mark(
-                "ade-plan-error",
-                toned(Tone::Error, error).pad(Space::S4),
-            )),
-            (None, None) => content
-                .child(muted(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[])).pad(Space::S4)),
+            (None, Some(error)) => {
+                let retry = |_: &mut Window, cx: &mut gpui::App| {
+                    client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_BOARD), cx);
+                };
+                let failed = query_failed(&error, retry);
+                content.child(query_state(QueryVariant::Pane, failed, cx).element())
+            }
+            (None, None) => content.child(
+                query_state(QueryVariant::Pane, QueryState::Loading, cx)
+                    .loading_label(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))
+                    .element(),
+            ),
         };
         let content = content
             .children(self.agent_dialog(window, cx))
