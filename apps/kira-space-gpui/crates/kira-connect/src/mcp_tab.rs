@@ -15,11 +15,10 @@ use kira_studio::connections::mcp::{
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::column;
-use kira_ui::controls::hint;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{field, form_checkbox, form_textarea, number_stepper, pair_wrapping};
-use kira_ui::row;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, hint, muted};
+use kira_ui::forms::{
+    field, field_legend, form_checkbox, form_textarea, number_stepper, pair_wrapping,
+};
 use kira_wire::Json;
 
 use crate::file_dialog::FileDialog;
@@ -63,7 +62,7 @@ fn choice(
                 this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
             })
     });
-    row(Space::S1).items_stretch().flex_wrap().children(buttons)
+    div().flex().flex_wrap().gap_by(Space::S1).children(buttons)
 }
 
 impl FileDialog {
@@ -125,7 +124,7 @@ impl FileDialog {
     pub(crate) fn mcp(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let enabled = self.mcp_on();
-        let mut view = column(Space::S3);
+        let mut view = div().flex().flex_col().gap_by(Space::S5);
         view = view.child(self.check(
             "connection-mcp-enabled",
             studio::PROJECT_CONNECTION_DIALOG_MCP_EXPOSE_LABEL,
@@ -154,6 +153,7 @@ impl FileDialog {
                 &self.inputs.description,
                 form_textarea("connection-mcp-description", &self.inputs.description)
                     .label(label)
+                    .font_data()
                     .disabled(!enabled)
                     .invalid(error.is_some()),
             ))
@@ -174,6 +174,7 @@ impl FileDialog {
             "connection-mcp-auto-explain",
             t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_PLAN_LABEL, &[]),
         )
+        .field_label()
         .checked(self.auto_explain())
         .disabled(!enabled || !explains(kind))
         .on_change(move |on, _, cx| {
@@ -281,8 +282,11 @@ impl FileDialog {
                 &[]
             )
         );
-        let mut view = column(Space::S1)
-            .child(hint(label))
+        let mut view = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S1)
+            .child(muted(label))
             .child(mark("connection-mcp-masked-value", group));
         if !supported {
             view = view.child(note(
@@ -314,7 +318,7 @@ impl FileDialog {
         let write = self.mode_of(&["mcp", "write"], "prompt");
         let ddl = self.mode_of(&["mcp", "ddl"], "deny");
         let open = write != "deny" || ddl != "deny";
-        let mut view = column(Space::S3);
+        let mut view = div().flex().flex_col().gap_by(Space::S5);
         let classes: [(&str, &'static [&'static str], &str, Message, Message); 3] = [
             (
                 "read",
@@ -472,7 +476,9 @@ impl FileDialog {
         vec![
             mark(
                 "connection-mcp-throttle",
-                column(Space::S0)
+                div()
+                    .flex()
+                    .flex_col()
                     .child(hint(lead))
                     .child(note("connection-mcp-enforce-throttle", enforce)),
             )
@@ -544,7 +550,7 @@ impl FileDialog {
         )
         .into();
         let mut view = field(label.clone()).child(
-            div().w(Width::W30.px()).child(
+            div().wide(Width::W24).child(
                 number_stepper("connection-mcp-timeout", &self.inputs.timeout)
                     .label(label)
                     .disabled(!enabled)
@@ -599,17 +605,11 @@ impl FileDialog {
         } else {
             common::MCP_REVIEW_INHERIT_OFF_OPTION
         };
-        let mut view = column(Space::S3)
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_REVIEW_LABEL,
-                &[],
-            )))
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_REVIEW_NOTE_LABEL,
-                &[],
-            )));
+        let mut view = div().flex().flex_col().gap_by(Space::S6).child(hint(t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_REVIEW_NOTE_LABEL,
+            &[],
+        )));
         let modes: [(&str, &'static [&'static str], Message); 4] = [
             (
                 "read",
@@ -675,6 +675,12 @@ impl FileDialog {
             .join(" ");
             view = view.child(note("connection-mcp-review-enforce", body));
         }
-        view.into_any_element()
+        let legend = t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_REVIEW_LABEL, &[]);
+        div()
+            .flex()
+            .flex_col()
+            .child(field_legend(legend))
+            .child(view)
+            .into_any_element()
     }
 }

@@ -2,7 +2,7 @@
 //! draft, and turning the server on is never silent.
 
 use gpui::{
-    App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
+    App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
@@ -14,14 +14,14 @@ use kira_i18n::{Arg, format};
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
+use kira_ui::controls::{field_help, muted};
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
-use kira_ui::row;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, DB_MCP_SERVICE_INSTALL_AGENT, DB_MCP_SERVICE_REGENERATE,
@@ -185,17 +185,19 @@ impl ServerPane {
                     .on_change(move |on, _, cx| {
                         pane.update(cx, |this, cx| this.flip(switch, on, cx)).ok();
                     });
-                let mut words = column(Space::S0)
+                let mut words = div()
+                    .flex()
+                    .flex_col()
                     .min_w_0()
                     .child(text(label))
-                    .child(muted(t(cx, description, &[])).min_w_0());
+                    .child(field_help(t(cx, description, &[])).min_w_0());
                 if matches!(switch, Switch::Enabled) {
                     words = words.child(mark(
                         "dbmcp-sessions-hint",
-                        muted(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
+                        field_help(t(cx, studio::SETTINGS_DB_MCP_SESSIONS_HINT, &[])).min_w_0(),
                     ));
                 }
-                row(Space::S2).items_stretch().child(control).child(words)
+                div().flex().gap_by(Space::S3).child(control).child(words)
             })
             .collect()
     }
@@ -277,7 +279,7 @@ impl ServerPane {
             .on_press(move |_, cx| {
                 pane.update(cx, press).ok();
             });
-        row(Space::S0).items_stretch().child(button)
+        div().flex().child(button)
     }
 
     /// "Expired" rather than a date that looks fine.
@@ -302,7 +304,7 @@ impl ServerPane {
 impl Render for ServerPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = SettingsStore::get(cx).db_mcp;
-        let mut body = column(Space::S2)
+        let mut body = column(Space::S5)
             .min_w_0()
             .children(self.switches(&settings, cx));
         if settings.server_enabled {

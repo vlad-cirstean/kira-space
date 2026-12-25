@@ -296,7 +296,19 @@ function onCellKeydown(e: KeyboardEvent): void {
     }
     return;
   }
+  if (openCellMenu(e)) return;
   runShortcut(e);
+}
+
+// A value cell owns its menu, so the menu keys open it under the cell.
+function openCellMenu(e: KeyboardEvent): boolean {
+  if (shortcutFor(e, ['menu.open']) === null) return false;
+  const el = e.currentTarget as HTMLElement;
+  const owner = ownerById(el.dataset.owner ?? '');
+  if (!owner) return false;
+  e.preventDefault();
+  contextMenuStore.openContextMenuFor(el, cellMenu(owner, el.dataset.name ?? ''));
+  return true;
 }
 </script>
 

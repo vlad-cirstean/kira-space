@@ -21,6 +21,7 @@ use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
 use kira_wire::model::ApiSettings;
@@ -233,11 +234,15 @@ impl HttpView {
         let overridden = own.http_version.is_some();
         let shown = SharedString::from(version);
         let current = shown.clone();
-        let versions = toggle_group("http-settings-httpVersion", items, vec![shown]).on_change(
-            move |values, window, cx| {
-                if !overridden {
-                    return;
-                }
+        let inherited = HTTP_VERSIONS
+            .iter()
+            .filter(|_| !overridden)
+            .map(|v| SharedString::from(*v));
+        let versions = toggle_group("http-settings-httpVersion", items, vec![shown])
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::KiraLg)
+            .disabled_values(inherited)
+            .on_change(move |values, window, cx| {
                 let Some(picked) = values.iter().find(|v| **v != current).cloned() else {
                     return;
                 };
@@ -247,8 +252,7 @@ impl HttpView {
                     });
                 })
                 .ok();
-            },
-        );
+            });
         let inherit = self.inherit_box(
             "http-settings-httpVersion-inherit",
             own.http_version.is_none(),
@@ -412,30 +416,29 @@ impl HttpView {
         let handle = window.window_handle();
         let view = cx.weak_entity();
         let win_key = self.core.win_key.clone();
-        pane = pane.child(
-            div()
-                .flex()
-                .gap_by(Space::S3)
-                .child(
-                    action_button("http-settings-clear-jar")
-                        .label(t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            view.update(cx, |_, cx| clear_jar(handle, cx)).ok();
-                        }),
-                )
-                .child(
-                    action_button("http-settings-edit-global")
-                        .label(t(cx, studio::HTTP_SETTINGS_EDIT_GLOBAL_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            PerWindow::of(&win_key, cx, |_| SettingsDialog::default())
-                                .update(cx, |dialog, cx| dialog.open_at("Api", cx));
-                        }),
-                ),
-        );
+        let clear = action_button("http-settings-clear-jar")
+            .icon("clear-all")
+            .label(t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .on_press(move |_, cx| {
+                view.update(cx, |_, cx| clear_jar(handle, cx)).ok();
+            });
+        let edit = action_button("http-settings-edit-global")
+            .label(t(cx, studio::HTTP_SETTINGS_EDIT_GLOBAL_LABEL, &[]))
+            .variant(ButtonVariant::Link)
+            .on_press(move |_, cx| {
+                PerWindow::of(&win_key, cx, |_| SettingsDialog::default())
+                    .update(cx, |dialog, cx| dialog.open_at("Api", cx));
+            });
+        pane = pane
+            .child(div().flex().child(clear))
+            .child(quiet(t(
+                cx,
+                studio::HTTP_SETTINGS_CLEAR_JAR_DESCRIPTION,
+                &[],
+            )))
+            .child(div().flex().child(edit));
         if let Some(error) = self.jar_error.clone() {
             pane = pane.child(mark(
                 "http-settings-clear-jar-error",

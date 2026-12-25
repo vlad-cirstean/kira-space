@@ -67,6 +67,21 @@ pub(crate) fn strip(svg: &str) -> Result<String> {
     Ok(out)
 }
 
+/// Refuses an SVG whose `href`s name anything outside itself: a `#fragment` or an inline
+/// `data:` address is all it may hold.
+pub(crate) fn refuse_references(svg: &str) -> Result<()> {
+    for node in parse(svg)?.descendants().filter(Node::is_element) {
+        for attribute in node.attributes() {
+            let value = attribute.value();
+            let inline = value.starts_with('#') || value.starts_with("data:");
+            if attribute.name() == "href" && !inline {
+                bail!("refused: the picture references {value}");
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The last gate before usvg: no loader element and no reference out of the document.
 pub(crate) fn refuse_external(svg: &str) -> Result<()> {
     for node in parse(svg)?.descendants().filter(Node::is_element) {

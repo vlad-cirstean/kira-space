@@ -11,6 +11,7 @@ mod quiet;
 mod save_error;
 mod script_progress;
 mod spinner;
+mod split_button;
 mod status;
 mod surface;
 mod tone;
@@ -27,12 +28,14 @@ pub use kbd::{Chord, kbd};
 pub use press::{MenuAt, Press, RowMenu, focus_for, is_menu_key, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
-    clipped, data_of, data_text, field_help, glyph_line, hint, hint_of, inked, inked_medium,
-    inked_semibold, muted, muted_box, muted_sm, note, sized, subtle, toned, toned_box, toned_icon,
+    clipped, clipped_medium, data_of, data_text, field_help, glyph_line, glyph_line_sm, hint,
+    hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, muted_xs_of, note, sized,
+    subtle, toned, toned_icon,
 };
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
+pub use split_button::{SplitButton, split_button};
 pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,

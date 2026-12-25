@@ -2279,10 +2279,12 @@ fn line_highlights(
             highlights.push((
                 range,
                 HighlightStyle {
+                    // A transparent fill keeps the fill already under the span.
                     background_color: Some(
                         span.background()
                             .unwrap_or_else(|| cx.theme().warning.opacity(0.5)),
-                    ),
+                    )
+                    .filter(|fill| !fill.is_transparent()),
                     color: span.foreground(),
                     underline: span.is_underlined().then(|| gpui::UnderlineStyle {
                         thickness: px(1.),

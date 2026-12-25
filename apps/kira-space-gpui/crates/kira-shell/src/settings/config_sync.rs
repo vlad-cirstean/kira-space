@@ -299,7 +299,7 @@ impl ConfigSyncPane {
             |this, _, cx| this.save_repo(cx),
         )
         .disabled(typed || self.action.pending());
-        column(Space::S3)
+        column(Space::S5)
             .child(
                 field(t(cx, space::SETTINGS_CONFIG_SYNC_URL_LABEL, &[]))
                     .child(form_input("config-sync-url", &self.url)),
@@ -449,7 +449,7 @@ impl Render for ConfigSyncPane {
             .or_else(|| shared.error(cx).map(error_text));
         let configured = status.as_ref().is_some_and(|s| s.configured);
         let mut view =
-            column(Space::S4).child(hint(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
+            column(Space::S5).child(hint(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
         view = view.children(error_alert("config-sync-pane-error", failure));
         if !configured || self.editing {
             view = view.child(self.form(cx));

@@ -50,8 +50,9 @@ scale!(
         TitleBar = lengths::TITLEBAR_H,
         TabBar = lengths::TABBAR_H,
         BoardRow = lengths::BOARD_ROW_H,
-        /// The limits of a `list_box`: the web's `max-h-48`, `max-h-56`, `max-h-64` and
-        /// `max-h-105`.
+        /// The limits of a `list_box`: the web's `max-h-24`, `max-h-48`, `max-h-56`, `max-h-64`
+        /// and `max-h-105`.
+        ListShort = 96.0,
         ListSm = 192.0,
         ListMd = 224.0,
         ListTall = 256.0,
@@ -290,8 +291,6 @@ pub const NUMBER_GUTTER_W: f32 = 40.0;
 pub const TIMESTAMP_FIELD_W: f32 = 220.0;
 /// `h-55`: a document's text where it does not parse, and its editor.
 pub const DOCUMENT_BODY_H: f32 = 220.0;
-/// `max-h-24`: the changed cells over their diff.
-pub const PENDING_LIST_H: f32 = 96.0;
 /// `h-60`: a diff or statement preview, and `max-h-60`: a proof summary.
 pub const PREVIEW_BOX_H: f32 = 240.0;
 /// `max-h-70`: the row of a referenced record.

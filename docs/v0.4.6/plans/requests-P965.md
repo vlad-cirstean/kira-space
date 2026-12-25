@@ -11,8 +11,8 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
   matrix env picker and column chips, request view root 3 px taller than web (shell).
 - L4 pictures: all 16 states read. Further open differences, by owner:
-  `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
-  variables view target picker (caret before label, no border); `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
+  variables view target picker (caret before label, no border). The `kira-api` gRPC metadata pane and
+  the compare-responses dialog match the web in the N3 eye check.
 
 ## L1 data
 
@@ -545,6 +545,67 @@ colour-band `ade-repos-page`, `ade-review-bar`, `files-window-title-band`.
 Not compared: review commits tab (no mock data on either side), workflows, approvals in ADE, ADE context
 menus and drag states, terminal selection, link hover, search, scrollback and IME, hover states.
 
+### Connection editor, filters, settings, MCP settings
+
+Both sides built at `bbe9042115`. Same paths, numbers and Open rule as above.
+
+High:
+
+- `settings-Mobile`: port stepper collapses and hides its value. `kira-shell/src/settings/mobile.rs`.
+  Fixed.
+
+Medium:
+
+- Connection editor: field gaps 6, web 12. `kira-connect/src/file_form.rs`, `mcp_tab.rs`,
+  `mcp_tables.rs`. Fixed.
+- Host, database, user, password, pre-connect and MCP description boxes lack the data font. Fixed.
+- "Change engine" bordered, web ghost. Mode toggle has no outline. Port and number boxes 120 wide,
+  web 96; row threshold 200, web 160. Colour swatches 3 high. Checkbox labels and description indent
+  differ. `file_form.rs`. Fixed.
+- Pre-connect command box 64 high, web 128. `file_form.rs`. Fixed.
+- MCP tab: "Read masked data" label and the "Allowed tables", "Review results" legends are small
+  hints. `mcp_tab.rs`, `mcp_tables.rs`. Fixed.
+- MCP tables: filter box full width with no placeholder, web 224 with "Filter". The privacy review
+  search had no placeholder either. `mcp_tables.rs`, `listing.rs`. Fixed.
+- `filters`: intro in the body, web header description; headings and All, None differ; cached note
+  and footer connection name lack their styles. `filters_dialog.rs`. Fixed.
+- MCP settings: switch descriptions large and muted, gaps tight. `mcp_settings/server.rs`. Fixed.
+- Settings panes: field gaps 8 or 6, web 12; field sets 16. `kira-shell/src/settings/`. Fixed.
+- Settings: protected branch patterns and git path lack the data font; agent select small; API HTTP
+  version group has no outline; capture status bright and large. Fixed.
+- `settings-Mobile`: agent input text says "Agent", web names the agent ("Claude Code"); network
+  lines bright and unpadded; switch descriptions use large line height. `mobile.rs`. Fixed.
+- Connection editor tabs scroll away with the body; web keeps them pinned and scrolls only the tab
+  content. Needs kira-ui: a fixed part of `dialog` between header and scrolling body
+  (`kira-ui/src/overlay/dialog.rs`). Open.
+- MCP access choices are separate buttons with a blue border; web draws one joined group with a
+  filled choice. Needs kira-ui: `toggle_group` disabled values must report disabled, then
+  `mcp_tab.rs` can take the Outline group (`connection-mcp-access.spec.ts` asserts `toBeDisabled`).
+  Open.
+- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Needs
+  kira-ui: that look on `list_box` (`kira-ui/src/list/list_box.rs`). Open.
+- Disabled or read-only inputs (cache usage and hit rate, capture shortcut) are filled; web draws no
+  fill. Needs kira-ui `forms/input.rs`. Open.
+
+Low (all Open):
+
+- YAML editor 288 high, web 252.
+- Privacy "Hide new columns" label dimmer.
+- Filters preview counts not bold.
+- Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`.
+- "Read masked data" label sits about 3 low.
+- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high.
+- Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
+  indented.
+
+No difference found: new connection dialog, privacy tab and review, approvals dialogs, exec review,
+operations list and detail, Advanced settings. Start view centring is the recorded `workbench-shell`
+decision.
+
+Not compared: settings CLI tools and About (no mock in the capture), File types content (error on
+both sides), MCP settings Connections, Scripts, Exec and Temporary variables panes, paste credentials
+and DataGrip dialogs, approvals colour band pictures.
+
 ### Recheck of Fixed lines
 
 Both sides pictured again at `dd88618954`, plus the fixes above for the docker and settings states. The
@@ -574,15 +635,16 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 (`inherit: true`). The gold brackets are Monaco's bracket pair colourisation. None of these colours is a
 `--kira-syntax-*` token. Choose one:
 
-- Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
-  GPUI then needs no change for these.
-- GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+Owner decided: GPUI copies Monaco. Done: `kira-editor` `monaco.rs` lays `predefined.sql`, `operator.sql` and
+bracket pair colours over the grammar's, in editors, diffs and read-only code; the colours are
+`kira_ui::tokens::monaco`. Both apps have a dark theme alone, so there are no light values. As on the web,
+SQL, JavaScript, YAML and Markdown colour brackets; JSON, XML, Mongo, Redis and plain text do not.
 
 ### kira-data: what the shared list blocks still lack
 
-- `virtual_list` for `doc_list`: no `data(..)` or accessible name on its mark (specs read `data-rowcount` on
-  `virtual-list`), and no hold on its scroll handle from the host. `doc_list` keeps its own list and arrow keys.
-- `list_box` for the pending diff list (`grid/preview.rs`): `Height` has no 96 px step (`PENDING_LIST_H`).
+Done: `virtual_list` has `data`, `label`, `own_press`, `padded`, `gutter` and `ListHandle::kept_scroll`;
+`doc_list` draws through it. `list_box` has `bare`, `Height::ListShort` is 96 px; the pending diff list
+uses both.
 
 ### Request: scale steps (kira-git and review window)
 
@@ -610,8 +672,60 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
 
 ## kira-data and kira-ops: style steps left
 
-- Helpers that return `AnyElement` (`input`, `text_line`, the docker `Control`) keep their `grow`/`wide` wrapper: nothing to call `fit` on. `SecretInput` and `Field` have no `fit`.
-- No word takes a size or weight beside its colour (`Xs` muted meta, medium clipped title, `Xs` glyph line). Those lines stay hand-styled.
+Done: `Field`, `SecretInput` and `FormTextarea` have `fit`, the `ops` input helpers return the input or
+take a `fit`, and `muted_xs_of`, `clipped_medium` and `glyph_line_sm` take the three hand-styled lines.
+Kept: the Docker key and value row's key box, which also must not shrink (`Fit` has no such case).
+
 Done: `list_row` check rows have `disabled`, `before_check` and a square reporting its state,
 `list_box` has `track_scroll`, `Height::ListTall` is 256 px; the filter lists, MCP table rows and
 privacy review list use them.
+
+## N3 eye check: API, gRPC, variables
+
+Web against GPUI, read by eye.
+
+Fixed in `kira-api` (High):
+
+- response, history and Raw empty states sat at the pane's top; web centres them in the pane.
+- import curl: command box in UI font and half the web's height, warning as plain text.
+- dynamic values: bordered short list, names and samples unmarked; web has data-font names and blue chips.
+- variable history opened at the pointer; web opens under the row's name cell, data-font values.
+
+Fixed in `kira-api` (Medium):
+
+- settings: inherited HTTP version toggle not dimmed; cookie jar line and global link missing.
+- form data Text/File toggle without the web's bordered group.
+- body: code language select filled the bar, `Content-Type` caption beside the modes, Beautify a text button.
+- environment menu: no separator under "Active".
+- environment dialog: colour behind a menu button (now `swatch_row`), form without the web's inset.
+- matrix rename items drew the text cursor, not the pencil.
+- copy as curl: command box as import curl, dialog at the web's `xl`.
+
+Open, not `kira-api`:
+
+- `kira-ui` menu: icons larger and separators tighter than the web's; a column menu opens at the press,
+  12 px above the web's; the environment menu sits 12 px lower than the web's.
+- `kira-ui` `SaveFooter`: Save has no key hint (environment dialog).
+- `kira-ui` `form_input`: a disabled number field draws a filled box and no spin control.
+- `kira-ui` `form_textarea`: a read-only box is filled; web leaves it clear (copy as curl).
+- `kira-ui` dialog: a subtitle draws as body text at body size; web puts it small under the title
+  (edit raw request).
+- `kira-editor`: the edit raw request URL has no link underline.
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`.
+- `kira-ui` tab strip: close cross smaller than the web's.
+- `kira-ui`: no named UI font, so the form data Text/File toggle draws in the data font of its cell.
+
+## P965 Part 2 audit, `kira-api` (seams still missing)
+
+Each is a site `kira-api` keeps until the owner adds the seam. All Open.
+
+- `kira-ui` `scale.rs`: 32 (`pl-8`, agent hosts in the environment dialog), 128 (`max-h-32`, gRPC schema), 36
+  (`min-h-9`, variable popover row), 20 (`min-w-5`, collection drag count), 176 (matrix column floor), 760 (matrix
+  one-column breakpoint), 200 (gRPC message detail height), request pane height 260 and range 120 to 800
+  (`request/chrome.rs`).
+- `kira-ui`: a count pill in inverse colours (collection drag preview, `row.rs`); a neutral name for the dragged-row
+  alpha (`row.rs` reads `DISABLED_ALPHA`); a drop-into state on `row_shell`.
+- `kira-ui`: a pressable value that opens its editor, data font and text cursor (variable popover value); a focusable
+  matrix cell (`environments/cells.rs`, still its own `on_click`).
+- `kira-ui` `table`: a head-less form for the folded rows of the compare dialog (listed above).
+- `kira-core` `SaveFooter`: the chord on Save, as the web's (listed above).

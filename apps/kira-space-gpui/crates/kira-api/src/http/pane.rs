@@ -4,8 +4,8 @@ use kira_core::view::method::method_badge;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::data_of;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{data_of, inked_medium};
 use kira_ui::panel::toolbar;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 
@@ -23,7 +23,7 @@ use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{ToggleGroup, ToggleItem, ToggleSize, ToggleVariant, toggle_group};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
@@ -246,12 +246,8 @@ impl HttpView {
 
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let method = self.core.state.method.clone();
-        let colour = crate::row::method_colour(&method).hsla();
-        let value = div()
-            .font_data()
-            .medium()
-            .text_color(colour)
-            .child(text(method.clone()));
+        let colour = crate::row::method_colour(&method);
+        let value = inked_medium(colour, method.clone()).font_data();
         picker_trigger("http-method-select", value)
             .data("value", method)
             .data("class", "font-data")

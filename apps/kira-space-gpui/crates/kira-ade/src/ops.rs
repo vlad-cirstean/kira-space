@@ -1,11 +1,12 @@
 //! Writes that run behind a chip on their task: the dialog closes at once, a failure toasts.
 
+use kira_core::view::confirm::ask;
 use kira_core::view::toasts::toast_error;
 use std::collections::HashMap;
 use std::future::Future;
-use std::rc::Rc;
 
 use gpui::{App, Context, IntoElement, Task, WindowId};
+use kira_core::dialogs::confirm::Question;
 use kira_core::oplog::OpLog;
 use kira_core::stores::Shared;
 use kira_core::text::t;
@@ -18,7 +19,6 @@ use kira_wire::adewire::BranchArgs;
 use kira_wire::bridge;
 use kira_wire::oplog::Record;
 
-use crate::confirm::{Question, Yes};
 use crate::plan::PlanView;
 
 /// An op shorter than this answered its caller itself; a toast would repeat it.
@@ -243,15 +243,14 @@ impl PlanView {
                 cx,
             );
         };
-        self.ask(
-            Question {
-                title: t(cx, space::ADE_FORCE_PUSH_CONFIRM_TITLE, &[]),
-                body,
-                yes: t(cx, common::FORCE_PUSH_LABEL, &[]),
-                danger: true,
-                run: Yes::Start(Rc::new(start)),
-            },
-            cx,
+        let question = Question::danger(
+            t(cx, space::ADE_FORCE_PUSH_CONFIRM_TITLE, &[]),
+            body,
+            t(cx, common::FORCE_PUSH_LABEL, &[]),
         );
+        let view = cx.weak_entity();
+        ask(question.ids(crate::confirm_ids()), window, cx, move |cx| {
+            view.update(cx, start).ok();
+        });
     }
 }

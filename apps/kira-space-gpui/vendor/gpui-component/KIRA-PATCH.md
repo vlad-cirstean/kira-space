@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for thirteen changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for fifteen changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -46,3 +46,9 @@ columns (with room before the original one in a split diff), a narrow sign lane,
 changed line and word fills from the app over the code only, and a slash hatch where one side lacks a
 line. Without it the drawing is upstream's. `DiffInlineUnit::Character` emphasizes runs on paired lines however little they share, and joins
 runs no more than 2 unchanged characters apart.
+
+`src/highlighter`: `input_highlighter_factory` is public, so `kira-editor` lays SQL and bracket colours over the
+library's own highlighter.
+
+`src/diff/mod.rs`: a span highlight with a transparent fill keeps the fill under it, so a text colour alone does
+not erase a changed word's fill.

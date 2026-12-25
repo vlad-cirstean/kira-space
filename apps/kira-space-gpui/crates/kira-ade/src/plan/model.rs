@@ -35,7 +35,7 @@ use super::row::{BranchLine, LineInput};
 use crate::text::{count, day_label, month_name};
 
 /// The band hue of a task's stored colour slot.
-fn task_hue(slot: i64) -> Hue {
+pub(crate) fn task_hue(slot: i64) -> Hue {
     const HUES: [Hue; 10] = [
         Hue::Red,
         Hue::Teal,

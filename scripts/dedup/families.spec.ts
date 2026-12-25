@@ -64,6 +64,16 @@ describe('Rust families', () => {
     ['a.rs', "fn parent() {\n    p.rsplit('/').nth(1);\n}", []],
     ['a.rs', 'fn tip() {\n    Tooltip::new(url);\n}', ['library-tooltip:tip']],
     ['a.rs', 'fn tip() {\n    tooltip_of(card);\n}', []],
+    [
+      'a.rs',
+      'fn open() {\n    framed("d");\n}\nfn body() {\n    field("name");\n}',
+      ['gpui-form-submit:a.rs'],
+    ],
+    [
+      'a.rs',
+      'fn open() {\n    framed("d").on(submits);\n    submits();\n    field("name");\n}',
+      [],
+    ],
     ['a.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', ['frame-prefix:prefix']],
     ['crates/kira-backend/src/frame.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', []],
     ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],

@@ -1,8 +1,9 @@
 //! The half of the edit form that needs a new container.
 
+use kira_ui::Fit;
 use kira_ui::forms::form_checkbox;
+use kira_ui::layout::column;
 use kira_ui::layout::row;
-use kira_ui::layout::{column, grow};
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
@@ -214,11 +215,12 @@ impl EditView {
             let key = self.input(key, window, cx);
             let testid = format!("docker-edit-{}-value", list.prefix);
             let value = Control::new(testid, value_id, value_label.clone(), ctx)
-                .placeholder(value_label.clone());
+                .placeholder(value_label.clone())
+                .fit(Fit::Grow);
             let value = self.input(value, window, cx);
             let content = row(Space::S2)
                 .child(div().wide(Width::W40).flex_none().child(key))
-                .child(grow().child(value));
+                .child(value);
             let remove = list.remove;
             items.push(removable_row(
                 list.testid,
@@ -250,7 +252,8 @@ impl EditView {
                 ctx,
             )
             .placeholder(placeholder)
-            .invalid(ctx.errors.contains_key("recreate.ports"));
+            .invalid(ctx.errors.contains_key("recreate.ports"))
+            .fit(Fit::Wide(Width::W24));
             let container = self.input(container, window, cx);
             let proto = choice(
                 suffixed("docker-edit-port-proto", i),
@@ -271,7 +274,8 @@ impl EditView {
                 ip_label.clone(),
                 ctx,
             )
-            .placeholder(ip_label);
+            .placeholder(ip_label)
+            .fit(Fit::Wide(Width::W40));
             let ip = self.input(ip, window, cx);
             let host_label = t(cx, docker::EDIT_HOST_PORT_PLACEHOLDER, &[]);
             let host = Control::new(
@@ -280,13 +284,14 @@ impl EditView {
                 host_label.clone(),
                 ctx,
             )
-            .placeholder(host_label);
+            .placeholder(host_label)
+            .fit(Fit::Wide(Width::W24));
             let host = self.input(host, window, cx);
             let content = row(Space::S2)
-                .child(div().wide(Width::W24).child(container))
+                .child(container)
                 .child(proto)
-                .child(div().wide(Width::W40).child(ip))
-                .child(div().wide(Width::W24).child(host));
+                .child(ip)
+                .child(host);
             items.push(removable_row(
                 "docker-edit-ports",
                 i,
@@ -342,7 +347,8 @@ impl EditView {
                 t(cx, docker::EDIT_MOUNT_SOURCE_LABEL, &[]),
                 ctx,
             )
-            .placeholder(t(cx, docker::EDIT_MOUNT_SOURCE_PLACEHOLDER, &[]));
+            .placeholder(t(cx, docker::EDIT_MOUNT_SOURCE_PLACEHOLDER, &[]))
+            .fit(Fit::Grow);
             let source = self.input(source, window, cx);
             let target = Control::new(
                 "docker-edit-mount-target",
@@ -350,7 +356,8 @@ impl EditView {
                 t(cx, docker::EDIT_MOUNT_TARGET_LABEL, &[]),
                 ctx,
             )
-            .placeholder(t(cx, docker::EDIT_MOUNT_TARGET_EXAMPLE, &[]));
+            .placeholder(t(cx, docker::EDIT_MOUNT_TARGET_EXAMPLE, &[]))
+            .fit(Fit::Grow);
             let target = self.input(target, window, cx);
             let weak = cx.weak_entity();
             let read_only = form_checkbox(
@@ -374,8 +381,8 @@ impl EditView {
             });
             let content = row(Space::S2)
                 .child(kind)
-                .child(grow().child(source))
-                .child(grow().child(target))
+                .child(source)
+                .child(target)
                 .child(div().flex_none().child(read_only));
             items.push(removable_row(
                 "docker-edit-mounts",

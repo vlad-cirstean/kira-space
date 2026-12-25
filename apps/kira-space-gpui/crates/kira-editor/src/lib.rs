@@ -13,6 +13,7 @@ mod find_panel;
 mod fitted;
 mod highlight;
 mod lsp;
+mod monaco;
 mod service;
 mod view;
 #[cfg(test)]
@@ -107,7 +108,8 @@ impl EditorLanguage {
             .entry(name)
             .or_insert_with(|| SyntaxHighlighter::new(name));
         reparse(highlighter, &Rope::from(text));
-        highlighter.styles(&(0..text.len()), &*theme)
+        let styles = highlighter.styles(&(0..text.len()), &*theme);
+        monaco::lay(styles, &monaco::marks(self, text))
     }
 
     /// The web's name of the language.

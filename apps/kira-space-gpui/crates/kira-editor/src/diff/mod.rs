@@ -13,6 +13,7 @@ use gpui::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels,
     Point, Render, SharedString, Styled as _, Subscription, Task, Window, actions, canvas, div, px,
+    transparent_black,
 };
 use gpui_component::ActiveTheme as _;
 use gpui_component::diff::{
@@ -22,13 +23,14 @@ use gpui_component::diff::{
 use kira_ui::controls::{SpinnerIcon, delayed, spinner};
 use kira_ui::mark::mark;
 use kira_ui::search_match;
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 use similar::{ChangeTag, DiffTag, DiffableStr as _, TextDiff};
 
 pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
 
 use crate::find::Walk;
 use crate::find_panel::{FindPanel, find_host, open_panel};
+use crate::monaco;
 use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
@@ -68,6 +70,7 @@ struct Prepared {
     shown: Vec<(DiffSide, usize)>,
     /// The runs of lines one side alone has, as side, first and last line from one.
     alone: Vec<(DiffSide, usize, usize)>,
+    inked: Vec<Inked>,
 }
 
 /// Lines kept around each change; the rest folds.
@@ -136,7 +139,45 @@ fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared
         anchors,
         shown,
         alone,
+        inked: inked(original, modified, language),
     }
+}
+
+/// One overlaid colour of a line, which the library's own highlighting does not give.
+struct Inked {
+    side: DiffSide,
+    /// From one.
+    line: usize,
+    span: Range<usize>,
+    colour: Colour,
+}
+
+/// The overlay of both texts, cut into lines: each text is scanned whole, as a bracket pairs
+/// across lines.
+fn inked(original: &str, modified: &str, language: EditorLanguage) -> Vec<Inked> {
+    let sides = [
+        (DiffSide::Original, original),
+        (DiffSide::Modified, modified),
+    ];
+    let mut out = Vec::new();
+    for (side, text) in sides {
+        let marks = monaco::marks(language, text);
+        let (mut next, mut from) = (0, 0);
+        for (line, content) in text.tokenize_lines().into_iter().enumerate() {
+            let end = from + content.len();
+            while let Some((range, colour)) = marks.get(next).filter(|(r, _)| r.start < end) {
+                out.push(Inked {
+                    side,
+                    line: line + 1,
+                    span: range.start - from..range.end - from,
+                    colour: *colour,
+                });
+                next += 1;
+            }
+            from = end;
+        }
+    }
+    out
 }
 
 fn drawn(original: &str, modified: &str) -> Vec<String> {
@@ -217,6 +258,7 @@ pub struct DiffView {
     preparing: Option<Task<()>>,
     shown: Vec<(DiffSide, usize)>,
     alone: Vec<(DiffSide, usize, usize)>,
+    inked: Vec<Inked>,
     /// Whether the original column of a split diff has the room of Monaco's glyph margin.
     glyph_margin: bool,
     /// What was asked for while comparing.
@@ -276,6 +318,7 @@ impl DiffView {
             preparing: None,
             shown: Vec::new(),
             alone: Vec::new(),
+            inked: Vec::new(),
             glyph_margin: true,
             landing: None,
             revealing: None,
@@ -349,6 +392,7 @@ impl DiffView {
         self.anchors = prepared.anchors;
         self.shown = prepared.shown;
         self.alone = prepared.alone;
+        self.inked = prepared.inked;
         let mode = match self.inline {
             true => DiffMode::Unified,
             false => DiffMode::Split,
@@ -614,12 +658,8 @@ impl DiffView {
     }
 
     fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {
-        let file = self.state.as_ref()?.read(cx).files().first()?;
-        Some(DiffLinePosition::new(
-            file.path().clone(),
-            hit.side,
-            hit.line,
-        ))
+        let path = self.path(cx)?;
+        Some(DiffLinePosition::new(path, hit.side, hit.line))
     }
 
     fn reveal(&mut self, cx: &mut Context<Self>) {
@@ -699,20 +739,27 @@ impl DiffView {
         diff.on_box_layout(move |at, _, _| boxes.borrow_mut().push(at.clone()))
     }
 
+    /// The overlay's colours, then the find's fills over them.
     fn highlights(&self, cx: &Context<Self>) -> Vec<DiffSpanHighlight> {
-        self.hits
-            .iter()
-            .enumerate()
-            .filter_map(|(at, hit)| {
-                let fill = if at == self.walk.current {
-                    colours::SEARCH_MATCH_CURRENT.hsla()
-                } else {
-                    search_match()
-                };
-                let position = self.position(hit, cx)?;
-                Some(DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill))
-            })
-            .collect()
+        let Some(path) = self.path(cx) else {
+            return Vec::new();
+        };
+        let inked = self.inked.iter().map(|ink| {
+            let at = DiffLinePosition::new(path.clone(), ink.side, ink.line);
+            DiffSpanHighlight::new(at, ink.span.clone())
+                .with_background(transparent_black())
+                .with_foreground(ink.colour.hsla())
+        });
+        let found = self.hits.iter().enumerate().filter_map(|(at, hit)| {
+            let fill = if at == self.walk.current {
+                colours::SEARCH_MATCH_CURRENT.hsla()
+            } else {
+                search_match()
+            };
+            let position = self.position(hit, cx)?;
+            Some(DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill))
+        });
+        inked.chain(found).collect()
     }
 }
 

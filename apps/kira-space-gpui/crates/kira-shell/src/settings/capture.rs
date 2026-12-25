@@ -12,7 +12,7 @@ use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::column;
 use kira_ui::controls::hint;
 use kira_ui::forms::form_input;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::scale::Space;
 use kira_wire::bridge::CAPTURE_SERVICE_STATUS;
 use kira_wire::channels::CAPTURE_STATUS;
@@ -199,7 +199,7 @@ impl Render for CapturePane {
         }
         body = body.child(hint(t(cx, space::SETTINGS_CAPTURE_HOTKEY_DESCRIPTION, &[])));
         if let Some(status) = self.status_text(cx) {
-            body = body.child(mark("settings-capture-status", div().child(text(status))));
+            body = body.child(mark("settings-capture-status", hint(status)));
         }
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             write(&this.draft, cx, |p| p.hotkey = Some(d.hotkey));
@@ -212,6 +212,6 @@ impl Render for CapturePane {
             reset,
             body,
         );
-        column(Space::S4).child(enabled).child(hotkey)
+        column(Space::S5).child(enabled).child(hotkey)
     }
 }

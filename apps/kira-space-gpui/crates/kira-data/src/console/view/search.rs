@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, ScrollStrategy, Window};
+use gpui::{Context, Window};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::document;
 use kira_studio::pending::{Pending, RowIndex};
@@ -37,7 +37,7 @@ impl ConsoleView {
         {
             self.lists
                 .entry(active.seq)
-                .or_insert_with(|| ListState::new(false, cx));
+                .or_insert_with(|| ListState::new(false));
         }
         self.kvs
             .retain(|seq, _| items_hold(self.run.results.items(), *seq));
@@ -133,12 +133,13 @@ impl FindHost for ConsoleView {
             state.list.reveal(row.to_string());
             return cx.notify();
         }
-        if self.docs().is_none() {
+        let Some(docs) = self.docs() else {
             return find::reveal_cell(&self.grid, row, column, cx);
-        }
-        let at = self.document_rows().iter().position(|&r| r == row);
-        if let (Some(at), Some(state)) = (at, self.list_state()) {
-            state.scroll.scroll_to_item(at, ScrollStrategy::Nearest);
+        };
+        if self.document_rows().contains(&row)
+            && let Some(state) = self.list_state()
+        {
+            state.reveal(&docs, row);
             cx.notify();
         }
     }
@@ -149,9 +150,12 @@ impl FindHost for ConsoleView {
             list.focus(row);
             return cx.notify();
         }
-        match self.list_state().filter(|_| self.docs().is_some()) {
-            Some(state) => state.focus.clone().focus(window, cx),
-            None => self.grid.update(cx, |grid, cx| grid.focus(window, cx)),
+        match (self.list_state(), self.docs()) {
+            (Some(state), Some(docs)) => {
+                state.focus_stop(&docs, &self.document_rows());
+                cx.notify();
+            }
+            _ => self.grid.update(cx, |grid, cx| grid.focus(window, cx)),
         }
     }
 

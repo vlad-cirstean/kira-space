@@ -16,7 +16,7 @@ pub use clipboard::{
 };
 pub use rows::truncated_tip;
 pub use selection::{Pos, Selection};
-pub use view::{GridMarks, GridView, drawn};
+pub use view::{GridMarks, GridView, Metrics, drawn, metrics, natural_widths};
 
 use gpui::{Pixels, Point, SharedString};
 use kira_ui::overlay::tooltip::Attribute;
