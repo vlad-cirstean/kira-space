@@ -49,13 +49,16 @@ pub(crate) enum Target {
     Stash(StashEntry),
 }
 
+/// Starts the picker's in-place rename of a branch.
+pub(crate) type InlineRename = Rc<dyn Fn(&str, &mut App)>;
+
 #[derive(Clone)]
 pub(crate) struct RefMenu {
     pub(crate) session: Entity<GitSession>,
     pub(crate) asks: Entity<Asks>,
     pub(crate) code_repo_id: String,
     /// Set by a surface that renames in place; otherwise Rename asks for the dialog.
-    pub(crate) rename: Option<Rc<dyn Fn(&str, &mut App)>>,
+    pub(crate) rename: Option<InlineRename>,
 }
 
 impl RefMenu {
