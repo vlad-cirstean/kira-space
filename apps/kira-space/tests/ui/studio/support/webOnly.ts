@@ -1,6 +1,7 @@
 import { clipboard, onWeb } from '@workbench/testing/ui/driver/web';
 import { pasteText } from '@workbench/testing/ui/webOnly';
 import { expect, part, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
+import { tokenColour } from '../../support/adeV2';
 
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
 export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<string> {
@@ -12,25 +13,16 @@ export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<stri
 }
 
 /**
- * `.search-match-current` needs `color: var(--kira-bg)`, or inherited light-grey text sits at about
- * 1.45:1 on the navigated cell. GPUI's colour tokens cover it natively.
+ * The current match's text takes the background colour: inherited light-grey text sits at about
+ * 1.45:1 on its fill. The web puts the class on the cell; GPUI draws the part inside it.
  */
 export async function expectCurrentMatchContrast(page: UiPage): Promise<void> {
+  const current = page.locator(part('grid-search-match-current'));
+  let cell = page.locator(part('grid-cell')).filter({ has: current });
   await onWeb(page, async () => {
-    const [match, background] = await webEval(page, () => {
-      const el = document.querySelector('.search-match-current');
-      const probe = document.createElement('div');
-      probe.style.color = 'var(--kira-bg)';
-      document.body.appendChild(probe);
-      const resolved: [string | null, string] = [
-        el ? getComputedStyle(el).color : null,
-        getComputedStyle(probe).color,
-      ];
-      probe.remove();
-      return resolved;
-    });
-    expect(match).toBe(background);
+    cell = current;
   });
+  expect(await style(cell, 'color')).toBe(tokenColour('bg'));
 }
 
 /** A selected row carries an inset shadow; a GPUI mark has no shadow to read. */
