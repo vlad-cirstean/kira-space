@@ -113,6 +113,8 @@ pub struct DiffPane {
     go_to_file: Option<GoToFile>,
     state: State,
     shown: Option<DiffContent>,
+    /// Each read's turn, so a slow old answer never replaces a newer one.
+    turn: u64,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
     layer: Option<(Entity<ReviewLayer>, [Subscription; 2])>,
@@ -172,6 +174,7 @@ impl DiffPane {
             go_to_file,
             state: State::Loading,
             shown: None,
+            turn: 0,
             translator: Translator::new(Clock::locale(cx).clone()),
             blame: None,
             layer: None,
@@ -185,8 +188,13 @@ impl DiffPane {
     }
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.turn += 1;
+        let turn = self.turn;
         let read = self.io.read(cx);
-        when_read(read, window, cx, |this, answer, window, cx| {
+        when_read(read, window, cx, move |this, answer, window, cx| {
+            if turn != this.turn {
+                return;
+            }
             match answer {
                 Ok(diff) => this.show(diff, window, cx),
                 Err(error) => this.state = State::Error(error_text(&error).into()),
@@ -203,6 +211,24 @@ impl DiffPane {
             return;
         }
         let kinds = (diff.head.kind.as_str(), diff.worktree.kind.as_str());
+        // A found file that moved keeps its view, and with it the layer and the open draft.
+        let found = !matches!(kinds.0, "binary" | "tooLarge")
+            && !matches!(kinds.1, "binary" | "tooLarge" | "missing");
+        if found && let State::Found(view) = &self.state {
+            let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
+            view.update(cx, |view, cx| {
+                view.set_blame(None, cx);
+                view.set_texts(old, new, cx);
+            });
+            self.blame = None;
+            if let Some((layer, _)) = &self.layer {
+                layer.update(cx, |layer, cx| layer.reload(cx));
+            }
+            self.shown = Some(diff);
+            return;
+        }
+        self.blame = None;
+        self.layer = None;
         self.state = match kinds {
             ("binary", _) | (_, "binary") => State::Binary,
             ("tooLarge", _) | (_, "tooLarge") => State::TooLarge,
@@ -228,8 +254,6 @@ impl DiffPane {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
                 let language = language(&self.spec.path);
                 let view = cx.new(|cx| DiffView::new(old, new, language, cx));
-                // The old view's blame goes with it.
-                self.blame = None;
                 self._caret = Some(cx.subscribe(&view, Self::caret_moved));
                 self._view = Some(cx.observe(&view, |_, _, cx| cx.notify()));
                 self.layer = self.spec.layer.as_ref().map(|spec| {
