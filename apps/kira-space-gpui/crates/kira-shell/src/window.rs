@@ -294,10 +294,8 @@ fn title_glyph(glyph: &'static str) -> Div {
 impl Render for TitleBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let words = div()
-            .id("titlebar-app-title")
             .min_w_0()
             .truncate()
-            .track_scroll(&self.title_scroll)
             .text_scale(TextSize::Md)
             .font_weight(FontWeight::MEDIUM)
             .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
@@ -305,6 +303,9 @@ impl Render for TitleBar {
         let title = mark(
             "titlebar-app-title",
             div()
+                .id("titlebar-app-title")
+                .overflow_hidden()
+                .track_scroll(&self.title_scroll)
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_3))

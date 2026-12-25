@@ -564,7 +564,7 @@ impl OpsPanel {
                     .size(ButtonSize::Status)
                     .on_press(move |w, cx| run(&(), w, cx));
                 if let Some(icon) = row.icon.clone() {
-                    button = button.icon(icon);
+                    button = button.icon(icon).icon_size(lengths::T_MD);
                 }
                 button
             });
