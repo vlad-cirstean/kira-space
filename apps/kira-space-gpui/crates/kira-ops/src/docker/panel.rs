@@ -747,7 +747,7 @@ fn group_row(
             compose.origin = "compose".to_owned();
             el.child(origin_icon("docker-group-icon", &compose, cx))
         })
-        .child(clipped_medium(name.clone()).flex_1())
+        .child(grow().child(clipped_medium(name.clone())))
         .child(muted_sm(format!("{running}/{}", members.len())))
         .child(revealed(actions, ROW_GROUP));
     mark("docker-group", body)

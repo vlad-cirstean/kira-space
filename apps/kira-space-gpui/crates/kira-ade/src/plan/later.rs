@@ -2,7 +2,7 @@
 //! Alt+Down move the focused row within its shelf.
 
 use kira_ui::controls::focus_for;
-use kira_ui::controls::{Tone, muted, toned};
+use kira_ui::controls::{RowMenu as _, error_alert, muted};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -12,7 +12,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::shelf::Shelf;
@@ -30,7 +30,7 @@ use kira_wire::adewire::ShelveTaskArgs;
 use kira_wire::bridge;
 
 use super::PlanView;
-use super::card::menu_on_right_click;
+use super::card::card_menu;
 use super::drag::Dragged;
 use super::model::{Card, PlanModel};
 use super::status::CellPlace;
@@ -239,7 +239,7 @@ impl PlanView {
                 this.selected = Some(select_task.clone());
                 cx.notify();
             }))
-            .on_mouse_down(MouseButton::Right, menu_on_right_click(&menu_task, cx))
+            .row_menu(&focus, card_menu(&menu_task, cx))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
             .child(mark(
                 "ade-row-lead",
@@ -339,11 +339,8 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let geometry = self.shelf_drag.geometry.clone();
-        let error = self
-            .shelf_drag
-            .write
-            .error()
-            .map(|error| mark("ade-later-error", toned(Tone::Error, error.to_string())));
+        let error = self.shelf_drag.write.error().map(ToString::to_string);
+        let error = error_alert("ade-later-error", error);
         let shelves = [
             self.shelf(Shelf::Later, &model.later, window, cx)
                 .into_any_element(),

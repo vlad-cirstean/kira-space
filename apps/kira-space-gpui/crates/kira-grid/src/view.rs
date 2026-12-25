@@ -102,6 +102,27 @@ pub(crate) fn row_height() -> f64 {
     f64::from(f32::from(Density::Comfortable.row_height()))
 }
 
+/// The widths a source gets before the user drags any: measured, then floored by their headers.
+pub fn natural_widths(source: &dyn RowSource) -> Vec<f64> {
+    let mut widths = measured(source);
+    floor_headers(&mut widths, source);
+    widths
+}
+
+/// The lengths a grid draws by.
+#[derive(Clone, Copy, Debug)]
+pub struct Metrics {
+    pub gutter: f64,
+    pub row: f64,
+}
+
+pub fn metrics() -> Metrics {
+    Metrics {
+        gutter: GUTTER,
+        row: row_height(),
+    }
+}
+
 /// One drawn line: line breaks would grow the row.
 pub fn drawn(value: &str) -> SharedString {
     let mut out: String = value

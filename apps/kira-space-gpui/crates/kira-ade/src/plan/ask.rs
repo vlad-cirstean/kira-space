@@ -1,6 +1,6 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -19,12 +19,13 @@ use kira_ade_state::dialog::{
 };
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::framed;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, badge};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, toggle_group};
-use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
+use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -487,13 +488,9 @@ impl PlanView {
                     .child(form_textarea("ade-dialog-message", &asking.area).label(label)),
             );
         }
-        let error_line = |id: &'static str, message: String| mark(id, toned(Tone::Error, message));
-        if let Some(message) = preview_error {
-            body = body.child(error_line("ade-dialog-preview-error", message));
-        }
-        if let Some(message) = asking.error.clone() {
-            body = body.child(error_line("ade-dialog-error", message));
-        }
+        body = body
+            .children(error_alert("ade-dialog-preview-error", preview_error))
+            .children(error_alert("ade-dialog-error", asking.error.clone()));
 
         let title = dialog_title(spec, &asking.act_title, &names, cx);
         let send = if asking.waiting_setup {
@@ -531,7 +528,7 @@ impl PlanView {
         });
         let close = cx.entity();
         let discard = cx.entity();
-        let shell = dialog("ade-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        let shell = framed("ade-dialog", title, cx)
             .size(DialogSize::Lg)
             .dirty(asking.message.is_some())
             .top(self.is_top(&self.asking_layer, cx))
@@ -693,7 +690,7 @@ impl PlanView {
         );
         let row = row(Space::S4)
             .child(badge(format!("{testid}-repo")).label(repo))
-            .child(div().flex_1().truncate().child(text(name)))
+            .child(clipped(name).flex_1())
             .child(mark(testid, div().child(group)).data("slot", "secondary-tabs"));
         mark("ade-dialog-target", row).into_any_element()
     }

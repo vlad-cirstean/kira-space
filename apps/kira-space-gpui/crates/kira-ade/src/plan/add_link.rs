@@ -12,7 +12,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, query::Query};
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, colour_chip,
+    BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, clipped,
+    colour_chip,
 };
 use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::Space;
@@ -251,10 +252,7 @@ impl PlanView {
                 "git-branch"
             }))
             .child(colour_chip(hue, repo))
-            .child(mark(
-                "ade-link-target-pill",
-                div().flex_1().min_w_0().truncate().child(text(named)),
-            ))
+            .child(mark("ade-link-target-pill", clipped(named).flex_1()))
             .child(button);
         let facts = row(Space::S2)
             .flex_wrap()

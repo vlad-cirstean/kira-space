@@ -141,9 +141,11 @@ impl PlanView {
             .when(!card.waiting_on.is_empty(), |cell| {
                 cell.child(mark(
                     "ade-task-waiting-on",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").sized(IconSize::Sm)),
+                    div().child(
+                        icon("watch")
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    ),
                 ))
             });
         let has_tip =

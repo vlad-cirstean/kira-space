@@ -523,6 +523,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\btool_button\(/ },
   },
   {
+    id: 'gpui-split-button',
+    rs: {
+      body: /\.size\(ButtonSize::KiraIcon\)\s*\.icon\("chevron-down"\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bsplit_button\(/ },
+  },
+  {
     id: 'gpui-bar',
     rs: {
       body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
@@ -538,6 +546,15 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-ui\//,
     },
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
+  },
+  {
+    // A helper that only cuts one line of text: `clipped`.
+    id: 'gpui-clipped-text',
+    rs: {
+      body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|grow|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.truncate(?:d\(Truncate::End\)|\(\)))(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bclipped\(/ },
   },
   {
     id: 'gpui-error-alert',
