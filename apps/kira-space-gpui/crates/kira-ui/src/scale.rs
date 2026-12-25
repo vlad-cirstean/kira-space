@@ -206,6 +206,71 @@ pub(crate) const SNUG_LINE: f32 = 1.375;
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
 
+/// Fixed lengths of screen boxes, each named for the web class it stands for.
+pub const TITLEBAR_INSET_LEFT: f32 = lengths::TITLEBAR_INSET_LEFT;
+pub const ICON_BOX: f32 = lengths::ICON_BOX;
+/// The app icon of the title bar, and its corner as a share of the side.
+pub const APP_ICON: f32 = 16.0;
+pub const APP_ICON_CORNER: f32 = 0.2237;
+/// `leading-normal`.
+pub const BODY_LINE: f32 = 1.5;
+/// `gap-y-0.75`.
+pub const CELL_GAP: f32 = 3.0;
+/// `w-1.25`: the grip between two columns.
+pub const COLUMN_GRIP: f32 = 5.0;
+/// `h-1`: the grip under a box.
+pub const ROW_GRIP: f32 = 4.0;
+/// `pl-13`: a detail line under its row's glyph.
+pub const DETAIL_INDENT: f32 = 52.0;
+/// `max-h-28`, `max-h-72`, `max-h-80`: boxes that scroll past their height.
+pub const SHORT_MAX_H: f32 = 112.0;
+pub const BODY_MAX_H: f32 = 288.0;
+pub const LIST_MAX_H: f32 = 320.0;
+/// `h-64`: the schema of a prompt.
+pub const SCHEMA_H: f32 = 256.0;
+/// `h-80`: the editor of a prompt.
+pub const PROMPT_EDITOR_H: f32 = 320.0;
+/// What a virtual list draws past its edge.
+pub const LIST_OVERDRAW: f32 = 200.0;
+/// `w-6`, `w-12`.
+pub const SLOT_W: f32 = 24.0;
+pub const FIGURE_MIN_W: f32 = 48.0;
+/// `w-18`: one figure of the status bar.
+pub const STATUS_CELL_W: f32 = 72.0;
+/// `size-36`: the pairing code.
+pub const QR_SIDE: f32 = 144.0;
+/// `w-96`: the unit list of a config review.
+pub const REVIEW_LIST_W: f32 = 384.0;
+/// The review note of an exec request: beside the command from `w-144` on.
+pub const NOTES_FIT_W: f32 = 576.0;
+pub const EXEC_CAPTION_W: f32 = 96.0;
+pub const EXEC_ICON: f32 = 16.0;
+pub const EXEC_NOTE_W: f32 = 224.0;
+pub const EXEC_NOTE_GAP: f32 = 24.0;
+/// `leading-4.5`: a tab line of a request.
+pub const TAB_LINE: f32 = 18.0;
+/// The argument table of an exec request.
+pub const ARGV_ROW: f32 = 24.0;
+pub const ARGV_CHEVRON: f32 = 24.0;
+pub const ARGV_CELL_PAD: f32 = 6.0;
+/// The id column of the density preview.
+pub const DENSITY_ID_W: f32 = 150.0;
+/// The nav pane of the prompt picker: its width and the range a drag keeps.
+pub const PROMPT_NAV_W: f32 = 260.0;
+/// Window sizes by kind, and how a window keeps on its screen.
+pub const WINDOW_W: f32 = 1280.0;
+pub const WINDOW_H: f32 = 800.0;
+pub const WINDOW_MIN_W: f32 = 1024.0;
+pub const WINDOW_MIN_H: f32 = 640.0;
+pub const PROOF_W: f32 = 1152.0;
+pub const PROOF_H: f32 = 720.0;
+pub const POPUP_W: f32 = 560.0;
+pub const POPUP_H: f32 = 320.0;
+pub const WINDOW_MARGIN: f32 = 40.0;
+pub const WINDOW_CASCADE: f32 = 24.0;
+pub const WINDOW_TITLE_BAR: f32 = 32.0;
+pub const WINDOW_GRIP: f32 = 100.0;
+
 /// The widest a tooltip's attribute layout grows.
 pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;
 

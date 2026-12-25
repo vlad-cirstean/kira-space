@@ -6,6 +6,7 @@ mod toolbar;
 mod tree;
 mod words;
 
+use kira_ui::scale;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
@@ -116,7 +117,7 @@ impl OpsPanel {
             items: Rc::default(),
             records: Rc::default(),
             stale: true,
-            list: ListState::new(0, ListAlignment::Top, px(200.0)),
+            list: ListState::new(0, ListAlignment::Top, px(scale::LIST_OVERDRAW)),
             active: None,
             picked: false,
             focus: cx.focus_handle(),

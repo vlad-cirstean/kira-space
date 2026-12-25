@@ -1,6 +1,7 @@
 //! The phone pairing prompt: the code and origin to compare. Closing hides it; only Deny denies.
 //! Mod+Enter approves, Mod+Backspace denies.
 
+use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -124,9 +125,7 @@ impl Render for PairingDialog {
         .body(text(t(cx, space::MOBILE_PAIRING_INTRO_BODY, &[])))
         .body(mark(
             "mobile-pairing-code",
-            div()
-                .font_family("monospace")
-                .child(text(request.code.clone())),
+            div().font_data().child(text(request.code.clone())),
         ))
         .body(mark("mobile-pairing-label", div().child(text(says))))
         .body(mark("mobile-pairing-origin", div().child(text(origin))))

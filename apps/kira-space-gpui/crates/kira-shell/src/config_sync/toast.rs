@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, Subscription, div, px,
+    Styled as _, Subscription, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::slices::SliceWindow;
@@ -15,8 +15,11 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONFIG_SYNC_SERVICE_DISMISS, ConfigSyncDismissArgs};
 
 use super::{ConfigSync, open_review};
@@ -102,15 +105,12 @@ impl ToastHost {
                 "config-sync-toast-count",
                 div()
                     .text_scale(TextSize::Sm)
-                    .line_height(gpui::relative(1.5))
+                    .line_height(gpui::relative(scale::BODY_LINE))
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(count)),
             ));
-        let card = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_5))
-            .p(px(lengths::S_5))
+        let card = row(Space::S5)
+            .pad(Space::S5)
             .floating_surface()
             .occlude()
             .child(words)

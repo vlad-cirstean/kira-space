@@ -14,13 +14,19 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
+use kira_ui::column;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, inline_state,
     kbd,
 };
 use kira_ui::forms::form_input;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     CAPTURE_SERVICE_CONFIRM, CAPTURE_SERVICE_DISMISS, CAPTURE_SERVICE_READY,
     CAPTURE_SERVICE_WINDOW_ITEM, CaptureConfirmArgs, CaptureItem, CaptureWindowArgs,
@@ -189,12 +195,7 @@ impl CaptureWindow {
     }
 
     fn hint(chord: impl Into<kira_ui::controls::Chord>, label: String) -> gpui::Div {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .child(kbd(chord))
-            .child(text(label))
+        row(Space::S1).child(kbd(chord)).child(text(label))
     }
 
     fn muted(value: String) -> gpui::Div {
@@ -220,7 +221,7 @@ impl CaptureWindow {
                 "capture-empty",
                 inline_state(InlineKind::Empty).child(text(t(cx, space::CAPTURE_EMPTY_BODY, &[]))),
             ))
-            .child(div().flex_1())
+            .child(spacer())
             .child(div().flex().justify_end().child(dismiss))
             .into_any_element()
     }
@@ -228,7 +229,7 @@ impl CaptureWindow {
     fn form(&self, item: &CaptureItem, cx: &mut Context<Self>) -> AnyElement {
         let pending = self.confirm.pending();
         let change_request = item.kind == "changeRequest";
-        let mut body = div().flex().flex_col().size_full().gap(px(lengths::S_2));
+        let mut body = column(Space::S2).size_full();
         if !item.label.is_empty() {
             body = body.child(div().flex().child(mark(
                 "capture-label",
@@ -238,7 +239,7 @@ impl CaptureWindow {
         body = body.child(mark(
             "capture-text",
             div()
-                .max_h(px(112.0))
+                .max_h(px(scale::SHORT_MAX_H))
                 .overflow_hidden()
                 .child(text(item.text.clone())),
         ));
@@ -277,7 +278,7 @@ impl CaptureWindow {
         let mut hints = div()
             .flex()
             .justify_end()
-            .gap(px(lengths::S_3))
+            .gap_by(Space::S3)
             .text_color(colours::FG_MUTED.hsla());
         if self.notice.is_empty() {
             hints = hints
@@ -298,7 +299,7 @@ impl CaptureWindow {
                 .child(Self::hint(enter(), close.clone()))
                 .child(Self::hint(t(cx, common::KEY_ESCAPE_LABEL, &[]), close));
         }
-        body.child(div().flex_1()).child(hints).into_any_element()
+        body.child(spacer()).child(hints).into_any_element()
     }
 }
 
@@ -329,7 +330,7 @@ impl Render for CaptureWindow {
                 .flex()
                 .flex_col()
                 .size_full()
-                .p(px(lengths::S_3))
+                .pad(Space::S3)
                 .bg(colours::BG_CHROME.hsla())
                 .text_color(colours::FG.hsla())
                 .child(content),
