@@ -29,7 +29,6 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
 use kira_wire::scripts::CustomScript;
@@ -430,13 +429,13 @@ impl Render for ScheduleConfirm {
             msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE,
             cx,
         );
-        let mut due = row(Space::S2).text_color(colours::FG_MUTED.hsla());
+        let mut due = row(Space::S2);
         if script.as_ref().is_some_and(|s| s.kind == "smart") {
             due = due.child(smart_badge());
         }
         let due = due.child(mark(
             "schedule-confirm-due",
-            div().child(text(self.due(script.as_ref(), cx))),
+            muted(self.due(script.as_ref(), cx)),
         ));
         let body = self.body(script.as_ref(), cx);
         let dirty = self

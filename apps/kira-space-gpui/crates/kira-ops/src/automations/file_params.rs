@@ -1,5 +1,6 @@
 //! The Parameters tab and the saved values section under the YAML.
 
+use kira_ui::Fit;
 use kira_ui::controls::muted;
 use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
@@ -268,7 +269,7 @@ impl FileDialog {
             );
             let mut line = row(Space::S2)
                 .child(default)
-                .child(grow().child(form_input(testid, &state)));
+                .child(form_input(testid, &state).fit(Fit::Grow));
             for (suffix, glyph, label, by) in [
                 ("up", "arrow-up", common::MOVE_UP_TOOLTIP, -1_isize),
                 ("down", "arrow-down", common::MOVE_DOWN_TOOLTIP, 1),
@@ -385,7 +386,7 @@ impl FileDialog {
         });
         let mut out = column(Space::S3).child(
             row(Space::S2)
-                .child(grow().child(form_input(testid, &state)))
+                .child(form_input(testid, &state).fit(Fit::Grow))
                 .child(group)
                 .child(remove),
         );

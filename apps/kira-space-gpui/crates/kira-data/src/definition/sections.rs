@@ -1,5 +1,7 @@
 //! The Structure pane: properties, columns, indexes, constraints and validation.
 
+use kira_ui::controls::inked;
+use kira_ui::layout::{Side, ruled_row};
 use std::rc::Rc;
 
 use gpui::FocusHandle;
@@ -27,7 +29,6 @@ use kira_ui::list::{ListRow, roving};
 use kira_ui::mark::Mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::scale::HAIRLINE;
 use kira_ui::style::FocusRing as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
@@ -55,12 +56,10 @@ const EMPTY_COMMENT: Width = Width::W30;
 
 /// A column's box: full height, divided from the next.
 fn boxed() -> Div {
-    row(Space::S0)
+    ruled_row(Side::Right, Space::S0, None)
         .h_full()
         .min_w_0()
         .pad_x(Space::S4)
-        .border_r(px(HAIRLINE))
-        .border_color(colours::BORDER.hsla())
         .truncate()
 }
 
@@ -139,10 +138,7 @@ fn key_text(primary: bool, cx: &gpui::App) -> AnyElement {
     } else {
         (colours::INFO, studio::DEFINITION_FOREIGN_KEY_LABEL)
     };
-    div()
-        .text_color(colour.hsla())
-        .child(text(say(label, cx)))
-        .into_any_element()
+    inked(colour, say(label, cx)).into_any_element()
 }
 
 fn type_colour(glyph: &str) -> Colour {
@@ -342,18 +338,14 @@ impl DefinitionView {
                     .contains(&column.name.as_str())
                     .then(|| key_text(false, cx))
             };
-            let mut kind = row(Space::S2).child(
-                div()
-                    .text_color(type_colour(glyph).hsla())
-                    .child(text(column.data_type.clone())),
-            );
+            let mut kind =
+                row(Space::S2).child(inked(type_colour(glyph), column.data_type.clone()));
             if let Some(meaning) = type_text(&column.data_type, cx) {
                 kind = kind.child(
                     div()
                         .id(SharedString::from(format!("type-info:{}", column.name)))
-                        .text_color(colours::FG_SUBTLE.hsla())
                         .delayed_tooltip(tooltip_of(tooltip_card(meaning)))
-                        .child(icon("info")),
+                        .child(icon("info").ink(colours::FG_SUBTLE.hsla())),
                 );
             }
             let nullable = if column.nullable {

@@ -3,6 +3,7 @@
 use gpui::InteractiveElement as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
+use kira_ui::controls::clipped;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
@@ -366,13 +367,7 @@ impl EditView {
                 .ok();
             });
             let mut line = row(Space::S3)
-                .child(
-                    div()
-                        .wide(Width::W40)
-                        .flex_none()
-                        .truncate()
-                        .child(text(name.clone())),
-                )
+                .child(clipped(name.clone()).wide(Width::W40).flex_none())
                 .child(grow().child(aliases));
             if !address.is_empty() {
                 line = line.child(div().flex_none().child(text(address.clone())));

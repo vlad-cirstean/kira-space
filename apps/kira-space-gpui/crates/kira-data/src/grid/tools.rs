@@ -1,5 +1,6 @@
 //! The head, the data and filter toolbars, the columns popover, sorting and column order.
 
+use kira_ui::controls::data_of;
 use kira_ui::controls::tool_button;
 use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
@@ -578,18 +579,8 @@ impl DataView {
             .pad_x(Space::S4)
             .tall(Height::Bar)
             .child(history)
-            .child(
-                div()
-                    .flex_1()
-                    .font_data()
-                    .child(self.filters.where_box.clone()),
-            )
-            .child(
-                div()
-                    .wide(Width::W56)
-                    .font_data()
-                    .child(self.filters.order_box.clone()),
-            )
+            .child(data_of(self.filters.where_box.clone()).flex_1())
+            .child(data_of(self.filters.order_box.clone()).wide(Width::W56))
             .child(clear);
         let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);

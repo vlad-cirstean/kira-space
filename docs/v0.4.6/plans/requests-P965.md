@@ -606,3 +606,8 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
   click until then. Open.
 - `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Open.
 - `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Open.
+
+## kira-data and kira-ops: style steps left
+
+- Helpers that return `AnyElement` (`input`, `text_line`, the docker `Control`) keep their `grow`/`wide` wrapper: nothing to call `fit` on. `SecretInput` and `Field` have no `fit`.
+- No word takes a size or weight beside its colour (`Xs` muted meta, medium clipped title, `Xs` glyph line). Those lines stay hand-styled.

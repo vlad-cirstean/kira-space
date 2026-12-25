@@ -11,11 +11,11 @@ use kira_core::clock::Clock;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, DateParts, Zone};
+use kira_ui::Fit;
 use kira_ui::column;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 
@@ -461,7 +461,7 @@ impl DatePicker {
         let mut row = row(Space::S2);
         for ((testid, label), input) in fields.into_iter().zip(&self.clock) {
             let field = form_input(testid, input).label(say(label, cx));
-            row = row.child(div().wide(Width::W11).child(field));
+            row = row.child(field.fit(Fit::Wide(Width::W11)));
         }
         row.child(now).into_any_element()
     }

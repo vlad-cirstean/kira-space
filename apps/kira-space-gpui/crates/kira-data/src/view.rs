@@ -411,8 +411,7 @@ pub(crate) fn view_head(
             .flex_none()
             .size(px(ICON_BOX))
             .justify_center()
-            .text_color(colour)
-            .child(icon(glyph).sized(IconSize::Sm))
+            .child(icon(glyph).sized(IconSize::Sm).ink(colour))
     };
     match &tinted {
         Some((name, colour, rest)) => {

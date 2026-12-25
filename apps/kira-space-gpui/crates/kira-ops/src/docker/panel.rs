@@ -753,12 +753,7 @@ fn group_row(
                 .medium()
                 .child(text(name.clone())),
         )
-        .child(
-            div()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(format!("{running}/{}", members.len()))),
-        )
+        .child(muted_sm(format!("{running}/{}", members.len())))
         .child(revealed(actions, ROW_GROUP));
     mark("docker-group", body)
         .focus(focus)
