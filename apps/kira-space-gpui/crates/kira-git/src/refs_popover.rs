@@ -12,6 +12,7 @@ use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
+use kira_ui::scale::REF_DOT_COLUMN_W;
 use kira_ui::scale::Space;
 use kira_ui::style::row_focus_fill;
 use std::collections::HashMap;
@@ -561,7 +562,7 @@ impl RefsPopover {
                         if let Some(field) = this.renaming_row(row) {
                             return field;
                         }
-                        let mut dot = div().w(px(10.0)).flex_none();
+                        let mut dot = div().w(px(REF_DOT_COLUMN_W)).flex_none();
                         if row.is_head {
                             let label = Some(current.clone().into());
                             dot = dot.child(status_dot(Tone::Muted, false, label));

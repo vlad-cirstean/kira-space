@@ -19,6 +19,10 @@ base64.workspace = true
 kira-markdown.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+anyhow.workspace = true
+markdown.workspace = true
+resvg.workspace = true
+unicode-normalization.workspace = true
 
 [lints]
 workspace = true

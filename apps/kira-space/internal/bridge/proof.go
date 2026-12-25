@@ -27,10 +27,7 @@ const (
 	maxFilenameLen = 120
 )
 
-var (
-	jpegMagic = []byte{0xFF, 0xD8, 0xFF}
-	pngMagic  = []byte("\x89PNG\r\n\x1a\n")
-)
+var pngMagic = []byte("\x89PNG\r\n\x1a\n")
 
 var unsafeFilenameChars = regexp.MustCompile(`[^\p{L}\p{N}._ -]+`)
 
@@ -321,7 +318,5 @@ func safeBaseName(name string) string {
 	}
 	return base
 }
-
-func safeJpegName(name string) string { return safeBaseName(name) + ".jpg" }
 
 func safePngName(name string) string { return safeBaseName(name) + ".png" }

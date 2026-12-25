@@ -5,13 +5,7 @@ import { announceApp } from '@workbench/behaviour/liveRegion';
 import { errorText } from '@workbench/bridge/codedError';
 import { type MaybeRefOrGetter, nextTick, toValue } from 'vue';
 import { control } from '../bridge/control';
-import {
-  blobToBase64,
-  canvasToJpeg,
-  canvasToPng,
-  captureElement,
-  shotFileName,
-} from './screenshot';
+import { blobToBase64, canvasToPng, captureElement, shotFileName } from './screenshot';
 import { useProofWindowStore } from './state';
 import type { ProofTab } from './tabHost';
 
@@ -46,8 +40,8 @@ interface Source {
 }
 
 /**
- * Active tab to clipboard as PNG, every tab as clipboard images, or every tab as JPEG in a fresh
- * folder.
+ * Active tab to clipboard as PNG, every tab as clipboard images, or every tab as PNG files in a
+ * fresh folder.
  */
 export function useProofScreenshot(source: Source) {
   const store = useProofWindowStore();
@@ -105,9 +99,9 @@ export function useProofScreenshot(source: Source) {
     try {
       saved = await walkTabs(
         async (tab, i, n) => {
-          const jpeg = await canvasToJpeg(await shoot());
+          const png = await canvasToPng(await shoot());
           const name = shotFileName(i + 1, n, tab.state.meta.description);
-          await control.proofSaveJpegTo(folder.id, name, await blobToBase64(jpeg));
+          await control.proofSavePngTo(folder.id, name, await blobToBase64(png));
         },
         (done, n, e) =>
           new Error(
@@ -141,7 +135,7 @@ export function useProofScreenshot(source: Source) {
     try {
       await walkTabs(async (tab, i, n) => {
         const png = await canvasToPng(await shoot());
-        const name = shotFileName(i + 1, n, tab.state.meta.description, 'png');
+        const name = shotFileName(i + 1, n, tab.state.meta.description);
         await control.proofAddShotClip(clip.id, name, await blobToBase64(png));
       });
       count = (await control.proofCommitShotClip(clip.id)).count;

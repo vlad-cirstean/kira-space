@@ -309,3 +309,13 @@ includes the 17 shell and terminal specs on a real window. `specs/windows.spec.t
 
 Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
 rows are P966's.
+
+### P969 Part 1: CI that can land with the old UI (Open)
+
+N2 to N7 landed: `gpui-window` gets GTK headers, a Go cache and every spec in `specs/`; `app (macOS)` lints the shipped
+crates; new `app-stage (Linux)` starts the staged bundle; cache warm and docs level. No CI run has proven any of it:
+F2's fix, macOS clippy findings, the packaged start on a runner, disk and time limits.
+
+Open: N1. `check-conventions` against the merge base with `main` still gives 14 N28 hits (commits `21ec0ca9c` and
+`3af7cf879`); exempting them is the owner's decision (`plans/P969-plan.md` section 5). The required-check list on
+GitHub also stays the owner's step.

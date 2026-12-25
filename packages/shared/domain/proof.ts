@@ -136,7 +136,7 @@ const proofShotFolderResultSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   path: z.string(),
 });
-const proofSaveJpegToResultSchema = /*#__PURE__*/ z.object({ path: z.string() });
+const proofSavePngToResultSchema = /*#__PURE__*/ z.object({ path: z.string() });
 const proofShotClipboardSchema = /*#__PURE__*/ z.object({ multiImage: z.boolean() });
 const proofShotClipResultSchema = /*#__PURE__*/ z.object({ id: z.string() });
 const proofCommitShotClipResultSchema = /*#__PURE__*/ z.object({ count: z.number().int() });
@@ -146,7 +146,7 @@ export type ProofCommitShotClipResult = z.infer<typeof proofCommitShotClipResult
 export type ProofShotLocation = z.infer<typeof proofShotLocationSchema>;
 export type ProofChooseShotLocationResult = z.infer<typeof proofChooseShotLocationResultSchema>;
 export type ProofShotFolderResult = z.infer<typeof proofShotFolderResultSchema>;
-export type ProofSaveJpegToResult = z.infer<typeof proofSaveJpegToResultSchema>;
+export type ProofSavePngToResult = z.infer<typeof proofSavePngToResultSchema>;
 export type ProofOpenResult = z.infer<typeof proofOpenResultSchema>;
 export type ProofWindowTarget = z.infer<typeof proofWindowTargetSchema>;
 

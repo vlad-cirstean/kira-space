@@ -7,6 +7,8 @@ use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
 use kira_ui::controls::clipped;
 use kira_ui::controls::{badge, empty_state};
+use kira_ui::scale::STREAM_COLUMN_MIN_W;
+use kira_ui::scale::STREAM_COLUMN_WIDTHS;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -32,9 +34,8 @@ const CELLS: [&str; COLUMNS] = [
     "stream-body",
 ];
 /// The body takes what the sized columns leave.
-const WIDTHS: [f32; COLUMNS - 1] = [160.0, 160.0, 140.0, 140.0];
+const WIDTHS: [f32; COLUMNS - 1] = STREAM_COLUMN_WIDTHS;
 const GUTTER: f32 = NUMBER_GUTTER_W;
-const MIN_WIDTH: f32 = 40.0;
 const GRIP: f32 = lengths::S_3;
 
 /// The name and values of a column, in display order.
@@ -82,7 +83,7 @@ impl StreamView {
         let at = event.drag(cx).0;
         let start: f32 = GUTTER + (0..at).map(|before| self.width(before)).sum::<f32>();
         let x = f32::from(event.event.position.x - event.bounds.origin.x);
-        let width = (x - start).round().max(MIN_WIDTH);
+        let width = (x - start).round().max(STREAM_COLUMN_MIN_W);
         self.widths.insert(NAMES[at].to_owned(), width);
         cx.notify();
     }

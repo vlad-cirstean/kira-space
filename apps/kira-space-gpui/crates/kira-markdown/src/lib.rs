@@ -11,7 +11,7 @@ mod view;
 pub use diagram::{Diagram, DiagramReady};
 pub use render::Failure as DiagramFailure;
 pub use source::Block;
-pub use view::{Markdown, MarkdownEvent};
+pub use view::{Markdown, MarkdownEvent, heading_scale};
 
 /// `text` with each line end of its running text made a break, as notes and briefs read.
 pub fn hard_breaks(text: &str) -> String {

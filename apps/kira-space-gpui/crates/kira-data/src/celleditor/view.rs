@@ -80,7 +80,7 @@ fn read_only_texts(reason: ReadOnly, cx: &App) -> (SharedString, Option<SharedSt
     (say(label, cx), title)
 }
 
-fn auto_label(format: CellFormat, cx: &App) -> SharedString {
+pub(crate) fn auto_label(format: CellFormat, cx: &App) -> SharedString {
     let name = say(format.label(), cx);
     let args = [("format", Arg::from(name.as_ref()))];
     say_with(studio::CELL_EDITOR_FORMAT_AUTO_LABEL, &args, cx).into()
@@ -177,6 +177,11 @@ impl CellPanel {
                 .menu
                 .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
         }
+    }
+
+    /// The format picker's words, for a picture of the panel.
+    pub(crate) fn format_words(&self, cx: &App) -> SharedString {
+        self.picker_label(self.format(cx), cx)
     }
 
     fn picker_label(&self, format: CellFormat, cx: &App) -> SharedString {

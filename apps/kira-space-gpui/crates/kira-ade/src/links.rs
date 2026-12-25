@@ -30,10 +30,11 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, MenuAt, Press, RowMenu as _,
-    action_button, badge, inline_state, pressable, skeleton,
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
+    skeleton,
 };
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -982,53 +983,52 @@ impl PlanView {
             .unwrap_or_else(|| cx.focus_handle());
         let view = cx.weak_entity();
         let click = item.key.clone();
-        let press: Press = Rc::new(move |_, cx| {
-            view.update(cx, |this, cx| {
-                this.panel.links.current.clone_from(&click);
-                this.open_link(&click, cx);
-            })
-            .ok();
-        });
-        let view = cx.weak_entity();
+        let menu_view = cx.weak_entity();
         let menu = item.key.clone();
-        let open_menu: MenuAt = Rc::new(move |at, _, cx| {
-            view.update(cx, |this, cx| this.open_card(&menu, Some(at), cx))
-                .ok();
-        });
-        let id = SharedString::from(format!("ade-link:{}", item.key));
-        let mut row = pressable(id, &handle, false, Some(press))
-            .row_menu(&handle, open_menu)
-            .flex()
-            .flex_col()
-            .pad_x(Space::S4)
-            .pad_y(Space::S1)
-            .round(Radius::Sm)
-            .cursor_pointer()
-            .aria_expanded(open)
-            .hover(|row| row.bg(colours::BG_ELEVATED.hsla()))
-            .focus(|row| row.bg(colours::BG_ELEVATED.hsla()))
-            .child(line(primary, state))
-            .child(
-                line(host, secondary)
-                    .min_h(px(LINK_LINE_MIN_H))
-                    .text_scale(TextSize::Sm)
-                    .line_height(Leading::L16H.px())
-                    .text_color(colours::FG_SUBTLE.hsla()),
-            )
-            .child(anchor);
+        let mut lines = div().flex().flex_col().child(line(primary, state)).child(
+            line(host, secondary)
+                .min_h(px(LINK_LINE_MIN_H))
+                .text_scale(TextSize::Sm)
+                .line_height(Leading::L16H.px())
+                .text_color(colours::FG_SUBTLE.hsla()),
+        );
         if !main {
-            row = row.text_color(colours::FG_MUTED.hsla());
+            lines = lines.text_color(colours::FG_MUTED.hsla());
         }
-        let row = mark("ade-links-row", row)
+        let row = list_row("ade-links-row", item.face.primary.clone())
+            .focus_key(format!("ade-link:{}", item.key))
+            .focus_handle(&handle)
+            .look(RowLook {
+                hover: Some(colours::BG_ELEVATED.hsla()),
+                focus: Some(colours::BG_ELEVATED.hsla()),
+                radius: Some(Radius::Sm),
+                pad_y: Some(Space::S1),
+                ..RowLook::default()
+            })
+            .expanded(open)
+            .row_menu(move |at, _, cx| {
+                menu_view
+                    .update(cx, |this, cx| this.open_card(&menu, Some(at), cx))
+                    .ok();
+            })
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.panel.links.current.clone_from(&click);
+                    this.open_link(&click, cx);
+                })
+                .ok();
+            })
+            // Set where the row's content starts: the card popover hangs from these bounds.
+            .leading(anchor.top(Space::S1.px()).left(Space::S4.px()))
+            .body(lines)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
             .data("origin", origin_name(item.origin))
-            .kind(&item.kind)
-            .flag("mono", item.face.mono)
+            .data("kind", item.kind.to_string())
+            .data("mono", if item.face.mono { "true" } else { "false" })
             .data("url", item.url.clone())
             .data("key", item.key.clone())
-            .data("describedby", "ade-links-hint")
-            .focus(&handle);
+            .data("describedby", "ade-links-hint");
         row.into_any_element()
     }
 

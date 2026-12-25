@@ -110,13 +110,13 @@ type ProofShotFolderResult struct {
 	Path string `json:"path"`
 }
 
-type ProofSaveJpegToArgs struct {
-	FolderID   string `json:"folderId"`
-	Filename   string `json:"filename"`
-	JpegBase64 string `json:"jpegBase64"`
+type ProofSavePngToArgs struct {
+	FolderID  string `json:"folderId"`
+	Filename  string `json:"filename"`
+	PngBase64 string `json:"pngBase64"`
 }
 
-type ProofSaveJpegToResult struct {
+type ProofSavePngToResult struct {
 	Path string `json:"path"`
 }
 
@@ -259,27 +259,27 @@ func decodeShot(b64 string, magic []byte, notKey string) ([]byte, error) {
 	return data, nil
 }
 
-// SaveJpegTo writes one screenshot into an OpenShotFolder folder, never over an existing file.
-func (s *ProofService) SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResult, error) {
+// SavePngTo writes one screenshot into an OpenShotFolder folder, never over an existing file.
+func (s *ProofService) SavePngTo(args ProofSavePngToArgs) (ProofSavePngToResult, error) {
 	folder, ok := s.shots.get(args.FolderID)
 	if !ok || folder.closed {
-		return ProofSaveJpegToResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotFolderGone.body", nil)
+		return ProofSavePngToResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotFolderGone.body", nil)
 	}
 	dir := folder.path
-	data, err := decodeShot(args.JpegBase64, jpegMagic, "backend.studio.proof.notJpeg.body")
+	data, err := decodeShot(args.PngBase64, pngMagic, "backend.studio.proof.notPng.body")
 	if err != nil {
-		return ProofSaveJpegToResult{}, err
+		return ProofSavePngToResult{}, err
 	}
-	path := filepath.Join(dir, safeJpegName(args.Filename))
+	path := filepath.Join(dir, safePngName(args.Filename))
 	if _, err := fileservice.Host().Lstat(path); err == nil {
-		return ProofSaveJpegToResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotExists.body", nil)
+		return ProofSavePngToResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotExists.body", nil)
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return ProofSaveJpegToResult{}, ipcerr.InternalErr(err)
+		return ProofSavePngToResult{}, ipcerr.InternalErr(err)
 	}
 	if err := fileservice.Host().WriteFile(path, data, 0o644); err != nil {
-		return ProofSaveJpegToResult{}, ipcerr.InternalErr(err)
+		return ProofSavePngToResult{}, ipcerr.InternalErr(err)
 	}
-	return ProofSaveJpegToResult{Path: path}, nil
+	return ProofSavePngToResult{Path: path}, nil
 }
 
 // CloseShotFolder ends a save walk and removes the folder when nothing was written.

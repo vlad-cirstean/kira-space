@@ -7,6 +7,9 @@ mod menu;
 use kira_core::view::confirm::ask_view;
 use kira_ui::panel::ToolbarKind;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::BROWSE_LIST_MAX_W;
+use kira_ui::scale::BROWSE_LIST_MIN_W;
+use kira_ui::scale::BROWSE_LIST_W;
 use kira_ui::{Space, column};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -58,8 +61,6 @@ use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "browse";
 
-/// The list's width when the tab saved none.
-const LIST_WIDTH: f64 = 320.0;
 /// One call asks for at most this many key types; a level can hold 200 000 keys.
 const KEY_TYPE_BATCH: usize = 200;
 const KEY_TYPE_DELAY: Duration = Duration::from_millis(150);
@@ -172,7 +173,7 @@ impl BrowseView {
             connection_id: tab.connection_id.clone().unwrap_or_default(),
             path: tab.path.clone(),
             level: level.to_owned(),
-            width: width.filter(|w| *w > 0.0).unwrap_or(LIST_WIDTH),
+            width: width.filter(|w| *w > 0.0).unwrap_or(BROWSE_LIST_W),
             tabs,
             uploads,
             window: window.window_handle(),
@@ -612,7 +613,7 @@ impl Render for BrowseView {
             let panes = vec![
                 SplitPane::new(self.list_pane(cx))
                     .size(self.width as f32)
-                    .range(220.0, 900.0)
+                    .range(BROWSE_LIST_MIN_W, BROWSE_LIST_MAX_W)
                     .divider_label(say(studio::COMMON_RESIZE_LIST_ARIA, cx)),
                 SplitPane::new(self.detail(cx)),
             ];

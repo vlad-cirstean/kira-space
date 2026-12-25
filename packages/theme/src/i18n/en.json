@@ -2851,9 +2851,6 @@
         "clipEmpty": {
           "body": "There are no screenshots to copy."
         },
-        "notJpeg": {
-          "body": "The screenshot is not a JPEG image."
-        },
         "notPng": {
           "body": "The screenshot is not a PNG image."
         },
@@ -14430,10 +14427,10 @@
         },
         "saveAll": {
           "label": "Save screenshots",
-          "tooltip": "Save every tab as a JPEG into a new folder in {path}"
+          "tooltip": "Save every tab as a PNG into a new folder in {path}"
         },
         "saveAllNoPath": {
-          "tooltip": "Save every tab as a JPEG into a new folder"
+          "tooltip": "Save every tab as a PNG into a new folder"
         },
         "savedAll": {
           "status": "Saved {count} screenshots to {path}"

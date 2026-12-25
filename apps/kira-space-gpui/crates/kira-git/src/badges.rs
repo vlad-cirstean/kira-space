@@ -6,6 +6,8 @@ use gpui::{
     div, px,
 };
 use kira_ui::controls::clipped;
+use kira_ui::scale::REF_BADGE_MAX_W;
+use kira_ui::scale::REF_BADGE_PAD_X;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 
@@ -50,8 +52,6 @@ pub(crate) fn open_change_request(
 
 /// Badges past this many fold into a `+N`.
 const MAX_VISIBLE: usize = 3;
-/// A badge's text truncates here; the full name is its tooltip.
-const MAX_LABEL: f32 = 190.0;
 
 struct Spec {
     icon: &'static str,
@@ -106,13 +106,13 @@ fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
     chip(fill, colour, outlined.then_some(colour))
         .gap_by(Space::S2)
         .min_w_0()
-        .px(px(3.0))
+        .px(px(REF_BADGE_PAD_X))
 }
 
 fn badge(spec: Spec, cx: &App) -> AnyElement {
     let mut body = pill(spec.variant, spec.current)
         .child(mark("badge-icon", div().child(icon(spec.icon))).data("icon", spec.icon))
-        .child(clipped(spec.text.clone()).max_w(px(MAX_LABEL)));
+        .child(clipped(spec.text.clone()).max_w(px(REF_BADGE_MAX_W)));
     if spec.current {
         let label = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
         let check = toned_icon(Tone::Info, "check", IconSize::Md);

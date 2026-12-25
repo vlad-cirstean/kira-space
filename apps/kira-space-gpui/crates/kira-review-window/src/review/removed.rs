@@ -20,6 +20,8 @@ use kira_ui::controls::{CardVariant, card, hint, muted_sm, note, sized};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
+use kira_ui::scale::REMOVED_GUTTER_W;
+use kira_ui::scale::REMOVED_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::gitsession::ReviewRemovedEntry;
@@ -137,7 +139,7 @@ impl Removed {
                 "ade-review-removed-text",
                 div()
                     .id(SharedString::from(format!("ade-review-removed-text-{id}")))
-                    .max_h(px(160.0))
+                    .max_h(px(REMOVED_MAX_H))
                     .overflow_y_scroll()
                     .child(lines(entry, removed))
                     .thumbs(),
@@ -195,7 +197,7 @@ fn lines(entry: &ReviewRemovedEntry, removed: &str) -> gpui::Div {
                     .child(
                         muted_sm(number.to_string())
                             .font_data()
-                            .w(px(32.0))
+                            .w(px(REMOVED_GUTTER_W))
                             .flex_none(),
                     )
                     .child(note(Tone::Error, line.to_owned()).font_data().min_w_0())

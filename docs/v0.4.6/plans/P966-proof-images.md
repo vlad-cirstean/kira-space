@@ -17,7 +17,7 @@ Planned against `0233959469`. `G/` is `apps/kira-space-gpui/crates/`, `W/` is
 | Pending case (`apps/kira-space/tests/ui/studio/`) | What it needs |
 |---|---|
 | `proof-copy-all`: copy puts every tab on the clipboard | `data-mode="copyAll"`; one open, 3 adds as PNG in tab order with web file names, 1 commit, 1 close; status "Copied 3 screenshots", tone `copied`; tab 1 stays active |
-| `proof-copy-all`: menu saves when copy is the default | `proof-shot-more`, `proof-shot-save-all`; 3 `SaveJpegTo`, no clip open |
+| `proof-copy-all`: menu saves when copy is the default | `proof-shot-more`, `proof-shot-save-all`; 3 `SavePngTo`, no clip open |
 | `proof-copy-all`: failed copy leaves nothing open | commit error text in the strip, tone `error`, 1 close |
 | `proof-copy-all`: without multi-image clipboard save stays default | `data-mode="saveAll"`; menu has `proof-shot-copy`, no `-copy-all`, no `-save-all` |
 | `proof-window`: missing location saves nothing | `OpenShotFolder` error in the strip, 0 saves, dismiss removes it |
@@ -71,10 +71,10 @@ highlights, grid widths, document list, host calls), `primitives.md`, `families.
 
 | Library | Licence | Verdict |
 |---|---|---|
-| `image` 0.25.10 | MIT or Apache-2.0 | **New direct dependency** of `kira-data`, already locked, `default-features = false`, `png` + `jpeg` (gpui turns both on). Encodes both formats |
+| `image` 0.25.10 | MIT or Apache-2.0 | **New direct dependency** of `kira-data`, already locked, `default-features = false`, `png` only. Encodes the one format |
 | `resvg`/`usvg` 0.49.0 (Apache-2.0 or MIT), `tiny-skia` 0.12.0 (BSD-3-Clause) | open | Reached through gpui. Direct use needs a second font database and fallback |
 | `cosmic-text` 0.19.0 | MIT or Apache-2.0 | Not in the macOS build. Second layout engine beside gpui's |
-| `png`, `zune-jpeg` | open | `image` writes both; `zune-jpeg` only decodes |
+| `png` | open | `image` writes it |
 
 No new package enters `Cargo.lock`.
 
@@ -92,11 +92,10 @@ No new package enters `Cargo.lock`.
   not the row count.
 - `prose.rs`: Markdown blocks from the new `kira-markdown` seam. Headings, lists, quotes, code, tables, inline styles;
   sizes from the same constants the window uses.
-- `encode.rs`: SVG to `RenderImage`, blue-green-red to red-green-blue order, PNG or JPEG quality 92. File name rule of
+- `encode.rs`: SVG to `RenderImage`, blue-green-red to red-green-blue order, PNG. File name rule of
   `W/screenshot.ts`: `NN-slug.ext`, NFKD, max 80 characters, fallback `proof`.
 
-Pixels exist once per step. PNG for Copy and Copy all. JPEG for Save, because `SaveJpegTo` checks for JPEG and the pending
-cases assert it.
+Pixels exist once per step. PNG for Copy, Copy all and Save (owner). `SaveJpegTo` became `SavePngTo`.
 
 ### Threads
 
@@ -207,11 +206,10 @@ spec, git toolbar specs; `lint:rules`; `lint:crates`.
 ## 10. Size
 
 Large. About 1,900 lines of Rust: canvas, words, encode 450; frame 300; results 500; prose 300; run and controls 350. Plus
-about 150 lines of seams and 200 of spec. No Go, no wire, no web change.
+about 150 lines of seams and 200 of spec. Save format change also touches the Go method, wire and web.
 
 ## 11. Open questions
 
-1. **Save format.** Owner's words say PNG. Backend method and pending cases say JPEG for Save. Plan keeps JPEG on Save and
-   PNG on Copy. PNG for Save means a new Go method, wire change and changed specs.
+1. **Save format.** Settled by owner: PNG for Save and Copy. New Go method, wire and web change, changed specs.
 2. **Visible part or whole result.** Plan keeps web behaviour: picture shows the pane at its saved scroll. Whole length
    would be easy with this drawer, up to 8192 px, but changes what the feature does.

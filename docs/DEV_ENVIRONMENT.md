@@ -430,7 +430,8 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
 ## Running the sidecar (`kira-backend`)
 
 Build: `bun run setup` once, `bun run build:mobile`, then
-`go build -tags server -o <dir>/kira-backend ./apps/kira-space/cmd/kira-backend/` (Linux needs the tag, so no GTK).
+`go build -tags server -o <dir>/kira-backend ./apps/kira-space/cmd/kira-backend/` (Linux needs the tag).
+The build still needs the GTK4 and WebKitGTK headers there while Wails is linked.
 It serves only its parent over stdin and stdout (`docs/architecture/gpui-backend.md`): run by hand it prints a
 `hello` frame and waits for one. Give it a temp `KIRA_SPACE_HOME`; a second instance on one home exits with an
 error. Logs go to stderr and the home's log dir. Closing stdin ends it.

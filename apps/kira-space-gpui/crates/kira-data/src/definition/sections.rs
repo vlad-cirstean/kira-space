@@ -2,6 +2,12 @@
 
 use kira_ui::controls::inked;
 use kira_ui::layout::{Side, ruled_row};
+use kira_ui::scale::DEF_ICON_W;
+use kira_ui::scale::DEF_KEY_W;
+use kira_ui::scale::DEF_LONG_NAME_W;
+use kira_ui::scale::DEF_NAME_W;
+use kira_ui::scale::DEF_NULL_W;
+use kira_ui::scale::DEF_TYPE_W;
 use std::rc::Rc;
 
 use gpui::FocusHandle;
@@ -42,13 +48,6 @@ use super::{DefinitionView, Loaded};
 use crate::view::{say, say_with, type_text};
 use kira_core::view::tree_panel::row_height;
 
-const ICON_W: f32 = 32.0;
-const NAME_W: f32 = 180.0;
-/// Index and constraint names run long.
-const LONG_NAME_W: f32 = 240.0;
-const KEY_W: f32 = 40.0;
-const TYPE_W: f32 = 200.0;
-const NULL_W: f32 = 80.0;
 /// The web table sizes its comment column by content, to 240 px at most; an empty one leaves the
 /// room to the default.
 const COMMENT: Width = Width::W60;
@@ -240,7 +239,7 @@ impl DefinitionView {
                 format!("definition-property:{}:{}", section_of.title, row.name),
                 cx,
             )
-            .child(data_cell(cell(NAME_W).child(text(row.name.clone()))))
+            .child(data_cell(cell(DEF_NAME_W).child(text(row.name.clone()))))
             .child(data_cell(grow().child(text(row.value.clone()))))
             .child(
                 grow()
@@ -300,11 +299,11 @@ impl DefinitionView {
         });
         let mut body = body.child(heading).child(head_row(
             vec![
-                (Some(ICON_W), "".into()),
-                (Some(NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(KEY_W), say(common::FIELD_KEY_LABEL, cx)),
-                (Some(TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
-                (Some(NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
+                (Some(DEF_ICON_W), "".into()),
+                (Some(DEF_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(DEF_KEY_W), say(common::FIELD_KEY_LABEL, cx)),
+                (Some(DEF_TYPE_W), say(common::FIELD_TYPE_LABEL, cx)),
+                (Some(DEF_NULL_W), say(studio::DEFINITION_NULLABLE_LABEL, cx)),
                 (None, say(common::STATE_DEFAULT_OPTION, cx)),
                 (Some(comment_w), say(common::COMMENT_LABEL, cx)),
             ],
@@ -357,17 +356,17 @@ impl DefinitionView {
             let mut row = table_row(format!("definition-column:{name}"), cx)
                 .aria_selected(selected)
                 .child(
-                    cell(ICON_W)
+                    cell(DEF_ICON_W)
                         .text_color(type_colour(glyph).hsla())
                         .child(icon(glyph)),
                 )
                 .child(mark(
                     "definition-column-name",
-                    cell(NAME_W).child(text(name.clone())),
+                    cell(DEF_NAME_W).child(text(name.clone())),
                 ))
-                .child(cell(KEY_W).children(key))
-                .child(data_cell(cell(TYPE_W).child(kind)))
-                .child(data_cell(cell(NULL_W).child(text(say(nullable, cx)))))
+                .child(cell(DEF_KEY_W).children(key))
+                .child(data_cell(cell(DEF_TYPE_W).child(kind)))
+                .child(data_cell(cell(DEF_NULL_W).child(text(say(nullable, cx)))))
                 .child(data_cell(
                     grow().child(text(column.default_expr.clone().unwrap_or_default())),
                 ))
@@ -396,9 +395,9 @@ impl DefinitionView {
             say(studio::DEFINITION_INDEXES_HEADING_LABEL, cx),
             indexes.len(),
             vec![
-                (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(NULL_W), say(common::FIELD_KIND_LABEL, cx)),
-                (Some(NULL_W), say(studio::DEFINITION_METHOD_LABEL, cx)),
+                (Some(DEF_LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(DEF_NULL_W), say(common::FIELD_KIND_LABEL, cx)),
+                (Some(DEF_NULL_W), say(studio::DEFINITION_METHOD_LABEL, cx)),
                 (None, say(studio::COMMON_COLUMNS_LABEL, cx)),
             ],
             cx,
@@ -417,10 +416,10 @@ impl DefinitionView {
                 .label(say(label, cx))
             });
             let line = table_row(format!("definition-index:{}", index.name), cx)
-                .child(cell(LONG_NAME_W).child(text(index.name.clone())))
-                .child(cell(NULL_W).children(chip))
+                .child(cell(DEF_LONG_NAME_W).child(text(index.name.clone())))
+                .child(cell(DEF_NULL_W).children(chip))
                 .child(data_cell(
-                    cell(NULL_W).child(text(index.method.clone().unwrap_or_default())),
+                    cell(DEF_NULL_W).child(text(index.method.clone().unwrap_or_default())),
                 ))
                 .child(data_cell(
                     grow()
@@ -438,10 +437,10 @@ impl DefinitionView {
             say(studio::DEFINITION_CONSTRAINTS_HEADING_LABEL, cx),
             rows.len(),
             vec![
-                (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
-                (Some(NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
+                (Some(DEF_LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
+                (Some(DEF_NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
                 (None, say(studio::DEFINITION_DEFINITION_LABEL, cx)),
-                (Some(NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
+                (Some(DEF_NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
             ],
             cx,
         );
@@ -482,10 +481,10 @@ impl DefinitionView {
                     })
             });
             let line = table_row(format!("definition-constraint:{id}"), cx)
-                .child(cell(LONG_NAME_W).child(text(row.name.clone())))
-                .child(cell(NULL_W).child(kind))
+                .child(cell(DEF_LONG_NAME_W).child(text(row.name.clone())))
+                .child(cell(DEF_NULL_W).child(kind))
                 .child(data_cell(grow().child(text(row.detail.clone()))))
-                .child(cell(NAME_W).border_r_0().children(table));
+                .child(cell(DEF_NAME_W).border_r_0().children(table));
             body = body.child(mark("definition-row", line).role(gpui::Role::Row, row.name.clone()));
         }
         framed("definition-constraints", body)
@@ -548,11 +547,11 @@ impl DefinitionView {
                         .label(say(common::REQUIRED_LABEL, cx))
                     });
                     let line = table_row(format!("definition-field:{}", field.name), cx)
-                        .child(data_cell(cell(NAME_W).child(text(field.name.clone()))))
+                        .child(data_cell(cell(DEF_NAME_W).child(text(field.name.clone()))))
                         .child(data_cell(
-                            cell(TYPE_W).child(text(field.bson_type.unwrap_or_default())),
+                            cell(DEF_TYPE_W).child(text(field.bson_type.unwrap_or_default())),
                         ))
-                        .child(cell(NULL_W).children(chip))
+                        .child(cell(DEF_NULL_W).children(chip))
                         .child(
                             grow()
                                 .border_r_0()
