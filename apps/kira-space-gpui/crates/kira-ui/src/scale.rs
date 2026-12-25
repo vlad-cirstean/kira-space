@@ -157,6 +157,8 @@ pub const SHELF_MIN_H: f32 = 64.0;
 /// The leading cells of a board row: the tag `w-5`, its lock box `size-5`, the lead of a row under
 /// a repo `pl-[86px]`.
 pub const TAG_CELL_W: f32 = 20.0;
+/// `size-4.5`: the box of a pull request glyph.
+pub const PR_GLYPH: f32 = 18.0;
 pub const LEAD_INDENT: f32 = 86.0;
 
 /// The column of a card's head: `w-6`.

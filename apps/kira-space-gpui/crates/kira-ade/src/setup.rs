@@ -3,7 +3,6 @@
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::scale::{Extent, Space};
-use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{

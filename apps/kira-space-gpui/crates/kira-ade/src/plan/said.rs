@@ -21,11 +21,18 @@ impl PlanView {
     pub(super) fn sessions_indicator(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let task_id = card.task_id.clone();
-        sessions_button("ade-card-sessions", &card.task_id, card.sessions, false, cx)
-            .on_press(move |_, cx| {
-                view.update(cx, |this, cx| this.open_sessions(&task_id, cx));
-            })
-            .into_any_element()
+        sessions_button(
+            "ade-card-sessions",
+            &card.task_id,
+            card.sessions,
+            false,
+            IconSize::Md,
+            cx,
+        )
+        .on_press(move |_, cx| {
+            view.update(cx, |this, cx| this.open_sessions(&task_id, cx));
+        })
+        .into_any_element()
     }
 }
 
@@ -36,6 +43,7 @@ pub(super) fn sessions_button(
     key: &str,
     sessions: TaskSessions,
     opens_one: bool,
+    size: IconSize,
     cx: &App,
 ) -> ActionButton {
     let TaskSessions { state, count } = sessions;
@@ -52,7 +60,7 @@ pub(super) fn sessions_button(
         .tall(Height::Control)
         .min_w(Height::Control.px())
         .pad_x(Space::S2)
-        .child(glyph(state))
+        .child(glyph(state, size))
         .when_counted(counted, count);
     action_button(testid)
         .focus_key(format!("{testid}-{key}"))
@@ -91,7 +99,7 @@ fn tip(sessions: TaskSessions, cx: &App) -> String {
 }
 
 /// `!` needs input, a dot working or unseen, a check open and idle, a ring with no agent.
-fn glyph(state: TaskSessionState) -> impl IntoElement {
+fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
     let dot = |colour: gpui::Hsla| div().size(Dot::Md.px()).rounded_full().bg(colour);
     let (name, drawn) = match state {
         TaskSessionState::Input => (
@@ -119,14 +127,14 @@ fn glyph(state: TaskSessionState) -> impl IntoElement {
             "check",
             div()
                 .text_color(colours::OK.hsla())
-                .child(icon("check").sized(IconSize::Sm))
+                .child(icon("check").sized(size))
                 .into_any_element(),
         ),
         TaskSessionState::None => (
             "circle",
             div()
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(icon("circle-filled").sized(IconSize::Sm))
+                .child(icon("circle-large-outline").sized(size))
                 .into_any_element(),
         ),
     };

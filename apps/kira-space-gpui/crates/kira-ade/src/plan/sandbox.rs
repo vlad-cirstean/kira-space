@@ -1,6 +1,6 @@
 //! The task's sandbox as a card chip, with its settings, enforcement and denial in a popover.
 
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, SharedString};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};

@@ -1,6 +1,6 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
-use kira_ui::scale::{Height, IconSize, LEAD_INDENT, Leading, Space, TAG_CELL_W, Width};
+use kira_ui::scale::{Height, IconSize, LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width};
 use std::rc::Rc;
 
 use gpui::{
@@ -14,7 +14,8 @@ use kira_ade_state::board::rebase::{
 };
 use kira_ade_state::board::review::{ReviewTip, review_choice};
 use kira_ade_state::board::tags::{
-    Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
+    CheckDot, Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips,
+    pr_look,
 };
 use kira_core::clock::Clock;
 use kira_core::external;
@@ -23,10 +24,10 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
 };
+use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::revealed;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -504,9 +505,23 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
 pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
     let look = &pr.look;
     let url = pr.url.clone();
+    let checks_dot = look.checks.as_ref().map(|(_, dot)| {
+        let tone = match dot {
+            CheckDot::Ok => DotTone::Ok,
+            CheckDot::Error => DotTone::Error,
+            CheckDot::Warn => DotTone::Warn,
+        };
+        let dot = status_dot(tone, matches!(dot, CheckDot::Warn), None);
+        div().absolute().right_0().bottom_0().child(dot)
+    });
     let body = div()
         .id(SharedString::from(format!("{testid}-{row_id}")))
         .flex_none()
+        .relative()
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(px(PR_GLYPH))
         .cursor_pointer()
         .role(Role::Button)
         .aria_label(SharedString::from(pr.title.clone()))
@@ -516,7 +531,8 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
             cx.stop_propagation();
             external::open_url(&url, cx);
         })
-        .child(icon(look.icon));
+        .child(icon(look.icon))
+        .children(checks_dot);
     let mut glyph = mark(testid, body)
         .data("pr-state", look.state.clone())
         .data("tone", look.tone.name());
