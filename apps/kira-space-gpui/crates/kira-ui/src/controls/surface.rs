@@ -5,6 +5,7 @@
 //! tokens and keep the mark values a spec reads.
 
 use crate::ScrollThumbs as _;
+use crate::scale::CARD_PAD_X;
 use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
@@ -145,7 +146,7 @@ parent!(Card);
 /// The fill and spacing of [`CardVariant::Inset`], less the radius.
 pub(super) fn inset<E: Styled>(el: E) -> E {
     el.gap(px(lengths::S_3))
-        .px(px(10.0))
+        .px(px(CARD_PAD_X))
         .py(px(lengths::S_4))
         .bg(colours::BG_INPUT.hsla())
 }
@@ -171,7 +172,7 @@ impl CardLook {
             .min_w_0()
             .radius()
             .gap(px(lengths::S_3))
-            .px(px(10.0))
+            .px(px(CARD_PAD_X))
             .py(px(lengths::S_4))
             .font_weight(FontWeight::MEDIUM)
             .border_1()

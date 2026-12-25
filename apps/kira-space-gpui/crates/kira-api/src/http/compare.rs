@@ -21,9 +21,9 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::muted_box;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
+use kira_ui::controls::{Tone, caption, muted, note};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::row;
@@ -31,7 +31,6 @@ use kira_ui::scale::MAX_H_40;
 use kira_ui::scale::{BODY_LINE, STATUS_CELL_W};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
 
@@ -74,12 +73,12 @@ struct HeaderRow {
 }
 
 impl HeaderRow {
-    fn status(&self) -> (Message, gpui::Hsla) {
+    fn status(&self) -> (Message, Option<Tone>) {
         match (&self.before, &self.after) {
-            (None, _) => (common::ADDED_STATUS, colours::OK.hsla()),
-            (_, None) => (common::REMOVED_STATUS, colours::ERROR.hsla()),
-            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG_MUTED.hsla()),
-            _ => (common::CHANGED_STATUS, colours::WARN.hsla()),
+            (None, _) => (common::ADDED_STATUS, Some(Tone::Ok)),
+            (_, None) => (common::REMOVED_STATUS, Some(Tone::Error)),
+            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, None),
+            _ => (common::CHANGED_STATUS, Some(Tone::Warn)),
         }
     }
 }
@@ -239,14 +238,13 @@ impl CompareDialog {
     }
 
     fn header_row(row: &HeaderRow, cx: &App) -> TableRow {
-        let (status, colour) = row.status();
+        let (status, tone) = row.status();
+        let status = t(cx, status, &[]);
         table_row([
-            Cell::element(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colour)
-                    .child(text(t(cx, status, &[]))),
-            ),
+            Cell::element(match tone {
+                Some(tone) => note(tone, status),
+                None => caption(status),
+            }),
             Cell::element(muted(row.name.clone()).font_data()),
             Cell::data(display_value(row.before.as_deref())),
             Cell::data(display_value(row.after.as_deref())),

@@ -92,6 +92,9 @@ scale!(
 /// The line of a title that wraps, as a share of its font size.
 pub(crate) const SNUG_LINE: f32 = 1.375;
 
+/// Side padding of a card drawn as a field or a choice.
+pub const CARD_PAD_X: f32 = 10.0;
+
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
 
