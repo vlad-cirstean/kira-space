@@ -1,12 +1,17 @@
 //! The right pane: the task's orchestrator. Its terminal arrives with the window and goes back to
 //! the window it came from before this one closes; with none running, a Start button.
 
+use gpui_component::v_flex;
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::note;
+use kira_ui::scale::Space;
 use std::future::Future;
 use std::pin::Pin;
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
@@ -27,7 +32,7 @@ use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::adewire::{
     Board, Launch as AgentLaunch, ReposResult, ReviewWindowTarget, SessionsResult, StartTaskArgs,
     WindowKeyArgs,
@@ -269,14 +274,11 @@ impl AgentPane {
                 .pending(self.starting)
                 .on_press(move |window, cx| press(&(), window, cx))
         });
-        div()
-            .flex()
-            .flex_col()
+        column(Space::S3)
             .flex_1()
             .items_center()
             .justify_center()
-            .gap(px(lengths::S_3))
-            .p(px(lengths::S_4))
+            .pad(Space::S4)
             .child(mark(
                 "ade-review-agent-off",
                 div()
@@ -285,12 +287,7 @@ impl AgentPane {
                     .child(text(t(cx, space::ADE_REVIEW_AGENT_OFF_LABEL, &[]))),
             ))
             .children(start)
-            .children((!self.error.is_empty()).then(|| {
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(self.error.clone()))
-            }))
+            .children((!self.error.is_empty()).then(|| note(Tone::Error, self.error.clone())))
     }
 }
 
@@ -363,9 +360,7 @@ impl Render for AgentPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow(cx);
         let body = match &self.view {
-            Some((_, view)) => div()
-                .flex()
-                .flex_col()
+            Some((_, view)) => v_flex()
                 .flex_1()
                 .min_h_0()
                 .child(view.clone())
@@ -374,9 +369,7 @@ impl Render for AgentPane {
         };
         mark(
             "ade-review-agent",
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .size_full()
                 .min_h_0()
                 .child(body)

@@ -1,11 +1,12 @@
 //! The header's action buttons: the Files window of the reviewed branch.
 
+use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, Window,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -21,7 +22,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::adewire::FilesWindowArgs;
 use kira_wire::bridge::ADE_TASK_SERVICE_OPEN_FILES_WINDOW;
 
@@ -140,10 +141,7 @@ impl Actions {
         Some(
             mark(
                 "ade-review-posted",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
+                kira_ui::row(Space::S2)
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(t(cx, message, &[])))
@@ -268,11 +266,7 @@ impl Render for Actions {
             .pending(self.opening)
             .on_press(move |window, cx| press(&(), window, cx));
         let review = self.review(cx);
-        let mut row = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_2));
+        let mut row = kira_ui::row(Space::S2).flex_none();
         if !self.error.is_empty() {
             row = row.child(mark("ade-review-open-files-error", error_line(&self.error)));
         }

@@ -1,12 +1,16 @@
 //! The Git module's side panel: the code repositories, opened by a click or Enter.
 
+use gpui_component::v_flex;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
     ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Task,
-    WeakEntity, Window, WindowId, div, px,
+    WeakEntity, Window, WindowId, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
@@ -42,7 +46,6 @@ use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
@@ -520,12 +523,9 @@ impl RepoList {
                     }
                 });
             }));
-        let mut header = div()
-            .flex()
+        let mut header = kira_ui::row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
+            .pad_x(Space::S2)
             .children(tabs)
             .child(div().flex_1());
         header = header.child(search);
@@ -892,9 +892,7 @@ impl RepoList {
                 IntoElement::into_any_element,
             )
         };
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .size_full()
             .child(header)
             .child(div().flex_1().min_h_0().child(body))
@@ -992,18 +990,17 @@ impl RepoList {
             .flex()
             .flex_col()
             .size_full()
-            .text_size(px(lengths::FONT_SIZE))
+            .text_scale(TextSize::Md)
             .child(self.header(cx));
         if records {
             return panel.child(panel_empty(space::REPO_PANEL_IMPORT_PROMPT_EMPTY_HINT, cx));
         }
         if self.searching {
-            panel = panel.child(
-                div()
-                    .flex_none()
-                    .p(px(lengths::S_2))
-                    .child(panel_search_field("tree-search", &self.search, cx)),
-            );
+            panel = panel.child(div().flex_none().pad(Space::S2).child(panel_search_field(
+                "tree-search",
+                &self.search,
+                cx,
+            )));
         }
         // Every repository hidden: empty by choice, not for lack of imports.
         if shown.is_empty() && !self.searching && self.has_hidden(cx) {

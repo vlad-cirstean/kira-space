@@ -1,5 +1,11 @@
 //! The repository settings dialog: only the leaves the user changed are saved.
 
+use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::hint;
+use kira_ui::controls::toned;
+use kira_ui::scale::Space;
+
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
@@ -19,10 +25,9 @@ use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, field, form_checkbox, form_select, form_textarea,
     number_stepper, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
 
 const PAGE_SIZE: std::ops::RangeInclusive<i64> = 100..=50_000;
@@ -81,14 +86,6 @@ fn lines(value: &str) -> Vec<String> {
         .filter(|line| !line.is_empty())
         .map(str::to_owned)
         .collect()
-}
-
-/// The help line under a setting.
-fn hint(content: String) -> impl IntoElement {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(content))
 }
 
 impl RepoSettingsDialog {
@@ -326,10 +323,7 @@ impl RepoSettingsDialog {
         );
         let candidates_label = say(cx, git::DIALOG_REPO_SETTINGS_BASE_CANDIDATES_LABEL);
         let host_label = say(cx, git::DIALOG_REPO_SETTINGS_HOST_PROVIDER_LABEL);
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let mut body = column(Space::S4)
             .child(field_legend(say(cx, common::GRAPH_LABEL)))
             .child(page)
             .child(field(say(cx, common::FIELD_SCOPE_LABEL)).child(scope))
@@ -367,10 +361,7 @@ impl RepoSettingsDialog {
                 git::DIALOG_REPO_SETTINGS_SAVE_ERROR_ERROR,
                 &[("error", Arg::from(error.as_str()))],
             );
-            body = body.child(mark(
-                "repo-settings-error",
-                div().text_color(colours::ERROR.hsla()).child(text(message)),
-            ));
+            body = body.child(mark("repo-settings-error", toned(Tone::Error, message)));
         }
         body.into_any_element()
     }

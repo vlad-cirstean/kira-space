@@ -1,12 +1,15 @@
 //! The changed files of a commit, a stash or the working copy, as a tree or flat, with the merge
 //! parent the files are diffed against.
 
+use gpui_component::v_flex;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Pixels,
-    Point, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    Point, Render, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -17,7 +20,6 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{Choice, SelectSize, ToggleGroup, form_select, toggle_group};
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
-use kira_ui::tokens::lengths;
 use kira_wire::porcelain::{FileChange, FileChangeKind};
 
 use crate::model::{self, Attention, Row};
@@ -399,7 +401,7 @@ impl ChangedFiles {
     /// Only a merge has parents to pick between.
     fn parent_select(&self, cx: &App) -> Option<impl IntoElement> {
         (self.parents.len() > 1).then(|| {
-            div().flex_none().p(px(lengths::S_2)).child(form_select(
+            div().flex_none().pad(Space::S2).child(form_select(
                 "file-tree-parent",
                 &self.parent,
                 t(cx, git::FILE_TREE_DIFF_AGAINST_LABEL, &[]),
@@ -548,7 +550,7 @@ impl Render for ChangedFiles {
                 weak.update(cx, |this, cx| this.on_tree(event, cx)).ok();
             }),
         );
-        let root = div().flex().flex_col().size_full().min_h_0();
+        let root = v_flex().size_full().min_h_0();
         let select = if self.embedded.is_some() {
             None
         } else {

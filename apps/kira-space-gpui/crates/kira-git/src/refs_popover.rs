@@ -1,9 +1,16 @@
 //! The branch picker: branches, tags, stashes and worktrees under one filter.
 
 use gpui_component::input::MoveDown;
+use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -37,12 +44,11 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::porcelain::{RefRow, StashEntry};
 
-use crate::ICON;
 use crate::badges::change_request_state;
 use crate::ref_menu::{RefMenu, Target, WorktreeSeed};
 
@@ -448,29 +454,23 @@ impl RefsPopover {
                 .insert(id.clone(), (target.clone(), drawn_at.clone()));
         }
         let pressed = open.clone();
-        let main = div()
+        let main = kira_ui::row(Space::S3)
             .id(gpui::ElementId::Name(format!("ref-row-{id}").into()))
             .role(Role::Button)
             .flex_1()
             .min_w_0()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .h(px(lengths::CONTROL_H))
-            .px(px(lengths::S_3))
+            .tall(Height::Control)
+            .pad_x(Space::S3)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
             .on_click(cx.listener(move |this, _, _, cx| this.open_row(&open, cx)))
             .children(content);
-        let row = div()
+        let row = kira_ui::row(Space::S1)
             .id(gpui::ElementId::Name(format!("ref-{id}").into()))
             .track_focus(&handle)
             .focus(|s| s.bg(colours::SELECT.hsla()))
             .relative()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .px(px(lengths::S_2))
+            .pad_x(Space::S2)
             .child(
                 canvas(
                     move |row, _, _| drawn_at.set(row.bottom_left()),
@@ -552,20 +552,12 @@ impl RefsPopover {
         let title = t(cx, label, &[]);
         let shown = SECTION_CAP * (1 + self.more.get(id).copied().unwrap_or(0));
         let hidden = rows.len().saturating_sub(shown);
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .child(section_heading(title.clone()));
+        let mut body = v_flex().child(section_heading(title.clone()));
         for row in rows.iter().take(shown) {
             body = body.child(draw(self, row, cx));
         }
         if rows.is_empty() {
-            body = body.child(
-                div()
-                    .px(px(lengths::S_4))
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, empty, &[]))),
-            );
+            body = body.child(toned(Tone::Muted, t(cx, empty, &[])).pad_x(Space::S4));
         }
         if hidden > 0 {
             let this = cx.entity().downgrade();
@@ -687,7 +679,7 @@ impl RefsPopover {
                         };
                         // The hint follows the name, as on the web.
                         let content = vec![
-                            icon("cloud").size(ICON).into_any_element(),
+                            icon("cloud").sized(IconSize::Sm).into_any_element(),
                             div()
                                 .min_w_0()
                                 .truncate()
@@ -726,7 +718,7 @@ impl RefsPopover {
                         None => git::TAG_LIGHTWEIGHT_STATUS,
                     };
                     let mut content = vec![
-                        icon("tag").size(ICON).into_any_element(),
+                        icon("tag").sized(IconSize::Sm).into_any_element(),
                         div()
                             .min_w_0()
                             .truncate()
@@ -818,12 +810,7 @@ impl RefsPopover {
                             cx,
                         );
                         match this.refusal(&entry.path, cx) {
-                            Some(refusal) => div()
-                                .flex()
-                                .flex_col()
-                                .child(row)
-                                .child(refusal)
-                                .into_any_element(),
+                            Some(refusal) => v_flex().child(row).child(refusal).into_any_element(),
                             None => row,
                         }
                     },
@@ -839,7 +826,7 @@ impl RefsPopover {
             .as_ref()
             .filter(|(name, _)| *name == row.short_name)?;
         let id = format!("branch:{}", row.refname);
-        let body = div().flex().px(px(lengths::S_2)).child(field.clone());
+        let body = div().flex().pad_x(Space::S2).child(field.clone());
         Some(
             mark("branch-row", body)
                 .data("row-id", id)
@@ -876,11 +863,9 @@ impl RefsPopover {
         let current = self.session.read(cx).refs.read(cx).current_branch_name();
         let key = &entry.sha;
         let mut content = vec![
-            icon("archive").size(ICON).into_any_element(),
-            div()
-                .flex_none()
-                .font_family(DATA_FONT)
-                .child(text(stash_ref(entry.index)))
+            icon("archive").sized(IconSize::Sm).into_any_element(),
+            mark("stash-ref", data_text(stash_ref(entry.index)).flex_none())
+                .font_data()
                 .into_any_element(),
         ];
         if let Some(origin) = origin_label(entry, current) {
@@ -939,7 +924,7 @@ impl RefsPopover {
         div()
             .flex()
             .justify_end()
-            .px(px(lengths::S_4))
+            .pad_x(Space::S4)
             .child(
                 action_button("worktree-create")
                     .variant(ButtonVariant::Toolbar)
@@ -974,7 +959,7 @@ impl RefsPopover {
         };
         if entry.is_current {
             let dot = div()
-                .size(px(lengths::S_3))
+                .size(Space::S3.px())
                 .rounded_full()
                 .bg(colours::FG_MUTED.hsla());
             let said = say(git::WORKTREE_CURRENT_TOOLTIP);
@@ -990,7 +975,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-locked",
                 said,
-                icon("lock").size(ICON).into_any_element(),
+                icon("lock").sized(IconSize::Sm).into_any_element(),
             ));
         }
         if entry.open_elsewhere {
@@ -998,7 +983,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-open",
                 said,
-                icon("window").size(ICON).into_any_element(),
+                icon("window").sized(IconSize::Sm).into_any_element(),
             ));
         }
         marks
@@ -1078,12 +1063,7 @@ impl RefsPopover {
 
     fn refusal(&self, path: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (_, preflight) = self.refused.as_ref().filter(|(p, _)| p == path)?;
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .pb(px(lengths::S_2));
+        let body = column(Space::S2).pad_x(Space::S4).pb(Space::S2.px());
         let body = if preflight.verdict == "blocked" {
             let said = preflight.blockers.first().map(|b| {
                 let (message, params): (_, Vec<(&str, Arg)>) = match b.kind.as_str() {
@@ -1134,7 +1114,7 @@ impl RefsPopover {
     }
 
     fn tab_bar(&self, lists: &Lists, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = div().flex().gap(px(lengths::S_2)).px(px(lengths::S_2));
+        let mut bar = div().flex().gap_by(Space::S2).pad_x(Space::S2);
         for (tab, id, glyph, label, _) in TABS {
             let title = t(cx, label, &[]);
             let count = lists.count(tab).to_string();
@@ -1148,8 +1128,8 @@ impl RefsPopover {
                     .content(
                         div()
                             .flex()
-                            .gap(px(lengths::S_1))
-                            .child(icon(glyph).size(ICON))
+                            .gap_by(Space::S1)
+                            .child(icon(glyph).sized(IconSize::Sm))
                             .child(mark(
                                 "picker-tab-badge",
                                 div()
@@ -1241,12 +1221,9 @@ impl Render for RefsPopover {
         self.rows.retain(|id, _| order.contains(id));
         let params = [("tab", Arg::from(title.as_str()))];
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
-        let root = div()
+        let root = column(Space::S2)
             .id("refs-popover")
-            .flex()
-            .flex_col()
             .size_full()
-            .gap(px(lengths::S_2))
             .capture_key_down(cx.listener(Self::on_key))
             // The filter's input takes Down as its own action, before any key listener.
             .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
