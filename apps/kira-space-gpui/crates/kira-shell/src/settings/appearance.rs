@@ -14,6 +14,7 @@ use kira_ui::controls::hint;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::DENSITY_ROW_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
@@ -35,8 +36,6 @@ struct Flag {
 }
 
 pub(super) const FONT_SIZE: (i64, i64) = (9, 24);
-/// Row heights of the two densities, in pixels.
-const ROW_PX: (f32, f32) = (22.0, 28.0);
 
 /// The data font stacks offered, macOS first; each ends in `monospace`.
 const FONTS: [&str; 15] = [
@@ -381,9 +380,9 @@ impl Render for AppearancePane {
             },
         );
         let height = if current.row_density == "compact" {
-            ROW_PX.0
+            DENSITY_ROW_H.0
         } else {
-            ROW_PX.1
+            DENSITY_ROW_H.1
         };
         let density = headed(
             t(cx, workbench::SETTINGS_ROW_HEIGHT_LABEL, &[]),
