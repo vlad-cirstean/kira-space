@@ -41,6 +41,53 @@ Rows are numbered in file order from 1. "Hits" counts all states.
 1 Monaco layers, 2 line numbers, 4 grid header hooks, 5 `definition-data`, 6 `virtual-list`, 8
 `grid-canvas`. Each speaks of `present` only, of element trees that cannot be alike, and draws nothing.
 
+## Outcome
+
+Of the 29 rows: 6 kept, 15 narrowed, 8 removed. In place of the removed 20, 21 and 22 stand exact
+rows for what is truly structural; 3, 14, 19, 26 and 29 have no successor. Narrowing splits rows by
+state, value or bound, so the file now holds 41 smaller ones.
+
+Same web dumps, own GPUI run: accepted values 2,341 to 855, differing values 16,914 to 16,986, 0
+dead rows. Fixes took about as many real differences away as the narrower rows brought to light.
+
+Fixed in GPUI, pictures read:
+
+- `kira-grid`: result grids rule all four sides of every cell and gutter cell in the grid line
+  colour; header 1px taller with its rules; rows end at their last column; NULL not italic, masked
+  text muted, staged text in the warn colour, deleted rows at half strength and struck through.
+- `kira-markdown`: proof prose at the web's 12px padding and line height; tables as wide as their
+  words, without fill, at 12px; diagram labels, bars and slices stated where the picture has them.
+
+Fixed in the comparison: rows pair by `data-row`, not by order; a border the scroller cuts away and
+the part of a text box past its words no longer count on either side.
+
+## Limits that remain
+
+- Diagram slices are not measured: the mark is one point. Diagram labels and proof prose have a
+  position but no compared colour. Pictures only.
+- Text selection in a proof no longer runs across a table, since each table is its own text view.
+- GPUI prose has no 65ch cap; tables outside proofs still fill their pane (vendored `render_table`).
+- Second proof table column stands 1.5px right of the web's (web shares the rule between cells).
+- One finding left on a gutter cell cut to its last pixels at the bottom edge: its fill is not
+  recorded.
+- Fails before these fixes too, seen while running the specs: `cell-editor.spec.ts` "the dock opens
+  at the stored height" (341, expects 340); `console-large-result.spec.ts` frame gaps over 500 ms on
+  a loaded machine.
+
+## Rows wt-2 adds after this base
+
+Read in its branch at `a8064d7534`, not edited. To settle when the streams join:
+
+- Drop, the reason is not a limit: compose group icons ("one `uniform_list`" row height) and
+  `op-copy|icon|op-detail-line` (scrollbar 12px; the thumb covers the icons).
+- Drop, `data-row` pairing makes them dead or wrong: `console-result-gutter-cell` background and
+  `console-result-cell` visible x, w.
+- Too broad, no bound: `grid-(canvas|host|focus|null)`, `editor-(native-input|lines?|host)`,
+  `proof-markdown` text, `script-list|(root)` height, `op-detail-error`, `path-chip` and `runs-empty`
+  text right. The editor one hides the statement box height again. Give each a value or a bound.
+- `icon`, `(root)` rows keyed on a pixel position hold for any icon at that place. Name the parent.
+- `kira-markdown/src/view.rs` table padding and width: same fix on both sides, take this branch's.
+
 ## Open items, not mine to edit
 
 wt-2 (kira-ops, kira-data, operations):
