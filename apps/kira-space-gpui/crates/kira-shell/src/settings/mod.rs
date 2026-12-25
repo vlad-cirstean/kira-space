@@ -214,7 +214,7 @@ pub fn settings_dialog(window_key: &str, cx: &mut App) -> Entity<SettingsDialog>
     PerWindow::of(window_key, cx, |_| SettingsDialog::default())
 }
 
-pub(crate) fn muted(value: String) -> impl IntoElement {
+pub(crate) fn muted(value: String) -> gpui::Div {
     div()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_SUBTLE.hsla())

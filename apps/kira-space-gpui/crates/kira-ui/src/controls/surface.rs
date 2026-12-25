@@ -15,7 +15,7 @@ use gpui::{
 
 use super::press::{Press, focus_for, pressable};
 use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
-use super::tone::{TINT, tint};
+use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
 use crate::setters::setters;
@@ -41,6 +41,8 @@ pub enum CardVariant {
     Section,
     /// A box of rows on the elevated fill.
     List,
+    /// A bordered section with no fill, the web's `ApprovalBox`.
+    Plain,
 }
 
 impl CardVariant {
@@ -49,6 +51,7 @@ impl CardVariant {
             Self::Inset => "inset",
             Self::Section => "section",
             Self::List => "list",
+            Self::Plain => "plain",
         }
     }
 }
@@ -56,13 +59,60 @@ impl CardVariant {
 #[derive(IntoElement)]
 pub struct Card {
     variant: CardVariant,
+    base: Option<gpui::Div>,
+    testid: Option<SharedString>,
+    data: Vec<(&'static str, SharedString)>,
+    selected: bool,
+    tone: Option<Tone>,
     children: Vec<AnyElement>,
 }
 
 pub fn card(variant: CardVariant) -> Card {
     Card {
         variant,
+        base: None,
+        testid: None,
+        data: Vec::new(),
+        selected: false,
+        tone: None,
         children: Vec::new(),
+    }
+}
+
+impl Card {
+    /// Draws the card onto a box the caller laid out, not onto a box around it.
+    #[must_use]
+    pub fn base(mut self, base: gpui::Div) -> Self {
+        self.base = Some(base);
+        self
+    }
+
+    /// The card's test id; `card` without one.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+
+    /// A `data-<name>` value on the card's mark.
+    #[must_use]
+    pub fn data(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
+        self.data.push((name, value.into()));
+        self
+    }
+
+    /// The picked card of a set: the selection fill and edge.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    /// A card that states a status: the tone's edge and tint.
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
     }
 }
 
@@ -70,7 +120,12 @@ parent!(Card);
 
 impl RenderOnce for Card {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let el = div().flex().flex_col().min_w_0().radius();
+        let el = self.base.unwrap_or_else(div).flex().flex_col().min_w_0();
+        let el = if self.variant == CardVariant::Plain {
+            el.radius_sm()
+        } else {
+            el.radius()
+        };
         let el = match self.variant {
             CardVariant::Inset => el
                 .gap(px(lengths::S_3))
@@ -79,8 +134,33 @@ impl RenderOnce for Card {
                 .bg(colours::BG_INPUT.hsla()),
             CardVariant::Section => el.bg(colours::BG_ELEVATED.hsla()),
             CardVariant::List => el.p(px(lengths::S_2)).bg(colours::BG_ELEVATED.hsla()),
+            CardVariant::Plain => el
+                .gap(px(lengths::S_4))
+                .p(px(lengths::S_5))
+                .border_1()
+                .edge(),
         };
-        mark("card", el.children(self.children)).variant(self.variant.name())
+        let el = match self.tone {
+            Some(tone) => el
+                .border_1()
+                .border_color(tone.colour().hsla())
+                .bg(tint(tone.colour(), TINT)),
+            None => el,
+        };
+        let el = el.when(self.selected, |el| {
+            el.border_1()
+                .border_color(colours::SELECT_EDGE.hsla())
+                .bg(colours::SELECT.hsla())
+        });
+        let testid = self.testid.unwrap_or_else(|| "card".into());
+        let mut marked = mark(testid, el.children(self.children)).variant(self.variant.name());
+        if self.selected {
+            marked = marked.flag("selected", true);
+        }
+        for (name, value) in self.data {
+            marked = marked.data(name, value);
+        }
+        marked
     }
 }
 
@@ -171,6 +251,7 @@ pub struct Alert {
     /// `None`: the tone's icon; `Some(None)`: no icon.
     icon: Option<Option<SharedString>>,
     strip: bool,
+    action: Option<AnyElement>,
     children: Vec<AnyElement>,
 }
 
@@ -179,11 +260,19 @@ pub fn alert(variant: AlertVariant) -> Alert {
         variant,
         icon: None,
         strip: false,
+        action: None,
         children: Vec::new(),
     }
 }
 
 impl Alert {
+    /// A control at the end of the line, the web's `AlertAction`: a strip's Reconnect or Retry.
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.action = Some(action.into_any_element());
+        self
+    }
+
     #[must_use]
     pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
         self.icon = Some(Some(name.into()));
@@ -238,7 +327,10 @@ impl RenderOnce for Alert {
                     .min_w_0()
                     .flex_1()
                     .children(self.children),
-            );
+            )
+            .when_some(self.action, |el, action| {
+                el.child(div().flex_none().self_center().child(action))
+            });
         mark("alert", el)
             .data("slot", "alert")
             .variant(self.variant.name())
@@ -692,6 +784,36 @@ pub enum KeyValueColumns {
     Approval,
 }
 
+impl KeyValueColumns {
+    /// The key column's width; `None` sizes it to the widest key.
+    pub fn width(self) -> Option<f32> {
+        match self {
+            Self::Auto => None,
+            Self::Fixed => Some(72.0),
+            Self::Approval => Some(96.0),
+        }
+    }
+}
+
+/// One key beside its value, for a value that is an element rather than text.
+pub fn key_value_row(
+    columns: KeyValueColumns,
+    key: impl Into<SharedString>,
+    value: impl IntoElement,
+) -> gpui::Div {
+    div()
+        .flex()
+        .gap(px(lengths::S_5))
+        .child(
+            div()
+                .flex_none()
+                .when_some(columns.width(), |el, width| el.w(px(width)))
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(key.into())),
+        )
+        .child(div().min_w_0().flex_1().child(value))
+}
+
 /// Key and value rows in two columns.
 #[derive(IntoElement)]
 pub struct KeyValueList {
@@ -766,11 +888,10 @@ impl RenderOnce for KeyValueList {
             KeyValueDensity::Compact => (lengths::S_1, TextSize::Sm),
             KeyValueDensity::Approval => (lengths::S_3, TextSize::Md),
         };
-        let key_width = match self.columns {
-            KeyValueColumns::Auto => widest_key(&self.rows, size, window).ceil(),
-            KeyValueColumns::Fixed => 72.0,
-            KeyValueColumns::Approval => 96.0,
-        };
+        let key_width = self
+            .columns
+            .width()
+            .unwrap_or_else(|| widest_key(&self.rows, size, window).ceil());
         let data = self.data;
         let list = div()
             .flex()

@@ -41,6 +41,7 @@ pub use runs::{
 
 pub(crate) use actions::run_action;
 pub(crate) use confirm::ScheduleConfirm;
+pub(crate) use data::observe_scripts;
 pub(crate) use file_dialog::FileDialog;
 pub(crate) use flow::{Win, open_listed_run, run_for_task};
 pub(crate) use form_parts::{BoxHost, Boxes, column, error_line, hint, row};

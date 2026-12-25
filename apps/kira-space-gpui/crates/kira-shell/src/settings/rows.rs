@@ -15,7 +15,6 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::forms::{ToggleSize, ToggleVariant, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
@@ -349,22 +348,12 @@ impl NumberField {
             }
             None => {
                 if let Some(help) = help {
-                    body = body.child(mark(
-                        format!("{}-description", self.testid),
-                        muted_div(help),
-                    ));
+                    body = body.child(mark(format!("{}-description", self.testid), muted(help)));
                 }
             }
         }
         body.into_any_element()
     }
-}
-
-pub(super) fn muted_div(value: String) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(value))
 }
 
 /// The message of a value outside `min..=max`, or of text that is no whole number.

@@ -1,11 +1,12 @@
 //! The Run script a repo file leaf names: the picker, what would refuse it at run time, and its
 //! parameters.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -39,9 +40,44 @@ pub(super) enum Target {
     Service(usize),
 }
 
+/// A picker row: value, label and whether it cannot be picked.
+type Item = (SharedString, SharedString, bool);
+
+/// The script list as every picker of the form reads it.
+#[derive(Default)]
+pub(super) struct Choices {
+    scripts: Vec<CustomScript>,
+    /// "None", then the runnable scripts.
+    items: Vec<Item>,
+    picks: Vec<Pick>,
+    groups: Vec<SharedString>,
+}
+
+impl Choices {
+    pub(super) fn read(cx: &App) -> Self {
+        let scripts: Vec<CustomScript> = Shared::<CustomScripts>::try_get(cx)
+            .map_or_else(Vec::new, |s| s.read(cx).scripts().to_vec());
+        let (ordered, groups) = grouped(&scripts);
+        let none = SharedString::from(t(cx, common::STATE_NONE_OPTION, &[]));
+        let items: Vec<Item> = std::iter::once((SharedString::default(), none, false))
+            .chain(
+                ordered
+                    .iter()
+                    .map(|s| (s.name.clone().into(), s.name.clone().into(), false)),
+            )
+            .collect();
+        Self {
+            picks: picks_of(&items),
+            items,
+            groups: groups.into_iter().map(Into::into).collect(),
+            scripts,
+        }
+    }
+}
+
 pub(super) struct Picker {
     state: Entity<SelectState<Vec<Pick>>>,
-    items: Vec<(SharedString, SharedString, bool)>,
+    items: Vec<Item>,
     picked: SharedString,
     _subscription: Subscription,
 }
@@ -160,7 +196,7 @@ impl RepoFile {
         &mut self,
         testid: &str,
         target: Target,
-        items: Vec<(SharedString, SharedString, bool)>,
+        items: &[Item],
         picked: SharedString,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -188,13 +224,13 @@ impl RepoFile {
             }
         });
         if held.items != items || held.picked != picked {
-            let picks = picks_of(&items);
+            let picks = picks_of(items);
             let at = items.iter().position(|(value, ..)| *value == picked);
             held.state.update(cx, |state, cx| {
                 state.set_items(picks, window, cx);
                 state.set_selected_index(at.map(|at| IndexPath::default().row(at)), window, cx);
             });
-            held.items = items;
+            held.items = items.to_vec();
             held.picked = picked;
         }
         held.state.clone()
@@ -266,36 +302,31 @@ impl RepoFile {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let scripts: Vec<CustomScript> = Shared::<CustomScripts>::try_get(cx)
-            .map_or_else(Vec::new, |s| s.read(cx).scripts().to_vec());
+        let choices = self.choices.clone();
         let named = reference
             .and_then(|r| r.get("script"))
             .and_then(Json::as_str)
             .unwrap_or_default()
             .to_owned();
-        let (ordered, groups) = grouped(&scripts);
-        if ordered.is_empty() && reference.is_none() {
+        // The first item is "None".
+        if choices.items.len() == 1 && reference.is_none() {
             return mark(
                 format!("{testid}-run-empty"),
                 div().child(hint(t(cx, space::REPO_CONFIG_SCRIPT_REF_EMPTY, &[]))),
             )
             .into_any_element();
         }
-        let none = SharedString::from(t(cx, common::STATE_NONE_OPTION, &[]));
-        let mut items = vec![(SharedString::default(), none, false)];
-        if !named.is_empty() && !ordered.iter().any(|s| s.name == named) {
-            items.push((named.clone().into(), named.clone().into(), true));
+        let mut items = Cow::Borrowed(choices.items.as_slice());
+        let mut picks = Cow::Borrowed(choices.picks.as_slice());
+        if !named.is_empty() && !items.iter().skip(1).any(|(value, ..)| *value == named) {
+            items
+                .to_mut()
+                .insert(1, (named.clone().into(), named.clone().into(), true));
+            picks = Cow::Owned(picks_of(&items));
         }
-        items.extend(
-            ordered
-                .iter()
-                .map(|s| (s.name.clone().into(), s.name.clone().into(), false)),
-        );
         let picked = SharedString::from(named.clone());
-        let picks = picks_of(&items);
         let at = items.iter().position(|(value, ..)| *value == picked);
-        let state = self.picker(testid, target, items, picked, window, cx);
-        let groups: Vec<SharedString> = groups.into_iter().map(Into::into).collect();
+        let state = self.picker(testid, target, &items, picked, window, cx);
         let label = t(cx, space::REPO_CONFIG_SCRIPT_REF_SCRIPT_LABEL, &[]);
         let mut column = div()
             .flex()
@@ -312,7 +343,7 @@ impl RepoFile {
                 Listed {
                     picks: &picks,
                     picked: at,
-                    groups: &groups,
+                    groups: &choices.groups,
                     ..Listed::default()
                 },
             ));
@@ -321,7 +352,7 @@ impl RepoFile {
         };
         let given: Vec<String> = param_values(Some(reference)).into_keys().collect();
         let error = |words: String| error_line(format!("{testid}-run-error"), words);
-        match status(&scripts, &named, &given) {
+        match status(&choices.scripts, &named, &given) {
             Status::Smart => {
                 column = column.child(error(t(
                     cx,
@@ -377,6 +408,7 @@ impl RepoFile {
                                 .label(t(cx, common::ACTION_REMOVE_LABEL, &[]))
                                 .variant(ButtonVariant::Link)
                                 .size(ButtonSize::Inline)
+                                .disabled(self.disabled())
                                 .on_press(move |_, cx| {
                                     let next = next.clone();
                                     weak.update(cx, |this, cx| {
@@ -389,6 +421,8 @@ impl RepoFile {
                 }
                 if script.params.iter().any(|p| !p.secret) {
                     let form = self.params(testid, target, script, reference, window, cx);
+                    let disabled = self.disabled();
+                    form.update(cx, |form, cx| form.set_disabled(disabled, cx));
                     column = column.child(mark(
                         format!("{testid}-run-params"),
                         div()
@@ -473,7 +507,7 @@ fn dir_hint(place: Place, script: &CustomScript, cx: &mut Context<RepoFile>) -> 
     t(cx, key, &[])
 }
 
-fn picks_of(items: &[(SharedString, SharedString, bool)]) -> Vec<Pick> {
+fn picks_of(items: &[Item]) -> Vec<Pick> {
     items
         .iter()
         .map(|(value, label, disabled)| Pick {
