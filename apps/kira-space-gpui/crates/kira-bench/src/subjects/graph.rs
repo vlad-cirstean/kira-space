@@ -3,8 +3,9 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use anyhow::{Context as _, Result, ensure};
 use flatbuffers::FlatBufferBuilder;
 use gpui::{App, AppContext as _, AsyncApp, Entity};
 use kira_backend::fake::{Fake, FakeStream};
@@ -226,13 +227,13 @@ fn page_message(shape: Shape, id: u64, from: u32, to: u32, total: u32) -> Vec<u8
 }
 
 /// The backend's side of the walk: the rows up to `limit`, as fast as the app takes them.
-async fn serve(stream: FakeStream, shape: Shape, limit: Arc<AtomicU32>) {
+async fn serve(stream: FakeStream, shape: Shape, limit: Arc<AtomicU32>) -> Result<()> {
     let mut walk: Option<(u64, u32)> = None;
     while let Ok(message) = stream.received.recv().await {
-        let message: Value = serde_json::from_slice(&message).expect("a JSON message");
+        let message: Value = serde_json::from_slice(&message).context("a JSON message")?;
         let credit = match message["t"].as_str() {
             Some("open") => {
-                let id = message["id"].as_u64().expect("an id");
+                let id = message["id"].as_u64().context("an id")?;
                 let from = message["params"]["resumeThroughRow"].as_u64().unwrap_or(0);
                 walk = Some((id, from as u32));
                 message["credit"].as_u64().unwrap_or(1)
@@ -247,17 +248,18 @@ async fn serve(stream: FakeStream, shape: Shape, limit: Arc<AtomicU32>) {
             let total = limit.load(Ordering::Relaxed);
             if from >= total {
                 let end = json!({ "t": "end", "id": id }).to_string();
-                stream.send(end.into_bytes()).expect("an open stream");
+                stream.send(end.into_bytes()).context("an open stream")?;
                 walk = None;
                 break;
             }
             let to = (from + CHUNK).min(total);
             stream
                 .send(page_message(shape, id, from, to, total))
-                .expect("an open stream");
+                .context("an open stream")?;
             walk = Some((id, to));
         }
     }
+    Ok(())
 }
 
 /// The branch list of the history, which the view turns into the graph's tips.
@@ -339,7 +341,7 @@ async fn until(
     what: &str,
     done: impl Fn(&GraphView) -> bool,
 ) {
-    let begun = Instant::now();
+    let begun = sample::now(cx);
     while !cx.update(|cx| done(graph.read(cx))) {
         assert!(begun.elapsed() < WAIT, "the graph never {what}");
         cx.background_executor()
@@ -377,7 +379,11 @@ pub(super) fn run(args: Args) {
                 let mut walks = Vec::new();
                 while let Ok(stream) = streams.recv().await {
                     let limit = served.clone();
-                    walks.push(cx.background_spawn(serve(stream, shape, limit)));
+                    walks.push(cx.background_spawn(async move {
+                        if let Err(error) = serve(stream, shape, limit).await {
+                            env::abort(&error);
+                        }
+                    }));
                 }
             })
         });
@@ -397,8 +403,9 @@ pub(super) fn run(args: Args) {
         });
 
         let case = format!("{rows} rows");
-        let begun = Instant::now();
-        let window = env::open_window(cx, |window, cx| {
+        let begun = sample::now(cx);
+        let (tx, rx) = async_channel::bounded(1);
+        let window = env::open_window(cx, move |window, cx| {
             let identity = WindowIdentity::new(WINDOW, WindowRole::Main);
             let mode = cx.new(|cx| ModeStore::new(WINDOW, cx));
             let layout = cx.new(LayoutStore::new);
@@ -431,32 +438,33 @@ pub(super) fn run(args: Args) {
                 active: true,
                 workspace_id: Some(REPO.into()),
             };
-            GitSlice
-                .tab_view(&tab, &win, window, cx)
-                .expect("the graph tab")
+            let view = GitSlice.tab_view(&tab, &win, window, cx);
+            tx.try_send(view.is_some()).ok();
+            view.unwrap_or_else(|| cx.new(|_| gpui::Empty).into())
         })
-        .await;
+        .await?;
+        ensure!(rx.recv().await?, "no graph tab");
         let session = cx.update(|cx| GitSessions::of(WINDOW, REPO, "/bench", cx));
         let graph = cx.update(|cx| session.read(cx).graph.clone());
         until(&graph, cx, "loaded", loaded(rows)).await;
-        sample::next_frame(window, cx).await;
+        sample::next_frame(window, cx).await?;
         emit(&subject, &case, "load_ms", ms(begun.elapsed()));
-        sample::settle(cx).await;
+        sample::settle(cx).await?;
 
         let content = rows as f32 * f32::from(Density::Comfortable.row_height());
-        sample::scroll_motions(&subject, &format!("{case}, "), window, cx, content).await;
-        sample::settle(cx).await;
+        sample::scroll_motions(&subject, &format!("{case}, "), window, cx, content).await?;
+        sample::settle(cx).await?;
 
         limit.store(total, Ordering::Relaxed);
         let beat = Heartbeat::start(cx);
-        let begun = Instant::now();
+        let begun = sample::now(cx);
         cx.update(|cx| graph.update(cx, |graph, cx| graph.load_more(1, cx)));
         until(&graph, cx, "appended", loaded(total)).await;
-        sample::next_frame(window, cx).await;
+        sample::next_frame(window, cx).await?;
         emit(&subject, &case, "append_page_ms", ms(begun.elapsed()));
         emit(&subject, &case, "append_page_block_ms", ms(beat.worst()));
         drop(beat);
-        sample::settle(cx).await;
+        sample::settle(cx).await?;
 
         // Every branch open with collapsing on, then one of them collapsed.
         until(&graph, cx, "got its tips", |graph| {
@@ -467,7 +475,7 @@ pub(super) fn run(args: Args) {
             let tips = graph.read(cx).order().tips();
             tips.iter().map(|tip| tip.key.clone()).collect()
         });
-        let one = keys.last().expect("a tip").clone();
+        let one = keys.last().context("a tip")?.clone();
         cx.update(|cx| {
             graph.update(cx, |graph, cx| {
                 graph.reorder(
@@ -481,7 +489,7 @@ pub(super) fn run(args: Args) {
                 );
             });
         });
-        sample::settle(cx).await;
+        sample::settle(cx).await?;
         let plan = |cx: &mut AsyncApp| {
             cx.update(|cx| {
                 let order = graph.read(cx).order();
@@ -490,7 +498,7 @@ pub(super) fn run(args: Args) {
         };
         let (revision, open) = plan(cx);
         let beat = Heartbeat::start(cx);
-        let begun = Instant::now();
+        let begun = sample::now(cx);
         cx.update(|cx| {
             graph.update(cx, |graph, cx| {
                 graph.reorder(|order| order.toggle_group(&one), cx);
@@ -500,7 +508,7 @@ pub(super) fn run(args: Args) {
             graph.order().revision() > revision && graph.order().plan().len() < open
         })
         .await;
-        sample::next_frame(window, cx).await;
+        sample::next_frame(window, cx).await?;
         emit(&subject, &case, "collapse_branch_ms", ms(begun.elapsed()));
         emit(
             &subject,
@@ -510,5 +518,6 @@ pub(super) fn run(args: Args) {
         );
         emit(&subject, &case, "rss_mib", sample::rss_mib());
         drop(server);
+        Ok(())
     });
 }

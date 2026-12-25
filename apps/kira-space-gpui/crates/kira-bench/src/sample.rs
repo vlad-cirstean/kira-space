@@ -4,6 +4,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use anyhow::{Context as _, Result};
+
 use gpui::{
     AnyWindowHandle, AsyncApp, Keystroke, PlatformInput, ScrollDelta, ScrollEvent, Task, point, px,
 };
@@ -19,6 +21,8 @@ const JUMPS_PER_LIST: f32 = 600.0;
 const QUIET: Duration = Duration::from_millis(500);
 const QUIET_POLL: Duration = Duration::from_millis(50);
 const QUIET_LIMIT: Duration = Duration::from_secs(120);
+/// Linux's `USER_HZ`.
+const TICKS_PER_SECOND: f64 = 100.0;
 
 pub(crate) fn emit(subject: &str, case: &str, metric: &str, value: f64) {
     let line = serde_json::json!({
@@ -28,6 +32,23 @@ pub(crate) fn emit(subject: &str, case: &str, metric: &str, value: f64) {
         "value": (value * 100.0).round() / 100.0,
     });
     println!("{line}");
+}
+
+/// The executor's monotonic clock: real time on a real platform.
+pub(crate) fn now(cx: &AsyncApp) -> Instant {
+    cx.background_executor().now()
+}
+
+/// How long ago the kernel started this process, to the clock tick (10 ms).
+pub(crate) fn process_age() -> Result<Duration> {
+    let uptime = std::fs::read_to_string("/proc/uptime").context("/proc/uptime")?;
+    let uptime: f64 = uptime
+        .split_whitespace()
+        .next()
+        .context("an uptime")?
+        .parse()?;
+    let started = stat_field(19)? as f64 / TICKS_PER_SECOND;
+    Ok(Duration::from_secs_f64((uptime - started).max(0.0)))
 }
 
 pub(crate) fn ms(span: Duration) -> f64 {
@@ -49,70 +70,67 @@ pub(crate) fn rss_mib() -> f64 {
     status_mib("VmRSS:")
 }
 
-async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp, redraw: bool) {
+async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp, redraw: bool) -> Result<()> {
     let (tx, rx) = async_channel::bounded(1);
-    window
-        .update(cx, |_, window, _| {
-            if redraw {
-                window.refresh();
-            }
-            window.on_next_frame(move |_, _| {
-                tx.try_send(()).ok();
-            });
-        })
-        .expect("the window is open");
-    rx.recv().await.expect("a frame");
+    window.update(cx, |_, window, _| {
+        if redraw {
+            window.refresh();
+        }
+        window.on_next_frame(move |_, _| {
+            tx.try_send(()).ok();
+        });
+    })?;
+    rx.recv().await.context("a frame")
 }
 
 /// Asks for a redraw and waits until its frame starts.
-pub(crate) async fn next_frame(window: AnyWindowHandle, cx: &mut AsyncApp) {
-    frame(window, cx, true).await;
+pub(crate) async fn next_frame(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    frame(window, cx, true).await
 }
 
 /// Waits until what is pending is drawn, leaving the window clean: a key dispatched into a dirty
 /// window draws it first, and that draw would be timed with the key.
-pub(crate) async fn drawn(window: AnyWindowHandle, cx: &mut AsyncApp) {
-    frame(window, cx, false).await;
-    frame(window, cx, false).await;
+pub(crate) async fn drawn(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    frame(window, cx, false).await?;
+    frame(window, cx, false).await
 }
 
-pub(crate) async fn frames(window: AnyWindowHandle, cx: &mut AsyncApp, count: usize) {
+pub(crate) async fn frames(window: AnyWindowHandle, cx: &mut AsyncApp, count: usize) -> Result<()> {
     for _ in 0..count {
-        next_frame(window, cx).await;
+        next_frame(window, cx).await?;
     }
+    Ok(())
 }
 
-fn draw_snapshot(window: AnyWindowHandle, cx: &mut AsyncApp) -> Histogram<u64> {
-    window
-        .update(cx, |_, window, _| {
-            window.frame_duration_snapshot().draw_duration_histogram
-        })
-        .expect("the window is open")
+fn draw_snapshot(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Histogram<u64>> {
+    window.update(cx, |_, window, _| {
+        window.frame_duration_snapshot().draw_duration_histogram
+    })
 }
 
-pub(crate) fn wheel(window: AnyWindowHandle, cx: &mut AsyncApp, dx: f32, dy: f32) {
-    window
-        .update(cx, |_, window, cx| {
-            let event = ScrollEvent {
-                position: point(px(WIDTH / 2.0), px(HEIGHT / 2.0)),
-                delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
-                ..ScrollEvent::default()
-            };
-            window.dispatch_event(PlatformInput::Scroll(event), cx);
-        })
-        .expect("the window is open");
+pub(crate) fn wheel(window: AnyWindowHandle, cx: &mut AsyncApp, dx: f32, dy: f32) -> Result<()> {
+    window.update(cx, |_, window, cx| {
+        let event = ScrollEvent {
+            position: point(px(WIDTH / 2.0), px(HEIGHT / 2.0)),
+            delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
+            ..ScrollEvent::default()
+        };
+        window.dispatch_event(PlatformInput::Scroll(event), cx);
+    })
 }
 
 /// Dispatches one keystroke through the keymap and text input; returns how long it took.
-pub(crate) fn key(window: AnyWindowHandle, cx: &mut AsyncApp, chord: &'static str) -> Duration {
+pub(crate) fn key(
+    window: AnyWindowHandle,
+    cx: &mut AsyncApp,
+    chord: &'static str,
+) -> Result<Duration> {
     let keystroke = Keystroke::parse(chord)
-        .expect("a keystroke")
+        .context("a keystroke")?
         .with_simulated_ime();
-    let begun = Instant::now();
-    window
-        .update(cx, |_, window, cx| window.dispatch_keystroke(keystroke, cx))
-        .expect("the window is open");
-    begun.elapsed()
+    let begun = now(cx);
+    window.update(cx, |_, window, cx| window.dispatch_keystroke(keystroke, cx))?;
+    Ok(begun.elapsed())
 }
 
 /// `step` moves the view before each frame; prints the draw times of the measured frames.
@@ -121,23 +139,24 @@ pub(crate) async fn draws(
     case: &str,
     window: AnyWindowHandle,
     cx: &mut AsyncApp,
-    mut step: impl FnMut(&mut AsyncApp, usize),
-) {
+    mut step: impl FnMut(&mut AsyncApp, usize) -> Result<()>,
+) -> Result<()> {
     let mut before = None;
     for frame in 0..WARMUP_FRAMES + MEASURED_FRAMES {
         if frame == WARMUP_FRAMES {
-            before = Some(draw_snapshot(window, cx));
+            before = Some(draw_snapshot(window, cx)?);
         }
-        step(cx, frame);
-        next_frame(window, cx).await;
+        step(cx, frame)?;
+        next_frame(window, cx).await?;
     }
-    let mut draws = draw_snapshot(window, cx);
+    let mut draws = draw_snapshot(window, cx)?;
     draws
-        .subtract(before.expect("sampled after warm-up"))
-        .expect("same histogram shape");
+        .subtract(before.context("sampled after warm-up")?)
+        .context("same histogram shape")?;
     let at = |q: f64| draws.value_at_quantile(q) as f64 / 1e6;
     emit(subject, case, "draw_p50_ms", at(0.5));
     emit(subject, case, "draw_p95_ms", at(0.95));
+    Ok(())
 }
 
 /// The four motions over a list of `content` pixels, by wheel.
@@ -147,48 +166,54 @@ pub(crate) async fn scroll_motions(
     window: AnyWindowHandle,
     cx: &mut AsyncApp,
     content: f32,
-) {
+) -> Result<()> {
     let jump = ("jump 1/600 of the list per frame", content / JUMPS_PER_LIST);
     for (name, step) in STEPS.into_iter().chain([jump, ("idle repaint", 0.0)]) {
         let case = format!("{prefix}{name}");
         draws(subject, &case, window, cx, |cx, _| {
             if step > 0.0 {
-                wheel(window, cx, 0.0, step);
+                wheel(window, cx, 0.0, step)?;
             }
+            Ok(())
         })
-        .await;
+        .await?;
         // Back to the top for the next case.
-        wheel(window, cx, 0.0, -content);
+        wheel(window, cx, 0.0, -content)?;
     }
+    Ok(())
 }
 
-fn cpu_ticks() -> u64 {
-    let stat = std::fs::read_to_string("/proc/self/stat").expect("/proc/self/stat");
-    let (_, rest) = stat.rsplit_once(')').expect("a command name");
-    let fields: Vec<&str> = rest.split_whitespace().collect();
-    let tick = |at: usize| fields[at].parse::<u64>().expect("a tick count");
-    tick(11) + tick(12)
+/// Field `at` of `/proc/self/stat`, counted from the one after the command name.
+fn stat_field(at: usize) -> Result<u64> {
+    let stat = std::fs::read_to_string("/proc/self/stat").context("/proc/self/stat")?;
+    let (_, rest) = stat.rsplit_once(')').context("a command name")?;
+    let field = rest.split_whitespace().nth(at).context("a stat field")?;
+    Ok(field.parse()?)
+}
+
+fn cpu_ticks() -> Result<u64> {
+    Ok(stat_field(11)? + stat_field(12)?)
 }
 
 /// Waits until the process stops using the CPU, on any thread; returns when it stopped.
-pub(crate) async fn settle(cx: &mut AsyncApp) -> Instant {
-    let begun = Instant::now();
-    let mut last = cpu_ticks();
+pub(crate) async fn settle(cx: &mut AsyncApp) -> Result<Instant> {
+    let begun = now(cx);
+    let mut last = cpu_ticks()?;
     let mut quiet_since = None;
     loop {
-        let polled = Instant::now();
+        let polled = now(cx);
         cx.background_executor().timer(QUIET_POLL).await;
-        let now = cpu_ticks();
+        let ticks = cpu_ticks()?;
         // One 10 ms tick in a poll is a cursor blink, not work.
-        if now - last <= 1 {
+        if ticks - last <= 1 {
             let since = *quiet_since.get_or_insert(polled);
             if since.elapsed() >= QUIET {
-                return since;
+                return Ok(since);
             }
         } else {
             quiet_since = None;
         }
-        last = now;
+        last = ticks;
         assert!(begun.elapsed() < QUIET_LIMIT, "the process never settled");
     }
 }
@@ -205,14 +230,14 @@ impl Heartbeat {
         let seen = worst.clone();
         let beat = cx.update(|cx| {
             cx.spawn(async move |cx| {
-                let mut last = Instant::now();
+                let mut last = now(cx);
                 loop {
                     cx.background_executor()
                         .timer(Duration::from_millis(1))
                         .await;
-                    let now = Instant::now();
-                    seen.set(seen.get().max(now - last));
-                    last = now;
+                    let beat = now(cx);
+                    seen.set(seen.get().max(beat - last));
+                    last = beat;
                 }
             })
         });

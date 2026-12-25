@@ -1,9 +1,6 @@
 //! `kira-bench <subject>`: mounts a shipped view in a real window over a fake backend, drives it
 //! and prints one JSON line per figure. `scripts/bench-gpui.sh` runs it; never shipped.
 
-// A measuring run: a broken invariant aborts it.
-#![allow(clippy::expect_used)]
-
 mod env;
 mod sample;
 mod subjects;
@@ -15,20 +12,18 @@ diff-split | diff-unified | terminal | graph [--rows N] [--lanes repo|busy] | lo
 start --backend PATH";
 
 fn main() -> ExitCode {
-    let begun = std::time::Instant::now();
     let mut argv = std::env::args().skip(1);
     let Some(subject) = argv.next() else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let mut args = match env::Args::parse(argv) {
+    let args = match env::Args::parse(argv) {
         Ok(args) => args,
         Err(error) => {
             eprintln!("kira-bench: {error}\n{USAGE}");
             return ExitCode::from(2);
         }
     };
-    args.begun = Some(begun);
     if !subjects::run(&subject, args) {
         eprintln!("{USAGE}");
         return ExitCode::from(2);

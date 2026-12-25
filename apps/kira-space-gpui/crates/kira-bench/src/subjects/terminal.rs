@@ -1,10 +1,12 @@
 //! `kira-terminal`'s `TerminalView` under a flood of output from the backend's event channel.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use anyhow::{Context as _, Result};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use gpui::BackgroundExecutor;
 use kira_backend::fake::Fake;
 use kira_core::terminals::{Launch, TerminalStore};
 use kira_terminal::TerminalView;
@@ -39,11 +41,11 @@ fn chunk() -> String {
 }
 
 /// Sends `TOTAL` bytes and returns the stream's end offset.
-fn flood(fake: &Arc<Fake>) -> i64 {
+fn flood(fake: &Arc<Fake>, clock: &BackgroundExecutor) -> Result<i64> {
     let chunk = chunk();
     let data = STANDARD.encode(&chunk);
     let mut end = 0;
-    let mut next = Instant::now();
+    let mut next = clock.now();
     while (end as usize) < TOTAL {
         end += chunk.len() as i64;
         let event = Event {
@@ -52,11 +54,11 @@ fn flood(fake: &Arc<Fake>) -> i64 {
             end,
             ..Event::default()
         };
-        fake.publish(TERMINAL_DATA, &event).expect("an event");
+        fake.publish(TERMINAL_DATA, &event).context("an event")?;
         next += PACE;
-        std::thread::sleep(next.saturating_duration_since(Instant::now()));
+        std::thread::sleep(next.saturating_duration_since(clock.now()));
     }
-    end
+    Ok(end)
 }
 
 pub(super) fn run() {
@@ -83,8 +85,8 @@ pub(super) fn run() {
             });
             view.into()
         })
-        .await;
-        sample::settle(cx).await;
+        .await?;
+        sample::settle(cx).await?;
         let before = sample::rss_mib();
         let store = cx.update(TerminalStore::shared);
         assert!(
@@ -93,22 +95,24 @@ pub(super) fn run() {
         );
 
         let beat = Heartbeat::start(cx);
-        let begun = Instant::now();
+        let begun = sample::now(cx);
         let sent = {
             let fake = fake.clone();
+            let clock = cx.background_executor().clone();
             cx.background_executor().spawn(async move {
-                let end = flood(&fake);
-                (end, Instant::now())
+                let end = flood(&fake, &clock);
+                (end, clock.now())
             })
         };
         let (end, last_sent) = sent.await;
+        let end = end?;
         while !cx.update(|cx| store.read(cx).terminals.routed_reached(TAB, end)) {
             cx.background_executor()
                 .timer(Duration::from_millis(1))
                 .await;
         }
-        sample::next_frame(window, cx).await;
-        sample::next_frame(window, cx).await;
+        sample::next_frame(window, cx).await?;
+        sample::next_frame(window, cx).await?;
         let case = "50 MB output";
         emit("terminal", case, "largest_gap_ms", ms(beat.worst()));
         emit(
@@ -125,5 +129,6 @@ pub(super) fn run() {
             sample::rss_mib() - before,
         );
         emit("terminal", case, "rss_mib", sample::rss_mib());
+        Ok(())
     });
 }

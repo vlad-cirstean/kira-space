@@ -2,11 +2,11 @@
 //! backend and the empty data directory the caller names in `KIRA_SPACE_HOME`.
 
 use std::sync::Arc;
-use std::time::Instant;
 
+use anyhow::Context as _;
 use gpui::Window;
 use kira_backend::fake::FakeHost;
-use kira_backend::{StartOptions, start};
+use kira_backend::{Backend, StartOptions, start};
 use kira_query::client;
 use kira_wire::bridge::CODE_WORKSPACE_SERVICE_LIST_REPOS;
 
@@ -17,13 +17,10 @@ use crate::sample::{self, emit, ms};
 const VERSION: &str = "0.0.0-dev";
 
 pub(super) fn run(args: Args) {
-    let program = args.backend.expect("start needs --backend");
-    let data = std::env::var_os("KIRA_SPACE_HOME").expect("start needs KIRA_SPACE_HOME");
-    let begun = args.begun.unwrap_or_else(Instant::now);
-    let mut options = StartOptions::new(&program, VERSION);
-    options.envs.push(("KIRA_SPACE_HOME".into(), data));
-    options.host = Some(Arc::new(FakeHost::default()));
-    let backend = start(options).expect("the backend starts");
+    let backend = match backend(args) {
+        Ok(backend) => backend,
+        Err(error) => env::abort(&error),
+    };
     env::run(async move |mut cx| {
         let cx = &mut cx;
         cx.update(|cx| kira_app::start(backend, cx));
@@ -31,20 +28,30 @@ pub(super) fn run(args: Args) {
         let window = env::open_window(cx, |window: &mut Window, cx| {
             kira_app::window::mount("main", window, cx)
         })
-        .await;
-        sample::next_frame(window, cx).await;
+        .await?;
+        sample::next_frame(window, cx).await?;
         emit(
             "start",
             "empty data directory",
             "first_frame_ms",
-            ms(begun.elapsed()),
+            ms(sample::process_age()?),
         );
-        answered.await.expect("an answer");
+        answered.await.context("an answer")?;
         emit(
             "start",
             "empty data directory",
             "first_call_ms",
-            ms(begun.elapsed()),
+            ms(sample::process_age()?),
         );
+        Ok(())
     });
+}
+
+fn backend(args: Args) -> anyhow::Result<Arc<dyn Backend>> {
+    let program = args.backend.context("start needs --backend")?;
+    let data = std::env::var_os("KIRA_SPACE_HOME").context("start needs KIRA_SPACE_HOME")?;
+    let mut options = StartOptions::new(&program, VERSION);
+    options.envs.push(("KIRA_SPACE_HOME".into(), data));
+    options.host = Some(Arc::new(FakeHost::default()));
+    start(options).context("the backend starts")
 }

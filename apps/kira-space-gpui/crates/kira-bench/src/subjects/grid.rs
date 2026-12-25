@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use anyhow::Context as _;
 use gpui::{AppContext as _, Entity, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_grid::{Cell, ColumnKind, GridColumn, GridView, RowSource};
 use kira_ui::Density;
@@ -83,29 +84,30 @@ pub(super) fn run(args: Args) {
             tx.try_send(grid.clone()).ok();
             cx.new(|_| Page(grid)).into()
         })
-        .await;
-        let grid = rx.recv().await.expect("the grid");
-        sample::frames(window, cx, 5).await;
+        .await?;
+        let grid = rx.recv().await.context("the grid")?;
+        sample::frames(window, cx, 5).await?;
 
         let height = f32::from(Density::Comfortable.row_height());
         let content = rows as f32 * height;
-        sample::wheel(window, cx, 0.0, 10.0 * height);
-        sample::frames(window, cx, 2).await;
+        sample::wheel(window, cx, 0.0, 10.0 * height)?;
+        sample::frames(window, cx, 2).await?;
         let scrolled = cx.update(|cx| grid.read(cx).scroll_offset().0);
         assert!(scrolled > 0.0, "the wheel does not reach the grid");
-        sample::wheel(window, cx, 0.0, -content);
+        sample::wheel(window, cx, 0.0, -content)?;
 
         let case = format!("{rows} rows, {columns} columns, ");
-        sample::scroll_motions("grid", &case, window, cx, content).await;
+        sample::scroll_motions("grid", &case, window, cx, content).await?;
         if columns > 20 {
             let case = format!("{case}200 px across per frame");
             sample::draws("grid", &case, window, cx, |cx, frame| {
                 let back = if frame % 100 < 50 { 200.0 } else { -200.0 };
-                sample::wheel(window, cx, back, 0.0);
+                sample::wheel(window, cx, back, 0.0)
             })
-            .await;
+            .await?;
         }
         let case = format!("{rows} rows, {columns} columns");
         sample::emit("grid", &case, "rss_mib", sample::rss_mib());
+        Ok(())
     });
 }

@@ -36,16 +36,17 @@ pub(super) fn run(args: Args) {
             })
             .collect::<Vec<_>>();
         let lines = std::rc::Rc::new(lines);
-        let window = env::open_window(cx, move |_, cx| cx.new(|_| Page(lines)).into()).await;
-        sample::frames(window, cx, 5).await;
+        let window = env::open_window(cx, move |_, cx| cx.new(|_| Page(lines)).into()).await?;
+        sample::frames(window, cx, 5).await?;
         let content = rows as f32 * f32::from(px(lengths::ROW_HEIGHT - lengths::S_3));
         let case = format!("{rows} lines, ");
-        sample::scroll_motions("log", &case, window, cx, content).await;
+        sample::scroll_motions("log", &case, window, cx, content).await?;
         sample::emit(
             "log",
             &format!("{rows} lines"),
             "rss_mib",
             sample::rss_mib(),
         );
+        Ok(())
     });
 }

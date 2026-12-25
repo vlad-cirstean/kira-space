@@ -4,8 +4,8 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
 
+use anyhow::{Context as _, Result};
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, Window, WindowBounds,
     WindowOptions, point, px, size,
@@ -27,8 +27,6 @@ pub(crate) struct Args {
     pub cols: Option<usize>,
     pub lanes: String,
     pub backend: Option<PathBuf>,
-    /// When `main` began.
-    pub begun: Option<Instant>,
 }
 
 impl Args {
@@ -53,14 +51,15 @@ impl Args {
 }
 
 /// What a window needs before it can draw.
-pub(crate) fn setup(cx: &mut App) {
+pub(crate) fn setup(cx: &mut App) -> Result<()> {
     gpui_component::init(cx);
     Clock::install_system(cx);
     cx.text_system()
         .add_fonts(kira_ui::fonts::all())
-        .expect("bundled fonts");
+        .context("bundled fonts")?;
     kira_ui::theme::apply(cx);
     cx.set_global(Persisted(Rc::new(MemoryStorage::new(Default::default()))));
+    Ok(())
 }
 
 /// A backend that leaves every unanswered call open, installed as the app's.
@@ -77,7 +76,7 @@ pub(crate) fn fake_backend(cx: &mut App) -> Arc<Fake> {
 pub(crate) async fn open_window(
     cx: &mut AsyncApp,
     build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static,
-) -> AnyWindowHandle {
+) -> Result<AnyWindowHandle> {
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds {
             origin: point(px(0.), px(0.)),
@@ -91,22 +90,29 @@ pub(crate) async fn open_window(
             cx.new(|cx| Root::new(view, window, cx))
         })
     });
-    opened.await.expect("window").into()
+    Ok(opened.await.context("window")?.into())
 }
 
-/// Runs the app until `script` ends.
+/// Runs the app until `script` ends; a failed step ends the run with its error.
 pub(crate) fn run<F>(script: impl FnOnce(AsyncApp) -> F + 'static)
 where
-    F: Future<Output = ()> + 'static,
+    F: Future<Output = Result<()>> + 'static,
 {
     gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
         .run(move |cx: &mut App| {
-            setup(cx);
-            cx.spawn(async move |cx| {
-                script(cx.clone()).await;
-                std::process::exit(0);
+            if let Err(error) = setup(cx) {
+                abort(&error);
+            }
+            cx.spawn(async move |cx| match script(cx.clone()).await {
+                Ok(()) => std::process::exit(0),
+                Err(error) => abort(&error),
             })
             .detach();
         });
+}
+
+pub(crate) fn abort(error: &anyhow::Error) -> ! {
+    eprintln!("kira-bench: {error:#}");
+    std::process::exit(1);
 }
