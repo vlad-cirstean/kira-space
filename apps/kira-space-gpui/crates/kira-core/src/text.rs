@@ -65,6 +65,15 @@ pub fn set_message_defaults(defaults: Vec<(String, Arg)>, cx: &mut App) {
 pub fn t(cx: &App, message: Message, params: &[(&str, Arg)]) -> String {
     cx.global::<Text>().0.t(message, params)
 }
+
+/// Runs `run` when the app's catalog changes, for a view that keeps translated text.
+pub fn observe_locale<V: 'static>(
+    cx: &mut gpui::Context<V>,
+    run: impl FnMut(&mut V, &mut gpui::Context<V>) + 'static,
+) -> gpui::Subscription {
+    cx.observe_global::<Text>(run)
+}
+
 /// The texts every picker's own controls share.
 pub fn picker_labels(cx: &App) -> ComboboxLabels {
     ComboboxLabels::new(
