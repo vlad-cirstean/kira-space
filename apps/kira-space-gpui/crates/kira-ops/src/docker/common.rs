@@ -77,7 +77,7 @@ pub(super) fn icon_button(
     action_button(testid)
         .icon(name)
         .name(label.clone())
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::KiraIcon)
         .tooltip(tooltip_card(label))
 }

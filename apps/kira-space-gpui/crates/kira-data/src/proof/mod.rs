@@ -281,6 +281,7 @@ impl ProofWindow {
         let button = |testid: &'static str, glyph: &'static str, tip| {
             action_button(testid)
                 .icon(glyph)
+                .icon_size(16.0)
                 .variant(ButtonVariant::Title)
                 .size(ButtonSize::Title)
                 .tooltip(tooltip_card(say(tip, cx)))

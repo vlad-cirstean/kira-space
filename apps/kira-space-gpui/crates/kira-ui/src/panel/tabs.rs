@@ -168,7 +168,9 @@ impl RenderOnce for Tabs {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .children(tab.icon.map(crate::icon))
+                .children(tab.icon.map(|name| {
+                    crate::icon(name).size(if chips { 13.0 } else { lengths::ICON_BOX })
+                }))
                 .child(div().min_w_0().truncate().child(text(tab.label.clone())))
                 .children(tab.count.map(|count| {
                     badge(format!("{}-count", tab.id))
