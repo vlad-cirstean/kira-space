@@ -12,9 +12,7 @@ use crate::tokens::{Colour, colours, lengths};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(body.into()))
+    muted_of(text(body.into()))
 }
 
 /// The muted name over a value or a choice that is no field.
@@ -35,11 +33,10 @@ pub fn muted_label_noted(label: impl Into<SharedString>, note: impl Into<SharedS
 
 /// A file's path in a footer: one small subtle line of data text, cut at the end.
 pub fn path_line(body: impl Into<SharedString>) -> impl IntoElement {
-    clipped(body.into())
+    clipped_inked(colours::FG_SUBTLE, body)
         .min_w_0()
         .font_data()
         .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
 }
 
 /// Subtle words at the size around them.
@@ -62,10 +59,7 @@ pub fn muted_sm(body: impl Into<SharedString>) -> Div {
 /// [`muted`] two steps smaller around an element that draws its own words, such as an age that
 /// ticks.
 pub fn muted_xs_of(body: impl IntoElement) -> Div {
-    div()
-        .text_scale(TextSize::Xs)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(body)
+    muted_of(body).text_scale(TextSize::Xs)
 }
 
 /// The small subtle line that explains what is above it.
@@ -126,10 +120,7 @@ pub fn field_help(body: impl Into<SharedString>) -> Div {
 
 /// A small line in a status tone.
 pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(tone.colour().hsla())
-        .child(text(body.into()))
+    note_of(tone, text(body.into()))
 }
 
 /// Words at a step of the text scale, in the colour around them.
