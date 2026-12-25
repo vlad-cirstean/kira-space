@@ -82,7 +82,7 @@ impl OverlayGallery {
         let toasts = vec![
             ToastData::new(ToastKind::Ok, "Copied name").ttl_ms(None),
             ToastData::new(ToastKind::Error, "Couldn’t save")
-                .description(text("The file is read-only."))
+                .description("The file is read-only.")
                 .action("Retry")
                 .ttl_ms(None),
             ToastData::new(ToastKind::Info, "Fetching…").pending(),
