@@ -688,14 +688,13 @@ impl Render for StepView {
                 column = column.child(mark("proof-step-header", header));
                 if let Some(editor) = &self.editor {
                     let lines = step.query.lines().count().max(1) as f32;
-                    // The editor's lines between the web editor's 8 px paddings.
+                    // Room for the editor's own 8 px paddings, as the web editor's.
                     let pad = lengths::S_4;
                     let height = (lines * QUERY_LINE + 2.0 * pad).min(QUERY_MAX_HEIGHT);
                     column = column.child(mark(
                         "proof-step-query",
                         div()
                             .h(px(height))
-                            .py(px(pad))
                             .flex_none()
                             .overflow_hidden()
                             .child(editor.clone()),

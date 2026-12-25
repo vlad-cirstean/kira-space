@@ -451,14 +451,20 @@ fn draw_row<V: DocList>(
         .gap(px(lengths::S_3))
         .w_full()
         .h(px(HEAD))
-        .px(px(lengths::S_4))
+        .px(px(lengths::S_4 - 1.0))
+        .border_1()
+        .border_color(if selected {
+            colours::SELECT_EDGE.hsla()
+        } else {
+            gpui::transparent_black()
+        })
+        .when(open, |el| el.bg(colours::SELECT.hsla()))
         .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
         .when(matched == Some(true), |el| {
             el.bg(colours::SEARCH_MATCH_CURRENT.hsla())
                 .text_color(colours::BG.hsla())
         })
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
-        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
+        .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
         .on_click(
             cx.listener(move |view: &mut V, _: &ClickEvent, window, cx| {
                 if let Some(state) = view.list_state_mut() {
