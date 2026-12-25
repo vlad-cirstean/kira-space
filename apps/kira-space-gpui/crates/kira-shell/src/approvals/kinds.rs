@@ -3020,7 +3020,12 @@ impl Preview {
                 .size_full(),
             );
         out = match cell {
-            None => out.child(muted(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[])).italic()),
+            None => out.child(
+                div()
+                    .italic()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]))),
+            ),
             Some(value) if state.open || state.height.is_some() => out.child(
                 div()
                     .pr(px(scale::ARGV_CHEVRON))

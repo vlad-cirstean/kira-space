@@ -218,7 +218,7 @@ const many = Array.from({ length: logs.many }, (_, i) => ({
           <div data-testid="gallery-muted" class="text-muted-foreground">Muted</div>
           <div data-testid="gallery-hint" class="text-kira-sm text-subtle">A hint</div>
           <div data-testid="gallery-note" class="text-kira-sm text-warn">A warning</div>
-          <div data-testid="gallery-toned" class="text-error">A failure</div>
+          <div data-testid="gallery-toned" class="text-warn">A failure</div>
           <div data-testid="gallery-data" class="font-data">A value</div>
         </div>
       </GallerySection>
