@@ -265,17 +265,17 @@ impl GrpcView {
         for run in [&offset, &size, &number] {
             painted(run);
         }
-        let subtle = colours::FG_SUBTLE.hsla();
         let view = cx.weak_entity();
         let mut head = div()
             .id(gpui::SharedString::from(format!("grpc-message-{seq}")))
             .flex()
             .items_center()
+            .h(kira_core::view::tree_panel::row_height(cx))
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
             .text_scale(TextSize::Sm)
-            .text_color(subtle)
+            .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "grpc-message-offset",
                 div()
