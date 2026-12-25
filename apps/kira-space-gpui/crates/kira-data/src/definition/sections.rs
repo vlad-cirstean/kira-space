@@ -113,6 +113,17 @@ fn section(label: SharedString, count: Option<usize>) -> (Div, Div) {
     (div().flex().flex_col(), heading.mb_1p5())
 }
 
+/// A headed section whose body opens with the column names of its table.
+fn table_section(
+    title: SharedString,
+    count: usize,
+    columns: Vec<(Option<f32>, SharedString)>,
+    cx: &gpui::App,
+) -> Div {
+    let (body, heading) = section(title, Some(count));
+    body.child(heading).child(head_row(columns, cx))
+}
+
 fn framed(testid: &'static str, body: Div) -> AnyElement {
     mark(testid, body).into_any_element()
 }
@@ -351,11 +362,9 @@ impl DefinitionView {
     }
 
     fn indexes(&self, indexes: &[&IndexMeta], cx: &gpui::App) -> AnyElement {
-        let (body, heading) = section(
+        let mut body = table_section(
             say(studio::DEFINITION_INDEXES_HEADING_LABEL, cx),
-            Some(indexes.len()),
-        );
-        let mut body = body.child(heading).child(head_row(
+            indexes.len(),
             vec![
                 (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
                 (Some(NULL_W), say(common::FIELD_KIND_LABEL, cx)),
@@ -363,7 +372,7 @@ impl DefinitionView {
                 (None, say(studio::COMMON_COLUMNS_LABEL, cx)),
             ],
             cx,
-        ));
+        );
         for index in indexes {
             let label = if index.primary {
                 Some(studio::DEFINITION_INDEX_PRIMARY_LABEL)
@@ -397,11 +406,9 @@ impl DefinitionView {
     }
 
     fn constraints(&self, rows: &[ConstraintRow], cx: &mut Context<Self>) -> AnyElement {
-        let (body, heading) = section(
+        let mut body = table_section(
             say(studio::DEFINITION_CONSTRAINTS_HEADING_LABEL, cx),
-            Some(rows.len()),
-        );
-        let mut body = body.child(heading).child(head_row(
+            rows.len(),
             vec![
                 (Some(LONG_NAME_W), say(common::FIELD_NAME_LABEL, cx)),
                 (Some(NULL_W), say(common::FIELD_TYPE_LABEL, cx)),
@@ -409,7 +416,7 @@ impl DefinitionView {
                 (Some(NAME_W), say(studio::DEFINITION_TABLE_LABEL, cx)),
             ],
             cx,
-        ));
+        );
         for row in rows {
             let id = format!("{}:{}", row.kind, row.name);
             let kind = match row.kind.as_str() {

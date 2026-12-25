@@ -215,6 +215,14 @@ pub(super) fn fields(
             ),
         ]
     };
+    labelled(fields, cx)
+}
+
+/// The detail rows with a value, each under its label's words.
+pub(super) fn labelled(
+    fields: impl IntoIterator<Item = (Message, String)>,
+    cx: &App,
+) -> Vec<(String, String)> {
     fields
         .into_iter()
         .filter(|(_, value)| !value.is_empty())

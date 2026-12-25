@@ -2,6 +2,7 @@
 
 use std::sync::LazyLock;
 
+use kira_core::text::base_name;
 use kira_i18n::messages::catalog::studio;
 use regex::Regex;
 
@@ -136,7 +137,7 @@ pub(super) fn client_of(line: &str) -> Option<(&str, &str, Option<&'static Clien
         .map_or(0, |found| found.end());
     let (prefix, rest) = line.split_at(split);
     let word = rest.split(char::is_whitespace).next().unwrap_or_default();
-    let name = word.rsplit('/').next().unwrap_or_default().to_lowercase();
+    let name = base_name(word).to_lowercase();
     match client_named(&name) {
         Some(client) => Some((prefix, rest, Some(client))),
         None => rest.starts_with('-').then_some((prefix, rest, None)),

@@ -1,5 +1,6 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::forms::ToggleVariant;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
@@ -18,7 +19,8 @@ use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, painted, text};
+use kira_ui::mark::{caps, mark, painted, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 
 use super::history::pairs;
@@ -272,8 +274,14 @@ impl GrpcView {
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
+            .text_scale(TextSize::Xs)
             .text_color(subtle)
-            .child(mark("grpc-message-offset", div().child(text(offset))))
+            .child(mark(
+                "grpc-message-offset",
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(offset)),
+            ))
             .child(div().child(text(size)))
             .on_click(move |_, _, cx| {
                 view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
@@ -333,8 +341,9 @@ impl GrpcView {
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
             let mut column = div().flex().flex_col().child(
                 div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, title, &[]))),
+                    .text_scale(TextSize::Xs)
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(caps(t(cx, title, &[]))),
             );
             if rows.is_empty() {
                 column = column.child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
@@ -346,8 +355,14 @@ impl GrpcView {
             column.children(rows.into_iter().map(|(name, value)| {
                 div()
                     .flex()
-                    .gap(px(lengths::S_3))
-                    .child(div().flex_none().w(px(160.0)).child(text(name)))
+                    .gap(px(lengths::S_5))
+                    .font_family("JetBrains Mono")
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(name)),
+                    )
                     .child(div().flex_1().min_w_0().child(text(value)))
             }))
         };
@@ -409,6 +424,7 @@ impl GrpcView {
             mark(
                 testid,
                 div()
+                    .text_scale(TextSize::Xs)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(value)),
             )
@@ -536,11 +552,7 @@ impl GrpcView {
         notes
     }
 
-    pub(super) fn response_pane(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    pub(super) fn response_pane(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let pane = match self.core.state.response_pane {
             ResponsePane::Messages => "messages",
             ResponsePane::Metadata => "metadata",
@@ -559,6 +571,7 @@ impl GrpcView {
                 ("history", t(cx, common::MODULE_HISTORY_LABEL, &[])),
             ],
             pane,
+            ToggleVariant::Default,
             move |value, window, cx| {
                 let next = match value {
                     "metadata" => ResponsePane::Metadata,
@@ -570,8 +583,6 @@ impl GrpcView {
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let bar = plain_bar()
             .children(self.status_items(cx))

@@ -26,7 +26,7 @@ use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{SearchField, header_button, row_height};
+use kira_core::view::tree_panel::{SearchField, header_button, rename_field, row_height};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -54,7 +54,7 @@ use kira_wire::scripts::{
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::data::Automations;
+use super::data::{Automations, observe_scripts};
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{self, TabKey, Win};
 use super::live::LiveRuns;
@@ -153,9 +153,7 @@ impl SidePanel {
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe(&win.stores.tabs, |_, _, cx| cx.notify()),
         ];
-        if let Some(scripts) = Shared::<CustomScripts>::try_get(cx) {
-            subscriptions.push(cx.observe(&scripts, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_scripts(cx));
         subscriptions.push(cx.observe_in(&mode, window, |this, _, window, cx| {
             this.hold_chords(window, cx);
         }));
@@ -384,38 +382,20 @@ impl SidePanel {
     }
 
     fn start_rename(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let panel = cx.weak_entity();
-        let cancelled = panel.clone();
         let label = t(cx, common::COLLECTION_LABEL, &[]);
         let old = name.to_owned();
-        let editor = cx.new(|cx| {
-            InlineEdit::new(
-                "script-collection-rename-input",
-                label,
-                &old.clone(),
-                move |next, _, cx: &mut App| {
-                    let (next, old) = (next.to_owned(), old.clone());
-                    panel
-                        .update(cx, |this, cx| this.rename(&old, next, cx))
-                        .ok();
-                    Task::ready(Ok(()))
-                },
-                move |_, cx| {
-                    cancelled
-                        .update(cx, |this, cx| {
-                            this.renaming = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
-        let focused = editor.clone();
-        window.defer(cx, move |window, cx| {
-            focused.update(cx, |editor, cx| editor.focus(window, cx));
-        });
+        let editor = rename_field(
+            "script-collection-rename-input",
+            label,
+            name,
+            move |this: &mut Self, next, cx| this.rename(&old, next.to_owned(), cx),
+            |this: &mut Self, cx| {
+                this.renaming = None;
+                cx.notify();
+            },
+            window,
+            cx,
+        );
         self.renaming = Some((name.to_owned(), editor));
         cx.notify();
     }

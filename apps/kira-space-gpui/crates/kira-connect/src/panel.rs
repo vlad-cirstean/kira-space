@@ -5,8 +5,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Empty, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
-    div, px,
+    ParentElement as _, Pixels, Point, Render, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block_beside;
@@ -442,23 +441,17 @@ impl TreePanel for ProjectPanel {
             .into_any_element()
     }
 
-    fn list(&self) -> &ListHandle {
-        &self.list
-    }
-
-    fn key_at(&self, index: usize) -> Option<SharedString> {
-        self.rows.get(index).map(|r| r.key.clone().into())
-    }
+    kira_core::tree_row_keys!();
 
     fn select(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {
         self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
     }
 
-    /// Double click and Enter: open a tab, else expand or collapse.
     fn focused(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.select(key, window, cx);
     }
 
+    /// Double click and Enter: open a tab, else expand or collapse.
     fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.row(key).cloned() else {
             return;

@@ -515,6 +515,7 @@ impl TabsStore {
             .position(|t| t.id == id)
             .unwrap_or(0);
         self.tabs.remove(index);
+        self.reveals.remove(id);
         self.drop_all_pages(id, cx);
         cx.emit(TabsEvent::Closed { id: id.to_owned() });
         self.remove_from_preview_cohort(&key, id);
@@ -674,6 +675,7 @@ impl TabsStore {
         cx: &mut Context<Self>,
     ) {
         for id in ids {
+            self.reveals.remove(id);
             self.drop_all_pages(id, cx);
             cx.emit(TabsEvent::Closed { id: id.clone() });
             if let Some(key) = cohort_key {

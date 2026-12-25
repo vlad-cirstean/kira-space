@@ -7,12 +7,12 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Empty, Entity, InteractiveElement as _,
     IntoElement as _, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, SharedString,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    Styled as _, Subscription, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::search_field;
+use kira_ui::forms::{InlineEdit, search_field};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
@@ -26,6 +26,56 @@ use crate::shortcuts::{Scope, Shortcut, ShortcutId, chord};
 use crate::text::t;
 
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(150);
+
+/// [`TreePanel::list`] and [`TreePanel::key_at`] over `list` and keyed `rows` fields.
+#[macro_export]
+macro_rules! tree_row_keys {
+    () => {
+        fn list(&self) -> &::kira_ui::list::ListHandle {
+            &self.list
+        }
+
+        fn key_at(&self, index: usize) -> Option<::gpui::SharedString> {
+            self.rows.get(index).map(|r| r.key.clone().into())
+        }
+    };
+}
+
+/// An inline rename field over a row, focused once it is drawn.
+pub fn rename_field<V: 'static>(
+    testid: &'static str,
+    label: impl Into<SharedString>,
+    value: &str,
+    commit: impl Fn(&mut V, &str, &mut Context<V>) + 'static,
+    cancel: impl Fn(&mut V, &mut Context<V>) + 'static,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> Entity<InlineEdit> {
+    let panel = cx.weak_entity();
+    let cancelled = panel.clone();
+    let label = label.into();
+    let editor = cx.new(|cx| {
+        InlineEdit::new(
+            testid,
+            label,
+            value,
+            move |name, _, cx: &mut App| {
+                panel.update(cx, |this, cx| commit(this, name, cx)).ok();
+                Task::ready(Ok(()))
+            },
+            move |_, cx: &mut App| {
+                cancelled.update(cx, |this, cx| cancel(this, cx)).ok();
+            },
+            window,
+            cx,
+        )
+    });
+    let focused = editor.clone();
+    window.defer(cx, move |window, cx| {
+        focused.update(cx, |editor, cx| editor.focus(window, cx));
+    });
+    editor
+}
 
 pub trait TreePanel: PanelSearch {
     /// Alt+Up, Alt+Down and a drag of one row onto another call [`TreePanel::reorder`].
@@ -88,13 +138,17 @@ fn at_row<V: TreePanel>(
         .ok();
 }
 
-/// The row height of the settings' density.
-pub fn row_height(cx: &App) -> Pixels {
+/// The density the Appearance setting names.
+pub fn density(cx: &App) -> Density {
     match SettingsStore::get(cx).appearance.row_density.as_str() {
         "compact" => Density::Compact,
         _ => Density::Comfortable,
     }
-    .row_height()
+}
+
+/// The row height of the settings' density.
+pub fn row_height(cx: &App) -> Pixels {
+    density(cx).row_height()
 }
 
 /// `rows` as a tree at the settings' row height, with its key context and its menu on the empty

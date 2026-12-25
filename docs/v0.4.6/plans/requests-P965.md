@@ -6,9 +6,13 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 - `kira-ui` `SuggestField`, `form_input`, `search_field`: data font and placeholder size and inset as the web's; placeholder of the matrix new-name and filter inputs draws 1.5 px smaller and 10 px right. Looks `*variables*`, `http-request-view`. Open.
 - `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Open.
-- `kira-ui` `FieldTable`: row height (web params row 20 px, GPUI about 33 px). Look `http-request-view`. Open.
+- `kira-ui` `FieldTable`: cells mark the bordered box where the web marks the inner textarea under `field-box`. Look `http-request-view`. Open (row height, data font fixed).
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
-- `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
+- L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
+  matrix env picker and column chips, request view root 3 px taller than web (shell).
+- L4 pictures: all 16 states read. Further open differences, by owner:
+  `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
+  variables view target picker (caret before label, no border); `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
 
 ## L1 data
 
@@ -132,4 +136,4 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 - The 90 ms find key did not reproduce on the tip. Fix anyway: only matches near the view and the current one are decorated.
 - Diff 5 MB memory ~970 MiB: open, owner decision. No limit exists in `limits.json`. `prepare` frees its patch and comparison; the lines, highlight spans and rows that stay are held by vendored `gpui-component` `DiffState`, outside `kira-editor`. Share per part not measured. A cut needs a change in the vendored library, or no highlighting above a size (a behaviour change).
 - Terminal, log and start are within limits. Graph and idle belong to B1, not run here.
-- `grid` same-cost rule failed on the tip once: draw p50 at 456 px per frame 6.90 ms (100k rows) against 8.15 ms (1M rows), allowed difference 1 ms. `kira-grid`, not this task; open.
+- `grid` same-cost rule (456 px per frame, 100k 6.90 ms against 1M 8.15 ms): noise, not `kira-grid`. Rerun on tip `a6640f9ff6`, `draw_p50_ms` per run, other writers active (load 0.3 to 3.2). 100k: 6.49, 7.75, 7.66, 7.22, 7.35, median 7.35. 1M: 6.88, 10.26, 7.43, 7.42, median 7.43. Medians differ by 0.08 ms. One size alone spreads 1.26 ms (100k) and 3.38 ms (1M), more than the 1 ms allowed. The case draws the same rows at both sizes: 660 frames reach about row 10,700, and column widths come from the first rows. Limit unchanged; a failure on a loaded machine needs a rerun.

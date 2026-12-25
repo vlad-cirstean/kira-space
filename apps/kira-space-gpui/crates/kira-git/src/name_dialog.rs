@@ -18,7 +18,7 @@ use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitpreflight::StashBranchPreflight;
 
-use crate::dialogs::{closable, close_on_success, flag_box};
+use crate::dialogs::{closable, close_on_success, flag_box, keep_latest};
 use crate::ref_menu::Ask;
 use crate::repo_settings::Closed;
 
@@ -105,19 +105,13 @@ impl NameDialog {
         else {
             return;
         };
-        let asked = self.preview;
-        cx.spawn(async move |this, cx| {
-            let answer = task.await.ok();
-            this.update(cx, |this, cx| {
-                // A slow answer to an older name says nothing about this one.
-                if this.preview == asked {
-                    this.preflight = answer;
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        keep_latest(
+            task,
+            self.preview,
+            |this: &Self| this.preview,
+            |this, answer| this.preflight = answer,
+            cx,
+        );
     }
 
     fn verdict(&self, cx: &Context<Self>) -> Verdict {

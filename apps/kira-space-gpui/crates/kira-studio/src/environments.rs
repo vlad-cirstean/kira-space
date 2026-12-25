@@ -4,6 +4,7 @@ pub mod config_form;
 pub mod file_form;
 pub mod matrix;
 
+use kira_core::text::base_name;
 use kira_wire::model::Environment;
 
 /// No environment: what every consumer starts with.
@@ -44,7 +45,7 @@ pub fn resolve_environment_id(
 
 /// The name a variables file goes by when its own is unread: the file's stem.
 pub fn environment_name(file: &str) -> String {
-    let base = file.rsplit('/').next().unwrap_or(file);
+    let base = base_name(file);
     base.strip_suffix(".yaml")
         .or_else(|| base.strip_suffix(".yml"))
         .unwrap_or(base)

@@ -14,6 +14,7 @@ use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::settings_dialog;
+use crate::status::popover_row;
 
 pub(crate) struct HostIndicator {
     key: String,
@@ -46,12 +47,7 @@ impl HostIndicator {
             .all(cx)
             .iter()
             .map(|host| {
-                let line = div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_1))
+                let line = popover_row()
                     .child(state_dot(&host.state, cx))
                     .child(
                         div()

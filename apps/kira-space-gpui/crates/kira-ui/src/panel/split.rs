@@ -31,6 +31,8 @@ pub struct SplitPane {
     pub divider_label: Option<SharedString>,
     /// Test id of that divider, in place of the group's numbered one.
     pub divider_testid: Option<SharedString>,
+    /// Test id of the pane, in place of the group's numbered one.
+    pub testid: Option<SharedString>,
 }
 
 /// What an arrow key moves a focused divider by.
@@ -47,6 +49,7 @@ impl SplitPane {
             visible: true,
             divider_label: None,
             divider_testid: None,
+            testid: None,
         }
     }
 
@@ -59,6 +62,12 @@ impl SplitPane {
     #[must_use]
     pub fn divider_testid(mut self, testid: impl Into<SharedString>) -> Self {
         self.divider_testid = Some(testid.into());
+        self
+    }
+
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
         self
     }
 
@@ -253,7 +262,7 @@ fn divider(
         .when(focus.is_focused(window), |el| el.bg(colours::FOCUS.hsla()));
     let el = match axis {
         Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
-        Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
+        Axis::Vertical => el.left_0().right_0().bottom_0().h(px(2.0)),
     };
     let mut marked = mark(id, el)
         .focus(&focus)
@@ -404,7 +413,11 @@ impl RenderOnce for SplitPanes {
                     Axis::Horizontal => el.pr(px(line)),
                     Axis::Vertical => el.pb(px(line)),
                 })
-                .child(mark(format!("{}-pane-{index}", self.testid), content))
+                .child(mark(
+                    pane.testid
+                        .unwrap_or_else(|| format!("{}-pane-{index}", self.testid).into()),
+                    content,
+                ))
                 .children(divider);
             group = group.child(panel.child(slot));
         }

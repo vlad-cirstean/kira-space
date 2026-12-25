@@ -22,8 +22,8 @@ use serde::Deserialize;
 use super::exec::{self, View};
 use super::exec_card::ExecCard;
 use super::kinds::{
-    KeptRow, Removed, Request, RequestView, client_where, request_box, result_verdict, send_labels,
-    staged_list, staged_rows, toggling, unreadable, where_data,
+    KeptRow, Removed, Request, RequestView, client_where, held_result, request_box, result_verdict,
+    send_labels, staged_list, staged_rows, toggling, unreadable, where_data,
 };
 
 #[derive(Default, Deserialize)]
@@ -73,9 +73,7 @@ fn parse(item: &Item) -> Option<Payload> {
 pub(super) struct ExecResponse;
 
 impl ApprovalKind for ExecResponse {
-    fn operation(&self, _: &Item, cx: &App) -> SharedString {
-        t(cx, common::FIELD_RESULT_LABEL, &[]).into()
-    }
+    held_result!();
 
     fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
         let read = parse(item)?.effect == "read";
@@ -95,10 +93,6 @@ impl ApprovalKind for ExecResponse {
         }
         out.retain(|part| part.text.as_ref() != item.target.name);
         out
-    }
-
-    fn labels(&self, _: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
-        Some(send_labels(cx))
     }
 
     fn content(

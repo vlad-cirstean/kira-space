@@ -4,12 +4,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, ClipboardItem, Context, Entity, IntoElement, ParentElement as _, Pixels,
-    Point, Render, SharedString, Styled as _, Subscription, Task, WeakEntity, Window, WindowId,
-    div, px,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
+    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Task,
+    WeakEntity, Window, WindowId, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
+use kira_core::behaviour::query::Needle;
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
 use kira_core::mode::ModeStore;
@@ -32,15 +33,16 @@ use kira_git_state::client::GitWindow;
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_git_state::worktrees::Worktrees;
-use kira_i18n::messages::catalog::{common, git, space};
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::forms::{InlineEdit, search_field};
 use kira_ui::list::{ListHandle, ListRow};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
@@ -195,14 +197,14 @@ impl RepoList {
 
     /// The top-level repositories, the hidden ones on request.
     fn shown(&self, cx: &App) -> Vec<CodeRepo> {
-        let query = self.search.read(cx).value().trim().to_lowercase();
+        let needle = Needle::new(&self.search.read(cx).value());
         let repos = self.repos.read(cx);
         repos
             .records
             .iter()
             .filter(|r| !repos.is_nested(&r.id))
             .filter(|r| self.show_hidden || !r.hidden)
-            .filter(|r| !self.searching || r.name.to_lowercase().contains(&query))
+            .filter(|r| !self.searching || needle.matches(&r.name))
             .cloned()
             .collect()
     }
@@ -753,6 +755,19 @@ impl TreePanel for RepoList {
     }
 }
 
+/// The side panel's centred "nothing here" view.
+fn panel_empty(hint: Message, cx: &App) -> AnyElement {
+    div()
+        .flex_1()
+        .min_h_0()
+        .child(
+            empty_state(t(cx, hint, &[]))
+                .icon("source-control")
+                .fill(true),
+        )
+        .into_any_element()
+}
+
 fn remove(view: WeakEntity<RepoList>, id: String, cx: &mut App) -> Task<Result<(), String>> {
     let args = CodeWorkspaceIdArgs { id: id.clone() };
     let call = client::call(CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
@@ -869,9 +884,13 @@ impl RepoList {
             .clone()
             .and_then(|id| self.review_of(&id, window, cx));
         let header = self.header(cx);
-        let body = match view {
-            Some(view) => view.into_any_element(),
-            None => empty_state(t(cx, git::REVIEW_NO_REPO_EMPTY_HINT, &[])).into_any_element(),
+        let body = if self.repos.read(cx).records.is_empty() {
+            panel_empty(space::REPO_PANEL_IMPORT_PROMPT_EMPTY_HINT, cx)
+        } else {
+            view.map_or_else(
+                || panel_empty(space::REPO_NO_REPO_OPEN_EMPTY, cx),
+                IntoElement::into_any_element,
+            )
         };
         div()
             .flex()
@@ -976,12 +995,7 @@ impl RepoList {
             .text_size(px(lengths::FONT_SIZE))
             .child(self.header(cx));
         if records {
-            return panel.child(
-                div()
-                    .p(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, space::REPO_PANEL_IMPORT_PROMPT_EMPTY_HINT, &[]))),
-            );
+            return panel.child(panel_empty(space::REPO_PANEL_IMPORT_PROMPT_EMPTY_HINT, cx));
         }
         if self.searching {
             panel = panel.child(div().flex_none().p(px(lengths::S_2)).child(search_field(

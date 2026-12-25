@@ -291,6 +291,8 @@ impl EnvironmentsView {
             .h_full()
             .min_w_0()
             .px(px(lengths::S_4))
+            .border_r_1()
+            .border_color(colours::BORDER.hsla())
             .focus_visible(|s| s.border_1().border_color(colours::ACCENT.hsla()))
             .on_click(cx.listener(move |this, _, window, cx| {
                 // A click inside the open field bubbles here; moving focus would close it.
@@ -418,7 +420,7 @@ impl EnvironmentsView {
                 let revealed = self.revealed.get(&key).filter(|_| visible);
                 let value = match revealed {
                     Some(value) => mono(value.to_owned()).flex_1().into_any_element(),
-                    None => mark("matrix-cell-masked", mono(MASK.to_owned()))
+                    None => mark("matrix-masked", mono(MASK.to_owned()))
                         .data("slot", "masked-value")
                         .into_any_element(),
                 };

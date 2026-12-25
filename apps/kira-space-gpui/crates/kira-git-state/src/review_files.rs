@@ -11,11 +11,13 @@ use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::git;
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitrpc;
-use kira_wire::gitsession::{ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus};
+use kira_wire::gitsession::{
+    RangeFilesResult, ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus,
+};
 
 use crate::client::GitWindow;
 use crate::review_repaint::{MarkScope, Repaint, ReviewRepaint};
-use crate::scope::{RefsFollower, on_refs_changed, reading, request};
+use crate::scope::{RefsFollower, TargetListing, on_refs_changed, request, target_slots};
 
 const RELOAD_COALESCE: Duration = Duration::from_millis(250);
 
@@ -72,18 +74,13 @@ enum Mark {
 /// The new status of each marked path, or the error and whether the list must be read again.
 type Marked = Result<Vec<(String, ReviewFileStatus)>, (String, bool)>;
 
-/// Marks lines of one file from its diff, and tells the other review surfaces once it lands.
-pub fn mark_lines(
+/// Marks lines of one file, and tells the other review surfaces once it lands.
+fn marked_lines(
     window: &Entity<GitWindow>,
     params: gitrpc::ReviewMarkParams,
     cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let repaint = Repaint::Mark {
-        scope: MarkScope::Commit,
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-        paths: vec![params.path.clone()],
-    };
+) -> Task<Result<gitrpc::ReviewMarkResult, CallError>> {
+    let repaint = marked_paths(&params.repo_id, &params.branch, vec![params.path.clone()]);
     let call = request!(
         window,
         GIT_SERVICE_REVIEW_MARK,
@@ -92,10 +89,30 @@ pub fn mark_lines(
         cx
     );
     cx.spawn(async move |cx| {
-        call.await?;
+        let result = call.await?;
         cx.update(|cx| ReviewRepaint::emit(repaint, cx));
-        Ok(())
+        Ok(result)
     })
+}
+
+fn marked_paths(repo_id: &str, branch: &str, paths: Vec<String>) -> Repaint {
+    Repaint::Mark {
+        scope: MarkScope::Commit,
+        repo_id: repo_id.to_owned(),
+        branch: branch.to_owned(),
+        paths,
+    }
+}
+
+/// Marks lines of one file from its diff.
+pub fn mark_lines(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewMarkParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let marked = marked_lines(window, params, cx);
+    cx.background_executor()
+        .spawn(async move { marked.await.map(|_| ()) })
 }
 
 pub struct ReviewFiles {
@@ -130,6 +147,35 @@ impl RefsFollower for ReviewFiles {
     fn refs_moved(&mut self, cx: &mut Context<Self>) {
         self.reload_timer
             .call(cx, |this: &mut Self, cx| this.reload(cx));
+    }
+}
+
+impl TargetListing for ReviewFiles {
+    type Target = Target;
+    type Read = RangeFilesResult;
+
+    target_slots!();
+
+    fn fetch(&self, target: Target, cx: &mut Context<Self>) -> Task<Result<Self::Read, CallError>> {
+        let params = gitrpc::ReviewFilesParams {
+            repo_id: target.repo_id,
+            branch: target.branch,
+            base: target.base,
+        };
+        request!(
+            self.window,
+            GIT_SERVICE_REVIEW_FILES,
+            GitReviewFilesArgs,
+            params,
+            cx
+        )
+    }
+
+    fn listed(&mut self, read: Self::Read, cx: &mut Context<Self>) {
+        self.files = read.files;
+        self.branch_tip = read.branch_tip;
+        self.merge_base = read.merge_base;
+        self.refresh_selected(cx);
     }
 }
 
@@ -208,47 +254,17 @@ impl ReviewFiles {
         self.marking = None;
         self.queue.clear();
         self.last_queued = None;
-        self.target = target;
         self.files.clear();
         self.branch_tip.clear();
         self.merge_base.clear();
-        self.load_error = None;
         self.mark_error = None;
         self.selected = None;
         self.clear_diff();
-        self.reload(cx);
-        cx.notify();
+        self.retarget(target, cx);
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(target) = self.target.clone() else {
-            return;
-        };
-        let params = gitrpc::ReviewFilesParams {
-            repo_id: target.repo_id,
-            branch: target.branch,
-            base: target.base,
-        };
-        let call = request!(
-            self.window,
-            GIT_SERVICE_REVIEW_FILES,
-            GitReviewFilesArgs,
-            params,
-            cx
-        );
-        self.loading = Some(reading(call, cx, |this: &mut Self, read, cx| {
-            this.loading = None;
-            match read {
-                Ok(read) => {
-                    this.files = read.files;
-                    this.branch_tip = read.branch_tip;
-                    this.merge_base = read.merge_base;
-                    this.load_error = None;
-                    this.refresh_selected(cx);
-                }
-                Err(error) => this.load_error = Some(error),
-            }
-        }));
+        self.read_target(cx);
     }
 
     fn refresh_selected(&mut self, cx: &mut Context<Self>) {
@@ -476,19 +492,14 @@ impl ReviewFiles {
                     reviewed,
                     ranges,
                 };
-                let call = request!(
-                    self.window,
-                    GIT_SERVICE_REVIEW_MARK,
-                    GitReviewMarkArgs,
-                    params,
-                    cx
-                );
+                let call = marked_lines(&self.window, params, cx);
                 cx.spawn(async move |_, _| match call.await {
                     Ok(result) => Ok(vec![(path, result.review)]),
                     Err(error) => Err((error.to_string(), false)),
                 })
             }
             Mark::Many { paths, reviewed } => {
+                let repaint = marked_paths(&target.repo_id, &target.branch, paths.clone());
                 let params = gitrpc::ReviewMarkManyParams {
                     repo_id: target.repo_id,
                     branch: target.branch,
@@ -502,12 +513,15 @@ impl ReviewFiles {
                     params,
                     cx
                 );
-                cx.spawn(async move |_, _| match call.await {
-                    Ok(result) => Ok(result
-                        .results
-                        .into_iter()
-                        .map(|r| (r.path, r.review))
-                        .collect()),
+                cx.spawn(async move |_, cx| match call.await {
+                    Ok(result) => {
+                        cx.update(|cx| ReviewRepaint::emit(repaint, cx));
+                        Ok(result
+                            .results
+                            .into_iter()
+                            .map(|r| (r.path, r.review))
+                            .collect())
+                    }
                     Err(error) => Err((error.to_string(), true)),
                 })
             }

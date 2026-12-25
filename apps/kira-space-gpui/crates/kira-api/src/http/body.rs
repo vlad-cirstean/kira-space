@@ -18,11 +18,12 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_studio::beautify;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Choice, SelectSize, ToggleItem, form_select, toggle_group};
+use kira_ui::forms::{Choice, SelectSize, ToggleVariant, form_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
+use super::pane::segmented;
 use super::view::HttpView;
 use crate::request::{BodySource, SharedScope, remove_button};
 
@@ -230,11 +231,7 @@ impl HttpView {
     pub(super) fn body_pane(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.core.state;
         let mode = state.body_mode;
-        let item = |value: &'static str, label| ToggleItem {
-            value: value.into(),
-            label: t(cx, label, &[]).into(),
-            icon: None,
-        };
+        let item = |value: &'static str, label| (value, t(cx, label, &[]));
         let items = vec![
             item("none", common::STATE_NONE_OPTION),
             item("formdata", studio::HTTP_BODY_MODE_FORMDATA_LABEL),
@@ -246,14 +243,18 @@ impl HttpView {
         ];
         let view = cx.weak_entity();
         let shown = mode_value(state);
-        let group = toggle_group("http-body-mode", items, vec![shown.into()]).on_change(
-            move |values, window, cx| {
-                let Some(picked) = values.iter().find(|v| v.as_ref() != shown) else {
+        let group = segmented(
+            "http-body-mode",
+            "http-body-mode",
+            items,
+            shown,
+            ToggleVariant::Outline,
+            move |picked, window, cx| {
+                if picked == shown {
                     return;
-                };
-                let picked = picked.clone();
+                }
                 view.update(cx, |view, cx| {
-                    view.change(window, cx, |state| pick_mode(state, &picked));
+                    view.change(window, cx, |state| pick_mode(state, picked));
                 })
                 .ok();
             },

@@ -21,7 +21,7 @@ use kira_studio::{Connections, console_defaults, definition, path};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
-use kira_ui::forms::{ToggleItem, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
@@ -30,10 +30,10 @@ use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDesc
 use kira_wire::model::{ObjectDefinition, ObjectMeta, TabRecord};
 use serde_json::json;
 
-use crate::run_state::{observe_ops, run_state};
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::{self, Title, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::view::run_state::{observe_ops, run_state};
 use kira_studio::tree::reveal_menu;
 
 pub(crate) const KIND: &str = "definition";
@@ -366,8 +366,10 @@ impl DefinitionView {
         ];
         let pane = {
             let view = view.clone();
-            toggle_group("definition-pane", panes, vec![self.pane.into()]).on_change(
-                move |next, window, cx| {
+            toggle_group("definition-pane", panes, vec![self.pane.into()])
+                .variant(ToggleVariant::Outline)
+                .size(ToggleSize::Kira)
+                .on_change(move |next, window, cx| {
                     let next = match next.first().map(SharedString::as_ref) {
                         Some("source") => "source",
                         Some(_) => "structure",
@@ -375,8 +377,7 @@ impl DefinitionView {
                         None => return,
                     };
                     view.update(cx, |view, cx| view.set_pane(next, window, cx));
-                },
-            )
+                })
         };
         let search_tip = if self.pane == "source" {
             studio::DEFINITION_SEARCH_SOURCE_TOOLTIP

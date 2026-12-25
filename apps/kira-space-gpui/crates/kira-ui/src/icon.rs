@@ -39,6 +39,7 @@ pub fn codicon(name: &str) -> Option<&'static [u8]> {
 pub struct KiraIcon {
     name: SharedString,
     spinning: bool,
+    marked: bool,
     size: f32,
 }
 
@@ -47,6 +48,7 @@ pub fn icon(name: impl Into<SharedString>) -> KiraIcon {
     KiraIcon {
         name: name.into(),
         spinning: false,
+        marked: true,
         size: lengths::ICON_BOX,
     }
 }
@@ -55,6 +57,12 @@ impl KiraIcon {
     #[must_use]
     pub fn spinning(mut self, spinning: bool) -> Self {
         self.spinning = spinning;
+        self
+    }
+
+    /// Draws the glyph with no icon mark, where the web twin's SVG is not a codicon.
+    pub(crate) fn unmarked(mut self) -> Self {
+        self.marked = false;
         self
     }
 
@@ -88,15 +96,15 @@ impl RenderOnce for KiraIcon {
         } else {
             glyph.into_any_element()
         };
-        let marked = mark(
-            ICON_TESTID,
-            div().size(px(self.size)).flex_none().child(drawn),
-        )
-        .data("icon", self.name);
+        let boxed = div().size(px(self.size)).flex_none().child(drawn);
+        if !self.marked {
+            return boxed.into_any_element();
+        }
+        let marked = mark(ICON_TESTID, boxed).data("icon", self.name);
         if self.spinning {
-            marked.spinning(true)
+            marked.spinning(true).into_any_element()
         } else {
-            marked
+            marked.into_any_element()
         }
     }
 }

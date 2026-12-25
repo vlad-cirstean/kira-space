@@ -106,9 +106,22 @@ pub(super) fn reviewed(body: &FileDiffBody, ranges: &[LineRange], line_count: i6
     read
 }
 
+/// The branch a source's comments are written on.
+pub struct Reviewing<'a> {
+    pub git: &'a Entity<GitWindow>,
+    /// The git repository's id.
+    pub repo_id: &'a str,
+    pub branch: &'a str,
+    /// Which marks the diff shows.
+    pub scope: MarkScope,
+}
+
 pub trait ReviewSource {
+    fn reviewing(&self) -> Reviewing<'_>;
     /// The branch under review, as texts name it.
-    fn branch(&self) -> &str;
+    fn branch(&self) -> &str {
+        self.reviewing().branch
+    }
     /// The commit a change request comment must match; `None` for uncommitted lines.
     fn tip(&self) -> Option<&str>;
     fn path(&self) -> &str;
@@ -121,10 +134,62 @@ pub trait ReviewSource {
     /// The comments of this file.
     fn comments(&self, cx: &mut App) -> Task<Result<Vec<CommentEntry>, String>>;
     fn add(&self, draft: Draft, cx: &mut App) -> Write;
-    fn edit(&self, id: String, body: String, kind: &'static str, cx: &mut App) -> Write;
-    fn set_state(&self, id: String, state: &'static str, cx: &mut App) -> Write;
-    fn remove(&self, id: String, cx: &mut App) -> Write;
-    fn concerns(&self, repaint: &Repaint) -> Option<Concern>;
+    fn edit(&self, id: String, body: String, kind: &'static str, cx: &mut App) -> Write {
+        let at = self.reviewing();
+        let params = gitrpc::ReviewCommentEditParams {
+            repo_id: at.repo_id.to_owned(),
+            branch: at.branch.to_owned(),
+            id,
+            body,
+            kind: kind.to_owned(),
+        };
+        let edited = review_comments::edit(at.git, params, cx);
+        said(edited, cx)
+    }
+    fn set_state(&self, id: String, state: &'static str, cx: &mut App) -> Write {
+        let at = self.reviewing();
+        let params = gitrpc::ReviewCommentSetStateParams {
+            repo_id: at.repo_id.to_owned(),
+            branch: at.branch.to_owned(),
+            id,
+            state: state.to_owned(),
+        };
+        let set = review_comments::set_state(at.git, params, cx);
+        said(set, cx)
+    }
+    fn remove(&self, id: String, cx: &mut App) -> Write {
+        let at = self.reviewing();
+        let params = gitrpc::ReviewCommentRemoveParams {
+            repo_id: at.repo_id.to_owned(),
+            branch: at.branch.to_owned(),
+            id,
+        };
+        let removed = review_comments::remove(at.git, params, cx);
+        said(removed, cx)
+    }
+    fn concerns(&self, repaint: &Repaint) -> Option<Concern> {
+        let at = self.reviewing();
+        match repaint {
+            Repaint::Mark {
+                scope,
+                repo_id,
+                branch,
+                paths,
+            } if *scope == at.scope
+                && repo_id == at.repo_id
+                && branch == at.branch
+                && paths.iter().any(|path| path == self.path()) =>
+            {
+                Some(Concern::Diff)
+            }
+            Repaint::Comments { repo_id, branch }
+                if repo_id == at.repo_id && branch == at.branch =>
+            {
+                Some(Concern::Comments)
+            }
+            _ => None,
+        }
+    }
 }
 
 /// The diff of two commits of a branch.
@@ -149,8 +214,13 @@ pub(super) fn said<E: std::fmt::Display + Send + 'static>(
 }
 
 impl ReviewSource for CommittedSource {
-    fn branch(&self) -> &str {
-        &self.branch
+    fn reviewing(&self) -> Reviewing<'_> {
+        Reviewing {
+            git: &self.git,
+            repo_id: &self.repo_id,
+            branch: &self.branch,
+            scope: MarkScope::Commit,
+        }
     }
 
     fn tip(&self) -> Option<&str> {
@@ -264,60 +334,5 @@ impl ReviewSource for CommittedSource {
         };
         let added = review_comments::add(&self.git, params, cx);
         said(added, cx)
-    }
-
-    fn edit(&self, id: String, body: String, kind: &'static str, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentEditParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-            body,
-            kind: kind.to_owned(),
-        };
-        let edited = review_comments::edit(&self.git, params, cx);
-        said(edited, cx)
-    }
-
-    fn set_state(&self, id: String, state: &'static str, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentSetStateParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-            state: state.to_owned(),
-        };
-        let set = review_comments::set_state(&self.git, params, cx);
-        said(set, cx)
-    }
-
-    fn remove(&self, id: String, cx: &mut App) -> Write {
-        let params = gitrpc::ReviewCommentRemoveParams {
-            repo_id: self.repo_id.clone(),
-            branch: self.branch.clone(),
-            id,
-        };
-        let removed = review_comments::remove(&self.git, params, cx);
-        said(removed, cx)
-    }
-
-    fn concerns(&self, repaint: &Repaint) -> Option<Concern> {
-        match repaint {
-            Repaint::Mark {
-                scope: MarkScope::Commit,
-                repo_id,
-                branch,
-                paths,
-            } if *repo_id == self.repo_id
-                && *branch == self.branch
-                && paths.contains(&self.path) =>
-            {
-                Some(Concern::Diff)
-            }
-            Repaint::Comments { repo_id, branch }
-                if *repo_id == self.repo_id && *branch == self.branch =>
-            {
-                Some(Concern::Comments)
-            }
-            _ => None,
-        }
     }
 }

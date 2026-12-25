@@ -10,7 +10,7 @@ use kira_wire::gitsession::CommentEntry;
 
 use crate::client::GitWindow;
 use crate::review_repaint::{Repaint, ReviewRepaint};
-use crate::scope::{follows_refs, on_refs_changed, reading, request};
+use crate::scope::{TargetListing, follows_refs, on_refs_changed, request, target_slots};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
@@ -56,81 +56,48 @@ fn written<T: 'static>(
     })
 }
 
-pub fn add(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentAddParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
+/// One write of a comment: the call, then the repaint of its branch.
+macro_rules! comment_write {
+    ($name:ident, $params:ident, $method:ident, $args:ident) => {
+        pub fn $name(
+            window: &Entity<GitWindow>,
+            params: gitrpc::$params,
+            cx: &mut App,
+        ) -> Task<Result<(), CallError>> {
+            let target = Target {
+                repo_id: params.repo_id.clone(),
+                branch: params.branch.clone(),
+            };
+            let call = request!(window, $method, $args, params, cx);
+            written(call, target, cx)
+        }
     };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_ADD,
-        GitReviewCommentAddArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
 }
 
-pub fn edit(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentEditParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_EDIT,
-        GitReviewCommentEditArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
-
-pub fn set_state(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentSetStateParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
-        GitReviewCommentSetStateArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
-
-pub fn remove(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentRemoveParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_REMOVE,
-        GitReviewCommentRemoveArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
+comment_write!(
+    add,
+    ReviewCommentAddParams,
+    GIT_SERVICE_REVIEW_COMMENT_ADD,
+    GitReviewCommentAddArgs
+);
+comment_write!(
+    edit,
+    ReviewCommentEditParams,
+    GIT_SERVICE_REVIEW_COMMENT_EDIT,
+    GitReviewCommentEditArgs
+);
+comment_write!(
+    set_state,
+    ReviewCommentSetStateParams,
+    GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
+    GitReviewCommentSetStateArgs
+);
+comment_write!(
+    remove,
+    ReviewCommentRemoveParams,
+    GIT_SERVICE_REVIEW_COMMENT_REMOVE,
+    GitReviewCommentRemoveArgs
+);
 
 /// Something was said; the view announces `ReviewComments::announcement`.
 pub struct Announced;
@@ -154,6 +121,21 @@ follows_refs!(ReviewComments, |this| this
     .target
     .as_ref()
     .map(|t| t.repo_id.as_str()));
+
+impl TargetListing for ReviewComments {
+    type Target = Target;
+    type Read = Vec<CommentEntry>;
+
+    target_slots!();
+
+    fn fetch(&self, target: Target, cx: &mut Context<Self>) -> Task<Result<Self::Read, CallError>> {
+        list(&self.window, target, String::new(), cx)
+    }
+
+    fn listed(&mut self, read: Self::Read, _: &mut Context<Self>) {
+        self.comments = read;
+    }
+}
 
 impl ReviewComments {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
@@ -216,40 +198,13 @@ impl ReviewComments {
     pub fn set_target(&mut self, target: Option<Target>, cx: &mut Context<Self>) {
         self.loading = None;
         self.writing = None;
-        self.target = target;
         self.comments.clear();
-        self.load_error = None;
         self.confirming_clear = false;
-        self.reload(cx);
-        cx.notify();
+        self.retarget(target, cx);
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(Target { repo_id, branch }) = self.target.clone() else {
-            return;
-        };
-        let params = gitrpc::ReviewCommentListParams {
-            repo_id,
-            branch,
-            at: String::new(),
-        };
-        let call = request!(
-            self.window,
-            GIT_SERVICE_REVIEW_COMMENT_LIST,
-            GitReviewCommentListArgs,
-            params,
-            cx
-        );
-        self.loading = Some(reading(call, cx, |this: &mut Self, read, _| {
-            this.loading = None;
-            match read {
-                Ok(read) => {
-                    this.comments = read.comments;
-                    this.load_error = None;
-                }
-                Err(error) => this.load_error = Some(error),
-            }
-        }));
+        self.read_target(cx);
     }
 
     pub fn remove(&mut self, id: String, cx: &mut Context<Self>) {
@@ -261,23 +216,14 @@ impl ReviewComments {
             branch: target.branch,
             id: id.clone(),
         };
-        let call = request!(
-            self.window,
-            GIT_SERVICE_REVIEW_COMMENT_REMOVE,
-            GitReviewCommentRemoveArgs,
-            params,
-            cx
-        );
+        // Its repaint reads the list again, here and in every open diff.
+        let call = remove(&self.window, params, cx);
         self.writing = Some(cx.spawn(async move |this, cx| {
             let done = call.await;
             this.update(cx, |this, cx| {
                 this.writing = None;
                 match done {
-                    Ok(_) => {
-                        this.comments.retain(|c| c.id != id);
-                        // The backend may re-anchor the others.
-                        this.reload(cx);
-                    }
+                    Ok(()) => this.comments.retain(|c| c.id != id),
                     Err(error) => this.announce(error.to_string(), cx),
                 }
                 cx.notify();
@@ -294,6 +240,10 @@ impl ReviewComments {
     pub fn clear(&mut self, cx: &mut Context<Self>) {
         let Some(target) = self.target.clone().filter(|_| self.writing.is_none()) else {
             return;
+        };
+        let repaint = Repaint::Comments {
+            repo_id: target.repo_id.clone(),
+            branch: target.branch.clone(),
         };
         let params = gitrpc::ReviewCommentClearParams {
             repo_id: target.repo_id,
@@ -320,6 +270,7 @@ impl ReviewComments {
                             &[("count", Arg::Count(cleared.removed))],
                         );
                         this.announce(text, cx);
+                        ReviewRepaint::emit(repaint, cx);
                     }
                     Err(error) => this.announce(error.to_string(), cx),
                 }

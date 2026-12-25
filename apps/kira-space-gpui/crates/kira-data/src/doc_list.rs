@@ -10,9 +10,9 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, ElementId, FocusHandle, HighlightStyle, KeyDownEvent,
-    MouseButton, MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size,
-    Window, div, px, size,
+    AnyElement, App, ClickEvent, Context, FocusHandle, HighlightStyle, KeyDownEvent, MouseButton,
+    MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div,
+    px, size,
 };
 use gpui_component::{ActiveTheme as _, VirtualListScrollHandle, v_virtual_list};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -27,6 +27,7 @@ use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
+use kira_ui::tree::twisty_button;
 use kira_ui::{mark, text};
 
 use crate::view::{copy_item, counted, say};
@@ -270,25 +271,8 @@ fn twisty(
     } else {
         ("chevron-right", say(common::ACTION_EXPAND_LABEL, cx))
     };
-    mark(
-        testid,
-        div()
-            .id(ElementId::Name(key.into()))
-            .role(Role::Button)
-            .aria_label(label)
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(TWISTY))
-            .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, window: &mut Window, cx: &mut App| {
-                cx.stop_propagation();
-                toggle(window, cx);
-            })
-            .child(icon(name).size(13.0)),
-    )
-    .into_any_element()
+    let glyph = icon(name).size(13.0).into_any_element();
+    twisty_button(testid, key, label, glyph, toggle)
 }
 
 fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
@@ -349,6 +333,8 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
             list_key(view, &rows, event, window, cx);
         }))
         .size_full()
+        // The web's list keeps its scrollbar's gutter.
+        .pr(px(12.0))
         .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
@@ -480,7 +466,11 @@ fn draw_row<V: DocList>(
                 .child(text(doc.id_label.clone())),
         ))
         .child(badge("document-field-count").label(fields))
-        .child(badge("document-byte-badge").label(format::bytes(doc.body.len() as f64)))
+        .child(
+            badge("document-byte-badge")
+                .data_font(true)
+                .label(format::bytes(doc.body.len() as f64)),
+        )
         .children(doc.truncated.then(|| {
             badge("document-truncated")
                 .label(say(studio::COMMON_TRUNCATED_STATUS, cx))

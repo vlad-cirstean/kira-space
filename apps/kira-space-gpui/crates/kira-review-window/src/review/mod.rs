@@ -12,7 +12,7 @@ mod submit;
 pub(crate) mod sync;
 mod working;
 
-use kira_review::review::{WindowReview, set_window_review};
+use kira_review::review::{WindowReview, clear_window_review, set_window_review};
 use std::rc::Rc;
 
 use crate::queries;
@@ -89,7 +89,12 @@ impl ReviewWindow {
         let board = queries::board(cx).ok();
         let repos = queries::repos(cx).ok();
         let tabs = win.stores.tabs.entity_id();
-        cx.on_release(move |_, cx| route::clear(tabs, cx)).detach();
+        let key = win.key.clone();
+        cx.on_release(move |_, cx| {
+            route::clear(tabs, cx);
+            clear_window_review(&key, cx);
+        })
+        .detach();
         let mut subscriptions = vec![
             cx.observe(&win.stores.tabs, |this, _, cx| this.follow(cx)),
             cx.observe_window_activation(window, |this, window, cx| {
