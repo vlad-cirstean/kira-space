@@ -4,15 +4,16 @@ use gpui_component::v_flex;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
+use kira_ui::controls::subtle;
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::colours;
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
+    AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Div, Entity, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _,
@@ -532,13 +533,7 @@ impl ReviewView {
                 .child(head_icon("git-branch"))
                 .child(branch_name(branch))
                 .child(head_icon("arrow-swap"))
-                .child(mark(
-                    "review-base-name",
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(base.unwrap_or_default())),
-                ))
+                .child(mark("review-base-name", ref_name(base.unwrap_or_default())))
         } else {
             self.sides(branch, base, cx)
         };
@@ -564,7 +559,12 @@ impl ReviewView {
                 common::DOT_PAIR_LABEL,
                 &[("first", commits.into()), ("second", files.into())],
             );
-            row = row.child(muted(summary));
+            row = row.child(
+                subtle(summary)
+                    .text_scale(TextSize::Sm)
+                    .ml_auto()
+                    .truncated(Truncate::End),
+            );
         }
         row
     }
@@ -831,7 +831,12 @@ fn reason_label(reason: &Reason) -> Option<Message> {
 }
 
 fn branch_name(branch: SharedString) -> impl IntoElement {
-    mark("review-branch-name", clipped(branch))
+    mark("review-branch-name", ref_name(branch))
+}
+
+/// A ref in the head: the data font, cut when the row is short.
+fn ref_name(name: impl Into<SharedString>) -> Div {
+    clipped(name.into()).font_data().text_scale(TextSize::Md)
 }
 
 /// A head glyph, at the web's edge and ink.

@@ -9,8 +9,9 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, App, ElementId, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled,
+    Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -730,6 +731,7 @@ pub struct Disclosure {
     meta: bool,
     underlined: bool,
     heading: bool,
+    section: bool,
     open: bool,
     fill: bool,
     shrink: bool,
@@ -746,6 +748,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         meta: false,
         underlined: false,
         heading: false,
+        section: false,
         open: false,
         fill: false,
         shrink: false,
@@ -759,6 +762,14 @@ impl Disclosure {
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// The head of a list section: padded, small and medium weight, over a body that sets its
+    /// own spacing.
+    #[must_use]
+    pub fn section(mut self) -> Self {
+        self.section = true;
         self
     }
 
@@ -843,7 +854,7 @@ impl RenderOnce for Disclosure {
             .w_full()
             .min_w_0()
             .cursor_default()
-            .text_scale(if self.meta || self.heading {
+            .text_scale(if self.meta || self.heading || self.section {
                 TextSize::Sm
             } else {
                 TextSize::Md
@@ -858,6 +869,12 @@ impl RenderOnce for Disclosure {
             .when(self.heading, |el| {
                 el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
+            .when(self.section, |el| {
+                el.px(px(lengths::S_4))
+                    .py(px(lengths::S_2))
+                    .gap(px(lengths::S_3))
+                    .font_weight(FontWeight::MEDIUM)
+            })
             .focus_ring()
             .child(
                 // The part a spec presses, as the web's collapsible names it.
@@ -866,7 +883,11 @@ impl RenderOnce for Disclosure {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(lengths::S_2))
+                        .gap(px(if self.section {
+                            lengths::S_3
+                        } else {
+                            lengths::S_2
+                        }))
                         .when(self.underlined, |el| {
                             el.underline().text_decoration_color(colours::BORDER.hsla())
                         })
@@ -894,7 +915,7 @@ impl RenderOnce for Disclosure {
             .when_some(self.aside, |el, aside| {
                 el.child(div().flex_1().min_w_0().child(aside))
             });
-        let (fill, shrink) = (self.fill, self.shrink);
+        let (fill, shrink, section) = (self.fill, self.shrink, self.section);
         let body = SharedString::from(format!("{}-body", self.testid));
         // A header alone takes no body room.
         let has_body = open && !self.children.is_empty();
@@ -910,8 +931,7 @@ impl RenderOnce for Disclosure {
                     .flex_col()
                     .when(fill || shrink, |el| el.min_h_0())
                     .when(fill, |el| el.flex_1())
-                    .gap(px(lengths::S_4))
-                    .pt(px(lengths::S_2))
+                    .when(!section, |el| el.gap(px(lengths::S_4)).pt(px(lengths::S_2)))
                     .children(self.children);
                 if shrink {
                     el.child(content.id(body).overflow_y_scroll().thumbs())

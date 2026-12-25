@@ -4,6 +4,7 @@
 use gpui_component::v_flex;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
@@ -230,6 +231,7 @@ impl ReviewView {
         let rows = self.working.tree.read(cx).row_count();
         let this = cx.weak_entity();
         let section = disclosure("review-working-header")
+            .section()
             .label(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[]))
             .glyph("edit", colours::WARN.hsla())
             .open(self.working.open)
@@ -243,7 +245,11 @@ impl ReviewView {
                 })
                 .ok();
             })
-            .child(muted(t(cx, git::REVIEW_WORKING_HINT, &[])).pad_x(Space::S2))
+            .child(
+                muted_sm(t(cx, git::REVIEW_WORKING_HINT, &[]))
+                    .pad_x(Space::S4)
+                    .pb(Space::S2.px()),
+            )
             .child(mark(
                 "review-working-tree",
                 v_flex()
