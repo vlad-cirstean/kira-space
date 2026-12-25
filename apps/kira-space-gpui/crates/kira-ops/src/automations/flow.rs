@@ -241,7 +241,7 @@ pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
     open_run(win, &key, &open.run_id, &open.label, cx);
 }
 
-/// Serves "run a script" on an ADE task: the run dialog, after its live tab when no values are given.
+/// Serves "run a script" on an ADE task: the run dialog. With no values, a live tab is shown instead.
 pub(crate) fn run_for_task(win: &Win, run: RunAutomation, cx: &mut App) {
     let key = TabKey {
         script_id: run.script_id,
