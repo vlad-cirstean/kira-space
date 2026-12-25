@@ -218,6 +218,8 @@ const PER_COMMIT_EXEMPT = new Set([
   '03346b8f3607b303a98b1a5195f8d7c3e689214e',
   '96f32e6319c5fbbcca4e4fee774dfb50f98a5af8',
   '70f1f5939d57bc0aed0e3a7f68c1bf4b3c2d4681',
+  // Gallery twin and crate code in one commit, no spec changed; the owner approved it.
+  'e2fc246a9e078e7385c65af393b25a179272e36c',
 ]);
 
 /** The rule read over each commit since `base`: a CI checkout and a replayed join stage nothing. */
