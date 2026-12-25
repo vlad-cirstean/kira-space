@@ -194,6 +194,7 @@ impl RenderOnce for Alert {
                     .children(self.children),
             );
         mark("alert", el)
+            .data("slot", "alert")
             .variant(self.variant.name())
             .flag("strip", self.strip)
             .widget(Widget {
