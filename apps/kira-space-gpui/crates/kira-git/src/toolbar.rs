@@ -15,7 +15,7 @@ use kira_ui::Width;
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::picker::picker_popover;
-use kira_ui::scale::{REMOTE_LINE_MAX_W, SPINNER, Space};
+use kira_ui::scale::{Height, REMOTE_LINE_MAX_W, SPINNER, Space};
 use kira_ui::spacer;
 use kira_ui::{Separator, separator};
 use kira_ui::{
@@ -140,6 +140,7 @@ impl RepoGraphView {
         })
         .icon("git-branch")
         .width(f32::from(Width::W96.px()))
+        .max_height(Height::ListXl)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
             // A row's menu lies outside the popup; the popup stays under it.

@@ -57,6 +57,8 @@ scale!(
         ListMd = 224.0,
         ListTall = 256.0,
         ListLg = 420.0,
+        /// The refs popover: the web's `max-h-[min(520px,…)]`.
+        ListXl = 520.0,
     }
 );
 
@@ -196,6 +198,10 @@ pub const ELBOW_PANEL_W: f32 = 6.0;
 pub const ELBOW_OUT: f32 = 4.0;
 pub const ELBOW_INSET: f32 = 2.0;
 pub const ELBOW_LINE: f32 = 2.0;
+
+/// A picker popover's margin to the window and its surface padding.
+pub const POPOVER_EDGE: f32 = 8.0;
+pub const POPOVER_PAD: f32 = 12.0;
 
 /// The Add popover: `w-120`.
 pub const ADD_POPOVER_W: f32 = 480.0;

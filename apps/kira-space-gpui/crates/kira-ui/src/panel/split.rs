@@ -149,6 +149,12 @@ impl SplitPanes {
         self
     }
 
+    /// No divider line and no room for one. The divider still resizes.
+    #[must_use]
+    pub fn unruled(self) -> Self {
+        self.gutter(0.0)
+    }
+
     /// Called when a drag of a divider ends, for a host that saves the sizes. A `size` it passes
     /// back later moves the divider.
     #[must_use]
@@ -303,9 +309,13 @@ impl RenderOnce for SplitPanes {
         // Like the web divider, a 1px hairline takes layout space at the end of each pane that
         // has another one after it; the handle sits on the pane's far edge.
         let shown: Vec<bool> = self.panes.iter().map(|pane| pane.visible).collect();
-        let lines: Vec<f32> = (0..shown.len())
-            .map(|at| {
-                if shown[at] && shown[at + 1..].contains(&true) {
+        let split: Vec<bool> = (0..shown.len())
+            .map(|at| shown[at] && shown[at + 1..].contains(&true))
+            .collect();
+        let lines: Vec<f32> = split
+            .iter()
+            .map(|split| {
+                if *split {
                     self.gutter.unwrap_or(1.0)
                 } else {
                     0.0
@@ -352,7 +362,7 @@ impl RenderOnce for SplitPanes {
         // Each divider resizes the sized pane beside it, the one before it first.
         let dividers: Vec<Option<Divider>> = (0..self.panes.len())
             .map(|at| {
-                if lines[at] == 0.0 {
+                if !split[at] {
                     return None;
                 }
                 let next = (at + 1..self.panes.len()).find(|next| shown[*next]);

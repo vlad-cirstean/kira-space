@@ -2,21 +2,23 @@
 //! closed by the trigger, by Escape on an empty search and by a pick, which the body reports
 //! through [`PickerClose`].
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled as _, Window, div, px,
+    Anchor, AnyElement, App, Bounds, ElementId, IntoElement, ParentElement as _, Pixels,
+    RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::popover::Popover;
 
+use crate::controls::measured;
 use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
-use crate::scale::Space;
+use crate::scale::{Height, POPOVER_EDGE, POPOVER_PAD, Space};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -42,7 +44,7 @@ pub struct PickerPopover {
     body: Body,
     width: f32,
     disabled: bool,
-    fitted: bool,
+    max_height: Option<Height>,
     size: InputSize,
     icon: Option<&'static str>,
     align_end: bool,
@@ -62,7 +64,7 @@ pub fn picker_popover(
         body: Rc::new(body),
         width: 320.0,
         disabled: false,
-        fitted: false,
+        max_height: None,
         size: InputSize::Kira,
         icon: None,
         align_end: false,
@@ -78,11 +80,11 @@ impl PickerPopover {
         self
     }
 
-    /// The popup is as tall as its body, up to the usual height. The body must size itself, as a
-    /// `combobox` with `max_height` does.
+    /// The popup is as tall as its body, up to `height` or the room under the trigger, whichever
+    /// is less. The body must size itself, as a `combobox` with `max_height` does.
     #[must_use]
-    pub fn fitted(mut self) -> Self {
-        self.fitted = true;
+    pub fn max_height(mut self, height: Height) -> Self {
+        self.max_height = Some(height);
         self
     }
 
@@ -157,7 +159,15 @@ impl RenderOnce for PickerPopover {
         };
         let body = self.body;
         let width = self.width;
-        let fitted = self.fitted;
+        let max_height = self.max_height;
+        // The trigger's box as last drawn: the room under it bounds a `max_height` popup.
+        let anchored = window.use_keyed_state(
+            ElementId::Name(format!("{}-anchor", self.testid).into()),
+            cx,
+            |_, _| Rc::new(Cell::new(Bounds::<Pixels>::default())),
+        );
+        let anchored = anchored.read(cx).clone();
+        let held = anchored.clone();
         let close = PickerClose(set.clone());
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
@@ -187,39 +197,43 @@ impl RenderOnce for PickerPopover {
                 .child(icon("chevron-down").size(12.0)),
         );
         let content = SharedString::from(format!("{}-content", self.testid));
-        mark(
-            self.testid.clone(),
-            Popover::new(SharedString::from(format!("{}-popover", self.testid)))
-                .anchor(if self.align_end {
-                    Anchor::TopRight
-                } else {
-                    Anchor::TopLeft
-                })
-                .trigger(trigger)
-                .open(open)
-                .on_open_change(move |open, window, cx| set(*open, window, cx))
-                .content(move |_, window, cx| {
-                    // Never wider than the window: the popover keeps 8px off each edge and pads
-                    // its surface by 12px.
-                    let room = window.viewport_size().width - px((8.0 + 12.0) * 2.0);
-                    let height = px(lengths::ROW_HEIGHT * 10.0);
-                    let popup = div()
-                        .w(px(width).min(room))
-                        .map(|popup| {
-                            if fitted {
-                                popup.flex().flex_col().max_h(height)
-                            } else {
-                                popup.h(height)
-                            }
-                        })
-                        .child(body(&close, window, cx));
-                    mark(content.clone(), popup)
-                }),
-        )
-        .data("haspopup", "listbox")
-        .widget(Widget {
-            disabled: self.disabled,
-            ..Widget::default()
-        })
+        let popover = Popover::new(SharedString::from(format!("{}-popover", self.testid)))
+            .anchor(if self.align_end {
+                Anchor::TopRight
+            } else {
+                Anchor::TopLeft
+            })
+            .trigger(trigger)
+            .open(open)
+            .on_open_change(move |open, window, cx| set(*open, window, cx))
+            .content(move |_, window, cx| {
+                // Never past the window: the popover keeps `POPOVER_EDGE` off each side and
+                // pads its surface by `POPOVER_PAD`.
+                let viewport = window.viewport_size();
+                let room = viewport.width - px((POPOVER_EDGE + POPOVER_PAD) * 2.0);
+                let popup = div()
+                    .w(px(width).min(room))
+                    .map(|popup| match max_height {
+                        Some(height) => {
+                            let above = anchored.get().bottom() + window.rem_size() * 0.25;
+                            let below =
+                                viewport.height - above - px(POPOVER_EDGE + POPOVER_PAD * 2.0);
+                            popup.flex().flex_col().max_h(height.px().min(below))
+                        }
+                        None => popup.h(px(lengths::ROW_HEIGHT * 10.0)),
+                    })
+                    .child(body(&close, window, cx));
+                mark(content.clone(), popup)
+            });
+        let popover = match max_height {
+            Some(_) => measured(held, popover).into_any_element(),
+            None => popover.into_any_element(),
+        };
+        mark(self.testid.clone(), popover)
+            .data("haspopup", "listbox")
+            .widget(Widget {
+                disabled: self.disabled,
+                ..Widget::default()
+            })
     }
 }

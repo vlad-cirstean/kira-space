@@ -61,7 +61,7 @@ pub(crate) struct Calendar {
 
 impl EventEmitter<Picked> for Calendar {}
 
-const MONTHS_PER_ROW: usize = 3;
+const MONTHS_PER_ROW: usize = 4;
 const YEARS_PER_ROW: usize = 4;
 
 const MONTHS: [(Message, Message); 12] = [
