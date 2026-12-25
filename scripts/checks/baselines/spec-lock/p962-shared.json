@@ -47,6 +47,12 @@
       "old": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
       "new": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
       "reason": "selection-colour: matrix radios by id; the outline assertion stays web only, GPUI draws no outline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
+      "new": "cf8d3f1b2e41518f8dd6517540f7be9c8af52058",
+      "reason": "selection-colour: matrix radios by id; the outline assertion moves into the web-only selection test, GPUI draws no outline"
     }
   ]
 }
