@@ -5,6 +5,12 @@
       "old": null,
       "new": "fd53830aec16e0d43bf2ed2800d2b7ab10966d13",
       "reason": "new spec: a scratch request keeps its history when saved to a collection"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": null,
+      "new": "fa1cd9f5386da88e98023ce623be79b014c67572",
+      "reason": "new cases: the request tab menu toggles incognito"
     }
   ]
 }
