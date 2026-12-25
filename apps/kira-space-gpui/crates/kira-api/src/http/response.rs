@@ -21,6 +21,7 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
 };
+use kira_ui::controls::{hint, inked, muted, muted_sm};
 use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
@@ -285,20 +286,10 @@ impl HttpView {
         vec![
             status_chip("http-status", response.status, status, cx),
             div().flex_1().into_any_element(),
-            mark(
-                "http-elapsed",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(elapsed)),
-            )
-            .into_any_element(),
+            mark("http-elapsed", muted_sm(elapsed)).into_any_element(),
             mark(
                 "http-body-bytes",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format::bytes(response.body_bytes as f64))),
+                hint(format::bytes(response.body_bytes as f64)),
             )
             .into_any_element(),
             views,
@@ -373,14 +364,7 @@ impl HttpView {
                     studio::HTTP_RESPONSE_BINARY_STATUS,
                     &[("size", size.into())],
                 );
-                mark(
-                    "http-response-binary",
-                    div()
-                        .pad(Space::S3)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(note)),
-                )
-                .into_any_element()
+                mark("http-response-binary", muted(note).pad(Space::S3)).into_any_element()
             }
             (Some(_), _)
                 if self.response.formatting.is_some()
@@ -424,13 +408,7 @@ impl HttpView {
                     ("url", Arg::from(response.final_url.as_str())),
                 ];
                 let caption = t(cx, studio::HTTP_RESPONSE_REDIRECTS_STATUS, &args);
-                column = column.child(mark(
-                    "http-redirects",
-                    div()
-                        .pad_x(Space::S3)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(caption)),
-                ));
+                column = column.child(mark("http-redirects", muted(caption).pad_x(Space::S3)));
             }
         }
         column = column.child(div().flex_1().min_h_0().child(content));
@@ -535,10 +513,7 @@ impl HttpView {
             let count = t(cx, studio::HTTP_RESPONSE_HEADERS_COUNT_STATUS, &args);
             column = column.child(mark(
                 "http-response-headers-count",
-                div()
-                    .pad_x(Space::S3)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(count)),
+                inked(colours::FG_SUBTLE, count).pad_x(Space::S3),
             ));
         }
         let rows = shown.into_iter().map(|h| {
@@ -549,13 +524,7 @@ impl HttpView {
                     .gap_by(Space::S3)
                     .text_scale(TextSize::Sm)
                     .font_data()
-                    .child(
-                        div()
-                            .flex_none()
-                            .min_wide(Width::W40)
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(h.name.clone())),
-                    )
+                    .child(muted(h.name.clone()).flex_none().min_wide(Width::W40))
                     .child(div().flex_1().min_w_0().child(text(h.value.clone()))),
             )
         });

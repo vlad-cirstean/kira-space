@@ -451,8 +451,11 @@ impl EnvironmentsView {
                 .flex_none()
                 .justify_center()
                 .w(IconSize::Md.px())
-                .text_color(colours::FG_MUTED.hsla())
-                .child(kira_ui::icon("variable-group").sized(IconSize::Sm)),
+                .child(
+                    kira_ui::icon("variable-group")
+                        .sized(IconSize::Sm)
+                        .ink(colours::FG_MUTED),
+                ),
         )
         .child(
             mark(

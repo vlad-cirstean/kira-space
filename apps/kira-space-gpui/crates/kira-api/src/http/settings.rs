@@ -19,9 +19,9 @@ use kira_studio::api::request::{HttpState, Settings};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
 use kira_wire::model::ApiSettings;
 
@@ -133,11 +133,8 @@ impl SettingsInputs {
     }
 }
 
-fn muted(value: String) -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
-        .into_any_element()
+fn quiet(value: impl Into<SharedString>) -> AnyElement {
+    muted(value).into_any_element()
 }
 
 impl HttpView {
@@ -266,7 +263,7 @@ impl HttpView {
                     inherit,
                 ))
                 .child(versions)
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let number = |which: Number, label: String, disabled: bool| {
@@ -297,7 +294,7 @@ impl HttpView {
                     label,
                     own.request_timeout_ms.is_none(),
                 ))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let label = t(cx, studio::HTTP_SETTINGS_MAX_RESPONSE_LABEL, &[]);
@@ -321,7 +318,7 @@ impl HttpView {
                     label,
                     own.max_response_mb.is_none(),
                 ))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let verify = self.flag_box(
@@ -342,7 +339,7 @@ impl HttpView {
         pane = pane.child(
             field()
                 .child(div().flex().justify_between().child(verify).child(inherit))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let follow = self.flag_box(
@@ -363,7 +360,7 @@ impl HttpView {
         pane = pane.child(
             field()
                 .child(div().flex().justify_between().child(follow).child(inherit))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let follows = own.follow_redirects.unwrap_or(global.follow_redirects);
@@ -387,7 +384,7 @@ impl HttpView {
                     label,
                     own.max_redirects.is_none() || !follows,
                 ))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let jar = self.flag_box(
@@ -409,7 +406,7 @@ impl HttpView {
         pane = pane.child(
             field()
                 .child(div().flex().justify_between().child(jar).child(inherit))
-                .child(muted(note)),
+                .child(quiet(note)),
         );
 
         let handle = window.window_handle();
@@ -442,7 +439,7 @@ impl HttpView {
         if let Some(error) = self.jar_error.clone() {
             pane = pane.child(mark(
                 "http-settings-clear-jar-error",
-                div().text_color(colours::ERROR.hsla()).child(text(error)),
+                toned(Tone::Error, error),
             ));
         }
         mark("http-settings-pane", pane).into_any_element()

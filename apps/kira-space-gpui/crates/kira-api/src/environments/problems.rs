@@ -13,6 +13,7 @@ use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::inked;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
@@ -106,11 +107,10 @@ impl Render for ConfigProblems {
             if file.last_good {
                 block = block.child(mark(
                     "api-config-last-good",
-                    div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                        cx,
-                        workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT,
-                        &[],
-                    ))),
+                    inked(
+                        colours::FG_SUBTLE,
+                        t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
+                    ),
                 ));
             }
             section = section.child(block);

@@ -6,6 +6,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
+use kira_ui::controls::muted;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -25,9 +26,8 @@ use kira_ui::forms::SuggestSource;
 use kira_ui::forms::{
     FieldRow, FieldTable, FieldTableSpec, FieldsChanged, ToggleItem, form_input, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
 
 use super::body::file_caption;
 use super::view::HttpView;
@@ -412,12 +412,10 @@ fn file_cell(
         cell = cell
             .child(mark(
                 "http-formdata-file-caption",
-                div()
+                muted(caption)
                     .id(SharedString::from(format!("formdata-caption-{row}")))
                     .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .delayed_tooltip(tooltip_of(tooltip_card(path)))
-                    .child(text(caption)),
+                    .delayed_tooltip(tooltip_of(tooltip_card(path))),
             ))
             .child(
                 close_button(
