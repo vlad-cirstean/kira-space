@@ -720,6 +720,15 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
 - `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
   The operations row stays (`gpui-hand-row`). Open.
 
+## API and shell dialog look check
+
+- `kira-ui` `secret_input`: the inner input draws its own focus border inside the group; the web draws one box. Look: git
+  credential prompt. Open.
+- `kira-ui` `form_checkbox`: the label is full-ink semibold; the web's `FieldLabel` is muted medium. Look: environment
+  agent access. Open.
+- `kira-ui` `form_textarea`: a long placeholder stays on one line; the web wraps it. Look: import curl, empty. Open.
+- `kira-ui` `form_select`: no content-width trigger; the request body language select is 120 px, the web's 102. Open.
+
 ## Shared-block eye check: git, review, data, Docker
 
 Web `visual` beside GPUI `look`, 45 specs, 42 states paired. Dumps missing only for states not in the run.

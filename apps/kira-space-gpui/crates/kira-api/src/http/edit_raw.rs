@@ -13,7 +13,7 @@ use gpui::{
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
-use kira_core::view::dialog_host::{SubmitFooter, submits};
+use kira_core::view::dialog_host::{primary_button, submits};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -165,13 +165,13 @@ impl Render for EditRawDialog {
                 }
             }
         }
-        let footer = SubmitFooter {
-            testid: "edit-raw-apply".into(),
-            label: t(cx, common::ACTION_APPLY_LABEL, &[]).into(),
-            tone: SubmitTone::Primary,
-            ready: !failed,
-            pending: false,
-        };
-        submits(footer.on(view, Self::apply, cx), Self::apply, cx)
+        let this = cx.weak_entity();
+        let label = t(cx, common::ACTION_APPLY_LABEL, &[]);
+        let apply = primary_button("edit-raw-apply", label, SubmitTone::Primary)
+            .disabled(failed)
+            .on_press(move |window, cx| {
+                this.update(cx, |this, cx| this.apply(window, cx)).ok();
+            });
+        submits(view.footer(apply), Self::apply, cx)
     }
 }

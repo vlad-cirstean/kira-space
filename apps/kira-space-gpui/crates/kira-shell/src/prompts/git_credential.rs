@@ -19,7 +19,7 @@ use kira_core::view::waiting::waiting_footer;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{form_input, secret_input};
+use kira_ui::forms::{form_input, secret_input, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::GitCredentialPrompt;
@@ -92,7 +92,7 @@ impl CredentialPrompt {
 }
 
 impl Render for CredentialPrompt {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(prompt) = self.prompt(cx) else {
             return div();
         };
@@ -106,6 +106,8 @@ impl Render for CredentialPrompt {
         );
         let label = prompt.prompt.clone();
         let field = if prompt.masked {
+            let unset = t(cx, common::UNSET_STATUS, &[]);
+            sync_placeholder(&self.input, unset.into(), window, cx);
             let reveal = if self.visible {
                 common::HIDE_VALUE_LABEL
             } else {
@@ -147,7 +149,7 @@ impl Render for CredentialPrompt {
             let discard = discard.clone();
             ask_discard(window, cx, move |cx| discard(cx));
         })
-        .body(mark("git-credential-repo", div().child(text(from))))
+        .description(mark("git-credential-repo", div().child(text(from))))
         .body(mark("git-credential-prompt", data_text(prompt.prompt)))
         .body(field);
         let more = self.more.get();
