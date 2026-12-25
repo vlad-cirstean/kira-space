@@ -158,7 +158,7 @@ pub(crate) fn said_box(
         .min_h(px(32.))
         .line_clamp(2)
         .children(shown.map(|(words, colour)| div().text_color(colour.hsla()).child(text(words))));
-    let marked = mark(testid, body);
+    let marked = mark(testid, body).data("line-clamp", "2");
     if empty {
         marked.data("empty", "true")
     } else {

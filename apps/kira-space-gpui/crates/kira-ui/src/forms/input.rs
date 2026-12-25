@@ -264,7 +264,10 @@ fn marked_box(
     let marked = if multiline {
         marked
     } else {
-        marked.data("type", if masked { "password" } else { "text" })
+        marked
+            .data("type", if masked { "password" } else { "text" })
+            // `framed` sets it, and an input's text is no text node a spec could measure.
+            .data("line-height", format!("{EDITOR_LINE}px"))
     };
     let marked = marked.widget(Widget {
         disabled: look.disabled,
