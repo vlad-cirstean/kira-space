@@ -409,7 +409,7 @@ impl RenderOnce for TabStrip {
                     "right" => 1,
                     _ => return,
                 };
-                // Alt moves the focused tab one place; the active one if the strip itself has focus.
+                // Alt moves the focused tab one place, or the active one from the strip.
                 if stroke.modifiers.alt {
                     let loose: Vec<&TabItem> = tabs.iter().filter(|t| !t.pinned).collect();
                     let focused = held_by
