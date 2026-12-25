@@ -4106,6 +4106,7 @@ version = "0.0.0"
 name = "kira-data"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "base64 0.22.1",
  "gpui",
  "gpui-component",
@@ -4118,8 +4119,11 @@ dependencies = [
  "kira-studio",
  "kira-ui",
  "kira-wire",
+ "markdown",
+ "resvg",
  "serde",
  "serde_json",
+ "unicode-normalization",
 ]
 
 [[package]]

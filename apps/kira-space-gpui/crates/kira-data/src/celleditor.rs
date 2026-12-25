@@ -31,7 +31,7 @@ use crate::view::say;
 mod timestamp;
 mod view;
 
-pub(crate) use view::reason;
+pub(crate) use view::{auto_label, reason};
 
 /// The height range of the dock.
 const DOCK_MIN: f32 = 120.0;

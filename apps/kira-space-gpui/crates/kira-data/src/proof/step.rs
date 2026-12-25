@@ -17,8 +17,8 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
     IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, ScrollHandle,
-    StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription, Window, div, img,
-    point, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
+    Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
@@ -85,7 +85,7 @@ pub(super) struct StepView {
     _subscriptions: Vec<Subscription>,
 }
 
-fn language(name: &str) -> EditorLanguage {
+pub(super) fn language(name: &str) -> EditorLanguage {
     match name {
         "sql" => EditorLanguage::Sql,
         "json" => EditorLanguage::Json,
@@ -101,6 +101,12 @@ pub(super) fn step_icon(view: &str) -> &'static str {
         "image" => "file-media",
         _ => "table",
     }
+}
+
+/// The query box: its lines up to a cap, with the editor's own 8 px paddings, as the web's.
+pub(super) fn query_height(query: &str) -> f32 {
+    let lines = query.lines().count().max(1) as f32;
+    (lines * QUERY_LINE + 2.0 * lengths::S_4).min(QUERY_MAX_HEIGHT)
 }
 
 fn offset(handle: &ScrollHandle) -> (f64, f64) {
@@ -159,6 +165,19 @@ impl StepView {
             ready: false,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Writes a view still waiting to rest, and gives the cell the dock shows.
+    pub(super) fn settle(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> (i64, Option<(Selected, SharedString)>) {
+        self.saver.write(cx);
+        let words = self.panel.read(cx).format_words(cx);
+        (
+            self.args.ordinal,
+            self.cell.clone().map(|cell| (cell, words)),
+        )
     }
 
     fn read(args: ProofStepArgs, cx: &mut Context<Self>) {
@@ -727,10 +746,7 @@ impl Render for StepView {
                     .child(line().child(source));
                 column = column.child(mark("proof-step-header", header));
                 if let Some(editor) = &self.editor {
-                    let lines = step.query.lines().count().max(1) as f32;
-                    // Room for the editor's own 8 px paddings, as the web editor's.
-                    let pad = lengths::S_4;
-                    let height = (lines * QUERY_LINE + 2.0 * pad).min(QUERY_MAX_HEIGHT);
+                    let height = query_height(&step.query);
                     column = column.child(mark(
                         "proof-step-query",
                         div()

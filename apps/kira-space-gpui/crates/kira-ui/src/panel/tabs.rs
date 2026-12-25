@@ -222,21 +222,24 @@ impl RenderOnce for Tabs {
                     }
                 });
             }
-            row = row.child(
-                mark(
-                    tab.testid
-                        .clone()
-                        .unwrap_or_else(|| format!("{}-tab", self.testid).into()),
-                    item,
-                )
-                .data("tab-id", tab.id.clone())
-                .selected(on)
-                .flag("disabled", tab.disabled)
-                .widget(Widget {
-                    disabled: tab.disabled,
-                    ..Widget::default()
-                }),
-            );
+            let mut marked = mark(
+                tab.testid
+                    .clone()
+                    .unwrap_or_else(|| format!("{}-tab", self.testid).into()),
+                item,
+            )
+            .data("tab-id", tab.id.clone())
+            .selected(on)
+            .flag("disabled", tab.disabled)
+            .widget(Widget {
+                disabled: tab.disabled,
+                ..Widget::default()
+            });
+            // The web window strip names its shown chip.
+            if chips {
+                marked = marked.flag("active", on);
+            }
+            row = row.child(marked);
         }
         let row_id = ElementId::Name(format!("{}-row", self.testid).into());
         mark(

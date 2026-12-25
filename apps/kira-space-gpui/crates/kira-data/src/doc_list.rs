@@ -242,7 +242,7 @@ pub(crate) fn copy_document_menu(body: &str, cx: &App) -> MenuItem {
     }
 }
 
-fn token_colour(token: Token) -> Colour {
+pub(crate) fn token_colour(token: Token) -> Colour {
     match token {
         Token::String => colours::SYNTAX_STRING,
         Token::Number => colours::SYNTAX_NUMBER,
