@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "7a515356ff5e4cdea4e3397c5d0dae6c99f47dfe",
+      "new": "b9c475d8003cd23cc7191f8d967243163df00db3",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-approval.spec.ts",
+      "old": "d2f2dc871ea1b453b97b38d87afc8088ae5687e7",
+      "new": "4ef72fcf4388aa7c61171feb3511e7b83c262619",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "a6d94f9c21fa065599fbf3da4df353465f21a959",
+      "new": "7c49925a6754e61fd54dbdbd9a9fa1436dff997b",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "64b98d57bc158eb77471c34bab930d2d046d720f",
+      "new": "d1da38d5243f8350ffe60b85daa2a1dd4007ebd9",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "d95e181a6b0b0c4e49c3cd93dcea5abe014c6a0d",
+      "new": "3f6cb937ce2afa37d6b63c53f077fabbbe692cbc",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "7c49925a6754e61fd54dbdbd9a9fa1436dff997b",
+      "new": "10911b2f4bd985bc3625230859ef820ef33f238e",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "d1da38d5243f8350ffe60b85daa2a1dd4007ebd9",
+      "new": "5a98104ea50181b9c98a4c60109e640c60c389a3",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts",
+      "old": "a0490df1f71aec6926be0de327af30a929939df7",
+      "new": "7c924b89491ae0282f9f0cd4a304f2568d0f043f",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "10911b2f4bd985bc3625230859ef820ef33f238e",
+      "new": "9ae6e2c05d20d7afe93595e9dfe28e95ca6215b0",
+      "reason": "drop unused imports"
+    }
+  ]
+}

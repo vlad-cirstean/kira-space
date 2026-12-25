@@ -11,16 +11,17 @@ use std::rc::Rc;
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels,
-    Point, Render, SharedString, Styled as _, Subscription, Window, actions, canvas, div, px,
+    Point, Render, SharedString, Styled as _, Subscription, Task, Window, actions, canvas, div, px,
 };
 use gpui_component::diff::{
     Diff, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight,
     DiffState,
 };
+use kira_ui::controls::{SpinnerIcon, delayed, spinner};
 use kira_ui::mark::mark;
 use kira_ui::search_match;
 use kira_ui::tokens::colours;
-use similar::{ChangeTag, DiffTag, TextDiff};
+use similar::{ChangeTag, DiffTag, DiffableStr as _, TextDiff};
 
 pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
 
@@ -51,16 +52,18 @@ impl DiffCaret {
     }
 }
 
-/// Where the changes are, by their line in the modified text.
-fn anchors(original: &str, modified: &str) -> Vec<usize> {
-    TextDiff::from_lines(original, modified)
-        .ops()
-        .iter()
-        .filter(|op| op.tag() != DiffTag::Equal)
-        // A deletion at the top sits on the first line.
-        .map(|op| op.new_range().start + 1)
-        .map(|line| line.min(modified.lines().count().max(1)))
-        .collect()
+/// Texts longer than this in both sides together are compared off the UI thread.
+const INLINE_BYTES: usize = 256 * 1024;
+
+/// What the view reads from one comparison of its two texts.
+struct Prepared {
+    /// `None` when both texts are empty.
+    files: Option<Vec<DiffFile>>,
+    /// Where the changes are, by their line in the modified text.
+    anchors: Vec<usize>,
+    /// The lines the view shows, in its order, from zero: a removed line in the original, every
+    /// other line once in the modified text.
+    shown: Vec<(DiffSide, usize)>,
 }
 
 /// Lines kept around each change; the rest folds.
@@ -80,23 +83,43 @@ fn context_patch(text: &str) -> String {
     patch
 }
 
-/// The two texts as one unified patch, the only form the library reads. `None` when both are empty.
-fn files(original: &str, modified: &str, language: EditorLanguage) -> Option<Vec<DiffFile>> {
+/// Compares the two texts once. The library reads one unified patch alone.
+fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared {
+    let diff = TextDiff::from_lines(original, modified);
     let patch = if original != modified {
-        TextDiff::from_lines(original, modified)
+        let patch = diff
             .unified_diff()
             .context_radius(WHOLE_FILE)
             .missing_newline_hint(false)
             .header("a/document", "b/document")
-            .to_string()
-    } else if !original.is_empty() {
-        context_patch(original)
+            .to_string();
+        Some(patch)
     } else {
-        return None;
+        (!original.is_empty()).then(|| context_patch(original))
     };
-    let files = DiffFile::parse(&patch).ok()?;
+    let files = patch.and_then(|patch| DiffFile::parse(&patch).ok());
     let name = language.highlighter().name();
-    Some(files.into_iter().map(|f| f.with_language(name)).collect())
+    let files = files.map(|files| files.into_iter().map(|f| f.with_language(name)).collect());
+    let last = modified.lines().count().max(1);
+    let anchors = diff
+        .ops()
+        .iter()
+        .filter(|op| op.tag() != DiffTag::Equal)
+        // A deletion at the top sits on the first line.
+        .map(|op| (op.new_range().start + 1).min(last))
+        .collect();
+    let shown = diff
+        .iter_all_changes()
+        .filter_map(|change| match change.tag() {
+            ChangeTag::Delete => Some((DiffSide::Original, change.old_index()?)),
+            ChangeTag::Insert | ChangeTag::Equal => Some((DiffSide::Modified, change.new_index()?)),
+        })
+        .collect();
+    Prepared {
+        files,
+        anchors,
+        shown,
+    }
 }
 
 fn drawn(original: &str, modified: &str) -> Vec<String> {
@@ -116,6 +139,12 @@ fn drawn(original: &str, modified: &str) -> Vec<String> {
         .collect()
 }
 
+/// The modified lines a host marks, which must not stay folded.
+fn marked(marks: &DiffMarks) -> BTreeSet<usize> {
+    let notes = marks.notes.iter().map(|note| note.line);
+    notes.chain(marks.numbers.keys().copied()).collect()
+}
+
 /// A match on one line of one side.
 #[derive(Debug, PartialEq, Eq)]
 struct Hit {
@@ -125,17 +154,26 @@ struct Hit {
     span: Range<usize>,
 }
 
-/// The matches over the lines the view shows, in its order: a removed line in the original, every
-/// other line once in the modified text.
-fn hits(original: &str, modified: &str, query: &FindQuery) -> Vec<Hit> {
+/// The matches over the lines the view shows, in its order.
+fn hits(
+    original: &str,
+    modified: &str,
+    shown: &[(DiffSide, usize)],
+    query: &FindQuery,
+) -> Vec<Hit> {
+    // Split as the comparison does, so an index names the same line.
+    let original = original.tokenize_lines();
+    let modified = modified.tokenize_lines();
     let mut out = Vec::new();
-    for change in TextDiff::from_lines(original, modified).iter_all_changes() {
-        let (side, index) = match change.tag() {
-            ChangeTag::Delete => (DiffSide::Original, change.old_index()),
-            ChangeTag::Insert | ChangeTag::Equal => (DiffSide::Modified, change.new_index()),
+    for &(side, index) in shown {
+        let lines = match side {
+            DiffSide::Original => &original,
+            DiffSide::Modified => &modified,
         };
-        let Some(index) = index else { continue };
-        let line = change.value().trim_end_matches(['\n', '\r']);
+        let Some(line) = lines.get(index) else {
+            continue;
+        };
+        let line = line.trim_end_matches(['\n', '\r']);
         for span in query.matches(line).unwrap_or_default() {
             out.push(Hit {
                 side,
@@ -152,8 +190,15 @@ pub struct DiffView {
     modified: SharedString,
     /// What the library draws as text no mark reads: signs, line numbers and lines.
     drawn: Vec<String>,
-    /// `None` while both sides are equal.
+    /// `None` while both sides are empty, or are still being compared.
     state: Option<Entity<DiffState>>,
+    /// The comparison of long texts; `None` once its result is in.
+    preparing: Option<Task<()>>,
+    shown: Vec<(DiffSide, usize)>,
+    /// What was asked for while comparing.
+    landing: Option<bool>,
+    revealing: Option<(DiffSide, usize)>,
+    query: Option<FindQuery>,
     hits: Vec<Hit>,
     walk: Walk,
     focus: FocusHandle,
@@ -196,28 +241,29 @@ impl DiffView {
         cx: &mut Context<Self>,
     ) -> Self {
         crate::view::init(cx);
-        let (original, modified) = (original.into(), modified.into());
-        let state = files(&original, &modified, language).map(|files| {
-            cx.new(|cx| {
-                DiffState::new(files, cx)
-                    .with_mode(DiffMode::Split)
-                    // Equal sides have nothing to fold around.
-                    .with_context_lines((original != modified).then_some(CONTEXT_LINES))
-            })
-        });
-        let drawn = drawn(&original, &modified);
-        let anchors = anchors(&original, &modified);
-        Self {
-            original,
-            modified,
+        let (original, modified): (SharedString, SharedString) = (original.into(), modified.into());
+        // Only a build that records marks reads them.
+        let drawn = if kira_ui::mark::RECORDING {
+            drawn(&original, &modified)
+        } else {
+            Vec::new()
+        };
+        let mut view = Self {
+            original: original.clone(),
+            modified: modified.clone(),
             drawn,
-            state,
+            state: None,
+            preparing: None,
+            shown: Vec::new(),
+            landing: None,
+            revealing: None,
+            query: None,
             hits: Vec::new(),
             walk: Walk::default(),
             focus: cx.focus_handle(),
             caret: None,
             inline: false,
-            anchors,
+            anchors: Vec::new(),
             change: None,
             boxes: probes::Boxes::default(),
             blame: None,
@@ -225,7 +271,49 @@ impl DiffView {
             marks: Rc::default(),
             hovered: None,
             height: Rc::default(),
+        };
+        if original.len() + modified.len() <= INLINE_BYTES {
+            let prepared = prepare(&original, &modified, language);
+            view.show(prepared, cx);
+        } else {
+            let work = cx.background_spawn(async move { prepare(&original, &modified, language) });
+            view.preparing = Some(cx.spawn(async move |this, cx| {
+                let prepared = work.await;
+                this.update(cx, |this, cx| this.show(prepared, cx)).ok();
+            }));
         }
+        view
+    }
+
+    /// Takes the comparison in, and does what was asked for while it ran.
+    fn show(&mut self, prepared: Prepared, cx: &mut Context<Self>) {
+        self.preparing = None;
+        self.anchors = prepared.anchors;
+        self.shown = prepared.shown;
+        let mode = match self.inline {
+            true => DiffMode::Unified,
+            false => DiffMode::Split,
+        };
+        // Equal sides have nothing to fold around.
+        let context = (self.original != self.modified).then_some(CONTEXT_LINES);
+        self.state = prepared.files.map(|files| {
+            cx.new(|cx| {
+                DiffState::new(files, cx)
+                    .with_mode(mode)
+                    .with_context_lines(context)
+            })
+        });
+        self.unfold(marked(&self.marks), cx);
+        if let Some(query) = self.query.clone() {
+            self.find(&query, cx);
+        }
+        if let Some(last) = self.landing.take() {
+            self.land(last, cx);
+        }
+        if let Some((side, line)) = self.revealing.take() {
+            self.reveal_line(side, line, cx);
+        }
+        cx.notify();
     }
 
     /// How tall a card under a line may grow before it scrolls: most of the view, never less
@@ -237,22 +325,22 @@ impl DiffView {
 
     /// Replaces what the host draws over the diff, and unfolds the lines newly marked.
     pub fn set_marks(&mut self, marks: DiffMarks, cx: &mut Context<Self>) {
-        let marked = |marks: &DiffMarks| -> BTreeSet<usize> {
-            let notes = marks.notes.iter().map(|note| note.line);
-            notes.chain(marks.numbers.keys().copied()).collect()
-        };
         let shown = marked(&self.marks);
         let fresh: Vec<usize> = marked(&marks).difference(&shown).copied().collect();
         self.marks = Rc::new(marks);
+        self.unfold(fresh, cx);
+        cx.notify();
+    }
+
+    fn unfold(&self, lines: impl IntoIterator<Item = usize>, cx: &mut Context<Self>) {
         if let (Some(state), Some(path)) = (self.state.clone(), self.path(cx)) {
             state.update(cx, |state, cx| {
-                for line in fresh {
+                for line in lines {
                     let at = DiffLinePosition::new(path.clone(), DiffSide::Modified, line);
                     state.unfold_line(&at, cx);
                 }
             });
         }
-        cx.notify();
     }
 
     fn path(&self, cx: &Context<Self>) -> Option<SharedString> {
@@ -322,13 +410,17 @@ impl DiffView {
         (next < self.anchors.len()).then_some(next)
     }
 
-    /// Whether a change lies beyond the current one.
+    /// Whether a change lies beyond the current one, or may once the texts are compared.
     pub fn can_step_change(&self, forward: bool) -> bool {
-        self.next_change(forward).is_some()
+        self.preparing.is_some() || self.next_change(forward).is_some()
     }
 
     /// Moves the caret to the next or previous change; `false` when none is left that way.
     pub fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
+        // The changes are not known yet, so a host must not move on past this file.
+        if self.preparing.is_some() {
+            return true;
+        }
         let next = self.next_change(forward);
         if let Some(at) = next {
             self.show_change(at, cx);
@@ -338,6 +430,10 @@ impl DiffView {
 
     /// Goes to the first change, or the last.
     pub fn land(&mut self, last: bool, cx: &mut Context<Self>) {
+        if self.preparing.is_some() {
+            self.landing = Some(last);
+            return;
+        }
         let at = if last {
             self.anchors.len().checked_sub(1)
         } else {
@@ -357,6 +453,10 @@ impl DiffView {
 
     /// Scrolls to one line, opening the fold that holds it.
     pub fn reveal_line(&mut self, side: DiffSide, line: usize, cx: &mut Context<Self>) {
+        if self.preparing.is_some() {
+            self.revealing = Some((side, line));
+            return;
+        }
         let Some(state) = &self.state else { return };
         let Some(file) = state.read(cx).files().first() else {
             return;
@@ -416,7 +516,8 @@ impl DiffView {
 
     /// Marks every match of `query` on the shown lines and scrolls to the first.
     pub fn find(&mut self, query: &FindQuery, cx: &mut Context<Self>) {
-        self.hits = hits(&self.original, &self.modified, query);
+        self.query = Some(query.clone());
+        self.hits = hits(&self.original, &self.modified, &self.shown, query);
         let spans = self.hits.iter().map(|hit| hit.span.clone()).collect();
         self.walk = Walk::new(spans, 0);
         self.walk.current = 0;
@@ -428,6 +529,7 @@ impl DiffView {
     }
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
+        self.query = None;
         self.hits = Vec::new();
         self.walk = Walk::default();
         cx.notify();
@@ -510,7 +612,7 @@ impl DiffView {
 }
 
 impl Render for DiffView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         for run in &self.drawn {
             kira_ui::mark::painted(run);
         }
@@ -571,6 +673,10 @@ impl Render for DiffView {
                     })
                     .size_full(),
             ),
+            None if self.preparing.is_some() => {
+                let due = delayed("diff-preparing", true, window, cx);
+                body.children(due.then(|| spinner(24.0, SpinnerIcon::Loading, None)))
+            }
             // Two empty sides.
             None => body.child(div().child(self.modified.clone())),
         };
@@ -626,7 +732,9 @@ mod tests {
             text: "a".to_owned(),
             ..FindQuery::default()
         };
-        let found: Vec<_> = hits("a\nb a\nc\n", "a\nxx\nc a\n", &query)
+        let (original, modified) = ("a\nb a\nc\n", "a\nxx\nc a\n");
+        let shown = prepare(original, modified, EditorLanguage::Text).shown;
+        let found: Vec<_> = hits(original, modified, &shown, &query)
             .into_iter()
             .map(|hit| (hit.side, hit.line, hit.span))
             .collect();

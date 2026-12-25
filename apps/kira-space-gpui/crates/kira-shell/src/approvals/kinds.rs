@@ -78,6 +78,14 @@ const REVEAL_GRACE: Duration = Duration::from_secs(60);
 /// The temporary variables pane of the settings dialog.
 const KEPT_SECTION: &str = "Studio MCP variables";
 
+/// The connection tree's engine mark, in the muted text colour.
+fn database_icon() -> AnyElement {
+    div()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(icon("database").size(16.0))
+        .into_any_element()
+}
+
 pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
     vec![
         ("db.query", Rc::new(DbQuery)),
@@ -508,6 +516,10 @@ fn review_option(
 }
 
 impl ApprovalKind for DbQuery {
+    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
+        Some(database_icon())
+    }
+
     fn footer_option(
         &self,
         item: &Item,
@@ -663,6 +675,10 @@ impl DbExemption {
 }
 
 impl ApprovalKind for DbExemption {
+    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
+        Some(database_icon())
+    }
+
     fn footer_option(
         &self,
         item: &Item,
@@ -2253,6 +2269,10 @@ pub(super) fn staged_rows(
 struct DbResponse;
 
 impl ApprovalKind for DbResponse {
+    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
+        Some(database_icon())
+    }
+
     fn operation(&self, _item: &Item, cx: &App) -> SharedString {
         t(cx, common::FIELD_RESULT_LABEL, &[]).into()
     }

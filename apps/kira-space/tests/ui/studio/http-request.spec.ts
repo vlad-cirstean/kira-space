@@ -1,11 +1,10 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import {
-  domClick,
+  dividerDrawn,
   expect,
   parentElement,
   part,
   scroll,
-  style,
   apiTest as test,
   type UiLocator,
   webEval,
@@ -39,8 +38,13 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   await expect(view).toBeVisible();
 
   await expect
-    .poll(() => style(view.locator(`${part('request-splitter')}`), 'box-shadow'))
-    .not.toBe('none');
+    .poll(() =>
+      dividerDrawn(
+        view.locator(`${part('request-splitter')}`),
+        view.locator('[data-testid="request-splitter-pane-0"]'),
+      ),
+    )
+    .toBe(true);
 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
@@ -65,7 +69,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
 
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('200');
-  await expect(status).toHaveClass(/ok/);
+  await expect(status).toHaveAttribute('data-variant', 'ok');
 
   const httpSendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
   expect(httpSendCalls).toHaveLength(1);
@@ -129,7 +133,7 @@ test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
 
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
-  await expect(status).toHaveClass(/err/);
+  await expect(status).toHaveAttribute('data-variant', 'error');
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -195,7 +199,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
@@ -369,7 +373,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
-  await domClick(rows.nth(20).locator('[data-testid="http-header-remove"]'));
+  await rows.nth(1).locator('[data-testid="http-header-remove"]').click();
   await expect(rows).toHaveCount(30);
   await expect(
     scroll(table)

@@ -191,3 +191,6 @@ site/.astro/
 
 # P693 RAM probe output
 apps/kira-space/perf-ram/
+
+# screenshots from headless runs stay local
+apps/kira-space-gpui/shots/

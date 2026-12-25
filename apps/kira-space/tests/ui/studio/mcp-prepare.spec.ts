@@ -42,7 +42,7 @@ test('prepared sql opens unrun in a new console tab of its connection', async ({
   const { window: page, control } = await relaunch({ control: CONTROL });
   await emitPrompts(page, [routed('prepared', 'p-sql')]);
 
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   expect(await editorText(view)).toBe(sql.text);
@@ -70,7 +70,7 @@ test('prepared curl opens in a new request tab, parsed and unsent', async ({ rel
   for (const part of [want.url, want.body, ...want.headers.map((h) => h.join(': '))]) {
     expect(curl.text).toContain(part);
   }
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="http-method-chip"]')).toHaveText(want.method);
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(want.url);
   await page.click('[data-testid="http-request-pane-headers"]');
@@ -91,7 +91,7 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
   await installClipboardSpy(page);
   await emitPrompts(page, [routed('prepared', 'p-script')]);
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   const bar = page.locator('[data-testid="prepared-script-bar"]');
   await expect(bar).toBeVisible();
   const shown = await page.locator('[data-testid="prepared-script-text"]').textContent();

@@ -34,6 +34,7 @@ pub(crate) struct HttpView {
     pub(super) settings: SettingsInputs,
     pub(super) run: Run,
     pub(super) jar_error: Option<gpui::SharedString>,
+    pub(super) settings_scroll: gpui::ScrollHandle,
     /// The response area's editor and its own choices.
     pub(super) response: super::response::ResponseArea,
     _subscriptions: Vec<Subscription>,
@@ -80,6 +81,7 @@ impl HttpView {
             settings,
             run: Run::default(),
             jar_error: None,
+            settings_scroll: gpui::ScrollHandle::new(),
             response,
             _subscriptions: subscriptions,
         };

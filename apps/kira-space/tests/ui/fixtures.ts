@@ -131,6 +131,7 @@ export {
   cdpSession,
   debugShot,
   dispatchDomEvent,
+  dividerDrawn,
   domClick,
   insideAt,
   parentElement,
