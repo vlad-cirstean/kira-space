@@ -713,13 +713,9 @@ impl Render for TaskFiles {
 
 /// Nothing to show: the task has no such branch row.
 pub(super) fn no_repo(cx: &App) -> AnyElement {
-    mark(
-        "ade-files-empty",
-        div().size_full().child(
-            empty_state(t(cx, space::ADE_FILES_NO_REPO_EMPTY, &[]))
-                .icon("folder")
-                .fill(true),
-        ),
-    )
-    .into_any_element()
+    empty_state(t(cx, space::ADE_FILES_NO_REPO_EMPTY, &[]))
+        .icon("folder")
+        .fill(true)
+        .testid("ade-files-empty")
+        .into_any_element()
 }

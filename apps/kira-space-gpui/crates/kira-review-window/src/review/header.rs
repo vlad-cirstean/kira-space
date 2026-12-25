@@ -1,17 +1,14 @@
 //! The review window's title bar: the task it belongs to and the branch under review.
 
-use gpui::{
-    AnyElement, App, Entity, IntoElement, ParentElement as _, SharedString, Styled as _, div,
-};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement as _, SharedString, Styled as _};
 use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{BadgeVariant, badge, muted_sm, sized};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::style::TextSize;
 use kira_wire::adewire::ReviewWindowTarget;
 
 use kira_ui::controls::{ButtonVariant, Tone, action_button};
@@ -57,11 +54,9 @@ pub(super) fn header(
     .meta(badge("ade-review-repo").child(text(window.repo_label(&target.code_repo_id, cx))))
     .meta(mark(
         "ade-review-branch",
-        div()
+        sized(TextSize::Sm, target.branch.clone())
             .min_w_0()
-            .truncate()
-            .text_scale(TextSize::Sm)
-            .child(text(target.branch.clone())),
+            .truncate(),
     ))
     .meta(base_label(target, base, &parts.sync, cx))
     .meta(parts.sync)
@@ -76,14 +71,7 @@ fn base_label(
     sync: &Entity<SyncStrip>,
     cx: &App,
 ) -> AnyElement {
-    let shown = mark(
-        "ade-review-base",
-        div()
-            .flex_none()
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(label)),
-    );
+    let shown = mark("ade-review-base", muted_sm(label).flex_none());
     if !sync.read(cx).remote_base(cx) {
         return shown.into_any_element();
     }

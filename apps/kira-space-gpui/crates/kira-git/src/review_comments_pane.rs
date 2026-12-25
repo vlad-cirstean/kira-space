@@ -14,18 +14,18 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
+use kira_ui::controls::toned_icon;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
 };
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_wire::gitreview::CommentAnchor;
 use kira_wire::gitsession::CommentEntry;
 
@@ -54,9 +54,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
     let mut bar = toolbar()
         .child(mark(
             "review-comments-count",
-            div()
-                .flex_1()
-                .child(text(t(cx, git::REVIEW_COMMENTS_COUNT_LABEL, &count))),
+            muted_sm(t(cx, git::REVIEW_COMMENTS_COUNT_LABEL, &count)).flex_1(),
         ))
         .when(loading && !comments.is_empty(), |el| {
             let label = t(cx, git::REVIEW_COMMENTS_REFRESHING_STATUS, &[]).into();
@@ -245,8 +243,8 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
                 SharedString::from(format!("review-comment-anchor-{}", comment.id)),
                 "review-comment-anchor",
                 hint,
-                div().flex_none().text_color(colours::WARN.hsla()),
-                icon("warning").sized(IconSize::Sm),
+                div().flex_none(),
+                toned_icon(Tone::Warn, "warning", IconSize::Sm),
             )
         }))
         .child(mark("review-comment-chips", muted(chips).flex_1()))

@@ -100,6 +100,7 @@ pub struct Badge {
     truncate: bool,
     large: bool,
     medium: bool,
+    normal: bool,
     ink: Option<Hsla>,
     edge: Option<Hsla>,
     tip: Option<SharedString>,
@@ -120,6 +121,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         truncate: false,
         large: false,
         medium: false,
+        normal: false,
         ink: None,
         edge: None,
         tip: None,
@@ -174,6 +176,13 @@ impl Badge {
     #[must_use]
     pub fn medium(mut self) -> Self {
         self.medium = true;
+        self
+    }
+
+    /// The normal weight, for a pill inside a control that sets a heavier one.
+    #[must_use]
+    pub fn normal(mut self) -> Self {
+        self.normal = true;
         self
     }
 
@@ -294,6 +303,7 @@ impl RenderOnce for Badge {
             .text_color(self.ink.unwrap_or(colour))
             .when_some(self.edge, |el, edge| el.border_1().border_color(edge))
             .when(self.medium, |el| el.font_weight(FontWeight::MEDIUM))
+            .when(self.normal, |el| el.font_weight(FontWeight::NORMAL))
             .when_some(self.fill.or(fill), |el, fill| el.bg(fill))
             .when(count, |el| {
                 el.min_w(px(lengths::CONTROL_H_SM))

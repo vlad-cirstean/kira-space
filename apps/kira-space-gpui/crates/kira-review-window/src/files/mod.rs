@@ -131,10 +131,9 @@ impl FilesWindow {
             self.files = None;
             let gone = empty_state(t(cx, space::ADE_FILES_WINDOW_GONE_EMPTY, &[]))
                 .icon("folder")
-                .fill(true);
-            return Some(
-                mark("ade-files-window-gone", div().size_full().child(gone)).into_any_element(),
-            );
+                .fill(true)
+                .testid("ade-files-window-gone");
+            return Some(gone.into_any_element());
         };
         let branch = board
             .branches
