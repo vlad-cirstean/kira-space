@@ -83,6 +83,12 @@
       "old": "72f86fd524bbf057a4d92b67f10eae237913a301",
       "new": "e0f8f29b1c045e194e13451d370b60b20252e328",
       "reason": "default repo settings form answer in the ADE mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/github-links-browser.spec.ts",
+      "old": "f4a4fc36be7438f11c8a637055f9c6d37a803101",
+      "new": "6a770df51f6dea35701d1f640bc331ab6e8726f7",
+      "reason": "request fixture carries baseRef and checksState as the wire contract sends them"
     }
   ]
 }

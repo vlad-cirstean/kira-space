@@ -21,8 +21,8 @@ use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
-    plain_bar, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, chip_box,
+    picker_trigger, plain_bar, pressed, tool_button,
 };
 
 impl HttpView {
@@ -35,7 +35,7 @@ impl HttpView {
                 (ShortcutId::FormSave, Self::save),
                 (ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
                 (ShortcutId::ApiEditRaw, Self::edit_raw),
-                (ShortcutId::ViewFind, Self::toggle_find),
+                (ShortcutId::ViewFind, Self::toggle_response_find),
             ],
             window,
             cx,
@@ -246,6 +246,7 @@ impl HttpView {
             let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
             bar = bar.children(self.field_buttons(ids, cx));
         }
+        bar = bar.children(self.find_toggle(Side::Request, "http-request-find-toggle", cx));
         self.end_pane_bar(bar, "http-variables-overview-toggle", cx)
     }
 
@@ -362,7 +363,9 @@ fn pane_of(value: &str) -> RequestPane {
 impl Render for HttpView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.register(window, cx);
+        let find = self.find_bar(Side::Request, cx);
         let parts = Frame {
+            find,
             testid: "http-request-view",
             response_slot: "http-response-pane-slot",
             error: "http-request-error",

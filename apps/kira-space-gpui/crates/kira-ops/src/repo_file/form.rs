@@ -88,7 +88,8 @@ impl RepoFile {
         }
     }
 
-    /// The model holds at most one of the text and the reference: a write of either drops the other.
+    /// The model holds at most one of the text and the reference: a write of either drops the
+    /// other.
     fn set_prepare(&mut self, value: String, cx: &mut Context<Self>) {
         if !value.is_empty() {
             put(&mut self.form.model, &["worktree", "prepare_run"], None);
@@ -198,11 +199,9 @@ impl RepoFile {
     }
 
     /// The one-line input under `key`, showing `value`.
-    #[allow(clippy::too_many_arguments)]
     fn input(
         &mut self,
-        key: String,
-        testid: &'static str,
+        (key, testid): (String, &'static str),
         value: &str,
         placeholder: Option<String>,
         typed: impl Fn(&mut Self, String, &mut Context<Self>) + 'static,
@@ -264,8 +263,7 @@ impl RepoFile {
     fn repository(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let nickname = text_at(&self.form.model, &["nickname"]);
         let input = self.input(
-            "repo-nick".into(),
-            "repo-nick",
+            ("repo-nick".into(), "repo-nick"),
             &nickname,
             None,
             |this, value, cx| this.write_at(&["nickname"], Some(Json::from(value)), cx),
@@ -345,8 +343,7 @@ impl RepoFile {
         let prepare = self.prepare(window, cx);
         let timeout = text_at(&self.form.model, &["worktree", "prepare_timeout"]);
         let timeout = self.input(
-            "repo-timeout".into(),
-            "repo-timeout",
+            ("repo-timeout".into(), "repo-timeout"),
             &timeout,
             None,
             |this, value, cx| {
@@ -362,8 +359,7 @@ impl RepoFile {
         let base = text_at(&self.form.model, &["worktree", "base_path"]);
         let placeholder = t(cx, space::REPO_CONFIG_BASE_PATH_PLACEHOLDER, &[]);
         let base = self.input(
-            "repo-base-path".into(),
-            "repo-base-path",
+            ("repo-base-path".into(), "repo-base-path"),
             &base,
             Some(placeholder),
             |this, value, cx| {
@@ -434,8 +430,7 @@ impl RepoFile {
         let placeholder = t(cx, space::REPO_CONFIG_TARGETS_EXAMPLE, &[]);
         let shown = self.targets.clone();
         let input = self.input(
-            "repo-targets".into(),
-            "repo-targets",
+            ("repo-targets".into(), "repo-targets"),
             &shown,
             Some(placeholder),
             |this, value, cx| {
@@ -464,8 +459,7 @@ impl RepoFile {
         let name = text_at(&env, &["name"]);
         let placeholder = t(cx, space::REPO_ENV_NAME_EXAMPLE, &[]);
         let name = self.input(
-            format!("repo-env-name-{at}"),
-            "repo-env-name",
+            (format!("repo-env-name-{at}"), "repo-env-name"),
             &name,
             Some(placeholder),
             move |this, value, cx| {
@@ -496,8 +490,7 @@ impl RepoFile {
             let value = text_at(&env, &["deployed_sha_script"]);
             let placeholder = t(cx, space::REPO_ENV_SCRIPT_EXAMPLE, &[]);
             self.input(
-                format!("repo-env-script-{at}"),
-                "repo-env-script",
+                (format!("repo-env-script-{at}"), "repo-env-script"),
                 &value,
                 Some(placeholder),
                 move |this, value, cx| {
