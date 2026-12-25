@@ -4,7 +4,7 @@ mod edit;
 mod rows;
 mod tools;
 
-pub(crate) use rows::{cell, shown_text, value_column};
+pub(crate) use rows::{cell, option_row, shown_text, value_column};
 
 use std::rc::Rc;
 

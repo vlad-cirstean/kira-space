@@ -58,6 +58,22 @@ pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
     }
 }
 
+/// A row of field and value cells, as a list option.
+pub(crate) fn option_row(
+    id: (&'static str, usize),
+    selected: bool,
+    stop: &RowStop,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .role(Role::ListBoxOption)
+        .aria_selected(selected)
+        .track_focus(&stop.focus)
+        .flex()
+        .size_full()
+        .when(selected, |el| el.bg(colours::SELECT.hsla()))
+}
+
 fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
     let kind = page.map(|p| p.redis_type);
     let field = match kind {
@@ -104,14 +120,7 @@ impl KeyValuePane {
             value = value.child(badge("keyvalue-truncated").label(status));
         }
         let selected = self.selected == Some(at);
-        let row = div()
-            .id(("keyvalue-row", at))
-            .role(Role::ListBoxOption)
-            .aria_selected(selected)
-            .track_focus(&stop.focus)
-            .flex()
-            .size_full()
-            .when(selected, |el| el.bg(colours::SELECT.hsla()))
+        let row = option_row(("keyvalue-row", at), selected, stop)
             .child(number.child(text((at + 1).to_string())))
             .child(field.child(mark(
                 "keyvalue-field",

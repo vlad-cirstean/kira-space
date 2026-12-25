@@ -22,7 +22,7 @@ use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 use kira_wire::bridge::{SCHEMA_SERVICE_GET, SCHEMA_SERVICE_SET, SchemaGetArgs, SchemaSetArgs};
 use kira_wire::model::ConnectionDdl;
 
@@ -308,7 +308,7 @@ impl Render for SchemaDialog {
                 mark(
                     "field-description",
                     div()
-                        .text_color(colours::FG_MUTED.hsla())
+                        .text_color(kira_ui::tokens::colours::FG_MUTED.hsla())
                         .child(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx))),
                 )
                 .data("slot", "field-description"),
