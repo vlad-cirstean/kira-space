@@ -629,6 +629,7 @@ struct Extras {
     /// Which of the two sides touch a neighbour.
     joined: (bool, bool),
     count: Option<(SharedString, SharedString)>,
+    plain_count: bool,
     icon_only: bool,
     tooltip: Option<SharedString>,
 }
@@ -652,6 +653,7 @@ fn joined_toggle(
     let Extras {
         joined,
         count,
+        plain_count,
         icon_only,
         tooltip,
     } = extras;
@@ -721,6 +723,13 @@ fn joined_toggle(
             }
         })
         .when_some(count, |el, (testid, count)| {
+            if plain_count {
+                let line = div()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(count));
+                return el.child(mark(testid, line));
+            }
             el.child(
                 badge(testid)
                     .variant(BadgeVariant::Count)
@@ -770,6 +779,7 @@ pub struct ToggleGroup {
     item_prefix: Option<SharedString>,
     counts: Vec<Option<SharedString>>,
     count_testid: SharedString,
+    plain_counts: bool,
     icon_only: bool,
     tooltips: Vec<SharedString>,
 }
@@ -792,6 +802,7 @@ pub fn toggle_group(
         item_prefix: None,
         counts: Vec::new(),
         count_testid: SharedString::default(),
+        plain_counts: false,
         icon_only: false,
         tooltips: Vec::new(),
     }
@@ -807,6 +818,13 @@ impl ToggleGroup {
     ) -> Self {
         self.count_testid = testid.into();
         self.counts = counts;
+        self
+    }
+
+    /// Counts as muted text, without the chip.
+    #[must_use]
+    pub fn plain_counts(mut self) -> Self {
+        self.plain_counts = true;
         self
     }
 
@@ -923,6 +941,7 @@ impl gpui::RenderOnce for ToggleGroup {
                             .get(index)
                             .and_then(|count| count.clone())
                             .map(|count| (count_testid.clone(), count)),
+                        plain_count: self.plain_counts,
                         icon_only: self.icon_only,
                         // A bare glyph still says what it is to the pointer.
                         tooltip: tooltips
