@@ -7,7 +7,7 @@ use kira_ui::controls::toned;
 use kira_ui::scale::Space;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, IntoElement,
+    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::IndexPath;
@@ -325,53 +325,71 @@ impl RepoSettingsDialog {
         let candidates_label = say(cx, git::DIALOG_REPO_SETTINGS_BASE_CANDIDATES_LABEL);
         let host_label = say(cx, git::DIALOG_REPO_SETTINGS_HOST_PROVIDER_LABEL);
         // Web `FieldSet`: no gap under the legend, a wide one between its fields.
-        let section =
-            |title: String, fields: Div| column(Space::S0).child(field_legend(title)).child(fields);
         let mut body = column(Space::S5)
-            .child(section(
-                say(cx, common::GRAPH_LABEL),
-                column(Space::S6)
-                    .child(page)
-                    .child(field(say(cx, common::FIELD_SCOPE_LABEL)).child(scope)),
-            ))
-            .child(section(
-                say(cx, git::DIALOG_REPO_SETTINGS_CHECKOUT_LABEL),
-                column(Space::S6)
-                    .child(auto_stash)
-                    .child(hint(say(cx, git::DIALOG_REPO_SETTINGS_AUTO_STASH_HINT))),
-            ))
-            .child(section(
-                say(cx, git::TOOLBAR_STASH_LABEL),
-                column(Space::S6).child(show_stash).child(untracked),
-            ))
-            .child(section(
-                say(cx, git::DIALOG_REPO_SETTINGS_REVIEW_LABEL),
-                column(Space::S6).child(
-                    field(candidates_label.clone()).child(
-                        form_textarea("repo-settings-candidates", &self.candidates)
-                            .label(candidates_label)
-                            .font_data(),
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(cx, common::GRAPH_LABEL)))
+                    .child(
+                        column(Space::S6)
+                            .child(page)
+                            .child(field(say(cx, common::FIELD_SCOPE_LABEL)).child(scope)),
                     ),
-                ),
-            ))
-            .child(section(
-                say(cx, common::GIT_HOST_LABEL),
-                column(Space::S6).child(field(host_label.clone()).child(form_select(
-                    "repo-settings-host",
-                    &self.hosts,
-                    host_label,
-                    SelectSize::KiraLg,
-                    false,
-                    false,
-                    &self.host_names,
-                ))),
-            ))
-            .child(section(
-                say(cx, common::ACTION_PULL_LABEL),
-                column(Space::S6).child(
-                    field(say(cx, git::DIALOG_REPO_SETTINGS_STRATEGY_LABEL)).child(strategy),
-                ),
-            ));
+            )
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(
+                        cx,
+                        git::DIALOG_REPO_SETTINGS_CHECKOUT_LABEL,
+                    )))
+                    .child(
+                        column(Space::S6)
+                            .child(auto_stash)
+                            .child(hint(say(cx, git::DIALOG_REPO_SETTINGS_AUTO_STASH_HINT))),
+                    ),
+            )
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(cx, git::TOOLBAR_STASH_LABEL)))
+                    .child(column(Space::S6).child(show_stash).child(untracked)),
+            )
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(
+                        cx,
+                        git::DIALOG_REPO_SETTINGS_REVIEW_LABEL,
+                    )))
+                    .child(
+                        column(Space::S6).child(
+                            field(candidates_label.clone()).child(
+                                form_textarea("repo-settings-candidates", &self.candidates)
+                                    .label(candidates_label)
+                                    .font_data(),
+                            ),
+                        ),
+                    ),
+            )
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(cx, common::GIT_HOST_LABEL)))
+                    .child(
+                        column(Space::S6).child(field(host_label.clone()).child(form_select(
+                            "repo-settings-host",
+                            &self.hosts,
+                            host_label,
+                            SelectSize::KiraLg,
+                            false,
+                            false,
+                            &self.host_names,
+                        ))),
+                    ),
+            )
+            .child(
+                column(Space::S0)
+                    .child(field_legend(say(cx, common::ACTION_PULL_LABEL)))
+                    .child(column(Space::S6).child(
+                        field(say(cx, git::DIALOG_REPO_SETTINGS_STRATEGY_LABEL)).child(strategy),
+                    )),
+            );
         if let Some(error) = &self.error {
             let message = t(
                 cx,
