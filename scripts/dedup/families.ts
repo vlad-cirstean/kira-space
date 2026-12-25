@@ -540,6 +540,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
   },
   {
+    // A helper that only cuts one line of text: `clipped`.
+    id: 'gpui-clipped-text',
+    rs: {
+      body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|grow|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.truncate(?:d\(Truncate::End\)|\(\)))(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bclipped\(/ },
+  },
+  {
     id: 'gpui-error-alert',
     rs: {
       body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)\s*\.child\(\s*(?:\w+::)*text\(/,

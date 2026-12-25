@@ -181,6 +181,14 @@ test('contract: Alt+Up and Alt+Down move a row within its shelf', async ({ relau
   expect(shelved()[1]).toEqual({ taskId: idOf('planned'), shelf: 'later', beforeId: '' });
 });
 
+test('contract: Enter opens a shelf row and Shift+F10 its menu', async ({ relaunch }) => {
+  const { window: page } = await openLater(relaunch);
+  await row(page, 'one').press('Enter');
+  await expect(row(page, 'one')).toHaveAttribute('data-selected', 'true');
+  await row(page, 'one').press('Shift+F10');
+  await expect(page.locator(t('menu-item-ade-task-backlog'))).toBeVisible();
+});
+
 test('contract: the menu offers Move to backlog right above Archive', async ({ relaunch }) => {
   const { window: page, control } = await openLater(relaunch);
   await row(page, 'one').click({ button: 'right' });

@@ -1,6 +1,6 @@
 //! The task's sandbox as a card chip, with its settings, enforcement and denial in a popover.
 
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, SharedString};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -9,7 +9,7 @@ use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity,
-    action_button, alert, badge, key_value_list,
+    action_button, alert, badge, error_alert, key_value_list,
 };
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::Space;
@@ -178,13 +178,8 @@ impl PlanView {
             let enforced = coverage.map(|word| (String::new(), word));
             [Some((key, value)), enforced].into_iter().flatten()
         });
-        let error = self.sandbox_ack.error().map(|error| {
-            let line = SharedString::from(error.to_string());
-            mark(
-                "ade-sandbox-ack-error",
-                alert(AlertVariant::Error).child(text(line)),
-            )
-        });
+        let ack_error = self.sandbox_ack.error().map(ToString::to_string);
+        let error = error_alert("ade-sandbox-ack-error", ack_error);
         let ack = task.sandbox_denial.is_some().then(|| {
             let view = cx.entity();
             let id = task_id.clone();
