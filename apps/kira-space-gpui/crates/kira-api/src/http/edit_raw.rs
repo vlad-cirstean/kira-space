@@ -12,13 +12,15 @@ use gpui::{
     App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
     WeakEntity, Window, div, px,
 };
+use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
+use kira_core::view::dialog_host::{SubmitFooter, submits};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::BodyMode;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 
@@ -168,16 +170,13 @@ impl Render for EditRawDialog {
                 }
             }
         }
-        let this = cx.weak_entity();
-        view.footer(
-            action_button("edit-raw-apply")
-                .label(t(cx, common::ACTION_APPLY_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(failed)
-                .on_press(move |window, cx| {
-                    this.update(cx, |this, cx| this.apply(window, cx)).ok();
-                }),
-        )
+        let footer = SubmitFooter {
+            testid: "edit-raw-apply".into(),
+            label: t(cx, common::ACTION_APPLY_LABEL, &[]).into(),
+            tone: SubmitTone::Primary,
+            ready: !failed,
+            pending: false,
+        };
+        submits(footer.on(view, Self::apply, cx), Self::apply, cx)
     }
 }

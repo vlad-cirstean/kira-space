@@ -10,7 +10,7 @@ use kira_core::view::method::method_badge;
 use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
-use kira_ui::KiraStyle as _;
+use kira_ui::controls::data_of;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -189,7 +189,7 @@ impl GrpcView {
             .child(stop)
             .child(div().flex_1().min_w_0().child(mark(
                 "grpc-target-field",
-                div().font_data().child(self.target_field.clone()),
+                data_of(self.target_field.clone()),
             )))
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))

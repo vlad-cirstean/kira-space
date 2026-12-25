@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::text::t;
 use kira_editor::{Editor, EditorOptions};
@@ -12,9 +12,10 @@ use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::copy_button;
+use kira_ui::controls::subtle;
 use kira_ui::controls::{AlertVariant, alert, empty_state};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::scale::Extent;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
 use std::rc::Rc;
@@ -179,7 +180,7 @@ impl HttpView {
                 .flex()
                 .flex_col()
                 .flex_none()
-                .h(px(240.0))
+                .h(Extent::H60.px())
                 .child(
                     div()
                         .flex()
@@ -204,14 +205,8 @@ impl HttpView {
             t(cx, studio::HTTP_RAW_COPY_RESPONSE_LABEL, &[]),
             response_text,
         );
-        let caption = mark(
-            "http-wire-request-caption",
-            div()
-                .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(caption)),
-        )
-        .into_any_element();
+        let caption =
+            mark("http-wire-request-caption", subtle(caption).truncate()).into_any_element();
         let mut column = div()
             .id("http-raw-scroll")
             .flex()

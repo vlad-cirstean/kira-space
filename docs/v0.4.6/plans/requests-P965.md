@@ -713,3 +713,18 @@ Open, not `kira-api`:
 - `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`.
 - `kira-ui` tab strip: close cross smaller than the web's.
 - `kira-ui`: no named UI font, so the form data Text/File toggle draws in the data font of its cell.
+
+## P965 Part 2 audit, `kira-api` (seams still missing)
+
+Each is a site `kira-api` keeps until the owner adds the seam. All Open.
+
+- `kira-ui` `scale.rs`: 32 (`pl-8`, agent hosts in the environment dialog), 128 (`max-h-32`, gRPC schema), 36
+  (`min-h-9`, variable popover row), 20 (`min-w-5`, collection drag count), 176 (matrix column floor), 760 (matrix
+  one-column breakpoint), 200 (gRPC message detail height), request pane height 260 and range 120 to 800
+  (`request/chrome.rs`).
+- `kira-ui`: a count pill in inverse colours (collection drag preview, `row.rs`); a neutral name for the dragged-row
+  alpha (`row.rs` reads `DISABLED_ALPHA`); a drop-into state on `row_shell`.
+- `kira-ui`: a pressable value that opens its editor, data font and text cursor (variable popover value); a focusable
+  matrix cell (`environments/cells.rs`, still its own `on_click`).
+- `kira-ui` `table`: a head-less form for the folded rows of the compare dialog (listed above).
+- `kira-core` `SaveFooter`: the chord on Save, as the web's (listed above).
