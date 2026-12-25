@@ -483,15 +483,14 @@ impl EnvironmentsView {
             .unwrap_or_default();
         let shown = matrix.shown(self.shown.as_deref());
         let mut bar = toolbar().child(
-            div().wide(Width::W56).child(
-                search_field(
-                    "variables-filter",
-                    &self.filter,
-                    t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
-                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-                )
-                .size(InputSize::Kira),
-            ),
+            search_field(
+                "variables-filter",
+                &self.filter,
+                t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+            )
+            .size(InputSize::Kira)
+            .fit(kira_ui::Fit::Wide(Width::W56)),
         );
         if collections.len() > 1 {
             let at = view.clone();
