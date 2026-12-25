@@ -304,7 +304,15 @@ impl Render for SchemaDialog {
                 view.update(cx, |view, cx| view.close(window, cx)).ok();
             })
             .on_discard(discard_and_close(self.host.clone()))
-            .body(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx)))
+            .body(
+                mark(
+                    "field-description",
+                    div()
+                        .text_color(kira_ui::tokens::colours::FG_MUTED.hsla())
+                        .child(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx))),
+                )
+                .data("slot", "field-description"),
+            )
             .body(div().flex_1().min_h_0().child(self.editor.clone()))
             .body(mark(
                 "schema-parse-summary",

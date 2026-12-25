@@ -6,17 +6,20 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::path;
 use kira_studio::view_op::Status;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, status_dot,
+};
 use kira_ui::forms::SuggestField;
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::lengths;
-use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
@@ -27,7 +30,7 @@ use crate::grid::suggest::{Field, QuerySource};
 use crate::paged::{halt_button, press, refresh_button, tool_button};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
-use crate::view::{self, counted, say, say_with, view_head};
+use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
@@ -36,6 +39,9 @@ pub(crate) struct Filters {
     pub(super) where_box: Entity<SuggestField>,
     pub(super) order_box: Entity<SuggestField>,
 }
+
+const WHERE_EXAMPLE: &str = "status = 'paid'";
+const ORDER_BY_EXAMPLE: &str = "placed_at DESC";
 
 /// The ORDER BY box shows typed text, never the sort the headers picked.
 fn order_text(sort: Option<&SortSpec>) -> String {
@@ -52,20 +58,26 @@ impl Filters {
         cx: &mut Context<DataView>,
     ) -> Self {
         let mut input = |value, placeholder| view::filled_input(value, placeholder, window, cx);
-        let filter = input(filter.unwrap_or_default().to_owned(), "WHERE");
-        let order_by = input(order_text(sort), "ORDER BY");
+        let filter = input(filter.unwrap_or_default().to_owned(), WHERE_EXAMPLE);
+        let order_by = input(order_text(sort), ORDER_BY_EXAMPLE);
         let search = input(String::new(), "");
         let view = cx.entity().downgrade();
-        let mut query_box = |id: &'static str, field: Field, input: &Entity<InputState>| {
-            let source = Rc::new(QuerySource {
-                view: view.clone(),
-                field,
-            });
-            cx.new(|cx| SuggestField::new(id, input, source, window, cx))
-        };
+        let mut query_box =
+            |id: &'static str, prefix: &'static str, field: Field, input: &Entity<InputState>| {
+                let source = Rc::new(QuerySource {
+                    view: view.clone(),
+                    field,
+                });
+                cx.new(|cx| SuggestField::new(id, input, source, window, cx).prefix(prefix))
+            };
         Self {
-            where_box: query_box("filter-where-input", Field::Where, &filter),
-            order_box: query_box("filter-orderby-input", Field::OrderBy, &order_by),
+            where_box: query_box("filter-where-input", "WHERE", Field::Where, &filter),
+            order_box: query_box(
+                "filter-orderby-input",
+                "ORDER BY",
+                Field::OrderBy,
+                &order_by,
+            ),
             filter,
             order_by,
             search,
@@ -229,11 +241,10 @@ impl DataView {
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut head = Vec::new();
         let target = path::tail(&self.path);
-        if let Some((kind, name)) = target {
-            head.push(mark("grid-target", div().child(text(name.to_owned()))).into_any_element());
+        if let Some((kind, _)) = target {
             head.push(
                 badge("grid-kind-badge")
-                    .label(kind.to_owned())
+                    .label(node_kind_label(kind, cx))
                     .into_any_element(),
             );
         }
@@ -257,16 +268,28 @@ impl DataView {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
             head.push(badge("grid-row-count-badge").label(rows).into_any_element());
         }
+        let mut actions = Vec::new();
         let keys = self.meta.as_ref().map(|m| m.primary_key.join(", "));
         if let Some(names) = keys.filter(|k| !k.is_empty()) {
             let args = [("names", Arg::from(names.as_str()))];
             let label = say_with(studio::GRID_PRIMARY_KEY_STATUS, &args, cx);
             let chip = badge("grid-pk-chip")
                 .label(label)
+                .data_font(true)
                 .variant(BadgeVariant::Info);
-            head.push(chip.into_any_element());
+            actions.push(chip.into_any_element());
         }
-        view_head(&self.connection_id, &self.path, "table", head, cx)
+        let name = target.map_or_else(|| self.path.clone(), |(_, name)| name.to_owned());
+        let title = Title::new("grid-target", name).prefixed();
+        view_head(
+            &self.connection_id,
+            &self.path,
+            "table",
+            title,
+            head,
+            actions,
+            cx,
+        )
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -291,7 +314,7 @@ impl DataView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
             .h(px(lengths::BAR_H));
         bar = bar
@@ -522,15 +545,24 @@ impl DataView {
                     view.revert_query(window, cx);
                 });
             });
+        let (filtered, sorted) = (self.filter.is_some(), self.sort.is_some());
+        self.filters
+            .where_box
+            .update(cx, |field, cx| field.set_prefix_active(filtered, cx));
+        self.filters
+            .order_box
+            .update(cx, |field, cx| field.set_prefix_active(sorted, cx));
         let open = cx.entity();
         let history = action_button("filter-history-button")
             .icon("history")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .on_press(move |window, cx| {
                 open.update(cx, |view, cx| {
                     view.open_history(window.mouse_position(), cx)
                 });
             });
+        let data = cx.theme().mono_font_family.clone();
         let bar = div()
             .flex()
             .items_center()
@@ -538,8 +570,18 @@ impl DataView {
             .px_2()
             .h(px(32.0))
             .child(history)
-            .child(div().flex_1().child(self.filters.where_box.clone()))
-            .child(div().flex_1().child(self.filters.order_box.clone()))
+            .child(
+                div()
+                    .flex_1()
+                    .font_family(data.clone())
+                    .child(self.filters.where_box.clone()),
+            )
+            .child(
+                div()
+                    .w(px(224.0))
+                    .font_family(data)
+                    .child(self.filters.order_box.clone()),
+            )
             .child(clear);
         let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);

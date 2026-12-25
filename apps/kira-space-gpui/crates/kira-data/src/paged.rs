@@ -22,7 +22,9 @@ use kira_studio::engine::EngineError;
 use kira_studio::page::Page;
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
-use kira_ui::controls::{ActionButton, AlertVariant, ButtonVariant, Tone, action_button, alert};
+use kira_ui::controls::{
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert,
+};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
@@ -290,6 +292,7 @@ pub(crate) fn tool_button(
     action_button(id)
         .icon(icon)
         .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
         .tooltip(tooltip_card(label))
 }
 

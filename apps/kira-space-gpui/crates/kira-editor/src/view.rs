@@ -55,6 +55,8 @@ impl Global for Keys {}
 
 /// Space between a line's end and its blame.
 const BLAME_GAP: Pixels = px(24.);
+/// Between a line number and its line, as on web.
+const GUTTER_GAP: Pixels = px(10.);
 
 /// Find, comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new`
 /// reads no `secondary-`.
@@ -426,7 +428,7 @@ impl Editor {
         let problems = self.problems.clone();
         let language = self.options.language;
         canvas(
-            move |_, window, cx| {
+            move |area: Bounds<Pixels>, window, cx| {
                 let font = cx.theme().mono_font_family.clone();
                 let size = cx.theme().mono_font_size;
                 let text = state.read(cx).text().clone();
@@ -458,8 +460,22 @@ impl Editor {
                                 .mark_highlights("editor-token"),
                         );
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
-                    // The gutter's number, which the library paints too.
-                    kira_ui::mark::painted(&(row + 1).to_string());
+                    // The gutter's number, which the library paints and records nowhere. It ends
+                    // `GUTTER_GAP` short of the text.
+                    let width = (at.origin.x - area.origin.x - GUTTER_GAP).max(px(0.));
+                    let number = unpainted(div())
+                        .flex()
+                        .justify_end()
+                        .font_family(font.clone())
+                        .text_size(size)
+                        .w(width)
+                        .h(at.size.height)
+                        .text_color(kira_ui::mark::unseen())
+                        .child(kira_ui::mark::text((row + 1).to_string()));
+                    shown.push((
+                        point(area.origin.x, at.origin.y),
+                        mark("editor-line-numbers", number).into_any_element(),
+                    ));
                 }
                 for (at, range) in matches.iter().enumerate() {
                     let Some(found) = state.read(cx).range_to_bounds(range) else {

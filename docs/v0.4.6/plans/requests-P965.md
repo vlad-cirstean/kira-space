@@ -10,3 +10,9 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
 - `kira-editor` `Editor`, `DiffView`: no active-line fill on read-only panes, line number column and inline diff marks as Monaco's (`editor-*`, `diff-*`). Owner L1. Open.
 - `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
+
+## L1 data
+
+- `kira-ui`: add the engine brand icons the web's `EngineIcon` draws; the tree and the view heads show a generic glyph.
+- `kira-ui`: the toggle group used by the page-size picker is 32px high; the web's is 22px.
+- `kira-ui`: toolbar icons draw at 12px; the web's at 13px.

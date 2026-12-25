@@ -70,6 +70,7 @@ impl BrowseView {
         let up = action_button("browse-up")
             .icon("arrow-left")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .disabled(self.level == self.path)
             .tooltip(tooltip_card(say(common::ACTION_BACK_LABEL, cx)))
             .on_press(move |window, cx| {

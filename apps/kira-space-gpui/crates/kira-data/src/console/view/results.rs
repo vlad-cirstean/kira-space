@@ -228,7 +228,7 @@ impl ConsoleView {
             None if documents => self.document_result(cx),
             None if keyed => self.keyvalue_result(cx),
             None => {
-                let grid = div().size_full().child(self.grid.clone());
+                let grid = result_grid::framed(&self.grid, cx);
                 mark("console-result-grid", grid).into_any_element()
             }
         };
