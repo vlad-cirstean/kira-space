@@ -1,6 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
+import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { gridCell } from './support/grid';
@@ -33,6 +34,7 @@ test('a dropped connection keeps the page read-only and staged edits survive the
   await expect(gridCell(page, 0, 'name')).toBeVisible();
 
   await gridCell(page, 0, 'name').dblclick();
+  await expectWrapsSelection(page, page.locator('[data-testid="grid-cell-input"]'));
   await page.locator('[data-testid="grid-cell-input"]').fill('first edit');
   await page.keyboard.press('Enter');
   await gridCell(page, 1, 'name').dblclick();

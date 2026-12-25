@@ -184,6 +184,17 @@ test('the keyboard opens the tab menu with the move item', async ({ relaunch }) 
   await expect(page.locator('[data-testid="menu-item-move-to-new-window"]')).toBeVisible();
 });
 
+test('the keyboard menu belongs to the focused tab, not the active one', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
+  });
+  await tabLocator(page, 'b').getByRole('button').first().focus();
+  await page.keyboard.press('Shift+F10');
+  await page.locator('[data-testid="menu-item-move-to-new-window"]').click();
+  await expect(tabLocator(page, 'b')).toHaveCount(0);
+  expect(sentMoves(control)[0].tabs.map((e: { tab: { id: string } }) => e.tab.id)).toEqual(['b']);
+});
+
 const REPO = {
   id: 'repo-1',
   name: 'demo-repo',

@@ -6,6 +6,7 @@ import {
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
+import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectFirst } from './support/connect';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
@@ -117,4 +118,16 @@ test('a malformed headers object is refused with the engine text and nothing is 
   );
   await expect(page.locator('[data-testid="stream-add-message-body"]')).toHaveValue('b');
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+});
+
+test('a bracket or quote typed over a selection wraps it in the composer fields', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: [READ],
+  });
+  await openTopic(page);
+  await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-body"]'));
+  await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-headers"]'));
 });
