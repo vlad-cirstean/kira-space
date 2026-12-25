@@ -61,3 +61,21 @@ test('the tab menu turns incognito on and off, for a tab not yet shown too', asy
   await expect(page.locator('[data-testid="http-incognito-chip"]')).toHaveCount(0);
   await expect.poll(saved).toEqual(['tab-a', 'tab-b']);
 });
+
+test('Save says where it saves and why it is off', async ({ relaunch }) => {
+  const control: ControlSnapshot[] = [
+    { channel: IPC.tabsList, response: [requestTab('tab-a', 0)] },
+  ];
+  const { window: page } = await relaunch({ control });
+  const tooltip = page.locator('[data-slot="tooltip-content"]').first();
+  const save = page.locator('[data-testid="http-save"]');
+
+  await save.hover();
+  await expect(tooltip).toContainText('Save request to a collection');
+
+  await page.click('[data-testid="http-incognito-toggle"]');
+  await expect(save).toBeDisabled();
+  await page.locator('[data-testid="http-url"]').hover();
+  await save.hover({ force: true });
+  await expect(tooltip).toContainText('Saving is off in an incognito tab');
+});

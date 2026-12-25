@@ -11,6 +11,12 @@
       "old": null,
       "new": "fa1cd9f5386da88e98023ce623be79b014c67572",
       "reason": "new cases: the request tab menu toggles incognito"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": "fa1cd9f5386da88e98023ce623be79b014c67572",
+      "new": "877245d376dae7c662fe7af4e26113cdd56bbb29",
+      "reason": "new case: Save tooltips"
     }
   ]
 }
