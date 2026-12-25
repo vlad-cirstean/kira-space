@@ -8,6 +8,7 @@ mod browse;
 mod celleditor;
 mod committed;
 pub mod console;
+mod date_picker;
 mod definition;
 mod dirty;
 mod doc_list;

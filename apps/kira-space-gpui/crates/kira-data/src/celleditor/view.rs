@@ -567,7 +567,7 @@ impl CellPanel {
 }
 
 impl Render for CellPanel {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.cell.is_none() {
             return div().into_any_element();
         }
@@ -576,9 +576,6 @@ impl Render for CellPanel {
         let panes = self.panes(format, cx);
         let find = text_find::bar(self, cx);
         let popover = self.generate_popover(cx);
-        if self.time.picker.is_some() {
-            self.sync_clock(window, cx);
-        }
         let guess = self.derived.guess.as_ref().map_or("", |g| g.format.id());
         let formatted = match &self.buffer.formatted {
             Some((Mode::Indented, out)) if *out == self.buffer.doc => "indented",

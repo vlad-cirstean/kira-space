@@ -27,7 +27,6 @@ use kira_ui::panel::{SplitPane, split_panes};
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::say;
 
-mod date_picker;
 mod timestamp;
 mod view;
 
@@ -293,21 +292,6 @@ impl CellPanel {
             cx.subscribe_in(&time.field, window, |panel, _, event, window, cx| {
                 if matches!(event, InputEvent::Change) {
                     panel.time_typed(window, cx);
-                }
-            }),
-            cx.subscribe_in(&time.clock[0], window, |panel, _, event, window, cx| {
-                if matches!(event, InputEvent::Change) {
-                    panel.clock_typed(0, window, cx);
-                }
-            }),
-            cx.subscribe_in(&time.clock[1], window, |panel, _, event, window, cx| {
-                if matches!(event, InputEvent::Change) {
-                    panel.clock_typed(1, window, cx);
-                }
-            }),
-            cx.subscribe_in(&time.clock[2], window, |panel, _, event, window, cx| {
-                if matches!(event, InputEvent::Change) {
-                    panel.clock_typed(2, window, cx);
                 }
             }),
             // Leaving the editing area stages; each keystroke does not.
