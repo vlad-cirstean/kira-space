@@ -68,8 +68,6 @@ impl RenderOnce for Panel {
             .gap(px(lengths::S_2))
             .h(px(lengths::BAR_H))
             .px(px(lengths::S_3))
-            .border_b_1()
-            .edge()
             .child(
                 div()
                     .truncated(Truncate::End)
