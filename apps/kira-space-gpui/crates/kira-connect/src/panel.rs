@@ -454,11 +454,11 @@ impl TreePanel for ProjectPanel {
         self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
     }
 
-    /// Double click and Enter: open a tab, else expand or collapse.
     fn focused(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.select(key, window, cx);
     }
 
+    /// Double click and Enter: open a tab, else expand or collapse.
     fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.row(key).cloned() else {
             return;

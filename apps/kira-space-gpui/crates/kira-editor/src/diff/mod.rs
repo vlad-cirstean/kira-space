@@ -188,6 +188,7 @@ fn hits(
 pub struct DiffView {
     original: SharedString,
     modified: SharedString,
+    language: EditorLanguage,
     /// What the library draws as text no mark reads: signs, line numbers and lines.
     drawn: Vec<String>,
     /// `None` while both sides are empty, or are still being compared.
@@ -242,16 +243,11 @@ impl DiffView {
     ) -> Self {
         crate::view::init(cx);
         let (original, modified): (SharedString, SharedString) = (original.into(), modified.into());
-        // Only a build that records marks reads them.
-        let drawn = if kira_ui::mark::RECORDING {
-            drawn(&original, &modified)
-        } else {
-            Vec::new()
-        };
         let mut view = Self {
-            original: original.clone(),
-            modified: modified.clone(),
-            drawn,
+            original,
+            modified,
+            language,
+            drawn: Vec::new(),
             state: None,
             preparing: None,
             shown: Vec::new(),
@@ -272,17 +268,45 @@ impl DiffView {
             hovered: None,
             height: Rc::default(),
         };
-        if original.len() + modified.len() <= INLINE_BYTES {
-            let prepared = prepare(&original, &modified, language);
-            view.show(prepared, cx);
-        } else {
-            let work = cx.background_spawn(async move { prepare(&original, &modified, language) });
-            view.preparing = Some(cx.spawn(async move |this, cx| {
-                let prepared = work.await;
-                this.update(cx, |this, cx| this.show(prepared, cx)).ok();
-            }));
-        }
+        view.compare(cx);
         view
+    }
+
+    /// Swaps the texts under the view: what the host drew over it, the find and the reader's
+    /// place stay.
+    pub fn set_texts(
+        &mut self,
+        original: impl Into<SharedString>,
+        modified: impl Into<SharedString>,
+        cx: &mut Context<Self>,
+    ) {
+        let top = self.state.as_ref().and_then(|state| {
+            let at = state.read(cx).top_visible_line(DiffSide::Modified)?;
+            (at.line() > 1).then(|| (DiffSide::Modified, at.line()))
+        });
+        self.revealing = self.revealing.or(top);
+        self.original = original.into();
+        self.modified = modified.into();
+        self.change = None;
+        self.compare(cx);
+    }
+
+    fn compare(&mut self, cx: &mut Context<Self>) {
+        let (original, modified) = (self.original.clone(), self.modified.clone());
+        let language = self.language;
+        // Only a build that records marks reads them.
+        if kira_ui::mark::RECORDING {
+            self.drawn = drawn(&original, &modified);
+        }
+        if original.len() + modified.len() <= INLINE_BYTES {
+            self.show(prepare(&original, &modified, language), cx);
+            return;
+        }
+        let work = cx.background_spawn(async move { prepare(&original, &modified, language) });
+        self.preparing = Some(cx.spawn(async move |this, cx| {
+            let prepared = work.await;
+            this.update(cx, |this, cx| this.show(prepared, cx)).ok();
+        }));
     }
 
     /// Takes the comparison in, and does what was asked for while it ran.
@@ -296,12 +320,19 @@ impl DiffView {
         };
         // Equal sides have nothing to fold around.
         let context = (self.original != self.modified).then_some(CONTEXT_LINES);
-        self.state = prepared.files.map(|files| {
-            cx.new(|cx| {
+        self.state = prepared.files.map(|files| match self.state.take() {
+            Some(state) => {
+                state.update(cx, |state, cx| {
+                    state.set_files(files, cx);
+                    state.set_context_lines(context, cx);
+                });
+                state
+            }
+            None => cx.new(|cx| {
                 DiffState::new(files, cx)
                     .with_mode(mode)
                     .with_context_lines(context)
-            })
+            }),
         });
         self.unfold(marked(&self.marks), cx);
         if let Some(query) = self.query.clone() {

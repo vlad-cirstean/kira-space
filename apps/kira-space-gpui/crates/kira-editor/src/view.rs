@@ -988,8 +988,12 @@ impl Render for Editor {
             .child(document);
         let host = mark("editor-host", host)
             .data("language", self.options.language.id())
-            .data("kira-editor-text", self.text.clone())
-            .data("kira-cursor", line_column(&self.text, self.cursor(cx)));
+            .data("kira-editor-text", self.text.clone());
+        // It scans the text up to the caret, and only specs read it.
+        let host = match kira_ui::mark::RECORDING {
+            true => host.data("kira-cursor", line_column(&self.text, self.cursor(cx))),
+            false => host,
+        };
         match &self.blame {
             Some(blame) => host.data("blame", blame.clone()),
             None => host,

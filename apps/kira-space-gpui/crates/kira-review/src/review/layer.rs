@@ -58,8 +58,11 @@ pub struct ReviewLayer {
     /// Whether the first read answered.
     ready: bool,
     reviewed: Reviewed,
-    /// What is missing; what is drawn stays.
+    /// What the diff is missing; what is drawn stays.
     notice: Option<Notice>,
+    comments_failed: bool,
+    /// A read of the comments waits for a diff to hang on.
+    comments_due: bool,
     /// Each read's turn, so a slow old answer never replaces a newer one. The diff and the
     /// comments count apart: a fast one must not void a slow one.
     diff_turn: u64,
@@ -103,6 +106,8 @@ impl ReviewLayer {
             ready: false,
             reviewed: Reviewed::default(),
             notice: None,
+            comments_failed: false,
+            comments_due: false,
             diff_turn: 0,
             comments_turn: 0,
             diff_read: None,
@@ -121,7 +126,8 @@ impl ReviewLayer {
     }
 
     pub fn notice(&self) -> Option<Notice> {
-        self.notice.clone()
+        let comments = self.comments_failed.then_some(Notice::Failed);
+        self.notice.clone().or(comments)
     }
 
     /// Reads the diff, then the comments, which need it to hang on.
@@ -130,6 +136,8 @@ impl ReviewLayer {
     }
 
     fn reload_diff(&mut self, then_comments: bool, cx: &mut Context<Self>) {
+        // A repaint that overtakes the first read still owes its comments.
+        self.comments_due |= then_comments;
         self.diff_turn += 1;
         let turn = self.diff_turn;
         let read = self.source.diff(cx);
@@ -144,7 +152,7 @@ impl ReviewLayer {
                         this.notice = None;
                         this.reviewed = reviewed;
                         this.paint(cx);
-                        if then_comments {
+                        if std::mem::take(&mut this.comments_due) {
                             this.reload_comments(cx);
                         }
                     }
@@ -177,14 +185,14 @@ impl ReviewLayer {
                 this.ready = true;
                 match read {
                     Ok(comments) => {
-                        this.notice = None;
+                        this.comments_failed = false;
                         this.comments = comments;
                         this.follow(cx);
                         this.paint(cx);
                     }
                     Err(error) => {
                         kira_core::log::warn("review", "comments not read", Some(&error.as_str()));
-                        this.notice = Some(Notice::Failed);
+                        this.comments_failed = true;
                     }
                 }
                 cx.notify();

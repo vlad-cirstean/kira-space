@@ -215,6 +215,24 @@ impl DiffPane {
             return;
         }
         let kinds = (diff.head.kind.as_str(), diff.worktree.kind.as_str());
+        // A found file that moved keeps its view, and with it the layer and the open draft.
+        let found = !matches!(kinds.0, "binary" | "tooLarge")
+            && !matches!(kinds.1, "binary" | "tooLarge" | "missing");
+        if found && let State::Found(view) = &self.state {
+            let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
+            view.update(cx, |view, cx| {
+                view.set_blame(None, cx);
+                view.set_texts(old, new, cx);
+            });
+            self.blame = None;
+            if let Some((layer, _)) = &self.layer {
+                layer.update(cx, |layer, cx| layer.reload(cx));
+            }
+            self.shown = Some(diff);
+            return;
+        }
+        self.blame = None;
+        self.layer = None;
         self.state = match kinds {
             ("binary", _) | (_, "binary") => State::Binary,
             ("tooLarge", _) | (_, "tooLarge") => State::TooLarge,
@@ -240,8 +258,6 @@ impl DiffPane {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
                 let language = language(&self.spec.path);
                 let view = cx.new(|cx| DiffView::new(old, new, language, cx));
-                // The old view's blame goes with it.
-                self.blame = None;
                 self._caret = Some(cx.subscribe(&view, Self::caret_moved));
                 self._view = Some(cx.observe(&view, |_, _, cx| cx.notify()));
                 self.layer = self.spec.layer.as_ref().map(|spec| {

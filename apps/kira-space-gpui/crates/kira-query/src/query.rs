@@ -74,7 +74,6 @@ where
         self.inner.read(cx).data.clone()
     }
 
-    /// Renders `V` again on every change.
     /// Runs `run` on every change, for a view that keeps something built from the answer.
     pub fn on_change<V: 'static>(
         &self,
@@ -94,6 +93,7 @@ where
         (query, observed)
     }
 
+    /// Renders `V` again on every change.
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
         cx.observe(self.inner.state(), |_, _, cx| cx.notify())
     }

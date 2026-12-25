@@ -72,18 +72,13 @@ enum Mark {
 /// The new status of each marked path, or the error and whether the list must be read again.
 type Marked = Result<Vec<(String, ReviewFileStatus)>, (String, bool)>;
 
-/// Marks lines of one file from its diff, and tells the other review surfaces once it lands.
-pub fn mark_lines(
+/// Marks lines of one file, and tells the other review surfaces once it lands.
+fn marked_lines(
     window: &Entity<GitWindow>,
     params: gitrpc::ReviewMarkParams,
     cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let repaint = Repaint::Mark {
-        scope: MarkScope::Commit,
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-        paths: vec![params.path.clone()],
-    };
+) -> Task<Result<gitrpc::ReviewMarkResult, CallError>> {
+    let repaint = marked_paths(&params.repo_id, &params.branch, vec![params.path.clone()]);
     let call = request!(
         window,
         GIT_SERVICE_REVIEW_MARK,
@@ -92,10 +87,30 @@ pub fn mark_lines(
         cx
     );
     cx.spawn(async move |cx| {
-        call.await?;
+        let result = call.await?;
         cx.update(|cx| ReviewRepaint::emit(repaint, cx));
-        Ok(())
+        Ok(result)
     })
+}
+
+fn marked_paths(repo_id: &str, branch: &str, paths: Vec<String>) -> Repaint {
+    Repaint::Mark {
+        scope: MarkScope::Commit,
+        repo_id: repo_id.to_owned(),
+        branch: branch.to_owned(),
+        paths,
+    }
+}
+
+/// Marks lines of one file from its diff.
+pub fn mark_lines(
+    window: &Entity<GitWindow>,
+    params: gitrpc::ReviewMarkParams,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let marked = marked_lines(window, params, cx);
+    cx.background_executor()
+        .spawn(async move { marked.await.map(|_| ()) })
 }
 
 pub struct ReviewFiles {
@@ -476,19 +491,14 @@ impl ReviewFiles {
                     reviewed,
                     ranges,
                 };
-                let call = request!(
-                    self.window,
-                    GIT_SERVICE_REVIEW_MARK,
-                    GitReviewMarkArgs,
-                    params,
-                    cx
-                );
+                let call = marked_lines(&self.window, params, cx);
                 cx.spawn(async move |_, _| match call.await {
                     Ok(result) => Ok(vec![(path, result.review)]),
                     Err(error) => Err((error.to_string(), false)),
                 })
             }
             Mark::Many { paths, reviewed } => {
+                let repaint = marked_paths(&target.repo_id, &target.branch, paths.clone());
                 let params = gitrpc::ReviewMarkManyParams {
                     repo_id: target.repo_id,
                     branch: target.branch,
@@ -502,12 +512,15 @@ impl ReviewFiles {
                     params,
                     cx
                 );
-                cx.spawn(async move |_, _| match call.await {
-                    Ok(result) => Ok(result
-                        .results
-                        .into_iter()
-                        .map(|r| (r.path, r.review))
-                        .collect()),
+                cx.spawn(async move |_, cx| match call.await {
+                    Ok(result) => {
+                        cx.update(|cx| ReviewRepaint::emit(repaint, cx));
+                        Ok(result
+                            .results
+                            .into_iter()
+                            .map(|r| (r.path, r.review))
+                            .collect())
+                    }
                     Err(error) => Err((error.to_string(), true)),
                 })
             }

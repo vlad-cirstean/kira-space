@@ -206,7 +206,7 @@ impl Thread {
 
     fn submit(&mut self, cx: &mut Context<Self>) {
         let body = self.body(cx);
-        if body.is_empty() || self.running.is_some() {
+        if body.is_empty() || self.running.is_some() || self.posted.is_some() {
             return;
         }
         let kind = match self.kind {
