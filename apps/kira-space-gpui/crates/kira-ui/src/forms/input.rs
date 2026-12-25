@@ -11,8 +11,9 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::input::{Input, InputEvent, InputState, NumberInput, Textarea, TextareaState};
-use gpui_component::{ActiveTheme as _, Disableable as _, Sizable as _};
+use gpui_base::{Button, NumberInput};
+use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
@@ -834,7 +835,7 @@ pub struct NumberStepper {
     label: Option<SharedString>,
 }
 
-/// A number input with step buttons, from gpui-component's `NumberInput`.
+/// A number input with step buttons, from gpui-base's `NumberInput`.
 pub fn number_stepper(
     testid: impl Into<SharedString>,
     state: &Entity<InputState>,
@@ -869,13 +870,25 @@ impl RenderOnce for NumberStepper {
                     .when_some(self.label.clone(), |input, label| input.aria_label(label))
                     .into_any_element()
             } else {
+                // The base input, for the web's stacked chevrons at the right.
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
-                    .appearance(false)
-                    // The default size's buttons leave a narrow box no room for its value.
-                    .with_size(gpui_component::Size::Small)
+                    .w_full()
                     .stepper(true)
+                    .controls_right()
                     .disabled(self.look.disabled)
+                    .increment_button(|button| step_button(button, "number-step-up", "chevron-up"))
+                    .decrement_button(|button| {
+                        step_button(button, "number-step-down", "chevron-down")
+                    })
+                    .input(
+                        Input::new(&self.state)
+                            .appearance(false)
+                            .h_full()
+                            .flex_1()
+                            .font_family(crate::controls::DATA_FONT)
+                            .disabled(self.look.disabled),
+                    )
                     .when_some(self.label.clone(), |input, label| {
                         input.accessibility_label(label)
                     })
@@ -885,6 +898,24 @@ impl RenderOnce for NumberStepper {
         // The web's number field is an input group.
         mark("number-field-group", div().child(boxed)).data("slot", "input-group")
     }
+}
+
+/// The web's step button column.
+const STEP_W: f32 = 20.0;
+
+/// One half of the step column.
+fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> Button {
+    let glyph = div()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(icon(glyph).size(12.0));
+    button
+        .w(px(STEP_W))
+        .text_color(colours::FG_MUTED.hsla())
+        .hover(|style| style.bg(colours::BG_ELEVATED.hsla()))
+        .child(mark(testid, glyph))
 }
 
 /// A short error message, or a bulleted list of several. Duplicates show once.
