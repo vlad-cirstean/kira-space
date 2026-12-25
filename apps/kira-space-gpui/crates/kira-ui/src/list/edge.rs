@@ -1,6 +1,34 @@
-//! Scrolling a box while something is dragged near its top or bottom edge.
+//! What a drag needs: scrolling near a box's top or bottom edge, the label that follows the
+//! pointer and the line at the drop place.
 
-use gpui::{ScrollHandle, Window, px};
+use gpui::{Div, ParentElement as _, ScrollHandle, SharedString, Styled as _, Window, div, px};
+
+use crate::mark::text;
+use crate::scale::Space;
+use crate::style::{KiraStyle as _, TextSize};
+use crate::tokens::{Colour, colours, lengths};
+
+/// What follows the pointer while a row or a tab is dragged.
+pub fn drag_ghost(label: impl Into<SharedString>) -> Div {
+    div()
+        .px(px(lengths::S_4))
+        .h(px(lengths::H_MD))
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_color(colours::FG.hsla())
+        .text_scale(TextSize::Md)
+        .child(text(label))
+}
+
+/// The line where a drop would land, across the top or bottom of the `relative` row it is in.
+pub fn drop_line(after: bool, colour: Colour) -> Div {
+    let line = div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .h(Space::S1.px())
+        .bg(colour.hsla());
+    if after { line.bottom_0() } else { line.top_0() }
+}
 
 /// How near an edge a drag scrolls, and by how much a frame.
 const EDGE: f32 = 56.;

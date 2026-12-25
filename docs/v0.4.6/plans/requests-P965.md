@@ -395,9 +395,11 @@ High:
 - `eye:review-window-files`: "changed since review" is absent. Web shows amber "1 changed since review" in
   the Committed header and an amber `moved.ts` with a dot; GPUI shows neither.
   `kira-git/src/review_files_pane.rs`. Fix: draw the section count and the row attention state.
+  Fixed: a native bug, not the fixture. Count moved into the Committed header; changed rows are amber with a dot.
 - `eye:review-window-files`, `task-tint-review`: the left toolbar overflows. Toggles print their labels, the
   tree toggle clips to "Tre", the list toggle is off screen. Web uses icon-only bordered groups.
   `kira-git/src/review_files_pane.rs` (known `toggle_button` cause, L2). Fix: icon-only toggles.
+  Fixed: diff, list and pane switchers are icon-only groups; a spec keeps them inside the pane.
 
 Medium:
 
@@ -432,21 +434,26 @@ Medium:
 
 - `eye:git-search`: the input spans the pane (about 730px, web 228) and draws a second inner box; the branch
   picker filter has the same double box. `kira-git/src/search_box.rs`. Fix: cap the width, drop one border.
+  Fixed: width capped at 200 px; `SearchField` draws no inner border.
 - `eye:git-search`: matches are not highlighted in commit subjects; web marks them amber.
   `kira-git/src/columns.rs`, `kira-graph/src/paint.rs`.
+  Fixed in `kira-git/src/list.rs`, which draws the subject.
 - `eye:git-uncommitted`: the selected uncommitted strip has no highlight. `kira-git/src/local_pane.rs`
   (`uncommitted_strip`).
+  Fixed: the web strip has no selected state, only the row hover fill; GPUI now has it (`row_hover`).
 - `git-repo-settings-dialog`, `git-stash-dialog`: checkbox labels are bright semibold (web muted regular,
   same as the privacy tab line above); `-u` and `--keep-index` are not mono; the settings textarea is not in
   the data font; section spacing differs. `kira-ui` checkbox, `kira-git/src/repo_settings.rs`,
   `stash_dialog.rs`.
+  Fixed: `FormCheckbox::field_label` (web is muted medium, not regular), mono flags, data-font textarea,
+  `FieldSet` spacing. The privacy tab line is still open.
 
 Low:
 
 - Branch trigger text is 14px (web 12) and about 13px wider; "Search message bodies" is centred (web left);
   the Both, Commits, Refs group has no border; detail pane adds a divider line.
 - Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`.
-- Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`.
+- Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`. **Fixed**.
 - Loading footer lacks the double-chevron icon; compare file label sits 9px further right; split diff lacks
   the trailing empty line and the overview ruler. `kira-git`, `kira-review`.
 - Sidebar Repositories and Review switch differs in spacing and fill.
@@ -545,10 +552,21 @@ Both sides pictured again at `dd88618954`, plus the fixes above for the docker a
 other Fixed lines hold. Seen in passing, all Open:
 
 - Meter fill ends are square; web rounds them (docker engine cards). `kira-ui` `meter`.
+  Fixed: the outer parts round their own ends.
 - `Raw command` is not underlined; web underlines it (approval dialog).
+  Fixed: `Disclosure::underlined`.
 - `approvals-review-resized-row`: the result table has row rules, an expand button and a shifted header.
+  Fixed: no rules, header one row high, view tabs beside the grid; a dragged row grip no longer shows the
+  expand button.
 - `connection-privacy-*`: empty-state text does not wrap at its max width, and a scrollbar shows.
+  Wrap fixed (`empty_state` hint, 384 px). Scrollbar rejected: web keeps the same 12 px gutter and draws its
+  thumb while the pointer is over the scroller (`base.css`), as GPUI does; the web capture paints none.
 - Select chevrons are slightly larger than the web's.
+  Fixed: `form_select` and the masking kind face.
+- `studio-tabs`: the inactive tab shows a close ×; web shows it on the active tab, on hover or keyboard focus.
+  Fixed, in every `tab_strip`.
+- Incognito eye sits after the tab title; web puts it before (`TabStrip.vue` `indicatorFor`).
+  Fixed: `TabItem::indicator`; a kind's badge now shows beside it.
 
 ### Request: editor syntax colours (owner decision)
 

@@ -5,6 +5,7 @@
 
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt as _, AnyElement, Div, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Role, SharedString, Styled as _, canvas, div,
@@ -85,6 +86,12 @@ pub fn progress_toned(value: f32, tone: Option<Tone>) -> impl IntoElement {
 /// A thin rounded bar filled by `parts`, each a share of the whole and its colour: usage against a
 /// limit, or a split. It carries no role, as the web's hides it from assistive readers.
 pub fn meter(height: gpui::Pixels, parts: impl IntoIterator<Item = (f32, Colour)>) -> Div {
+    // The track does not clip its fill to its round ends, so the outer parts round their own.
+    let parts: Vec<_> = parts
+        .into_iter()
+        .filter(|(share, _)| *share > 0.0)
+        .collect();
+    let last = parts.len().saturating_sub(1);
     div()
         .flex()
         .w_full()
@@ -95,7 +102,15 @@ pub fn meter(height: gpui::Pixels, parts: impl IntoIterator<Item = (f32, Colour)
         .children(
             parts
                 .into_iter()
-                .map(|(share, fill)| div().h_full().w(relative(share)).bg(fill.hsla())),
+                .enumerate()
+                .map(move |(at, (share, fill))| {
+                    div()
+                        .h_full()
+                        .w(relative(share))
+                        .when(at == 0, |el| el.rounded_l_full())
+                        .when(at == last, |el| el.rounded_r_full())
+                        .bg(fill.hsla())
+                }),
         )
 }
 

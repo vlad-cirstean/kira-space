@@ -24,20 +24,21 @@ pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outlin
 pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
-pub use press::{Press, focus_for, pressable};
+pub use press::{MenuAt, Press, RowMenu, focus_for, is_menu_key, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
-    data_of, data_text, field_help, hint, hint_of, inked, inked_medium, inked_semibold, muted,
-    muted_sm, note, sized, subtle, toned, toned_icon,
+    clipped, data_of, data_text, field_help, glyph_line, hint, hint_of, inked, inked_medium,
+    inked_semibold, muted, muted_sm, note, sized, subtle, toned, toned_icon,
 };
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
-    Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
-    KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section, disclosure,
-    empty_state, flush_detail_section, inline_state, key_value_list, key_value_row, module_start,
+    Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
+    InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,
+    disclosure, empty_state, error_alert, flush_detail_section, inline_state, key_value_list,
+    key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{

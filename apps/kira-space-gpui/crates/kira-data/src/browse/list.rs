@@ -1,5 +1,6 @@
 //! The level's list: back and crumbs above the rows.
 
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::column;
 use kira_ui::controls::{Tone, muted_sm, toned, tool_button};
 use kira_ui::panel::toolbar;
@@ -18,7 +19,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::glossary::node_icon;
 use kira_studio::path;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::list::{ListRow, RowCtx, virtual_list};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -269,19 +270,21 @@ impl BrowseView {
         let shown = self.shown(cx);
         let count = shown.len();
         let loading = !self.loaded && self.loading.is_some();
-        let empty = |title: gpui::SharedString, glyph: &'static str| {
-            let panel = empty_state(title).icon(glyph).fill(true);
-            mark("browse-empty", div().size_full().child(panel)).into_any_element()
+        let empty = |title: gpui::SharedString, glyph: &'static str, cx: &gpui::App| {
+            let state = QueryState::Empty {
+                glyph,
+                title,
+                hint: None,
+                testid: "browse-empty",
+            };
+            query_state(QueryVariant::Pane, state, cx).element()
         };
         let body = if loading {
-            empty_state(say(common::STATE_LOADING_LOADING, cx))
-                .loading(true)
-                .fill(true)
-                .into_any_element()
+            query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
         } else if self.nodes.is_empty() {
-            empty(say(studio::BROWSE_ITEMS_EMPTY, cx), "folder")
+            empty(say(studio::BROWSE_ITEMS_EMPTY, cx), "folder", cx)
         } else if shown.is_empty() {
-            empty(say(common::STATE_NO_MATCHES_EMPTY, cx), "search")
+            empty(say(common::STATE_NO_MATCHES_EMPTY, cx), "search", cx)
         } else {
             let rows = self.rows(shown, cx);
             mark("virtual-list", div().size_full().child(rows)).into_any_element()

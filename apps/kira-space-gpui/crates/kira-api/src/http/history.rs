@@ -1,8 +1,8 @@
 //! The History pane: the recorded responses of a request, one of which can be viewed.
 
 use gpui::{
-    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, Window,
+    div, px,
 };
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
@@ -17,6 +17,8 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
+use kira_ui::layout::row;
+use kira_ui::list::{Roving, row_action};
 use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -142,13 +144,15 @@ impl HistoryHost for HttpView {
     fn history_rows(
         &self,
         shown: Vec<&(ResponseHistoryEntry, Entity<RelativeTime>)>,
+        keys: &Roving,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let translator = Translator::new(Clock::locale(cx).clone());
         let mut previous = "";
         let mut rows = Vec::new();
         for (entry, at) in shown {
-            rows.push(self.history_row(entry, at, previous != entry.url, &translator, cx));
+            let show_url = previous != entry.url;
+            rows.push(self.history_row(entry, at, show_url, &translator, keys, cx));
             previous = &entry.url;
         }
         rows
@@ -231,15 +235,7 @@ impl HttpView {
                 .ok();
         });
         // A tick is no pick of the row.
-        div()
-            .id(gpui::SharedString::from(format!(
-                "history-check-{}",
-                entry.id
-            )))
-            .flex_none()
-            .on_click(|_, _, cx| cx.stop_propagation())
-            .child(check)
-            .into_any_element()
+        row_action(check).into_any_element()
     }
 
     fn history_row(
@@ -248,6 +244,7 @@ impl HttpView {
         at: &Entity<RelativeTime>,
         show_url: bool,
         translator: &Translator,
+        keys: &Roving,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let subtle = colours::FG_SUBTLE.hsla();
@@ -276,12 +273,11 @@ impl HttpView {
         }
         meta = meta
             .child(div().flex_1())
-            .child(self.entry_delete(&entry.id, cx));
-        let mut row = div()
-            .id(gpui::SharedString::from(format!("history-{}", entry.id)))
-            .flex()
+            .child(row_action(self.entry_delete(&entry.id, cx)));
+        let mut line = row(Space::S2)
             .items_start()
             .gap_by(Space::S2)
+            .w_full()
             .pr(Space::S3.px())
             .pad_y(Space::S2)
             .text_scale(TextSize::Sm);
@@ -300,7 +296,8 @@ impl HttpView {
                     .child(text(entry.url.clone())),
             );
         }
-        row = row.child(self.row_check(entry, cx)).child(lines);
-        self.entry_row(&entry.id, row, cx)
+        line = line.child(self.row_check(entry, cx)).child(lines);
+        let label = format!("{} {}", entry.method, entry.url);
+        self.entry_row(&entry.id, label, line, keys, cx)
     }
 }

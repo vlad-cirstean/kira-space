@@ -352,13 +352,7 @@ impl CollectionsPanel {
     }
 
     pub(crate) fn ask_delete(&mut self, rows: &[Picked], cx: &mut Context<Self>) {
-        let Some(dialog) =
-            kira_core::view::overlays::OverlayRegistry::of(self.window.window_id(), cx)
-                .map(|o| o.confirm)
-        else {
-            return;
-        };
-        menu::confirm_delete(self, &dialog, cx.weak_entity(), rows, cx);
+        menu::confirm_delete(self, self.window.window_id(), cx.weak_entity(), rows, cx);
     }
 
     fn menu_for(&self, key: &str, cx: &Context<Self>) -> Vec<MenuItem> {

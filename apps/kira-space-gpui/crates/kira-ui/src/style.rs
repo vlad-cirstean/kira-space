@@ -218,6 +218,11 @@ where
         .group_hover(group, |style| style.opacity(1.0))
 }
 
+/// The hover fill of a pressable row that is no list, tree or table row.
+pub fn row_hover<E: InteractiveElement>(element: E) -> E {
+    element.hover(|style| style.bg(colours::BG_INPUT.hsla()))
+}
+
 /// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`
 /// holds them open: the web `hidden group-hover:flex`. Unlike [`revealed`], a spec finds them
 /// hidden otherwise. They are marked `testid`, which carries that state.
@@ -290,17 +295,6 @@ impl<E: gpui::IntoElement> gpui::IntoElement for Faded<E> {
         let _ = self.alpha;
         self.element.into_element()
     }
-}
-
-/// What follows the pointer while a row or a tab is dragged.
-pub(crate) fn drag_ghost(label: SharedString) -> Div {
-    div()
-        .px(px(lengths::S_4))
-        .h(px(lengths::H_MD))
-        .bg(colours::BG_ELEVATED.hsla())
-        .text_color(colours::FG.hsla())
-        .text_scale(TextSize::Md)
-        .child(label)
 }
 
 /// `--kira-search-match`, a colour-mix the token generator skips: the warn colour at 25%.

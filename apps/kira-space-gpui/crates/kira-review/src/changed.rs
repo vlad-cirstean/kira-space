@@ -17,9 +17,7 @@ use kira_core::text::{t, toggle_items};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::forms::{
-    Choice, SelectSize, ToggleGroup, ToggleSize, ToggleVariant, form_select, toggle_group,
-};
+use kira_ui::forms::{Choice, SelectSize, ToggleGroup, form_select, icon_switch};
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_wire::porcelain::{FileChange, FileChangeKind};
@@ -57,32 +55,28 @@ pub fn list_mode_toggle(
     on_change: impl Fn(FileListMode, &mut App) + 'static,
     cx: &App,
 ) -> ToggleGroup {
-    let mut items = toggle_items(
+    let items = toggle_items(
         &[
             ("tree", git::FILE_TREE_LIST_TREE_TOOLTIP),
             ("flat", git::FILE_TREE_LIST_FLAT_TOOLTIP),
         ],
         cx,
     );
-    for (item, name) in items.iter_mut().zip(["list-tree", "list-flat"]) {
-        item.icon = Some(name.into());
-    }
-    let selected = SharedString::from(match mode {
-        FileListMode::Tree => "tree",
-        FileListMode::Flat => "flat",
-    });
-    toggle_group(id, items, vec![selected])
-        .icon_only()
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::Kira)
-        .on_change(move |values, _, cx| {
-            let mode = if values.iter().any(|v| v == "flat") {
+    let flat = matches!(mode, FileListMode::Flat);
+    icon_switch(
+        id,
+        items,
+        ["list-tree", "list-flat"],
+        flat,
+        move |flat, _, cx| {
+            let mode = if flat {
                 FileListMode::Flat
             } else {
                 FileListMode::Tree
             };
             on_change(mode, cx);
-        })
+        },
+    )
 }
 
 pub struct ChangedFiles {

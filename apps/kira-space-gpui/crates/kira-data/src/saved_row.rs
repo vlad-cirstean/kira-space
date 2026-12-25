@@ -6,8 +6,8 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::behaviour::action::is_conflict;
-use kira_core::dialogs::confirm::{Choice, Question, Tone as AskTone};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::dialogs::confirm::Question;
+use kira_core::view::confirm::ask_either;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -148,40 +148,35 @@ pub(crate) fn update_saved<V: 'static>(
             Ok(_) => report(view, Guarded::Written, cx),
             Err(error) if is_conflict(&error) => {
                 let message = error_text(&error);
-                let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
-                    return report(view, Guarded::Failed(message), cx);
-                };
                 let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
-                let question = Question {
-                    title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
-                    message: format!("{message} {body}"),
-                    confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
-                    tone: AskTone::Danger,
-                    secondary_label: String::new(),
-                    run: None,
-                };
+                let question = Question::danger(
+                    say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+                    format!("{message} {body}"),
+                    say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+                );
                 report(view, Guarded::Asking, cx);
-                let view = cx.entity().downgrade();
-                let answer = move |choice: Choice, cx: &mut App| {
-                    view.update(cx, |view, cx| {
-                        if choice != Choice::Confirm {
-                            return report(view, Guarded::Declined, cx);
-                        }
-                        let call = client::call(UPDATE, (plain,), cx);
-                        cx.spawn(async move |this, cx| {
-                            let outcome = match call.wait().await {
-                                Ok(_) => Guarded::Written,
-                                Err(error) => Guarded::Failed(error.to_string()),
-                            };
-                            this.update(cx, |view, cx| report(view, outcome, cx)).ok();
+                let view_handle = cx.entity().downgrade();
+                let answer = move |agreed: bool, cx: &mut App| {
+                    view_handle
+                        .update(cx, |view, cx| {
+                            if !agreed {
+                                return report(view, Guarded::Declined, cx);
+                            }
+                            let call = client::call(UPDATE, (plain,), cx);
+                            cx.spawn(async move |this, cx| {
+                                let outcome = match call.wait().await {
+                                    Ok(_) => Guarded::Written,
+                                    Err(error) => Guarded::Failed(error.to_string()),
+                                };
+                                this.update(cx, |view, cx| report(view, outcome, cx)).ok();
+                            })
+                            .detach();
                         })
-                        .detach();
-                    })
-                    .ok();
+                        .ok();
                 };
-                overlays
-                    .confirm
-                    .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
+                if !ask_either(question, handle.window_id(), cx, answer) {
+                    report(view, Guarded::Failed(message), cx);
+                }
             }
             Err(error) => report(view, Guarded::Failed(error.to_string()), cx),
         })
