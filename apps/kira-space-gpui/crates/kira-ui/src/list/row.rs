@@ -67,6 +67,8 @@ pub struct RowLook {
     pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
+    /// A hairline frame in this colour, as a row outlined in its task's hue.
+    pub edge: Option<Hsla>,
     /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
     /// only presses is [`ItemRow::button`].
     pub option: bool,
@@ -357,6 +359,7 @@ impl RenderOnce for ItemRow {
                     .when(!look.plain_cursor, |el| el.cursor_pointer())
                     .when(look.ring, |el| el.focus_ring())
                     .when(look.rule, |el| el.rule_bottom().edge())
+                    .when_some(look.edge, |el, colour| el.framed().border_color(colour))
                     .when_some(look.pad_y, |el, pad| el.pad_y(pad))
                     .when_some(look.radius, |el, radius| el.round(radius))
                     .when_some(look.ground, |el, fill| el.bg(fill))

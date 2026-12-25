@@ -34,7 +34,7 @@ use edit::Estimating;
 use kira_core::runs::RunList;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::toasts::toast_error;
-use kira_ui::list::list_row;
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
 use kira_ui::{Ground, pane_root};
 use kira_ui::{column, row};
@@ -67,8 +67,8 @@ use kira_ui::scroll::ThumbsOf as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
+    ParentElement as _, Render, ScrollHandle, StatefulInteractiveElement as _, Styled as _,
+    Subscription, WeakEntity, Window, WindowId, div, px,
 };
 use kira_ade_state::activity::{HookState, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
@@ -101,7 +101,7 @@ use kira_query::{
 };
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, clipped, empty_state, inked, inked_medium,
-    pressable,
+    sized,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -959,50 +959,39 @@ impl PlanView {
                 );
                 let focus = self.stop(format!("span:{}:{}", band.key, span.task_id), cx);
                 let select = Self::press_of(cx, move |this, cx| this.select_task(&task_id, cx));
-                let id = SharedString::from(format!("ade-span-row-{}", span.task_id));
-                let row = mark(
-                    "ade-span-row",
-                    pressable(id, &focus, false, Some(select))
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap_by(Space::S3)
-                        .cursor_pointer()
-                        .h(row_height(cx))
-                        .pad_x(Space::S4)
-                        .round(Radius::Sm)
-                        .framed()
-                        .border_color(if selected {
+                let row = list_row("ade-span-row", span.title.clone())
+                    .focus_key(format!("ade-span-row-{}", span.task_id))
+                    .focus_handle(&focus)
+                    .button()
+                    .look(RowLook {
+                        ground: selected.then(|| colours::SELECT.hsla()),
+                        hover: (!selected).then(|| colours::BG_INPUT.hsla()),
+                        radius: Some(Radius::Sm),
+                        edge: Some(if selected {
                             colours::FG.hsla()
                         } else {
                             span.hue.bands().0.hsla()
-                        })
-                        .bg(span.hue.bands().0.hsla())
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(
-                            div()
-                                .flex_none()
-                                .mx(px(HISTORY_DOT_X))
-                                .child(icon("indent").sized(IconSize::Sm)),
-                        )
-                        .child(mark(
-                            "ade-span-title",
-                            inked_medium(colours::FG, span.title.clone())
-                                .flex_1()
-                                .min_w_0()
-                                .truncate(),
-                        ))
-                        .child(
-                            clipped(note)
-                                .flex_none()
-                                .wide(Width::W28)
-                                .text_scale(TextSize::Sm),
-                        )
-                        .child(div().flex_none().w(Height::Control.px())),
-                )
-                .focus(&focus)
-                .data("task-id", span.task_id.clone())
-                .data("hue", span.hue.name());
+                        }),
+                        ring: true,
+                        ..RowLook::default()
+                    })
+                    .height_px(row_height(cx))
+                    .on_press(move |window, cx| select(window, cx))
+                    .leading(
+                        div().flex_none().mx(px(HISTORY_DOT_X)).child(
+                            icon("indent")
+                                .sized(IconSize::Sm)
+                                .ink(colours::FG_SUBTLE.hsla()),
+                        ),
+                    )
+                    .body(mark(
+                        "ade-span-title",
+                        inked_medium(colours::FG, span.title.clone()).truncate(),
+                    ))
+                    .meta(sized(TextSize::Sm, note).flex_none().wide(Width::W28))
+                    .meta(div().flex_none().w(Height::Control.px()))
+                    .data("task-id", span.task_id.clone())
+                    .data("hue", span.hue.name());
                 if selected {
                     row.data("selected", "true")
                 } else {
