@@ -5,6 +5,8 @@ mod site;
 mod source;
 mod thread;
 
-pub use layer::ReviewLayer;
+pub use layer::{Notice, ReviewLayer};
 pub use site::{WindowReview, set_window_review, window_review};
-pub use source::{CommittedSource, Concern, Draft, ReviewSource, Write};
+pub use source::{
+    CommittedSource, Concern, Draft, HunkStart, Loaded, ReviewSource, Reviewed, Write,
+};

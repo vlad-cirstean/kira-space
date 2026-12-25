@@ -93,6 +93,7 @@ impl Repo {
             repo_id: held.git_repo_id,
             branch: review.branch.clone(),
             tip: review.branch_tip.clone(),
+            left: state.left.clone().unwrap_or_default(),
             path: path.to_owned(),
         };
         Some(LayerSpec {

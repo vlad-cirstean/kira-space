@@ -22,7 +22,7 @@ use kira_ui::search_match;
 use kira_ui::tokens::colours;
 use similar::{ChangeTag, DiffTag, TextDiff};
 
-pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote};
+pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
 
 use crate::find::Walk;
 use crate::find_panel::{FindPanel, find_host, open_panel};
@@ -534,7 +534,10 @@ impl Render for DiffView {
         let diff = self.state.as_ref().map(|state| {
             let diff = self.reporting(self.suffixed(Diff::new(state), cx));
             match self.path(cx) {
-                Some(path) => marks::apply(diff, &self.marks, self.hovered, &path, &view),
+                Some(path) => {
+                    let held = &self.marks;
+                    marks::apply(diff, held, self.hovered, &path, self.inline, &view)
+                }
                 None => diff,
             }
         });

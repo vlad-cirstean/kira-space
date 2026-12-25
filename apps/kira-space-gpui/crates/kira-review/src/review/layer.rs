@@ -5,23 +5,36 @@ use std::rc::Rc;
 use gpui::{
     App, AppContext as _, Context, Entity, Focusable as _, Subscription, Task, WeakEntity, Window,
 };
+use gpui_component::diff::DiffSide;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::overlays;
-use kira_editor::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffView};
+use kira_editor::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow, DiffView};
+use kira_git_state::review_ranges::{self, Coverage, clamp_ranges, coverage};
 use kira_git_state::review_repaint::{Repaint, ReviewRepaint};
 use kira_git_state::review_request::ReviewRequest;
-use kira_i18n::messages::catalog::space;
+use kira_i18n::messages::catalog::{common, space};
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitsession::CommentEntry;
 
-use super::source::{Concern, ReviewSource};
+use super::source::{Concern, HunkStart, Loaded, ReviewSource, Reviewed};
 use super::thread::{Closed, Thread};
 
 const IDS: DiffMarkIds = DiffMarkIds {
     number: "review-line-number-comment",
     add: "review-line-number-added",
+    row: "review-hunk-mark",
+    rail: "review-line-reviewed",
 };
+
+/// Why the layer shows less than it should.
+#[derive(Clone, PartialEq)]
+pub enum Notice {
+    /// A read failed; another try may work.
+    Failed,
+    /// The branch has no base to review against.
+    NoBase,
+}
 
 struct Open {
     /// The line of the modified side the thread hangs under.
@@ -38,11 +51,16 @@ pub struct ReviewLayer {
     open: Option<Open>,
     /// Whether the first read answered.
     ready: bool,
-    /// Why the last read failed; what is drawn stays.
-    error: Option<String>,
-    /// Each read's turn, so a slow old answer never replaces a newer one.
-    turn: u64,
-    loading: Option<Task<()>>,
+    reviewed: Reviewed,
+    /// What is missing; what is drawn stays.
+    notice: Option<Notice>,
+    /// Each read's turn, so a slow old answer never replaces a newer one. The diff and the
+    /// comments count apart: a fast one must not void a slow one.
+    diff_turn: u64,
+    comments_turn: u64,
+    diff_read: Option<Task<()>>,
+    comments_read: Option<Task<()>>,
+    marking: Option<Task<()>>,
     _written: Subscription,
     _actions: Subscription,
 }
@@ -65,7 +83,8 @@ impl ReviewLayer {
             .source
             .concerns(repaint)
         {
-            Some(Concern::Comments) => this.reload(cx),
+            Some(Concern::Diff) => this.reload_diff(false, cx),
+            Some(Concern::Comments) => this.reload_comments(cx),
             None => {}
         });
         let actions = cx.subscribe_in(&view, window, Self::acted);
@@ -76,9 +95,13 @@ impl ReviewLayer {
             comments: Vec::new(),
             open: None,
             ready: false,
-            error: None,
-            turn: 0,
-            loading: None,
+            reviewed: Reviewed::default(),
+            notice: None,
+            diff_turn: 0,
+            comments_turn: 0,
+            diff_read: None,
+            comments_read: None,
+            marking: None,
             _written: written,
             _actions: actions,
         };
@@ -91,31 +114,71 @@ impl ReviewLayer {
         self.ready
     }
 
-    pub fn error(&self) -> Option<&str> {
-        self.error.as_deref()
+    pub fn notice(&self) -> Option<Notice> {
+        self.notice.clone()
     }
 
+    /// Reads the diff, then the comments, which need it to hang on.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        self.turn += 1;
-        let turn = self.turn;
-        let read = self.source.comments(cx);
-        self.loading = Some(cx.spawn(async move |this, cx| {
+        self.reload_diff(true, cx);
+    }
+
+    fn reload_diff(&mut self, then_comments: bool, cx: &mut Context<Self>) {
+        self.diff_turn += 1;
+        let turn = self.diff_turn;
+        let read = self.source.diff(cx);
+        self.diff_read = Some(cx.spawn(async move |this, cx| {
             let read = read.await;
             this.update(cx, |this, cx| {
-                if turn != this.turn {
+                if turn != this.diff_turn {
+                    return;
+                }
+                match read {
+                    Ok(Loaded::Diff(reviewed)) => {
+                        this.notice = None;
+                        this.reviewed = reviewed;
+                        this.paint(cx);
+                        if then_comments {
+                            this.reload_comments(cx);
+                        }
+                    }
+                    Ok(Loaded::NoBase) => {
+                        this.ready = true;
+                        this.notice = Some(Notice::NoBase);
+                    }
+                    Err(error) => {
+                        kira_core::log::warn("review", "diff not read", Some(&error.as_str()));
+                        this.ready = true;
+                        this.notice = Some(Notice::Failed);
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        }));
+    }
+
+    fn reload_comments(&mut self, cx: &mut Context<Self>) {
+        self.comments_turn += 1;
+        let turn = self.comments_turn;
+        let read = self.source.comments(cx);
+        self.comments_read = Some(cx.spawn(async move |this, cx| {
+            let read = read.await;
+            this.update(cx, |this, cx| {
+                if turn != this.comments_turn {
                     return;
                 }
                 this.ready = true;
                 match read {
                     Ok(comments) => {
-                        this.error = None;
+                        this.notice = None;
                         this.comments = comments;
                         this.follow(cx);
                         this.paint(cx);
                     }
                     Err(error) => {
                         kira_core::log::warn("review", "comments not read", Some(&error.as_str()));
-                        this.error = Some(error);
+                        this.notice = Some(Notice::Failed);
                     }
                 }
                 cx.notify();
@@ -157,7 +220,44 @@ impl ReviewLayer {
             line: open.line,
             view: open.thread.clone().into(),
         });
+        let reviewed = &self.reviewed;
+        let rows = reviewed
+            .hunks
+            .iter()
+            .zip(&reviewed.starts)
+            .map(|(block, start)| {
+                let done = coverage(*block, &reviewed.ranges) == Coverage::Full;
+                let (side, line) = match *start {
+                    HunkStart::Removed(line) => (DiffSide::Original, line),
+                    HunkStart::Added(line) => (DiffSide::Modified, line),
+                };
+                let hint = match done {
+                    true => common::MARK_UNREVIEWED_TOOLTIP,
+                    false => common::MARK_REVIEWED_TOOLTIP,
+                };
+                DiffRow {
+                    side,
+                    line: line as usize,
+                    done,
+                    hint: t(cx, hint, &[]).into(),
+                }
+            })
+            .collect();
+        // A file reviewed in full needs no rail: its rows say it.
+        let whole = review_ranges::LineRange {
+            start: 1,
+            end: reviewed.line_count,
+        };
+        let full = coverage(whole, &reviewed.ranges) == Coverage::Full;
+        let rail = reviewed
+            .ranges
+            .iter()
+            .filter(|_| !full)
+            .map(|r| (r.start as usize, r.end as usize))
+            .collect();
         let marks = DiffMarks {
+            rows,
+            rail,
             ids: IDS,
             notes: notes.collect(),
             numbers,
@@ -176,7 +276,13 @@ impl ReviewLayer {
     ) {
         match *action {
             DiffLineAction::Number(line) => self.toggle(line, window, cx),
-            DiffLineAction::Menu { at, end, .. } => {
+            DiffLineAction::Row(index) => {
+                if let Some(block) = self.reviewed.hunks.get(index).copied() {
+                    let done = coverage(block, &self.reviewed.ranges) == Coverage::Full;
+                    self.mark(block, !done, cx);
+                }
+            }
+            DiffLineAction::Menu { at, start, end } => {
                 let layer = cx.weak_entity();
                 let handle = window.window_handle();
                 let entry = Entry {
@@ -197,9 +303,54 @@ impl ReviewLayer {
                             .ok();
                     });
                 });
-                overlays::open_menu(window, at, vec![add], cx);
+                let picked = review_ranges::LineRange {
+                    start: start as u32,
+                    end: end as u32,
+                };
+                let marking = |id: &'static str, message, reviewed: bool| {
+                    let layer = cx.weak_entity();
+                    let entry = Entry {
+                        id: id.into(),
+                        label: t(cx, message, &[]).into(),
+                        ..Entry::default()
+                    };
+                    MenuItem::item(entry, move |cx: &mut App| {
+                        layer
+                            .update(cx, |this, cx| this.mark(picked, reviewed, cx))
+                            .ok();
+                    })
+                };
+                let reviewed = marking(
+                    "review-mark-reviewed",
+                    space::REPO_REVIEW_EDITOR_MARK_REVIEWED_LABEL,
+                    true,
+                );
+                let unreviewed = marking(
+                    "review-mark-unreviewed",
+                    space::REPO_REVIEW_EDITOR_MARK_UNREVIEWED_LABEL,
+                    false,
+                );
+                overlays::open_menu(window, at, vec![add, reviewed, unreviewed], cx);
             }
         }
+    }
+
+    /// Marks lines; the source's repaint reloads every open diff of the file, this one included.
+    fn mark(&mut self, range: review_ranges::LineRange, reviewed: bool, cx: &mut Context<Self>) {
+        let clamped = clamp_ranges(&[range], self.reviewed.line_count);
+        let Some(range) = clamped.first().copied() else {
+            return;
+        };
+        let range = LineRange {
+            start: i64::from(range.start),
+            end: i64::from(range.end),
+        };
+        let marked = self.source.mark(range, reviewed, cx);
+        self.marking = Some(cx.spawn(async move |_, _| {
+            if let Err(error) = marked.await {
+                kira_core::log::warn("review", "mark failed", Some(&error.as_str()));
+            }
+        }));
     }
 
     /// A commented line opens or closes its thread; another opens a composer.
