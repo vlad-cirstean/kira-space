@@ -38,7 +38,7 @@
     },
     {
       "path": "packages/workbench/src/testing/ui/webOnly.ts",
-      "old": "091b2bf00dae4401eaa3e189066e214974e5bbba",
+      "old": "74e24d3f4948b4033d8f2da8b36e6ebcaf1c75f6",
       "new": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
       "reason": "cut-value tips: new cases, shared open helpers and tip helper"
     },
@@ -89,6 +89,36 @@
       "old": "0dc7290b7e4c6199ed6dbbce038b9a3007ec714e",
       "new": "5f52c05cecf12fac4bf50132504113e37d144c64",
       "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-explain.spec.ts",
+      "old": "e8caaf9184735926061b07fddd177ee10b4fc34f",
+      "new": "cd2445781c316d74dd8de8c0540d0a29c559f78a",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-format.spec.ts",
+      "old": "547d20bd3c06f94e444158eae533727e064c9b4d",
+      "new": "59421879c17005828911fc0d2311aae3b7e530a6",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "df5e3154891c05ba2303e9f9cf9926254f1306d7",
+      "new": "228f9c83e68f4a1ed892dae6b370b5c4a5bc3c38",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts",
+      "old": "cf9036c0b4c9e9519c307b8019c4b8e66a35b3e1",
+      "new": "ffb1855ad3166033d595d25a855d950926e0ff6a",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
+      "new": "395da34bff194850a2760edb0cbd639ea1ef0423",
+      "reason": "relock after merging the chapter"
     }
   ]
 }
