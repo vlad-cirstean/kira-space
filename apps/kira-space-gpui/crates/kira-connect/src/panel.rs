@@ -112,7 +112,7 @@ impl ProjectPanel {
             },
             mode,
             search,
-            list: ListHandle::new(),
+            list: ListHandle::keeping_scroll(),
             files,
             rows: Rc::default(),
             draw: None,

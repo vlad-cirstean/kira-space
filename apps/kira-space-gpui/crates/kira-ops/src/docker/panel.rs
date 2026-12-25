@@ -99,7 +99,7 @@ impl DockerPanel {
             search,
             show_search: false,
             switch_scroll: ScrollHandle::new(),
-            lists: std::array::from_fn(|_| ListHandle::new()),
+            lists: std::array::from_fn(|_| ListHandle::keeping_scroll()),
             focus: std::array::from_fn(|_| RowFocus::default()),
             _subscriptions: subscriptions,
         }
