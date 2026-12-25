@@ -71,6 +71,18 @@
       "old": "f19e8c2c72dd522a5ad28986ff933b4d39502891",
       "new": "bd8bfcdf889a2d28735551b450f88e2884935b7a",
       "reason": "repos: tab selection read as aria-selected, folder hide answered by its contract"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-automations.spec.ts",
+      "old": "5e13fdf726443c22bf0e175015cad449c8f79697",
+      "new": "b16f4f9d291bbb5e46d64974939b3c1e2d17d677",
+      "reason": "automations: the run state by data-run-state in both apps, whole outcome in the mock; link kind by aria-pressed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "77b489344809d5983b032866449f253846577007",
+      "new": "62fb4c5391317a24925fe0538ed3275f4880f641",
+      "reason": "automations: the run state by data-run-state in both apps, whole outcome in the mock; link kind by aria-pressed"
     }
   ]
 }
