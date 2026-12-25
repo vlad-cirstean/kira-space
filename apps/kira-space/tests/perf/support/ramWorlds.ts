@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
 import type { Page, TestInfo } from '@playwright/test';
 import { closeAllTabs } from '@workbench/testing/ui/heapProbe';
 import { type MemSampler, runMemWorld, worldEnabled } from '@workbench/testing/ui/memProbe';
 import { emitWailsEvent } from '@workbench/testing/ui/mockRuntime';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import { expect } from '../../ui/fixtures';
 import { connectionRow, expandRow, openRowMenu } from '../../ui/studio/support/tree';
 import { adeBoard, adeFixture } from '../../ui/support/adeV2';

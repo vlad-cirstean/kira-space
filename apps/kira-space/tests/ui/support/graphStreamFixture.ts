@@ -1,6 +1,6 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 
 // `graph.stream` pushes binary chunks that cannot cross `page.evaluate`'s JSON boundary: this file
 // encodes in Node and passes JSON-safe fields plus one base64 blob.

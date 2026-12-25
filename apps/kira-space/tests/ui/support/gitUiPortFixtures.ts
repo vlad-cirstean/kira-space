@@ -1,7 +1,7 @@
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { part } from '@workbench/testing/ui/driver/parts';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { installGitStreamMock } from './gitStreamMock';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';

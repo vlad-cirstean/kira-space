@@ -1,4 +1,4 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { codicon, expect, part, test, type UiPage } from './fixtures';
 import {
   COMMIT_DETAIL,
