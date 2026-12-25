@@ -5,6 +5,12 @@
       "old": "80c86fe7f95a9feeca4601aa873fb542773b7776",
       "new": "adc534c0cba023496ce2e728509cdebe970a51a4",
       "reason": "gallery twin gains the toned and data text words"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "340a40318b4a2b6f57b721245772af397c5ce6b1",
+      "new": "b37998e123ae3ebdac49c3558d16f3c170002629",
+      "reason": "operations-db: the clock starts with the launch, so GPUI can run the live timer tests"
     }
   ]
 }
