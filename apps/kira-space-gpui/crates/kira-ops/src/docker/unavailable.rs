@@ -4,9 +4,11 @@ use gpui::{AnyElement, App, Entity, IntoElement as _, ParentElement as _, Styled
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
+use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::Status;
 
 use super::common::endpoint_chip;
@@ -100,10 +102,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
     if !status.message.is_empty() {
         state = state.child(muted(status.message.clone()));
     }
-    let actions = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
+    let actions = row(Space::S3)
         .child(retry("docker-retry", store, cx))
         .child(endpoint_chip(store, cx));
     let state = state

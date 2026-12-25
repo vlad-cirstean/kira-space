@@ -1,6 +1,8 @@
 //! Parts several Docker views draw: origin glyph, meters, the engine chip, on-demand
 //! measurements and the focus of list rows.
 
+use kira_ui::layout::{column, row};
+use kira_ui::scale::{Radius, Space};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -26,7 +28,7 @@ use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{faded, icon};
 use kira_wire::docker::{Container, Status};
 
@@ -158,7 +160,7 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
     let track = div()
         .w_full()
         .h(px(3.0))
-        .rounded(px(lengths::RADIUS_SM))
+        .round(Radius::Sm)
         .bg(colours::BORDER.hsla())
         .child(
             div()
@@ -275,10 +277,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         .variant(ButtonVariant::Field)
         .name(chip_label)
         .content(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
+            row(Space::S3)
                 .font_weight(FontWeight::MEDIUM)
                 .child(
                     mark(
@@ -350,10 +349,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
             };
             open_menu(window, at, vec![menu], cx);
         });
-    div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    row(Space::S2)
         .child(
             div().relative().child(chip).child(
                 canvas(
@@ -408,7 +404,7 @@ pub(super) fn measured_section(
         })
     });
     let has_data = section.body.is_some();
-    let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+    let mut actions = row(Space::S2);
     if let Some(age) = age {
         actions = actions.child(mark(
             format!("{id}-taken"),
@@ -426,7 +422,7 @@ pub(super) fn measured_section(
                 .on_press(move |window, cx| measure(window, cx)),
         );
     }
-    let mut out = div().flex().flex_col().gap(px(lengths::S_4));
+    let mut out = column(Space::S4);
     if let Some(error) = section.error {
         let slot = if has_data { "alert" } else { "inline-state" };
         let shown = if has_data {
@@ -449,10 +445,7 @@ pub(super) fn measured_section(
         ));
     } else {
         out = out.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
+            row(Space::S3)
                 .child(
                     div()
                         .text_scale(TextSize::Sm)

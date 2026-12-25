@@ -1,5 +1,7 @@
 //! The side panel: engine chip, section switch and the section's list.
 
+use kira_ui::layout;
+use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -233,13 +235,10 @@ impl DockerPanel {
             )
         };
         let store = self.store.clone();
-        div()
-            .flex()
+        layout::row(Space::S3)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::CONTROL_H))
+            .pad_x(Space::S3)
+            .tall(Height::Control)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(
@@ -436,14 +435,11 @@ impl DockerPanel {
                 let row = &rows[at.index];
                 let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
                 let on = selected.as_deref() == Some(row.id.as_str());
-                let body = div()
+                let body = layout::row(Space::S3)
                     .id(SharedString::from(row.id.clone()))
                     .track_focus(&row_focus)
                     .size_full()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_3))
-                    .px(px(lengths::S_3))
+                    .pad_x(Space::S3)
                     .when(on, |el| el.bg(colours::SELECT.hsla()))
                     .child(
                         div()
@@ -456,7 +452,7 @@ impl DockerPanel {
                             .flex_1()
                             .min_w_0()
                             .flex()
-                            .gap(px(lengths::S_2))
+                            .gap_by(Space::S2)
                             .child(
                                 div()
                                     .min_w_0()
@@ -761,8 +757,8 @@ fn group_row(
     }
     let body = row_body(group_key(project), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_2))
-        .px(px(lengths::S_3))
+        .gap_by(Space::S2)
+        .pad_x(Space::S3)
         .child(div().w(px(TWISTY_W)).flex().justify_center().child(toggle))
         .when_some(sample, |el, container| {
             let mut compose = (*container).clone();
@@ -825,10 +821,7 @@ fn container_row(
             .into_any_element()
     };
     let ports = port_label(container);
-    let name = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    let name = layout::row(Space::S2)
         .min_w_0()
         .child(mark(
             "docker-row-name",
@@ -852,7 +845,7 @@ fn container_row(
         });
     let meta = div()
         .flex()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .min_w_0()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
@@ -871,9 +864,9 @@ fn container_row(
         });
     let body = row_body(container.id.clone(), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
-        .pr(px(lengths::S_3))
+        .pr(Space::S3.px())
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
         .child(
@@ -883,10 +876,7 @@ fn container_row(
                 .flex()
                 .flex_col()
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
+                    layout::row(Space::S3)
                         .child(mark(
                             "docker-state-dot",
                             div().flex_none().child(status_dot(
@@ -1008,8 +998,8 @@ impl Render for DockerPanel {
             if self.show_search {
                 body = body.child(
                     div()
-                        .px(px(lengths::S_3))
-                        .py(px(lengths::S_2))
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
                         .child(panel_search_field("tree-search", &self.search, cx)),
                 );
             }
@@ -1021,8 +1011,8 @@ impl Render for DockerPanel {
                 .id("docker-sections")
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
-                .px(px(lengths::S_3))
-                .py(px(lengths::S_2))
+                .pad_x(Space::S3)
+                .pad_y(Space::S2)
                 .flex()
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
