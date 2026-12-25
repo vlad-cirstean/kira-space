@@ -8,6 +8,12 @@ pub const MIN_WIDTH: f64 = 64.0;
 /// The narrowest a measured column starts: short values would leave no room for the header.
 pub const MIN_INITIAL_WIDTH: f64 = 96.0;
 pub const MAX_WIDTH: f64 = 480.0;
+/// Past this a long header ellipsizes: a column must stay draggable.
+const HEADER_FLOOR_CAP: f64 = 200.0;
+/// Both sides of a header cell's padding.
+const HEADER_PADDING: f64 = 16.0;
+const HEADER_SORT: f64 = 16.0;
+const HEADER_KEY: f64 = 20.0;
 /// Rows a column's first width is measured from.
 pub const SAMPLE_ROWS: u64 = 50;
 const CELL_PADDING: f64 = 20.0;
@@ -18,6 +24,15 @@ pub fn initial_width(header: f64, cells: impl IntoIterator<Item = f64>) -> f64 {
     (widest + CELL_PADDING)
         .round()
         .clamp(MIN_INITIAL_WIDTH, MAX_WIDTH)
+}
+
+/// The narrowest a column is without cropping its header: the name, the sort control and the badge.
+pub fn header_floor(name: f64, sortable: bool, key: bool) -> f64 {
+    let sort = if sortable { HEADER_SORT } else { 0.0 };
+    let badge = if key { HEADER_KEY } else { 0.0 };
+    (name + HEADER_PADDING + sort + badge)
+        .ceil()
+        .clamp(MIN_WIDTH, HEADER_FLOOR_CAP)
 }
 
 /// The vertical scroll position.

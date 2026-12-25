@@ -262,7 +262,11 @@ impl StepView {
             Meta::default(),
             say(studio::COMMON_NO_ROWS_EMPTY, cx),
         ));
-        let grid = cx.new(|_| GridView::new(source.clone()).with_marks(GridMarks::CONSOLE_RESULT));
+        let grid = cx.new(|_| {
+            GridView::new(source.clone())
+                .with_marks(GridMarks::CONSOLE_RESULT)
+                .ruled()
+        });
         self._subscriptions.push(
             cx.subscribe_in(&grid, window, |this, _, event, window, cx| match *event {
                 GridEvent::Menu { row, column, at } => {

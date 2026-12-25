@@ -124,6 +124,7 @@ impl GridView {
             .gap(px(lengths::S_2))
             .child(
                 div()
+                    .flex_1()
                     .min_w_0()
                     .truncated(Truncate::End)
                     .child(mark("grid-column-name", text(meta.title.clone()))),
@@ -204,7 +205,7 @@ impl GridView {
         } else {
             format!("{} · {}", meta.title, meta.type_name).into()
         };
-        let cell = lined(cell_box(("header", column), x, width))
+        let cell = lined(cell_box(("header", column), x, width), self.line)
             .tooltip(tooltip(tip, meta.details.clone()))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag
