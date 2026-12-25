@@ -12,12 +12,15 @@
 // `--baseline [--drawn]` holds the GPUI dumps of `<dir>` against the committed ones (`baseline.ts`)
 // instead of the web app; `KIRA_LOOK=update` rewrites those. `--drawn` looks only at the states
 // the run drew.
+//
+// `--before <dir>` lists each value that changed since an earlier GPUI run, whose dumps `<dir>`
+// holds (copy them out first: a run empties its side), with the same limits.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runBaseline } from './baseline';
+import { runBaseline, runBefore } from './baseline';
 import { compareTrees, type Finding } from './pairs';
 import { judge, markdown, type StateCount, summary } from './report';
 import { selfCheck } from './selfCheck';
@@ -32,6 +35,7 @@ const { values } = parseArgs({
   options: {
     baseline: { type: 'boolean', default: false },
     drawn: { type: 'boolean', default: false },
+    before: { type: 'string' },
     dir: { type: 'string', default: join(ROOT, 'node_modules/.cache/kira-look') },
     only: { type: 'string' },
     pictures: { type: 'boolean', default: false },
@@ -54,7 +58,8 @@ const namesOf = (side: string) =>
     : [];
 
 const only = values.only ? new RegExp(values.only) : null;
-const dumped = (values.baseline ? (['gpui'] as const) : SIDES).flatMap(namesOf);
+const gpuiOnly = values.baseline || values.before !== undefined;
+const dumped = (gpuiOnly ? (['gpui'] as const) : SIDES).flatMap(namesOf);
 if (dumped.length === 0) {
   out(`no dumps under ${dir}`);
   process.exit(1);
@@ -67,6 +72,18 @@ const dumpOf = async (side: string, state: string): Promise<Dump | null> => {
   const file = Bun.file(join(dir, side, `${state}.json`));
   return (await file.exists()) ? ((await file.json()) as Dump) : null;
 };
+
+if (values.before !== undefined) {
+  const failed = await runBefore({
+    before: resolve(values.before),
+    dumped,
+    dumpOf: (state) => dumpOf('gpui', state),
+    only,
+    report: join(dir, 'before.md'),
+    out,
+  });
+  process.exit(failed ? 1 : 0);
+}
 
 if (values.baseline) {
   const failed = await runBaseline({
