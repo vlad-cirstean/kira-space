@@ -331,13 +331,7 @@ test('mutations — a preview the server refuses reads as an error', async ({ re
         payload: {
           connectionId: CONNECTION_ID,
           path: COMPOSITE_PK_PATH,
-          ops: [
-            {
-              kind: 'delete',
-              key: { tenant_id: '1', entity_id: '2' },
-              expect: { tenant_id: '1', entity_id: '2', name: 'tenant 1 / entity 2' },
-            },
-          ],
+          ops: [{ kind: 'delete', key: { tenant_id: '1', entity_id: '2' } }],
         },
         error: { code: 'E_QUERY', message: PREVIEW_REFUSED },
       },
