@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity, div, px,
+    WeakEntity, div,
 };
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
@@ -21,15 +21,15 @@ use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::model::CodeRepo;
 
 use crate::repo_list::RepoList;
-use crate::{ICON, ICON_SM};
 
 #[derive(Clone)]
 pub(crate) enum Item {
@@ -146,7 +146,7 @@ pub(crate) fn repo_row(
             } else {
                 colours::FG_MUTED.hsla()
             })
-            .child(icon("source-control").size(ICON)),
+            .child(icon("source-control").sized(IconSize::Sm)),
     );
     let editor = view.renaming.as_ref().filter(|(id, _)| *id == repo.id);
     body = match editor.and_then(|(_, editor)| editor.clone()) {
@@ -176,7 +176,7 @@ pub(crate) fn repo_row(
     if repo.hidden {
         body = body.child(mark(
             "repo-hidden-mark",
-            div().child(icon("eye-closed").size(ICON)),
+            div().child(icon("eye-closed").sized(IconSize::Sm)),
         ));
     }
     let head = view.heads.read(cx).label(&repo.id, cx);
@@ -224,7 +224,7 @@ pub(crate) fn worktree_row(
         .role(Role::ListBoxOption)
         .cursor_pointer()
         .track_focus(&focus)
-        .child(icon("git-branch").size(ICON));
+        .child(icon("git-branch").sized(IconSize::Sm));
     let name = div()
         .id("name")
         .flex_1()
@@ -252,7 +252,7 @@ pub(crate) fn worktree_row(
     body = terminals(body, &entry.path, cx);
     if let Some(lock) = &entry.locked {
         let reason = lock.reason.clone();
-        let mut glyph = div().id("lock").child(icon("lock").size(ICON_SM));
+        let mut glyph = div().id("lock").child(icon("lock").sized(IconSize::Xs));
         if !reason.is_empty() {
             glyph = glyph.tooltip(tooltip(reason, None));
         }
@@ -290,7 +290,7 @@ fn terminals(
             .tooltip(tooltip(tip, None))
             .child(mark(
                 "repo-terminal-indicator",
-                div().child(icon("terminal-bash").size(ICON_SM)),
+                div().child(icon("terminal-bash").sized(IconSize::Xs)),
             )),
     )
 }
@@ -302,6 +302,6 @@ pub(crate) fn state_row(testid: &'static str, message: &str) -> Mark<gpui::Div> 
             .flex()
             .items_center()
             .size_full()
-            .pl(px(lengths::S_5 * 2.0)),
+            .pl(Space::S5.px() * 2.0),
     )
 }

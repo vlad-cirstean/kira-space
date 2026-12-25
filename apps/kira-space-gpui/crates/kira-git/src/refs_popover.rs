@@ -6,6 +6,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::forms::section_heading;
 use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -45,7 +46,6 @@ use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::porcelain::{RefRow, StashEntry};
 
-use crate::ICON;
 use crate::badges::change_request_state;
 use crate::ref_menu::{RefMenu, Target, WorktreeSeed};
 
@@ -681,7 +681,7 @@ impl RefsPopover {
                         };
                         // The hint follows the name, as on the web.
                         let content = vec![
-                            icon("cloud").size(ICON).into_any_element(),
+                            icon("cloud").sized(IconSize::Sm).into_any_element(),
                             div()
                                 .min_w_0()
                                 .truncate()
@@ -720,7 +720,7 @@ impl RefsPopover {
                         None => git::TAG_LIGHTWEIGHT_STATUS,
                     };
                     let mut content = vec![
-                        icon("tag").size(ICON).into_any_element(),
+                        icon("tag").sized(IconSize::Sm).into_any_element(),
                         div()
                             .min_w_0()
                             .truncate()
@@ -865,7 +865,7 @@ impl RefsPopover {
         let current = self.session.read(cx).refs.read(cx).current_branch_name();
         let key = &entry.sha;
         let mut content = vec![
-            icon("archive").size(ICON).into_any_element(),
+            icon("archive").sized(IconSize::Sm).into_any_element(),
             div()
                 .flex_none()
                 .font_family(DATA_FONT)
@@ -979,7 +979,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-locked",
                 said,
-                icon("lock").size(ICON).into_any_element(),
+                icon("lock").sized(IconSize::Sm).into_any_element(),
             ));
         }
         if entry.open_elsewhere {
@@ -987,7 +987,7 @@ impl RefsPopover {
             marks.push(tip(
                 "worktree-open",
                 said,
-                icon("window").size(ICON).into_any_element(),
+                icon("window").sized(IconSize::Sm).into_any_element(),
             ));
         }
         marks
@@ -1133,7 +1133,7 @@ impl RefsPopover {
                         div()
                             .flex()
                             .gap_by(Space::S1)
-                            .child(icon(glyph).size(ICON))
+                            .child(icon(glyph).sized(IconSize::Sm))
                             .child(mark(
                                 "picker-tab-badge",
                                 div()

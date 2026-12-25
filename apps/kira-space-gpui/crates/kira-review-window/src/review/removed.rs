@@ -21,6 +21,7 @@ use kira_ui::controls::{
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -155,7 +156,7 @@ impl Removed {
             column(Space::S2)
                 .flex_none()
                 .pad(Space::S2)
-                .border_1()
+                .border(px(HAIRLINE))
                 .border_color(colours::BORDER.hsla())
                 .text_scale(TextSize::Sm)
                 .child(head)

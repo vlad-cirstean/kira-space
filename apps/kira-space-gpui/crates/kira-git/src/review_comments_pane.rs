@@ -18,6 +18,7 @@ use kira_ui::controls::{
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -248,7 +249,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
                 "review-comment-anchor",
                 hint,
                 div().flex_none().text_color(colours::WARN.hsla()),
-                icon("warning").size(crate::ICON),
+                icon("warning").sized(IconSize::Sm),
             )
         }))
         .child(mark("review-comment-chips", muted(chips).flex_1()))

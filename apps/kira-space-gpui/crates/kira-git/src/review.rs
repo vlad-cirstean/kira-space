@@ -4,6 +4,7 @@ use gpui_component::v_flex;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::muted;
 use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
@@ -42,7 +43,6 @@ use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
 
-use crate::ICON;
 use crate::dialogs::branch_choices;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
@@ -832,7 +832,7 @@ fn head_icon(name: &'static str) -> gpui::Div {
     div()
         .flex_none()
         .text_color(colours::FG_MUTED.hsla())
-        .child(icon(name).size(ICON))
+        .child(icon(name).sized(IconSize::Sm))
 }
 
 type Draw = Box<dyn Fn(&mut Window, &mut App) -> AnyElement>;

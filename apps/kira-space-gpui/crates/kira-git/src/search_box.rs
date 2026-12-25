@@ -25,6 +25,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::scale::Height;
+use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, numbers};
@@ -32,7 +33,6 @@ use kira_ui::tokens::{colours, numbers};
 /// Rows a section draws; the rest is counted.
 const SECTION_CAP: usize = 50;
 const PANEL_WIDTH: f32 = 480.0;
-const PANEL_MAX_HEIGHT: f32 = 320.0;
 
 pub(crate) enum SearchEvent {
     /// Show this commit.
@@ -598,7 +598,7 @@ impl SearchBox {
         let list = mark("search-listbox", list).role(Role::ListBox, label);
         let body = v_flex()
             .id("search-results-scroll")
-            .max_h(px(PANEL_MAX_HEIGHT))
+            .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
             .child(list)
             .children(self.footers(cx))

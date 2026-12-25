@@ -358,9 +358,9 @@ impl Thread {
         );
         let reply = (!comment.reply.is_empty()).then(|| {
             let reply = div()
-                .border_l_2()
+                .border_l(Space::S1.px())
                 .border_color(colours::BORDER.hsla())
-                .pl_2()
+                .pl(Space::S4.px())
                 .text_color(muted)
                 .child(text(comment.reply.clone()));
             mark("review-thread-reply", reply).into_any_element()
@@ -571,8 +571,8 @@ impl Render for Thread {
             .child(
                 column(Space::S2)
                     .flex_shrink_0()
-                    .py_2()
-                    .px_3()
+                    .pad_y(Space::S4)
+                    .pad_x(Space::S5)
                     .children(children),
             );
         mark("review-thread", thread).scroll(&self.scroll)

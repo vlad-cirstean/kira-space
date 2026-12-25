@@ -1,9 +1,11 @@
 //! One commit's files as sections, each a diff read while open.
 
+use gpui::px;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::muted;
 use kira_ui::row;
+use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -96,7 +98,7 @@ impl MultiDiff {
             .flex_none()
             .pad_x(Space::S4)
             .pad_y(Space::S2)
-            .border_b_1()
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(toggle)
             .child(div().flex_none().child(text(SharedString::from(

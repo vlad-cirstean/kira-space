@@ -2,6 +2,7 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
+use kira_ui::controls::DATA_FONT;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -9,21 +10,18 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    prelude::FluentBuilder as _, relative,
 };
-use gpui_component::ActiveTheme as _;
+
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::{file_icon, icon};
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 
 use crate::model::Attention;
-
-/// The indent of one level.
-const INDENT: f32 = 12.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -144,7 +142,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         rows,
         Height::Row.px(),
         move |at, _, cx| {
-            let data_font = cx.theme().mono_font_family.clone();
+            let data_font = SharedString::from(DATA_FONT);
             // Each row holds the focus itself, the stop alone in the tab order.
             let focus = keys
                 .get(at.index)
@@ -276,7 +274,7 @@ fn row(
         .when_some(expanded, |el, open| el.aria_expanded(open))
         .when(tree, |el| el.aria_level(depth + 1))
         .size_full()
-        .pl(px(lengths::S_4 + INDENT * depth as f32))
+        .pl(Space::S4.px() + Space::S5.px() * depth as f32)
         .pr(Space::S4.px())
         .cursor_pointer();
     let body = if selected {
