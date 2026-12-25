@@ -122,8 +122,7 @@ impl FormCheckbox {
 
 impl gpui::RenderOnce for FormCheckbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        // The wrapper owns focus and the press, so a spec finds one focusable element; the
-        // gpui-component checkbox only draws the state.
+        // The wrapper owns focus and the press, so a spec finds one focusable element.
         let focus = focus_for(&self.testid, window, cx);
         let checked = self.checked;
         let press: Option<Press> = self.on_change.clone().map(|change| {
@@ -156,7 +155,7 @@ impl gpui::RenderOnce for FormCheckbox {
         if let Some(glyph) = glyph {
             square = square
                 .text_color(colours::TOGGLE_MARK.hsla())
-                .child(icon(glyph).size(10.0));
+                .child(icon(glyph).size(10.0).unmarked());
         }
         let mut checkbox = div()
             .flex()
