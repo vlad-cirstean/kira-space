@@ -191,3 +191,7 @@ the baseline stays.
   `window.rs:315`, `:335`. Open.
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.
+- `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
+  `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
+  `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
+  `status.rs`. Open.

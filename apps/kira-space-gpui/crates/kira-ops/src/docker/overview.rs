@@ -5,9 +5,9 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
-use kira_ui::layout::row;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
+use kira_ui::layout::{grow, row};
 use kira_ui::scale::CONTAINER_ACTIONS_W;
 use kira_ui::scale::CONTAINER_MEM_W;
 use kira_ui::scale::CONTAINER_NAME_W;
@@ -310,7 +310,7 @@ impl OverviewView {
                         layout::row(Space::S4)
                             .w_full()
                             .child(icon(glyph).sized(IconSize::Sm))
-                            .child(spacer().child(text(label)))
+                            .child(grow().child(text(label)))
                             .child(muted_sm(count.to_string()))
                             .child(icon("chevron-right").sized(IconSize::Xs)),
                     )
@@ -320,9 +320,7 @@ impl OverviewView {
             },
         ));
         let cell = |title: String, body: AnyElement| {
-            spacer()
-                .min_w(px(SECTION_MIN_W))
-                .child(section(title, body))
+            grow().min_w(px(SECTION_MIN_W)).child(section(title, body))
         };
         row(Space::S4)
             .items_stretch()
@@ -579,7 +577,7 @@ fn table_row(
             false,
             None,
         )))
-        .child(spacer().min_w_0().child(name))
+        .child(grow().child(name))
         .child(
             div()
                 .w(px(CONTAINER_NAME_W))
@@ -619,7 +617,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
     let row = |name: AnyElement, cells: [AnyElement; 3]| {
         row(Space::S4)
             .items_stretch()
-            .child(spacer().min_w_0().child(name))
+            .child(grow().child(name))
             .children(cells.into_iter().map(|cell| {
                 h_flex()
                     .items_stretch()
@@ -673,8 +671,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
             let body = layout::row(Space::S4)
                 .items_baseline()
                 .child(
-                    spacer()
-                        .min_w_0()
+                    grow()
                         .truncated(Truncate::End)
                         .child(text(volume.name.clone())),
                 )
@@ -752,7 +749,7 @@ impl Render for OverviewView {
         mark(
             "docker-engine-overview",
             v_flex().size_full().child(header).child(
-                spacer()
+                grow()
                     .min_h_0()
                     .child(scroller("docker-overview-scroll", body)),
             ),

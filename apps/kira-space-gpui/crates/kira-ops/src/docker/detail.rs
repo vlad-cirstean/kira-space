@@ -4,8 +4,8 @@ use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
-use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
+use kira_ui::layout::{grow, spacer};
 use kira_ui::panel::detail_header;
 use kira_ui::scale::DETAIL_COLUMN_MIN;
 use kira_ui::scale::Space;
@@ -639,7 +639,7 @@ impl Render for ContainerView {
                     ))
                 })
                 .child(tabs)
-                .child(spacer().min_h_0().child(content)),
+                .child(grow().min_h_0().child(content)),
         )
         .into_any_element()
     }

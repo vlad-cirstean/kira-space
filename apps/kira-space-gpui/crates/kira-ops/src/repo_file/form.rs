@@ -3,9 +3,9 @@
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
-use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::layout::{column, grow};
 use kira_ui::scale::SCRIPT_EDITOR_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
@@ -398,11 +398,7 @@ impl RepoFile {
             )
             .child(
                 labelled(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
-                    .child(
-                        row(Space::S2)
-                            .child(spacer().min_w_0().child(base))
-                            .child(choose),
-                    )
+                    .child(row(Space::S2).child(grow().child(base)).child(choose))
                     .child(muted(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[])))
                     .children(
                         self.error_for("/worktree/base_path")
@@ -626,7 +622,7 @@ impl RepoFile {
         );
         let body = row(Space::S2)
             .items_start()
-            .child(spacer().min_w_0().child(picker))
+            .child(grow().child(picker))
             .child(remove);
         div()
             .id(("repo-service-row", at))

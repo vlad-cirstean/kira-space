@@ -6,7 +6,7 @@ use kira_ui::controls::Press;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
-use kira_ui::layout::spacer;
+use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::RESOURCE_TAIL_W;
@@ -845,7 +845,7 @@ fn container_row(
         .text_color(colours::FG_MUTED.hsla())
         .child(mark(
             "docker-row-image",
-            spacer()
+            grow()
                 .truncated(Truncate::End)
                 .child(text(container.image.clone())),
         ))
@@ -1011,7 +1011,7 @@ impl Render for DockerPanel {
                 body = body.child(self.summary(cx));
             }
             let list = self.list(cx);
-            body = body.child(spacer().min_h_0().child(list));
+            body = body.child(grow().min_h_0().child(list));
         } else {
             body = body.child(connection_state(&self.store, cx));
         }

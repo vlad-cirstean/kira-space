@@ -5,8 +5,7 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{muted, muted_sm};
-use kira_ui::layout::row;
-use kira_ui::layout::spacer;
+use kira_ui::layout::{grow, row};
 use kira_ui::scale::RUNS_MAX_SHARE;
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -180,11 +179,8 @@ impl Render for LiveRuns {
                 .child(mark(
                     "runs-empty",
                     div().child(
-                        inline_state(kira_ui::controls::InlineKind::Empty).child(
-                            spacer()
-                                .min_w_0()
-                                .child(text(t(cx, msg::RUNS_NONE_EMPTY_HINT, &[]))),
-                        ),
+                        inline_state(kira_ui::controls::InlineKind::Empty)
+                            .child(grow().child(text(t(cx, msg::RUNS_NONE_EMPTY_HINT, &[])))),
                     ),
                 ))
                 .child(

@@ -1,9 +1,8 @@
 //! The half of the edit form that needs a new container.
 
 use kira_ui::forms::form_checkbox;
-use kira_ui::layout::column;
 use kira_ui::layout::row;
-use kira_ui::layout::spacer;
+use kira_ui::layout::{column, grow};
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
@@ -219,7 +218,7 @@ impl EditView {
             let value = self.input(value, window, cx);
             let content = row(Space::S2)
                 .child(div().wide(Width::W40).flex_none().child(key))
-                .child(spacer().min_w_0().child(value));
+                .child(grow().child(value));
             let remove = list.remove;
             items.push(removable_row(
                 list.testid,
@@ -375,8 +374,8 @@ impl EditView {
             });
             let content = row(Space::S2)
                 .child(kind)
-                .child(spacer().min_w_0().child(source))
-                .child(spacer().min_w_0().child(target))
+                .child(grow().child(source))
+                .child(grow().child(target))
                 .child(div().flex_none().child(read_only));
             items.push(removable_row(
                 "docker-edit-mounts",

@@ -2,7 +2,7 @@
 
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -276,7 +276,7 @@ impl FileDialog {
             });
         let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
         let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
-            .child(row(Space::S2).child(spacer().child(input)).child(presets));
+            .child(row(Space::S2).child(grow().child(input)).child(presets));
         if let Some(error) = &self.fires.error {
             repeat = repeat.child(error_line("schedule-cron-error", error.clone()));
         } else if !self.fires.times.is_empty() {

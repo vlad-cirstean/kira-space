@@ -3,7 +3,7 @@
 use gpui_component::h_flex;
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -314,7 +314,7 @@ impl FileDialog {
         );
         out = out.child(
             row(Space::S2)
-                .child(spacer().child(collection))
+                .child(grow().child(collection))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(swatches)),
         );
 
@@ -465,10 +465,7 @@ impl FileDialog {
                 });
             folder = folder.child(
                 row(Space::S2)
-                    .child(mark(
-                        "script-dialog-workingdir",
-                        spacer().child(text(shown)),
-                    ))
+                    .child(mark("script-dialog-workingdir", grow().child(text(shown))))
                     .child(choose),
             );
         } else {
