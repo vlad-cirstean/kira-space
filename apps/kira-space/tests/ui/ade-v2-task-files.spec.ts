@@ -250,6 +250,28 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   await expect(page.locator(t('ade-files-search-status'))).toContainText('2 results in 2 files');
 });
 
+test('a file whose matches were cut says so', async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFilesSearch, response: { searchId: 'search-1' } }]),
+  );
+  await page.locator(t('ade-files-mode-search')).click();
+  const input = page.locator(t('ade-files-search-input'));
+  await input.fill('const');
+  await input.press('Enter');
+  await emitWailsEvent(page, IPC.codeSearch, {
+    searchId: 'search-1',
+    seq: 0,
+    files: [{ path: 'a.ts', truncated: true, matches: [] }],
+    done: true,
+    stats: { filesScanned: 1, filesMatched: 1, filesSkipped: 0, matches: 0, truncated: false },
+  });
+  await page.locator(t('ade-files-search-cut')).hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
+    'This file hit the per-file match cap, so not every match is shown',
+  );
+});
+
 test('file rows carry per-language icons, directories keep their codicon', async ({ relaunch }) => {
   const { window: page } = await openFilesWindow(
     relaunch,

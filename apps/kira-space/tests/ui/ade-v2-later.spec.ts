@@ -167,6 +167,21 @@ test('contract: dragging into Backlog sends ShelveTask for that shelf', async ({
   });
 });
 
+test('contract: Alt+Up and Alt+Down move a row within its shelf', async ({ relaunch }) => {
+  const { window: page, control } = await openLater(relaunch);
+  const shelved = () => calls(control, IPC.adeTaskShelveTask).map((c) => c.args);
+  await row(page, 'one').press('Alt+ArrowUp');
+  await expect
+    .poll(shelved)
+    .toEqual([{ taskId: idOf('one'), shelf: 'later', beforeId: idOf('planned') }]);
+  // The ends of a shelf stay put, and a move never crosses to the other shelf.
+  await row(page, 'two').press('Alt+ArrowUp');
+  await row(page, 'two').press('Alt+ArrowDown');
+  await row(page, 'planned').press('Alt+ArrowDown');
+  await expect.poll(shelved).toHaveLength(2);
+  expect(shelved()[1]).toEqual({ taskId: idOf('planned'), shelf: 'later', beforeId: '' });
+});
+
 test('contract: the menu offers Move to backlog right above Archive', async ({ relaunch }) => {
   const { window: page, control } = await openLater(relaunch);
   await row(page, 'one').click({ button: 'right' });
