@@ -4,6 +4,7 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use std::collections::HashSet;
 
 use gpui::{
@@ -168,7 +169,7 @@ impl InputsPanel {
                     .w(px(self.label_width()))
                     .overflow_hidden(),
             ))
-            .child(div().flex_1().min_w_0().child(input));
+            .child(spacer().min_w_0().child(input));
         mark(format!("api-approval-input-{}", field.name), row)
     }
 }
