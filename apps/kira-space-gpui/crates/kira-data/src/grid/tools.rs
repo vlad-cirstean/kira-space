@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
