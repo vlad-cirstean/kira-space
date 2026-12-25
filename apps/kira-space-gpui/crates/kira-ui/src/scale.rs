@@ -76,13 +76,19 @@ scale!(
 scale!(
     /// Fixed widths: the web's default `w-<step>` classes, four pixels a step.
     Width {
+        W11 = 44.0,
+        W14 = 56.0,
+        W18 = 72.0,
         W24 = 96.0,
+        W30 = 120.0,
+        W36 = 144.0,
         W40 = 160.0,
         W50 = 200.0,
         W56 = 224.0,
         W60 = 240.0,
         W72 = 288.0,
         W80 = 320.0,
+        W120 = 480.0,
     }
 );
 
@@ -116,6 +122,31 @@ pub const LIST_MAX_H: f32 = 320.0;
 pub const SCHEMA_H: f32 = 256.0;
 /// `h-80`: the editor of a prompt.
 pub const PROMPT_EDITOR_H: f32 = 320.0;
+/// `h-8`: the filter bar over a grid or a document list.
+pub const FILTER_BAR_H: f32 = 32.0;
+/// `w-10`: the row number column of a list of rows.
+pub const NUMBER_GUTTER_W: f32 = 40.0;
+/// `w-55`: the timestamp field of the cell editor.
+pub const TIMESTAMP_FIELD_W: f32 = 220.0;
+/// `h-55`: a document's text where it does not parse, and its editor.
+pub const DOCUMENT_BODY_H: f32 = 220.0;
+/// `max-h-24`: the changed cells over their diff.
+pub const PENDING_LIST_H: f32 = 96.0;
+/// `h-60`: a diff or statement preview, and `max-h-60`: a proof summary.
+pub const PREVIEW_BOX_H: f32 = 240.0;
+/// `max-h-70`: the row of a referenced record.
+pub const RECORD_PREVIEW_H: f32 = 280.0;
+/// `h-64`: the raw text under a query plan.
+pub const RAW_PLAN_H: f32 = 256.0;
+/// Where the saved queries menu opens.
+pub const SAVED_MENU_X: f32 = 160.0;
+pub const SAVED_MENU_Y: f32 = 80.0;
+/// `basis-2/5` and `basis-3/5`: a console's editor over its results.
+pub const CONSOLE_EDITOR_SHARE: f32 = 0.4;
+pub const CONSOLE_RESULTS_SHARE: f32 = 0.6;
+/// The lines of a stream cell and of its body.
+pub const STREAM_CELL_LINE: f32 = 19.0;
+pub const STREAM_BODY_LINE: f32 = 17.5;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
 /// `w-6`, `w-12`.
