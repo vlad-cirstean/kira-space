@@ -83,6 +83,7 @@ impl SchemaDialog {
         let options = EditorOptions {
             language: editor_language(&kind),
             label: say(studio::PROJECT_SCHEMA_DIALOG_DIALOG_TITLE, cx),
+            flush: true,
             ..EditorOptions::default()
         };
         let editor = Editor::new(options, "", window, cx);
@@ -313,7 +314,15 @@ impl Render for SchemaDialog {
                 )
                 .data("slot", "field-description"),
             )
-            .body(div().flex_1().min_h_0().child(self.editor.clone()))
+            .body(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_hidden()
+                    .rounded(px(kira_ui::tokens::lengths::RADIUS))
+                    .bg(kira_ui::tokens::colours::BG.hsla())
+                    .child(self.editor.clone()),
+            )
             .body(mark(
                 "schema-parse-summary",
                 alert(AlertVariant::Info).child(text(hint)),

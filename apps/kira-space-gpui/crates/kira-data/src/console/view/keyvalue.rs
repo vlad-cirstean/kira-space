@@ -8,7 +8,6 @@ use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::page::KeyValuePage;
 use kira_ui::list::ListHandle;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use super::ConsoleView;
