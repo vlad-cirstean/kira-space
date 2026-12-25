@@ -17,7 +17,7 @@ use crate::controls::{
     spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
-use crate::scale::{SHARE_BAR_H, USAGE_BAR_H, Width};
+use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::table::{Cell, ColumnWidth, table, table_column, table_head, table_line, table_row};
 use crate::tokens::{colours, lengths};
@@ -676,18 +676,20 @@ fn extra_cards() -> Vec<AnyElement> {
 
 /// The head and one row a virtual list would draw.
 fn sample_lines() -> AnyElement {
-    let columns = || [table_column("Name"), table_column("Size").align_end()];
+    let column = |title| table_column(title).width(ColumnWidth::Fixed(Width::W24.px()));
+    let columns = || [column("Name"), column("Size").align_end()];
+    let line = table_line(
+        "gallery-table-line",
+        columns(),
+        [Cell::text("web-1"), Cell::data("12 MB")],
+        false,
+    );
     div()
         .flex()
         .flex_col()
         .w_full()
         .child(table_head(columns()))
-        .child(table_line(
-            "gallery-table-line",
-            columns(),
-            [Cell::text("web-1"), Cell::data("12 MB")],
-            false,
-        ))
+        .child(div().tall(Height::Row).child(line))
         .into_any_element()
 }
 
