@@ -165,6 +165,18 @@ pub(super) fn code_language(record: &Record, connections: &Connections) -> Optio
     Some(EditorLanguage::of_connection(kind, sql))
 }
 
+/// The labels of [`fields`] whose values are code.
+pub(super) fn code_labels(cx: &App) -> Vec<String> {
+    [
+        studio::OPERATIONS_FIELD_PATH_LABEL,
+        space::REPO_CONFIG_REPOSITORY_LABEL,
+        common::TASK_LABEL,
+    ]
+    .into_iter()
+    .map(|label| t(cx, label, &[]))
+    .collect()
+}
+
 /// The labelled values of an expanded op, empty ones left out.
 pub(super) fn fields(
     record: &Record,

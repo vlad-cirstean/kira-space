@@ -679,7 +679,7 @@ pub struct ToggleGroup {
     on_change: Option<Selection>,
     disabled: Vec<SharedString>,
     item_prefix: Option<SharedString>,
-    counts: Vec<SharedString>,
+    counts: Vec<Option<SharedString>>,
     count_testid: SharedString,
 }
 
@@ -707,7 +707,11 @@ pub fn toggle_group(
 impl ToggleGroup {
     /// A muted count after each label, in item order, marked `testid`.
     #[must_use]
-    pub fn counts(mut self, testid: impl Into<SharedString>, counts: Vec<SharedString>) -> Self {
+    pub fn counts(
+        mut self,
+        testid: impl Into<SharedString>,
+        counts: Vec<Option<SharedString>>,
+    ) -> Self {
         self.count_testid = testid.into();
         self.counts = counts;
         self
@@ -808,7 +812,8 @@ impl gpui::RenderOnce for ToggleGroup {
                     (joins && index > 0, joins && index + 1 < count),
                     counts
                         .get(index)
-                        .map(|count| (count_testid.clone(), count.clone())),
+                        .and_then(|count| count.clone())
+                        .map(|count| (count_testid.clone(), count)),
                     window,
                     cx,
                 );

@@ -191,7 +191,7 @@ impl DockerPanel {
                 icon: None,
             })
             .collect();
-        let counts = counts.iter().map(|n| n.to_string().into()).collect();
+        let counts = counts.iter().map(|n| Some(n.to_string().into())).collect();
         let selected = vec![SharedString::new_static(docker_store.section.key())];
         let weak = cx.weak_entity();
         toggle_group("docker-section", items, selected)
