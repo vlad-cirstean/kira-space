@@ -64,6 +64,26 @@ export const ACCEPTED: Accepted[] = [
     reason: "the web names its virtualizer's scroll box; GPUI's list is the pane's own mark",
   },
   // Git.
+  {
+    testid:
+      /^(connection-state|live-announcements|git-toolbar|refresh-button|badge(-current)?|file-tree-list|repo-graph-split(-(pane|handle)-\d)?)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'hooks the web specs reach by role or class; GPUI marks them, drawing nothing extra',
+  },
+  {
+    testid: /^grid-canvas$/,
+    web: /^yes$/,
+    gpui: /^no$/,
+    prop: /^present$/,
+    reason: "SlickGrid's own canvas element; GPUI's list draws the rows itself",
+  },
+  {
+    testid: /^menu-item-(open|remove)-shortcut$/,
+    prop: /^(text|x|w|text left|text right|text centre y)$/,
+    reason: 'the web run forces the macOS glyphs; GPUI prints the chord names of the Linux host',
+  },
   // Agents.
   // API and variables.
   // Operations and special windows.
