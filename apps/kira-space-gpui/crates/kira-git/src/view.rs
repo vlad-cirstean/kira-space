@@ -295,6 +295,7 @@ impl RepoGraphView {
             };
             let settings = session.read(cx).settings.clone();
             let requests = session.read(cx).change_requests.clone();
+            let search = session.read(cx).search.clone();
             let subscriptions = vec![
                 cx.observe_in(&session, window, |this: &mut Self, _, window, cx| {
                     this.take_reveal(window, cx);
@@ -307,6 +308,8 @@ impl RepoGraphView {
                 SettingsStore::observe(cx),
                 cx.observe(&settings, |_, _, cx| cx.notify()),
                 cx.observe(&requests, |_, _, cx| cx.notify()),
+                // Subjects mark what the query matches.
+                cx.observe(&search, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
                 cx.observe_in(&tabs, window, |this: &mut Self, _, window, cx| {
                     this.visibility_changed(window, cx)
