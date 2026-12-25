@@ -129,6 +129,10 @@ const SCRIPT_CONTROL: ControlSnapshot[] = [
       editable: true,
     },
   },
+  {
+    channel: IPC.customScriptsForm,
+    response: { text: 'name: x\n', value: null, problem: null },
+  },
   { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000] },
 ];
 

@@ -3,14 +3,14 @@
 use gpui::{Context, Entity, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::log;
-use kira_query::{client, hub};
+use kira_query::client;
 use kira_wire::bridge::GIT_HOST_SERVICE_PROVIDERS;
 use kira_wire::channels;
 use kira_wire::githost;
 use kira_wire::gitrpc::{self, RepoSettingsSnapshot};
 
 use crate::client::GitWindow;
-use crate::scope::request;
+use crate::scope::{on_repo_event, request};
 
 /// What a repository without saved settings has.
 pub fn default_repo_settings() -> RepoSettingsSnapshot {
@@ -41,17 +41,14 @@ pub struct RepoSettings {
 
 impl RepoSettings {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let this = cx.weak_entity();
-        let changed = hub::subscribe(channels::GIT_REPO_SETTINGS_CHANGED, cx, move |push, cx| {
-            this.update(cx, |this, cx| match push.payload {
-                Ok(event) if this.repo_id.as_deref() == Some(&event.repo_id) => {
-                    this.take(event.settings, cx);
-                }
-                Ok(_) => {}
-                Err(_) => this.reload(cx),
-            })
-            .ok();
-        });
+        let changed = on_repo_event(
+            channels::GIT_REPO_SETTINGS_CHANGED,
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |event| &event.repo_id,
+            |this, event, cx| this.take(event.settings, cx),
+            Self::reload,
+        );
         Self {
             window,
             repo_id: None,
