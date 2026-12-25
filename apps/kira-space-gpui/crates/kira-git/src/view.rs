@@ -40,6 +40,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::overlay::window_escape;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
@@ -133,6 +134,7 @@ pub(crate) struct RepoGraphView {
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
+    refresh_key: Option<Registration>,
     pub(crate) refs_popover: Entity<RefsPopover>,
     pub(crate) refs_open: bool,
     pane: Entity<CommitPane>,
@@ -375,6 +377,7 @@ impl RepoGraphView {
                 reveal: None,
                 search_box,
                 find_key: None,
+                refresh_key: None,
                 settings_dialog: None,
                 stash_dialog: None,
                 worktree_dialog: None,
@@ -1468,6 +1471,7 @@ impl RepoGraphView {
                     .size(ButtonSize::Kira)
                     .icon("fold-down")
                     .label(label)
+                    .tooltip(tooltip_card(t(cx, git::LOAD_MORE_LOAD_ALL_HINT, &[])))
                     .pending(busy)
                     .on_press(press(cx, |this, window, cx| {
                         let graph = this.session.read(cx).graph.clone();
@@ -1631,7 +1635,16 @@ fn width_probe(
 
 impl Render for RepoGraphView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Only the drawn tab renders, so it is the one that holds the key.
+        // Only the drawn tab renders, so it is the one that holds the keys.
+        let refresh = cx.entity().downgrade();
+        self.refresh_key = Some(Commands::register(
+            window,
+            ShortcutId::ViewRefresh,
+            move |_, cx| {
+                refresh.update(cx, |view, cx| view.refresh(cx)).ok();
+            },
+            cx,
+        ));
         let find = cx.entity().downgrade();
         self.find_key = Some(Commands::register(
             window,
