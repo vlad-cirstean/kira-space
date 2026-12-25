@@ -983,7 +983,7 @@ impl Render for DockerPanel {
         let selected = docker_store.selection.is_some();
         let section = docker_store.section;
         let mut frame = panel("docker-panel", t(cx, common::PRODUCT_DOCKER_LABEL, &[]))
-            .action(endpoint_chip(&self.store, cx));
+            .title_item(endpoint_chip(&self.store, cx));
         for action in self.toolbar(ready, selected, cx) {
             frame = frame.action(action);
         }
