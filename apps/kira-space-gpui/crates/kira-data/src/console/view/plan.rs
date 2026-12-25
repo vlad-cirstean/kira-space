@@ -1,6 +1,7 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::overlay::tooltip::tooltip;
 use std::collections::HashSet;
 
 use gpui::{
@@ -189,7 +190,12 @@ impl ConsoleView {
                 .data("over-threshold", plan.over_threshold.to_string()),
         );
         if let Some(cost) = native_cost(plan, cx) {
-            head = head.child(mark("explain-native-cost", div().child(text(cost))));
+            let tip = say(studio::CONSOLE_PLAN_NATIVE_COST_TOOLTIP, cx);
+            let cost = div()
+                .id(("explain-native-cost", seq))
+                .tooltip(tooltip(tip, None))
+                .child(text(cost));
+            head = head.child(mark("explain-native-cost", cost));
         }
         let issues = if plan.issues.is_empty() {
             let none = say(studio::CONSOLE_PLAN_NO_ISSUES_EMPTY, cx);
