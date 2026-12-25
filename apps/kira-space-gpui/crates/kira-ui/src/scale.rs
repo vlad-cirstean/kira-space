@@ -566,6 +566,9 @@ pub const BROWSE_LIST_MAX_W: f32 = 900.0;
 pub const DOCK_MIN_H: f32 = 120.0;
 pub const DOCK_MAX_H: f32 = 480.0;
 
+/// `w-52`: a find bar's query field.
+pub const FIND_FIELD_W: f32 = 208.0;
+
 /// The field column of a key's value in the console.
 pub const CONSOLE_FIELD_W: f32 = 208.0;
 
@@ -594,8 +597,8 @@ pub const REVIEW_RIGHT_MIN_W: f32 = 280.0;
 pub const REVIEW_LEFT_W: f32 = 260.0;
 pub const REVIEW_RIGHT_W: f32 = 380.0;
 
-/// The borders of a review pane.
-pub const REVIEW_PANE_CHROME: f32 = 2.0;
+/// The chrome beside and between the review panes: two gaps and the window's sides.
+pub const REVIEW_PANE_CHROME: f32 = 24.0;
 
 /// A removed comment's old lines scroll past this.
 pub const REMOVED_MAX_H: f32 = 160.0;

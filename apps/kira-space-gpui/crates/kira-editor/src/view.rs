@@ -37,6 +37,8 @@ use kira_ui::forms::{Tint, tint_layer};
 
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
 
+/// The top padding the input gives itself at its default size.
+const VIEWER_INSET: f32 = kira_ui::tokens::lengths::S_4;
 /// How long typing rests before the document is linted again.
 const LINT_DELAY: Duration = Duration::from_millis(250);
 
@@ -1025,7 +1027,17 @@ impl Render for Editor {
             div()
                 .size_full()
                 .relative()
-                .child(input)
+                .overflow_hidden()
+                // The web's file editor has no padding over its first line.
+                .child(match self.file_viewer {
+                    true => div()
+                        .absolute()
+                        .inset_0()
+                        .top(px(-VIEWER_INSET))
+                        .child(input)
+                        .into_any_element(),
+                    false => input.into_any_element(),
+                })
                 .children(found)
                 .children(tints)
                 .children(probe),

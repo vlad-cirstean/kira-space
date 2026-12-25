@@ -863,15 +863,16 @@ pub struct SearchField {
     clear_label: SharedString,
     shortcut: Option<SharedString>,
     fit: Option<Fit>,
+    invalid: bool,
 }
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
 /// Keeps a placeholder set at construction in the current language.
-pub fn sync_placeholder<T>(
+pub fn sync_placeholder(
     input: &Entity<InputState>,
     placeholder: SharedString,
     window: &mut Window,
-    cx: &mut gpui::Context<T>,
+    cx: &mut App,
 ) {
     if *input.read(cx).presentation().placeholder() != placeholder {
         input.update(cx, |input, cx| {
@@ -894,6 +895,7 @@ pub fn search_field(
         clear_label: clear_label.into(),
         shortcut: None,
         fit: None,
+        invalid: false,
     }
 }
 
@@ -903,6 +905,13 @@ impl SearchField {
     #[must_use]
     pub fn size(mut self, size: InputSize) -> Self {
         self.size = size;
+        self
+    }
+
+    /// The query does not parse.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
         self
     }
 
@@ -925,6 +934,7 @@ impl RenderOnce for SearchField {
                 appearance: InputAppearance::Inline,
                 size: self.size,
                 bare: true,
+                invalid: self.invalid,
                 ..BoxLook::default()
             },
             label: Some(self.label),
@@ -943,6 +953,7 @@ impl RenderOnce for SearchField {
         group.slot = "search-field";
         group = group
             .size(self.size)
+            .invalid(self.invalid)
             .addon(Align::InlineStart, icon("search").size(lengths::T_LG))
             .control(control, &focus);
         if !empty {

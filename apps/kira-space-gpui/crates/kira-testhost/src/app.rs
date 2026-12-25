@@ -17,7 +17,6 @@ use gpui::{
     px, size,
 };
 use gpui_base::TextSelection;
-use gpui_component::Root;
 use harness::{hook, keys};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -222,7 +221,7 @@ impl ViewContext {
                 .then(|| views::build(&name, open.args, window, cx))
                 .flatten();
             let framed = cx.new(|_| Framed(view));
-            Root::new(framed, window, cx)
+            kira_ui::theme::window_root(framed, window, cx)
         })?;
         // A real window is the active one; chords and app menus look for it.
         cx.update(|app| app.update_window(window, |_, window, _| window.activate_window()))

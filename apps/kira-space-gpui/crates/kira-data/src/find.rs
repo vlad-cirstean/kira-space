@@ -7,13 +7,13 @@ use std::time::Duration;
 
 use gpui::Styled as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Subscription,
-    Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_grid::{GridView, Pos};
-use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::{Arg, message::Message};
 use kira_studio::page::TabularPage;
 use kira_studio::search::{Query, Scan};
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
@@ -23,6 +23,22 @@ use kira_ui::{mark, text};
 
 use crate::grid::privacy::Masks;
 use crate::view::{counted, say, say_with};
+
+/// The words of a data find bar; a host names its own close button.
+pub(crate) fn find_labels(close: Message, cx: &App) -> FindLabels {
+    FindLabels::new(
+        say(common::ACTION_PREVIOUS_MATCH_LABEL, cx),
+        say(common::ACTION_NEXT_MATCH_LABEL, cx),
+        say(close, cx),
+        say(common::ACTION_FIND_LABEL, cx),
+        say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
+    )
+    .toggles(
+        say(workbench::SEARCH_MATCH_CASE_LABEL, cx),
+        say(workbench::SEARCH_WHOLE_WORD_LABEL, cx),
+        say(workbench::SEARCH_REGEX_LABEL, cx),
+    )
+}
 
 /// What a host with a `find: Find` and a `grid: Entity<GridView>` field has in common.
 macro_rules! find_fields {
@@ -353,16 +369,7 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         }
         line
     };
-    let labels = FindLabels::new(
-        say(common::ACTION_PREVIOUS_MATCH_LABEL, cx),
-        say(common::ACTION_NEXT_MATCH_LABEL, cx),
-        say(common::ACTION_CLOSE_LABEL, cx),
-    )
-    .toggles(
-        say(workbench::SEARCH_MATCH_CASE_LABEL, cx),
-        say(workbench::SEARCH_WHOLE_WORD_LABEL, cx),
-        say(workbench::SEARCH_REGEX_LABEL, cx),
-    );
+    let labels = find_labels(common::ACTION_CLOSE_LABEL, cx);
     let query = host.find().query.clone();
     let options = FindOptions {
         match_case: query.match_case,
