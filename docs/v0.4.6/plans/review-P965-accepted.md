@@ -109,7 +109,7 @@ kira-editor (off limits):
 
 ## Joined with wt-2
 
-Both wt-2 sections above are done. 132 states, 15,863 values differ, 1,161 accepted, 0 dead rows.
+Both wt-2 sections above are done. 132 states, 15,862 values differ, 1,162 accepted, 0 dead rows.
 The gpui-base table width patch is gone: the split text views replace it.
 
 - Compose group rows are one line (`virtual_list` `row_heights`); overflowing operations rows keep
