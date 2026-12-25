@@ -747,6 +747,7 @@ impl FileDialog {
                 workbench::ENVIRONMENTS_AGENT_ACCESS_AUTO_APPROVE_READS_LABEL,
             ),
         )
+        .field_label()
         .checked(
             self.form.model["agentAutoApproveReads"]
                 .as_bool()
