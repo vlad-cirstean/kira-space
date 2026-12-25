@@ -132,6 +132,8 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeDisabled();
+  // The reason is the tooltip; the button keeps its own name.
+  await expect(addRowButton).toHaveAttribute('aria-label', 'Add a row');
   await assertTooltipShows(
     page,
     page.locator(':has(> [data-testid="toolbar-add-row"])'),
