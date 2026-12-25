@@ -1,5 +1,5 @@
 {
-  "base": "1adc346436fb5b0981fe9d17639aeb46cc0680b0",
+  "base": "0ec4d681c384aaf5112f8f622ed431abcc129946",
   "metrics": {
     "ade-v2-archived.spec.ts › an archived task opens on Activity, read-only": 1,
     "ade-v2-card-icons.spec.ts › state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus": 1,
@@ -45,7 +45,6 @@
     "studio/proof-window.spec.ts › a missing location shows the error and saves nothing": 1,
     "studio/proof-window.spec.ts › saving does not wait on a step that failed to load": 1,
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
-    "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
   }
