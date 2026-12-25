@@ -79,6 +79,12 @@ impl Clock {
         &cx.global::<Self>().locale
     }
 
+    /// An RFC 3339 instant as a date and time in the app's zone and locale.
+    pub fn date_time(value: &str, cx: &App) -> Option<String> {
+        let at = value.parse::<Timestamp>().ok()?;
+        kira_i18n::format::date_time(Self::locale(cx), at.as_millisecond(), &Self::zone(cx))
+    }
+
     /// Compares the clock with the system's wall time. Call on window focus.
     pub fn check_drift(cx: &mut App) -> bool {
         if !cx.global::<Self>().follows_wall {

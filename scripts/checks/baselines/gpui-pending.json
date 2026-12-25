@@ -1,14 +1,7 @@
 {
-  "base": "630c4ee2f500524cc73eee5ae82b075d2c0ce7ae",
+  "base": "c78b9a67fac17bbdb5768b25cac40acf803daf96",
   "metrics": {
-    "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
-    "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
     "ade-agent-port.spec.ts › Import lists the items with states, secrets as dots, and sends the picked ones once": 1,
-    "ade-agent-port.spec.ts › a missing CLI shows the alert and leaves servers out": 1,
-    "ade-agent-port.spec.ts › a preview that went stale offers Preview again": 1,
-    "ade-agent-port.spec.ts › export apply reloads the backups list": 1,
-    "ade-agent-port.spec.ts › journey: import masks secrets, export shows statusline and skips, backups list, restore": 1,
-    "ade-agent-port.spec.ts › restore cancelled at the confirm sends nothing": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
     "ade-repos.spec.ts › selecting a repo shows its identity and opens its settings file": 1,

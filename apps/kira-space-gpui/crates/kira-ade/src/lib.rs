@@ -19,6 +19,7 @@ mod main_agents;
 mod ops;
 mod panel;
 mod plan;
+mod port;
 mod repos;
 mod services;
 mod sessions;

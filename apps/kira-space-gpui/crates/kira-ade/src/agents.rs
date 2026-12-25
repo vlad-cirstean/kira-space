@@ -25,11 +25,13 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
+use kira_wire::agentport::PortProvider;
 use kira_wire::{agentcfg, agentctx, bridge};
 
 use crate::confirm::ask_discard;
 use crate::draft_editor::{DraftEditor, DraftPane, form_scope};
 use crate::plan::shell::tab_button;
+use crate::port::{PortDialog, PortHost, PortKind};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Sub {
@@ -55,6 +57,9 @@ enum File {
         secrets: Entity<ConfigSecrets>,
         /// The shown provider's id; the first one until picked.
         provider: String,
+        /// The providers whose own config Kira can read and write.
+        ports: Option<Query<Vec<PortProvider>>>,
+        dialog: Entity<PortHost>,
     },
 }
 
@@ -171,11 +176,28 @@ impl FilePane {
                 let secrets = cx.new(|cx| {
                     ConfigSecrets::new("ade-settings-secret", hint, secret_write(), window, cx)
                 });
+                let ports = match Key::<[(); 0], Vec<PortProvider>>::new(
+                    bridge::AGENT_PORT_SERVICE_LIST,
+                    &[],
+                ) {
+                    Ok(key) => {
+                        let ports = Query::new(&key, Keep::Idle, cx);
+                        subscriptions.push(ports.observe(cx));
+                        Some(ports)
+                    }
+                    Err(error) => {
+                        kira_core::log::warn("ade", "agent port providers", Some(&error));
+                        None
+                    }
+                };
+                let dialog = cx.new(|cx| PortHost::new(window, cx));
                 (
                     File::Settings {
                         query,
                         secrets,
                         provider: String::new(),
+                        ports,
+                        dialog,
                     },
                     EditorLanguage::Yaml,
                     space::ADE_SETTINGS_FIELD_ARIA,
@@ -378,6 +400,7 @@ impl FilePane {
     fn result(
         providers: &[agentcfg::ProviderView],
         picked: &str,
+        ports: &[PortProvider],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let current = providers
@@ -413,9 +436,71 @@ impl FilePane {
             column = column.child(row);
         }
         if let Some(provider) = current {
-            column = column.child(mark("ade-settings-provider", received(provider, cx)));
+            let mut shown = div().flex().flex_col().min_w_0().gap_3();
+            if let Some(port) = ports.iter().find(|p| p.id == provider.id) {
+                shown = shown.child(Self::port_links(port, cx));
+            }
+            shown = shown.child(received(provider, cx));
+            column = column.child(mark("ade-settings-provider", shown));
         }
         mark("ade-settings-result", column).into_any_element()
+    }
+
+    /// Import and Export read and write the provider's own user-level files.
+    fn port_links(port: &PortProvider, cx: &mut Context<Self>) -> impl IntoElement {
+        let agent = [("agent", Arg::Text(port.label.clone()))];
+        let link = |id, label: String, kind, cx: &mut Context<Self>| {
+            let (this, port) = (cx.entity(), port.clone());
+            action_button(id)
+                .label(label)
+                .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
+                .on_press(move |window, cx| {
+                    let port = port.clone();
+                    this.update(cx, |this, cx| this.open_port(kind, port, window, cx));
+                })
+        };
+        let row = div()
+            .flex()
+            .items_center()
+            .gap_3()
+            .child(link(
+                "ade-port-import",
+                t(cx, space::ADE_PORT_IMPORT_BUTTON_LABEL, &agent),
+                PortKind::Import,
+                cx,
+            ))
+            .child(link(
+                "ade-port-export",
+                t(cx, space::ADE_PORT_EXPORT_BUTTON_LABEL, &agent),
+                PortKind::Export,
+                cx,
+            ))
+            .child(link(
+                "ade-port-backups-open",
+                t(cx, space::ADE_PORT_BACKUPS_LABEL, &[]),
+                PortKind::Backups,
+                cx,
+            ));
+        mark("ade-settings-port", row)
+    }
+
+    fn open_port(
+        &mut self,
+        kind: PortKind,
+        port: PortProvider,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let File::Settings { dialog, .. } = &self.file {
+            dialog.update(cx, |host, cx| {
+                host.open(
+                    |host, window, cx| PortDialog::new(kind, port, host, window, cx),
+                    window,
+                    cx,
+                );
+            });
+        }
     }
 }
 
@@ -584,6 +669,8 @@ impl Render for FilePane {
             query,
             secrets,
             provider,
+            ports,
+            dialog,
         } = &self.file
         {
             let data = query.state(cx).data.cloned();
@@ -604,7 +691,21 @@ impl Render for FilePane {
                 secrets.update(cx, |secrets, cx| secrets.show(list, cx));
                 left = left.child(secrets.clone());
                 let (providers, picked) = (data.providers.clone(), provider.clone());
-                aside = Some(Self::result(&providers, &picked, cx));
+                let ports = ports
+                    .as_ref()
+                    .and_then(|q| q.state(cx).data.cloned())
+                    .unwrap_or_default();
+                let dialog = dialog.clone();
+                aside = Some(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .child(Self::result(&providers, &picked, &ports, cx))
+                        .child(dialog)
+                        .into_any_element(),
+                );
             }
         }
         let body = div()
