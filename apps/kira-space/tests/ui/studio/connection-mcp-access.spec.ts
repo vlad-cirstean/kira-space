@@ -119,6 +119,7 @@ test('the DDL line hides for a kind without a write console, the rest stay', asy
 }) => {
   const page = await open(relaunch, { kind: 'kafka', mcp: { read: 'allow' } });
   await expect(line(page, 'ddl')).toHaveCount(0);
+  await line(page, 'modes').scrollIntoViewIfNeeded();
   await expect(line(page, 'modes')).toBeVisible();
 });
 
