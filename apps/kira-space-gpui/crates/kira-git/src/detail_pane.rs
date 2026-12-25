@@ -6,7 +6,7 @@ use kira_ui::ThumbsOf as _;
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, EventEmitter, FontWeight,
+    AnyElement, App, AsyncApp, ClipboardItem, Context, EventEmitter, FontWeight,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
@@ -14,12 +14,9 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_git_state::host::{CommitFile, GoneTo};
-use kira_git_state::session::GitSession;
+use kira_git_state::host::{CommitFile, GoneTo, Host};
 use kira_git_state::store::DecorationRef;
-use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
@@ -52,15 +49,7 @@ pub(crate) struct CommitPane {
 impl EventEmitter<PaneEvent> for CommitPane {}
 
 impl CommitPane {
-    pub(crate) fn new(
-        session: Entity<GitSession>,
-        tabs: Entity<TabsStore>,
-        code_repo_id: &str,
-        mode: FileListMode,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let pane = PaneFiles::new(session, tabs, code_repo_id, mode, window, cx);
+    pub(crate) fn new(pane: PaneFiles, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let detail = pane.session.read(cx).detail.clone();
         let requests = pane.session.read(cx).change_requests.clone();
         let subscriptions = [
@@ -171,11 +160,14 @@ impl CommitPane {
         self.announce_after(task, cx);
     }
 
+    /// The shown commit, the parent it is listed against, and where its files open.
+    fn shown_host(&self, cx: &App) -> Option<(String, i64, Host)> {
+        let (sha, parent) = self.shown_commit(cx)?;
+        Some((sha, parent, self.pane.host(cx)?))
+    }
+
     fn open_all(&mut self, cx: &mut Context<Self>) {
-        let Some((sha, parent)) = self.shown_commit(cx) else {
-            return;
-        };
-        let Some(host) = self.pane.host(cx) else {
+        let Some((sha, parent, host)) = self.shown_host(cx) else {
             return;
         };
         let open = host.open_all_changes(&sha, Some(parent), cx);
@@ -701,14 +693,8 @@ impl FilePane for CommitPane {
         &self.pane
     }
 
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
-        let Some(path) = self.pane.path(file, cx) else {
-            return;
-        };
-        let Some((sha, parent)) = self.shown_commit(cx) else {
-            return;
-        };
-        let Some(host) = self.pane.host(cx) else {
+    fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>) {
+        let Some((sha, parent, host)) = self.shown_host(cx) else {
             return;
         };
         let open = host.open_in_editor(

@@ -19,7 +19,7 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -36,7 +36,7 @@ use super::dialogs::Dialogs;
 use super::flow::{TabKey, Win, open_run};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{keep_preview, run_preview, script_gone};
+use super::preview::{failure_alert, keep_preview, run_preview, script_gone, script_title};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -425,15 +425,7 @@ impl ScheduleConfirm {
                 ));
             }
         }
-        if let Some(error) = &self.error {
-            out.push(
-                mark(
-                    "schedule-confirm-error",
-                    alert(AlertVariant::Error).child(text(error.clone())),
-                )
-                .into_any_element(),
-            );
-        }
+        out.extend(failure_alert("schedule-confirm-error", self.error.as_ref()));
         out
     }
 }
@@ -441,14 +433,12 @@ impl ScheduleConfirm {
 impl Render for ScheduleConfirm {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let script = self.script(cx);
-        let title = match &script {
-            Some(s) => t(
-                cx,
-                msg::DIALOG_SCHEDULE_CONFIRM_TITLE,
-                &[("name", s.name.clone().into())],
-            ),
-            None => t(cx, msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE, &[]),
-        };
+        let title = script_title(
+            script.as_ref(),
+            msg::DIALOG_SCHEDULE_CONFIRM_TITLE,
+            msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE,
+            cx,
+        );
         let mut due = div()
             .flex()
             .items_center()

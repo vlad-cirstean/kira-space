@@ -270,13 +270,7 @@ impl Render for RestoreSheet {
 }
 
 impl RestoreDialog for RestoreSheet {
-    fn picks(&self) -> &Picks {
-        &self.picks
-    }
-
-    fn picks_mut(&mut self) -> &mut Picks {
-        &mut self.picks
-    }
+    kira_core::picks_field!(picks);
 
     fn confirm(&mut self, choice: Confirmed, cx: &mut Context<Self>) {
         if self.pending {

@@ -8,7 +8,9 @@ use gpui::{
 };
 use kira_core::text::{t, toggle_items};
 use kira_core::work::review_pane::FileOrigin;
+use kira_git_state::review::Review;
 use kira_git_state::review_files::DiffMode;
+use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
@@ -29,19 +31,13 @@ pub(crate) struct FilesPane {
 
 impl FilesPane {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<ReviewView>) -> Self {
-        let tree = cx.new(|cx| {
-            ChangedFiles::new(kira_git_state::view_state::FileListMode::Tree, window, cx)
-        });
-        let subscriptions = [
-            cx.subscribe(&tree, |this, tree, event: &FilesEvent, cx| {
-                let Some((path, pinned)) = tree.read(cx).opened(event) else {
-                    return;
-                };
+        let (tree, subscriptions) = review_tree(
+            |this, path, pinned, cx| {
                 this.set_cursor(FileOrigin::Committed, path.clone(), cx);
                 this.files
                     .update(cx, |files, cx| files.select(&path, pinned, cx));
-            }),
-            cx.subscribe(&tree, |this, _, toggled: &ReviewToggled, cx| {
+            },
+            |this, toggled, cx| {
                 let (mut paths, reviewed) = (toggled.paths.clone(), toggled.reviewed);
                 this.files.update(cx, |files, cx| {
                     if paths.len() == 1 {
@@ -50,13 +46,48 @@ impl FilesPane {
                         files.mark_many(paths, reviewed, cx);
                     }
                 });
-            }),
-        ];
+            },
+            window,
+            cx,
+        );
         Self {
             tree,
             _subscriptions: subscriptions,
         }
     }
+}
+
+/// The `branch` and `base` a review message names.
+pub(crate) fn branch_and_base(review: &Review) -> [(&'static str, Arg); 2] {
+    let base = review.resolution().and_then(|r| r.base.clone());
+    [
+        (
+            "branch",
+            Arg::from(review.branch().unwrap_or_default().to_owned()),
+        ),
+        ("base", Arg::from(base.unwrap_or_default())),
+    ]
+}
+
+/// A file tree of the review: `open` follows a picked file, `toggled` a reviewed box.
+pub(crate) fn review_tree(
+    open: fn(&mut ReviewView, String, bool, &mut Context<ReviewView>),
+    toggled: fn(&mut ReviewView, &ReviewToggled, &mut Context<ReviewView>),
+    window: &mut Window,
+    cx: &mut Context<ReviewView>,
+) -> (Entity<ChangedFiles>, [Subscription; 2]) {
+    let tree = cx.new(|cx| ChangedFiles::new(FileListMode::Tree, window, cx));
+    let subscriptions = [
+        cx.subscribe(&tree, move |this, tree, event: &FilesEvent, cx| {
+            if let Some((path, pinned)) = tree.read(cx).opened(event) {
+                open(this, path.clone(), pinned, cx);
+            }
+        }),
+        cx.subscribe(&tree, move |this, _, event: &ReviewToggled, cx| {
+            toggled(this, event, cx);
+        }),
+    ];
+    (tree, subscriptions)
 }
 
 pub(crate) fn attention(status: &ReviewFileStatus) -> Attention {
@@ -219,13 +250,7 @@ impl ReviewView {
                 .child(mark("review-files-tree", tree))
         });
         let empty = working_only.then(|| {
-            let review = self.review.read(cx);
-            let branch = review.branch().unwrap_or_default().to_owned();
-            let base = review.resolution().and_then(|r| r.base.clone());
-            let params = [
-                ("branch", Arg::from(branch.as_str())),
-                ("base", Arg::from(base.unwrap_or_default())),
-            ];
+            let params = branch_and_base(self.review.read(cx));
             let note = t(cx, git::REVIEW_EMPTY_BODY, &params);
             mark("review-empty", div().px(px(lengths::S_2)).child(text(note)))
         });

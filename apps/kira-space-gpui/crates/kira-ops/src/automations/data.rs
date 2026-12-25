@@ -35,6 +35,11 @@ pub(crate) struct Automations {
     _subscriptions: Vec<Subscription>,
 }
 
+/// Draws `V` again when the script list moves.
+pub(crate) fn observe_scripts<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+    Shared::<CustomScripts>::try_get(cx).map(|scripts| cx.observe(&scripts, |_, _, cx| cx.notify()))
+}
+
 impl Automations {
     fn new(cx: &mut Context<Self>) -> Self {
         let files = hydrate(
@@ -48,9 +53,7 @@ impl Automations {
             files.observe(cx),
             cx.observe(&list, |this, list, cx| this.take_runs(&list, cx)),
         ];
-        if let Some(scripts) = Shared::<CustomScripts>::try_get(cx) {
-            subscriptions.push(cx.observe(&scripts, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_scripts(cx));
         let agent = client::call(b::AGENT_SERVICE_INFO, [], cx);
         cx.spawn(async move |this, cx| {
             let info = agent.wait().await;

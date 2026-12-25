@@ -160,9 +160,16 @@ impl DocumentView {
         cx.notify();
     }
 
+    fn open_draft(&self, new: bool) -> Option<&Draft> {
+        if new {
+            self.creating.as_ref()
+        } else {
+            self.editing.as_ref()
+        }
+    }
+
     pub(super) fn save_draft(&mut self, new: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let draft = if new { &self.creating } else { &self.editing };
-        let Some(draft) = draft else {
+        let Some(draft) = self.open_draft(new) else {
             return;
         };
         // A second Save before the answer would insert a second document.
@@ -290,8 +297,7 @@ impl DocumentView {
     }
 
     fn beautify(&mut self, new: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let draft = if new { &self.creating } else { &self.editing };
-        let Some(editor) = draft.as_ref().map(|d| d.editor.clone()) else {
+        let Some(editor) = self.open_draft(new).map(|d| d.editor.clone()) else {
             return;
         };
         match beautify::shell(&editor.read(cx).text(cx), Mode::Indented) {
@@ -306,8 +312,7 @@ impl DocumentView {
     }
 
     fn reset(&mut self, new: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let draft = if new { &self.creating } else { &self.editing };
-        let Some(draft) = draft else {
+        let Some(draft) = self.open_draft(new) else {
             return;
         };
         let (editor, text) = (draft.editor.clone(), draft.original.clone());
@@ -318,8 +323,7 @@ impl DocumentView {
 
     /// The editor with its Save and Cancel.
     pub(super) fn editor_panel(&mut self, new: bool, cx: &mut Context<Self>) -> AnyElement {
-        let draft = if new { &self.creating } else { &self.editing };
-        let Some(editor) = draft.as_ref().map(|d| d.editor.clone()) else {
+        let Some(editor) = self.open_draft(new).map(|d| d.editor.clone()) else {
             return div().into_any_element();
         };
         let prefix = if new { "document-new" } else { "document-edit" };
@@ -349,7 +353,7 @@ impl DocumentView {
                     .shortcut(chord(ShortcutId::FormSave, cx)),
             )
         };
-        let changed = draft.as_ref().is_some_and(|d| d.changed(cx));
+        let changed = self.open_draft(new).is_some_and(|d| d.changed(cx));
         let revert = if changed {
             studio::EDIT_BUFFER_REVERT_TOOLTIP
         } else {

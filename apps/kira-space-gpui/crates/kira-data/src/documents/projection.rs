@@ -13,6 +13,7 @@ use kira_ui::{mark, text};
 use serde_json::json;
 
 use crate::documents::DocumentView;
+use crate::pager::Paged as _;
 use crate::view::say;
 
 pub(super) struct Draft {
