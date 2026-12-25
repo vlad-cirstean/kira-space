@@ -32,7 +32,8 @@ impl ConsoleView {
     pub(super) fn document_result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let count = self.documents().map_or(0, |d| d.docs.len());
         let rows = self.document_rows();
-        let body = no_rows(count, &rows, cx).unwrap_or_else(|| doc_list::list(self, rows, cx));
+        let body =
+            no_rows(count, &rows, cx).unwrap_or_else(|| doc_list::inset_list(self, rows, cx));
         in_grid(body)
     }
 

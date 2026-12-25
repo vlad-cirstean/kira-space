@@ -472,6 +472,7 @@ impl Render for RunDialog {
                 div()
                     .flex()
                     .flex_col()
+                    .line_height(gpui::relative(1.5))
                     .capture_action(move |action: &Enter, _, cx| {
                         if action.secondary {
                             cx.stop_propagation();

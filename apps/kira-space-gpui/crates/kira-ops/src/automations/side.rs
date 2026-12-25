@@ -1310,7 +1310,7 @@ fn script_row(
         action_button("script-play")
             .icon("play")
             .label(t(cx, play_label, &[]))
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 panel.update(cx, |this, cx| this.run(&id, cx)).ok();
