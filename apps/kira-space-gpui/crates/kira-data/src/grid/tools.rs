@@ -551,7 +551,6 @@ impl DataView {
             .icon("clear-all")
             .label(label)
             .variant(ButtonVariant::Toolbar)
-            .disabled(self.filter.is_none() && self.sort.is_none())
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| {
                     view.set_query(None, None, window, cx);
