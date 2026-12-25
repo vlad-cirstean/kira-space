@@ -60,9 +60,13 @@ const preview: ControlSnapshot = {
 
 const gate = (page: UiPage) => page.locator(t('ade-services-gate'));
 
-test('a branch Start asks too', async ({ relaunch }) => {
+// Presses Start on a branch with no session while a required service is stopped.
+async function startBranch(
+  relaunch: Parameters<typeof openPlan>[0],
+  extra: ControlSnapshot[] = [],
+) {
   const sessions = adeFixture<{ sessions: { branchId: string }[] }>('sessions');
-  const { window: page, control } = await openPlan(relaunch, [
+  const opened = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskSessions,
       response: {
@@ -72,9 +76,15 @@ test('a branch Start asks too', async ({ relaunch }) => {
     },
     scripts,
     answer(stopped),
+    ...extra,
   ]);
-  const branch = await openBranchRow(page, 'T_auth', 'b_authui');
+  const branch = await openBranchRow(opened.window, 'T_auth', 'b_authui');
   await branch.locator(t('ade-start')).click();
+  return opened;
+}
+
+test('a branch Start asks too', async ({ relaunch }) => {
+  const { window: page, control } = await startBranch(relaunch);
   await expect(gate(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(gate(page)).toBeHidden();
@@ -83,21 +93,7 @@ test('a branch Start asks too', async ({ relaunch }) => {
 });
 
 test('Run on a stopped service drops the start and opens its run dialog', async ({ relaunch }) => {
-  const sessions = adeFixture<{ sessions: { branchId: string }[] }>('sessions');
-  const { window: page, control } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskSessions,
-      response: {
-        ...sessions,
-        sessions: sessions.sessions.filter((s) => s.branchId !== 'b_authui'),
-      },
-    },
-    scripts,
-    answer(stopped),
-    preview,
-  ]);
-  const branch = await openBranchRow(page, 'T_auth', 'b_authui');
-  await branch.locator(t('ade-start')).click();
+  const { window: page, control } = await startBranch(relaunch, [preview]);
   await gate(page).locator(t('ade-services-gate-run')).first().click();
   await expect(page.locator(t('run-dialog'))).toBeVisible();
   await expect(gate(page)).toBeHidden();

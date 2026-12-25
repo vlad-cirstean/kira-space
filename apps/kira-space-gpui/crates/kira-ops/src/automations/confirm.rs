@@ -15,6 +15,7 @@ use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::{chorded, in_text_surface};
 use kira_core::view::dialog_host::DialogView;
+use kira_core::view::waiting::more_waiting;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call, CallError};
@@ -474,11 +475,7 @@ impl Render for ScheduleConfirm {
         }
         let more = self.more.get();
         if more > 0 {
-            let words = t(cx, common::MORE_WAITING_STATUS, &[("count", more.into())]);
-            surface = surface.footer(mark(
-                "schedule-confirm-more",
-                div().flex_1().min_w_0().child(text(words)),
-            ));
+            surface = surface.footer(more_waiting("schedule-confirm-more", more, cx));
         }
         if matches!(self.source, Source::Waiting(_)) {
             let weak = cx.weak_entity();
