@@ -4,11 +4,12 @@
 use kira_ui::column;
 use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
-use kira_ui::controls::{RowMenu as _, error_alert, muted};
+use kira_ui::controls::{RowMenu as _, error_alert};
 use kira_ui::controls::{focus_for, pressable};
-use kira_ui::panel::pane_frame;
+use kira_ui::forms::section_heading;
+use kira_ui::panel::{pane_frame, panel};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -16,7 +17,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 use kira_ade_state::board::shelf::Shelf;
 use kira_core::behaviour::action::AsyncAction;
@@ -269,7 +270,12 @@ impl PlanView {
             .when(!facts.is_empty(), |row| {
                 row.child(mark(
                     "ade-shelf-facts",
-                    kira_ui::controls::subtle(facts).truncate(),
+                    div()
+                        .flex_none()
+                        .max_w(relative(0.25))
+                        .truncate()
+                        .text_scale(TextSize::Sm)
+                        .child(subtle(facts)),
                 ))
             })
             .child(mark(
@@ -329,7 +335,12 @@ impl PlanView {
                 list.child(inline_state(InlineKind::Empty).child(text(t(cx, empty, &[]))))
             });
         let body = kira_ui::column(Space::S0)
-            .child(muted(label).pad_x(Space::S4).pt(Space::S5.px()))
+            .child(
+                div()
+                    .pad_x(Space::S3)
+                    .pt(Space::S5.px())
+                    .child(section_heading(label)),
+            )
             .child(mark("ade-shelf-list", list));
         mark(testid, body)
     }
@@ -362,11 +373,6 @@ impl PlanView {
             .min_h_0()
             .on_drag_move(cx.listener(|this, event, _, cx| this.shelf_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.shelf_drop(dragged, cx)))
-            .child(div().pad_x(Space::S5).pad_y(Space::S4).child(text(t(
-                cx,
-                common::LATER_LABEL,
-                &[],
-            ))))
             .child(
                 column(Space::S4)
                     .pad_x(Space::S5)
@@ -383,6 +389,7 @@ impl PlanView {
                     .child(lists)
                     .thumbs(),
             );
-        mark("ade-later", pane_frame(body.size_full()))
+        let title = t(cx, common::LATER_LABEL, &[]);
+        pane_frame(panel("ade-later", title).body(body.size_full()))
     }
 }

@@ -100,6 +100,7 @@ impl RenderOnce for Panel {
             .flex_col()
             .size_full()
             .line_height(gpui::relative(1.5))
+            .rounded(px(lengths::RADIUS))
             .bg(colours::BG.hsla())
             .child(head);
         if let Some(body) = self.body {
