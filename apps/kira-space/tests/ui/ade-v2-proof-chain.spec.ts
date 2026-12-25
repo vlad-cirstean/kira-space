@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, part, scroll, style, test, type UiPage, webEval } from './fixtures';
 import {
   archivedTaskFx,
@@ -159,7 +160,9 @@ test('the markdown step draws at full height', async ({ relaunch }) => {
   await openChain(page);
   await expandProof(page);
   const body = page.locator(`${t('ade-proof-markdown')} ${t('proof-markdown')}`);
-  const svg = body.locator('[aria-roledescription]').first();
+  // The drawn picture: the web's SVG states its role, GPUI marks its own.
+  const picture = otherDriver(page) ? t('diagram-svg') : '[aria-roledescription]';
+  const svg = body.locator(picture).first();
   await expect(svg).toBeVisible();
   const { height: scrollHeight, clientHeight } = await scroll(body).read();
   const fit = {

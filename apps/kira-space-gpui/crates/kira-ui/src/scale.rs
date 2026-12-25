@@ -256,6 +256,30 @@ pub const REQUEST_PANE_RANGE: (f32, f32) = (120.0, 800.0);
 /// `min-h-9`: a row of the variables popover.
 pub const VARIABLE_ROW_MIN_H: f32 = 36.0;
 
+/// Fixed columns of the operations table, and the narrowest its command column gets.
+pub const OPS_TIME_W: f32 = 84.0;
+pub const OPS_SOURCE_W: f32 = 170.0;
+pub const OPS_SUBJECT_W: f32 = 150.0;
+pub const OPS_KIND_W: f32 = 110.0;
+pub const OPS_COMMAND_MIN_W: f32 = 240.0;
+/// The result table of an approval: one character and the padding its first width allows, the
+/// range of that width, how far a drag widens a column or heightens a row, and a key's step.
+pub const RESULT_ADVANCE: f32 = 7.5;
+pub const RESULT_PAD: f32 = 20.0;
+pub const RESULT_COLUMN_W: (f32, f32) = (64.0, 360.0);
+pub const RESULT_COLUMN_DRAGGED_W: f32 = 1200.0;
+pub const RESULT_ROW_MAX_H: f32 = 480.0;
+pub const RESULT_KEY_STEP: f32 = 16.0;
+/// The advance of one monospaced character at an approval panel's text size.
+pub const MONO_ADVANCE: f32 = 8.4;
+/// Row heights of the compact and comfortable densities.
+pub const DENSITY_ROW_H: (f32, f32) = (22.0, 28.0);
+/// The range a drag keeps the prompt list in.
+pub const PROMPT_NAV_RANGE: (f32, f32) = (180.0, 480.0);
+/// The border of a hue chip against its fill, and the fill behind a saved variable's name.
+pub const CHIP_EDGE_ALPHA: f32 = 0.5;
+pub const KEPT_ALPHA: f32 = 0.2;
+
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
 
