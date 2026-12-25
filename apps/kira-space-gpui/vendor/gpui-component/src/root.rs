@@ -984,10 +984,13 @@ impl WindowState {
     }
 }
 
+/// One rem, as a browser's root font size: the theme's `font_size` sizes text only.
+const CSS_REM: f32 = 16.;
+
 impl gpui_base::RootPlugin for WindowStateHost {
     fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         WindowState::dismiss_removed_tooltip(&self.state, window, cx);
-        window.set_rem_size(cx.theme().font_size);
+        window.set_rem_size(gpui::px(CSS_REM));
         let scope = self.state.read(cx).active_text_selection_scope();
         TextSelection::activate_scope(scope, window, cx);
     }
@@ -999,6 +1002,7 @@ impl gpui_base::RootPlugin for WindowStateHost {
         surface.style().refine(
             &gpui::StyleRefinement::default()
                 .font_family(cx.theme().font_family.clone())
+                .text_size(cx.theme().font_size)
                 .bg(cx.theme().tokens.background)
                 .text_color(cx.theme().foreground)
                 .rounded_tl(radii.top_left)

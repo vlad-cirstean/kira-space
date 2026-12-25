@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for eight changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for nine changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -24,3 +24,7 @@ Monaco's five characters.
 web's editors do.
 
 `src/diff/mod.rs`: a diff row is 1.5 times the font size, as the editor's and Monaco's rows are.
+
+`src/root.rs`: a rem is 16 px, as in a browser, not the theme's `font_size`, which now sizes only
+the root's text. Upstream ties both to `font_size`, so a 12 px app drew every rem length (spacing,
+control heights) at three quarters of its web twin.

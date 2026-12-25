@@ -1,12 +1,9 @@
-use gpui::{AnyElement, Bounds, Entity, IntoElement, Styled as _, canvas, point, px, rems, size};
+use gpui::{AnyElement, Bounds, Entity, IntoElement, Styled as _, canvas, point, px, size};
 use gpui_base::input::{InputBaseState, InputModeKind};
 
 use super::record::{self, Font, TextNode};
-use crate::tokens::colours;
-
-/// The text size and line height `gpui_component` gives an input, in rem.
-const SIZE: f32 = 0.875;
-const LINE: f32 = 1.25;
+use crate::style::EDITOR_LINE;
+use crate::tokens::{colours, lengths};
 
 /// Records what `state`'s input draws, which it paints itself: its value or placeholder. Goes
 /// after the input, in whose text style it must stand.
@@ -32,7 +29,7 @@ pub(crate) fn field_text<M: InputModeKind>(state: &Entity<InputBaseState<M>>) ->
                 return;
             }
             let style = window.text_style();
-            let font_size = rems(SIZE).to_pixels(window.rem_size());
+            let font_size = px(lengths::T_MD);
             let mut width = px(0.0);
             let mut lines = 0.0_f32;
             for line in shown.split('\n') {
@@ -50,7 +47,7 @@ pub(crate) fn field_text<M: InputModeKind>(state: &Entity<InputBaseState<M>>) ->
             let left = area.origin.x.max(view.origin.x);
             let right = (area.origin.x + width).min(view.right());
             let height = if lines > 1.0 || presentation.is_multi_line() {
-                rems(LINE).to_pixels(window.rem_size()) * lines
+                px(EDITOR_LINE) * lines
             } else {
                 area.size.height
             };
