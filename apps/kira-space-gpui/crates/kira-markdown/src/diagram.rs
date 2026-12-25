@@ -157,11 +157,16 @@ impl Render for Diagram {
                     .id(SharedString::from(format!("{prefix}-diagram-scroll")))
                     .flex()
                     .w_full()
-                    .py(px(lengths::S_3))
+                    .py(px(lengths::S_4))
                     .overflow_x_scroll()
-                    .relative()
-                    .child(mark("diagram-svg", div().flex_none().child(picture)))
-                    .children(RECORDING.then(|| shapes.element()))
+                    .child(mark(
+                        "diagram-svg",
+                        div()
+                            .relative()
+                            .flex_none()
+                            .child(picture)
+                            .children(RECORDING.then(|| shapes.element())),
+                    ))
                     .thumbs();
                 mark(format!("{prefix}-diagram"), scroller)
                     .role(Role::Figure, region(cx))
