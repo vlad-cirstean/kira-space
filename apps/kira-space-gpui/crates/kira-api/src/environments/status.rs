@@ -1,10 +1,14 @@
 //! The active environment in the status bar of every module; a click opens the picker.
 
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::Width;
 use std::rc::Rc;
 
 use gpui::{
     AnyWindowHandle, App, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -132,10 +136,10 @@ impl Render for StatusView {
         let mut content = div()
             .flex()
             .items_center()
-            .gap(px(4.0))
-            .child(kira_ui::icon("server-environment").size(12.0));
+            .gap_by(Space::S2)
+            .child(kira_ui::icon("server-environment").sized(IconSize::Xs));
         if !id.is_empty() {
-            content = content.child(div().max_w(px(160.0)).truncate().child(text(name)));
+            content = content.child(div().max_wide(Width::W40).truncate().child(text(name)));
         }
         action_button("status-environment")
             .name(label.clone())

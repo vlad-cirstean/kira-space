@@ -1,5 +1,17 @@
 //! The side panel: engine chip, section switch and the section's list.
 
+use gpui_component::{h_flex, v_flex};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::Press;
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::layout;
+use kira_ui::layout::spacer;
+use kira_ui::scale::GROUP_INDENT;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::RESOURCE_TAIL_W;
+use kira_ui::scale::SLOT_W;
+use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -17,7 +29,7 @@ use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_fiel
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
+    ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
 use kira_ui::icon;
@@ -25,12 +37,11 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
-    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, muted, origin_icon,
-    row_body, row_height,
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, origin_icon, row_body, row_height,
 };
 use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
@@ -43,12 +54,6 @@ use super::{
 
 /// The hover group of a list row, whose actions it reveals.
 const ROW_GROUP: &str = "docker-row";
-/// The web's `rowIndent` step and twisty.
-const INDENT: f32 = 14.0;
-const TWISTY_W: f32 = 14.0;
-/// The count and size or driver columns of a resource row.
-const RESOURCE_USED_W: f32 = 24.0;
-const RESOURCE_TAIL_W: f32 = 56.0;
 
 pub struct DockerPanel {
     store: Entity<Docker>,
@@ -129,7 +134,7 @@ impl DockerPanel {
             },
             &[],
         );
-        let search = icon_button("toggle-search", "search", search_label)
+        let search = tool_button("toggle-search", "search", search_label)
             .pressed(self.show_search)
             .disabled(!ready)
             .on_press(move |window, cx| {
@@ -145,7 +150,7 @@ impl DockerPanel {
                 .ok();
             });
         let store = self.store.clone();
-        let home = icon_button(
+        let home = tool_button(
             "docker-overview-home",
             "dashboard",
             t(cx, docker::PANEL_ENGINE_OVERVIEW_TOOLTIP, &[]),
@@ -154,7 +159,7 @@ impl DockerPanel {
         .on_press(move |_, cx| {
             store.update(cx, |s, cx| s.select(None, DetailTab::Overview, cx));
         });
-        let refresh = icon_button(
+        let refresh = tool_button(
             "docker-refresh",
             "refresh",
             t(cx, common::ACTION_REFRESH_LABEL, &[]),
@@ -233,13 +238,10 @@ impl DockerPanel {
             )
         };
         let store = self.store.clone();
-        div()
-            .flex()
+        layout::row(Space::S3)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::CONTROL_H))
+            .pad_x(Space::S3)
+            .tall(Height::Control)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(
@@ -252,7 +254,7 @@ impl DockerPanel {
                     store.update(cx, |s, cx| s.set_show_stopped(on, cx));
                 }),
             )
-            .child(div().flex_1())
+            .child(spacer())
             .child(mark("docker-summary", div().child(text(summary))))
             .into_any_element()
     }
@@ -337,7 +339,7 @@ impl DockerPanel {
                     s.open_container(&container.id, DetailTab::Overview, cx)
                 }),
                 Some(Row::Group { project, .. }) => {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx))
+                    store.update(cx, |s, cx| s.toggle_project(project, cx))
                 }
                 None => {}
             }
@@ -350,7 +352,7 @@ impl DockerPanel {
                     s.open_container(&container.id, DetailTab::Logs, cx)
                 }),
                 Some(Row::Group { project, .. }) if focus.entered() => {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx));
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
                 }
                 _ => {}
             }
@@ -361,7 +363,7 @@ impl DockerPanel {
                 if let Some(Row::Group { project, open, .. }) = rows.get(index)
                     && *open != expand
                 {
-                    store.update(cx, |s, cx| s.toggle_group(project, cx));
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
                 }
             }
         };
@@ -436,48 +438,48 @@ impl DockerPanel {
                 let row = &rows[at.index];
                 let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
                 let on = selected.as_deref() == Some(row.id.as_str());
-                let body = div()
+                let body = layout::row(Space::S3)
                     .id(SharedString::from(row.id.clone()))
                     .track_focus(&row_focus)
                     .size_full()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_3))
-                    .px(px(lengths::S_3))
+                    .pad_x(Space::S3)
                     .when(on, |el| el.bg(colours::SELECT.hsla()))
                     .child(
                         div()
                             .flex_none()
                             .text_color(colours::FG_MUTED.hsla())
-                            .child(icon(glyph).size(13.0)),
+                            .child(icon(glyph).sized(IconSize::Sm)),
                     )
                     .child(
-                        div()
+                        layout::row(Space::S2)
+                            .items_stretch()
                             .flex_1()
                             .min_w_0()
-                            .flex()
-                            .gap(px(lengths::S_2))
                             .child(
                                 div()
                                     .min_w_0()
                                     .truncated(Truncate::End)
                                     .child(text(row.title.clone())),
                             )
-                            .when_some(row.note.clone(), |el, note| el.child(muted(note))),
+                            .when_some(row.note.clone(), |el, note| {
+                                el.child(muted(note).text_scale(TextSize::Sm))
+                            }),
                     )
                     .child(
                         muted(row.used.clone().unwrap_or_default())
+                            .text_scale(TextSize::Sm)
                             .flex_none()
-                            .w(px(RESOURCE_USED_W))
+                            .w(px(SLOT_W))
                             .text_center(),
                     )
                     .child(
                         muted(row.tail.clone())
+                            .text_scale(TextSize::Sm)
                             .flex_none()
                             .w(px(RESOURCE_TAIL_W))
                             .truncated(Truncate::End)
                             .text_right()
-                            .when(row.tail_data, |el| el.font_family(DATA_FONT)),
+                            .when(row.tail_data, |el| el.font_data()),
                     );
                 mark("docker-row", body.aria_selected(on))
                     .focus(&row_focus)
@@ -659,27 +661,16 @@ fn network_resource(network: &Network) -> Resource {
 }
 
 fn list_loading(cx: &App) -> AnyElement {
-    let state = empty_state(t(cx, common::STATE_LOADING_LOADING, &[]))
-        .loading(true)
-        .fill(true)
-        .testid("query-loading");
-    div().size_full().child(state).into_any_element()
+    query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
 }
 
 fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
-    let mut state = empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
-        .icon("warning")
-        .description(error)
-        .fill(true);
-    if retryable {
-        let retry = action_button("query-retry")
-            .icon("refresh")
-            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .on_press(|_, cx| Docker::reread(cx));
-        state = state.child(retry);
-    }
-    mark("query-error", div().size_full().child(state)).into_any_element()
+    let retry: Press = Rc::new(|_, cx| Docker::reread(cx));
+    let state = QueryState::Failed {
+        message: error.into(),
+        retry: retryable.then_some(retry),
+    };
+    query_state(QueryVariant::Pane, state, cx).element()
 }
 
 fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {
@@ -711,8 +702,7 @@ fn group_row(
             .map(|c| c.id.clone())
             .collect();
         let store = store.clone();
-        icon_button(testid, glyph, label)
-            .variant(ButtonVariant::Toolbar)
+        tool_button(testid, glyph, label)
             .tone(tone)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
@@ -736,11 +726,11 @@ fn group_row(
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
-                store.update(cx, |s, cx| s.toggle_group(&name, cx));
+                store.update(cx, |s, cx| s.toggle_project(&name, cx));
             })
     };
     let sample = members.first();
-    let mut actions = div().flex().items_center();
+    let mut actions = h_flex();
     for (testid, glyph, tone, label, group) in [
         (
             "docker-group-start",
@@ -761,9 +751,15 @@ fn group_row(
     }
     let body = row_body(group_key(project), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_2))
-        .px(px(lengths::S_3))
-        .child(div().w(px(TWISTY_W)).flex().justify_center().child(toggle))
+        .gap_by(Space::S2)
+        .pad_x(Space::S3)
+        .child(
+            h_flex()
+                .items_stretch()
+                .w(px(GROUP_INDENT))
+                .justify_center()
+                .child(toggle),
+        )
         .when_some(sample, |el, container| {
             let mut compose = (*container).clone();
             compose.origin = "compose".to_owned();
@@ -773,7 +769,7 @@ fn group_row(
             div()
                 .flex_1()
                 .truncated(Truncate::End)
-                .font_weight(gpui::FontWeight::MEDIUM)
+                .medium()
                 .child(text(name.clone())),
         )
         .child(
@@ -808,27 +804,22 @@ fn container_row(
     let trailing = if busy {
         spinner(13.0, kira_ui::controls::SpinnerIcon::Loading, None).into_any_element()
     } else if running {
-        icon_button(
+        tool_button(
             "docker-row-stop",
             "debug-stop",
             action_label(Action::Stop, cx),
         )
-        .variant(ButtonVariant::Toolbar)
         .tone(Tone::Error)
         .on_press(act(Action::Stop))
         .into_any_element()
     } else {
-        icon_button("docker-row-start", "play", action_label(Action::Start, cx))
-            .variant(ButtonVariant::Toolbar)
+        tool_button("docker-row-start", "play", action_label(Action::Start, cx))
             .tone(Tone::Ok)
             .on_press(act(Action::Start))
             .into_any_element()
     };
     let ports = port_label(container);
-    let name = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    let name = layout::row(Space::S2)
         .min_w_0()
         .child(mark(
             "docker-row-name",
@@ -852,14 +843,13 @@ fn container_row(
         });
     let meta = div()
         .flex()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .min_w_0()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(mark(
             "docker-row-image",
-            div()
-                .flex_1()
+            spacer()
                 .truncated(Truncate::End)
                 .child(text(container.image.clone())),
         ))
@@ -871,22 +861,17 @@ fn container_row(
         });
     let body = row_body(container.id.clone(), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_2))
-        .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
-        .pr(px(lengths::S_3))
+        .gap_by(Space::S2)
+        .pl(Space::S3.px() + px(if grouped { GROUP_INDENT } else { 0.0 }))
+        .pr(Space::S3.px())
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
         .child(
-            div()
+            v_flex()
                 .flex_1()
                 .min_w_0()
-                .flex()
-                .flex_col()
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
+                    layout::row(Space::S3)
                         .child(mark(
                             "docker-state-dot",
                             div().flex_none().child(status_dot(
@@ -897,7 +882,7 @@ fn container_row(
                         ))
                         .child(name.flex_1()),
                 )
-                .child(meta.pl(px(lengths::S_4 + lengths::S_3))),
+                .child(meta.pl(Space::S4.px() + Space::S3.px())),
         )
         .child(if busy {
             trailing
@@ -1003,13 +988,13 @@ impl Render for DockerPanel {
         for action in self.toolbar(ready, selected, cx) {
             frame = frame.action(action);
         }
-        let mut body = div().size_full().flex().flex_col().min_h_0();
+        let mut body = v_flex().size_full().min_h_0();
         if ready {
             if self.show_search {
                 body = body.child(
                     div()
-                        .px(px(lengths::S_3))
-                        .py(px(lengths::S_2))
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
                         .child(panel_search_field("tree-search", &self.search, cx)),
                 );
             }
@@ -1017,20 +1002,20 @@ impl Render for DockerPanel {
                 body = body.child(restore_banner(&self.store, offer, cx));
             }
             // A long language makes the switch wider than the panel: it scrolls sideways.
-            let switch = div()
+            let switch = h_flex()
+                .items_stretch()
                 .id("docker-sections")
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
-                .px(px(lengths::S_3))
-                .py(px(lengths::S_2))
-                .flex()
+                .pad_x(Space::S3)
+                .pad_y(Space::S2)
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
             if section == Section::Containers {
                 body = body.child(self.summary(cx));
             }
             let list = self.list(cx);
-            body = body.child(div().flex_1().min_h_0().child(list));
+            body = body.child(spacer().min_h_0().child(list));
         } else {
             body = body.child(connection_state(&self.store, cx));
         }

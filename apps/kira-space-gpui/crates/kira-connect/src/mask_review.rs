@@ -1,13 +1,17 @@
 //! Column review: a live column no rule masks and the user did not allow is hidden from the agent.
 //! "Allowed" is `mask_review.columns`.
 
+use kira_ui::Height;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::hint;
+use kira_ui::controls::tool_button;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
-use gpui_component::ActiveTheme as _;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_core::view::tree_panel::row_height;
@@ -26,13 +30,12 @@ use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, toggle_group,
 };
 use kira_ui::list::{ListRow, virtual_list};
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REVIEW_COLUMNS, MaskReviewColumnsArgs};
 use kira_wire::maskreview::{ListedColumn, Listing};
 
 use crate::file_dialog::{FileDialog, danger_question};
-use crate::file_form::{hint, note};
+use crate::file_form::note;
 use crate::listing::{Listed, Memo};
 use crate::paint::{mark, text};
 use crate::privacy_tab::kind_button;
@@ -175,7 +178,7 @@ impl FileDialog {
     }
 
     pub(crate) fn mask_review(&mut self, kind: &str, cx: &mut Context<Self>) -> AnyElement {
-        let mut view = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut view = div().flex().flex_col().gap_by(Space::S4);
         let title = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_TITLE,
@@ -293,12 +296,12 @@ impl FileDialog {
         div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .child(
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .child(
                         form_checkbox(
                             "connection-privacy-review-on",
@@ -314,39 +317,36 @@ impl FileDialog {
                             this.update(cx, |this, cx| this.review_switch(on, cx)).ok();
                         }),
                     )
-                    .child(
-                        div()
-                            .pl(px(lengths::CONTROL_INLINE_H + lengths::S_3))
-                            .child(hint(t(
-                                cx,
-                                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
-                                &[],
-                            ))),
-                    ),
+                    .child(div().pl(Height::Inline.px() + Space::S3.px()).child(hint(t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
+                        &[],
+                    )))),
             )
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_4))
+                    .gap_by(Space::S4)
                     .child(
                         div()
                             .flex_1()
                             .child(note("connection-privacy-review-status", summary)),
                     )
                     .child(
-                        action_button("connection-privacy-review-refresh")
-                            .name(t(
+                        tool_button(
+                            "connection-privacy-review-refresh",
+                            "refresh",
+                            t(
                                 cx,
                                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_REFRESH_TOOLTIP,
                                 &[],
-                            ))
-                            .icon("refresh")
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::KiraIcon)
-                            .disabled(!saved)
-                            .pending(self.privacy.review.refresh.pending())
-                            .on_press(move |window, cx| refresh(&(), window, cx)),
+                            ),
+                        )
+                        .variant(ButtonVariant::Ghost)
+                        .disabled(!saved)
+                        .pending(self.privacy.review.refresh.pending())
+                        .on_press(move |window, cx| refresh(&(), window, cx)),
                     ),
             )
             .into_any_element()
@@ -397,7 +397,7 @@ impl FileDialog {
         div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .child(div().flex_1().child(search_field(
                 "connection-privacy-review-search",
                 &self.privacy.review.list.search,
@@ -580,14 +580,14 @@ impl FileDialog {
         let mut row = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
-            .px(px(lengths::S_4))
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
             .size_full()
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_family(cx.theme().mono_font_family.clone())
+                    .font_data()
                     .child(text(key.clone())),
             )
             .child(hint(column.data_type.clone()))

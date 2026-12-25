@@ -7,17 +7,19 @@ use gpui::{
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_core::view::method::method_badge;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
+use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
 use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -28,7 +30,7 @@ use super::status::status_chip;
 use super::view::HttpView;
 use crate::request::{
     HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, RequestView as _, Snapshot,
-    chip_box, is_private,
+    is_private,
 };
 
 pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
@@ -254,13 +256,9 @@ impl HttpView {
         let mut meta = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
-            .child(
-                chip_box()
-                    .text_color(crate::row::method_colour(&entry.method).hsla())
-                    .child(text(entry.method.clone())),
-            )
+            .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
                 entry.status,
@@ -283,16 +281,16 @@ impl HttpView {
             .id(gpui::SharedString::from(format!("history-{}", entry.id)))
             .flex()
             .items_start()
-            .gap(px(lengths::S_2))
-            .pr(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .gap_by(Space::S2)
+            .pr(Space::S3.px())
+            .pad_y(Space::S2)
             .text_scale(TextSize::Sm);
         let mut lines = div()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .child(meta);
         if show_url {
             lines = lines.child(

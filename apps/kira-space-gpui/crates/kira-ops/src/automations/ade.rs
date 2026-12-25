@@ -1,11 +1,11 @@
 //! The task and branch pickers of a script that uses task variables.
 
+use kira_ui::forms::field;
+use kira_ui::layout::column;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
-    px,
-};
+use gpui::{AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString, div};
 use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -13,7 +13,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::picker::{
     ComboboxLabels, PickerOption, PickerPopover, branch_picker, combobox, picker_popover,
 };
-use kira_ui::tokens::lengths;
 use kira_wire::scriptruns::{Needs, RunAde};
 
 pub(crate) enum Pick {
@@ -92,7 +91,7 @@ pub(crate) fn ade_fields<V: 'static>(
         return None;
     }
     let labels = picker_labels(cx);
-    let mut block = div().flex().flex_col().gap(px(lengths::S_2));
+    let mut block = column(Space::S2);
     if !needs.tasks.is_empty() {
         let chosen = needs.tasks.iter().find(|task| task.id == task_id);
         let title = chosen
@@ -121,7 +120,7 @@ pub(crate) fn ade_fields<V: 'static>(
                     .ok();
             },
         );
-        block = block.child(field(t(cx, common::TASK_LABEL, &[]), picker));
+        block = block.child(field(t(cx, common::TASK_LABEL, &[])).child(picker));
     }
     if !needs.branches.is_empty() {
         let label = needs
@@ -167,20 +166,11 @@ pub(crate) fn ade_fields<V: 'static>(
             });
             mark("run-branch-content", div().child(list)).into_any_element()
         });
-        block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[]), picker));
+        block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[])).child(picker));
     }
     if let Some(ade) = ade {
         let words = ade_words(ade, cx);
         block = block.child(mark("run-ade-context", div().child(text(words))));
     }
     Some(mark("run-ade", block).into_any_element())
-}
-
-fn field(label: String, control: impl gpui::IntoElement) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .child(text(label))
-        .child(control)
 }

@@ -1,12 +1,13 @@
 //! The Parameters tab and the saved values section under the YAML.
 
+use kira_ui::controls::muted;
+use kira_ui::layout::spacer;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Styled as _,
-    Window, div,
-};
+use gpui::{AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Window};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
@@ -23,7 +24,7 @@ use kira_wire::scripts::SetSecretsArgs;
 use super::file_dialog::FileDialog;
 use super::file_tabs::choice;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{column, error_line, hint, row};
+use super::form_parts::error_line;
 use super::run_model::{flag_at, is_smart, list_at, one_or_many, param_errors, strings, text_at};
 
 /// A literal variable name, not copy.
@@ -163,7 +164,7 @@ impl FileDialog {
                 })
                 .ok();
             });
-        let mut line = row().child(div().flex_1().child(input));
+        let mut line = row(Space::S2).child(spacer().child(input));
         if saved {
             let weak = cx.weak_entity();
             let held = name.to_owned();
@@ -184,11 +185,11 @@ impl FileDialog {
                         }),
                 );
         }
-        let mut out = column().child(line);
+        let mut out = column(Space::S3).child(line);
         if off {
             out = out.child(mark(
                 format!("param-secret-off-{index}"),
-                hint(t(cx, msg::PARAMS_SECRET_VALUE_STORAGE_OFF_DESCRIPTION, &[])),
+                muted(t(cx, msg::PARAMS_SECRET_VALUE_STORAGE_OFF_DESCRIPTION, &[])),
             ));
         }
         mark(format!("param-secret-field-{index}"), out).into_any_element()
@@ -203,7 +204,7 @@ impl FileDialog {
     ) -> AnyElement {
         let options = options_of(param);
         let defaults = one_or_many(param.as_object().and_then(|m| m.get("default")));
-        let mut out = column();
+        let mut out = column(Space::S3);
         for (k, option) in options.iter().enumerate() {
             let testid = format!("param-option-{index}-{k}");
             let state = self.line(
@@ -265,9 +266,9 @@ impl FileDialog {
                 },
                 cx,
             );
-            let mut line = row()
+            let mut line = row(Space::S2)
                 .child(default)
-                .child(div().flex_1().child(form_input(testid, &state)));
+                .child(spacer().child(form_input(testid, &state)));
             for (suffix, glyph, label, by) in [
                 ("up", "arrow-up", common::MOVE_UP_TOOLTIP, -1_isize),
                 ("down", "arrow-down", common::MOVE_DOWN_TOOLTIP, 1),
@@ -382,9 +383,9 @@ impl FileDialog {
             })
             .ok();
         });
-        let mut out = column().child(
-            row()
-                .child(div().flex_1().child(form_input(testid, &state)))
+        let mut out = column(Space::S3).child(
+            row(Space::S2)
+                .child(spacer().child(form_input(testid, &state)))
                 .child(group)
                 .child(remove),
         );
@@ -394,7 +395,7 @@ impl FileDialog {
             } else {
                 format!("$KIRA_PARAM_{}", name.to_uppercase())
             };
-            out = out.child(mark(format!("param-token-{index}"), hint(token)));
+            out = out.child(mark(format!("param-token-{index}"), muted(token)));
         }
         for message in errors {
             out = out.child(error_line(format!("param-error-{index}"), message.clone()));
@@ -422,7 +423,7 @@ impl FileDialog {
         } else {
             out = out.child(self.option_rows(index, param, window, cx));
         }
-        let mut flags = row().child(Self::check(
+        let mut flags = row(Space::S2).child(Self::check(
             format!("param-required-{index}"),
             t(cx, common::REQUIRED_LABEL, &[]),
             flag_at(param, &["required"]),
@@ -484,7 +485,9 @@ impl FileDialog {
                 &[("variable", PARAM_VAR.into())],
             )
         };
-        let mut out = column().child(row().child(add)).child(hint(words));
+        let mut out = column(Space::S3)
+            .child(row(Space::S2).child(add))
+            .child(muted(words));
         for (index, param) in rows.iter().enumerate() {
             let messages = errors.get(index).cloned().unwrap_or_default();
             out = out.child(self.param_row(index, param, &messages, window, cx));

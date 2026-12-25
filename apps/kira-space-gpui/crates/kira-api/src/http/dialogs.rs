@@ -1,7 +1,10 @@
 //! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
 
 use crate::request::filter_input;
+use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::controls::muted;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -37,7 +40,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
     COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
@@ -661,10 +664,7 @@ impl Render for ImportDialog {
                 // The line stands empty until the preview catches up.
                 let parsed = parsed.and_then(Result::ok);
                 let line = parsed.as_ref().map(|p| summary(p, cx)).unwrap_or_default();
-                view = view.body(mark(
-                    "import-curl-summary",
-                    div().text_color(colours::FG_MUTED.hsla()).child(text(line)),
-                ));
+                view = view.body(mark("import-curl-summary", muted(line)));
                 if let Some(parsed) = parsed.filter(|p| !p.warnings.is_empty()) {
                     view = view.body(warning_list(
                         "import-curl-warnings",
@@ -927,10 +927,7 @@ impl Render for CopyDialog {
         }
         if !self.generated.is_empty() {
             let note = t(cx, studio::API_CURL_DYNAMIC_VALUES_HINT, &[]);
-            view = view.body(mark(
-                "copy-as-curl-dynamic-note",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(note)),
-            ));
+            view = view.body(mark("copy-as-curl-dynamic-note", muted(note)));
         }
         if let Some(error) = self.error.clone() {
             view = view.body(mark(
@@ -993,8 +990,8 @@ impl Render for DynamicDialog {
                         .id(*name)
                         .flex()
                         .justify_between()
-                        .gap(px(lengths::S_3))
-                        .px(px(lengths::S_2))
+                        .gap_by(Space::S3)
+                        .pad_x(Space::S2)
                         .cursor_pointer()
                         .on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));

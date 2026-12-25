@@ -1,5 +1,8 @@
 //! Which connections the server exposes: a glance, and the way into the file that holds them.
 
+use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -18,7 +21,7 @@ use kira_ui::mark::{mark, text};
 use kira_wire::bridge::MASK_RULES_SERVICE_COUNTS;
 use kira_wire::model::ConnectionSummary;
 
-use super::{column, muted, row};
+use super::row;
 use crate::dialogs::Dialogs;
 
 pub(super) struct ConnectionsPane {
@@ -76,20 +79,20 @@ impl ConnectionsPane {
             .flex()
             .flex_col()
             .child(text(conn.name.clone()))
-            .child(muted(t(cx, message, &modes)));
+            .child(muted(t(cx, message, &modes)).min_w_0());
         if let Some(review) = review_status(conn, cx) {
             let testid = format!("db-mcp-connection-review-{}", conn.id);
-            words = words.child(mark(testid, muted(review)));
+            words = words.child(mark(testid, muted(review).min_w_0()));
         }
         let first = conn.mcp_description.split('\n').next().unwrap_or_default();
         if !first.is_empty() {
-            words = words.child(muted(first.to_owned()));
+            words = words.child(muted(first.to_owned()).min_w_0());
         }
         if masked > 0 {
             let count = [("count", kira_i18n::Arg::Count(masked))];
             let testid = format!("db-mcp-connection-masked-{}", conn.id);
             let status = t(cx, studio::SETTINGS_DB_MCP_MASKED_STATUS, &count);
-            words = words.child(mark(testid, muted(status)));
+            words = words.child(mark(testid, muted(status).min_w_0()));
         }
         let (variant, status) = if conn.mcp_enabled {
             (BadgeVariant::Ok, studio::SETTINGS_DB_MCP_EXPOSED_STATUS)
@@ -128,16 +131,13 @@ impl Render for ConnectionsPane {
             .and_then(|q| q.state(cx).data.cloned())
             .unwrap_or_default();
         let records = self.connections.read(cx).records().to_vec();
-        let body = column()
+        let body = column(Space::S2)
+            .min_w_0()
             .child(text(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_LABEL, &[])))
-            .child(muted(t(
-                cx,
-                studio::SETTINGS_DB_MCP_EXPOSED_DESCRIPTION,
-                &[],
-            )))
-            .child(muted(t(cx, studio::SETTINGS_DB_MCP_DEFAULTS_HINT, &[])));
+            .child(muted(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_DESCRIPTION, &[])).min_w_0())
+            .child(muted(t(cx, studio::SETTINGS_DB_MCP_DEFAULTS_HINT, &[])).min_w_0());
         if records.is_empty() {
-            let empty = muted(t(cx, studio::SETTINGS_DB_MCP_EMPTY_EMPTY, &[]));
+            let empty = muted(t(cx, studio::SETTINGS_DB_MCP_EMPTY_EMPTY, &[])).min_w_0();
             return body.child(mark("db-mcp-connections-empty", empty));
         }
         let rows = records.iter().map(|conn| {

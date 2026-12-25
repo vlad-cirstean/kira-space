@@ -10,10 +10,15 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Matrix, Owner};
-use kira_ui::controls::{ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button};
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::tool_button;
+use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::tokens::colours;
 
 use super::actions;
 use super::reveal::{self, Key};
@@ -249,7 +254,7 @@ impl EnvironmentsView {
             .flex()
             .flex_1()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .min_w_0();
         let editing = self
             .editing
@@ -275,7 +280,7 @@ impl EnvironmentsView {
             content = content.child(div().flex_1()).child(
                 div()
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .child(kira_ui::icon("hubot").size(12.0)),
+                    .child(kira_ui::icon("hubot").sized(IconSize::Xs)),
             );
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
@@ -290,10 +295,10 @@ impl EnvironmentsView {
             .items_center()
             .h_full()
             .min_w_0()
-            .px(px(lengths::S_4))
-            .border_r_1()
+            .pad_x(Space::S4)
+            .border_r(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
-            .focus_visible(|s| s.border_1().border_color(colours::ACCENT.hsla()))
+            .focus_visible(|s| s.border(px(HAIRLINE)).border_color(colours::ACCENT.hsla()))
             .on_click(cx.listener(move |this, _, window, cx| {
                 // A click inside the open field bubbles here; moving focus would close it.
                 if editing_here {
@@ -384,7 +389,7 @@ impl EnvironmentsView {
             inherited,
             broken,
         } = shown;
-        let mono = |value: String| div().truncate().font_family(DATA_FONT).child(text(value));
+        let mono = |value: String| div().truncate().font_data().child(text(value));
         let variable = matrix.variable(&owner.id, name);
         let set_button = |cx: &mut Context<Self>| {
             let view = cx.entity();
@@ -425,7 +430,7 @@ impl EnvironmentsView {
                         "matrix-masked",
                         div()
                             .whitespace_nowrap()
-                            .font_family(DATA_FONT)
+                            .font_data()
                             .text_color(colours::FG_SUBTLE.hsla())
                             .child(text(MASK)),
                     )
@@ -447,27 +452,27 @@ impl EnvironmentsView {
                     let view = cx.entity();
                     let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
                     content = content.child(
-                        action_button(format!("matrix-replace-{name}-{}", owner.id))
-                            .icon("edit")
-                            .label(t(
+                        tool_button(
+                            format!("matrix-replace-{name}-{}", owner.id),
+                            "edit",
+                            t(
                                 cx,
                                 workbench::ENVIRONMENTS_VARIABLES_CELL_REPLACE_LABEL,
                                 &[],
-                            ))
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::KiraIcon)
-                            .on_press(move |window, cx| {
-                                view.update(cx, |this, cx| {
-                                    this.begin_cell(&owner_id, &name_owned, window, cx);
-                                });
-                            }),
+                            ),
+                        )
+                        .on_press(move |window, cx| {
+                            view.update(cx, |this, cx| {
+                                this.begin_cell(&owner_id, &name_owned, window, cx);
+                            });
+                        }),
                     );
                 }
                 content
             }
             "secret" | "secretEmpty" => {
                 // The button's own padding would push its words off the values' edge.
-                content.child(div().ml(px(-lengths::S_4)).child(set_button(cx)))
+                content.child(div().ml(-Space::S4.px()).child(set_button(cx)))
             }
             "inherited" => {
                 let value = inherited.map_or_else(String::new, |v| {
@@ -481,7 +486,7 @@ impl EnvironmentsView {
             }
             "missing" => content
                 .text_color(colours::WARN.hsla())
-                .child(kira_ui::icon("warning").size(12.0))
+                .child(kira_ui::icon("warning").sized(IconSize::Xs))
                 .child(text(t(cx, common::UNSET_STATUS, &[]))),
             _ => content,
         }

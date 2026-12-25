@@ -13,6 +13,7 @@ import {
   SERVER_VERSION,
 } from './support/postgresFixture';
 import { tabLocator } from './support/tabs';
+import { assertTooltipShows } from './support/tooltip';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 import { expectCellMasked } from './support/webOnly';
 
@@ -205,7 +206,9 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
-  await expect(page.locator('[data-testid="toolbar-delete-row"]')).toBeDisabled();
+  const deleteRow = page.locator('[data-testid="toolbar-delete-row"]');
+  await expect(deleteRow).toBeDisabled();
+  await assertTooltipShows(page, deleteRow, 'Values are masked', 1_000, true);
   await gridCell(page, 0, 'email').click();
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await expect(panel).toHaveAttribute('data-read-only-reason', 'masked');

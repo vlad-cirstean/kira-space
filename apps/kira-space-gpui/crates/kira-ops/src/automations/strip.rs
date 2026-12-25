@@ -2,13 +2,18 @@
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
+use gpui_component::v_flex;
 use kira_core::slices::SliceWindow;
+use kira_ui::icon;
+use kira_ui::layout::row;
 use kira_ui::mark::mark;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::data::Automations;
 use super::flow::Win;
@@ -67,18 +72,15 @@ impl Render for ScriptStrip {
             self.tick = running
                 .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
         }
-        let mut out = div().flex().flex_none().flex_col();
+        let mut out = v_flex().flex_none();
         let Some(run) = run else {
             return out;
         };
         if self.part == Part::Status {
             out = out.child(mark(
                 "script-run-strip",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_3))
-                    .px(px(lengths::S_2))
+                row(Space::S3)
+                    .pad_x(Space::S2)
                     .bg(colours::BG_ELEVATED.hsla())
                     .text_scale(TextSize::Sm)
                     .child(status_mark(&run, cx))
@@ -94,11 +96,22 @@ impl Render for ScriptStrip {
             out = out.child(mark(
                 "script-run-outcome",
                 div()
-                    .px(px(lengths::S_2))
-                    .py(px(lengths::S_2))
+                    .pad_x(Space::S2)
+                    .pad_y(Space::S2)
                     .child(self.result.clone()),
             ));
         }
         out
     }
+}
+
+/// The mark of a smart script, the web's `SmartBadge`.
+pub(crate) fn smart_badge() -> impl IntoElement {
+    mark(
+        "script-ai-badge",
+        div()
+            .flex_none()
+            .text_color(colours::INFO.hsla())
+            .child(icon("sparkle").sized(IconSize::Sm)),
+    )
 }

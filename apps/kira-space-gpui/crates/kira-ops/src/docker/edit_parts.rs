@@ -1,28 +1,28 @@
 //! Parts both halves of the edit form draw with.
 
+use kira_ui::controls::tool_button;
+use kira_ui::controls::{hint, note};
+use kira_ui::layout::spacer;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::InteractiveElement as _;
 use kira_ui::controls::{ButtonVariant, Tone, action_button, status_dot};
 use kira_ui::forms::{Orientation, ToggleItem, field, form_input, form_textarea, toggle_group};
-use kira_ui::mark::text;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 
 use self::prelude::*;
-use super::common::icon_button;
 use super::edit_store::Draft;
 
 /// What every file of the edit form imports.
 pub(super) mod prelude {
     pub(in crate::docker) use gpui::{
         AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
-        div, px,
+        div,
     };
     pub(in crate::docker) use kira_core::text::t;
     pub(in crate::docker) use kira_i18n::messages::catalog::{common, docker};
     pub(in crate::docker) use kira_ui::mark::mark;
-    pub(in crate::docker) use kira_ui::tokens::lengths;
 
     pub(in crate::docker) use super::super::edit_form::FieldId;
     pub(in crate::docker) use super::super::edit_view::{Ctx, EditView};
@@ -56,13 +56,13 @@ impl Group {
         self
     }
 
-    pub(super) fn hint(mut self, hint: String) -> Self {
+    pub(super) fn with_hint(mut self, hint: String) -> Self {
         self.hint = Some(hint).filter(|h| !h.is_empty());
         self
     }
 
     pub(super) fn draw(self, control: impl IntoElement, cx: &gpui::App) -> AnyElement {
-        let mut body = div().flex().items_center().gap(px(lengths::S_2));
+        let mut body = row(Space::S2);
         if self.changed {
             body = body.child(status_dot(
                 Tone::Warn,
@@ -70,39 +70,14 @@ impl Group {
                 Some(t(cx, common::CHANGED_STATUS, &[]).into()),
             ));
         }
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .child(body.child(div().flex_1().min_w_0().child(control)));
-        let note = |testid, colour: gpui::Hsla, line: String| {
-            mark(
-                testid,
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colour)
-                    .child(text(line)),
-            )
-        };
+        let mut column = column(Space::S1).child(body.child(spacer().min_w_0().child(control)));
         if let Some(error) = self.error {
-            column = column.child(note(
-                "docker-edit-field-error",
-                colours::ERROR.hsla(),
-                error,
-            ));
+            column = column.child(mark("docker-edit-field-error", note(Tone::Error, error)));
         } else if self.needs_recreate {
-            column = column.child(note(
-                "docker-edit-field-recreate-hint",
-                colours::FG_SUBTLE.hsla(),
-                t(cx, docker::EDIT_NEEDS_RECREATE_HINT, &[]),
-            ));
-        } else if let Some(hint) = self.hint {
-            column = column.child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(hint)),
-            );
+            let words = t(cx, docker::EDIT_NEEDS_RECREATE_HINT, &[]);
+            column = column.child(mark("docker-edit-field-recreate-hint", hint(words)));
+        } else if let Some(words) = self.hint {
+            column = column.child(hint(words));
         }
         let element = field(self.label)
             .orientation(Orientation::Responsive)
@@ -118,7 +93,7 @@ impl Group {
 }
 
 /// A row of a list field, with its remove button.
-pub(super) fn row(
+pub(super) fn removable_row(
     testid: &str,
     index: usize,
     content: gpui::Div,
@@ -128,7 +103,7 @@ pub(super) fn row(
 ) -> AnyElement {
     let remove = Rc::new(remove);
     let weak = cx.weak_entity();
-    let button = icon_button(
+    let button = tool_button(
         "docker-edit-row-remove",
         "close",
         t(cx, common::ACTION_REMOVE_LABEL, &[]),
@@ -143,11 +118,8 @@ pub(super) fn row(
     // The id keeps the buttons and inputs of one row apart from the same ones of the next.
     mark(
         "docker-edit-row",
-        div()
+        row(Space::S2)
             .id(SharedString::from(format!("{testid}-{index}")))
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
             .child(content.flex_1().min_w_0())
             .child(button),
     )
@@ -178,12 +150,9 @@ pub(super) fn rows(
         });
     mark(
         testid,
-        div()
+        column(Space::S2)
             .id(testid)
-            .flex()
-            .flex_col()
             .items_start()
-            .gap(px(lengths::S_2))
             .children(items.into_iter().map(|i| div().w_full().child(i)))
             .child(button),
     )

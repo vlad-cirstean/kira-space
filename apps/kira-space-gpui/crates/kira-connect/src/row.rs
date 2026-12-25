@@ -3,19 +3,22 @@
 use gpui::{
     AnyElement, App, AppContext as _, Div, DragMoveEvent, FocusHandle, InteractiveElement as _,
     IntoElement, ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px, relative,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, relative,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
+use kira_ui::IconSize;
+use kira_ui::Space;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
 use kira_ui::{KiraStyle as _, TextSize};
 
@@ -92,7 +95,7 @@ fn status(under: &Under) -> AnyElement {
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(16.0))
+        .size(IconSize::Md.px())
         .child(dot);
     if let Some(detail) = under.status_detail.clone() {
         slot = slot.delayed_tooltip(tooltip(detail, None));
@@ -121,7 +124,7 @@ fn error_chip(
             .aria_label(aria)
             .flex()
             .items_center()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .ml_auto()
             .min_w_0()
             .text_color(colours::ERROR.hsla())
@@ -132,7 +135,7 @@ fn error_chip(
                     .update(cx, |panel, cx| panel.show_error(&key, at, cx))
                     .ok();
             })
-            .child(icon("error").size(13.0))
+            .child(icon("error").sized(IconSize::Sm))
             .child(div().truncate().child(text(message.to_owned()))),
     )
     .into_any_element()
@@ -196,7 +199,7 @@ fn problem(cx: &App) -> impl IntoElement {
             .flex_none()
             .text_color(colours::ERROR.hsla())
             .delayed_tooltip(tooltip(why.clone(), None))
-            .child(icon("error").size(13.0))
+            .child(icon("error").sized(IconSize::Sm))
             .child(sr_only(why)),
     )
 }
@@ -237,7 +240,7 @@ pub(crate) fn render(
             .ok();
     });
     // The web tree row's `gap-1` and line height; the shared shell draws tighter.
-    el = el.gap(px(lengths::S_2)).line_height(relative(1.5));
+    el = el.gap_by(Space::S2).line_height(relative(BODY_LINE));
     if let Some(focus) = focus {
         el = el.track_focus(focus);
     }
@@ -247,7 +250,7 @@ pub(crate) fn render(
             .absolute()
             .left_0()
             .right_0()
-            .h(px(2.0))
+            .h(Space::S1.px())
             .bg(colours::ACCENT.hsla());
         let line = if after { line.bottom_0() } else { line.top_0() };
         el = el.child(mark("tree-drop-indicator", line));
@@ -260,7 +263,7 @@ pub(crate) fn render(
             div()
                 .flex_none()
                 .text_color(colours::FG_MUTED.hsla())
-                .child(icon(node_icon(row)).size(13.0)),
+                .child(icon(node_icon(row)).sized(IconSize::Sm)),
         );
     }
     let query = if row.matched { query } else { "" };
@@ -283,7 +286,7 @@ pub(crate) fn render(
         el = el.child(
             div()
                 .flex()
-                .gap(px(lengths::S_1))
+                .gap_by(Space::S1)
                 .children(row.badges.iter().map(|badge| meta(badge))),
         );
     }

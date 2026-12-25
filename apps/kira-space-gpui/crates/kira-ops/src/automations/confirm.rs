@@ -1,5 +1,9 @@
 //! Asks before a scheduled run: the resolved run and the secrets the schedule never stores.
 
+use super::form_parts::error_line;
+use super::strip::smart_badge;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -7,7 +11,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Empty, Entity, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -21,11 +25,10 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
 use kira_wire::scripts::CustomScript;
@@ -380,10 +383,7 @@ impl ScheduleConfirm {
             out.push(
                 mark(
                     "schedule-confirm-prompt",
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(lengths::S_1))
+                    column(Space::S1)
                         .child(text(t(cx, common::PROMPT_LABEL, &[])))
                         .child(text(words))
                         .child(
@@ -400,13 +400,6 @@ impl ScheduleConfirm {
         {
             out.push(params.clone().into_any_element());
         }
-        let error_line = |id: &'static str, words: String| {
-            mark(
-                id,
-                div().text_color(colours::ERROR.hsla()).child(text(words)),
-            )
-            .into_any_element()
-        };
         if let Some(error) = &self.preview_error {
             out.push(error_line("schedule-confirm-preview-error", error.clone()));
         } else if let Some(preview) = preview {
@@ -440,13 +433,9 @@ impl Render for ScheduleConfirm {
             msg::DIALOG_SCHEDULE_CONFIRM_UNTITLED_CONFIRM_TITLE,
             cx,
         );
-        let mut due = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .text_color(colours::FG_MUTED.hsla());
+        let mut due = row(Space::S2).text_color(colours::FG_MUTED.hsla());
         if script.as_ref().is_some_and(|s| s.kind == "smart") {
-            due = due.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
+            due = due.child(smart_badge());
         }
         let due = due.child(mark(
             "schedule-confirm-due",

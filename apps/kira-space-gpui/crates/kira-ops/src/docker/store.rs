@@ -651,7 +651,7 @@ impl Docker {
         cx.notify();
     }
 
-    pub(super) fn toggle_group(&mut self, name: &str, cx: &mut Context<Self>) {
+    pub(super) fn toggle_project(&mut self, name: &str, cx: &mut Context<Self>) {
         match self.collapsed.iter().position(|n| n == name) {
             Some(at) => {
                 self.collapsed.remove(at);

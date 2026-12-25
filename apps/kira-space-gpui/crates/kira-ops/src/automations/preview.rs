@@ -1,18 +1,27 @@
 //! What a preview says would run.
 
-use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::px;
+use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui_component::h_flex;
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
+use kira_ui::controls::data_text;
 use kira_ui::controls::{
     AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, path_chip,
 };
 use kira_ui::icon::icon;
+use kira_ui::layout::{column, row};
 use kira_ui::mark::{Mark, mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::{Radius, Space};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_wire::scriptruns::Preview;
 use kira_wire::scripts::CustomScript;
 
@@ -63,7 +72,7 @@ pub(crate) fn keep_preview(
 
 /// `words` with each variable's value, or name, shown as a chip.
 pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {
-    let mut line = div().flex().flex_wrap();
+    let mut line = h_flex().items_stretch().flex_wrap();
     let mut rest = words;
     loop {
         let found = vars
@@ -114,18 +123,15 @@ pub(crate) fn plain_var_chip(name: &str, value: &str) -> AnyElement {
 }
 
 fn outlined(value: &str) -> gpui::Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_1))
-        .px(px(lengths::S_2))
-        .rounded(px(lengths::RADIUS_SM))
-        .border_1()
+    row(Space::S1)
+        .pad_x(Space::S2)
+        .round(Radius::Sm)
+        .border(px(HAIRLINE))
         .border_color(colours::INFO.hsla())
         .bg(colours::BG_INPUT.hsla())
         .font_family(DATA_FONT)
         .text_color(colours::INFO.hsla())
-        .child(icon("symbol-variable").size(12.0))
+        .child(icon("symbol-variable").sized(IconSize::Xs))
         .child(text(value.to_owned()))
 }
 
@@ -159,9 +165,8 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         )
     };
     let line = |id: &'static str, words: String| mark(id, div().child(text(words)));
-    let data =
-        |id: &'static str, words: String| mark(id, div().font_family(DATA_FONT).child(text(words)));
-    let mut rows = div().flex().flex_col().gap(px(lengths::S_3)).child(mark(
+    let data = |id: &'static str, words: String| mark(id, data_text(words));
+    let mut rows = column(Space::S3).child(mark(
         "run-folder",
         var_text(&folder, &[("folder", &dir.path), ("branch", &dir.branch)]),
     ));
@@ -204,7 +209,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         rows = rows.child(data("run-command", preview.command.clone()));
     }
     if !preview.env.is_empty() {
-        let mut env = div().flex().flex_col().font_family(DATA_FONT);
+        let mut env = v_flex().font_family(DATA_FONT);
         for e in &preview.env {
             let value = if !e.secret {
                 e.value.clone()

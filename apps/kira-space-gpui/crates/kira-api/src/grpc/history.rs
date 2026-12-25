@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, ParentElement as _, Styled as _,
-    Window, div, px,
+    Window, div,
 };
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
@@ -10,10 +10,11 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
-use kira_ui::controls::{DATA_FONT, EmptyState, empty_state};
+use kira_ui::Space;
+use kira_ui::controls::{EmptyState, empty_state};
 use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -160,9 +161,9 @@ impl GrpcView {
             )))
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .pr(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .gap_by(Space::S2)
+            .pr(Space::S3.px())
+            .pad_y(Space::S2)
             .text_scale(TextSize::Sm)
             .child(status_chip(
                 "grpc-history-status-chip",
@@ -174,7 +175,7 @@ impl GrpcView {
                 div()
                     .min_w_0()
                     .truncate()
-                    .font_family(DATA_FONT)
+                    .font_data()
                     .child(text(entry.method.clone())),
             )
             .child(

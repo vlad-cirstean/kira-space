@@ -1,6 +1,9 @@
 //! The schema a request reads (reflection or proto files) and the Schema pane over it.
 
+use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::controls::close_button;
 use std::time::Duration;
 
 use gpui::{
@@ -24,7 +27,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleVariant, form_input, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs, FileFilter, GRPC_SERVICE_DESCRIBE,
     GrpcDescribeArgs,
@@ -34,7 +37,7 @@ use kira_wire::grpcclient::{MetaPair, Method, Schema as Described, Service};
 use super::call::{fill, tls_of};
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{RequestView as _, VarScope, remove_button};
+use crate::request::{RequestView as _, VarScope};
 
 const SETTLE: Duration = Duration::from_millis(150);
 
@@ -358,9 +361,9 @@ impl GrpcView {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_1))
+            .gap_by(Space::S2)
+            .pad_x(Space::S3)
+            .pad_y(Space::S1)
             .child(toggle);
         if proto {
             let view = cx.weak_entity();
@@ -420,18 +423,20 @@ impl GrpcView {
                             .child(text(path.clone())),
                     )
                     .child(
-                        remove_button(format!("grpc-import-path-{i}"))
-                            .name(t(cx, common::ACTION_REMOVE_LABEL, &[]))
-                            .on_press(move |window, cx| {
-                                view.update(cx, |view, cx| {
-                                    view.change(window, cx, |state| {
-                                        if i < state.import_paths.len() {
-                                            state.import_paths.remove(i);
-                                        }
-                                    });
-                                })
-                                .ok();
-                            }),
+                        close_button(
+                            format!("grpc-import-path-{i}"),
+                            t(cx, common::ACTION_REMOVE_LABEL, &[]),
+                        )
+                        .on_press(move |window, cx| {
+                            view.update(cx, |view, cx| {
+                                view.change(window, cx, |state| {
+                                    if i < state.import_paths.len() {
+                                        state.import_paths.remove(i);
+                                    }
+                                });
+                            })
+                            .ok();
+                        }),
                     ),
             );
         }
@@ -455,7 +460,7 @@ impl GrpcView {
                 .flex()
                 .flex_col()
                 .flex_none()
-                .px(px(lengths::S_3))
+                .pad_x(Space::S3)
                 .child(div().text_color(subtle).child(text(t(
                     cx,
                     studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL,
@@ -473,7 +478,7 @@ impl GrpcView {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(lengths::S_2))
+                        .gap_by(Space::S2)
                         .child(div().flex_1().min_w_0().child(form_input(
                             "grpc-new-import-path",
                             &self.schema_inputs.import_path,
@@ -506,7 +511,7 @@ impl GrpcView {
             .flex()
             .items_center()
             .justify_between()
-            .px(px(lengths::S_2))
+            .pad_x(Space::S2)
             .cursor_pointer()
             .child(mark(
                 "grpc-method-name",
@@ -587,7 +592,7 @@ impl GrpcView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .px(px(lengths::S_3))
+                .pad_x(Space::S3)
                 .children(rows)
                 .thumbs(),
         )
@@ -616,7 +621,7 @@ impl GrpcView {
             .as_ref()
             .is_some_and(|s| !s.services.is_empty())
         {
-            column = column.child(div().flex_none().p(px(lengths::S_2)).child(search_field(
+            column = column.child(div().flex_none().pad(Space::S2).child(search_field(
                 "grpc-schema-filter",
                 &self.schema_inputs.filter,
                 t(cx, studio::GRPC_SCHEMA_FILTER_PLACEHOLDER, &[]),

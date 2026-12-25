@@ -11,7 +11,7 @@ use kira_core::text::t;
 use kira_editor::{Editor, FindQuery};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::tool_button;
 use kira_ui::panel::{FindOption, FindOptions, find_bar};
 
 use super::RequestView;
@@ -275,16 +275,13 @@ pub(crate) trait FindHost: RequestView {
             },
             &[],
         );
-        let mut card = kira_ui::overlay::tooltip_card(label);
+        let mut card = kira_ui::overlay::tooltip_card(label.clone());
         // The chord opens the response's bar.
         if side == Side::Response {
             card = card.shortcut(chord(ShortcutId::ViewFind, cx));
         }
         Some(
-            action_button(testid)
-                .icon("search")
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
+            tool_button(testid, "search", label)
                 .pressed(self.find_state(side).open)
                 .tooltip(card)
                 .on_press(move |window, cx| {

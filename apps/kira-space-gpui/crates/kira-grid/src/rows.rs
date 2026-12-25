@@ -3,10 +3,17 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, Stateful, Styled as _, div, px,
+    AnyElement, App, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, SharedString, Stateful, Styled as _, div,
+    prelude::FluentBuilder as _, px,
 };
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::format;
+use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::{TINT, tint};
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::search_match;
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{KiraStyle as _, TextSize, Truncate, faded, icon, mark, text};
@@ -15,6 +22,9 @@ use crate::selection::Pos;
 use crate::selection::Selection;
 use crate::view::{GUTTER, GridMarks, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
+
+/// The engine cuts a cell value past this.
+const CELL_LIMIT: u32 = 64 * 1024;
 
 /// A hovered row lifts its untinted cells.
 const ROW_GROUP: &str = "grid-row";
@@ -172,6 +182,10 @@ impl GridView {
             .children(nav)
             .child(body)
             .children(hit(found))
+            // The web puts the tip on the whole cell.
+            .when_some(value.truncated.then(|| truncated_tip(cx)), |el, tip| {
+                el.delayed_tooltip(tooltip(tip, None))
+            })
             .children(value.truncated.then(|| {
                 mark(
                     "grid-truncated",
@@ -361,6 +375,13 @@ fn hit(found: Match) -> Option<impl IntoElement> {
     let fill = || div().absolute().inset_0();
     let inner = current.then(|| mark("grid-search-match-current", fill()));
     Some(mark("grid-search-match", fill().children(inner)))
+}
+
+/// Why a cell shows only part of its value.
+pub fn truncated_tip(cx: &App) -> SharedString {
+    let size = format::bytes(f64::from(CELL_LIMIT));
+    let args = [("size", Arg::from(size))];
+    t(cx, studio::COMMON_CELL_TRUNCATED_TOOLTIP, &args).into()
 }
 
 /// The box of one column in a header or body row.

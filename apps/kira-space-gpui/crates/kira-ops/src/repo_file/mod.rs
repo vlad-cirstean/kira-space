@@ -4,6 +4,10 @@
 mod form;
 mod refs;
 
+use kira_ui::controls::muted;
+use kira_ui::layout::column;
+use kira_ui::scale::FORM_MAX_W;
+use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -29,13 +33,12 @@ use kira_ui::forms::save_bar;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::repocfg::{FileArgs, FileView, FormArgs, SaveArgs};
 
-use crate::automations::{Boxes, hint, observe_scripts};
+use crate::automations::{Boxes, observe_scripts};
 use crate::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(150);
@@ -276,8 +279,8 @@ impl RepoFile {
         config_pane::unclaimed(&self.form, POINTERS)
     }
 
-    fn note(testid: &'static str, words: String) -> AnyElement {
-        mark(testid, div().child(hint(words))).into_any_element()
+    fn note_line(testid: &'static str, words: String) -> AnyElement {
+        mark(testid, div().child(muted(words))).into_any_element()
     }
 
     fn form_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -371,15 +374,15 @@ impl Render for RepoFile {
         }
         if !exists {
             let words = t(cx, space::REPO_SETTINGS_FILE_NONE_HINT, &[]);
-            out.push(Self::note("repo-file-none", words));
+            out.push(Self::note_line("repo-file-none", words));
         }
         if last_good {
             let words = t(cx, space::REPO_SETTINGS_FILE_LAST_GOOD_HINT, &[]);
-            out.push(Self::note("repo-file-last-good", words));
+            out.push(Self::note_line("repo-file-last-good", words));
         }
         if !editable {
             let words = t(cx, common::CONTENT_READ_ONLY_HINT, &[]);
-            out.push(Self::note("repo-file-read-only", words));
+            out.push(Self::note_line("repo-file-read-only", words));
         } else {
             let specs = vec![
                 TabSpec::new("form", t(cx, common::FORM_LABEL, &[])).testid("repo-file-tab-form"),
@@ -424,12 +427,7 @@ impl Render for RepoFile {
         ));
         mark(
             "repo-file",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
-                .max_w(px(896.))
-                .children(out),
+            column(Space::S3).max_w(px(FORM_MAX_W)).children(out),
         )
         .into_any_element()
     }

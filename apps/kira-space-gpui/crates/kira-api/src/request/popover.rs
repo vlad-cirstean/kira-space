@@ -1,7 +1,11 @@
 //! The variables this request uses, where each comes from, and an input to add a missing one.
 
+use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::controls::tool_button;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -20,12 +24,12 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::reference::is_dynamic;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, Hue, action_button, alert, colour_chip,
+    AlertVariant, ButtonSize, ButtonVariant, Hue, action_button, alert, colour_chip,
 };
 use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::environments::VariableEdit;
 use kira_wire::model::{Variable, VariableScope};
 
@@ -339,10 +343,10 @@ pub(crate) trait VarPopover: RequestView {
         let head = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_4))
-            .border_b_1()
+            .gap_by(Space::S2)
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(div().flex_1().child(text(t(
                 cx,
@@ -353,7 +357,7 @@ pub(crate) trait VarPopover: RequestView {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(label))
@@ -364,16 +368,16 @@ pub(crate) trait VarPopover: RequestView {
             .id("request-variables-rows")
             .flex()
             .flex_col()
-            .max_h(px(320.0))
+            .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
-            .py(px(lengths::S_1));
+            .pad_y(Space::S1);
         if rows.is_empty() {
             let note = t(cx, studio::API_VARIABLES_REQUEST_EMPTY_DESCRIPTION, &[]);
             list = list.child(mark(
                 "request-variables-empty",
                 div()
-                    .px(px(lengths::S_3))
-                    .py(px(lengths::S_2))
+                    .pad_x(Space::S3)
+                    .pad_y(Space::S2)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(note)),
             ));
@@ -396,10 +400,10 @@ pub(crate) trait VarPopover: RequestView {
         let foot = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_5))
-            .py(px(lengths::S_3))
-            .border_t_1()
+            .gap_by(Space::S2)
+            .pad_x(Space::S5)
+            .pad_y(Space::S3)
+            .border_t(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(
                 div()
@@ -475,13 +479,13 @@ pub(crate) trait VarPopover: RequestView {
         let mut line = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .min_h(px(36.0))
-            .px(px(lengths::S_5))
+            .pad_x(Space::S5)
             .child(
                 div()
                     .w(px(144.0))
-                    .font_family(DATA_FONT)
+                    .font_data()
                     .flex_none()
                     .truncate()
                     .text_color(if row.variable.is_none() {
@@ -516,7 +520,7 @@ pub(crate) trait VarPopover: RequestView {
                         (environment_id.to_owned(), collection_id.to_owned());
                     line = line
                         .child(
-                            div().flex_1().min_w_0().font_family(DATA_FONT).child(
+                            div().flex_1().min_w_0().font_data().child(
                                 form_input("request-var-fix-input", &input)
                                     .size(InputSize::Kira)
                                     .label(aria)
@@ -540,26 +544,26 @@ pub(crate) trait VarPopover: RequestView {
                                 }),
                         )
                         .child(
-                            action_button("request-var-fix-target")
-                                .icon("chevron-down")
-                                .label(t(cx, studio::API_VARIABLES_REQUEST_TARGET_ARIA, &[]))
-                                .variant(ButtonVariant::Toolbar)
-                                .size(ButtonSize::KiraIcon)
-                                .on_press(move |window, cx| {
-                                    let at = window.mouse_position();
-                                    let Ok(items) = menu.update(cx, |view, cx| {
-                                        view.target_menu(&collection, &picked, cx)
-                                    }) else {
-                                        return;
-                                    };
-                                    open_menu(window, at, items, cx);
-                                }),
+                            tool_button(
+                                "request-var-fix-target",
+                                "chevron-down",
+                                t(cx, studio::API_VARIABLES_REQUEST_TARGET_ARIA, &[]),
+                            )
+                            .on_press(move |window, cx| {
+                                let at = window.mouse_position();
+                                let Ok(items) = menu.update(cx, |view, cx| {
+                                    view.target_menu(&collection, &picked, cx)
+                                }) else {
+                                    return;
+                                };
+                                open_menu(window, at, items, cx);
+                            }),
                         );
                 }
             }
             Some(variable) if variable.is_secret => {
                 line = line.child(
-                    div().flex_1().font_family(DATA_FONT).child(
+                    div().flex_1().font_data().child(
                         mark("request-var-masked", div().child(text(MASK)))
                             .data("slot", "masked-value"),
                     ),
@@ -588,7 +592,7 @@ pub(crate) trait VarPopover: RequestView {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .font_family(DATA_FONT)
+                            .font_data()
                             .cursor_text()
                             .text_color(colours::FG_MUTED.hsla())
                             .on_click(move |_, window, cx| {
@@ -633,8 +637,8 @@ pub(crate) trait VarPopover: RequestView {
                 None => div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
-                    .child(kira_ui::icon("library").size(12.0))
+                    .gap_by(Space::S1)
+                    .child(kira_ui::icon("library").sized(IconSize::Xs))
                     .child(text(collection_name.to_owned()))
                     .into_any_element(),
             };
