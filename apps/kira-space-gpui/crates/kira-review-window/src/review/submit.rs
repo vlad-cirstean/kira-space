@@ -22,6 +22,7 @@ use kira_ui::controls::{
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::scale::SUBMIT_BODY_MIN_H;
 use kira_ui::scale::Space;
 use kira_ui::style::TextSize;
 use kira_wire::gitrpc::ChangeRequestReviewStateResult;
@@ -326,7 +327,7 @@ impl Render for Submit {
                     .min_h_0()
                     .children(self.head_alert(&state, cx))
                     .child(
-                        v_flex().flex_1().min_h(px(96.0)).child(
+                        v_flex().flex_1().min_h(px(SUBMIT_BODY_MIN_H)).child(
                             form_textarea("ade-review-submit-body", &self.body)
                                 .label(t(cx, common::MESSAGE_LABEL, &[]))
                                 .fill(),

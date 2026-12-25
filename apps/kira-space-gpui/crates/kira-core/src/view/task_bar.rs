@@ -2,13 +2,17 @@
 //! narrow, and actions on the right. A hue paints the task's band behind it.
 
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, ScrollHandle, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ui::controls::skeleton;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::IconSize;
+use kira_ui::scale::TITLE_SHARE;
+use kira_ui::scale::TITLE_SKELETON_H;
+use kira_ui::scale::TITLE_SKELETON_W;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 
@@ -90,7 +94,7 @@ impl RenderOnce for TaskBar {
                 div()
                     .flex_none()
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(icon(self.glyph).size(16.0)),
+                    .child(icon(self.glyph).sized(IconSize::Md)),
             )
             .child(
                 mark(
@@ -104,14 +108,14 @@ impl RenderOnce for TaskBar {
                 .data("slot", "window-kind"),
             );
         if self.loading {
-            identity = identity.child(skeleton(px(160.0), px(14.0)));
+            identity = identity.child(skeleton(px(TITLE_SKELETON_W), px(TITLE_SKELETON_H)));
         } else if !self.title.is_empty() {
             let title = mark(self.title_testid, div().min_w_0().child(text(self.title)));
-            let weighted = div().min_w_0().truncate().font_weight(FontWeight::MEDIUM);
+            let weighted = div().min_w_0().truncate().medium();
             identity = identity.child(mark("window-title", weighted.child(title)));
         }
         let identity = if has_meta {
-            identity.max_w(gpui::relative(0.5))
+            identity.max_w(gpui::relative(TITLE_SHARE))
         } else {
             identity
         };

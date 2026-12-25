@@ -22,6 +22,7 @@ use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
 use kira_ui::scale::SHARE_BAR_H;
 use kira_ui::scale::SPARK_H;
+use kira_ui::scale::SPINNER;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::table::{
@@ -484,7 +485,7 @@ fn container_line(
     let running = container.state == "running";
     let id = container.id.clone();
     let trailing = if busy {
-        spinner(13.0, SpinnerIcon::Loading, None).into_any_element()
+        spinner(SPINNER, SpinnerIcon::Loading, None).into_any_element()
     } else {
         let logs = {
             let (store, id) = (store.clone(), id.clone());

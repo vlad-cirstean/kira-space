@@ -9,6 +9,9 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::controls::{AlertVariant, Tone, alert, badge, status_dot};
+use kira_ui::scale::HOST_BADGE_MAX_W;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::bridge::{HOSTS_SERVICE_LIST, HostView};
 use kira_wire::channels::HOSTS_CHANGED;
@@ -153,8 +156,8 @@ pub fn host_badge(key: &str, host_id: &str, cx: &mut App) -> gpui::AnyElement {
         div()
             .flex()
             .items_center()
-            .gap_1()
-            .max_w(px(96.))
+            .gap_by(Space::S2)
+            .max_w(px(HOST_BADGE_MAX_W))
             .children(dot)
             .child(div().truncate().child(text(label))),
     );

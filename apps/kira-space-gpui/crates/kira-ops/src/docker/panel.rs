@@ -10,6 +10,7 @@ use kira_ui::layout;
 use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
 use kira_ui::scale::IconSize;
+use kira_ui::scale::SPINNER;
 use kira_ui::scale::Width;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
@@ -773,7 +774,7 @@ fn container_row(
         }
     };
     let trailing = if busy {
-        spinner(13.0, kira_ui::controls::SpinnerIcon::Loading, None).into_any_element()
+        spinner(SPINNER, kira_ui::controls::SpinnerIcon::Loading, None).into_any_element()
     } else if running {
         tool_button(
             "docker-row-stop",
