@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for five changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for six changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -16,3 +16,7 @@ the app can lay its spec marks over rows the crate draws itself.
 
 `src/diff/state.rs`: `DiffState::step_to_line` brings a shown line into view for keyboard caret moves
 and refuses a folded one; upstream's `scroll_to_line` unfolds and jumps the line to the top.
+
+`src/root.rs`: a rem is 16 px, as in a browser, not the theme's `font_size`, which now sizes only
+the root's text. Upstream ties both to `font_size`, so a 12 px app drew every rem length (spacing,
+control heights) at three quarters of its web twin.

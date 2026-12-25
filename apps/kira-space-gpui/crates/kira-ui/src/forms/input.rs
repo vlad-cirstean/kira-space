@@ -20,7 +20,7 @@ use crate::controls::{
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
-use crate::style::{KiraStyle as _, TextSize, faded};
+use crate::style::{EDITOR_LINE, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -73,6 +73,16 @@ pub struct BoxLook {
     pub fill: bool,
 }
 
+impl BoxLook {
+    fn text_size(self) -> TextSize {
+        if self.size == InputSize::Touch {
+            TextSize::Lg
+        } else {
+            TextSize::Md
+        }
+    }
+}
+
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
     let border = if look.invalid {
@@ -93,11 +103,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
         .border_1()
         .border_color(border)
         .px(px(lengths::S_4))
-        .text_scale(if look.size == InputSize::Touch {
-            TextSize::Lg
-        } else {
-            TextSize::Md
-        });
+        .text_scale(look.text_size());
     let el = if look.appearance == InputAppearance::Inline {
         el
     } else {
@@ -121,6 +127,16 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
         InputSize::Fluid => el.min_h(px(lengths::CONTROL_H_LG)).py(px(lengths::S_1)),
         InputSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_5)),
     }
+}
+
+/// Fits a gpui-component editor into the box drawn around it: the box pads it, and text is `size`
+/// whatever the component's own rem text would be.
+pub fn framed<T: gpui::Styled>(editor: T, size: TextSize) -> T {
+    editor
+        .text_size(size.size())
+        .line_height(px(EDITOR_LINE))
+        .px(px(0.0))
+        .py(px(0.0))
 }
 
 /// What a marked text box reads from its editor.
@@ -338,7 +354,8 @@ impl RenderOnce for FormInput {
             false,
             prefixed(
                 self.prefix,
-                Input::new(&self.state)
+                framed(Input::new(&self.state), self.look.text_size())
+                    .h_full()
                     .appearance(false)
                     .disabled(self.look.disabled)
                     .readonly(self.look.readonly)
@@ -395,7 +412,7 @@ impl RenderOnce for FormTextarea {
             true,
             prefixed(
                 self.prefix,
-                Textarea::new(&self.state)
+                framed(Textarea::new(&self.state), self.look.text_size())
                     .appearance(false)
                     .disabled(self.look.disabled)
                     .readonly(self.look.readonly)
@@ -783,14 +800,16 @@ impl RenderOnce for NumberStepper {
             // `NumberInput` has no read-only mode, so a read-only value is a plain input: no step
             // buttons and no arrow stepping.
             if self.look.readonly {
-                Input::new(&self.state)
+                framed(Input::new(&self.state), self.look.text_size())
+                    .h_full()
                     .appearance(false)
                     .disabled(self.look.disabled)
                     .readonly(true)
                     .when_some(self.label.clone(), |input, label| input.aria_label(label))
                     .into_any_element()
             } else {
-                NumberInput::new(&self.state)
+                framed(NumberInput::new(&self.state), self.look.text_size())
+                    .h_full()
                     .appearance(false)
                     .stepper(true)
                     .disabled(self.look.disabled)

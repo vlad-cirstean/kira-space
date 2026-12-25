@@ -28,6 +28,7 @@ use kira_query::{client, error::error_text};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
@@ -113,7 +114,7 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
             .items_center()
             .justify_center()
             .rounded_full()
-            .text_xs()
+            .text_scale(TextSize::Xs)
             .child(text(letter))
     };
     let drawn = match kind {

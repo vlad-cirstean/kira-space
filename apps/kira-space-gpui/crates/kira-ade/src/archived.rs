@@ -14,6 +14,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
@@ -210,7 +211,10 @@ impl PlanView {
             .px_3()
             .py_2()
             .child(chips)
-            .child(mark("ade-panel-title", div().text_lg().child(text(title))))
+            .child(mark(
+                "ade-panel-title",
+                div().text_scale(TextSize::Lg).child(text(title)),
+            ))
             .child(mark("ade-panel-facts", muted(facts).truncate()))
             .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
             .children(error)

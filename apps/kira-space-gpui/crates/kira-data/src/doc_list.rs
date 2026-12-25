@@ -23,6 +23,7 @@ use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{mark, text};
 
@@ -556,7 +557,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
         .overflow_hidden()
         .bg(colours::BG_ELEVATED.hsla())
         .font_family(mono)
-        .text_sm()
+        .text_scale(TextSize::Sm)
         .child(content);
     mark("document-body", body).into_any_element()
 }
@@ -630,7 +631,7 @@ fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
         .h(px(LINE))
         .px_2()
         .truncate()
-        .text_sm()
+        .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(text(line).highlights(found));
     mark("document-search-preview", element).into_any_element()

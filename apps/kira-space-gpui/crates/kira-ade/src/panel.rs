@@ -20,6 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -523,7 +524,7 @@ impl PlanView {
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
                     ),
             )
-            .children(title.map(|field| div().flex().text_lg().child(field)));
+            .children(title.map(|field| div().flex().text_scale(TextSize::Lg).child(field)));
         div()
             .flex()
             .flex_col()

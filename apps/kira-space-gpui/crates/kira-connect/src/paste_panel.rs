@@ -22,6 +22,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 
@@ -244,6 +245,7 @@ impl PastePanel {
             )
             .child(
                 Textarea::new(&self.input)
+                    .text_size(TextSize::Md.size())
                     .appearance(false)
                     .h(relative(1.0)),
             )
