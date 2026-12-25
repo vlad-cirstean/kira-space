@@ -1,8 +1,9 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
-import { codicon, expect, studioTest, style, test, type UiLocator } from './fixtures';
+import { customScript } from '@workbench/testing/ui/scenarios/scriptFixtures';
+import { codicon, expect, part, studioTest, style, test, type UiLocator } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
-import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
+import { adeV2Control, gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
 import { repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
@@ -20,16 +21,19 @@ const REPO = {
   hidden: false,
 };
 
+// The test answers these itself.
+const OWN: readonly string[] = [
+  IPC.windowsEnsure,
+  IPC.codeWorkspaceListRepos,
+  IPC.customScriptsList,
+];
+
 const SCRIPT = {
-  id: 'script-rail',
+  ...customScript('script-rail', '', 0),
   name: 'Rail script',
   command: 'npm run dev',
   workingDir: '',
   color: 'cyan',
-  collection: '',
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const WORKTREE_LIST_RESULT = {
@@ -77,6 +81,8 @@ test('repo, worktree, script and nav rows and the repo tab share one band ground
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       restoredRepoTabs(REPO.id, [{ kind: 'repo-file', path: 'a.ts' }]),
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
+      // What the Repositories page reads on the way.
+      ...adeV2Control().filter((e) => !OWN.includes(e.channel)),
     ],
   });
   const sky = hueBand('sky');
@@ -159,7 +165,11 @@ test('a colour swatch paints the band its owner wears', async ({ relaunch }) => 
     page.locator(`[data-testid="menu-item-${id}"] [data-testid="menu-swatch"]`);
   await expect(swatchOf('color-red')).toBeVisible();
   expect(await paintOf(swatchOf('color-red'))).toBe(hueBand('red').rest);
-  await expect(swatchOf('color-none')).toHaveClass(/swatch-none/);
+  await expect(
+    page.locator(
+      `[data-testid="menu-item-color-none"] [data-testid="menu-swatch"]${part('swatch-none')}`,
+    ),
+  ).toHaveCount(1);
 });
 
 test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) => {

@@ -325,6 +325,6 @@ pub fn header_button(
         .icon(icon)
         .label(label)
         .tooltip(card)
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::KiraIcon)
 }

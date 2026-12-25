@@ -45,6 +45,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   // Only an input's kind is the web's `type`; other marks use `data-type` for their own values.
   const type = node.attrs?.['data-type'];
   if (type === 'password' || type === 'text') attribs.type = type;
+  if (node.attrs?.['data-inert'] !== undefined) attribs.inert = '';
   const keys = node.attrs?.['data-keyshortcuts'];
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
@@ -80,6 +81,7 @@ const ATTRIBUTES = new Set([
   'aria-keyshortcuts',
   'disabled',
   'label',
+  'inert',
   'aria-label',
   'aria-selected',
   'aria-expanded',

@@ -169,12 +169,20 @@ export async function pasteText(target: UiLocator, text: string): Promise<void> 
 }
 
 /** Whether the topmost element at a viewport point is inside `[data-testid=testid]`. */
-export const insideAt = (page: UiPage, x: number, y: number, testid: string): Promise<boolean> =>
-  webPage(page).evaluate(
+export async function insideAt(
+  page: UiPage,
+  x: number,
+  y: number,
+  testid: string,
+): Promise<boolean> {
+  const driver = otherDriver(page);
+  if (driver) return driver.insideAt(page.locator(`[data-testid="${testid}"]`), x, y);
+  return webPage(page).evaluate(
     ([px, py, id]) =>
       !!document.elementFromPoint(px as number, py as number)?.closest(`[data-testid="${id}"]`),
     [x, y, testid] as const,
   );
+}
 
 export const parentElement = (locator: UiLocator): UiLocator =>
   webLocator(locator).locator('xpath=..');

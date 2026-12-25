@@ -23,6 +23,9 @@ use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
 
+/// Builds the row at an index.
+type Item = Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>;
+
 /// What the keys and the marks read of one row.
 #[derive(Clone, Debug)]
 pub struct ListRow {
@@ -180,6 +183,21 @@ type Render = Rc<dyn Fn(RowCtx, &mut Window, &mut App) -> AnyElement>;
 type OnRow = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type OnToggle = Rc<dyn Fn(usize, bool, &mut Window, &mut App)>;
 type OnMove = Rc<dyn Fn(usize, usize, &mut Window, &mut App)>;
+type OnDragOver = Rc<dyn Fn(&str, &str, &mut Window, &mut App)>;
+type OnDropKey = Rc<dyn Fn(&str, &mut Window, &mut App) -> bool>;
+
+#[derive(Clone)]
+struct DragPreview {
+    over: OnDragOver,
+    drop: OnDropKey,
+}
+
+/// Row ranges an unvirtualized list wraps, each under one mark.
+#[derive(Clone)]
+struct Groups {
+    testid: SharedString,
+    ranges: Rc<Vec<Range<usize>>>,
+}
 
 struct ListState {
     active: Option<SharedString>,
@@ -190,13 +208,14 @@ struct ListState {
     ahead_gen: u64,
     /// The range last reported to `on_visible`.
     visible: Range<usize>,
+    /// The row height of a grouped list, which scrolls itself.
+    plain: Option<Pixels>,
 }
 
 /// A row under the pointer; only its own list takes it.
 #[derive(Clone)]
 struct DraggedRow {
     list: SharedString,
-    index: usize,
     key: SharedString,
     label: SharedString,
 }
@@ -227,6 +246,8 @@ pub struct VirtualList {
     on_visible: Option<OnVisible>,
     sticky: Option<(usize, RenderPinned)>,
     part: Option<SharedString>,
+    groups: Option<Groups>,
+    preview: Option<DragPreview>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -255,6 +276,8 @@ pub fn virtual_list(
         on_visible: None,
         sticky: None,
         part: None,
+        groups: None,
+        preview: None,
     }
 }
 
@@ -263,6 +286,33 @@ impl VirtualList {
     #[must_use]
     pub fn part(mut self, name: impl Into<SharedString>) -> Self {
         self.part = Some(name.into());
+        self
+    }
+
+    /// Draws every row, not only those in view, and puts each range of `groups` under a mark
+    /// named `testid` with `data-group-entry`. For a short list whose sections a spec or a drag
+    /// reads as one box.
+    #[must_use]
+    pub fn grouped(mut self, testid: impl Into<SharedString>, groups: Vec<Range<usize>>) -> Self {
+        self.groups = Some(Groups {
+            testid: testid.into(),
+            ranges: Rc::new(groups),
+        });
+        self
+    }
+
+    /// Lets the host show where a dragged row would land: `over` gets the dragged and the hovered
+    /// key on each move, `drop` the dragged key on release, and answers whether it took the drop.
+    #[must_use]
+    pub fn drag_preview(
+        mut self,
+        over: impl Fn(&str, &str, &mut Window, &mut App) + 'static,
+        drop: impl Fn(&str, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        self.preview = Some(DragPreview {
+            over: Rc::new(over),
+            drop: Rc::new(drop),
+        });
         self
     }
 
@@ -380,7 +430,10 @@ impl RenderOnce for VirtualList {
             ahead: Typeahead::default(),
             ahead_gen: 0,
             visible: 0..0,
+            plain: None,
         });
+        let plain = self.groups.is_some().then_some(self.row_height);
+        state.update(cx, |s, _| s.plain = plain);
         let rows = self.rows;
         let pinned = self.sticky.as_ref().map_or(0, |(max, _)| *max);
         if let Some(handle) = &self.handle {
@@ -393,7 +446,7 @@ impl RenderOnce for VirtualList {
                     if wanted.activate {
                         s.active = Some(wanted.key);
                     }
-                    bring(&s.scroll, &rows, index, pinned);
+                    bring(s, &rows, index, pinned);
                 });
                 if wanted.focus {
                     let row = handle.row_handle(&rows[index].key);
@@ -445,125 +498,192 @@ impl RenderOnce for VirtualList {
                 max,
                 render,
             });
-            let list = uniform_list(
-                ElementId::from((id.clone(), "rows")),
-                rows.len(),
-                move |range, window, cx| {
-                    if let Some(f) = &on_visible
-                        && state.read(cx).visible != range
-                    {
-                        state.update(cx, |s, _| s.visible = range.clone());
-                        let (f, range) = (f.clone(), range.clone());
-                        window.defer(cx, move |window, cx| f(range, window, cx));
-                    }
-                    range
-                        .map(|index| {
-                            let body = render_row(
-                                RowCtx {
-                                    index,
-                                    active: active == Some(index),
-                                    focused,
-                                },
-                                window,
-                                cx,
-                            );
-                            let (state, focus) = (state.clone(), focus.clone());
-                            let (key, disabled) = (rows[index].key.clone(), rows[index].disabled);
-                            let (on_select, on_open) = (on_select.clone(), on_open.clone());
-                            let (report, menu) = (report.clone(), on_menu.clone());
-                            let menu_state = (state.clone(), focus.clone(), key.clone());
-                            let menu_report = report.clone();
-                            let own = report.handle.clone();
-                            let menu_own = own.clone();
-                            let drag = on_reorder.clone().filter(|_| !disabled).map(|f| {
-                                let row = &rows[index];
-                                let dragged = DraggedRow {
-                                    list: testid.clone(),
-                                    index,
-                                    key: row.key.clone(),
-                                    label: row.label.clone().unwrap_or_else(|| row.key.clone()),
-                                };
-                                (f, dragged)
+            let preview = self.preview.clone();
+            let count = rows.len();
+            let shown = state.clone();
+            let item: Item = Rc::new(move |index, window, cx| {
+                let body = render_row(
+                    RowCtx {
+                        index,
+                        active: active == Some(index),
+                        focused,
+                    },
+                    window,
+                    cx,
+                );
+                let (state, focus) = (state.clone(), focus.clone());
+                let (key, disabled) = (rows[index].key.clone(), rows[index].disabled);
+                let (on_select, on_open) = (on_select.clone(), on_open.clone());
+                let (report, menu) = (report.clone(), on_menu.clone());
+                let menu_state = (state.clone(), focus.clone(), key.clone());
+                let menu_report = report.clone();
+                let own = report.handle.clone();
+                let menu_own = own.clone();
+                let drag = on_reorder.clone().filter(|_| !disabled).map(|f| {
+                    let row = &rows[index];
+                    let dragged = DraggedRow {
+                        list: testid.clone(),
+                        key: row.key.clone(),
+                        label: row.label.clone().unwrap_or_else(|| row.key.clone()),
+                    };
+                    (f, dragged)
+                });
+                let dropped = (state.clone(), report.clone(), testid.clone());
+                let (order, preview) = (rows.clone(), preview.clone());
+                let hover = preview
+                    .clone()
+                    .map(|p| (p.over, testid.clone(), key.clone()));
+                let (pressed, pressed_key) = (state.clone(), key.clone());
+                div()
+                    .id(ElementId::from((SharedString::from("row"), index)))
+                    .h(row_height)
+                    .w_full()
+                    .flex_none()
+                    // Before the press focuses the row: a press is not focus from
+                    // outside, and the click selects once.
+                    .capture_any_mouse_down(move |event, _, cx| {
+                        if !disabled && event.button == MouseButton::Left {
+                            pressed.update(cx, |s, _| {
+                                s.active = Some(pressed_key.clone());
                             });
-                            let dropped = (state.clone(), report.clone(), testid.clone());
-                            let (pressed, pressed_key) = (state.clone(), key.clone());
-                            div()
-                                .id(ElementId::from((SharedString::from("row"), index)))
-                                .h(row_height)
-                                .w_full()
-                                // Before the press focuses the row: a press is not focus from
-                                // outside, and the click selects once.
-                                .capture_any_mouse_down(move |event, _, cx| {
-                                    if !disabled && event.button == MouseButton::Left {
-                                        pressed.update(cx, |s, _| {
-                                            s.active = Some(pressed_key.clone());
-                                        });
-                                    }
-                                })
-                                .on_click(move |event, window, cx| {
-                                    if disabled {
-                                        return;
-                                    }
-                                    let row = own.as_ref().and_then(|h| h.row_handle(&key));
-                                    row.as_ref().unwrap_or(&focus).focus(window, cx);
-                                    state.update(cx, |s, _| s.active = Some(key.clone()));
-                                    report.active(&key, window, cx);
-                                    if let Some(f) = &on_select {
-                                        f(index, window, cx);
-                                    }
-                                    if event.click_count() > 1
-                                        && let Some(f) = &on_open
-                                    {
-                                        f(index, window, cx);
-                                    }
-                                })
-                                .on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                                    let Some(f) = &menu else { return };
-                                    if disabled {
-                                        return;
-                                    }
-                                    let (state, focus, key) = &menu_state;
-                                    let row = menu_own.as_ref().and_then(|h| h.row_handle(key));
-                                    row.as_ref().unwrap_or(focus).focus(window, cx);
-                                    state.update(cx, |s, cx| {
-                                        s.active = Some(key.clone());
-                                        cx.notify();
-                                    });
-                                    menu_report.active(key, window, cx);
-                                    f(index, event.position, window, cx);
-                                    cx.stop_propagation();
-                                })
-                                .child(body)
-                                .when_some(drag, |row, (moved, dragged)| {
-                                    let (state, report, list) = dropped;
-                                    row.on_drag(dragged, |dragged, _, _, cx| {
-                                        cx.new(|_| dragged.clone())
-                                    })
-                                    .on_drop(
-                                        move |from: &DraggedRow, window, cx| {
-                                            if from.list != list || from.index == index {
-                                                return;
-                                            }
-                                            report.active(&from.key, window, cx);
-                                            state.update(cx, |s, cx| {
-                                                s.active = Some(from.key.clone());
-                                                cx.notify();
-                                            });
-                                            moved(from.index, index, window, cx);
-                                        },
-                                    )
-                                })
+                        }
+                    })
+                    .on_click(move |event, window, cx| {
+                        if disabled {
+                            return;
+                        }
+                        let row = own.as_ref().and_then(|h| h.row_handle(&key));
+                        row.as_ref().unwrap_or(&focus).focus(window, cx);
+                        state.update(cx, |s, _| s.active = Some(key.clone()));
+                        report.active(&key, window, cx);
+                        if let Some(f) = &on_select {
+                            f(index, window, cx);
+                        }
+                        if event.click_count() > 1
+                            && let Some(f) = &on_open
+                        {
+                            f(index, window, cx);
+                        }
+                    })
+                    .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                        let Some(f) = &menu else { return };
+                        if disabled {
+                            return;
+                        }
+                        let (state, focus, key) = &menu_state;
+                        let row = menu_own.as_ref().and_then(|h| h.row_handle(key));
+                        row.as_ref().unwrap_or(focus).focus(window, cx);
+                        state.update(cx, |s, cx| {
+                            s.active = Some(key.clone());
+                            cx.notify();
+                        });
+                        menu_report.active(key, window, cx);
+                        f(index, event.position, window, cx);
+                        cx.stop_propagation();
+                    })
+                    .child(body)
+                    .when_some(drag, |row, (moved, dragged)| {
+                        let (state, report, list) = dropped;
+                        row.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+                            .on_drop(move |from: &DraggedRow, window, cx| {
+                                if from.list != list {
+                                    return;
+                                }
+                                let taken = preview
+                                    .as_ref()
+                                    .is_some_and(|p| (p.drop)(&from.key, window, cx));
+                                // A preview moves rows under the drag: find it by key.
+                                let at = order.iter().position(|r| r.key == from.key);
+                                let Some(at) = at.filter(|at| taken || *at != index) else {
+                                    return;
+                                };
+                                report.active(&from.key, window, cx);
+                                state.update(cx, |s, cx| {
+                                    s.active = Some(from.key.clone());
+                                    cx.notify();
+                                });
+                                if !taken {
+                                    moved(at, index, window, cx);
+                                }
+                            })
+                    })
+                    .when_some(hover, |row, (over, list, key)| {
+                        row.on_drag_move::<DraggedRow>(move |event, window, cx| {
+                            if !event.bounds.contains(&event.event.position) {
+                                return;
+                            }
+                            let from = event.drag(cx);
+                            if from.list != list || from.key == key {
+                                return;
+                            }
+                            let from = from.key.clone();
+                            over(&from, &key, window, cx);
                         })
-                        .collect()
-                },
-            )
-            .track_scroll(&scroll)
-            .size_full();
-            match band {
-                Some(band) => list.with_decoration(band),
-                None => list,
+                    })
+                    .into_any_element()
+            });
+            let report_visible = move |range: Range<usize>, window: &mut Window, cx: &mut App| {
+                if let Some(f) = &on_visible
+                    && shown.read(cx).visible != range
+                {
+                    shown.update(cx, |s, _| s.visible = range.clone());
+                    let f = f.clone();
+                    window.defer(cx, move |window, cx| f(range, window, cx));
+                }
+            };
+            if let Some(groups) = &self.groups {
+                report_visible(0..count, window, cx);
+                let mut drawn = Vec::new();
+                let mut index = 0;
+                while index < count {
+                    match groups.ranges.iter().find(|r| r.start == index) {
+                        Some(range) => {
+                            let end = range.end.clamp(index + 1, count);
+                            let rows: Vec<AnyElement> =
+                                (index..end).map(|i| item(i, window, cx)).collect();
+                            let entry = div().flex().flex_col().flex_none().children(rows);
+                            drawn.push(
+                                mark(groups.testid.clone(), entry)
+                                    .data("group-entry", "true")
+                                    .into_any_element(),
+                            );
+                            index = end;
+                        }
+                        None => {
+                            drawn.push(item(index, window, cx));
+                            index += 1;
+                        }
+                    }
+                }
+                let base = scroll.0.borrow().base_handle.clone();
+                div()
+                    .id(ElementId::from((id.clone(), "rows")))
+                    .flex()
+                    .flex_col()
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&base)
+                    .children(drawn)
+                    .thumbs_of(&base)
+                    .into_any_element()
+            } else {
+                let list = uniform_list(
+                    ElementId::from((id.clone(), "rows")),
+                    count,
+                    move |range, window, cx| {
+                        report_visible(range.clone(), window, cx);
+                        range.map(|index| item(index, window, cx)).collect()
+                    },
+                )
+                .track_scroll(&scroll)
+                .size_full();
+                match band {
+                    Some(band) => list.with_decoration(band),
+                    None => list,
+                }
+                .thumbs_of(&scroll)
+                .into_any_element()
             }
-            .thumbs_of(&scroll)
         };
 
         let handlers = KeyContext {
@@ -613,7 +733,21 @@ impl RenderOnce for VirtualList {
 }
 
 /// Scrolls row `index` into view, below the ancestors the band would pin over it.
-fn bring(scroll: &UniformListScrollHandle, rows: &[ListRow], index: usize, pinned: usize) {
+fn bring(state: &ListState, rows: &[ListRow], index: usize, pinned: usize) {
+    let scroll = &state.scroll;
+    if let Some(height) = state.plain {
+        let handle = scroll.0.borrow().base_handle.clone();
+        let view = handle.bounds().size.height;
+        let top = height * index as f32;
+        let mut offset = handle.offset();
+        if top + offset.y < Pixels::ZERO {
+            offset.y = -top;
+        } else if top + height + offset.y > view {
+            offset.y = view - top - height;
+        }
+        handle.set_offset(offset);
+        return;
+    }
     let over = rows.get(index).map_or(0, |row| row.depth.min(pinned));
     scroll.scroll_to_item_with_offset(index, ScrollStrategy::Nearest, over);
 }
@@ -684,7 +818,7 @@ impl KeyContext {
         if menu_key && let (Some(index), Some(f)) = (active, &self.on_menu) {
             let at = {
                 let s = self.state.read(cx);
-                bring(&s.scroll, rows, index, self.pinned);
+                bring(s, rows, index, self.pinned);
                 let handle = s.scroll.0.borrow().base_handle.clone();
                 let bounds = handle.bounds();
                 let below = self.row_height * (index + 1) as f32 + handle.offset().y;
@@ -760,7 +894,7 @@ impl KeyContext {
         self.report.active(&key, window, cx);
         self.state.update(cx, |s, cx| {
             s.active = Some(key);
-            bring(&s.scroll, &self.rows, index, self.pinned);
+            bring(s, &self.rows, index, self.pinned);
             cx.notify();
         });
     }

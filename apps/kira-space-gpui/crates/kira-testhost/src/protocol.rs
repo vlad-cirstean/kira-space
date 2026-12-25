@@ -134,6 +134,9 @@ pub(crate) struct Open {
     pub(crate) timezone: Option<String>,
     /// A BCP 47 tag; `en-US` when absent.
     pub(crate) locale: Option<String>,
+    /// The app takes itself to run on macOS, so it shows and binds the Mac's shortcuts.
+    #[serde(default)]
+    pub(crate) mac: bool,
     #[serde(rename = "windowKey")]
     pub(crate) window_key: Option<String>,
     /// Gives the window a renderer, so that `screenshot` can draw it.

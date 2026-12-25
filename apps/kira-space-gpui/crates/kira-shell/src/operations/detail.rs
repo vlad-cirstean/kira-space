@@ -322,6 +322,7 @@ impl OpsPanel {
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
             let button = self.copy_button(
                 "op-copy",
+                Some(&id),
                 command,
                 common::COPY_COMMAND_LABEL,
                 workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
@@ -367,20 +368,24 @@ impl OpsPanel {
         }
     }
 
-    /// A copy button that says what it copied.
+    /// A copy button that says what it copied. One on a row, named by `row`, also shows the check.
     fn copy_button(
         &self,
         testid: &'static str,
+        row: Option<&str>,
         value: String,
         label: kira_i18n::message::Message,
         done: kira_i18n::message::Message,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let copy = cx.listener(move |this: &mut Self, (), _, cx| {
-            this.copy(value.clone(), done, cx);
+        let copied = row.is_some() && self.copied.as_deref() == row;
+        let row = row.map(str::to_owned);
+        let copy = cx.listener(move |this: &mut Self, (), _, cx| match &row {
+            Some(id) => this.copy_command(id.clone(), value.clone(), cx),
+            None => this.copy(value.clone(), done, cx),
         });
         action_button(testid)
-            .icon("copy")
+            .icon(if copied { "check" } else { "copy" })
             .name(t(cx, label, &[]))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Inline)
@@ -459,6 +464,7 @@ impl OpsPanel {
                 .unwrap_or_default();
             let copy = self.copy_button(
                 "op-detail-copy-command",
+                None,
                 command.clone(),
                 common::COPY_COMMAND_LABEL,
                 workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
@@ -477,6 +483,7 @@ impl OpsPanel {
         if let Some(error) = record.error.clone().filter(|e| !e.is_empty()) {
             let copy = self.copy_button(
                 "op-detail-copy-error",
+                None,
                 error.clone(),
                 workbench::OP_LOG_COPY_ERROR_LABEL,
                 workbench::OP_LOG_COPIED_ERROR_ANNOUNCE,
@@ -564,7 +571,7 @@ impl OpsPanel {
                     .size(ButtonSize::Status)
                     .on_press(move |w, cx| run(&(), w, cx));
                 if let Some(icon) = row.icon.clone() {
-                    button = button.icon(icon);
+                    button = button.icon(icon).icon_size(lengths::T_MD);
                 }
                 button
             });

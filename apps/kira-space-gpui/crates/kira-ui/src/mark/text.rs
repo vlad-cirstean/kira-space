@@ -139,6 +139,11 @@ impl Element for MarkedText {
             },
             align: style.text_align,
         };
+        // Noted before painting: a list shapes rows past its view that it never paints.
+        record::note(&self.content);
+        if self.caps {
+            record::note(&self.content.to_uppercase());
+        }
         let (layout, ()) = self.inner.request_layout(id, inspector_id, window, cx);
         (layout, shaped)
     }
@@ -154,6 +159,7 @@ impl Element for MarkedText {
     ) -> Self::PrepaintState {
         self.inner
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
+        record::note(&self.inner.layout().text());
         let mut out = Vec::new();
         for (testid, set) in &self.marked_ranges {
             for (range, at) in range_bounds(self.inner.layout(), set) {
@@ -183,10 +189,6 @@ impl Element for MarkedText {
         } else {
             self.content.clone()
         };
-        // A truncated text is measured in full too, in the case it is drawn in.
-        record::note(&self.content);
-        record::note(&drawn);
-        record::note(&shown);
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
         let mut runs = runs(self.content.len(), style.color, &self.highlights);
@@ -216,6 +218,7 @@ impl Element for MarkedText {
                 field: false,
                 font: Some(style.font.clone()),
                 ink: None,
+                align: style.align,
             });
             record::end();
         }
@@ -228,6 +231,7 @@ impl Element for MarkedText {
             field: false,
             font: Some(style.font.clone()),
             ink: ink(self.inner.layout(), bounds, style.align),
+            align: style.align,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
         });

@@ -3,7 +3,7 @@
 use std::future::Future;
 use std::rc::Rc;
 
-use gpui::Context;
+use gpui::{App, Context};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::log::{LogLine, LogLines, log_lines};
 
@@ -26,8 +26,6 @@ pub struct LogTail {
     early: Vec<TailChunk>,
     truncated: bool,
     error: Option<String>,
-    /// Whether the reader scrolled away from the newest line.
-    scrolled_up: bool,
 }
 
 impl LogTail {
@@ -86,30 +84,16 @@ impl LogTail {
         }
     }
 
-    /// The wrapped view of the log, following its tail until the reader scrolls up. `select` finds
-    /// this tail in the view that draws it.
-    pub fn view<V: 'static>(
-        &self,
-        testid: &'static str,
-        select: fn(&mut V) -> &mut Self,
-        cx: &mut Context<V>,
-    ) -> LogLines {
-        let weak = cx.weak_entity();
+    /// The wrapped view of the log: it opens at its start and follows the tail while the reader
+    /// is there.
+    pub fn view(&self, testid: &'static str, cx: &App) -> LogLines {
         let mut log = log_lines(
             testid,
             self.lines.clone(),
             t(cx, common::NO_OUTPUT_EMPTY_HINT, &[]),
             t(cx, docker::LOGS_JUMP_TO_LATEST_LABEL, &[]),
         )
-        .wrap(true)
-        .follow(!self.scrolled_up)
-        .on_follow_change(move |follow, _, cx| {
-            weak.update(cx, |this, cx| {
-                select(this).scrolled_up = !follow;
-                cx.notify();
-            })
-            .ok();
-        });
+        .wrap(true);
         if self.truncated {
             log = log.truncated(t(cx, common::TRUNCATED_STATUS, &[]));
         }

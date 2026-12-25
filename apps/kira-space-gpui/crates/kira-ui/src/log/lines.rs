@@ -40,14 +40,22 @@ pub struct LogLine {
 
 impl LogLine {
     pub fn new(id: u64, stream: &str, line: impl Into<SharedString>) -> Self {
+        let mut text: SharedString = line.into();
+        // A chunk ends with its newline; the row is the line without it.
+        if let Some(line) = text.strip_suffix('\n') {
+            text = line.to_owned().into();
+        }
         Self {
             id,
-            text: line.into(),
+            text,
             stream: stream.to_owned().into(),
             ts: None,
         }
     }
 }
+
+/// The most lines a wrapped log measures at once.
+const MEASURED_LINES: usize = 5_000;
 
 type OnFollow = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
@@ -503,7 +511,12 @@ impl LogLines {
                 list.clone()
             }
             None => {
-                let list = ListState::new(0, ListAlignment::Top, px(200.0));
+                let mut list = ListState::new(0, ListAlignment::Top, px(200.0));
+                // Unmeasured lines have no height, so the scroll's end would fall short. Past
+                // this many, measuring every line at a new width costs more than it gives.
+                if lines.len() <= MEASURED_LINES {
+                    list = list.measure_all();
+                }
                 list.set_follow_mode(FollowMode::Tail);
                 list.splice(0..0, lines.len());
                 if follow.is_none() && !lines.is_empty() {
@@ -699,6 +712,19 @@ impl RenderOnce for LogLines {
             .focus(&focus)
             .flag("following", following);
         // A wrapped list keeps its own offset.
-        if wraps { marked } else { marked.scroll(&base) }
+        match wrapped {
+            Some(list) => {
+                let view = list.viewport_bounds().size;
+                let top = -list.scroll_px_offset_for_scrollbar().y;
+                let height = view.height + list.max_offset_for_scrollbar().y;
+                marked.scroll_at(
+                    0.0,
+                    f64::from(top),
+                    f64::from(view.width),
+                    f64::from(height),
+                )
+            }
+            None => marked.scroll(&base),
+        }
     }
 }

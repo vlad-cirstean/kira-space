@@ -33,11 +33,16 @@ export interface UiFixturesOptions {
   readonly deviceScaleFactor?: number;
   /** Playwright's `locale`; browser default when unset. */
   readonly locale?: string;
+  /** Runs the app as on macOS where the driver's host is another system; the web run's browser
+   * reports macOS by itself. */
+  readonly mac?: boolean;
   readonly prepare?: (page: Page) => Promise<void>;
 }
 
 export interface UiFixturesConfig<TExtra extends object, TOptions extends UiFixturesOptions> {
   readonly distDir: string;
+  /** `UiFixturesOptions.mac` for every launch. */
+  readonly mac?: boolean;
   /** Called, and must resolve, before `relaunch()`'s one navigation; returns `KiraApp`'s extra
    * fields beyond `window`. */
   readonly installMocks: (page: Page, options: TOptions | undefined) => Promise<TExtra>;
@@ -241,6 +246,7 @@ export function createUiFixtures<
           windowKey: 'main',
           timezone: options?.timezoneId,
           locale: options?.locale,
+          mac: options?.mac ?? config.mac,
           pixels: LOOK_PICTURES,
         });
         await session.page.waitForSelector(readySelector);

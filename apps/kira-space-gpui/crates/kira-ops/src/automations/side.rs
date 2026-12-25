@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    IntoElement, ParentElement as _, Pixels, Point, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
@@ -99,6 +99,14 @@ enum Draw {
 
 const ASK_AGAIN_MS: i64 = 60_000;
 
+/// Where a script dragged into another collection shows until it is dropped.
+#[derive(Clone, PartialEq)]
+struct Preview {
+    id: String,
+    into: String,
+    before: Option<String>,
+}
+
 struct NextFire {
     /// Cron and zone.
     key: (String, String),
@@ -118,6 +126,7 @@ pub(crate) struct SidePanel {
     list: ListHandle,
     keys: Vec<SharedString>,
     items: Vec<Item>,
+    preview: Option<Preview>,
     selected: Option<String>,
     renaming: Option<(String, Entity<InlineEdit>)>,
     error: Option<String>,
@@ -169,6 +178,7 @@ impl SidePanel {
             list: ListHandle::keeping_scroll(),
             keys: Vec::new(),
             items: Vec::new(),
+            preview: None,
             selected: None,
             renaming: None,
             error: None,
@@ -764,13 +774,16 @@ impl SidePanel {
         let all = state.scripts(cx);
         let empty = panel_is_empty(all, state.problems(cx));
         let live = live_by_script(state.runs());
-        let visible = panel_rows(
+        let mut visible = panel_rows(
             all,
             &collections,
             state.problems(cx),
             &self.query,
             &self.collapsed,
         );
+        if let Some(preview) = &self.preview {
+            show_preview(&mut visible, preview);
+        }
 
         self.keys.clear();
         self.items.clear();
@@ -973,6 +986,38 @@ impl SidePanel {
         }
     }
 
+    /// A script held over another collection previews there; over its own it goes back.
+    fn drag_over(&mut self, from: &str, over: &str, cx: &mut Context<Self>) {
+        if !self.query.trim().is_empty() {
+            return;
+        }
+        let Some(Item::Script { id, collection }) = self.item(from).cloned() else {
+            return;
+        };
+        let spot = match self.item(over) {
+            Some(Item::Script {
+                id: target,
+                collection: into,
+            }) if *into != collection => Some((into.clone(), Some(target.clone()))),
+            Some(Item::Group { name, .. }) if *name != collection => Some((name.clone(), None)),
+            _ => None,
+        };
+        let next = spot.map(|(into, before)| Preview { id, into, before });
+        if next != self.preview {
+            self.preview = next;
+            cx.notify();
+        }
+    }
+
+    fn drop_preview(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(preview) = self.preview.take() else {
+            return false;
+        };
+        self.move_script(&preview.id, &preview.into, preview.before, cx);
+        cx.notify();
+        true
+    }
+
     fn tree(&mut self, rows: Vec<ListRow>, draws: Vec<Draw>, cx: &mut Context<Self>) -> AnyElement {
         let tall = draws
             .iter()
@@ -1031,7 +1076,22 @@ impl SidePanel {
         });
         let open = at_row(|this, key, cx| this.open(key, cx));
         let (toggle, menu, reorder) = (panel.clone(), panel.clone(), panel.clone());
+        let (over, dropped) = (panel.clone(), panel.clone());
+        let groups = group_ranges(&rows);
         let list = virtual_list("virtual-list", Rc::new(rows), height, render)
+            .grouped("script-group-entry", groups)
+            .part("script-list")
+            .drag_preview(
+                move |from, to, _, cx| {
+                    over.update(cx, |this, cx| this.drag_over(from, to, cx))
+                        .ok();
+                },
+                move |_, _, cx| {
+                    dropped
+                        .update(cx, |this, cx| this.drop_preview(cx))
+                        .unwrap_or(false)
+                },
+            )
             .tree(true)
             .handle(&self.list)
             .on_select(select)
@@ -1059,16 +1119,67 @@ impl SidePanel {
                     .update(cx, |this, cx| this.reorder(from, to, cx))
                     .ok();
             });
-        mark(
-            "script-list",
-            div()
-                .key_context(Scope::Tree.key_context().unwrap_or_default())
-                .size_full()
-                .on_action(cx.listener(Self::chord))
-                .child(list),
-        )
-        .into_any_element()
+        div()
+            .key_context(Scope::Tree.key_context().unwrap_or_default())
+            .size_full()
+            .on_action(cx.listener(Self::chord))
+            .child(list)
+            .into_any_element()
     }
+}
+
+/// Moves the dragged script's row to where the preview puts it. A closed collection shows no
+/// rows, so nothing moves.
+fn show_preview(rows: &mut Vec<PanelRow<'_>>, preview: &Preview) {
+    let is = |row: &PanelRow<'_>, id: &str| matches!(row, PanelRow::Script { script, .. } if script.id == id);
+    let header = rows
+        .iter()
+        .position(|row| matches!(row, PanelRow::Group { name, .. } if *name == preview.into));
+    if !preview.into.is_empty()
+        && !header.is_some_and(|at| matches!(rows[at], PanelRow::Group { open: true, .. }))
+    {
+        return;
+    }
+    let Some(from) = rows.iter().position(|row| is(row, &preview.id)) else {
+        return;
+    };
+    let mut row = rows.remove(from);
+    if let PanelRow::Script { depth, .. } = &mut row {
+        *depth = usize::from(!preview.into.is_empty());
+    }
+    let before = preview.before.as_deref();
+    let at = before
+        .and_then(|id| rows.iter().position(|row| is(row, id)))
+        .unwrap_or_else(|| {
+            let first = header
+                .and_then(|_| {
+                    rows.iter().position(
+                        |row| matches!(row, PanelRow::Group { name, .. } if *name == preview.into),
+                    )
+                })
+                .map_or(0, |at| at + 1);
+            let depth = usize::from(!preview.into.is_empty());
+            first
+                + rows[first..]
+                    .iter()
+                    .take_while(
+                        |row| matches!(row, PanelRow::Script { depth: d, .. } if *d == depth),
+                    )
+                    .count()
+        });
+    rows.insert(at, row);
+}
+
+/// Each collection's header and runs, as one range of rows.
+fn group_ranges(rows: &[ListRow]) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    for (at, row) in rows.iter().enumerate() {
+        if row.key.starts_with("group:") {
+            let runs = rows[at + 1..].iter().take_while(|r| r.depth > 0).count();
+            out.push(at..at + 1 + runs);
+        }
+    }
+    out
 }
 
 /// The whole row, under the test id and band of what it shows.
@@ -1213,11 +1324,7 @@ fn script_row(
         .data("nav-key", key.clone())
         .data(
             "hue",
-            if hue.is_some() {
-                script.color.clone()
-            } else {
-                String::new()
-            },
+            kira_core::view::hue::resolved(&script.color).to_owned(),
         )
         .into_any_element()
 }
@@ -1269,7 +1376,10 @@ fn broken_row(
             common::CONFIG_FORM_UNREADABLE_STATUS,
             &[],
         ))));
-    mark(testid, el).focus(focus).into_any_element()
+    mark(testid, el)
+        .focus(focus)
+        .data("nav-key", key.clone())
+        .into_any_element()
 }
 
 fn group_row(
@@ -1316,16 +1426,21 @@ fn group_row(
                     .ok();
             })
             .child(
-                div()
-                    .flex_1()
-                    .truncated(Truncate::End)
-                    .child(text(name.to_owned())),
+                mark(
+                    "script-group-toggle",
+                    div()
+                        .flex_1()
+                        .truncated(Truncate::End)
+                        .child(text(name.to_owned())),
+                )
+                .role(Role::Button, name.to_owned()),
             )
         }
     };
     el = el.child(muted(text(count.to_string())).flex_none());
     mark(testid, el)
         .focus(focus)
+        .data("nav-key", key.clone())
         .data("name", name.to_owned())
         .into_any_element()
 }
@@ -1348,6 +1463,9 @@ impl PanelSearch for SidePanel {
 
 impl Render for SidePanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.preview.is_some() && !cx.has_active_drag() {
+            self.preview = None;
+        }
         let (rows, draws, empty) = self.rows(cx);
         let live = self
             .store
@@ -1410,9 +1528,6 @@ impl Render for SidePanel {
             state.into_any_element()
         } else {
             let mut column = div().flex().flex_col().size_full();
-            if let Some(field) = self.search.field("tree-search", cx) {
-                column = column.child(field);
-            }
             if let Some(error) = error {
                 column = column.child(error);
             }
@@ -1433,11 +1548,13 @@ impl Render for SidePanel {
                 )
                 .child(body),
         );
+        let field = self.search.field("tree-search", cx).filter(|_| !empty);
         let body = div()
             .flex()
             .flex_col()
             .size_full()
             .child(self.restore.clone())
+            .children(field)
             .child(div().flex_1().min_h_0().child(body))
             .child(self.running.clone());
         panel_search(
