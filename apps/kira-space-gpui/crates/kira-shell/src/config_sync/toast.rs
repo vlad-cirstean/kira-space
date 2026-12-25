@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, Subscription,
+    Styled as _, Subscription, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::slices::SliceWindow;
