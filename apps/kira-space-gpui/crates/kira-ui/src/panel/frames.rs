@@ -1,6 +1,7 @@
 //! Panel, view bar, status bar, settings frame, workbench frame and find bar: layout pieces that
 //! take slots and plain data.
 
+use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -307,7 +308,11 @@ impl RenderOnce for SettingsFrame {
                     .selected(on),
             );
         }
-        let mut frame = div().flex().size_full().bg(colours::BG.hsla()).child(nav);
+        let mut frame = div()
+            .flex()
+            .size_full()
+            .bg(colours::BG.hsla())
+            .child(nav.thumbs());
         if let Some(content) = self.content {
             frame = frame.child(
                 div()
@@ -316,7 +321,8 @@ impl RenderOnce for SettingsFrame {
                     .min_w_0()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(content),
+                    .child(content)
+                    .thumbs(),
             );
         }
         mark(self.testid, frame)

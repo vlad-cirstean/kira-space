@@ -14,6 +14,7 @@
 //!   the first 700 ms.
 //! - Resizable: handles on the right and bottom edge; the dialog grows from its centre.
 
+use crate::ThumbsOf as _;
 use gpui::ScrollHandle;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -398,7 +399,8 @@ impl RenderOnce for Dialog {
                                     .p(px(lengths::S_4))
                             }
                         })
-                        .children(self.body),
+                        .children(self.body)
+                        .thumbs_of(&scroll),
                 )
                 .data("slot", "dialog-body")
                 .scroll(&scroll),

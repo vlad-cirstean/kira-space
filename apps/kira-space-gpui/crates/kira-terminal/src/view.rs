@@ -1228,7 +1228,8 @@ impl Render for TerminalView {
             .on_mouse_up(MouseButton::Right, cx.listener(Self::mouse_up))
             .on_mouse_up(MouseButton::Middle, cx.listener(Self::mouse_up))
             .on_scroll(cx.listener(Self::wheel))
-            .child(mark("terminal-screen", screen));
+            // The web's xterm root, for a spec.
+            .child(mark("terminal", mark("terminal-screen", screen)));
         let footer = self.footer(cx);
         let menu = self.menu.clone().map(|(at, link)| {
             let view = cx.entity();

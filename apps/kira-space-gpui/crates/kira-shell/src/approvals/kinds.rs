@@ -1,5 +1,6 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use kira_ui::ScrollThumbs as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -3234,7 +3235,8 @@ impl Preview {
                     }
                 },
             ))
-            .child(body);
+            .child(body)
+            .thumbs();
         mark("db-mcp-preview-table", scroll).into_any_element()
     }
 
@@ -3285,7 +3287,8 @@ impl Preview {
             .max_h(px(320.0))
             .overflow_y_scroll()
             .font_family("JetBrains Mono")
-            .child(text(value));
+            .child(text(value))
+            .thumbs();
         let me = cx.weak_entity();
         Some(
             point_popover("db-mcp-preview-cell", at)

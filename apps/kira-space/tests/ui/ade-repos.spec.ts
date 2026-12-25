@@ -45,7 +45,7 @@ test('the ADE empty state opens the Repositories page', async ({ relaunch }) => 
   await empty.window.locator(t('ade-import')).click();
   await expect(empty.window.locator(t('ade-repos'))).toBeVisible();
   await expect(empty.window.locator(t('ade-shell'))).toBeVisible();
-  await expect(empty.window.locator(t('ade-tab-repos'))).toHaveAttribute('data-state', 'active');
+  await expect(empty.window.locator(t('ade-tab-repos'))).toHaveAttribute('aria-selected', 'true');
 });
 
 test('a Git repo row menu opens the page on that repo', async ({ relaunch }) => {
@@ -68,7 +68,7 @@ test('the Git start screen import opens the Repositories page', async ({ relaunc
   });
   await page.locator(t('git-start-import')).click();
   await expect(page.locator(t('ade-repos'))).toBeVisible();
-  await expect(page.locator(t('ade-tab-repos'))).toHaveAttribute('data-state', 'active');
+  await expect(page.locator(t('ade-tab-repos'))).toHaveAttribute('aria-selected', 'true');
 });
 
 test('the Git panel has no repositories button', async ({ relaunch }) => {
@@ -213,7 +213,10 @@ test('contract: hiding from the repo head sends SetRepoHidden and the nav row tu
 test('contract: folder Hide all sends SetFolderHidden', async ({ relaunch }) => {
   const fx = adeFixture<ReposFx>('repos');
   const folder = contract<FolderFx>('repos-hidden', 'AdeTaskService.SetFolderHidden');
-  const { window: page, control } = await openFolders(relaunch);
+  const { window: page, control } = await openPage(relaunch, [
+    { channel: IPC.adeTaskSetFolderHidden, response: folder },
+  ]);
+  await page.locator(t('ade-repos-tab-folders')).click();
   await page.locator(t('ade-repos-folder-hide')).first().click();
   await expect.poll(() => calls(control, IPC.adeTaskSetFolderHidden)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskSetFolderHidden)[0]?.args).toEqual({

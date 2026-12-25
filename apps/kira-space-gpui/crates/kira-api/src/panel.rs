@@ -701,13 +701,9 @@ impl CollectionsPanel {
                 let state = empty_state(t(cx, studio::API_COLLECTIONS_EMPTY, &[]))
                     .description(t(cx, studio::API_COLLECTIONS_EMPTY_HINT, &[]))
                     .icon("folder-library")
-                    .fill(true);
-                column = column.child(
-                    div()
-                        .flex_1()
-                        .min_h_0()
-                        .child(mark("collections-empty", div().size_full().child(state))),
-                );
+                    .fill(true)
+                    .testid("collections-empty");
+                column = column.child(div().flex_1().min_h_0().child(state));
             }
             return column.child(self.problems.clone()).into_any_element();
         }

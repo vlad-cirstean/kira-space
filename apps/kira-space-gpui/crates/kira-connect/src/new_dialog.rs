@@ -217,6 +217,7 @@ impl Render for NewDialog {
             move |_: &mut Window, cx: &mut gpui::App| dialogs.update(cx, |d, cx| d.close_new(cx))
         };
         let mut view = frame("new-connection-dialog", title, cx)
+            .close_testid("new-connection-close")
             .size(DialogSize::Xxl)
             .fixed_height(true)
             .dirty(dirty)

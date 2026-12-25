@@ -128,7 +128,8 @@ async function readBox(e: UiLocator, category: string | undefined) {
     rows: rows.length,
     height: box.height,
     content: children.reduce((h, c) => h + (c?.height ?? 0), 0),
-    rowLefts: [...new Set(rows.map((r) => Math.round(r?.x ?? 0) - Math.round(box.x)))],
+    // Round the offset, not each edge: a column starting on a fraction of a pixel is not an indent.
+    rowLefts: [...new Set(rows.map((r) => Math.round((r?.x ?? 0) - box.x)))],
     rowInColumn: rows.every((r) => (r?.x ?? 0) >= box.x && (r ? r.x + r.width : 0) <= right),
     headLeft: Math.round((head?.x ?? 0) - box.x),
     headTop: Math.round((head?.y ?? 0) - box.y),
@@ -171,6 +172,9 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     status: i % 2 ? 'open' : 'merged',
     repo: 'api',
     source: 'git',
+    // Whole rows: the wire's decoder refuses one with fields left out.
+    sessionId: '',
+    createdAt: 1_000,
   }));
   const others = artifacts.filter((a) => a.category !== 'changeRequest');
   const { window: page } = await openPlan(

@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/scrollbars.spec.ts",
+      "old": "468db9195f845f0ada8741de0bacf313684a1785",
+      "new": "f49e68b17a4034e8f1c15d6e1bac2337b92d48f3",
+      "reason": "GPUI draws scroll thumbs: the nested case runs there on two real scrollers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/scrollbars.ts",
+      "old": "e6404c6a42d6abd1a982c3bdaff27c84936df3c2",
+      "new": "8c13067c6d6567ce9d15d4efa212e159afdc6d71",
+      "reason": "GPUI draws scroll thumbs: the nested case runs there on two real scrollers"
+    }
+  ]
+}

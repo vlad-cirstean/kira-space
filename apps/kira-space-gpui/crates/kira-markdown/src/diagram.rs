@@ -1,5 +1,6 @@
 //! One Mermaid diagram: drawn off the UI thread, or the parser's message above the source.
 
+use kira_ui::ScrollThumbs as _;
 use std::sync::Arc;
 
 use gpui::{
@@ -160,7 +161,8 @@ impl Render for Diagram {
                     .overflow_x_scroll()
                     .relative()
                     .child(mark("diagram-svg", div().flex_none().child(picture)))
-                    .children(RECORDING.then(|| shapes.element()));
+                    .children(RECORDING.then(|| shapes.element()))
+                    .thumbs();
                 mark(format!("{prefix}-diagram"), scroller)
                     .role(Role::Figure, region(cx))
                     .data("diagram-type", self.kind.clone())

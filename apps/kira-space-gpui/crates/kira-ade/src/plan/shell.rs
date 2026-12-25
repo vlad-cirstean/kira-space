@@ -242,6 +242,7 @@ where
     let body = div()
         .id(testid)
         .role(Role::Tab)
+        .aria_selected(on)
         .focusable()
         .tab_stop(true)
         .px_3()

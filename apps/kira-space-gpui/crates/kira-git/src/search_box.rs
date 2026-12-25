@@ -14,6 +14,7 @@ use kira_git_state::search_state::{CommitHit, MIN_TAIL_QUERY_LENGTH, RefHit, Sea
 use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
 use kira_ui::icon::icon;
@@ -623,7 +624,8 @@ impl SearchBox {
             .max_h(px(PANEL_MAX_HEIGHT))
             .overflow_y_scroll()
             .child(list)
-            .children(self.footers(cx));
+            .children(self.footers(cx))
+            .thumbs();
         Some(mark("search-results", body).into_any_element())
     }
 }

@@ -833,7 +833,7 @@ impl Render for Editor {
                 .children(native),
         )
         .focus(&self.state.focus_handle(cx))
-        .role(Role::MultilineTextInput, "");
+        .role(Role::MultilineTextInput, self.options.label.clone());
         // The editing keys sit on the document alone, so none edits it from the find input.
         let document = div()
             .flex_1()

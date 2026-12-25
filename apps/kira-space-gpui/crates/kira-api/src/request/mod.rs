@@ -15,10 +15,11 @@ use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, Global, InteractiveElement as _,
     IntoElement as _, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, WeakEntity, Window, div,
+    Styled as _, Subscription, Task, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
@@ -32,9 +33,9 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_studio::api::request::HttpState;
+use kira_ui::controls::BadgeVariant;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge::{COLLECTIONS_SERVICE_LIST, CollectionsItemArgs};
 use kira_wire::model::TabRecord;
@@ -42,7 +43,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 pub(crate) use chrome::{
-    Frame, Head, RequestChrome, bar_row, plain_bar, remove_button, tool_button,
+    Frame, Head, RequestChrome, bar_row, chip_box, picker_trigger, plain_bar, remove_button,
+    tool_button,
 };
 pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost};
@@ -68,18 +70,23 @@ pub(crate) fn tone_chip(
     label: String,
     meaning: String,
 ) -> AnyElement {
-    let colour = match tone {
-        "ok" => colours::OK,
-        "info" => colours::INFO,
-        "warn" => colours::WARN,
-        _ => colours::ERROR,
+    let variant = match tone {
+        "ok" => BadgeVariant::Ok,
+        "info" => BadgeVariant::Info,
+        "warn" => BadgeVariant::Warn,
+        _ => BadgeVariant::Error,
     };
-    let chip = div()
+    let (fill, colour) = variant.colours();
+    let chip = chip_box()
+        .text_color(colour)
+        .when_some(fill, |el, fill| el.bg(fill))
         .id(SharedString::from(format!("{testid}-chip")))
-        .text_color(colour.hsla())
         .child(text(label))
         .tooltip(tooltip_of(tooltip_card(SharedString::from(meaning))));
-    mark(testid, chip).data("tone", tone).into_any_element()
+    mark(testid, chip)
+        .data("tone", tone)
+        .font_data()
+        .into_any_element()
 }
 
 /// What the strip, the close question and the saved tabs read about each request view.

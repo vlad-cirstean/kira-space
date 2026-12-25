@@ -1,5 +1,6 @@
 //! One step of a proof: its description, its read-only query and its result.
 
+use kira_ui::ThumbsOf as _;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -467,6 +468,7 @@ impl StepView {
             .overflow_y_scroll()
             .track_scroll(scroll)
             .children(rows)
+            .thumbs_of(scroll)
             .into_any_element()
     }
 

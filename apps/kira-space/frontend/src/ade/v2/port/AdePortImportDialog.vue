@@ -149,7 +149,7 @@ const stateVariant = { new: 'ok', same: 'default', conflict: 'warn', skipped: 'd
             :class="[VIRTUAL_ROW_CLASS, 'flex flex-col gap-1 p-2']"
             :style="{ transform: `translateY(${vi.start}px)` }"
             :data-testid="`ade-port-item-${item.id}`"
-            :data-state="item.state"
+            :data-item-state="item.state"
           >
             <div class="flex items-center gap-2">
               <Checkbox

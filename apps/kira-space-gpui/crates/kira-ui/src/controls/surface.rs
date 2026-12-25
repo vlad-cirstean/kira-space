@@ -4,12 +4,14 @@
 //! palette and own spacing and carry no variant or state values; these draw the web's recipes from
 //! tokens and keep the mark values a spec reads.
 
+use crate::ScrollThumbs as _;
 use std::panic::Location;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -260,7 +262,8 @@ impl RenderOnce for EmptyState {
             .text_center()
             .when(self.fill, |el| el.size_full())
             .when_some(media, |el, media| {
-                el.child(div().text_color(colours::FG_MUTED.hsla()).child(media))
+                let media = div().text_color(colours::FG_SUBTLE.hsla()).child(media);
+                el.child(mark("empty-icon", media).data("slot", "empty-icon"))
             })
             .child(
                 div()
@@ -285,12 +288,11 @@ impl RenderOnce for EmptyState {
         } else {
             el.into_any_element()
         };
-        // A spinner not yet shown answers to no name of its own.
-        let el = match self.testid.filter(|_| !self.loading || shown) {
-            Some(testid) => mark(testid, el).into_any_element(),
-            None => el,
-        };
-        mark("empty-state", el).flag("loading", self.loading)
+        // One mark, as the web's root. A spinner not yet shown answers to no name of its own.
+        let testid = self.testid.filter(|_| !self.loading || shown);
+        mark(testid.unwrap_or_else(|| "empty-state".into()), el)
+            .data("slot", "empty-state")
+            .flag("loading", self.loading)
     }
 }
 
@@ -424,7 +426,7 @@ impl Disclosure {
         self
     }
 
-    /// The body keeps its own height and gives way when the parent caps it.
+    /// The body keeps its own height and scrolls when the parent caps it.
     #[must_use]
     pub fn shrink(mut self, shrink: bool) -> Self {
         self.shrink = shrink;
@@ -499,6 +501,7 @@ impl RenderOnce for Disclosure {
                 el.child(div().flex_1().min_w_0().child(aside))
             });
         let (fill, shrink) = (self.fill, self.shrink);
+        let body = SharedString::from(format!("{}-body", self.testid));
         div()
             .flex()
             .flex_col()
@@ -506,16 +509,19 @@ impl RenderOnce for Disclosure {
             .when(fill && open, |el| el.flex_1())
             .child(mark(self.testid, header).focus(&focus).flag("open", open))
             .when(open, |el| {
-                el.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .when(fill || shrink, |el| el.min_h_0())
-                        .when(fill, |el| el.flex_1())
-                        .gap(px(lengths::S_4))
-                        .pt(px(lengths::S_2))
-                        .children(self.children),
-                )
+                let content = div()
+                    .flex()
+                    .flex_col()
+                    .when(fill || shrink, |el| el.min_h_0())
+                    .when(fill, |el| el.flex_1())
+                    .gap(px(lengths::S_4))
+                    .pt(px(lengths::S_2))
+                    .children(self.children);
+                if shrink {
+                    el.child(content.id(body).overflow_y_scroll().thumbs())
+                } else {
+                    el.child(content)
+                }
             })
     }
 }

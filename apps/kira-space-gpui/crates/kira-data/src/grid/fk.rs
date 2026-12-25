@@ -12,6 +12,7 @@ use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, TabularPage, TypeClass};
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
+use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::point_popover;
 use kira_ui::{KiraStyle as _, Truncate, mark, text};
@@ -470,7 +471,7 @@ impl DataView {
                     .child(div().min_w_0().child(value)),
             );
         }
-        body.into_any_element()
+        body.thumbs().into_any_element()
     }
 }
 

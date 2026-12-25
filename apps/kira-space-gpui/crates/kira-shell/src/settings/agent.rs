@@ -10,7 +10,7 @@ use kira_core::log;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Choice, SelectSize, field, form_select};
+use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 
@@ -131,13 +131,15 @@ const RULES: [Leaf; 3] = [
     ),
 ];
 
-type Providers = SelectState<Vec<Choice>>;
+type Providers = SelectState<Vec<Pick>>;
 
 pub(crate) struct AgentPane {
     draft: Entity<SettingsDraft>,
     info: super::Followed<Info>,
     list: super::Followed<Vec<Entry>>,
     providers: Entity<Providers>,
+    /// The select's rows, as last put into it.
+    picks: Vec<Pick>,
     /// The ids of the select's rows, in order, and whether each can be picked.
     ids: Vec<(String, bool)>,
     _subscriptions: Vec<Subscription>,
@@ -162,6 +164,7 @@ impl AgentPane {
             info,
             list,
             providers,
+            picks: Vec::new(),
             ids: Vec::new(),
             _subscriptions: subscriptions,
         }
@@ -170,7 +173,7 @@ impl AgentPane {
     fn picked(
         &mut self,
         providers: Entity<Providers>,
-        _: &SelectEvent<Vec<Choice>>,
+        _: &SelectEvent<Vec<Pick>>,
         cx: &mut Context<Self>,
     ) {
         let row = providers.read(cx).selected_index(cx).map(|at| at.row);
@@ -198,10 +201,11 @@ impl AgentPane {
             .iter()
             .map(|e| (e.id.clone(), e.available || e.id == chosen))
             .collect();
-        let choices: Vec<Choice> = entries
+        let choices: Vec<Pick> = entries
             .iter()
-            .map(|e| {
-                Choice(if e.available {
+            .map(|e| Pick {
+                value: e.id.clone().into(),
+                label: if e.available {
                     e.product_label.clone().into()
                 } else {
                     t(
@@ -210,9 +214,11 @@ impl AgentPane {
                         &[("agent", e.product_label.clone().into())],
                     )
                     .into()
-                })
+                },
+                disabled: !e.available && e.id != chosen,
             })
             .collect();
+        self.picks = choices.clone();
         let selected = ids.iter().position(|(id, _)| id == chosen);
         let shown = self.providers.read(cx).selected_index(cx).map(|at| at.row);
         if ids == self.ids && shown == selected {
@@ -291,7 +297,11 @@ impl AgentPane {
                 SelectSize::Kira,
                 false,
                 false,
-                &[],
+                Listed {
+                    picks: &self.picks,
+                    picked: self.providers.read(cx).selected_index(cx).map(|at| at.row),
+                    ..Listed::default()
+                },
             )
         });
         let weak = cx.weak_entity();

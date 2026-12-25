@@ -148,7 +148,8 @@ test('rows are one tab stop; arrows, Home and End move focus through the section
   await page.keyboard.press('Tab');
   await expect(row(page, 'api!7')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator(`${t('ade-links-row')}:focus`)).toHaveCount(0);
+  for (const other of await page.locator(t('ade-links-row')).all())
+    await expect(other).not.toBeFocused();
   await row(page, 'api!7').focus();
   await page.keyboard.press('ArrowDown');
   await expect(row(page, 'api!9')).toBeFocused();
