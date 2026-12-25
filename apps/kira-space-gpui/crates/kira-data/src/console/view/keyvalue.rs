@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Role, div};
+use gpui::{AnyElement, App, Context, div};
+use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::page::KeyValuePage;
 use kira_ui::list::ListHandle;
@@ -14,7 +15,7 @@ use super::ConsoleView;
 use super::documents::{in_grid, no_rows};
 use crate::celleditor::Selected;
 use crate::console::run::Body;
-use crate::keyvalue::{cell, shown_text, value_column};
+use crate::keyvalue::{cell, option_row, shown_text, value_column};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::result_grid;
 
@@ -71,24 +72,19 @@ impl ConsoleView {
         cx.notify();
     }
 
-    fn kv_row(&self, at: usize, stop: &RowStop) -> AnyElement {
+    fn kv_row(&self, at: usize, stop: &RowStop, cx: &App) -> AnyElement {
         let Some(page) = self.keyvalue() else {
             return div().into_any_element();
         };
         let selected = self.kv_state().is_some_and(|s| s.selected == Some(at));
-        let field = cell(Some(FIELD)).text_color(colours::FG_MUTED.hsla());
+        let data = cx.theme().mono_font_family.clone();
+        let field = cell(Some(FIELD)).font_family(data.clone());
         let field = found(field, self.find.matched_cell(at, 0))
             .child(text(shown_text(&page.fields.text(at))));
-        let value = found(cell(None), self.find.matched_cell(at, 1))
+        let value = cell(None).font_family(data);
+        let value = found(value, self.find.matched_cell(at, 1))
             .child(text(shown_text(&page.values.text(at))));
-        let row = div()
-            .id(("console-result-kv-row", at))
-            .role(Role::ListBoxOption)
-            .aria_selected(selected)
-            .track_focus(&stop.focus)
-            .flex()
-            .size_full()
-            .when(selected, |el| el.bg(colours::SELECT.hsla()))
+        let row = option_row(("console-result-kv-row", at), selected, stop)
             .child(field)
             .child(value);
         stop.mark(mark("console-result-kv-row", row))
@@ -119,7 +115,7 @@ impl ConsoleView {
             return div().into_any_element();
         };
         let acts = RowActs {
-            draw: |view: &Self, at, stop, _, _| view.kv_row(at, stop),
+            draw: |view: &Self, at, stop, _, cx| view.kv_row(at, stop, cx),
             select: Self::kv_select,
             menu: Self::kv_menu,
         };

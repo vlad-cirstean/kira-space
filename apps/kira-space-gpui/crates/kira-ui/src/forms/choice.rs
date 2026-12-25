@@ -19,6 +19,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
+use crate::forms::framed;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
@@ -970,7 +971,9 @@ where
     let testid = testid.into();
     let label = label.into();
     let listed = listed.into();
-    let select = Select::new(state)
+    let select = framed(Select::new(state), TextSize::Md)
+        .px(px(lengths::S_1))
+        .h_full()
         .appearance(false)
         .accessibility_label(label.clone())
         .disabled(disabled);

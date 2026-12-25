@@ -3,7 +3,8 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Entity};
+use gpui::{App, Div, Entity, ParentElement as _, Styled as _, div};
+use gpui_component::ActiveTheme as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_grid::{
     GridView, RowSnapshot, Selection, disambiguate_names, rows_to_csv, rows_to_json, rows_to_tsv,
@@ -15,6 +16,14 @@ use serde_json::{Value, json};
 
 use crate::celleditor::Selected;
 use crate::view::{copy_item, say};
+
+/// The grid in the data font, which its cells and header inherit.
+pub(crate) fn framed(grid: &Entity<GridView>, cx: &App) -> Div {
+    div()
+        .size_full()
+        .font_family(cx.theme().mono_font_family.clone())
+        .child(grid.clone())
+}
 
 fn snapshots(
     grid: &Entity<GridView>,

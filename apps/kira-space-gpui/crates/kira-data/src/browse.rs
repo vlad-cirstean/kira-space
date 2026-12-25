@@ -30,7 +30,9 @@ use kira_studio::glossary::node_icon;
 use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
 use kira_studio::tree::reveal_menu;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+};
 use kira_ui::forms::search_field;
 use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
@@ -389,12 +391,13 @@ impl BrowseView {
             || ("database".to_owned(), self.path.clone()),
             |(kind, name)| (kind.to_owned(), name),
         );
-        let target = mark("browse-target", div().child(text(name))).into_any_element();
         view::view_head(
             &self.connection_id,
             &self.path,
             node_icon(&kind),
-            vec![target],
+            view::Title::new("browse-target", name).prefixed(),
+            Vec::new(),
+            Vec::new(),
             cx,
         )
     }
@@ -405,6 +408,7 @@ impl BrowseView {
         let refresh = action_button("browse-refresh")
             .icon("refresh")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
             .shortcut(chord(ShortcutId::ViewRefresh, cx))
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
@@ -420,6 +424,7 @@ impl BrowseView {
         let filter = action_button("browse-filter-toggle")
             .icon("search")
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .pressed(self.filter_open)
             .tooltip(tooltip_card(say(common::ACTION_FILTER_LABEL, cx)))
             .on_press(move |window, cx| {
@@ -429,7 +434,7 @@ impl BrowseView {
             .flex_none()
             .flex()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
             .h(px(30.0))
             .child(refresh)
