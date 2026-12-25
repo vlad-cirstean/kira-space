@@ -34,7 +34,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
 use kira_ui::controls::{ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, action_button};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
+use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action, row_press};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
@@ -521,6 +521,7 @@ impl ReviewView {
                     .name(t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]))
                     .on_press(move |window, cx| graph(&(), window, cx)),
             );
+        // Enter on the focused row toggles it (`commit_key`); the header is the pointer's way.
         let header = kira_ui::row(Space::S2)
             .id(ElementId::Name(format!("{testid}-header").into()))
             .flex_none()
@@ -528,7 +529,6 @@ impl ReviewView {
             .pad_x(Space::S2)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-            .on_click(move |_, window, cx| press(window, cx))
             .child(icon(if open {
                 "chevron-down"
             } else {
@@ -536,6 +536,7 @@ impl ReviewView {
             }))
             .child(lines)
             .child(row_action(mark("review-row-actions", actions)));
+        let header = row_press(header, move |window, cx| press(window, cx));
         let expanded = body.map(|height| {
             let detail = self.review.read(cx).expanded(&sha).cloned();
             let (read, error) = detail.map_or((false, None), |detail| {
