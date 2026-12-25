@@ -395,9 +395,11 @@ High:
 - `eye:review-window-files`: "changed since review" is absent. Web shows amber "1 changed since review" in
   the Committed header and an amber `moved.ts` with a dot; GPUI shows neither.
   `kira-git/src/review_files_pane.rs`. Fix: draw the section count and the row attention state.
+  Fixed: a native bug, not the fixture. Count moved into the Committed header; changed rows are amber with a dot.
 - `eye:review-window-files`, `task-tint-review`: the left toolbar overflows. Toggles print their labels, the
   tree toggle clips to "Tre", the list toggle is off screen. Web uses icon-only bordered groups.
   `kira-git/src/review_files_pane.rs` (known `toggle_button` cause, L2). Fix: icon-only toggles.
+  Fixed: diff, list and pane switchers are icon-only groups; a spec keeps them inside the pane.
 
 Medium:
 
@@ -432,14 +434,19 @@ Medium:
 
 - `eye:git-search`: the input spans the pane (about 730px, web 228) and draws a second inner box; the branch
   picker filter has the same double box. `kira-git/src/search_box.rs`. Fix: cap the width, drop one border.
+  Fixed: width capped at 200 px; `SearchField` draws no inner border.
 - `eye:git-search`: matches are not highlighted in commit subjects; web marks them amber.
   `kira-git/src/columns.rs`, `kira-graph/src/paint.rs`.
+  Fixed in `kira-git/src/list.rs`, which draws the subject.
 - `eye:git-uncommitted`: the selected uncommitted strip has no highlight. `kira-git/src/local_pane.rs`
   (`uncommitted_strip`).
+  Fixed: the web strip has no selected state, only the row hover fill; GPUI now has it (`row_hover`).
 - `git-repo-settings-dialog`, `git-stash-dialog`: checkbox labels are bright semibold (web muted regular,
   same as the privacy tab line above); `-u` and `--keep-index` are not mono; the settings textarea is not in
   the data font; section spacing differs. `kira-ui` checkbox, `kira-git/src/repo_settings.rs`,
   `stash_dialog.rs`.
+  Fixed: `FormCheckbox::field_label` (web is muted medium, not regular), mono flags, data-font textarea,
+  `FieldSet` spacing. The privacy tab line is still open.
 
 Low:
 
