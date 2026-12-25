@@ -1,6 +1,6 @@
 //! The saved view of a step: scroll, selection, expansion and widths.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
 use gpui::{AppContext as _, Entity};
@@ -18,6 +18,8 @@ pub(super) const PERSIST_AFTER: Duration = Duration::from_millis(300);
 pub(super) struct ViewStates {
     /// `None` until read.
     steps: Option<HashMap<i64, ViewState>>,
+    /// The steps whose clicked cell is in the value panel; a saved selection alone opens none.
+    pub shown: HashSet<i64>,
     pub failed: bool,
 }
 
@@ -42,6 +44,7 @@ impl ViewStates {
             .detach();
             Self {
                 steps: None,
+                shown: HashSet::new(),
                 failed: false,
             }
         })

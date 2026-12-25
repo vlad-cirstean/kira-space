@@ -17,7 +17,7 @@ use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::log::{LogLine, log_lines};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -297,6 +297,8 @@ impl LogsView {
             tails,
             vec![self.tail.to_string().into()],
         )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
         .on_change(move |values, _, cx| {
             let Some(tail) = values.first().and_then(|v| v.parse().ok()) else {
                 return;
@@ -343,7 +345,6 @@ impl LogsView {
             .child(timestamps)
             .child(wrap)
             .child(tail)
-            .child(div().flex_1())
             .child(div().w(px(192.0)).child(search_field(
                 "docker-logs-filter",
                 &self.input,
@@ -403,7 +404,8 @@ impl Render for LogsView {
         .timestamps(self.timestamps)
         .needle(self.filter.filter().trim().to_owned())
         .follow(self.follow)
-        .on_follow_change(follow_into(|this: &mut Self| &mut this.follow, cx));
+        .on_follow_change(follow_into(|this: &mut Self| &mut this.follow, cx))
+        .flush();
         if let Some(error) = &self.error {
             log = log.error(error.clone());
         }
