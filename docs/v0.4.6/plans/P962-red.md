@@ -1,0 +1,103 @@
+# P962 red batch (H3)
+
+State: open. Tree `8bbea8a51c`, Linux, quiet box, one thing at a time under `build-gate.sh`. No product code changed.
+
+Owners: **main** = ADE, studio, other shell; **helper** = ops, proof, shell, review; **wire** = the rest.
+
+| H3 item | Result |
+|---|---|
+| 1 build test host, app, sidecar | done |
+| 2 tier A and pending: GPUI suite | 2,528 run: 2,430 passed, 98 failed (96 listed pending, 2 unlisted) |
+| 2 unit tests of workspace crates | 1 failing test (`kira-gallery`) |
+| 3 tier B look compare | ran; 16,440 values differ |
+| 4 web driver, changed locked specs | 205 specs, 1,520 tests: 1,505 passed, 15 failed |
+| 5 close flush | passed for request and repository file; see below for cell edit and note |
+| 6 speed | 1 bench over limit; 2 subjects not run |
+| 7 pending reasons | not run here: owned by other sessions |
+
+## Unlisted GPUI failures (wire)
+
+`widgets/controls.spec.ts`: `keys, spinners, progress bars and skeletons are drawn` (spinner 3, expected 2) and
+`cards carry their variant` (card 6, expected 3). Likely cause, not confirmed: `dff5098bd1` added gallery entries and the
+spec counts stayed.
+
+## Unit tests
+
+`cargo test --workspace --no-fail-fast`: 471 passed, 3 failed.
+
+- wire: `kira-gallery` `every_public_widget_has_a_gallery_entry`: `controls::module_start`, `forms::pick_select` have none.
+- Not a failure: 2 `kira-wire` `contract` tests need `--features kira-wire/strict`; with it, `kira-wire` passes.
+
+## GPUI pending failures (96)
+
+All 96 listed keys still fail; none passes, so `gpui-pending.json` is unchanged. Numbers are spec line numbers. Cause is
+read from the first failing step, not debugged.
+
+| Owner | Crate or area | Cause | Tests | Specs |
+|---|---|---|---|---|
+| main | `kira-ade` repos.rs | Repository settings form and config pane not built (`repo-file` absent) | 29 | `ade-repos` 51,82,150, `ade-v2-repo-script` 89, `config-sync-repos` 116, `repo-config-file` 54,84,105,115,125,136,155,162, `repo-config-form` 51,69,81,96,104,116,131, `repo-script-picker` 71,87,97,123,135,162,179, `repo-services` 111,121 |
+| main | behaviour | Element, state or value missing or different (first failing step) | 16 | `ade-v2-card-icons` 113, `ade-v2-notes` 67, `modules` 94, `studio/api-ui-consistency` 1087, `studio/http-request-body` 35,123, `studio/mcp-prepare` 41,56,87, `studio/studio-mcp-copy` 21, `studio/tab-multi-select` 86, `studio/tab-window-move` 161, `studio/tooltips` 75,301, `studio/tree` 134, `ui-leftovers` 601 |
+| main | UI harness | Spec reads a DOM attribute, class, CSS property or option GPUI marks lack | 10 | `ade-v2-archived` 89, `ade-v2-last-said` 129, `ade-v2-links-strip` 261, `ade-v2-notes` 171,210, `ade-v2-proof-chain` 157, `ade-v2-task-files-window` 22,218,230, `ade-v2-task-title-line` 61 |
+| main | `kira-ade` activity.rs | Specs expect the web rich editor and its toolbar; GPUI composer is a plain editor | 10 | `ade-v2-details-files` 40,87, `ade-v2-handover` 64, `ade-v2-notes` 98,120,134,152,189, `ade-v2-panel` 212, `ui-leftovers` 70 |
+| main | UI harness | Spec drives the browser page (`webPage`) | 8 | `ade-v2-details-links` 193,206, `ade-v2-later` 72, `ade-v2-notes` 253, `ade-v2-task-file-edit` 183, `studio/grid-commit-in-flight` 153, `studio/studio-mcp-copy` 12,39 |
+| main | UI harness | `text no mark records` guard | 2 | `studio/api-agent-access` 76, `studio/http-request-body` 69 |
+| main | task band title bar | `title-drag` background is the band colour, spec expects transparent | 1 | `ade-v2-task-files-window` 198 |
+| main | spec mocks | No mock for `GitService.RepoOpen` | 1 | `studio/tab-window-move` 197 |
+| helper | `kira-ops` / proof window | Screenshot save and copy not ported (owner decision open) | 7 | `studio/proof-copy-all` 35,72,91,107, `studio/proof-stale` 105, `studio/proof-window` 540,563 |
+| helper | behaviour | Element, state or value missing or different (first failing step) | 3 | `ade-v2-review-rereview` 157, `ade-v2-review-since` 107, `ade-v2-review` 503 |
+| helper | UI harness | Spec reads a DOM attribute, class, CSS property or option GPUI marks lack | 3 | `ade-v2-review` 60, `studio/proof-task-band` 59,75 |
+| helper | UI harness | Spec drives the browser page (`webPage`) | 2 | `ade-v2-review-deleted` 114, `ade-v2-review` 1238 |
+| helper | task band title bar | `title-drag` background is the band colour, spec expects transparent | 2 | `ade-v2-review` 82, `studio/proof-task-band` 26 |
+| wire | behaviour | Element, state or value missing or different (first failing step) | 1 | `github-links-browser` 59 |
+| wire | UI harness | Spec drives the browser page (`webPage`) | 1 | `graph-blank-rows` 320 |
+
+## Web driver (15 failed)
+
+All 15 fail again in one rerun with 1 worker. Causes not debugged; no comparison with an older tree.
+
+| Owner | Spec and line | First failing step |
+|---|---|---|
+| main | `ade-v2-row-actions` 65 | `ade-estimate-num` not found |
+| main | `studio/api-agent-access` 141 | test timeout 60 s |
+| main | `studio/grid-copy-menu` 181 (projects `ui`, `ui-clipboard`) | 5, expected at most 4 |
+| main | `studio/grpc-request-conflict` 88 | `grpc-dirty` stays after Save |
+| main | `studio/http-history` 22, 246 | `http-status`, `http-diff-status-a` empty |
+| main | `studio/slick-grid` 276 | frame pacing check false |
+| main | `studio/tab-window-move` 524 | test timeout 60 s |
+| helper | `repo-review-interaction` 238 | comment text not shown |
+| wire | `graph-blank-rows` 241 | test timeout 60 s |
+| wire | `repo-graph-badges` 133 (2 cases), 144 | `graph-svg circle` matches 4 elements |
+| wire | `repo-graph-columns` 241 | row 3 not found |
+
+## Tier B look compare
+
+132 states, 8,093 paired nodes, 183,945 values: 16,440 differ, 911 accepted, 0 dead accepted rows, 0 dumps missing. Web
+`visual` 106 passed, GPUI `look` 106 passed. No light theme exists, so dark only (`P965.md`). Owner of the differences:
+P965 (open). Report: `node_modules/.cache/kira-look/report.md`, not committed; rerun as in the app README.
+
+Differences by state file: ade-plan-days 2,342; gallery 1,924; colour-band 1,880; ade-task-tint 1,049; ade-links 695;
+connection-privacy 693; data-view 580; links-redesign 550; approvals 533; settings 498; api-grpc-response 457; shell 437;
+console 423; exec-review 396; git-module 378; browse 377; the rest under 320 each.
+
+## Close flush (real app, real sidecar, temporary script, not committed)
+
+Close press on the only window hides it. After reopen:
+
+- Request URL typed, not saved: in `kira.db` `tabs` 1.5 s after the press; shown after reopen and after quit and restart.
+- Grid cell edit, staged: kept after reopen; not written to `kira.db`.
+- Task note draft in the composer: kept after reopen; not written to `kira.db`.
+- Repository file edit, unsaved: closing its window asks "Close window with unsaved changes".
+- Quit key with the cell edit and note draft pending: app ends with code 0 and asks nothing, so both are lost. Not
+  compared with the web app; owner main to decide whether that is intended.
+
+## Speed
+
+`scripts/bench-gpui.sh`, 3 runs, median, lavapipe, release build. Limits: `apps/kira-space-gpui/bench/limits.json`.
+
+- **Finding (helper):** 5 MB split diff settles in 9,046 ms; limit 7,700 ms, P957 baseline 6.4 s (41 % slower).
+- Within limits: unified diff 7,310 ms; grid draw p50 6 to 14 ms (worst p95 18.5 ms, 200 columns jumping); graph draw p50
+  2.4 to 4.7 ms, page append blocks at most 12.6 ms; terminal largest gap 32 ms; start 320 ms; idle draws 0; growth
+  survivors 0, RSS spread 0.07 %.
+- No steady-scroll case has a p95 over 33 ms (the bench reports p50 and p95, not the worst frame).
+- Not run: task review with 300 files and collections tree with 5,000 rows (no bench subject). The diff case is 5 MB, not
+  20,000 lines.

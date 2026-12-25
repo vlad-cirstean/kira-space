@@ -270,8 +270,8 @@ Open:
 - Repository settings form not built: `kira-ade/src/repos.rs` `repo-config` shows colour, name, path and source only. Owner:
   main session.
 - Stream filter has no calendar button (`kira-data/src/stream/filter.rs`). Owner: main session.
-- H3 not recorded: no `plans/P962-red.md`, no tier B, web-driver, close-flush or speed results. It needs one whole run on a
-  quiet box after the last spec fixes, so it cannot be written from what exists. Owner: join runner.
+- H3 recorded in `plans/P962-red.md`, red: GPUI 98 failed (96 listed pending, 2 unlisted), web driver 15 failed, 1
+  crate test failed, look compare 16,440 differences, 5 MB split diff over its limit. Two speed subjects not run.
 - Pending list: 127 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
   main session (ADE, studio, other shell).
 - Request lines: each served or listed as open in the "Closure" section of `plans/requests-P962.md` and
