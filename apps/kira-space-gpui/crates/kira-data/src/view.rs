@@ -418,7 +418,7 @@ pub(crate) fn view_head(
     });
     let brand = record.and_then(|r| engine_icon(&r.kind));
     head = head.children(brand.map(|brand| {
-        let face = div()
+        div()
             .flex()
             .flex_none()
             .size(px(16.0))
@@ -427,8 +427,7 @@ pub(crate) fn view_head(
             .child(mark(
                 "kind-icon",
                 div().size(px(13.0)).child(brand.size(13.0)),
-            ));
-        face
+            ))
     }));
     let slot = |colour: gpui::Hsla| {
         div()
