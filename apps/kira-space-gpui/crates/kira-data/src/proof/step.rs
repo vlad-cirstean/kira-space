@@ -3,17 +3,15 @@
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
-use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
-use kira_ui::list::{ListHandle, ListRow, roving};
-use kira_ui::scale::HAIRLINE;
-use kira_ui::style::FocusRing as _;
+use kira_ui::controls::{MenuAt, Press};
+use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, roving};
+use kira_ui::scale::{PROOF_QUERY_LINE, PROOF_QUERY_MAX_H};
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use base64::Engine as _;
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
     IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, ScrollHandle,
@@ -47,9 +45,6 @@ use crate::grid::source::{Meta, PageSource, column_order};
 use crate::keyvalue::value_column;
 use crate::result_grid;
 use crate::view::say;
-
-const QUERY_MAX_HEIGHT: f32 = 240.0;
-const QUERY_LINE: f32 = 18.0;
 
 type Entries = Rc<Vec<(String, String)>>;
 
@@ -109,7 +104,7 @@ pub(super) const INVALID: Message = common::STATE_LOAD_FAILED_TITLE;
 /// The query box: its lines up to a cap, with the editor's own 8 px paddings, as the web's.
 pub(super) fn query_height(query: &str) -> f32 {
     let lines = query.lines().count().max(1) as f32;
-    (lines * QUERY_LINE + 2.0 * lengths::S_4).min(QUERY_MAX_HEIGHT)
+    (lines * PROOF_QUERY_LINE + 2.0 * lengths::S_4).min(PROOF_QUERY_MAX_H)
 }
 
 fn offset(handle: &ScrollHandle) -> (f64, f64) {
@@ -532,19 +527,29 @@ impl StepView {
             let open: MenuAt = Rc::new(move |point, window, cx| {
                 view.update(cx, |view, cx| view.entry_menu(at, point, window, cx));
             });
-            let row = pressable(("proof-entry", at), &stop, false, Some(press))
-                .row_menu(&stop, open)
-                .focus_ring()
-                .flex()
-                .pad_y(Space::S2)
-                .border_b(px(HAIRLINE))
-                .border_color(colours::BORDER.hsla())
-                .aria_selected(selected == Some(at))
-                .when(selected == Some(at), |el| el.bg(colours::SELECT.hsla()))
-                .child(mark("record-cell", field))
-                .child(mark("record-cell", value));
-            mark("console-result-kv-row", row)
-                .focus(&stop)
+            list_row("console-result-kv-row", at.to_string())
+                .focus_key(format!("proof-entry:{at}"))
+                .focus_handle(&stop)
+                .look(RowLook {
+                    ground: (selected == Some(at)).then(|| colours::SELECT.hsla()),
+                    gap: Some(Space::S0),
+                    pad_y: Some(Space::S2),
+                    ring: true,
+                    rule: true,
+                    option: true,
+                    plain_cursor: true,
+                    ..RowLook::default()
+                })
+                .inset(Space::S0)
+                .selected(selected == Some(at))
+                .row_menu(move |point, window, cx| open(point, window, cx))
+                .on_press(move |window, cx| press(window, cx))
+                .body(
+                    kira_ui::row(Space::S0)
+                        .items_stretch()
+                        .child(mark("record-cell", field))
+                        .child(mark("record-cell", value)),
+                )
                 .data("row", at.to_string())
         });
         div()

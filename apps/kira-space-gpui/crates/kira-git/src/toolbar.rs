@@ -11,16 +11,17 @@ use kira_git_state::notice::auto_fetch_stopped;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::Width;
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::picker::picker_popover;
-use kira_ui::scale::Space;
+use kira_ui::scale::{REMOTE_LINE_MAX_W, SPINNER, Space};
 use kira_ui::spacer;
 use kira_ui::{Separator, separator};
 use kira_ui::{
     controls::{
         ActionButton, ButtonSize, ButtonVariant, SpinnerIcon, Tone, action_button, spinner,
-        split_button,
+        split_button, tool_button,
     },
     mark::{mark, text},
     tokens::colours,
@@ -138,7 +139,7 @@ impl RepoGraphView {
             popover.clone().into_any_element()
         })
         .icon("git-branch")
-        .width(384.0)
+        .width(f32::from(Width::W96.px()))
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
             // A row's menu lies outside the popup; the popup stays under it.
@@ -210,18 +211,18 @@ impl RepoGraphView {
             )
             .child(spacer());
         bar = bar.child(
-            action_button("graph-collapse-toggle")
-                .size(ButtonSize::KiraIcon)
-                .icon("list-tree")
-                .name(t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]))
-                .pressed(collapsed)
-                .on_press(press(cx, |this, _, cx| this.toggle_collapse(cx))),
+            tool_button(
+                "graph-collapse-toggle",
+                "list-tree",
+                t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]),
+            )
+            .pressed(collapsed)
+            .on_press(press(cx, |this, _, cx| this.toggle_collapse(cx))),
         );
+        let find = t(cx, common::ACTION_SEARCH_LABEL, &[]);
         bar = bar.child(
-            action_button("search-toggle-button")
-                .size(ButtonSize::KiraIcon)
-                .icon("search")
-                .name(t(cx, common::ACTION_SEARCH_LABEL, &[]))
+            tool_button("search-toggle-button", "search", find.clone())
+                .tooltip(tip(find).shortcut(chord(ShortcutId::ViewFind, cx)))
                 .pressed(search_open)
                 .on_press(press(cx, |this, window, cx| {
                     let open = !this.view.search_open;
@@ -229,11 +230,12 @@ impl RepoGraphView {
                 })),
         );
         bar = bar.child(
-            action_button("repo-settings-button")
-                .size(ButtonSize::KiraIcon)
-                .icon("settings-gear")
-                .name(t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]))
-                .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
+            tool_button(
+                "repo-settings-button",
+                "settings-gear",
+                t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]),
+            )
+            .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
         );
         if let Some(progress) = self.remote_progress(cx) {
             bar = bar.child(progress);
@@ -254,10 +256,7 @@ fn refresh_button(
     } else {
         tip(name.clone()).shortcut(chord(ShortcutId::ViewRefresh, cx))
     };
-    let button = action_button("refresh-button")
-        .size(ButtonSize::KiraIcon)
-        .icon("refresh")
-        .name(name)
+    let button = tool_button("refresh-button", "refresh", name)
         .tooltip(card)
         .pending(loading == Loading::Refreshing)
         .disabled(matches!(loading, Loading::LoadingMore | Loading::Streaming))
@@ -528,8 +527,13 @@ impl RepoGraphView {
         let name = t(cx, stuck.unwrap_or(common::ACTION_CANCEL_LABEL), &[]);
         let row = kira_ui::row(Space::S2)
             .text_color(colours::FG_MUTED.hsla())
-            .child(spinner(13.0, SpinnerIcon::Loading, None))
-            .child(div().max_w(px(260.0)).truncate().child(text(line)))
+            .child(spinner(SPINNER, SpinnerIcon::Loading, None))
+            .child(
+                div()
+                    .max_w(px(REMOTE_LINE_MAX_W))
+                    .truncate()
+                    .child(text(line)),
+            )
             .child(
                 action_button("remote-cancel")
                     .size(ButtonSize::KiraIcon)

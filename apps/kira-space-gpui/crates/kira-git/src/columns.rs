@@ -8,14 +8,13 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
-use kira_ui::scale::Space;
+use kira_ui::scale::{
+    GRAPH_KEY_STEP, GRAPH_MAX_COLUMN, GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, Space,
+};
 use kira_ui::tokens::colours;
 
-use crate::list::{Fit, MIN_COLUMN, MIN_MESSAGE, graph_width};
+use crate::list::{Fit, graph_width};
 use crate::view::RepoGraphView;
-
-const MAX_COLUMN: f32 = 600.0;
-const KEY_STEP: f32 = 10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Column {
@@ -84,10 +83,11 @@ impl RepoGraphView {
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let floor = match column {
             Column::Graph => graph_width(0.0, lanes, true),
-            Column::Author | Column::Date => MIN_COLUMN,
+            Column::Author | Column::Date => GRAPH_MIN_COLUMN,
         };
         let others = fit.graph + fit.author + fit.date - column.drawn(fit);
-        let limit = (self.width - MIN_MESSAGE - others).clamp(floor, MAX_COLUMN.max(floor));
+        let limit =
+            (self.width - GRAPH_MIN_MESSAGE - others).clamp(floor, GRAPH_MAX_COLUMN.max(floor));
         (floor, limit)
     }
 
@@ -157,8 +157,8 @@ impl RepoGraphView {
             .on_drag(column, |_, _, _, cx| cx.new(|_| Empty))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
                 let step = match event.keystroke.key.as_str() {
-                    "right" => sign * KEY_STEP,
-                    "left" => -sign * KEY_STEP,
+                    "right" => sign * GRAPH_KEY_STEP,
+                    "left" => -sign * GRAPH_KEY_STEP,
                     // Past the floor, which `set_column` holds it to.
                     "home" => -drawn,
                     _ => return,

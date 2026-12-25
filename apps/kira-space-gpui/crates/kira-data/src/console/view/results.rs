@@ -21,9 +21,9 @@ use kira_ui::column;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, tool_button,
 };
-use kira_ui::controls::{MenuAt, Press, RowMenu as _, focus_for, pressable};
+use kira_ui::controls::{MenuAt, Press, RowMenu as _, focus_for};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
-use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Height, Space, Width, row};
@@ -146,14 +146,19 @@ impl ConsoleView {
                 view.show_active(cx);
             });
         });
-        let name = pressable(("console-result", seq), &stop, false, Some(press))
-            .focus_ring()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .min_w_0()
-            .child(icon(glyph).sized(IconSize::Sm))
-            .child(text(label));
+        let name = list_row("console-result-name", label)
+            .focus_key(id)
+            .focus_handle(&stop)
+            .look(RowLook {
+                gap: Some(Space::S2),
+                ring: true,
+                plain_cursor: true,
+                hug: true,
+                ..RowLook::default()
+            })
+            .inset(Space::S0)
+            .leading(icon(glyph).sized(IconSize::Sm))
+            .on_press(move |window, cx| press(window, cx));
         let chip = row(Space::S2)
             .tall(Height::ControlLg)
             .max_wide(Width::W36)

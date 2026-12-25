@@ -1,10 +1,10 @@
-//! A date and time picker: days, months and years, with a time row under them. A host keeps it
-//! while its popover is open, states the instant at each draw and hears each pick as `Picked`.
+//! The date and time calendar: days, months and years, with a time row under them. A host keeps
+//! what `Calendar::open` gives while its popover is open and states the instant at each draw.
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, Render,
-    SharedString, Subscription, Window, div,
+    AnyElement, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, Pixels, Point,
+    Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -29,9 +29,9 @@ enum Mode {
 }
 
 /// The instant picked, in epoch milliseconds.
-pub(crate) struct Picked(pub i64);
+struct Picked(i64);
 
-pub(crate) struct DatePicker {
+pub(crate) struct Calendar {
     zone: Zone,
     value: Option<i64>,
     mode: Mode,
@@ -46,7 +46,7 @@ pub(crate) struct DatePicker {
     _typed: Vec<Subscription>,
 }
 
-impl EventEmitter<Picked> for DatePicker {}
+impl EventEmitter<Picked> for Calendar {}
 
 const MONTHS_PER_ROW: usize = 3;
 const YEARS_PER_ROW: usize = 4;
@@ -120,8 +120,24 @@ fn now_parts(zone: Zone, cx: &gpui::App) -> Option<DateParts> {
     cells::date_parts(Clock::now(cx).as_millisecond(), zone, &Clock::zone(cx))
 }
 
-impl DatePicker {
-    pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+/// An open calendar: where it opens, its view, and the subscription that hears its picks.
+pub(crate) type Opened = (Point<Pixels>, Entity<Calendar>, Subscription);
+
+impl Calendar {
+    /// A calendar at the pointer; `on_pick` gets each picked instant.
+    pub(crate) fn open<V: 'static>(
+        window: &mut Window,
+        cx: &mut Context<V>,
+        on_pick: impl Fn(&mut V, i64, &mut Window, &mut Context<V>) + 'static,
+    ) -> Opened {
+        let view = cx.new(|cx| Self::new(window, cx));
+        let picked = cx.subscribe_in(&view, window, move |host, _, event: &Picked, window, cx| {
+            on_pick(host, event.0, window, cx);
+        });
+        (window.mouse_position(), view, picked)
+    }
+
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let clock: [Entity<InputState>; 3] =
             std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx)));
         let typed = (0..clock.len())
@@ -467,7 +483,7 @@ impl DatePicker {
     }
 }
 
-impl Render for DatePicker {
+impl Render for Calendar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_clock(window, cx);
         self.body(cx)

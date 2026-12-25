@@ -166,7 +166,7 @@ mod tests {
         // 7 is inside the two bytes of "é".
         let text = "ab cd é";
         assert_eq!(broken(text, [3, 7, 99]), [0..3, 3..text.len()]);
-        assert_eq!(broken("", []), [0..0]);
+        assert_eq!(broken("", []), [std::ops::Range { start: 0, end: 0 }]);
     }
 
     #[test]

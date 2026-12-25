@@ -1,6 +1,7 @@
 //! Fields, inputs, selects, toggles and the save bar.
 
 mod choice;
+mod date;
 mod field;
 mod field_table;
 mod inline_edit;
@@ -15,13 +16,14 @@ pub use choice::{
     form_radio, form_radio_group, form_select, form_switch, icon_switch, pick_select, tags_input,
     toggle_button, toggle_group,
 };
+pub use date::{DateField, date_field};
 pub use field::{Field, Orientation, SectionHeading, field, field_legend, section_heading};
 pub use field_table::{FieldRow, FieldTable, FieldTableSpec, FieldsChanged};
 pub use inline_edit::{EditLogic, InlineEdit, Step};
 pub use input::{
-    Align, BoxLook, FormInput, FormTextarea, InputAppearance, InputGroup, InputSize, NumberStepper,
-    SearchField, SecretInput, error_text, form_input, form_textarea, framed, input_group,
-    number_stepper, search_field, secret_input, sync_placeholder,
+    Align, BoxLook, CellTextarea, FormInput, FormTextarea, InputAppearance, InputGroup, InputSize,
+    NumberStepper, SearchField, SecretInput, cell_textarea, error_text, form_input, form_textarea,
+    framed, input_group, number_stepper, search_field, secret_input, sync_placeholder,
 };
 pub use save_bar::{SaveBar, save_bar};
 pub use suggest::{

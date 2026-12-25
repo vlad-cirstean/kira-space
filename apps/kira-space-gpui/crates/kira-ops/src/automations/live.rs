@@ -4,13 +4,11 @@ use super::strip::smart_badge;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::{grow, row};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::scale::RUNS_MAX_SHARE;
 use kira_ui::scale::Space;
-use kira_ui::style::FocusRing as _;
-use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
@@ -79,10 +77,9 @@ impl LiveRuns {
         }
     }
 
-    fn row(&self, run: &Run, now: i64, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn row(&self, run: &Run, now: i64, cx: &mut Context<Self>) -> AnyElement {
         let mut name = row(Space::S2)
             .items_stretch()
-            .flex_1()
             .min_w_0()
             .child(div().truncate().child(text(run.script_name.clone())));
         if let Some(note) = run_trigger_note(run, cx) {
@@ -97,25 +94,23 @@ impl LiveRuns {
             title = title.child(smart_badge());
         }
         let (weak, shown) = (cx.weak_entity(), run.clone());
-        let id = gpui::SharedString::from(format!("run-row-{}", run.id));
-        let stop = focus_for(&id, window, cx);
-        let press: Press = Rc::new(move |_, cx| {
-            weak.update(cx, |this, cx| this.show(&shown, cx)).ok();
-        });
-        let line = pressable(id, &stop, false, Some(press))
-            .focus_ring()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .flex_1()
-            .min_w_0()
-            .child(title)
-            .child(name)
-            .child(mark("run-elapsed", muted_sm(elapsed_text(run, now))));
-        let mut row = row(Space::S2)
-            .pad_x(Space::S3)
-            .pad_y(Space::S1)
-            .child(mark("run-open", line).role(gpui::Role::Button, run.script_name.clone()));
+        let line = list_row("run-open", run.script_name.clone())
+            .focus_key(format!("run-row-{}", run.id))
+            .look(RowLook {
+                gap: Some(Space::S2),
+                ring: true,
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .inset(Space::S0)
+            .button()
+            .leading(title)
+            .body(name)
+            .meta(mark("run-elapsed", muted_sm(elapsed_text(run, now))))
+            .on_press(move |_, cx| {
+                weak.update(cx, |this, cx| this.show(&shown, cx)).ok();
+            });
+        let mut row = row(Space::S2).pad_x(Space::S3).pad_y(Space::S1).child(line);
         if run.state == "running" {
             let id = run.id.clone();
             row = row.child(
@@ -142,7 +137,7 @@ impl LiveRuns {
 }
 
 impl Render for LiveRuns {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let rows: Vec<Run> = self
             .store
             .read(cx)
@@ -210,7 +205,7 @@ impl Render for LiveRuns {
                 );
         } else {
             for run in &rows {
-                body = body.child(self.row(run, now, window, cx));
+                body = body.child(self.row(run, now, cx));
             }
         }
         section = section.child(body.thumbs());
