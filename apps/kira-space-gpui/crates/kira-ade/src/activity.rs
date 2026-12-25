@@ -32,6 +32,7 @@ use kira_ui::controls::{
     card, clamped, inline_state,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
@@ -573,7 +574,8 @@ impl PlanView {
                 .track_scroll(&scroll)
                 .px_3()
                 .py_2()
-                .child(mark("ade-task-chain", body)),
+                .child(mark("ade-task-chain", body))
+                .thumbs_of(&scroll),
         )
         .scroll(&scroll)
         .into_any_element()

@@ -28,6 +28,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{Listed, Pick, SelectSize, form_checkbox, form_select};
 use kira_ui::log::op_log_code_block;
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::agentport::{self, Backup, ExportPreview, ImportPreview, PortProvider, PortResult};
@@ -521,7 +522,8 @@ impl PortDialog {
             .min_h(px(160.0))
             .overflow_y_scroll()
             .track_scroll(&self.items_scroll)
-            .children(rows);
+            .children(rows)
+            .thumbs_of(&self.items_scroll);
         parts.push(
             mark("ade-port-items", list)
                 .scroll(&self.items_scroll)

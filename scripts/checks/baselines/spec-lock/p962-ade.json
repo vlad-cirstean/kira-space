@@ -53,6 +53,12 @@
       "old": "b3377ec0a6fefb3365233f50f80cbccb3ac058f0",
       "new": "b6f66ee24eac6ec3ff7c5564b28aecb37bd45163",
       "reason": "scroll a card and a branch tag into view before asserting them visible"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "898c3ae03fa7f7ed0f83c4472dad2a0fabfc6a5f",
+      "new": "b01e1a95cccc83d26aa9153198930d2f9d53ab2c",
+      "reason": "mock the board reads the repos page makes"
     }
   ]
 }

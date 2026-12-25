@@ -24,6 +24,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::agentport::PortProvider;
@@ -717,7 +718,8 @@ impl Render for FilePane {
             .items_start()
             .gap(px(lengths::S_5))
             .child(left)
-            .children(aside);
+            .children(aside)
+            .thumbs();
         form_scope().flex_1().min_h_0().child(mark(prefix, body))
     }
 }

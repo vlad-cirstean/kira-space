@@ -3,7 +3,8 @@
 use std::time::Duration;
 
 use gpui::prelude::*;
-use gpui::{Context, SharedString, Subscription, div};
+use gpui::{Context, SharedString, Subscription, div, px};
+use gpui_component::ActiveTheme as _;
 use kira_core::clock::Clock;
 use kira_core::oplog::OpLog;
 use kira_core::stores::Shared;
@@ -12,7 +13,7 @@ use kira_i18n::format::duration;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{SpinnerIcon, spinner};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
 use crate::view::say;
@@ -71,8 +72,11 @@ pub(crate) fn run_state<V: 'static>(
         .flex()
         .items_center()
         .gap_1()
+        .font_family(cx.theme().mono_font_family.clone())
+        .text_size(px(lengths::T_SM))
+        .line_height(px(16.5))
         .text_color(colour)
-        .child(mark("run-state-label", text(label)))
+        .child(mark("run-state-label", text(label)).font_data())
         .children(running.then(|| spinner(12.0, SpinnerIcon::Loading, None)));
     mark("run-state", state)
 }

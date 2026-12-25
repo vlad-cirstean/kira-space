@@ -17,6 +17,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::ShelveTaskArgs;
@@ -357,7 +358,8 @@ impl PlanView {
                     .min_h_0()
                     .overflow_y_scroll()
                     .pb_3()
-                    .child(lists),
+                    .child(lists)
+                    .thumbs(),
             );
         mark("ade-later", body)
     }

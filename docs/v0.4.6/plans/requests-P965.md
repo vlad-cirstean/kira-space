@@ -17,9 +17,8 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui`: toolbar icons draw at 12px; the web's at 13px.
 - `kira-ui` `action_button`: a disabled button reports opacity 1 in the dump, the web 0.5 (`pager-*`, `toolbar-stop`).
 - `kira-ui` `form_input`: no text alignment; the web centres the pager's page number.
-- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured, Clear has no icon
-  (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
-  (`connection-privacy-*`); key-value row margin and browse toolbar run-state dash. About 5900 compared values of 25
+- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
+  (`connection-privacy-*`); key-value row margin. About 5900 compared values of 25
   L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
   `bun apps/kira-space-gpui/specs/look/compare.ts`.
 - L1 pictures also read: document view (GPUI card head has no resting fill, no engine brand icon in the view head),
@@ -33,13 +32,13 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - L1 all L1 pairs read (data grid and cell editor, console, completion, find, error, connection dialog, privacy
   empty and review, definition structure, studio tabs and tree, console run tooltip, repo row menu). Still differs, open:
   - `kira-ui`: tooltip opens below the trigger, the web's above (console run); query-chrome selects and the
-    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); Clear button icon missing
-    (`kira-data` toolbar); module start view as L5's.
-  - `kira-data`: console and grid toolbars lack the run-state dash the web draws at the right; console result pane
+    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); module start view as L5's.
+  - `kira-data`: console result pane
     opens about 100 px higher and its result tab has no chip; find input has no search icon and clear button.
   - `kira-editor` (other writer): completion list rows are taller and have no kind icon.
   - `kira-data`: a failed read gives the web's filter box a red border (`studio-tabs-hover`); GPUI draws none.
   - `kira-git` (other writer): the empty repo panel lacks the centred icon, its hint sits at the top (title-bar tooltip).
+  - `kira-data`: stream timestamp and attribute cells show their full text; the web truncates them.
   - `kira-connect`: privacy kind picker draws the caret before the label (needs a `kira-ui` select).
   - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its Control-click
     activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read alike.

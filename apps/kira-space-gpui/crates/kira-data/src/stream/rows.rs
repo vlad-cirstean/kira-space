@@ -164,7 +164,11 @@ impl StreamView {
         }
         let element = cell((at < COLUMNS - 1).then(|| self.width(at)));
         let element = found(element, self.find.matched_cell(row, at));
+        // The web centres each cell as one line of text, not the row's height.
         element
+            .h_auto()
+            .self_center()
+            .line_height(px(if name == "body" { 17.5 } else { 19.0 }))
             .when(name == "body", |el| {
                 el.text_size(px(11.0)).text_color(colours::FG_MUTED.hsla())
             })

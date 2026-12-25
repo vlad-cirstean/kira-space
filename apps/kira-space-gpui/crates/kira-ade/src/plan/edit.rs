@@ -379,7 +379,10 @@ impl PlanView {
             .child(
                 div()
                     .capture_any_mouse_down(|_, window, _| window.prevent_default())
-                    .child(units),
+                    .child(
+                        mark("ade-estimate-units", div().child(units))
+                            .data("slot", "secondary-tabs"),
+                    ),
             )
             .children(clear)
             .when_some(hint, |line, hint| {
