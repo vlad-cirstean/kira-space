@@ -23,6 +23,12 @@
       "old": "ec46f3aead795c77db75b08fe98bfa32087e310f",
       "new": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
       "reason": "Cover the no-repository picker"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
+      "new": "14070af7aacc0a2ff192599f88bbacc700c34206",
+      "reason": "Cover the change request focus sync on tab switches"
     }
   ]
 }

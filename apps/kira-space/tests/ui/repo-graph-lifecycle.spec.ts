@@ -1,6 +1,11 @@
 import { expect, test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
-import { gitStreamEmit, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import {
+  gitStreamEmit,
+  gitStreamParams,
+  gitStreamRequests,
+  installGitStreamMock,
+} from './support/gitStreamMock';
 import {
   manyRowShas,
   manyRows,
@@ -124,4 +129,24 @@ test('a folder that is no repository is offered to open again', async ({ relaunc
   await page.locator(`[data-testid="no-repository-option-${PORT_REPO.root}"]`).click();
   await expect.poll(opens).toBe(before + 1);
   await expect(panel).toBeVisible();
+});
+
+test('the graph tells the backend whether it is looked at', async ({ relaunch }) => {
+  const page = await openPortGraphWithFile(relaunch, {
+    file: 'a.ts',
+    fileActive: false,
+    chunks: singleRowChunks(manyRows(3)),
+    results: { 'refs.list': refsAtTip(manyRowShas(0)), 'branch.syncChangeRequests': {} },
+  });
+  await expect(page.locator('[data-testid="commit-grid"]')).toBeVisible();
+  const focused = async () =>
+    ((await gitStreamParams(page, 'branch.syncChangeRequests')) as { focused?: boolean }[]).map(
+      (call) => call.focused,
+    );
+
+  await repoTab(page, 'repo-file').click();
+  await expect.poll(async () => (await focused()).at(-1)).toBe(false);
+
+  await repoTab(page, 'repo-graph').click();
+  await expect.poll(async () => (await focused()).at(-1)).toBe(true);
 });
