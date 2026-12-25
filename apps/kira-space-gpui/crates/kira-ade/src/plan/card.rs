@@ -94,13 +94,10 @@ impl PlanView {
     fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = card.task_id.clone();
         // The add button lies over the title's end, so it covers neither the key nor reflows.
-        let named = div()
+        let named = kira_ui::row(Space::S3)
             .relative()
-            .flex()
             .flex_1()
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S3)
             .child(self.card_title(card, cx))
             .child(mark(
                 "ade-card-actions",
@@ -109,11 +106,7 @@ impl PlanView {
                     .items_center()
                     .child(self.card_add_button(card, cx)),
             ));
-        let title = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S3)
+        let title = kira_ui::row(Space::S3)
             .child(named)
             .when(!card.key.is_empty(), |line| {
                 line.child(
@@ -130,11 +123,7 @@ impl PlanView {
                     .font_data(),
                 )
             });
-        let second = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
+        let second = kira_ui::row(Space::S4)
             .child(self.status_cell(card, cx))
             .child(mark(
                 "ade-card-meta",
@@ -191,12 +180,8 @@ impl PlanView {
         } else {
             band
         };
-        let head = div()
+        let head = kira_ui::row(Space::S3)
             .id(SharedString::from(format!("ade-card-head-{task_id}")))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S3)
             .pad_x(Space::S4)
             .tall(Height::BoardRow)
             .cursor_pointer()

@@ -702,16 +702,11 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
         .children(review);
-    let pinned = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap_by(Space::S2)
-        .children(
-            pinned
-                .iter()
-                .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
-        );
+    let pinned = kira_ui::row(Space::S2).flex_none().children(
+        pinned
+            .iter()
+            .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+    );
     Actions {
         pinned,
         hovered: div()
@@ -752,12 +747,9 @@ fn base_text(row: &BranchLine) -> Option<AnyElement> {
     } else {
         colours::FG_SUBTLE
     };
-    let body = div()
-        .flex()
+    let body = kira_ui::row(Space::S1)
         .min_w_0()
         .max_wide(Width::W20)
-        .items_center()
-        .gap_by(Space::S1)
         .text_scale(TextSize::Sm)
         .text_color(colour.hsla())
         .child(icon("git-branch").sized(IconSize::Xs))
@@ -942,25 +934,17 @@ pub(super) fn draw(
         .overflow_hidden()
         .child(repo_chip(row));
     // The row's card opens from the name and its marks only, clear of the actions at the end.
-    let tipped = div()
+    let tipped = kira_ui::row(Space::S3)
         .id(tip::part_id("facts", &row.id))
         .tooltip(tip::builder(&row.tip))
-        .flex()
-        .flex_row()
         .min_w_0()
-        .items_center()
-        .gap_by(Space::S3)
         .children(marks(row, cx))
         .child(name_line(row, muted))
         .children(base);
-    let facts = div()
+    let facts = kira_ui::row(Space::S3)
         .flex_1()
         .min_w_0()
         .h_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_by(Space::S3)
         .child(tipped)
         .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
     // The actions lie beside the facts, not in them: hovering one opens its own card only.
@@ -972,11 +956,7 @@ pub(super) fn draw(
         .tall(Height::Control)
         .child(facts)
         .child(cluster.hovered);
-    let main = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_by(Space::S3)
+    let main = kira_ui::row(Space::S3)
         .child(repo)
         .child(mark("ade-branch-cell", named))
         .child(mark("ade-branch-danger", cluster.pinned))
@@ -1096,11 +1076,8 @@ pub(super) fn draw_panel(
             });
         button.into_any_element()
     });
-    let actions = div()
-        .flex()
+    let actions = kira_ui::row(Space::S2)
         .flex_none()
-        .items_center()
-        .gap_by(Space::S2)
         .children(
             shown
                 .iter()
@@ -1109,28 +1086,20 @@ pub(super) fn draw_panel(
         .children(more)
         .children(review_button(row, view, cx))
         .child(menu);
-    let facts = div()
+    let facts = kira_ui::row(Space::S4)
         .id(tip::part_id("panel-facts", &row.id))
         .tooltip(tip::builder(&row.tip))
         .flex_1()
         .min_w_0()
-        .flex()
-        .flex_row()
         .flex_wrap()
-        .items_center()
-        .gap_by(Space::S4)
         .child(repo_chip(row))
         .children(base_marker(row, true))
         .children(marks(row, cx))
         .child(name_line(row, colours::FG.hsla()))
         .children(context_line(row))
         .children(landed_chips(row));
-    let body = div()
+    let body = kira_ui::row(Space::S2)
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_by(Space::S2)
         .pr(Space::S2.px())
         .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
         .child(div().flex_none().w(px(TAG_CELL_W)).child(tag_mark(row, cx)))

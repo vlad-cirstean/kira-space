@@ -1,6 +1,8 @@
 //! The task panel's branches: the rows with their menu and form, the change request line, and the
 //! buttons that add a repo or a branch.
 
+use kira_ui::column;
+use kira_ui::controls::{Tone, subtle, toned};
 use kira_ui::scale::{Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
@@ -165,10 +167,7 @@ impl PlanView {
             .flex()
             .flex_col()
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S4)
+                kira_ui::row(Space::S4)
                     .child(
                         div()
                             .flex_1()
@@ -233,11 +232,8 @@ impl PlanView {
     /// A row with its missing note, setup block and change request line.
     fn branch_item(&self, row: &BranchLine, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let menu = div()
-            .flex()
+        let menu = kira_ui::row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_by(Space::S2)
             .children(self.branch_sessions(row, cx))
             .child(branch_menu_button(row, &view, cx))
             .into_any_element();
@@ -246,10 +242,7 @@ impl PlanView {
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
             let note = t(cx, space::ADE_BRANCH_CHECKOUT_MISSING_LABEL, &args);
-            let body = div()
-                .pl(indent)
-                .text_color(colours::WARN.hsla())
-                .child(text(note));
+            let body = toned(Tone::Warn, note).pl(indent);
             mark("ade-task-branch-missing", body).data("branch-id", row.id.clone())
         });
         let setup = self.panel.setups.get(&row.id).cloned();
@@ -272,18 +265,9 @@ impl PlanView {
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);
-                mark(
-                    "ade-task-branch-pr-base",
-                    div()
-                        .flex_none()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(words)),
-                )
+                mark("ade-task-branch-pr-base", subtle(words).flex_none())
             });
-            let body = div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S4)
+            let body = kira_ui::row(Space::S4)
                 .pl(indent)
                 .child(row::pr_glyph("ade-task-branch-pr-state", &row.id, pr))
                 .child(link)
@@ -638,10 +622,7 @@ impl PlanView {
                     }
                 });
             let error = div().child(alert(AlertVariant::Error).child(text(words)));
-            let body = div()
-                .flex()
-                .flex_col()
-                .gap_by(Space::S2)
+            let body = column(Space::S2)
                 .pad(Space::S2)
                 .child(mark("ade-branch-form-dirty-error", error))
                 .child(discard);

@@ -8,9 +8,11 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{BadgeVariant, badge, clamped};
+use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{DbAuditApproval, DbAuditEntry};
 
@@ -88,11 +90,8 @@ impl PlanView {
             let translator = Translator::new(kira_core::clock::Clock::locale(cx).clone());
             format::duration(&translator, ms as f64)
         });
-        let head = div()
-            .flex()
+        let head = row(Space::S4)
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S4)
             .child(icon("database").sized(IconSize::Sm))
             .child(
                 div()
@@ -115,9 +114,7 @@ impl PlanView {
         if !e.error.is_empty() {
             body = body.child(mark(
                 "ade-details-dbaudit-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(e.error.clone())),
+                toned(Tone::Error, e.error.clone()),
             ));
         }
         if !e.statement.is_empty() {
@@ -189,7 +186,7 @@ impl PlanView {
         } else {
             div().child(text(label)).into_any_element()
         };
-        let mut body = div().flex().flex_col().gap_by(Space::S1).child(
+        let mut body = column(Space::S1).child(
             div()
                 .flex()
                 .items_center()

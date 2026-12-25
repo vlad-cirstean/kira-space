@@ -32,7 +32,9 @@ use drag::PlanDrag;
 use edit::Estimating;
 use kira_core::runs::RunList;
 use kira_core::view::toasts::toast_error;
+use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
+use kira_ui::{column, row};
 use later::ShelfDrag;
 use shell::Capture;
 pub(crate) use shell::Tab;
@@ -797,10 +799,7 @@ impl PlanView {
                 .icon("fold")
                 .on_press(show_all(false))
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S4)
+        column(Space::S4)
             .pad_y(Space::S4)
             .children(more)
             .children(collapse)
@@ -893,12 +892,8 @@ impl PlanView {
     fn history_row(&self, item: &HistoryLine, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = item.task_id.clone();
         let glyph = if item.merged { "check" } else { "archive" };
-        let body = div()
+        let body = row(Space::S4)
             .id(SharedString::from(format!("ade-history-{}", item.task_id)))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
             .pad_x(Space::S4)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
@@ -951,18 +946,14 @@ impl PlanView {
                 );
                 let row = mark(
                     "ade-span-row",
-                    div()
+                    row(Space::S3)
                         .id(SharedString::from(format!("ade-span-row-{}", span.task_id)))
                         .cursor_pointer()
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.selected = Some(task_id.clone());
                             cx.notify();
                         }))
-                        .flex()
-                        .flex_row()
-                        .items_center()
                         .h(row_height(cx))
-                        .gap_by(Space::S3)
                         .pad_x(Space::S4)
                         .round(Radius::Sm)
                         .framed()
@@ -1014,11 +1005,8 @@ impl PlanView {
             .map(|item| self.history_row(item, cx))
             .collect();
         let cards = self.band_cards(band, slot, cx);
-        let body = div()
+        let body = column(Space::S2)
             .relative()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
             .pb(Space::S4.px())
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
@@ -1154,17 +1142,10 @@ impl Render for PlanView {
             }
             (None, Some(error)) => content.child(mark(
                 "ade-plan-error",
-                div()
-                    .pad(Space::S4)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error)),
+                toned(Tone::Error, error).pad(Space::S4),
             )),
-            (None, None) => content.child(
-                div()
-                    .pad(Space::S4)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))),
-            ),
+            (None, None) => content
+                .child(muted(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[])).pad(Space::S4)),
         };
         let content = content
             .children(self.agent_dialog(window, cx))

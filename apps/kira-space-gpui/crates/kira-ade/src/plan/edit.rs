@@ -14,12 +14,14 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{mark, text};
 use kira_wire::adewire::{TaskPatch, UpdateTaskArgs};
 use kira_wire::bridge;
@@ -368,11 +370,7 @@ impl PlanView {
                 )],
             )
         });
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S3)
+        row(Space::S3)
             .child(
                 div()
                     .wide(Width::W24)
@@ -402,14 +400,9 @@ impl PlanView {
             EstSlot::Popover => &self.estimate,
             EstSlot::Panel => &self.panel.estimating,
         };
-        action.error().map(|error| {
-            mark(
-                "ade-estimate-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
-            )
-        })
+        action
+            .error()
+            .map(|error| mark("ade-estimate-error", toned(Tone::Error, error.to_string())))
     }
 
     pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -417,13 +410,7 @@ impl PlanView {
         let line = self.estimate_line(EstSlot::Popover, open, cx);
         let error = self.estimate_error(EstSlot::Popover);
         let view = cx.entity();
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S1)
-            .pad(Space::S4)
-            .child(line)
-            .children(error);
+        let body = column(Space::S1).pad(Space::S4).child(line).children(error);
         Some(
             point_popover("ade-row-est-popover", open.at)
                 .on_close(move |_, cx| {

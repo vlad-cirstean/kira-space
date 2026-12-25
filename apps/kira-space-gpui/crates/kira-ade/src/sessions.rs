@@ -1,5 +1,7 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::scale::{Dot, Space, Width};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -295,13 +297,10 @@ impl PlanView {
                 let holds = p.read(cx).holds(cx);
                 holds.iter().map(|h| h.terminal_id.clone()).collect()
             });
-        let mut row = div()
+        let mut row = kira_ui::row(Space::S2)
             .id("ade-session-strip-scroll")
-            .flex()
             .flex_1()
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S2)
             .pad_x(Space::S2)
             .pad_y(Space::S2)
             .overflow_x_scroll();
@@ -332,10 +331,7 @@ impl PlanView {
             .data("class", "font-data")
             .tooltip(tooltip_card(tip).testid("ade-session-tip"))
             .content(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
+                kira_ui::row(Space::S2)
                     .child(activity_icon(kind))
                     .child(div().truncate().child(text(name)))
                     .children(phones.contains(&session.terminal_id).then(|| {
@@ -512,13 +508,10 @@ impl PlanView {
         let phones = Shared::<MobileTerminals>::try_get(cx)?;
         let hold = phones.read(cx).hold_of(terminal_id, cx)?.clone();
         let device = [("device", Arg::Text(hold.label.clone()))];
-        let mut column = div()
+        let mut column = column(Space::S4)
             .size_full()
-            .flex()
-            .flex_col()
             .items_center()
             .justify_center()
-            .gap_by(Space::S4)
             .pad(Space::S5)
             .bg(colours::BG.hsla())
             .child(text(t(cx, space::ADE_TUI_CONTROLLED_LABEL, &device)));
@@ -526,10 +519,7 @@ impl PlanView {
             let at = clock_time(hold.returns_at, &Clock::zone(cx)).unwrap_or_default();
             let time = [("time", Arg::Text(at.chars().take(5).collect()))];
             let line = t(cx, space::ADE_TUI_OFFLINE_STATUS, &time);
-            column = column.child(mark(
-                "ade-tui-phone-offline",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(line)),
-            ));
+            column = column.child(mark("ade-tui-phone-offline", muted(line)));
         }
         let view = self.panel.sessions.view.as_ref().map(|(_, v)| v.clone());
         let terminal = terminal_id.to_string();
@@ -574,19 +564,10 @@ impl PlanView {
                 })
                 .ok();
             });
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap_by(Space::S4)
-            .pad(Space::S5)
-            .child(show);
+        let mut column = column(Space::S4).items_start().pad(Space::S5).child(show);
         if self.panel.sessions.missing == session.id {
             let hint = t(cx, space::ADE_TUI_MISSING_HINT, &[]);
-            column = column.child(mark(
-                "ade-tui-missing",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(hint)),
-            ));
+            column = column.child(mark("ade-tui-missing", muted(hint)));
         }
         mark("ade-tui-elsewhere", column).into_any_element()
     }

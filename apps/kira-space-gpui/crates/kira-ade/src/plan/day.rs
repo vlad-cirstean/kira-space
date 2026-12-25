@@ -1,6 +1,7 @@
 //! A day band's bar, head and warnings, its context menu, and the question that moves its tasks
 //! when it is taken off.
 
+use kira_ui::row;
 use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Leading, Space};
 use std::rc::Rc;
 
@@ -96,11 +97,7 @@ impl PlanView {
         } else {
             tint(colours::BORDER, 0.5).into()
         };
-        let body = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
+        let body = row(Space::S4)
             .pad_x(Space::S2)
             .pad_y(Space::S2)
             .text_scale(TextSize::Sm)
@@ -128,11 +125,7 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let line = |colour: Hsla, note: &str| {
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_by(Space::S4)
+            row(Space::S4)
                 .text_color(colour)
                 .child(text(note.to_string()))
         };

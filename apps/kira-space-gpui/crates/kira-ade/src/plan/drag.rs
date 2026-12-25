@@ -1,6 +1,7 @@
 //! Dragging a task card to a day: where it would land, and the plan write of the release.
 
 use kira_core::view::toasts::toast_error;
+use kira_ui::column;
 use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Radius, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -298,10 +299,7 @@ impl PlanView {
         }
         let geometry = self.drag.geometry.clone();
         let key = band.key;
-        let list = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let list = column(Space::S2)
             .min_h(px(DRAG_END_H))
             .on_children_prepainted(move |bounds, _, _| {
                 let cards = ids.iter().cloned().zip(bounds).collect();

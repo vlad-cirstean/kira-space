@@ -1,5 +1,7 @@
 //! The hover card of a pull request glyph: title, state and each part the host reports.
 
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -134,13 +136,7 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
                 div()
                     .flex()
                     .gap_by(Space::S5)
-                    .child(
-                        div()
-                            .flex_none()
-                            .wide(Width::W20)
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(line.label.clone())),
-                    )
+                    .child(muted(line.label.clone()).flex_none().wide(Width::W20))
                     .child(
                         mark("pr-glyph-part", value)
                             .role(gpui::Role::Definition, line.value.clone())
@@ -151,10 +147,7 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
                 "tooltip-details-title",
                 div().medium().child(text(tip.title.clone())),
             );
-            let body = div()
-                .flex()
-                .flex_col()
-                .gap_by(Space::S1)
+            let body = column(Space::S1)
                 .max_wide(Width::W90)
                 .child(title)
                 .children(rows);

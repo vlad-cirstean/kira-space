@@ -1,6 +1,8 @@
 //! The Agents page: the context and the settings file every agent Kira starts reads, the secrets
 //! the settings reference, and what each provider receives.
 
+use kira_ui::controls::subtle;
+use kira_ui::row;
 use kira_ui::scale::{Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::future::Future;
@@ -317,10 +319,7 @@ impl FilePane {
             .disabled(!self.can_save(cx))
             .pending(self.doc.draft.saving())
             .on_press(move |_, cx| this.update(cx, |this, cx| this.save(cx)));
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let row = row(Space::S4)
             .child(
                 div()
                     .flex_1()
@@ -374,11 +373,7 @@ impl FilePane {
         if view.last_good {
             notes.push(note("last-good", t(cx, last_good, &[])));
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
-            .child(subtle(t(cx, applies, &[])));
+        let mut body = kira_ui::column(Space::S2).child(subtle(t(cx, applies, &[])));
         if let File::Context(query) = &self.file {
             let labels = query.state(cx).data.map(|v| v.keeps_on_resume.clone());
             for label in labels.unwrap_or_default() {
@@ -410,12 +405,9 @@ impl FilePane {
             .iter()
             .find(|p| p.id == picked)
             .or_else(|| providers.first());
-        let mut column = div()
-            .flex()
-            .flex_col()
+        let mut column = kira_ui::column(Space::S5)
             .flex_1()
             .min_w_0()
-            .gap_by(Space::S5)
             .child(text(t(cx, common::FIELD_RESULT_LABEL, &[])))
             .child(subtle(t(cx, space::ADE_SETTINGS_RESULT_HINT, &[])));
         if providers.len() > 1 {
@@ -439,7 +431,7 @@ impl FilePane {
             column = column.child(row);
         }
         if let Some(provider) = current {
-            let mut shown = div().flex().flex_col().min_w_0().gap_by(Space::S5);
+            let mut shown = kira_ui::column(Space::S5).min_w_0();
             if let Some(port) = ports.iter().find(|p| p.id == provider.id) {
                 shown = shown.child(Self::port_links(port, cx));
             }
@@ -463,10 +455,7 @@ impl FilePane {
                     this.update(cx, |this, cx| this.open_port(kind, port, window, cx));
                 })
         };
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S5)
+        let row = row(Space::S5)
             .child(link(
                 "ade-port-import",
                 t(cx, space::ADE_PORT_IMPORT_BUTTON_LABEL, &agent),
@@ -507,32 +496,19 @@ impl FilePane {
     }
 }
 
-fn subtle(body: String) -> Div {
-    div()
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(body))
-}
-
 fn lines<'a>(id: &'static str, items: impl Iterator<Item = &'a str>) -> impl IntoElement {
     mark(
         id,
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S1)
-            .children(items.map(|item| div().child(text(item.to_owned())))),
+        kira_ui::column(Space::S1).children(items.map(|item| div().child(text(item.to_owned())))),
     )
 }
 
 /// What one provider receives, as the launch would write it.
 fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
     let mono = || div().font_data();
-    let mut column = div().flex().flex_col().gap_by(Space::S5).min_w_0();
+    let mut column = kira_ui::column(Space::S5).min_w_0();
     for file in &provider.files {
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let body = kira_ui::column(Space::S2)
             .child(mono().child(text(file.name.clone())))
             .child(
                 mono()
@@ -654,7 +630,7 @@ impl Render for FilePane {
         });
         self.doc.follow(source.as_ref(), window, cx);
         let prefix = self.prefix();
-        let mut left = div().flex().flex_col().flex_1().min_w_0().gap_by(Space::S5);
+        let mut left = kira_ui::column(Space::S5).flex_1().min_w_0();
         let mut aside = None;
         if let Some(view) = &view {
             left = left.children(self.notes(view, cx));
@@ -711,14 +687,12 @@ impl Render for FilePane {
                 );
             }
         }
-        let body = div()
+        let body = row(Space::S5)
             .id(SharedString::from(format!("{prefix}-scroll")))
             .size_full()
             .overflow_y_scroll()
             .pad(Space::S5)
-            .flex()
             .items_start()
-            .gap_by(Space::S5)
             .child(left)
             .children(aside)
             .thumbs();

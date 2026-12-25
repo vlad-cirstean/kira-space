@@ -14,6 +14,7 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -99,15 +100,11 @@ impl PlanView {
             };
             self.chip(testid, *kind, card, cx)
         });
-        let cell = div()
+        let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
-            .flex()
-            .flex_row()
             .flex_none()
             .wide(Width::W20)
             .overflow_hidden()
-            .items_center()
-            .gap_by(Space::S2)
             .when(!card.step.is_empty(), |cell| {
                 cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
             })

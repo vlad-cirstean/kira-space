@@ -1,5 +1,6 @@
 //! Scrolling the Plan to a day, and the history bar shown while days before today are on screen.
 
+use kira_ui::row;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
@@ -146,11 +147,7 @@ impl PlanView {
         let field = DatePicker::new(state).placeholder(placeholder);
         let hide = cx.entity();
         let current = cx.entity();
-        let body = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
+        let body = row(Space::S4)
             .pad_x(Space::S5)
             .pad_y(Space::S3)
             .bg(colours::BG_ELEVATED.hsla())

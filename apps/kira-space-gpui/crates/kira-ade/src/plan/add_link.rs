@@ -14,10 +14,12 @@ use kira_query::{client, client::Keep, key::Key, query::Query};
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, colour_chip,
 };
+use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{HostLinkArgs, HostLinkTarget, LinkReading, LinkTextArgs};
 use kira_wire::bridge;
@@ -194,7 +196,7 @@ impl PlanView {
 
     fn target_block(&self, cx: &mut Context<Self>) -> AnyElement {
         let muted = colours::FG_MUTED.hsla();
-        let block = div().flex().flex_col().gap_by(Space::S2).pad(Space::S4);
+        let block = column(Space::S2).pad(Space::S4);
         let Some(state) = self
             .add
             .as_ref()
@@ -211,7 +213,7 @@ impl PlanView {
                 .into_any_element();
         }
         if let Some(error) = state.error.map(kira_query::error::error_text) {
-            let line = div().text_color(colours::ERROR.hsla()).child(text(error));
+            let line = toned(Tone::Error, error);
             return block.child(mark("ade-link-error", line)).into_any_element();
         }
         let Some(target) = state.data else {
@@ -242,11 +244,7 @@ impl PlanView {
             .variant(ButtonVariant::Dialog)
             .disabled(taken || self.adding.pending())
             .on_press(move |_, cx| view.update(cx, |this, cx| this.add_linked(cx)));
-        let head = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S2)
+        let head = row(Space::S2)
             .child(icon(if request.is_some() {
                 "git-pull-request"
             } else {
@@ -258,12 +256,8 @@ impl PlanView {
                 div().flex_1().min_w_0().truncate().child(text(named)),
             ))
             .child(button);
-        let facts = div()
-            .flex()
-            .flex_row()
+        let facts = row(Space::S2)
             .flex_wrap()
-            .items_center()
-            .gap_by(Space::S2)
             .text_color(muted)
             .when(request.is_some(), |facts| {
                 facts.child(branch_chip(target.branch.clone(), ChipVariant::Default))
@@ -290,18 +284,13 @@ impl PlanView {
             });
         let on_task = taken.then(|| {
             let words = t(cx, space::ADE_ADD_LINK_ON_TASK_LABEL, &[]);
-            let line = div().text_color(colours::WARN.hsla()).child(text(words));
+            let line = toned(Tone::Warn, words);
             mark("ade-link-on-task", line)
         });
         block
             .child(mark(
                 "ade-link-target",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S2)
-                    .child(head)
-                    .child(facts),
+                column(Space::S2).child(head).child(facts),
             ))
             .children(on_task)
             .into_any_element()

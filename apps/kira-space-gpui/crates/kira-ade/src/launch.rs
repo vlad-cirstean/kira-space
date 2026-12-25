@@ -14,11 +14,12 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -499,9 +500,7 @@ impl PlanView {
         let error = self.hosts_save.error().map(|error| {
             mark(
                 "ade-sandbox-hosts-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()),
             )
         });
         let hint = t(
@@ -512,10 +511,7 @@ impl PlanView {
                 ("wildcard", Arg::Text("*.example.com".to_string())),
             ],
         );
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S4)
+        let body = column(Space::S4)
             .child(tags)
             .children(error)
             .child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));

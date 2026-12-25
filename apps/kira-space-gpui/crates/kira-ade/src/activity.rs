@@ -7,9 +7,11 @@ mod proof;
 mod steps;
 pub(crate) use line::tool_label;
 
+use kira_ui::controls::caption;
 use kira_ui::scale::{
     COMPOSER_H, ENTRY_CLAMP, INSET_PAD_X, IconSize, Space, TAG_CELL_W, TIME_COL_W,
 };
+use kira_ui::{column, row};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -36,7 +38,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
@@ -289,20 +291,10 @@ fn open_review_button(
     Some(div().id(own).flex_none().child(button).into_any_element())
 }
 
-fn muted(label: impl Into<SharedString>) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(label.into()))
-}
-
 /// The box of one entry under a task, headed by `head`.
 pub(super) fn entry_card(head: impl IntoElement) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
+    column(Space::S2)
         .min_w_0()
-        .gap_by(Space::S2)
         .px(gpui::px(INSET_PAD_X))
         .pad_y(Space::S4)
         .radius()
@@ -548,7 +540,7 @@ impl PlanView {
         let readonly = self.archived_task(task_id, cx).is_some();
         let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
         let heading = self.chain_heading(task_id, shows_timeline, composing, window, cx);
-        let mut body = div().flex().flex_col().gap_by(Space::S2).child(heading);
+        let mut body = column(Space::S2).child(heading);
         if readonly {
             // No Main tab, so the links show here.
             body = body.child(div().pb(Space::S4.px()).child(self.link_strip(cx)));
@@ -722,11 +714,8 @@ impl PlanView {
                 .variant(ButtonVariant::Toolbar)
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
-        div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .child(muted(keyed("space.ade.proof.chain.title", cx)).flex_1())
+        row(Space::S2)
+            .child(caption(keyed("space.ade.proof.chain.title", cx)).flex_1())
             .child(timeline)
             .children(show_all)
             .children(audit)
@@ -923,20 +912,15 @@ impl PlanView {
         let chip = |id: &str, label: String| {
             badge(SharedString::from(format!("ade-note-{id}-{}", h.id))).child(text(label))
         };
-        let mut head = div()
-            .flex()
-            .items_center()
-            .flex_wrap()
-            .gap_by(Space::S4)
-            .child(mark(
-                "ade-note-author",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
-                    .child(icon(glyph).sized(IconSize::Xs))
-                    .child(chip("author", who_label)),
-            ));
+        let mut head = row(Space::S4).flex_wrap().child(mark(
+            "ade-note-author",
+            div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S2)
+                .child(icon(glyph).sized(IconSize::Xs))
+                .child(chip("author", who_label)),
+        ));
         let name = title(h, cx);
         head = if h.source == "child" && !h.from_task_id.is_empty() {
             let child = h.from_task_id.clone();
@@ -959,7 +943,7 @@ impl PlanView {
         if h.state == "note" && !(h.from_step_name.is_empty() && h.from_step_id.is_empty()) {
             let stage = step_label(&h.from_step_name, &h.from_step_id, cx);
             let label = titled("space.ade.notes.entry.during.label", "stage", stage, cx);
-            head = head.child(mark("ade-note-stage", muted(label)));
+            head = head.child(mark("ade-note-stage", caption(label)));
         }
         if h.source == "run" {
             head = head.child(chip("run", keyed("common.action.run.label", cx)));
@@ -974,7 +958,9 @@ impl PlanView {
         if h.edited && h.state != "note" {
             head = head.child(chip("edited", keyed("common.state.edited.status", cx)));
         }
-        head = head.child(div().flex_1()).child(muted(relative(at(h), cx)));
+        head = head
+            .child(div().flex_1())
+            .child(caption(relative(at(h), cx)));
         head = head.children(self.origin_session(
             &format!("handover-{}", h.id),
             &h.task_id,
@@ -1007,11 +993,8 @@ impl PlanView {
                 .on_press(move |window, cx| edit_note(&view, &id, window, cx));
             head = head.child(mark("ade-handover-edit", div().child(edit)));
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S3)
             .min_w_0()
-            .gap_by(Space::S3)
             .px(px(INSET_PAD_X))
             .pad_y(Space::S4)
             .radius()
@@ -1059,7 +1042,7 @@ impl PlanView {
             );
         } else if h.source == "child" && h.body.trim().is_empty() {
             let label = keyed("space.ade.notes.childFinishedEmpty.label", cx);
-            body = body.child(mark("ade-handover-child-empty", muted(label)));
+            body = body.child(mark("ade-handover-child-empty", caption(label)));
         } else if let Some(markdown) = activity.bodies.get(&h.id) {
             let id = h.id.clone();
             let expanded = activity.expanded.contains(&h.id);
@@ -1100,12 +1083,7 @@ impl PlanView {
     fn event_entry(&self, e: &Event, task_id: &str, cx: &mut Context<Self>) -> AnyElement {
         let record = e.record.as_deref();
         let line_text: SharedString = e.label.clone().into();
-        let mut content = div()
-            .flex()
-            .flex_1()
-            .min_w_0()
-            .items_center()
-            .gap_by(Space::S3);
+        let mut content = row(Space::S3).flex_1().min_w_0();
         content = if e.url.is_empty() {
             content.child(div().truncate().child(text(line_text)))
         } else {
@@ -1135,14 +1113,14 @@ impl PlanView {
             content = content.child(div().id(own).flex_none().child(button));
         }
         if let Some(r) = record {
-            content = content.child(muted(line::actor(&r.actor, cx)));
+            content = content.child(caption(line::actor(&r.actor, cx)));
             if !r.reason.is_empty() || r.off_route {
                 let reason = if r.reason.is_empty() {
                     keyed("space.ade.timeline.noReason.label", cx)
                 } else {
                     r.reason.clone()
                 };
-                content = content.child(muted(reason).truncate());
+                content = content.child(caption(reason).truncate());
             }
             if r.off_route {
                 let label = keyed("space.ade.timeline.offRoute.label", cx);
@@ -1168,11 +1146,8 @@ impl PlanView {
                 content = content.child(mark("ade-timeline-delivery", div().child(chip)));
             }
         }
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S2)
             .child(
                 div()
                     .w(px(TAG_CELL_W))
@@ -1181,7 +1156,7 @@ impl PlanView {
             .child(
                 div()
                     .w(px(TIME_COL_W))
-                    .child(muted(relative(e.at, cx)).truncate()),
+                    .child(caption(relative(e.at, cx)).truncate()),
             )
             .child(content)
             .children(record.and_then(|r| open_review_button(r, cx.weak_entity(), cx)))

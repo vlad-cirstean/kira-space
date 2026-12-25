@@ -1,8 +1,10 @@
 //! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
 //! Alt+Down move the focused row within its shelf.
 
+use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
+use kira_ui::{column, row};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -209,7 +211,7 @@ impl PlanView {
             task_id: task_id.clone(),
             title: card.title.clone(),
         };
-        let body = div()
+        let body = row(Space::S4)
             .id(SharedString::from(format!("ade-shelf-row-{task_id}")))
             .role(Role::Button)
             .track_focus(&focus)
@@ -230,10 +232,6 @@ impl PlanView {
                 }
             }))
             .group(super::card::HEAD_GROUP)
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .cursor_grab()
@@ -343,13 +341,7 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .pad_x(Space::S4)
-                    .pt(Space::S5.px())
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(label)),
-            )
+            .child(muted(label).pad_x(Space::S4).pt(Space::S5.px()))
             .child(mark("ade-shelf-list", list));
         mark(testid, body)
     }
@@ -361,14 +353,11 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let geometry = self.shelf_drag.geometry.clone();
-        let error = self.shelf_drag.write.error().map(|error| {
-            mark(
-                "ade-later-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
-            )
-        });
+        let error = self
+            .shelf_drag
+            .write
+            .error()
+            .map(|error| mark("ade-later-error", toned(Tone::Error, error.to_string())));
         let shelves = [
             self.shelf(Shelf::Later, &model.later, window, cx)
                 .into_any_element(),
@@ -398,10 +387,7 @@ impl PlanView {
                 &[],
             ))))
             .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S4)
+                column(Space::S4)
                     .pad_x(Space::S5)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(t(cx, space::ADE_LATER_INTRO_HINT, &[])))

@@ -9,6 +9,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -111,11 +112,8 @@ impl PlanView {
             return None;
         }
         let row = |id: SharedString| {
-            div()
+            row(Space::S4)
                 .id(id)
-                .flex()
-                .items_center()
-                .gap_by(Space::S4)
                 .w_full()
                 .pad_x(Space::S4)
                 .pad_y(Space::S2)
@@ -224,11 +222,8 @@ impl PlanView {
             popover
         });
         let toggled = key.clone();
-        let button = div()
+        let button = row(Space::S4)
             .id(SharedString::from(format!("{key}-archived")))
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .cursor_pointer()

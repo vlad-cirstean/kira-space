@@ -1,6 +1,8 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
+use kira_ui::controls::{Tone, subtle, toned};
 use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
+use kira_ui::{column, row};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -730,12 +732,7 @@ impl PlanView {
         });
         let hint = (!links.sections.is_empty()).then(|| {
             let words = t(cx, space::ADE_LINKS_ROW_HINT, &[]);
-            mark(
-                "ade-links-hint",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
-            )
+            mark("ade-links-hint", subtle(words))
         });
         let sections: Vec<AnyElement> = links
             .sections
@@ -780,10 +777,7 @@ impl PlanView {
             });
         mark(
             "ade-links",
-            div()
-                .flex()
-                .flex_col()
-                .gap_by(Space::S2)
+            column(Space::S2)
                 .child(head)
                 .children(gaps)
                 .children(failed)
@@ -808,10 +802,7 @@ impl PlanView {
         let boxes: Vec<AnyElement> = items
             .chunks(size.max(1))
             .map(|chunk| {
-                let head = div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
+                let head = row(Space::S2)
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .line_height(Leading::L18.px())
@@ -984,27 +975,17 @@ impl PlanView {
         let paste = cx.entity();
         let known = links.known.then(|| {
             let words = t(cx, space::ADE_DETAILS_ADD_LINE_KNOWN_BODY, &[]);
-            mark(
-                "ade-links-paste-known",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(words)),
-            )
+            mark("ade-links-paste-known", subtle(words))
         });
         let writes = self.panel.link_writes.get(&links.task);
         let error = writes.and_then(|w| w.adding.error()).map(|error| {
             mark(
                 "ade-links-paste-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()),
             )
         });
         let input = add.input.clone();
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let body = column(Space::S2)
             .capture_action(move |_: &PasteAction, window, cx| {
                 if !input.read(cx).value().is_empty() {
                     return;
@@ -1047,7 +1028,7 @@ impl PlanView {
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
-        let body = div().flex().flex_col().gap_by(Space::S2);
+        let body = column(Space::S2);
         if let Some(edit) = &self.panel.links.editing {
             return body.child(edit.clone());
         }

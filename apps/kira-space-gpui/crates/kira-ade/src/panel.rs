@@ -1,6 +1,7 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
 use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
+use kira_ui::{column, row};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
@@ -125,16 +126,11 @@ impl Panel {
 
 /// A part of the task panel under a muted heading.
 pub(crate) fn section(heading: String) -> gpui::Div {
-    div()
-        .pt(Space::S5.px())
-        .flex()
-        .flex_col()
-        .gap_by(Space::S2)
-        .child(
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(heading)),
-        )
+    column(Space::S2).pt(Space::S5.px()).child(
+        div()
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(heading)),
+    )
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -277,10 +273,7 @@ impl PlanView {
                 .child(line)
                 .children(self.estimate_error(EstSlot::Panel))
         });
-        let fields = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S4)
+        let fields = column(Space::S4)
             .child(
                 row(t(cx, common::FIELD_STEP_LABEL, &[]))
                     .child(mark("ade-main-step", div().truncate().child(text(step)))),
@@ -514,11 +507,8 @@ impl PlanView {
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
         let runs = self.automations_block(&card.task_id, cx);
-        let head = div()
+        let head = column(Space::S2)
             .id("ade-panel-head-body")
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
             .pad_x(Space::S5)
             .pt(Space::S4.px())
             .pb(Space::S2.px())
@@ -560,10 +550,7 @@ impl PlanView {
             ))
             .when(!notes.is_empty(), |el| {
                 el.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_by(Space::S2)
+                    column(Space::S2)
                         .pad_x(Space::S5)
                         .pad_y(Space::S2)
                         .children(notes),
@@ -617,10 +604,7 @@ impl PlanView {
                     "ade-unattached-row",
                     div().child(
                         alert(AlertVariant::Info).child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_by(Space::S4)
+                            row(Space::S4)
                                 .child(div().flex_1().truncate().child(text(note)))
                                 .child(mark("ade-unattached-attach", div().child(attach))),
                         ),

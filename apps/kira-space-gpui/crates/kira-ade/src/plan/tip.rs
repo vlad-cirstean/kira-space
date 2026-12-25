@@ -1,6 +1,7 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
 use kira_ui::scale::{Space, Width};
+use kira_ui::{column, row};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -385,10 +386,8 @@ impl BranchTip {
     fn draw(&self, cx: &App) -> AnyElement {
         let muted = colours::FG_MUTED.hsla();
         let line = |label: String, value: AnyElement| {
-            div()
-                .flex()
+            row(Space::S5)
                 .items_start()
-                .gap_by(Space::S5)
                 .child(
                     div()
                         .flex_none()
@@ -415,7 +414,7 @@ impl BranchTip {
                         .child(text(self.status_note.clone())),
                 ))
             });
-        let mut list = div().flex().flex_col().gap_by(Space::S1).child(line(
+        let mut list = column(Space::S1).child(line(
             t(cx, common::FIELD_STATUS_LABEL, &[]),
             status.into_any_element(),
         ));
@@ -462,10 +461,7 @@ impl BranchTip {
                 div().text_color(muted).child(text(hint)),
             )
         });
-        let card = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let card = column(Space::S2)
             .max_wide(Width::W90)
             .child(
                 div()

@@ -10,10 +10,11 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::column;
 use kira_ui::controls::badge;
+use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::bridge::{self, HostIdArgs, HostOpView};
 
@@ -79,10 +80,7 @@ impl PlanView {
                     ))
                 });
                 let reason = (!o.reason.is_empty()).then(|| {
-                    let body = div()
-                        .w_full()
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(o.reason.clone()));
+                    let body = toned(Tone::Error, o.reason.clone()).w_full();
                     mark("host-op-reason", body)
                 });
                 let row = div()
@@ -101,12 +99,7 @@ impl PlanView {
                     .into_any_element()
             })
             .collect();
-        (!rows.is_empty()).then(|| {
-            mark(
-                "host-ops",
-                div().flex().flex_col().gap_by(Space::S2).children(rows),
-            )
-            .into_any_element()
-        })
+        (!rows.is_empty())
+            .then(|| mark("host-ops", column(Space::S2).children(rows)).into_any_element())
     }
 }

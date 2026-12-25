@@ -1,7 +1,8 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
+use kira_ui::controls::{Tone, subtle, toned};
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::{column, row};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -25,7 +26,6 @@ use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, badge
 use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, toggle_group};
 use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     BaseChoice, Board, BranchRisk, OntoArgs, RebasePreview, RepoBranches, RepoBranchesArgs,
@@ -412,7 +412,7 @@ impl PlanView {
             },
         );
 
-        let mut body = div().w_full().flex().flex_col().gap_by(Space::S5);
+        let mut body = column(Space::S5).w_full();
         if !busy_rows.is_empty() {
             body = body.child(self.busy_alert(&busy_rows, overridden, cx));
         }
@@ -476,10 +476,7 @@ impl PlanView {
             });
             let label = t(cx, space::ADE_AGENT_DIALOG_MESSAGE_LABEL, &names);
             body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S2)
+                column(Space::S2)
                     .child(
                         div()
                             .flex()
@@ -490,12 +487,7 @@ impl PlanView {
                     .child(form_textarea("ade-dialog-message", &asking.area).label(label)),
             );
         }
-        let error_line = |id: &'static str, message: String| {
-            mark(
-                id,
-                div().text_color(colours::ERROR.hsla()).child(text(message)),
-            )
-        };
+        let error_line = |id: &'static str, message: String| mark(id, toned(Tone::Error, message));
         if let Some(message) = preview_error {
             body = body.child(error_line("ade-dialog-preview-error", message));
         }
@@ -588,10 +580,7 @@ impl PlanView {
             .iter()
             .map(|row| mark("ade-dialog-busy-row", div().child(text(row.clone()))));
         let card = alert(AlertVariant::Warn).child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_by(Space::S2)
+            column(Space::S2)
                 .child(text(t(cx, hint, &[])))
                 .children(list)
                 .child(div().child(button)),
@@ -617,17 +606,8 @@ impl PlanView {
             .on_change(move |on, _, cx| {
                 view.update(cx, |this, cx| this.switch_asking(Switch::Push, on, cx));
             });
-        let off = (!asking.push).then(|| {
-            div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                cx,
-                space::ADE_AGENT_DIALOG_PUSH_OFF_HINT,
-                &[],
-            )))
-        });
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let off = (!asking.push).then(|| subtle(t(cx, space::ADE_AGENT_DIALOG_PUSH_OFF_HINT, &[])));
+        column(Space::S2)
             .child(mark("ade-dialog-push-label", div().child(checkbox)).data("text", label))
             .children(off)
             .into_any_element()
@@ -711,10 +691,7 @@ impl PlanView {
                 });
             },
         );
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let row = row(Space::S4)
             .child(badge(format!("{testid}-repo")).label(repo))
             .child(div().flex_1().truncate().child(text(name)))
             .child(mark(testid, div().child(group)).data("slot", "secondary-tabs"));
@@ -759,10 +736,7 @@ impl PlanView {
                     .into_any_element()
             },
         );
-        div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        row(Space::S4)
             .child(text(label))
             .child(picker)
             .into_any_element()

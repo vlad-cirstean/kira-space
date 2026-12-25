@@ -7,6 +7,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::row;
 use kira_ui::scale::{Dot, Height, IconSize, Leading, SAID_H, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -46,12 +47,8 @@ pub(super) fn sessions_button(
         _ => space::ADE_PLAN_CARD_SESSIONS_LIST_TOOLTIP,
     };
     let counted = count > 1 && matches!(state, TaskSessionState::Running | TaskSessionState::Open);
-    let content = div()
-        .flex()
-        .flex_row()
-        .items_center()
+    let content = row(Space::S1)
         .justify_center()
-        .gap_by(Space::S1)
         .tall(Height::Control)
         .min_w(Height::Control.px())
         .pad_x(Space::S2)

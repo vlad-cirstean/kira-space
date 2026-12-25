@@ -2,6 +2,8 @@
 
 use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
+use kira_ui::column;
+use kira_ui::controls::{Tone, subtle, toned};
 use kira_ui::scale::{Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -498,19 +500,11 @@ impl PlanView {
     fn new_tab(&self, add: &AddForm, cx: &mut Context<Self>) -> AnyElement {
         let labelled =
             |label, cx: &Context<Self>| field(t(cx, label, &[])).orientation(Orientation::Vertical);
-        let reading = self.link_reading(add, cx).map(|reading| {
-            mark(
-                "ade-nw-link-reading",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(reading)),
-            )
-        });
+        let reading = self
+            .link_reading(add, cx)
+            .map(|reading| mark("ade-nw-link-reading", subtle(reading)));
         let view = cx.entity();
-        div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S4)
+        column(Space::S4)
             .pad(Space::S4)
             .child(
                 labelled(common::FIELD_TITLE_LABEL, cx)
@@ -567,13 +561,11 @@ impl PlanView {
             &[("agent", Arg::Text(self.agent_label(cx)))],
         );
         Some(
-            div()
+            subtle(words)
                 .absolute()
                 .top(Space::S2.px())
                 .left(Space::S4.px())
                 .right(Space::S4.px())
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(words))
                 .into_any_element(),
         )
     }
@@ -658,14 +650,7 @@ impl PlanView {
         Some(
             field(label)
                 .child(select)
-                .children(hint.map(|hint| {
-                    mark(
-                        "host-picker-hint",
-                        div()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(hint)),
-                    )
-                }))
+                .children(hint.map(|hint| mark("host-picker-hint", subtle(hint))))
                 .into_any_element(),
         )
     }
@@ -722,10 +707,7 @@ impl PlanView {
         let error = self.adding.error().map(|error| {
             mark(
                 "ade-add-error",
-                div()
-                    .pad(Space::S4)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()).pad(Space::S4),
             )
         });
         let view = cx.entity();
@@ -829,10 +811,7 @@ impl PlanView {
         let error = self.card_repo.error().map(|error| {
             mark(
                 "ade-card-add-error",
-                div()
-                    .pad(Space::S2)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
+                toned(Tone::Error, error.to_string()).pad(Space::S2),
             )
         });
         let add_branch = action_button("ade-card-add-branch")

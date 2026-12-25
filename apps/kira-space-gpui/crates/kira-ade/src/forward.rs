@@ -15,6 +15,7 @@ use kira_ui::scale::{Extent, Space};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{PanelForward, TaskArgs};
 use kira_wire::bridge;
@@ -162,10 +163,7 @@ impl PlanView {
             .size(ButtonSize::IconSm)
             .disabled(state.dismissing.pending())
             .on_press(move |_, cx| view.update(cx, Self::dismiss_edits));
-        let head = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let head = row(Space::S4)
             .child(icon("send"))
             .child(mark(
                 "ade-panel-forward-text",
@@ -183,11 +181,8 @@ impl PlanView {
         });
         let open = state.preview;
         let label = t(cx, space::ADE_PANEL_FORWARD_PREVIEW_LABEL, &[]);
-        let toggle = div()
+        let toggle = row(Space::S2)
             .id("ade-panel-forward-toggle")
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
             .cursor_pointer()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.panel.forward.preview = !this.panel.forward.preview;
@@ -210,10 +205,7 @@ impl PlanView {
                 .thumbs();
             mark("ade-panel-forward-preview", body).font_data()
         });
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let body = column(Space::S2)
             .child(head)
             .child(mark("ade-panel-forward-items", items))
             .children(dropped)

@@ -1,5 +1,7 @@
 //! The board's top bar: the Later and Plan tabs around the capture box.
 
+use kira_ui::controls::muted;
+use kira_ui::row;
 use kira_ui::scale::{Radius, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
@@ -150,7 +152,7 @@ impl PlanView {
                 .then(|| t(cx, space::ADE_LATER_ADDED_ANNOUNCE, &[])),
         };
         let note = note.map(|note| {
-            let body = div()
+            let body = muted(note)
                 .absolute()
                 .top_0()
                 .bottom_0()
@@ -158,9 +160,7 @@ impl PlanView {
                 .mr(Space::S4.px())
                 .flex()
                 .items_center()
-                .whitespace_nowrap()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(note));
+                .whitespace_nowrap();
             mark("ade-capture-note", body)
         });
         let capture = self.capture.input.as_ref().map(|(input, _)| {
@@ -171,13 +171,9 @@ impl PlanView {
                 .child(form_input("ade-capture", input))
                 .children(note)
         });
-        let bar = div()
-            .flex()
-            .flex_row()
+        let bar = row(Space::S1)
             .flex_wrap()
-            .items_center()
             .justify_between()
-            .gap_by(Space::S1)
             .pad_x(Space::S2)
             .pad_y(Space::S1)
             .bg(colours::BG_CHROME.hsla())

@@ -10,6 +10,7 @@ use kira_core::text::t;
 use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, error::error_text, key::Key, query::Query};
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
@@ -17,6 +18,7 @@ use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
@@ -171,10 +173,7 @@ impl PlanView {
             .filter(|fact| !fact.is_empty())
             .collect::<Vec<_>>()
             .join(" · ");
-        let chips = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let chips = row(Space::S2)
             .child(badge("ade-panel-archived").label(t(cx, space::ADE_PANEL_ARCHIVED_LABEL, &[])))
             .children(
                 (!task.step.is_empty())
@@ -198,17 +197,13 @@ impl PlanView {
                 .as_ref()
                 .map(|parent| parent_chip("archived", parent, false, cx)),
         );
-        let muted = |line: String| div().text_color(colours::FG_MUTED.hsla()).child(text(line));
         let error = self.panel.archived.restoring.error().map(|error| {
             mark(
                 "ade-archived-restore-error",
                 div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
             )
         });
-        let head = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
+        let head = column(Space::S2)
             .pad_x(Space::S5)
             .pad_y(Space::S4)
             .child(chips)

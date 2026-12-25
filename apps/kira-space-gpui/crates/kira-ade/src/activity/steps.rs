@@ -12,10 +12,12 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, badge, progress};
+use kira_ui::controls::{caption, muted};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::scale::{IconSize, Radius, STEP_MARK, SUB_STEP_MARK, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{TaskArgs, TaskTimeline, TimelineStep};
 use kira_wire::bridge;
@@ -114,7 +116,7 @@ impl PlanView {
         if data.steps.is_empty() && !data.needs_you {
             return None;
         }
-        let mut head = div().flex().items_center().gap_by(Space::S4).child(
+        let mut head = row(Space::S4).child(
             div()
                 .flex_1()
                 .text_scale(TextSize::Sm)
@@ -149,13 +151,7 @@ impl PlanView {
         Some(
             mark(
                 "ade-task-steps",
-                div()
-                    .flex()
-                    .flex_col()
-                    .min_w_0()
-                    .gap_by(Space::S2)
-                    .child(head)
-                    .child(list),
+                column(Space::S2).min_w_0().child(head).child(list),
             )
             .into_any_element(),
         )
@@ -227,21 +223,18 @@ impl PlanView {
                 .text_color(name_colour.hsla())
                 .child(text(step.name.clone())),
         );
-        let mut line =
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .min_w_0()
-                .gap_x(Space::S3.px())
-                .child(div().text_color(colours::FG_MUTED.hsla()).child(text(
-                    if level.depth == 0 {
-                        n.to_string()
-                    } else {
-                        path.clone()
-                    },
-                )))
-                .child(name);
+        let mut line = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .min_w_0()
+            .gap_x(Space::S3.px())
+            .child(muted(if level.depth == 0 {
+                n.to_string()
+            } else {
+                path.clone()
+            }))
+            .child(name);
         if off {
             let chip = badge(SharedString::from(format!("ade-step-off-{path}")))
                 .variant(BadgeVariant::Warn)
@@ -260,12 +253,7 @@ impl PlanView {
         let progressed =
             (!step.steps.is_empty()).then(|| format!("{}/{}", step.closed, step.steps.len()));
         if let Some(progressed) = progressed.clone().filter(|_| level.depth == 0) {
-            line = line.child(mark(
-                "ade-step-rail-progress",
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(progressed)),
-            ));
+            line = line.child(mark("ade-step-rail-progress", muted(progressed)));
         }
         if step.repeats > 1 {
             let count = [("count", Arg::Count(step.repeats))];
@@ -283,10 +271,7 @@ impl PlanView {
             let words = t(cx, space::ADE_TIMELINE_ON_FAIL_LABEL, &args);
             line = line.child(mark(
                 "ade-step-rail-on-fail",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S2)
+                row(Space::S2)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(icon("reply").sized(IconSize::Xs))
                     .child(text(words)),
@@ -296,20 +281,9 @@ impl PlanView {
             (false, false) => &step.reason,
             _ => &step.goal,
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .min_w_0()
-            .flex_1()
-            .gap_by(Space::S1)
-            .child(line);
+        let mut body = column(Space::S1).min_w_0().flex_1().child(line);
         if !note.is_empty() {
-            body = body.child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(note.clone())),
-            );
+            body = body.child(caption(note.clone()));
         }
         if !step.steps.is_empty() {
             let below = Level {
@@ -320,18 +294,11 @@ impl PlanView {
             let rows = self.steps(&step.steps, &below, cx);
             body = body.child(mark(
                 "ade-step-rail-sub",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S2)
-                    .pt(Space::S2.px())
-                    .children(rows),
+                column(Space::S2).pt(Space::S2.px()).children(rows),
             ));
         }
-        let mut row = div()
-            .flex()
+        let mut row = row(Space::S4)
             .items_start()
-            .gap_by(Space::S4)
             .pad_y(Space::S2)
             .pad_x(Space::S3);
         if level.depth > 0 {

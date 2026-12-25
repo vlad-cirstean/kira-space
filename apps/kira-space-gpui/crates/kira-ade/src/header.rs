@@ -3,7 +3,7 @@
 
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window, div,
+    Window,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -13,8 +13,8 @@ use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
 use kira_ui::overlay::{TooltipCard, tooltip_card};
+use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_wire::adewire::{FilesWindowArgs, Task};
 use kira_wire::bridge;
 
@@ -44,11 +44,8 @@ impl PlanView {
         let task = self
             .board(cx)
             .and_then(|board| board.tasks.iter().find(|t| t.id == card.task_id).cloned());
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap_by(Space::S2)
             .children(task.as_ref().and_then(|task| self.start_button(task, cx)))
             .child(self.archive_button(card, cx))
             .children(self.review_action(card, cx))

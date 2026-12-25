@@ -120,10 +120,7 @@ impl PlanView {
         let focus = self.panel.sessions.menu.trigger.clone()?;
         let label = t(cx, space::COMMON_SESSIONS_LABEL, &[]);
         let count = sessions.len().to_string();
-        let content = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let content = kira_ui::row(Space::S2)
             .when(attention, |row| {
                 row.child(mark(
                     "ade-sessions-menu-attention",
@@ -511,10 +508,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let session = &row.session;
     let muted = colours::FG_MUTED.hsla();
     let warn = session.state == "running" && row.kind == ActivityKind::Input;
-    let head = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
+    let head = kira_ui::row(Space::S2)
         .child(activity_icon(row.kind))
         .child(
             div()
@@ -542,10 +536,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             let at = window.mouse_position();
             session_menu(&more_view, &id, at, window, cx);
         });
-    let meta = div()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
+    let meta = kira_ui::row(Space::S2)
         .text_color(muted)
         .child(mark(
             "ade-sessions-row-state",
