@@ -101,6 +101,7 @@ pub(super) struct SpanLine {
     pub(super) title: String,
     pub(super) day: usize,
     pub(super) days: usize,
+    pub(super) merges: bool,
 }
 
 pub(super) struct HistoryLine {
@@ -607,6 +608,7 @@ impl Cards<'_> {
                         .map_or(Hue::Grey, |task| task_hue(task.color)),
                     day: span.day_number,
                     days: span.day_count,
+                    merges: span.merges,
                 })
                 .collect(),
             history: band
