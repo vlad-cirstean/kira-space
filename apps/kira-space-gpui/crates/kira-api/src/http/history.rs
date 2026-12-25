@@ -1,7 +1,8 @@
 //! The History pane: the recorded responses of a request, one of which can be viewed.
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, Window, px,
+    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, Window,
+    div, px,
 };
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
@@ -14,17 +15,14 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
-use kira_ui::controls::muted_box;
-use kira_ui::controls::toned;
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
+use kira_ui::controls::{clipped, hint_of};
 use kira_ui::forms::form_checkbox;
+use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
-use kira_ui::row;
-use kira_ui::scale::MIN_W_16;
-use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -250,9 +248,13 @@ impl HttpView {
         keys: &Roving,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let quiet = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
-        let mut meta = row(Space::S2)
-            .child(muted_box(at.clone()).min_w(px(MIN_W_16)))
+        let mut meta = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
+            .child(div().min_w(px(64.0)).text_color(quiet).child(at.clone()))
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
@@ -266,11 +268,11 @@ impl HttpView {
             entry.environment.clone(),
         ] {
             if !value.is_empty() {
-                meta = meta.child(kira_ui::controls::muted(value));
+                meta = meta.child(muted(value));
             }
         }
         meta = meta
-            .child(spacer())
+            .child(div().flex_1())
             .child(row_action(self.entry_delete(&entry.id, cx)));
         let mut line = row(Space::S2)
             .items_start()
@@ -279,9 +281,15 @@ impl HttpView {
             .pr(Space::S3.px())
             .pad_y(Space::S2)
             .text_scale(TextSize::Sm);
-        let mut lines = column(Space::S1).flex_1().min_w_0().child(meta);
+        let mut lines = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap_by(Space::S1)
+            .child(meta);
         if show_url {
-            lines = lines.child(toned(Tone::Muted, entry.url.clone()).truncate());
+            lines = lines.child(hint_of(clipped(entry.url.clone())));
         }
         line = line.child(self.row_check(entry, cx)).child(lines);
         let label = format!("{} {}", entry.method, entry.url);

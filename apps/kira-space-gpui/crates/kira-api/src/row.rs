@@ -14,12 +14,12 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
+use kira_ui::list::drop_line;
 use kira_ui::list::row_action;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::MIN_W_5;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
 use kira_ui::tokens::colours;
@@ -55,7 +55,7 @@ impl Render for DragPreview {
                 .aria_label(label)
                 .ml(Space::S5.px())
                 .mt(Space::S5.px())
-                .min_w(px(MIN_W_5))
+                .min_w(px(20.0))
                 .pad_x(Space::S2)
                 .rounded_full()
                 .bg(colours::FG.hsla())
@@ -104,26 +104,18 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
                 _ if row.expanded => "folder-opened",
                 _ => "folder",
             };
-            icon(glyph)
-                .sized(IconSize::Sm)
-                .ink(colours::FG_MUTED.hsla())
+            div()
+                .flex_none()
+                .child(icon(glyph).sized(IconSize::Sm).ink(colours::FG_MUTED))
                 .into_any_element()
         }
     }
 }
 
 fn indicator(zone: Zone) -> AnyElement {
-    let line = div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .h(Space::S1.px())
-        .bg(colours::FG.hsla());
-    let (line, side) = if zone == Zone::Before {
-        (line.top_0(), "before")
-    } else {
-        (line.bottom_0(), "after")
-    };
+    let after = zone != Zone::Before;
+    let line = drop_line(after, colours::FG);
+    let side = if after { "after" } else { "before" };
     mark("tree-drop-indicator", line)
         .data("zone", side)
         .into_any_element()

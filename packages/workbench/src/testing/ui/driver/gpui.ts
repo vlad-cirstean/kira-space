@@ -1125,6 +1125,8 @@ export class GpuiLocator implements UiLocator {
   }
 
   async getAttribute(name: string, options?: { timeout?: number }): Promise<string | null> {
+    // A mark's id is its test id, which is what `aria-describedby` names here.
+    if (name === 'id') return (await this.one(options?.timeout)).element.attribs['data-testid'];
     if (!isMarkAttribute(name)) throw new Error(`no mark has the attribute "${name}"`);
     const found = await this.one(options?.timeout);
     return found.element.attribs[name] ?? null;

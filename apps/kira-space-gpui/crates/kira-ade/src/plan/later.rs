@@ -1,6 +1,11 @@
 //! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
 //! Alt+Down move the focused row within its shelf.
 
+use kira_ui::controls::focus_for;
+use kira_ui::controls::{Tone, muted, toned};
+use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{column, row};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -8,7 +13,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::shelf::Shelf;
 use kira_core::behaviour::action::AsyncAction;
@@ -28,6 +33,7 @@ use super::PlanView;
 use super::card::menu_on_right_click;
 use super::drag::Dragged;
 use super::model::{Card, PlanModel};
+use super::status::CellPlace;
 
 type Row = (String, Bounds<Pixels>);
 
@@ -194,20 +200,13 @@ impl PlanView {
                 });
             });
         let (select_task, menu_task) = (task_id.clone(), task_id.clone());
-        let focus = window
-            .use_keyed_state(
-                SharedString::from(format!("ade-shelf-focus-{task_id}")),
-                cx,
-                |_, cx| cx.focus_handle().tab_stop(true),
-            )
-            .read(cx)
-            .clone();
+        let focus = focus_for(&format!("ade-shelf-focus-{task_id}").into(), window, cx);
         let moved_task = task_id.clone();
         let dragged = Dragged {
             task_id: task_id.clone(),
             title: card.title.clone(),
         };
-        let body = div()
+        let body = row(Space::S4)
             .id(SharedString::from(format!("ade-shelf-row-{task_id}")))
             .role(Role::Button)
             .track_focus(&focus)
@@ -228,12 +227,8 @@ impl PlanView {
                 }
             }))
             .group(super::card::HEAD_GROUP)
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .py_1()
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .cursor_grab()
             .bg(if selected {
                 card.hue.bands().1.hsla()
@@ -250,7 +245,7 @@ impl PlanView {
                 "ade-row-lead",
                 div()
                     .flex_none()
-                    .w_6()
+                    .w(px(SHELF_MARK_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
             .child(mark(
@@ -264,23 +259,21 @@ impl PlanView {
             .when(!card.key.is_empty(), |row| {
                 row.child(mark(
                     "ade-task-key",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(card.key.clone())),
+                    kira_ui::controls::muted(card.key.clone()),
                 ))
             })
             .child(self.estimate_chip(card, cx))
-            .child(self.status_cell(card, cx))
+            .child(self.status_cell(card, CellPlace::Shelf, cx))
             .when(!facts.is_empty(), |row| {
                 row.child(mark(
                     "ade-shelf-facts",
-                    div()
-                        .truncate()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(facts)),
+                    kira_ui::controls::subtle(facts).truncate(),
                 ))
             })
-            .child(mark("ade-shelf-ago", div().flex_none().w_16().child(ago)))
+            .child(mark(
+                "ade-shelf-ago",
+                div().flex_none().w(px(SHELF_AGO_W)).child(ago),
+            ))
             .child(more);
         let mut row = mark("ade-shelf-row", body)
             .focus(&focus)
@@ -323,10 +316,8 @@ impl PlanView {
                     .into_any_element()
             })
             .collect();
-        let list = div()
-            .flex()
-            .flex_col()
-            .min_h_16()
+        let list = kira_ui::column(Space::S0)
+            .min_h(px(SHELF_MIN_H))
             .on_children_prepainted(move |bounds, _, _| {
                 let painted = ids.iter().cloned().zip(bounds).collect();
                 *geometry.borrow_mut().rows(shelf) = painted;
@@ -335,16 +326,8 @@ impl PlanView {
             .when(cards.is_empty(), |list| {
                 list.child(inline_state(InlineKind::Empty).child(text(t(cx, empty, &[]))))
             });
-        let body = div()
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .px_2()
-                    .pt_3()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(label)),
-            )
+        let body = kira_ui::column(Space::S0)
+            .child(muted(label).pad_x(Space::S4).pt(Space::S5.px()))
             .child(mark("ade-shelf-list", list));
         mark(testid, body)
     }
@@ -356,23 +339,18 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let geometry = self.shelf_drag.geometry.clone();
-        let error = self.shelf_drag.write.error().map(|error| {
-            mark(
-                "ade-later-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error.to_string())),
-            )
-        });
+        let error = self
+            .shelf_drag
+            .write
+            .error()
+            .map(|error| mark("ade-later-error", toned(Tone::Error, error.to_string())));
         let shelves = [
             self.shelf(Shelf::Later, &model.later, window, cx)
                 .into_any_element(),
             self.shelf(Shelf::Backlog, &model.backlog, window, cx)
                 .into_any_element(),
         ];
-        let lists = div()
-            .flex()
-            .flex_col()
+        let lists = kira_ui::column(Space::S0)
             .on_children_prepainted(move |bounds, _, _| {
                 geometry.borrow_mut().shelves = [Shelf::Later, Shelf::Backlog]
                     .into_iter()
@@ -380,25 +358,19 @@ impl PlanView {
                     .collect();
             })
             .children(shelves);
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .flex_1()
             .min_h_0()
             .on_drag_move(cx.listener(|this, event, _, cx| this.shelf_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.shelf_drop(dragged, cx)))
+            .child(div().pad_x(Space::S5).pad_y(Space::S4).child(text(t(
+                cx,
+                common::LATER_LABEL,
+                &[],
+            ))))
             .child(
-                div()
-                    .px_3()
-                    .py_2()
-                    .child(text(t(cx, common::LATER_LABEL, &[]))),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .px_3()
+                column(Space::S4)
+                    .pad_x(Space::S5)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(t(cx, space::ADE_LATER_INTRO_HINT, &[])))
                     .children(error),
@@ -409,7 +381,7 @@ impl PlanView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .pb_3()
+                    .pb(Space::S5.px())
                     .child(lists)
                     .thumbs(),
             );

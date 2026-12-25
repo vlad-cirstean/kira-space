@@ -1,0 +1,70 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "11c6ab89256b284364e2bf851cf7bb1dcf94d921",
+      "new": "4fc7d1e5c5de5c8c16f899e3b72435d95830c5e2",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "62fb4c5391317a24925fe0538ed3275f4880f641",
+      "new": "1895d41a5caead6966ccf28b0baf5e2e074a8a2a",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
+      "old": "00fe1b1a50cbc082fc675b8ff89d2172ea52b1e4",
+      "new": "73fe9ad09275e075127701e6bc9730ec22be3a23",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-notes.spec.ts",
+      "old": "376f17ba2145ee9b41f0cc55cf2f84f40bc2c41f",
+      "new": "4378f567361fd85c390f4ef96bd397071efaa49f",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel.spec.ts",
+      "old": "642f2f8d988c5b5d5901b9b01ddf67d6970d32b7",
+      "new": "74f7b74eabc66e7ea530202daae2a7fb73246d9b",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files-window.spec.ts",
+      "old": "d8e9362b1e0d47d31d38617b041d7032a8f43d9a",
+      "new": "d4f836c0455d7c22123a4575aee660c16a57a5ee",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "fa1f6004b34a88d214e1f5f627e23a4848331ea7",
+      "new": "035c7575fddfb0cfd1d9896173c831f68598ae74",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "fb07f32423277931532567f33a756b620c969800",
+      "new": "1fead6da172d5563eb1c14eb9eb2dbd51035244c",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "68c51b5d86eecd04bcaf111ff0b6992954bad955",
+      "new": "1c54e639b0c73aca269016080b80d9b2c6a9fb0c",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "395da34bff194850a2760edb0cbd639ea1ef0423",
+      "new": "2f127022763459127d112189843f81aa66d44ec7",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/copyLine.ts",
+      "old": null,
+      "new": "2f570bc30884d2c4c94a7f96264e55432e4bc81d",
+      "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
+    }
+  ]
+}

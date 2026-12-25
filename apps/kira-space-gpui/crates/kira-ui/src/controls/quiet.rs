@@ -17,6 +17,18 @@ pub fn muted(body: impl Into<SharedString>) -> Div {
         .child(text(body.into()))
 }
 
+/// Subtle words at the size around them.
+pub fn subtle(body: impl Into<SharedString>) -> Div {
+    toned(Tone::Muted, body)
+}
+
+/// Words in a status tone at the size around them.
+pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
+    div()
+        .text_color(tone.colour().hsla())
+        .child(text(body.into()))
+}
+
 /// Muted words one step smaller: the meta beside a value.
 pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
@@ -54,13 +66,6 @@ pub fn field_help(body: impl Into<SharedString>) -> Div {
 pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
     div()
         .text_scale(TextSize::Sm)
-        .text_color(tone.colour().hsla())
-        .child(text(body.into()))
-}
-
-/// Words in a status tone at the size around them.
-pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
-    div()
         .text_color(tone.colour().hsla())
         .child(text(body.into()))
 }

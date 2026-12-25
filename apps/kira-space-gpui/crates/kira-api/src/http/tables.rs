@@ -2,7 +2,6 @@
 //! rewritten only when the state says something else.
 
 use crate::request::RequestView as _;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
@@ -14,7 +13,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
+    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -473,13 +472,11 @@ fn kind_cell(
         ),
     );
     if let Some((input, _)) = types.borrow().get(&row) {
-        cell = cell.child(div().wide(Width::W40).child(
-            form_input("http-formdata-content-type", input).label(t(
-                cx,
-                studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER,
-                &[],
-            )),
-        ));
+        cell = cell.child(
+            form_input("http-formdata-content-type", input)
+                .label(t(cx, studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, &[]))
+                .fit(kira_ui::Fit::Wide(Width::W40)),
+        );
     }
     Some(cell.into_any_element())
 }

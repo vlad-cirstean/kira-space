@@ -8,17 +8,16 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{BadgeVariant, badge, clamped};
+use kira_ui::controls::{Tone, toned};
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{DbAuditApproval, DbAuditEntry};
 
 use super::relative;
 use crate::plan::PlanView;
 use crate::text::keyed;
-
-/// Two lines of the small text.
-const STATEMENT_CLAMP: f32 = 34.;
 
 fn status(status: &str) -> (&'static str, BadgeVariant) {
     match status {
@@ -78,8 +77,6 @@ impl PlanView {
         task_id: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let muted = colours::FG_MUTED.hsla();
-        let subtle = colours::FG_SUBTLE.hsla();
         let (words, variant) = status(&e.status);
         let chip = badge(SharedString::from(format!("ade-dbaudit-status-{}", e.id)))
             .variant(variant)
@@ -88,36 +85,25 @@ impl PlanView {
             let translator = Translator::new(kira_core::clock::Clock::locale(cx).clone());
             format::duration(&translator, ms as f64)
         });
-        let head = div()
-            .flex()
+        let head = row(Space::S4)
             .min_w_0()
-            .items_center()
-            .gap_2()
-            .child(icon("database").size(13.))
-            .child(
-                div()
-                    .text_color(muted)
-                    .child(text(relative(e.started_at, cx))),
-            )
+            .child(icon("database").sized(IconSize::Sm))
+            .child(kira_ui::controls::muted(relative(e.started_at, cx)))
             .child(text(e.tool.clone()))
             .children((!e.connection_name.is_empty()).then(|| {
-                div()
+                kira_ui::controls::muted(e.connection_name.clone())
                     .min_w_0()
                     .truncate()
-                    .text_color(muted)
-                    .child(text(e.connection_name.clone()))
             }))
             .child(chip)
-            .children(duration.map(|d| div().text_color(subtle).child(text(d))))
-            .child(div().flex_1())
+            .children(duration.map(kira_ui::controls::subtle))
+            .child(kira_ui::spacer())
             .children(self.origin_session(&format!("audit-{}", e.id), task_id, &e.session_id, cx));
         let mut body = entry_card(head);
         if !e.error.is_empty() {
             body = body.child(mark(
                 "ade-details-dbaudit-error",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(e.error.clone())),
+                toned(Tone::Error, e.error.clone()),
             ));
         }
         if !e.statement.is_empty() {
@@ -135,7 +121,7 @@ impl PlanView {
             body = body.child(clamped(
                 "ade-details-dbaudit-expand",
                 SharedString::from(format!("ade-dbaudit-clamp-{}", e.id)),
-                STATEMENT_CLAMP,
+                kira_ui::scale::STATEMENT_CLAMP,
                 expanded,
                 labels,
                 statement,
@@ -155,16 +141,10 @@ impl PlanView {
             let words = t(cx, space::ADE_DETAILS_DB_AUDIT_WITHHELD_BODY, &count);
             body = body.child(mark(
                 "ade-details-dbaudit-withheld",
-                div().text_color(subtle).child(text(words)),
+                kira_ui::controls::subtle(words),
             ));
         } else if !e.summary.is_empty() {
-            body = body.child(
-                div()
-                    .truncate()
-                    .text_scale(TextSize::Sm)
-                    .text_color(muted)
-                    .child(text(e.summary.clone())),
-            );
+            body = body.child(kira_ui::controls::muted_sm(e.summary.clone()).truncate());
         }
         for a in &e.approvals {
             body = body.child(self.approval(a, cx));
@@ -189,16 +169,12 @@ impl PlanView {
         } else {
             div().child(text(label)).into_any_element()
         };
-        let mut body = div().flex().flex_col().gap_0p5().child(
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(icon("shield").size(12.))
+        let mut body = column(Space::S1).child(
+            kira_ui::row(Space::S4)
+                .child(icon("shield").sized(IconSize::Xs))
                 .child(name)
                 .child(outcome),
         );
-        let subtle = colours::FG_SUBTLE.hsla();
         if exemption && !a.exemption_limits.is_empty() {
             let limits = a
                 .exemption_limits
@@ -208,12 +184,12 @@ impl PlanView {
                 .join(", ");
             let limits = [("limits", Arg::Text(limits))];
             let words = t(cx, space::ADE_DETAILS_DB_AUDIT_LIMITS_LABEL, &limits);
-            body = body.child(div().text_color(subtle).child(text(words)));
+            body = body.child(kira_ui::controls::subtle(words));
         }
         if exemption && !a.exemption_reason.is_empty() {
             let reason = [("reason", Arg::Text(a.exemption_reason.clone()))];
             let words = t(cx, space::ADE_DETAILS_DB_AUDIT_REASON_LABEL, &reason);
-            body = body.child(div().text_color(subtle).child(text(words)));
+            body = body.child(kira_ui::controls::subtle(words));
         }
         mark("ade-details-dbaudit-approval", body)
             .data("outcome", a.outcome.clone())

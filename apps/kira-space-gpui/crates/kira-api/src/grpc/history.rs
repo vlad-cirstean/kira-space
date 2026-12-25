@@ -1,6 +1,6 @@
 //! The History pane: the recorded calls of a request, one of which can be viewed.
 
-use gpui::{AnyElement, App, Context, Entity, ParentElement as _, Styled as _, Window};
+use gpui::{AnyElement, App, Context, Entity, ParentElement as _, Styled as _, Window, div};
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -8,13 +8,12 @@ use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
 use kira_ui::Space;
-use kira_ui::controls::data_text;
-use kira_ui::controls::muted_box;
 use kira_ui::controls::{EmptyState, empty_state};
+use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
-use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -167,9 +166,14 @@ impl GrpcView {
                 &entry.code_name,
                 cx,
             ))
-            .child(data_text(entry.method.clone()).min_w_0().truncate())
-            .child(muted_box(at.clone()).flex_none())
-            .child(spacer())
+            .child(data_of(clipped(entry.method.clone())))
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(at.clone()),
+            )
+            .child(div().flex_1())
             .child(row_action(self.entry_delete(&entry.id, cx)));
         self.entry_row(&entry.id, entry.method.clone(), line, keys, cx)
     }

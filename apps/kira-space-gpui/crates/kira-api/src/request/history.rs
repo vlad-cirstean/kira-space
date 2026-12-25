@@ -3,12 +3,9 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::hint;
-use kira_ui::controls::toned;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{hint, inked};
 use kira_ui::panel::toolbar;
 use kira_ui::spacer;
 use std::rc::Rc;
@@ -32,6 +29,7 @@ use kira_ui::forms::search_field;
 use kira_ui::list::{ListHandle, ListRow, Roving, list_row, roving};
 use kira_ui::mark::mark;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
 use super::{Draft as _, RequestView, filter_input, pressed};
@@ -324,7 +322,9 @@ pub(crate) trait HistoryHost: RequestView {
     fn history_pane(&self, cx: &mut Context<Self>) -> AnyElement {
         let ids = Self::IDS;
         let history = self.history();
-        let mut column = column(Space::S0)
+        let mut column = div()
+            .flex()
+            .flex_col()
             .size_full()
             .min_h_0()
             .child(self.history_bar(cx));
@@ -450,7 +450,7 @@ fn cap_note(testid: &'static str, note: Message, held: usize, cx: &App) -> Optio
     Some(
         mark(
             testid,
-            toned(Tone::Muted, note).flex_none().pad_x(Space::S3),
+            inked(colours::FG_SUBTLE, note).flex_none().pad_x(Space::S3),
         )
         .into_any_element(),
     )

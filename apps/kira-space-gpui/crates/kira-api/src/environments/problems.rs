@@ -12,13 +12,11 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::toned;
+use kira_ui::controls::inked;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::row;
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, ApiConfigFile, ApiConfigView};
 
 use super::data::follow;
@@ -86,10 +84,18 @@ impl Render for ConfigProblems {
             return div().into_any_element();
         }
         let edit_label = t(cx, common::ACTION_EDIT_LABEL, &[]);
-        let mut section = column(Space::S2).flex_none().pad(Space::S2);
+        let mut section = div()
+            .flex()
+            .flex_none()
+            .flex_col()
+            .gap_by(Space::S2)
+            .pad(Space::S2);
         for file in broken {
-            let mut block = column(Space::S1).child(
-                row(Space::S2)
+            let mut block = div().flex().flex_col().gap_by(Space::S1).child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_by(Space::S2)
                     .min_w_0()
                     .child(mark("api-config-problem-name", text(named(file))))
                     .child(div().flex_1().min_w_0().children(error_alert(
@@ -101,8 +107,8 @@ impl Render for ConfigProblems {
             if file.last_good {
                 block = block.child(mark(
                     "api-config-last-good",
-                    toned(
-                        Tone::Muted,
+                    inked(
+                        colours::FG_SUBTLE,
                         t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
                     ),
                 ));
@@ -118,7 +124,7 @@ impl Render for ConfigProblems {
                     ("name", named(file).into()),
                 ],
             );
-            let mut list = column(Space::S1).child(text(title));
+            let mut list = div().flex().flex_col().gap_by(Space::S1).child(text(title));
             list = list.child(text(t(
                 cx,
                 workbench::ENVIRONMENTS_CONFIG_SKIPPED_HINT,

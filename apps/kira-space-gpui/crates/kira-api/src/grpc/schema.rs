@@ -3,16 +3,11 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::close_button;
-use kira_ui::controls::muted;
-use kira_ui::controls::toned;
-use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{inked, muted};
+use kira_ui::layout::row;
 use kira_ui::list::list_row;
-use kira_ui::panel::toolbar;
-use kira_ui::row;
-use kira_ui::scale::MAX_H_32;
 use std::time::Duration;
 
 use gpui::{
@@ -35,6 +30,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleVariant, form_input, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs, FileFilter, GRPC_SERVICE_DESCRIBE,
     GrpcDescribeArgs,
@@ -365,13 +361,22 @@ impl GrpcView {
                 .ok();
             },
         );
-        let mut bar = toolbar().child(toggle);
+        let mut bar = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap_by(Space::S2)
+            .pad_x(Space::S3)
+            .pad_y(Space::S1)
+            .child(toggle);
         if proto {
             let view = cx.weak_entity();
             bar = bar
-                .child(div().flex_1().min_w_0().child(
-                    form_input("grpc-proto-path", &self.schema_inputs.proto_path).readonly(true),
-                ))
+                .child(
+                    form_input("grpc-proto-path", &self.schema_inputs.proto_path)
+                        .readonly(true)
+                        .fit(kira_ui::Fit::Grow),
+                )
                 .child(
                     action_button("grpc-choose-proto")
                         .icon("folder-opened")
@@ -384,13 +389,11 @@ impl GrpcView {
                         }),
                 );
         } else {
-            bar = bar.child(div().flex_1().min_w_0().child(
-                form_input("grpc-schema-target", &self.schema_inputs.target).label(t(
-                    cx,
-                    studio::GRPC_TARGET_LABEL,
-                    &[],
-                )),
-            ));
+            bar = bar.child(
+                form_input("grpc-schema-target", &self.schema_inputs.target)
+                    .label(t(cx, studio::GRPC_TARGET_LABEL, &[]))
+                    .fit(kira_ui::Fit::Grow),
+            );
         }
         let view = cx.weak_entity();
         bar.child(
@@ -408,18 +411,15 @@ impl GrpcView {
     }
 
     fn import_paths(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut list = column(Space::S0);
+        let subtle = colours::FG_SUBTLE;
+        let mut list = div().flex().flex_col();
         for (i, path) in self.core.state.import_paths.iter().enumerate() {
             let view = cx.weak_entity();
             list = list.child(
-                row(Space::S0)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(path.clone())),
-                    )
+                div()
+                    .flex()
+                    .items_center()
+                    .child(clipped(path.clone()).flex_1().min_w_0())
                     .child(
                         close_button(
                             format!("grpc-import-path-{i}"),
@@ -440,7 +440,7 @@ impl GrpcView {
         }
         if self.core.state.import_paths.is_empty() {
             let none = t(cx, studio::GRPC_SCHEMA_NO_IMPORT_PATHS_EMPTY, &[]);
-            list = list.child(inline_state(InlineKind::Empty).child(text(none)));
+            list = list.child(inked(subtle, none));
         }
         let view = cx.weak_entity();
         let add = action_button("grpc-add-import-path")
@@ -454,27 +454,32 @@ impl GrpcView {
             });
         mark(
             "grpc-import-paths",
-            column(Space::S0)
+            div()
+                .flex()
+                .flex_col()
                 .flex_none()
                 .pad_x(Space::S3)
-                .child(toned(
-                    Tone::Muted,
+                .child(inked(
+                    subtle,
                     t(cx, studio::GRPC_SCHEMA_IMPORT_PATHS_LABEL, &[]),
                 ))
                 .child(
                     div()
                         .id("grpc-import-path-list")
-                        .max_h(px(MAX_H_32))
+                        .max_h(px(128.0))
                         .overflow_y_scroll()
                         .child(list)
                         .thumbs(),
                 )
                 .child(
-                    row(Space::S2)
-                        .child(div().flex_1().min_w_0().child(form_input(
-                            "grpc-new-import-path",
-                            &self.schema_inputs.import_path,
-                        )))
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_by(Space::S2)
+                        .child(
+                            form_input("grpc-new-import-path", &self.schema_inputs.import_path)
+                                .fit(kira_ui::Fit::Grow),
+                        )
                         .child(add),
                 ),
         )
@@ -577,7 +582,9 @@ impl GrpcView {
     }
 
     pub(super) fn schema_pane(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut column = column(Space::S0)
+        let mut column = div()
+            .flex()
+            .flex_col()
             .size_full()
             .min_h_0()
             .child(self.source_bar(window, cx));

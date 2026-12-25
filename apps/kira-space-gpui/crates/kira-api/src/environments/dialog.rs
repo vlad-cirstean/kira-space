@@ -5,14 +5,10 @@
 use kira_core::view::dialog_host::framed;
 use kira_ui::Height;
 use kira_ui::Space;
-use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::toned;
-use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{inked, toned};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::row;
-use kira_ui::scale::PL_8;
 use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -43,6 +39,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
+use kira_ui::tokens::colours;
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
 use kira_wire::configfs::{Edit, FormResult};
@@ -422,9 +419,12 @@ impl FileDialog {
     }
 
     fn field(&self, label: String, control: impl IntoElement, pointer: Option<&str>) -> gpui::Div {
-        let mut field = column(Space::S1)
+        let mut field = div()
+            .flex()
+            .flex_col()
             .flex_1()
             .min_w_0()
+            .gap_by(Space::S1)
             .child(text(label))
             .child(control);
         if let Some(error) = pointer.and_then(|p| self.error_for(p)) {
@@ -488,8 +488,10 @@ impl FileDialog {
             });
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
         let description_label = t(cx, common::FIELD_DESCRIPTION_LABEL, &[]);
-        let row = row(Space::S3)
+        let row = div()
+            .flex()
             .items_start()
+            .gap_by(Space::S3)
             .child(self.field(
                 name_label.clone(),
                 form_input("api-environment-name", &self.name).label(name_label),
@@ -677,7 +679,10 @@ impl FileDialog {
             &[("name", name.clone().into())],
         );
         let view = cx.entity();
-        let mut head = kira_ui::row(Space::S2)
+        let mut head = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
             .child(
                 form_checkbox(format!("api-agent-available-{name}"), available)
                     .bare()
@@ -688,10 +693,11 @@ impl FileDialog {
             )
             .child(div().min_w_0().child(text(name.clone())));
         if secret {
-            head =
-                head.child(toned(Tone::Muted, t(cx, common::SECRET_LABEL, &[])).pad_x(Space::S2));
+            head = head.child(
+                inked(colours::FG_SUBTLE, t(cx, common::SECRET_LABEL, &[])).pad_x(Space::S2),
+            );
         }
-        let mut block = column(Space::S1).child(head);
+        let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
         if secret && agent {
             let hosts: Vec<String> = row["agentHosts"]
                 .as_array()
@@ -734,23 +740,20 @@ impl FileDialog {
                     }
                 });
             });
+            block = block.child(div().pl(px(32.0)).flex().flex_col().child(tags).children(
+                error.map(|error| {
+                    mark(
+                        format!("api-agent-hosts-error-{name}"),
+                        toned(Tone::Error, error),
+                    )
+                }),
+            ));
             block = block.child(
-                column(Space::S0)
-                    .pl(px(PL_8))
-                    .child(tags)
-                    .children(error.map(|error| {
-                        mark(
-                            format!("api-agent-hosts-error-{name}"),
-                            toned(Tone::Error, error),
-                        )
-                    })),
-            );
-            block = block.child(
-                toned(
-                    Tone::Muted,
+                inked(
+                    colours::FG_SUBTLE,
                     t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]),
                 )
-                .pl(px(PL_8)),
+                .pl(px(32.0)),
             );
         }
         mark(format!("api-agent-row-{name}"), block).into_any_element()
@@ -776,25 +779,31 @@ impl FileDialog {
                 this.set_model("agentAutoApproveReads", json!(on), cx);
             });
         });
-        let review = column(Space::S2)
+        let review = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S2)
             .child(text(say(
                 cx,
                 workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
             )))
-            .child(toned(
-                Tone::Muted,
+            .child(inked(
+                colours::FG_SUBTLE,
                 say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY),
             ))
             .child(self.review("read", cx))
             .child(self.review("write", cx));
         let rows = self.variables();
-        let mut list = column(Space::S2);
+        let mut list = div().flex().flex_col().gap_by(Space::S2);
         for (index, row) in rows.iter().enumerate() {
             list = list.child(self.agent_row(index, row, window, cx));
         }
-        let mut body = column(Space::S3)
-            .child(toned(
-                Tone::Muted,
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S3)
+            .child(inked(
+                colours::FG_SUBTLE,
                 say(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY),
             ))
             .child(reads)
@@ -809,14 +818,10 @@ impl FileDialog {
             )
             .child(mark("api-agent-variables", list));
         if rows.is_empty() {
-            body = body.child(
-                inline_state(InlineKind::Empty)
-                    .marked("api-agent-empty")
-                    .child(text(say(
-                        cx,
-                        workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY,
-                    ))),
-            );
+            body = body.child(mark(
+                "api-agent-empty",
+                text(say(cx, workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY)),
+            ));
         }
         mark("api-section-agent", body).into_any_element()
     }
@@ -854,8 +859,8 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-last-good",
-                    toned(
-                        Tone::Muted,
+                    inked(
+                        colours::FG_SUBTLE,
                         t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
                     ),
                 )

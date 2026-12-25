@@ -165,7 +165,7 @@ impl RenderOnce for PickerPopover {
                 InputSize::KiraLg => button.control_height_lg(),
                 _ => button.control_height(),
             })
-            .border_1()
+            .framed()
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())
             .children(self.icon.map(|name| icon(name).size(13.0)))

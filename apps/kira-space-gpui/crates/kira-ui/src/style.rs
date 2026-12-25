@@ -125,6 +125,33 @@ pub trait KiraStyle: Styled + Sized {
         self.font_family(DATA_FONT)
     }
 
+    /// A one-pixel border all round: `border`.
+    fn framed(self) -> Self {
+        self.border_1()
+    }
+
+    /// A two-pixel border all round: `border-2`.
+    fn framed_thick(self) -> Self {
+        self.border_2()
+    }
+
+    /// One-pixel rules on one side: `border-t`, `border-b`, `border-l`, `border-r`.
+    fn rule_top(self) -> Self {
+        self.border_t_1()
+    }
+
+    fn rule_bottom(self) -> Self {
+        self.border_b_1()
+    }
+
+    fn rule_left(self) -> Self {
+        self.border_l_1()
+    }
+
+    fn rule_right(self) -> Self {
+        self.border_r_1()
+    }
+
     fn pad(self, space: Space) -> Self {
         self.p(space.px())
     }

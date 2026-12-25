@@ -7,14 +7,18 @@ mod proof;
 mod steps;
 pub(crate) use line::tool_label;
 
-use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::controls::muted_sm;
+use kira_ui::scale::{
+    COMPOSER_H, ENTRY_CLAMP, INSET_PAD_X, IconSize, Space, TAG_CELL_W, TIME_COL_W,
+};
+use kira_ui::{column, row};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    ParentElement as _, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::Enter;
 use kira_core::behaviour::action::AsyncAction;
@@ -34,8 +38,8 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     AddNoteArgs, DbAuditArgs, DbAuditEntry, DbAuditResult, Handover, HandoversResult, TaskArgs,
@@ -51,11 +55,6 @@ const SHOW_ALL_KEY: &str = "kira.ade.details.showAll";
 const DB_AUDIT_KEY: &str = "kira.ade.details.dbAudit";
 /// What "Show older" widens the trail by.
 const AUDIT_PAGE: i64 = 200;
-/// Six lines of body text.
-const CLAMP: f32 = 108.;
-const COMPOSER_HEIGHT: f32 = 96.;
-const TIME_WIDTH: f32 = 96.;
-
 struct Draft {
     editor: Entity<Editor>,
     preview: Option<Entity<Markdown>>,
@@ -101,6 +100,8 @@ fn draft(label: String, value: &str, window: &mut Window, cx: &mut Context<PlanV
         ..EditorOptions::default()
     };
     let editor = Editor::new(options, value.to_string(), window, cx);
+    // The web's note editor is a prose box: no gutter.
+    editor.update(cx, |editor, cx| editor.hide_line_numbers(window, cx));
     let changes = cx.subscribe(&editor, |_, _, event: &EditorEvent, cx| {
         if matches!(event, EditorEvent::Changed) {
             cx.notify();
@@ -269,6 +270,7 @@ pub(crate) fn relative(at_ms: i64, cx: &App) -> String {
 /// A message to the user about a branch opens its review.
 fn open_review_button(
     r: &TimelineEvent,
+    pending: bool,
     view: WeakEntity<PlanView>,
     cx: &App,
 ) -> Option<AnyElement> {
@@ -281,6 +283,7 @@ fn open_review_button(
         .label(keyed("space.ade.timeline.openReview.label", cx))
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::Kira)
+        .pending(pending)
         .on_press(move |window, cx| {
             view.update(cx, |this, cx| this.open_review(&branch, window, cx))
                 .ok();
@@ -290,22 +293,12 @@ fn open_review_button(
     Some(div().id(own).flex_none().child(button).into_any_element())
 }
 
-fn muted(label: impl Into<SharedString>) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(label.into()))
-}
-
 /// The box of one entry under a task, headed by `head`.
 pub(super) fn entry_card(head: impl IntoElement) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
+    column(Space::S2)
         .min_w_0()
-        .gap_1()
-        .px(gpui::px(10.))
-        .py(gpui::px(lengths::S_4))
+        .px(gpui::px(INSET_PAD_X))
+        .pad_y(Space::S4)
         .radius()
         .bg(colours::BG_INPUT.hsla())
         .child(head)
@@ -549,10 +542,10 @@ impl PlanView {
         let readonly = self.archived_task(task_id, cx).is_some();
         let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
         let heading = self.chain_heading(task_id, shows_timeline, composing, window, cx);
-        let mut body = div().flex().flex_col().gap_1().child(heading);
+        let mut body = column(Space::S2).child(heading);
         if readonly {
             // No Main tab, so the links show here.
-            body = body.child(div().pb_2().child(self.link_strip(cx)));
+            body = body.child(div().pb(Space::S4.px()).child(self.link_strip(cx)));
         }
         if composing {
             body = body.children(self.composer(task_id, cx));
@@ -597,8 +590,8 @@ impl PlanView {
                 .min_h_0()
                 .overflow_y_scroll()
                 .track_scroll(&scroll)
-                .px_3()
-                .py_2()
+                .pad_x(Space::S5)
+                .pad_y(Space::S4)
                 .child(mark("ade-task-chain", body))
                 .thumbs_of(&scroll),
         )
@@ -723,11 +716,8 @@ impl PlanView {
                 .variant(ButtonVariant::Toolbar)
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
-        div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .child(muted(keyed("space.ade.proof.chain.title", cx)).flex_1())
+        row(Space::S2)
+            .child(muted_sm(keyed("space.ade.proof.chain.title", cx)).flex_1())
             .child(timeline)
             .children(show_all)
             .children(audit)
@@ -748,14 +738,17 @@ impl PlanView {
         let enter_view = view.clone();
         let enter_id = id.clone();
         let input = div()
-            .h(px(COMPOSER_HEIGHT))
+            .h(px(COMPOSER_H))
             .capture_action(move |enter: &Enter, _, cx| {
                 if enter.secondary {
                     cx.stop_propagation();
                     submit(&enter_view, enter_id.clone(), editing, cx);
                 }
             })
-            .child(draft.editor.clone());
+            .child(
+                mark("rich-editor", div().size_full().child(draft.editor.clone()))
+                    .role(Role::MultilineTextInput, SharedString::default()),
+            );
         let preview = draft
             .preview
             .clone()
@@ -836,7 +829,12 @@ impl PlanView {
             .pending(pending)
             .disabled(empty)
             .on_press(move |_, cx| submit(&view, id.clone(), false, cx));
-        body = body.child(div().flex().justify_end().gap_2().child(cancel).child(save));
+        body = body.child(
+            kira_ui::row(Space::S4)
+                .justify_end()
+                .child(cancel)
+                .child(save),
+        );
         Some(mark("ade-note-composer", div().child(body)).into_any_element())
     }
 
@@ -917,13 +915,10 @@ impl PlanView {
         let chip = |id: &str, label: String| {
             badge(SharedString::from(format!("ade-note-{id}-{}", h.id))).child(text(label))
         };
-        let mut head = div().flex().items_center().flex_wrap().gap_2().child(mark(
+        let mut head = row(Space::S4).flex_wrap().child(mark(
             "ade-note-author",
-            div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(icon(glyph).size(12.))
+            kira_ui::row(Space::S2)
+                .child(icon(glyph).sized(IconSize::Xs))
                 .child(chip("author", who_label)),
         ));
         let name = title(h, cx);
@@ -948,7 +943,7 @@ impl PlanView {
         if h.state == "note" && !(h.from_step_name.is_empty() && h.from_step_id.is_empty()) {
             let stage = step_label(&h.from_step_name, &h.from_step_id, cx);
             let label = titled("space.ade.notes.entry.during.label", "stage", stage, cx);
-            head = head.child(mark("ade-note-stage", muted(label)));
+            head = head.child(mark("ade-note-stage", muted_sm(label)));
         }
         if h.source == "run" {
             head = head.child(chip("run", keyed("common.action.run.label", cx)));
@@ -963,7 +958,9 @@ impl PlanView {
         if h.edited && h.state != "note" {
             head = head.child(chip("edited", keyed("common.state.edited.status", cx)));
         }
-        head = head.child(div().flex_1()).child(muted(relative(at(h), cx)));
+        head = head
+            .child(kira_ui::spacer())
+            .child(muted_sm(relative(at(h), cx)));
         head = head.children(self.origin_session(
             &format!("handover-{}", h.id),
             &h.task_id,
@@ -996,13 +993,10 @@ impl PlanView {
                 .on_press(move |window, cx| edit_note(&view, &id, window, cx));
             head = head.child(mark("ade-handover-edit", div().child(edit)));
         }
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S3)
             .min_w_0()
-            .gap(px(lengths::S_3))
-            .px(px(10.))
-            .py(px(lengths::S_4))
+            .px(px(INSET_PAD_X))
+            .pad_y(Space::S4)
             .radius()
             .bg(colours::BG_INPUT.hsla())
             .child(head);
@@ -1038,10 +1032,15 @@ impl PlanView {
                 .size(ButtonSize::Kira)
                 .pending(activity.saving.pending())
                 .on_press(move |_, cx| submit(&view, id.clone(), true, cx));
-            body = body.child(div().flex().justify_end().gap_2().child(cancel).child(save));
+            body = body.child(
+                kira_ui::row(Space::S4)
+                    .justify_end()
+                    .child(cancel)
+                    .child(save),
+            );
         } else if h.source == "child" && h.body.trim().is_empty() {
             let label = keyed("space.ade.notes.childFinishedEmpty.label", cx);
-            body = body.child(mark("ade-handover-child-empty", muted(label)));
+            body = body.child(mark("ade-handover-child-empty", muted_sm(label)));
         } else if let Some(markdown) = activity.bodies.get(&h.id) {
             let id = h.id.clone();
             let expanded = activity.expanded.contains(&h.id);
@@ -1050,7 +1049,7 @@ impl PlanView {
             let shown = clamped(
                 "ade-handover-more",
                 SharedString::from(format!("ade-handover-clamp-{}", h.id)),
-                CLAMP,
+                ENTRY_CLAMP,
                 expanded,
                 labels,
                 mark("ade-handover-body", div().child(markdown.clone())),
@@ -1082,7 +1081,7 @@ impl PlanView {
     fn event_entry(&self, e: &Event, task_id: &str, cx: &mut Context<Self>) -> AnyElement {
         let record = e.record.as_deref();
         let line_text: SharedString = e.label.clone().into();
-        let mut content = div().flex().flex_1().min_w_0().items_center().gap_1p5();
+        let mut content = row(Space::S3).flex_1().min_w_0();
         content = if e.url.is_empty() {
             content.child(div().truncate().child(text(line_text)))
         } else {
@@ -1112,26 +1111,22 @@ impl PlanView {
             content = content.child(div().id(own).flex_none().child(button));
         }
         if let Some(r) = record {
-            content = content.child(muted(line::actor(&r.actor, cx)));
+            content = content.child(muted_sm(line::actor(&r.actor, cx)));
             if !r.reason.is_empty() || r.off_route {
                 let reason = if r.reason.is_empty() {
                     keyed("space.ade.timeline.noReason.label", cx)
                 } else {
                     r.reason.clone()
                 };
-                content = content.child(muted(reason).truncate());
+                content = content.child(muted_sm(reason).truncate());
             }
             if r.off_route {
                 let label = keyed("space.ade.timeline.offRoute.label", cx);
                 let chip = badge(SharedString::from(format!("ade-off-route-{}", r.id)))
                     .variant(kira_ui::controls::BadgeVariant::Warn)
+                    .tip(keyed("space.ade.timeline.offRoute.tooltip", cx))
                     .child(text(label));
-                let tip = keyed("space.ade.timeline.offRoute.tooltip", cx);
-                let chip = div()
-                    .id(SharedString::from(format!("ade-off-route-tip-{}", r.id)))
-                    .flex_none()
-                    .delayed_tooltip(kira_ui::overlay::tooltip(tip, None))
-                    .child(chip);
+                let chip = div().flex_none().child(chip);
                 content = content.child(mark("ade-timeline-off-route", chip));
             }
             if r.kind == "message" {
@@ -1145,23 +1140,23 @@ impl PlanView {
                 content = content.child(mark("ade-timeline-delivery", div().child(chip)));
             }
         }
-        let row = div()
-            .flex()
+        let row = row(Space::S2)
             .min_w_0()
-            .items_center()
-            .gap_1()
             .child(
                 div()
-                    .w_5()
-                    .child(icon(line::icon(&e.kind, record)).size(13.)),
+                    .w(px(TAG_CELL_W))
+                    .child(icon(line::icon(&e.kind, record)).sized(IconSize::Sm)),
             )
             .child(
                 div()
-                    .w(px(TIME_WIDTH))
-                    .child(muted(relative(e.at, cx)).truncate()),
+                    .w(px(TIME_COL_W))
+                    .child(muted_sm(relative(e.at, cx)).truncate()),
             )
             .child(content)
-            .children(record.and_then(|r| open_review_button(r, cx.weak_entity(), cx)))
+            .children(record.and_then(|r| {
+                let pending = self.reviewing.contains(&r.branch_id);
+                open_review_button(r, pending, cx.weak_entity(), cx)
+            }))
             .children(record.and_then(|r| self.undo_child(r, cx)))
             .children(self.origin_session(&e.key, task_id, &e.session_id, cx));
         let mut entry = mark("ade-details-timeline-entry", row)

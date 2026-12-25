@@ -46,7 +46,19 @@ impl PlanView {
         let id = window.window_handle().window_id();
         let task_id = self.branch_facts(branch_id, cx).map(|facts| facts.0);
         let call = self.review_call(branch_id, task_id.as_deref(), cx);
-        self.run_for_task(task_id, call, id, cx);
+        let branch = branch_id.to_string();
+        self.reviewing.insert(branch.clone());
+        cx.notify();
+        let done = cx.spawn(async move |this, cx| {
+            let result = call.await;
+            this.update(cx, |this, cx| {
+                this.reviewing.remove(&branch);
+                cx.notify();
+            })
+            .ok();
+            result
+        });
+        self.run_for_task(task_id, done, id, cx);
     }
 
     /// Opens the review window, taking the task's running orchestrator along when this window

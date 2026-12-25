@@ -1,16 +1,7 @@
 //! The response area: status line, messages, metadata and history of a call.
 
-use kira_ui::IconSize;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
-use kira_ui::controls::hint;
-use kira_ui::controls::muted;
-use kira_ui::controls::toned;
-use kira_ui::controls::toned_icon;
-use kira_ui::controls::{
-    InlineKind, KeyValueColumns, KeyValueDensity, inline_state, key_value_list,
-};
+use kira_ui::controls::{hint, inked, muted};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
 use kira_ui::layout::row;
@@ -36,6 +27,7 @@ use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{Alert, AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, painted, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -299,8 +291,9 @@ impl GrpcView {
         if message.truncated {
             let size = [("size", Arg::from(format::bytes(STORED_MESSAGE_CAP)))];
             let tip = t(cx, studio::GRPC_RESPONSE_MESSAGE_CUT_TOOLTIP, &size);
-            let warning = toned_icon(Tone::Warn, "warning", IconSize::Md)
+            let warning = div()
                 .id(gpui::SharedString::from(format!("grpc-truncated-{seq}")))
+                .child(icon("warning").ink(colours::WARN))
                 .delayed_tooltip(kira_ui::overlay::tooltip_of(
                     kira_ui::overlay::tooltip_card(tip),
                 ));
@@ -317,7 +310,7 @@ impl GrpcView {
                 view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
                     .ok();
             });
-        let mut entry = column(Space::S0).w_full().child(head);
+        let mut entry = div().flex().flex_col().w_full().child(head);
         if self.expanded(seq) {
             let editor = self.message_editor(seq, message.json, window, cx);
             entry = entry.child(div().h(px(DETAIL_HEIGHT)).child(editor));
@@ -356,22 +349,31 @@ impl GrpcView {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
-            let column = column(Space::S2).child(section_heading(t(cx, title, &[])).flush());
+            let mut column = div()
+                .flex()
+                .flex_col()
+                .gap_by(Space::S2)
+                .child(section_heading(t(cx, title, &[])).flush());
             if rows.is_empty() {
-                let none = inline_state(InlineKind::Empty).child(text(t(cx, none, &[])));
-                return column.child(none);
+                column = column.child(inked(colours::FG_SUBTLE, t(cx, none, &[])));
             }
-            let list = key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, rows)
-                .data_keys()
-                .data_values()
-                .wrap_values();
-            column.child(list)
+            column.children(rows.into_iter().map(|(name, value)| {
+                div()
+                    .flex()
+                    .gap_by(Space::S5)
+                    .font_data()
+                    .child(muted(name).flex_none())
+                    .child(div().flex_1().min_w_0().child(text(value)))
+            }))
         };
-        let column = column(Space::S4)
+        let column = div()
             .id("grpc-response-metadata-scroll")
+            .flex()
+            .flex_col()
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
+            .gap_by(Space::S4)
             .pad(Space::S3)
             .child(section(
                 studio::GRPC_RESPONSE_HEADER_LABEL,
@@ -407,7 +409,7 @@ impl GrpcView {
             (None, None) => None,
         };
         let Some((code, name, elapsed, count, bytes)) = shown else {
-            return vec![spacer().into_any_element()];
+            return vec![div().flex_1().into_any_element()];
         };
         let translator = Translator::new(Clock::locale(cx).clone());
         let summary = t(
@@ -422,7 +424,7 @@ impl GrpcView {
             |testid: &'static str, value: String| mark(testid, hint(value)).into_any_element();
         vec![
             status_chip("grpc-status-chip", code, &name, cx),
-            spacer().into_any_element(),
+            div().flex_1().into_any_element(),
             subtle(
                 "grpc-elapsed",
                 format::duration(&translator, elapsed as f64),
@@ -447,7 +449,7 @@ impl GrpcView {
             notes.push(
                 mark(
                     "grpc-status-message",
-                    toned(Tone::Muted, status).pad_x(Space::S3),
+                    inked(colours::FG_SUBTLE, status).pad_x(Space::S3),
                 )
                 .into_any_element(),
             );
@@ -568,7 +570,7 @@ impl GrpcView {
             .children(self.status_items(cx))
             .children(self.find_toggle(Side::Response, "grpc-find-toggle", cx))
             .child(panes);
-        let mut column = column(Space::S0).size_full().min_h_0();
+        let mut column = div().flex().flex_col().size_full().min_h_0();
         if let Some(error) = self.run.error.clone() {
             column = column.child(note("grpc-call-error", AlertVariant::Error, error));
         }

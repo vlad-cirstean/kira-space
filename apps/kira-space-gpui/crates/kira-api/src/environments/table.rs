@@ -5,15 +5,12 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
-use kira_ui::column;
-use kira_ui::controls::data_text;
-use kira_ui::controls::toned_icon;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{clipped, data_of};
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
-use kira_ui::spacer;
 use std::rc::Rc;
 
 use gpui::{
@@ -828,14 +825,16 @@ impl EnvironmentsView {
                         .child(mark("matrix-col-name", text(owner.name.clone())));
                 }
                 if owner.broken {
-                    cell = cell.child(toned_icon(
-                        kira_ui::controls::Tone::Warn,
-                        "warning",
-                        IconSize::Xs,
-                    ));
+                    cell = cell.child(
+                        div().child(
+                            kira_ui::icon("warning")
+                                .sized(IconSize::Xs)
+                                .ink(colours::WARN),
+                        ),
+                    );
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
-                cell = cell.child(spacer()).child(actions_button(
+                cell = cell.child(div().flex_1()).child(actions_button(
                     format!("matrix-col-menu-{}", owner.id),
                     &owner.name,
                     menu_view,
@@ -861,23 +860,14 @@ impl EnvironmentsView {
             // No wrapper: its extra measure pass shapes truncated text that is never drawn.
             return line.children(cells);
         }
-        let clip = row(Space::S0)
-            .items_stretch()
+        let clip = div()
+            .flex()
             .flex_1()
             .min_w_0()
             .h_full()
             .overflow_hidden()
             .ml(under);
-        line.child(
-            clip.child(
-                row(Space::S0)
-                    .items_stretch()
-                    .flex_1()
-                    .min_w_0()
-                    .ml(-under)
-                    .children(cells),
-            ),
-        )
+        line.child(clip.child(div().flex().flex_1().min_w_0().ml(-under).children(cells)))
     }
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
@@ -908,7 +898,12 @@ impl EnvironmentsView {
         let lock = matrix.lock(&name);
         let focus = self.cell_focus(&name, 0, cx);
         let view = cx.entity();
-        let mut inner = kira_ui::row(Space::S2).flex_1().min_w_0();
+        let mut inner = div()
+            .flex()
+            .flex_1()
+            .items_center()
+            .gap_by(Space::S2)
+            .min_w_0();
         match &self.row_edit {
             Some(edit) if edit.name == name => inner = inner.child(edit.field.clone()),
             _ => {
@@ -917,15 +912,20 @@ impl EnvironmentsView {
                     Lock::All => workbench::ENVIRONMENTS_VARIABLES_ROW_UNLOCK_LABEL,
                     Lock::Mixed => workbench::ENVIRONMENTS_VARIABLES_ROW_LOCK_MIXED_LABEL,
                 };
-                inner = inner.child(data_text(name.clone()).truncate());
+                inner = inner.child(data_of(clipped(name.clone())));
                 if !matrix.description(&name).is_empty() {
                     let description: SharedString = matrix.description(&name).to_owned().into();
                     inner = inner.child(
-                        toned_icon(kira_ui::controls::Tone::Muted, "note", IconSize::Xs)
+                        div()
                             .id(SharedString::from(format!("note-{name}")))
                             .delayed_tooltip(kira_ui::overlay::tooltip_of(
                                 kira_ui::overlay::tooltip_card(description),
-                            )),
+                            ))
+                            .child(
+                                kira_ui::icon("note")
+                                    .sized(IconSize::Xs)
+                                    .ink(colours::FG_SUBTLE),
+                            ),
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());
@@ -945,7 +945,7 @@ impl EnvironmentsView {
                 } else {
                     switch.into_any_element()
                 };
-                inner = inner.child(spacer()).child(switch);
+                inner = inner.child(div().flex_1()).child(switch);
             }
         }
         let (names, chord_name) = (names.clone(), name.clone());
@@ -1029,10 +1029,10 @@ impl EnvironmentsView {
                     .ok();
             });
             cells.push(
-                kira_ui::row(Space::S0)
-                    .items_stretch()
+                div()
                     .id(SharedString::from(format!("cell-host-{name}-{}", owner.id)))
                     .key_context(Scope::Grid.key_context().unwrap_or_default())
+                    .flex()
                     .flex_1()
                     .h_full()
                     .min_w(px(COLUMN_MIN))
@@ -1049,15 +1049,17 @@ impl EnvironmentsView {
             );
         }
         cells.push(
-            kira_ui::row(Space::S0)
+            div()
+                .flex()
                 .flex_none()
                 .justify_center()
+                .items_center()
                 .w(px(MENU_WIDTH))
                 .child(menu)
                 .into_any_element(),
         );
-        let line = kira_ui::row(Space::S0)
-            .items_stretch()
+        let line = div()
+            .flex()
             .flex_none()
             .tall(Height::Row)
             .child(self.name_cell(matrix, row, names, columns.len(), cx));
@@ -1121,11 +1123,7 @@ impl EnvironmentsView {
                     .font_data()
                     .disabled(target.is_none()),
             );
-        let line = row(Space::S0)
-            .items_stretch()
-            .flex_none()
-            .tall(Height::Row)
-            .child(name);
+        let line = div().flex().flex_none().tall(Height::Row).child(name);
         self.scrolled(line, cells).into_any_element()
     }
 
@@ -1157,20 +1155,19 @@ impl EnvironmentsView {
         });
         let mut heads = self.header(&columns, cx);
         heads.push(
-            row(Space::S0)
+            div()
+                .flex()
                 .flex_none()
+                .items_center()
                 .justify_center()
                 .w(px(MENU_WIDTH))
                 .children(add)
                 .into_any_element(),
         );
-        let head = div()
-            .flex()
+        let head = ruled_row(Side::Bottom, Space::S0, colours::BG_ELEVATED.hsla())
+            .items_stretch()
             .flex_none()
             .tall(Height::Row)
-            .border_b(px(HAIRLINE))
-            .edge()
-            .bg(colours::BG_ELEVATED.hsla())
             .child(
                 self.pinned()
                     .bg(colours::BG_ELEVATED.hsla())
@@ -1193,7 +1190,14 @@ impl EnvironmentsView {
                 .min_h_0()
                 .overflow_scroll()
                 .track_scroll(&self.scroll)
-                .child(column(Space::S0).w_full().min_w(px(width)).children(rows))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w_full()
+                        .min_w(px(width))
+                        .children(rows),
+                )
                 .thumbs_of(&self.scroll),
         )
         .scroll(&self.scroll)

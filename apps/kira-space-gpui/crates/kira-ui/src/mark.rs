@@ -199,6 +199,15 @@ impl<E> Mark<E> {
         self
     }
 
+    /// A box drawn that no press changes, as a document's task list shows one.
+    #[must_use]
+    pub fn readonly_checkbox(mut self, checked: bool) -> Self {
+        self.widget.role = Some(gpui::Role::CheckBox);
+        self.widget.checked = Some(checked.into());
+        self.widget.disabled = true;
+        self
+    }
+
     /// An image named `label`: `getByRole('img', { name })`.
     #[must_use]
     pub fn image(self, label: impl Into<SharedString>) -> Self {

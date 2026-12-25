@@ -3,13 +3,10 @@
 use crate::request::filter_input;
 use kira_core::view::dialog_host::framed;
 use kira_ui::Space;
-use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::controls::muted_box;
-use kira_ui::controls::toned;
+use kira_ui::controls::{Tone, toned};
 use kira_ui::layout::row;
 use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::Dialog;
@@ -49,6 +46,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
     COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
@@ -584,7 +582,7 @@ pub(super) fn warning_list(
             .data("kind", warning_kind(w.kind))
             .role(gpui::Role::ListItem, "")
     });
-    mark(testid, column(Space::S0).children(rows)).into_any_element()
+    mark(testid, div().flex().flex_col().children(rows)).into_any_element()
 }
 
 struct ImportDialog {
@@ -991,7 +989,10 @@ impl Render for DynamicDialog {
                     ))
                     .child(mark(
                         "dynamic-values-sample",
-                        muted_box(clipped(sample.clone())).min_w_0(),
+                        div()
+                            .min_w_0()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(clipped(sample.clone())),
                     ));
                 list_row("dynamic-values-fake-row", format!("{copy} {reference}"))
                     .focus_key(*name)

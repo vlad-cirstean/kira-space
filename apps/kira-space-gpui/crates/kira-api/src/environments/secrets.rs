@@ -18,12 +18,13 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::toned;
+use kira_ui::controls::inked;
 use kira_ui::mark::{mark, text};
-use kira_ui::row;
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 
 use super::actions;
@@ -194,7 +195,7 @@ impl Render for SecretsSection {
             ),
             None => (Vec::new(), None),
         };
-        let mut section = column(Space::S2);
+        let mut section = div().flex().flex_col().gap_by(Space::S2);
         if rows.is_empty() {
             return section.into_any_element();
         }
@@ -205,8 +206,8 @@ impl Render for SecretsSection {
                 workbench::ENVIRONMENTS_VARIABLES_UNUSED_SECRETS_TITLE,
                 &[],
             )))
-            .child(toned(
-                kira_ui::controls::Tone::Muted,
+            .child(inked(
+                colours::FG_SUBTLE,
                 t(
                     cx,
                     common::CONFIG_SECRETS_HINT,
@@ -226,14 +227,11 @@ impl Render for SecretsSection {
             } else {
                 common::UNSET_STATUS
             };
-            let mut row = row(Space::S2)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(target.name.clone())),
-                )
+            let mut row = div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S2)
+                .child(clipped(target.name.clone()).flex_1().min_w_0())
                 .child(mark(
                     format!("api-secret-unused-{}", target.name),
                     text(t(cx, common::CONFIG_SECRETS_UNUSED_STATUS, &[])),

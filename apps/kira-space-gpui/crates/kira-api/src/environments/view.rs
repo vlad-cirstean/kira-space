@@ -3,11 +3,9 @@
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::column;
 use kira_ui::controls::close_button;
 use kira_ui::controls::error_alert;
 use kira_ui::panel::toolbar;
-use kira_ui::row;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
 use std::collections::HashMap;
@@ -448,14 +446,15 @@ impl EnvironmentsView {
             head = head.band(rest.hsla());
         }
         head.child(
-            row(Space::S0)
+            div()
+                .flex()
                 .flex_none()
                 .justify_center()
                 .w(IconSize::Md.px())
                 .child(
                     kira_ui::icon("variable-group")
                         .sized(IconSize::Sm)
-                        .ink(colours::FG_MUTED.hsla()),
+                        .ink(colours::FG_MUTED),
                 ),
         )
         .child(
@@ -484,15 +483,14 @@ impl EnvironmentsView {
             .unwrap_or_default();
         let shown = matrix.shown(self.shown.as_deref());
         let mut bar = toolbar().child(
-            div().wide(Width::W56).child(
-                search_field(
-                    "variables-filter",
-                    &self.filter,
-                    t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
-                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-                )
-                .size(InputSize::Kira),
-            ),
+            search_field(
+                "variables-filter",
+                &self.filter,
+                t(cx, common::FIELD_FILTER_BY_NAME_PLACEHOLDER, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+            )
+            .size(InputSize::Kira)
+            .fit(kira_ui::Fit::Wide(Width::W56)),
         );
         if collections.len() > 1 {
             let at = view.clone();
@@ -509,7 +507,10 @@ impl EnvironmentsView {
             let at = view.clone();
             let name = shown.map(|o| o.name.clone()).unwrap_or_default();
             let collection_owner = shown.is_some_and(|o| o.scope != VariableScope::ENVIRONMENT);
-            let value = row(Space::S3)
+            let value = div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S3)
                 .children(collection_owner.then(|| kira_ui::icon("library").sized(IconSize::Sm)))
                 .child(text(name));
             bar = bar.child(picker_trigger("matrix-env-picker", value).on_press(
@@ -521,7 +522,7 @@ impl EnvironmentsView {
         }
         bar = bar.child(spacer());
         match &self.adding {
-            Some(field) => bar = bar.child(div().w(Width::W48.px()).child(field.clone())),
+            Some(field) => bar = bar.child(div().w(px(192.0)).child(field.clone())),
             None => {
                 let at = view.clone();
                 bar = bar.child(
@@ -644,7 +645,7 @@ impl EnvironmentsView {
                 })
                 .size(ButtonSize::KiraLg)
         };
-        let mut actions_row = row(Space::S3).items_stretch();
+        let mut actions_row = div().flex().gap_by(Space::S3);
         if !matrix.owners().is_empty() {
             let at = view.clone();
             actions_row = actions_row.child(
@@ -687,7 +688,7 @@ impl EnvironmentsView {
         }
         mark(
             "matrix-empty",
-            column(Space::S0).flex_1().child(
+            div().flex().flex_col().flex_1().child(
                 empty_state(t(cx, workbench::ENVIRONMENTS_VARIABLES_EMPTY_TITLE, &[]))
                     .icon("variable-group")
                     .description(t(
@@ -750,7 +751,7 @@ impl EnvironmentsView {
             ));
         }
         if !self.narrow {
-            footer = footer.child(spacer()).child(text(t(
+            footer = footer.child(div().flex_1()).child(text(t(
                 cx,
                 workbench::ENVIRONMENTS_VARIABLES_FOOTER_SAVED_HINT,
                 &[],

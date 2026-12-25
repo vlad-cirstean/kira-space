@@ -4,20 +4,14 @@ use gpui::SharedString;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
-use kira_ui::Width;
-use kira_ui::column;
-use kira_ui::controls::Tone;
-use kira_ui::controls::data_of;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::hint;
-use kira_ui::controls::muted_sm;
-use kira_ui::controls::toned;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{Press, focus_for, pressable};
+use kira_ui::controls::{hint, inked};
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::PointPopover;
-use kira_ui::scale::MIN_H_9;
-use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
+use kira_ui::scale::LIST_MAX_H;
 use kira_ui::style::FocusRing as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
@@ -354,29 +348,29 @@ pub(crate) trait VarPopover: RequestView {
                 None,
             ),
         };
-        let head = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let head = ruled_row(Side::Bottom, Space::S2, None)
             .pad_x(Space::S5)
             .pad_y(Space::S4)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(div().flex_1().child(text(t(
                 cx,
                 studio::API_VARIABLES_REQUEST_TITLE_LABEL,
                 &[],
             ))))
             .child(
-                muted_sm(label)
+                div()
                     .flex()
                     .items_center()
                     .gap_by(Space::S1)
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(label))
                     .children(chip),
             );
 
-        let mut list = column(Space::S0)
+        let mut list = div()
             .id("request-variables-rows")
+            .flex()
+            .flex_col()
             .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
             .pad_y(Space::S1);
@@ -384,7 +378,9 @@ pub(crate) trait VarPopover: RequestView {
             let note = t(cx, studio::API_VARIABLES_REQUEST_EMPTY_DESCRIPTION, &[]);
             list = list.child(mark(
                 "request-variables-empty",
-                toned(Tone::Muted, note).pad_x(Space::S3).pad_y(Space::S2),
+                inked(colours::FG_SUBTLE, note)
+                    .pad_x(Space::S3)
+                    .pad_y(Space::S2),
             ));
         }
         // A missing value leads the list: its input takes the keyboard on open, as the web's.
@@ -422,14 +418,9 @@ pub(crate) trait VarPopover: RequestView {
         let all = cx.weak_entity();
         let collection = collection_id.clone();
         let handle = self.window_of();
-        let foot = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let foot = ruled_row(Side::Top, Space::S2, None)
             .pad_x(Space::S5)
             .pad_y(Space::S3)
-            .border_t(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(hint(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[])).flex_1())
             .child(
                 action_button("request-variables-all")
@@ -494,12 +485,15 @@ pub(crate) trait VarPopover: RequestView {
             readonly,
         } = scope;
         let name = row.name.clone();
-        let mut line = kira_ui::row(Space::S2)
-            .min_h(px(MIN_H_9))
+        let mut line = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
+            .min_h(px(36.0))
             .pad_x(Space::S5)
             .child(
                 div()
-                    .w(Width::W36.px())
+                    .w(px(144.0))
                     .font_data()
                     .flex_none()
                     .truncate()
@@ -535,13 +529,12 @@ pub(crate) trait VarPopover: RequestView {
                         (environment_id.to_owned(), collection_id.to_owned());
                     line = line
                         .child(
-                            data_of(
+                            div().flex_1().min_w_0().font_data().child(
                                 form_input("request-var-fix-input", &input)
                                     .size(InputSize::Kira)
                                     .label(aria)
                                     .disabled(!can),
-                            )
-                            .flex_1(),
+                            ),
                         )
                         .child(
                             action_button("request-var-fix-add")
@@ -579,11 +572,10 @@ pub(crate) trait VarPopover: RequestView {
             }
             Some(variable) if variable.is_secret => {
                 line = line.child(
-                    data_of(
+                    div().flex_1().font_data().child(
                         mark("request-var-masked", div().child(text(MASK)))
                             .data("slot", "masked-value"),
-                    )
-                    .flex_1(),
+                    ),
                 );
             }
             Some(variable) => {
@@ -649,7 +641,10 @@ pub(crate) trait VarPopover: RequestView {
             };
             let source = match environment.filter(|_| from_environment) {
                 Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
-                None => kira_ui::row(Space::S1)
+                None => div()
+                    .flex()
+                    .items_center()
+                    .gap_by(Space::S1)
                     .child(kira_ui::icon("library").sized(IconSize::Xs))
                     .child(text(collection_name.to_owned()))
                     .into_any_element(),

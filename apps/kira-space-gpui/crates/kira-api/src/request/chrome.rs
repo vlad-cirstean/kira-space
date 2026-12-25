@@ -2,11 +2,11 @@
 
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
-use kira_ui::row;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::spacer;
 use std::cell::Cell;
@@ -73,14 +73,19 @@ pub(crate) struct Frame {
 
 /// The web's bordered field trigger of a menu: the value, then a chevron.
 pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
-    let content = row(Space::S3)
+    let content = div()
+        .flex()
         .flex_1()
+        .items_center()
         .min_w_0()
+        .gap_by(Space::S3)
         .child(value.flex_1().min_w_0().truncate())
         .child(
-            icon("chevron-down")
-                .sized(IconSize::Xs)
-                .ink(colours::FG_MUTED.hsla()),
+            div().flex_none().child(
+                icon("chevron-down")
+                    .sized(IconSize::Xs)
+                    .ink(colours::FG_MUTED),
+            ),
         );
     action_button(id)
         .content(content)
@@ -251,21 +256,22 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             Some((hue(&name)?, rest, name))
         });
         let mut head = toolbar();
-        let mut ink = colours::FG_MUTED.hsla();
-        if let Some((colour, rest, _)) = &tint {
-            head = head.band(rest.hsla());
-            ink = colour.hsla();
-        }
-        let glyph = row(Space::S0)
+        let mut glyph = div()
+            .flex()
             .flex_none()
             .justify_center()
+            .items_center()
             .size(IconSize::Md.px())
-            .child(icon(glyph_name).sized(IconSize::Sm).ink(ink));
+            .child(icon(glyph_name).sized(IconSize::Sm).ink(colours::FG_MUTED));
+        if let Some((colour, rest, _)) = &tint {
+            head = head.band(rest.hsla());
+            glyph = glyph.text_color(colour.hsla());
+        }
         head = head
             .child(glyph)
             .child(mark(
                 id("request-target"),
-                div().min_w_0().truncate().child(text(self.title(cx))),
+                clipped(self.title(cx)).min_w_0(),
             ))
             .children(chip);
         // An unbound draft has nothing to differ from: no dot, though a close still asks.

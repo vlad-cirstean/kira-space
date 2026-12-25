@@ -25,13 +25,17 @@ pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
 mod status;
+pub(crate) use status::CellPlace;
 pub(crate) mod tip;
 
 use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
 use kira_core::runs::RunList;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::toasts::toast_error;
+use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
+use kira_ui::{column, row};
 use later::ShelfDrag;
 use shell::Capture;
 pub(crate) use shell::Tab;
@@ -60,7 +64,7 @@ use kira_ui::scroll::ThumbsOf as _;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyWindowHandle, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
+    AnyElement, AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
 };
@@ -90,12 +94,13 @@ use kira_query::{
     error::error_text,
     hub,
     key::Key,
+    key::Prefix,
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
@@ -189,9 +194,13 @@ pub(crate) struct PlanView {
     estimate: AsyncAction,
     /// The task whose sandbox popover is open, and where.
     sandbox_popover_at: Option<(String, Point<Pixels>)>,
+    /// The bottom right of the Add button, which the Add popover hangs from.
+    add_anchor: std::rc::Rc<std::cell::Cell<Option<Point<Pixels>>>>,
     sandbox_ack: AsyncAction,
     /// The session a question chip is opening.
     opening: AsyncAction,
+    /// Branches whose review window is being asked for.
+    pub(crate) reviewing: HashSet<String>,
     /// Asked by the card menu; the next draw opens it.
     pending_estimate: Option<String>,
     /// Where the card menu last opened.
@@ -272,7 +281,7 @@ impl PlanView {
                 window,
                 ShortcutId::AppNew,
                 move |window, cx| {
-                    let at = point(window.viewport_size().width / 2., px(80.));
+                    let at = point(window.viewport_size().width / 2., px(DIALOG_TOP));
                     view.update(cx, |this, cx| this.open_add(at, None, window, cx))
                         .ok();
                 },
@@ -391,8 +400,10 @@ impl PlanView {
             estimating: None,
             estimate: AsyncAction::default(),
             sandbox_popover_at: None,
+            add_anchor: std::rc::Rc::default(),
             sandbox_ack: AsyncAction::default(),
             opening: AsyncAction::default(),
+            reviewing: HashSet::new(),
             pending_estimate: None,
             menu_at: Point::default(),
             refresh: AsyncAction::default(),
@@ -755,8 +766,8 @@ impl PlanView {
         div()
             .flex()
             .flex_row()
-            .gap_2()
-            .p_2()
+            .gap_by(Space::S4)
+            .pad(Space::S4)
             .child(load)
             .children(self.finder_control(cx))
             .child(self.refresh_button(model, cx))
@@ -796,11 +807,8 @@ impl PlanView {
                 .icon("fold")
                 .on_press(show_all(false))
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .py_2()
+        column(Space::S4)
+            .pad_y(Space::S4)
             .children(more)
             .children(collapse)
     }
@@ -892,20 +900,16 @@ impl PlanView {
     fn history_row(&self, item: &HistoryLine, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = item.task_id.clone();
         let glyph = if item.merged { "check" } else { "archive" };
-        let body = div()
+        let body = row(Space::S4)
             .id(SharedString::from(format!("ade-history-{}", item.task_id)))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_2()
+            .pad_x(Space::S4)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(icon(glyph).size(13.0))
+            .child(icon(glyph).sized(IconSize::Sm))
             .child(mark(
                 "ade-history-title",
                 div()
@@ -916,7 +920,7 @@ impl PlanView {
             ))
             .child(
                 div()
-                    .max_w(px(112.))
+                    .max_wide(Width::W28)
                     .truncate()
                     .child(text(item.meta.clone())),
             );
@@ -950,21 +954,17 @@ impl PlanView {
                 );
                 let row = mark(
                     "ade-span-row",
-                    div()
+                    row(Space::S3)
                         .id(SharedString::from(format!("ade-span-row-{}", span.task_id)))
                         .cursor_pointer()
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.selected = Some(task_id.clone());
                             cx.notify();
                         }))
-                        .flex()
-                        .flex_row()
-                        .items_center()
                         .h(row_height(cx))
-                        .gap(px(6.0))
-                        .px(px(8.0))
-                        .rounded_sm()
-                        .border_1()
+                        .pad_x(Space::S4)
+                        .round(Radius::Sm)
+                        .framed()
                         .border_color(if selected {
                             colours::FG.hsla()
                         } else {
@@ -975,8 +975,8 @@ impl PlanView {
                         .child(
                             div()
                                 .flex_none()
-                                .mx(px(5.5))
-                                .child(icon("indent").size(13.0)),
+                                .mx(px(HISTORY_DOT_X))
+                                .child(icon("indent").sized(IconSize::Sm)),
                         )
                         .child(mark(
                             "ade-span-title",
@@ -984,19 +984,19 @@ impl PlanView {
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
-                                .font_weight(FontWeight::MEDIUM)
+                                .medium()
                                 .text_color(colours::FG.hsla())
                                 .child(text(span.title.clone())),
                         ))
                         .child(
                             div()
                                 .flex_none()
-                                .w(px(112.0))
+                                .wide(Width::W28)
                                 .truncate()
                                 .text_scale(TextSize::Sm)
                                 .child(text(note)),
                         )
-                        .child(div().flex_none().w(px(lengths::CONTROL_H))),
+                        .child(div().flex_none().w(Height::Control.px())),
                 )
                 .data("task-id", span.task_id.clone())
                 .data("hue", span.hue.name());
@@ -1013,12 +1013,9 @@ impl PlanView {
             .map(|item| self.history_row(item, cx))
             .collect();
         let cards = self.band_cards(band, slot, cx);
-        let body = div()
+        let body = column(Space::S2)
             .relative()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .pb_2()
+            .pb(Space::S4.px())
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
             .children(history)
@@ -1056,7 +1053,7 @@ impl Render for PlanView {
         let error = self
             .queries
             .as_ref()
-            .and_then(|q| q.board.state(cx).error.map(ToString::to_string));
+            .and_then(|q| q.board.state(cx).error.cloned());
         if self.tab == Tab::Later
             && let Some(model) = &model
         {
@@ -1075,9 +1072,7 @@ impl Render for PlanView {
         let frame = |body: AnyElement| {
             let shell = mark(
                 "ade-shell",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .size_full()
                     .bg(colours::BG_CHROME.hsla())
                     .child(shell_bar)
@@ -1085,9 +1080,7 @@ impl Render for PlanView {
             );
             mark("ade-view", div().size_full().child(shell))
         };
-        let content = div()
-            .flex()
-            .flex_col()
+        let content = kira_ui::column(Space::S0)
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
@@ -1135,34 +1128,31 @@ impl Render for PlanView {
                     .child(self.toolbar(model, cx))
                     .children(self.history_bar(cx))
                     .child(
-                        div()
+                        kira_ui::column(Space::S0)
                             .id("ade-plan-scroll")
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
                             .track_scroll(&self.scroll)
-                            .flex()
-                            .flex_col()
                             // Room for the day bar, which hangs 10px left of its band.
-                            .px(px(12.))
+                            .pad_x(Space::S5)
                             .children(self.plan_error(cx))
                             .child(bands)
                             .child(self.footer(model, cx))
                             .thumbs_of(&self.scroll),
                     )
             }
-            (None, Some(error)) => content.child(mark(
-                "ade-plan-error",
-                div()
-                    .p_2()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(error)),
-            )),
+            (None, Some(error)) => {
+                let retry = |_: &mut Window, cx: &mut gpui::App| {
+                    client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_BOARD), cx);
+                };
+                let failed = query_failed(&error, retry);
+                content.child(query_state(QueryVariant::Pane, failed, cx).element())
+            }
             (None, None) => content.child(
-                div()
-                    .p_2()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))),
+                query_state(QueryVariant::Pane, QueryState::Loading, cx)
+                    .loading_label(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))
+                    .element(),
             ),
         };
         let content = content
@@ -1187,7 +1177,7 @@ impl Render for PlanView {
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        let page = div().flex().flex_col().child(plan);
+        let page = kira_ui::column(Space::S0).child(plan);
         let page = self.with_panel(page, model.as_ref(), window, cx);
         frame(page).into_any_element()
     }
