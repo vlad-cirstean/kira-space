@@ -54,5 +54,5 @@ log --rows 100000
 start --backend $backend
 CASES
   echo "bench-gpui: raw lines in $out" >&2
-  bun apps/kira-space-gpui/bench/judge.ts "$out" apps/kira-space-gpui/bench/limits.json
+  bun scripts/bench-gpui-judge.ts "$out" apps/kira-space-gpui/bench/limits.json
 ' bench-gpui "$@"
