@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "03ec0390c349c749bb9846e45be8a8a20c666f81",
+      "new": "8be2be5777e3bf5085948f9248bc963034725522",
+      "reason": "links strip: the menu key opens the card, as a right click does"
+    }
+  ]
+}
