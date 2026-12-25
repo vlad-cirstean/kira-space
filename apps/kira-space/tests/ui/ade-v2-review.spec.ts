@@ -117,6 +117,13 @@ reviewTest('the files pane lists every changed file like the git module', async 
   await expect(left).toContainText('moved.ts');
   await expect(left).toContainText('done.ts');
   await expect(left.getByText('Needs review')).toHaveCount(0);
+  const header = left.locator(t('review-committed-header'));
+  await expect(header.locator(t('review-committed-changed-count'))).toHaveText(
+    '1 changed since review',
+  );
+  const moved = left.locator(`${t('file-tree-row')}[data-review-state="changed"]`);
+  await expect(moved).toContainText('moved.ts');
+  await expect(moved.locator('[data-slot="status-dot"]')).toBeVisible();
 });
 
 reviewTest("the left bar stays on the window's branch", async ({ relaunch }) => {

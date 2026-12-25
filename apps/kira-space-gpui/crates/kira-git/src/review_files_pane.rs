@@ -217,13 +217,6 @@ impl ReviewView {
                     .disabled(!steps)
                     .on_press(move |window, cx| next(&(), window, cx)),
             );
-        if changed > 0 {
-            let params = [("count", Arg::Count(changed as i64))];
-            bar = bar.child(mark(
-                "review-committed-changed-count",
-                toned(Tone::Warn, t(cx, git::REVIEW_CHANGED_COUNT_LABEL, &params)),
-            ));
-        }
         if let Some(message) = compared {
             let line = div().ml_auto().text_color(colours::FG_MUTED.hsla());
             bar = bar.child(mark(
@@ -239,13 +232,19 @@ impl ReviewView {
                 ("total", Arg::Count(states.len() as i64)),
             ],
         );
-        let header = div()
-            .flex()
+        let marked = (changed > 0).then(|| {
+            let params = [("count", Arg::Count(changed as i64))];
+            mark(
+                "review-committed-changed-count",
+                toned(Tone::Warn, t(cx, git::REVIEW_CHANGED_COUNT_LABEL, &params)),
+            )
+        });
+        let header = kira_ui::row(Space::S2)
             .flex_none()
-            .justify_between()
             .pad_x(Space::S2)
             .child(text(t(cx, git::REVIEW_COMMITTED_TITLE, &[])))
-            .child(muted(counted));
+            .children(marked)
+            .child(muted(counted).ml_auto());
         let failed = errors.into_iter().map(|(error, message)| {
             inline_state(InlineKind::Error).child(text(t(cx, message, &[("error", error.into())])))
         });
