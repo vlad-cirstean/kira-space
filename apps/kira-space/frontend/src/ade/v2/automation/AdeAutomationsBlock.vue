@@ -49,7 +49,7 @@ function openRun(run: ScriptRun): void {
       :key="run.id"
       class="flex flex-col"
       data-testid="ade-automation-row"
-      :data-state="run.state"
+      :data-run-state="run.state"
     >
       <div class="flex items-center gap-1.5">
         <Button
