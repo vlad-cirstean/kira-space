@@ -24,6 +24,7 @@ use kira_wire::scriptruns::NextFiresArgs;
 
 use super::ade::search_picker;
 use super::file_dialog::FileDialog;
+use super::form_parts::BoxHost as _;
 use super::form_parts::{column, error_line, field, hint, row};
 use super::run_model::{at, cron_error, flag_at, is_smart, list_at, one_or_many, text_at};
 
