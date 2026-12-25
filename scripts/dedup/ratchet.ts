@@ -3,8 +3,8 @@
  * Duplication ratchet, lower-only. Usage: bun run lint:dup [--update]
  * Metrics, prod and test apart (generated and exemption paths excluded): `ts.*` and `rs.*` jscpd
  * lines in clones, `go.*` dupl lines in clones, `family.<id>` implementation counts (prod only).
- * Fails when a metric is above scripts/dedup/baseline.json (no entry counts as 0); `--update` writes
- * only lowered values and drops an entry no longer measured.
+ * Fails when a metric is above scripts/dedup/baseline.json (no entry counts as 0); `--update`
+ * writes only lowered values and drops an entry no longer measured.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
