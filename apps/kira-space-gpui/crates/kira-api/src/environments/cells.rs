@@ -15,6 +15,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
+use kira_ui::controls::{clipped, data_of};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::HAIRLINE;
@@ -278,9 +279,11 @@ impl EnvironmentsView {
         }
         if shared && editing.is_none() {
             content = content.child(div().flex_1()).child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(kira_ui::icon("hubot").sized(IconSize::Xs)),
+                div().child(
+                    kira_ui::icon("hubot")
+                        .sized(IconSize::Xs)
+                        .ink(colours::FG_SUBTLE),
+                ),
             );
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
@@ -389,7 +392,7 @@ impl EnvironmentsView {
             inherited,
             broken,
         } = shown;
-        let mono = |value: String| div().truncate().font_data().child(text(value));
+        let mono = |value: String| data_of(clipped(value));
         let variable = matrix.variable(&owner.id, name);
         let set_button = |cx: &mut Context<Self>| {
             let view = cx.entity();

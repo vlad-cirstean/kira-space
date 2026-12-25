@@ -20,7 +20,9 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::inked;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
@@ -204,11 +206,14 @@ impl Render for SecretsSection {
                 workbench::ENVIRONMENTS_VARIABLES_UNUSED_SECRETS_TITLE,
                 &[],
             )))
-            .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                cx,
-                common::CONFIG_SECRETS_HINT,
-                &[("ref", "${secret:name}".into())],
-            ))));
+            .child(inked(
+                colours::FG_SUBTLE,
+                t(
+                    cx,
+                    common::CONFIG_SECRETS_HINT,
+                    &[("ref", "${secret:name}".into())],
+                ),
+            ));
         if let Some(storage) = storage.filter(|s| !s.available) {
             section = section.child(storage_off("api-secrets-storage-off", storage.reason, cx));
         }
@@ -226,13 +231,7 @@ impl Render for SecretsSection {
                 .flex()
                 .items_center()
                 .gap_by(Space::S2)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(target.name.clone())),
-                )
+                .child(clipped(target.name.clone()).flex_1().min_w_0())
                 .child(mark(
                     format!("api-secret-unused-{}", target.name),
                     text(t(cx, common::CONFIG_SECRETS_UNUSED_STATUS, &[])),

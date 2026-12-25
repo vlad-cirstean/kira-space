@@ -4,6 +4,7 @@ use crate::request::RequestView as _;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::close_button;
+use kira_ui::controls::{Tone, inked, muted, toned};
 use kira_ui::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
@@ -21,7 +22,7 @@ use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_studio::beautify;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Pick, ToggleVariant, pick_select};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 
@@ -304,9 +305,7 @@ impl HttpView {
         if let Some(caption) = self.content_type_caption(cx) {
             bar = bar.child(mark(
                 "http-body-content-type-caption",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(caption)),
+                inked(colours::FG_SUBTLE, caption),
             ));
         }
         let content = match mode {
@@ -331,10 +330,7 @@ impl HttpView {
             .children(self.editors.beautify_error.clone().map(|message| {
                 mark(
                     "http-body-beautify-error",
-                    div()
-                        .pad_x(Space::S3)
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(message)),
+                    toned(Tone::Error, message).pad_x(Space::S3),
                 )
             }))
             .child(content)
@@ -366,11 +362,9 @@ impl HttpView {
             row = row
                 .child(mark(
                     "http-binary-file-caption",
-                    div()
+                    muted(caption)
                         .id("http-binary-caption")
-                        .text_color(colours::FG_MUTED.hsla())
-                        .delayed_tooltip(tooltip_of(tooltip_card(path)))
-                        .child(text(caption)),
+                        .delayed_tooltip(tooltip_of(tooltip_card(path))),
                 ))
                 .child(
                     close_button(
