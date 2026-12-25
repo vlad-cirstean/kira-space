@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, submits};
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -16,7 +16,7 @@ use kira_ui::forms::{field, form_input};
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
 
-use crate::dialogs::{closable, close_on_success, flag_box, submitting};
+use crate::dialogs::{closable, close_on_success, flag_box, submit_footer};
 use crate::repo_settings::Closed;
 
 pub(crate) struct StashDialog {
@@ -116,6 +116,7 @@ impl Render for StashDialog {
         .body(body);
         let label = t(cx, git::TOOLBAR_STASH_LABEL, &[]);
         let button = ("stash-confirm", label, Tone::Primary);
-        submitting(surface, button, true, Self::submit, cx)
+        let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.submit(cx);
+        submits(submit_footer(surface, button, true, run, cx), run, cx)
     }
 }
