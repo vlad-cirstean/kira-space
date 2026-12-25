@@ -162,7 +162,7 @@ impl RenderOnce for TaskBar {
         }
         let bar = window_drag(bar, self.testid, window, cx)
             .child(mark(self.testid, row).data("slot", "task-window-title-bar"));
-        let bar = mark("title-drag", bar).scroll(&scroll);
+        let bar = mark("title-drag", bar).padded().scroll(&scroll);
         match self.hue.and_then(band) {
             Some((rest, _)) => mark(
                 "ade-task-band",

@@ -297,6 +297,19 @@ impl<E> Mark<E> {
     }
 }
 
+impl<E: gpui::Styled> Mark<E> {
+    /// States the left padding the element is styled with, for `toHaveCSS('padding-left')`. Call
+    /// it once the element is styled.
+    #[must_use]
+    pub fn padded(mut self) -> Self {
+        let left = self.element.style().padding.left;
+        if let Some(gpui::DefiniteLength::Absolute(gpui::AbsoluteLength::Pixels(left))) = left {
+            return self.data("padding-left", format!("{}px", f32::from(left)));
+        }
+        self
+    }
+}
+
 /// Text a spec can read: the string, its box and the run colours of the layout that paints it.
 pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
