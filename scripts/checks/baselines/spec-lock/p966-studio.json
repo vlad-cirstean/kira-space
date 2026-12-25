@@ -53,6 +53,30 @@
       "old": "10911b2f4bd985bc3625230859ef820ef33f238e",
       "new": "9ae6e2c05d20d7afe93595e9dfe28e95ca6215b0",
       "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "d9467c81da9ee78107972887017204a3283e0ed6",
+      "new": "59fdf7540324109553078a1bc240bda7c9605288",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "b9c475d8003cd23cc7191f8d967243163df00db3",
+      "new": "e414bdc4d3c043e2835bdf4072c68edd16eb98d6",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "3f6cb937ce2afa37d6b63c53f077fabbbe692cbc",
+      "new": "bae3e1dcc394324d6238bfcacfb320bf75281bd4",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "c7c203435cab86e1af63f11ba72a7e9f772f1d51",
+      "new": "fea1785f9f3a60158c1b53f65980a6c6652aa934",
+      "reason": "three named pushed commits skip the per-commit rule; delegated by the owner on 2026-12-25"
     }
   ]
 }
