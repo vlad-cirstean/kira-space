@@ -76,7 +76,7 @@ impl TaskTag {
             .aria_label(SharedString::from(label.clone()))
             .text_color(tone_colour(tone).hsla())
             .tooltip(tooltip_of(tooltip_card(label).hint(tip)))
-            .child(icon(glyph));
+            .child(icon(glyph).size(13.0));
         mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
@@ -126,7 +126,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch")),
+                        .child(icon("watch").size(13.0)),
                 ))
             });
         let has_tip =

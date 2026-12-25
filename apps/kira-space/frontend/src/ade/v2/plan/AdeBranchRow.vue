@@ -398,7 +398,11 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       </div>
     </template>
     <template v-else>
-      <span class="relative shrink-0 self-stretch" :style="{ width: `${row.depth * 16}px` }">
+      <span
+        class="relative shrink-0 self-stretch"
+        :style="{ width: `${row.depth * 16}px` }"
+        data-testid="ade-branch-indent"
+      >
         <span
           v-if="row.depth"
           class="absolute -top-1 right-0.5 box-border h-4.5 w-2 rounded-bl-kira-sm border-b-2 border-l-2 border-border"
@@ -411,7 +415,10 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           data-testid="ade-branch-repo"
           ><span class="truncate">{{ row.repo }}</span></ColourChip
         >
-        <div class="relative flex h-control min-w-0 items-center gap-1.5">
+        <div
+          class="relative flex h-control min-w-0 items-center gap-1.5"
+          data-testid="ade-branch-cell"
+        >
           <AdeBranchTip v-model:open="tipOpen" :row="row" :hue="hue">
             <span class="flex min-w-0 shrink items-center gap-1.5">
               <Badge v-if="row.isReview" data-testid="ade-owner-pill">{{ row.branch.owner }}</Badge>
@@ -507,7 +514,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
             </TooltipIconButton>
           </span>
         </div>
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="flex shrink-0 items-center gap-1" data-testid="ade-branch-danger">
           <TooltipIconButton
             v-for="a in split.shown.filter((x) => VARIANT[x.kind] === 'dialog-danger')"
             :key="a.act?.id ?? a.kind"

@@ -902,7 +902,7 @@ impl PlanView {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(icon(glyph))
+            .child(icon(glyph).size(13.0))
             .child(mark(
                 "ade-history-title",
                 div()

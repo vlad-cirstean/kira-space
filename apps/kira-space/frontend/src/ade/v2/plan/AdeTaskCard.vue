@@ -100,8 +100,11 @@ const boxClass = computed(() => {
             size="lg"
           />
         </span>
-        <div class="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-          <div class="flex h-4.5 min-w-0 items-center gap-1.5">
+        <div
+          class="flex min-w-0 flex-1 flex-col justify-center gap-0.5"
+          data-testid="ade-head-lines"
+        >
+          <div class="flex h-4.5 min-w-0 items-center gap-1.5" data-testid="ade-head-title">
             <span class="relative flex min-w-0 flex-1 items-center gap-1.5">
               <AdeTaskTitle :card="card" />
               <span
@@ -114,7 +117,7 @@ const boxClass = computed(() => {
             </span>
             <AdeTaskKey :card="card" />
           </div>
-          <div class="flex h-4.5 min-w-0 items-center gap-1.5">
+          <div class="flex h-4.5 min-w-0 items-center gap-1.5" data-testid="ade-head-meta">
             <span :class="TASK_STATUS_CELL"
               ><AdeTaskStatus :line="card.line" :waits="card.waits" /></span
             >
@@ -123,7 +126,10 @@ const boxClass = computed(() => {
               data-testid="ade-card-meta"
               ><TruncatedText :text="card.meta" /></span
             >
-            <span class="flex min-w-0 items-center gap-1 overflow-hidden">
+            <span
+              class="flex min-w-0 items-center gap-1 overflow-hidden"
+              data-testid="ade-head-chips"
+            >
               <AdeTagIcon
                 v-if="tagGlyph"
                 :glyph="TASK_TAG_GLYPH[tagGlyph.kind]"
@@ -144,7 +150,9 @@ const boxClass = computed(() => {
                 />
               </span>
             </span>
-            <span :class="TASK_TIME_CELL"><AdeEstimateChip :card="card" /></span>
+            <span :class="TASK_TIME_CELL" data-testid="ade-time-cell"
+              ><AdeEstimateChip :card="card" /></span
+            >
           </div>
         </div>
       </div>

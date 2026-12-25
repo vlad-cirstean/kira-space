@@ -137,7 +137,7 @@ impl PlanView {
                     .variant(BadgeVariant::Count)
                     .label(count),
             )
-            .child(icon("chevron-down"));
+            .child(icon("chevron-down").size(13.0));
         let view = cx.weak_entity();
         let task = task_id.to_string();
         let trigger = action_button("ade-sessions-menu-trigger")
@@ -574,7 +574,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         }))
         .children(row.chip.map(|kind| crate::ops::chip(kind, cx)))
         .child(div().flex_1())
-        .children(row.pending.then(|| icon("loading")))
+        .children(row.pending.then(|| icon("loading").size(13.0)))
         .children((active && !row.pending).then(|| {
             mark(
                 "ade-sessions-row-hint",

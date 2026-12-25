@@ -23,10 +23,11 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, colour_chip,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
 };
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::revealed;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -542,10 +543,11 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
         testid,
         div()
             .flex_none()
+            .text_scale(TextSize::Sm)
             .text_color(if chip.stale {
                 colours::STATUS_AMBER.hsla()
             } else {
-                colours::FG_SUBTLE.hsla()
+                colours::FG_MUTED.hsla()
             })
             .child(text(chip.label.clone())),
     )
@@ -732,6 +734,37 @@ fn landed_chips(row: &BranchLine) -> impl Iterator<Item = gpui::AnyElement> + '_
         .chain(deployed.map(IntoElement::into_any_element))
 }
 
+/// The board's base marker: plain text under no chip.
+fn base_text(row: &BranchLine) -> Option<AnyElement> {
+    let base = row
+        .base
+        .as_ref()
+        .filter(|b| !b.name.is_empty() || b.pending)?;
+    let colour = if base.pending {
+        colours::STATUS_AMBER
+    } else {
+        colours::FG_SUBTLE
+    };
+    let body = div()
+        .flex()
+        .min_w_0()
+        .max_w(px(80.0))
+        .items_center()
+        .gap(px(2.0))
+        .text_scale(TextSize::Sm)
+        .text_color(colour.hsla())
+        .child(icon("git-branch").size(12.0))
+        .children(
+            (!base.name.is_empty())
+                .then(|| div().min_w_0().truncate().child(text(base.name.clone()))),
+        );
+    let mut marked = mark("ade-base-marker", body).font_data();
+    if base.pending {
+        marked = marked.data("pending", "true");
+    }
+    Some(marked.into_any_element())
+}
+
 /// A base inside the same task has no name; the board hides its marker, the panel keeps it.
 fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
     let base = row
@@ -767,10 +800,8 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
 }
 
 fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
-    mark(
-        "ade-branch-repo",
-        div().child(colour_chip(Hue::from_name(&row.repo_hue), row.repo.clone())),
-    )
+    let hue = Hue::from_name(&row.repo_hue);
+    named_colour_chip("ade-branch-repo", hue, row.repo.clone()).data_font(false)
 }
 
 /// Owner, sparkle, pushed and checked-out marks.
@@ -783,7 +814,9 @@ fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
         out.push(pill.into_any_element());
     }
     if row.agent {
-        out.push(mark("ade-branch-agent", div().child(icon("sparkle"))).into_any_element());
+        out.push(
+            mark("ade-branch-agent", div().child(icon("sparkle").size(13.0))).into_any_element(),
+        );
     }
     if row.pushed {
         let label = t(cx, space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS, &[]);
@@ -808,6 +841,7 @@ fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
         "ade-branch-name",
         div()
             .truncate()
+            .line_height(px(18.0))
             .text_color(if row.draft || row.detached {
                 colours::FG_SUBTLE.hsla()
             } else {
@@ -815,6 +849,7 @@ fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
             })
             .child(text(row.name.clone())),
     )
+    .font_data()
 }
 
 fn context_line(row: &BranchLine) -> Option<AnyElement> {
@@ -824,7 +859,8 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
             div()
                 .flex_1()
                 .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
                 .child(text(row.context.clone())),
         )
         .into_any_element()
@@ -840,7 +876,7 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
         .role(Role::Image)
         .aria_label(SharedString::from(tag_label(&row.tag, cx)))
         .tooltip(tooltip(tip, None))
-        .child(icon(glyph));
+        .child(icon(glyph).size(13.0));
     // An urgent state fills its circle; the rest only colour the glyph.
     let body = if urgent {
         body.size(px(20.))
@@ -870,7 +906,7 @@ pub(super) fn draw(
     cx: &App,
 ) -> impl IntoElement + use<> {
     let muted = colours::FG_MUTED.hsla();
-    let base = base_marker(row, false);
+    let base = base_text(row);
     let tag = tag_mark(row, cx);
     // A merged request's glyph already says so.
     let redundant = tag_redundant(row);
@@ -918,7 +954,7 @@ pub(super) fn draw(
         .flex_row()
         .items_center()
         .gap(px(6.0))
-        .child(mark("ade-branch-repo-cell", repo))
+        .child(repo)
         .child(mark("ade-branch-cell", named))
         .child(mark("ade-branch-danger", cluster.pinned))
         .child(slot(

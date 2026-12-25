@@ -146,7 +146,7 @@ impl PlanView {
                 }))
                 .child(mark(
                     "ade-card-child-mark",
-                    div().text_color(tone.hsla()).child(icon(name)),
+                    div().text_color(tone.hsla()).child(icon(name).size(13.0)),
                 ))
                 .child(mark(
                     "ade-card-child-title",
@@ -235,7 +235,7 @@ impl PlanView {
                 this.archived_children = Some((toggled.clone(), event.position()));
                 cx.notify();
             }))
-            .child(icon("archive"))
+            .child(icon("archive").size(13.0))
             .child(text(label.clone()));
         div()
             .child(mark("ade-card-archived-children", button).role(Role::Button, label))

@@ -120,14 +120,14 @@ fn glyph(state: TaskSessionState) -> impl IntoElement {
             "check",
             div()
                 .text_color(colours::OK.hsla())
-                .child(icon("check"))
+                .child(icon("check").size(13.0))
                 .into_any_element(),
         ),
         TaskSessionState::None => (
             "circle",
             div()
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(icon("circle-filled"))
+                .child(icon("circle-filled").size(13.0))
                 .into_any_element(),
         ),
     };

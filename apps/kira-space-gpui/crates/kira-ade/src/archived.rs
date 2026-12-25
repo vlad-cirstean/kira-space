@@ -184,7 +184,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch")),
+                        .child(icon("watch").size(13.0)),
                 )
             }));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
