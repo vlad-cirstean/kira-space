@@ -618,7 +618,7 @@ privacy review list use them.
 
 ## N3 eye check: API, gRPC, variables
 
-34 states, web against GPUI, read by eye.
+Web against GPUI, read by eye.
 
 Fixed in `kira-api` (High):
 
