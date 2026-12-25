@@ -6,7 +6,6 @@ use kira_ui::controls::muted;
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
@@ -35,7 +34,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::list_mode_toggle;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
-use kira_ui::forms::{search_field, sync_placeholder};
+use kira_ui::forms::{ToggleItem, ToggleSize, search_field, sync_placeholder, toggle_group};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
@@ -638,53 +637,70 @@ impl ReviewView {
         let panes = [
             (
                 Pane::Commits,
-                "review-pane-commits",
+                "commits",
                 common::MODULE_COMMITS_LABEL,
                 "git-commit",
                 commits,
             ),
             (
                 Pane::Files,
-                "review-pane-files",
+                "files",
                 common::MODULE_FILES_LABEL,
                 "files",
                 self.files.read(cx).files().len() as i64,
             ),
             (
                 Pane::Comments,
-                "review-pane-comments",
+                "comments",
                 git::REVIEW_PANE_COMMENTS_LABEL,
                 "comment-discussion",
                 self.comments.read(cx).comments().len() as i64,
             ),
         ];
-        let mut row = toolbar();
-        for (pane, testid, label, glyph, count) in panes {
-            if working_only && pane == Pane::Commits {
-                continue;
-            }
-            let press = cx.listener(move |this, (): &(), _, cx| {
-                this.review
-                    .update(cx, |review, cx| review.set_pane(pane, cx));
-                if pane == Pane::Comments {
-                    this.comments.update(cx, ReviewComments::reload);
-                }
+        let shown = panes
+            .iter()
+            .filter(|(pane, ..)| !(working_only && *pane == Pane::Commits));
+        let (mut items, mut counts, mut selected) = (Vec::new(), Vec::new(), Vec::new());
+        for (pane, value, label, glyph, count) in shown {
+            items.push(ToggleItem {
+                value: (*value).into(),
+                label: t(cx, *label, &[]).into(),
+                icon: Some((*glyph).into()),
             });
-            row = row.child(
-                action_button(testid)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .icon(glyph)
-                    .label(count.to_string())
-                    .name(t(cx, label, &[]))
-                    .pressed(active == pane)
-                    .on_press(move |window, cx| press(&(), window, cx)),
-            );
+            counts.push(Some(count.to_string().into()));
+            if active == *pane {
+                selected.push(SharedString::from(*value));
+            }
         }
+        let weak = cx.weak_entity();
+        let switch = toggle_group("review-panes", items, selected)
+            .item_prefix("review-pane")
+            .icon_only()
+            .size(ToggleSize::Kira)
+            .counts("review-pane-count", counts)
+            .plain_counts()
+            .on_change(move |values, _, cx| {
+                // A press on the shown pane leaves it shown.
+                let Some(value) = values.first() else { return };
+                let pane = match value.as_ref() {
+                    "commits" => Pane::Commits,
+                    "comments" => Pane::Comments,
+                    _ => Pane::Files,
+                };
+                weak.update(cx, |this, cx| {
+                    this.review
+                        .update(cx, |review, cx| review.set_pane(pane, cx));
+                    if pane == Pane::Comments {
+                        this.comments.update(cx, ReviewComments::reload);
+                    }
+                })
+                .ok();
+            });
+        let mut row = toolbar().child(switch);
         let toggle = cx.listener(|this, (): &(), window, cx| this.toggle_filter(window, cx));
         let typed = !self.filter.read(cx).value().is_empty();
         let filter_label = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
-        row = row.child(spacer()).child(
+        row = row.child(
             action_button("review-filter-toggle")
                 .size(ButtonSize::KiraIcon)
                 .icon("search")

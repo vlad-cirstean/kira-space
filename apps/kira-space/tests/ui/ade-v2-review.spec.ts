@@ -126,6 +126,21 @@ reviewTest('the files pane lists every changed file like the git module', async 
   await expect(moved.locator('[data-slot="status-dot"]')).toBeVisible();
 });
 
+reviewTest('the review toolbar toggles are icons inside the pane', async ({ relaunch }) => {
+  const page = await openReview(relaunch);
+  const pane = await boxOf(page.locator(t('ade-review-left')));
+  for (const id of [
+    'diff-mode-sinceReview',
+    'diff-mode-range',
+    'list-mode-tree',
+    'list-mode-flat',
+  ]) {
+    const toggle = await boxOf(page.locator(t(`review-${id}`)));
+    expect(toggle.x + toggle.width).toBeLessThanOrEqual(pane.x + pane.width);
+    expect(toggle.width).toBeLessThan(toggle.height * 1.5);
+  }
+});
+
 reviewTest("the left bar stays on the window's branch", async ({ relaunch }) => {
   const page = await openReview(relaunch);
   await expect(page.locator(t('review-branch-name'))).toHaveText('feat/billing-dashboard');

@@ -24,7 +24,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
-use kira_ui::forms::toggle_group;
+use kira_ui::forms::{ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::gitsession::ReviewFileStatus;
@@ -183,8 +183,11 @@ impl ReviewView {
             DiffMode::Full => "range",
         });
         let weak = cx.weak_entity();
-        let compare = toggle_group("review-diff-mode", items, vec![selected]).on_change(
-            move |values, _, cx| {
+        let compare = toggle_group("review-diff-mode", items, vec![selected])
+            .icon_only()
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .on_change(move |values, _, cx| {
                 let mode = if values.iter().any(|v| v == "range") {
                     DiffMode::Full
                 } else {
@@ -195,8 +198,7 @@ impl ReviewView {
                     this.save(cx);
                 })
                 .ok();
-            },
-        );
+            });
         let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
         let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
         let mut bar = toolbar()

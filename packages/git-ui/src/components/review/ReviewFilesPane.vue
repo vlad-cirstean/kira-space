@@ -73,6 +73,7 @@ const diffModeItems = computed(() =>
     label: t(o.label),
     icon: o.icon,
     tooltip: t(o.label),
+    testid: `review-diff-mode-${o.id}`,
   })),
 );
 const files = computed(() => props.reviewFiles.changes.value);
