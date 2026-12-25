@@ -2,7 +2,7 @@
 //! buttons that add a repo or a branch.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, error_alert, subtle, toned};
+use kira_ui::controls::{Press, Tone, error_alert, pressable, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
@@ -11,8 +11,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div,
+    Point, Role, SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
@@ -237,7 +236,8 @@ impl PlanView {
             .children(self.branch_sessions(row, cx))
             .child(branch_menu_button(row, &view, cx))
             .into_any_element();
-        let line = row::draw_panel(row, menu, &view, cx).into_any_element();
+        let focus = self.focus_mark(format!("panel-row:{}", row.id), cx);
+        let line = row::draw_panel(row, menu, focus, &view, cx).into_any_element();
         let indent = Space::S4.px() + Space::S5.px() * (row.depth + 1) as f32;
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
@@ -248,20 +248,20 @@ impl PlanView {
         let setup = self.panel.setups.get(&row.id).cloned();
         let request = row.pr.as_ref().map(|pr| {
             let url = pr.url.clone();
-            let link = div()
-                .id(SharedString::from(format!(
-                    "ade-task-branch-pr-link-{}",
-                    row.id
-                )))
+            let id = SharedString::from(format!("ade-task-branch-pr-link-{}", row.id));
+            let focus = self.stop(format!("pr-link:{}", row.id), cx);
+            let open: Press = Rc::new(move |_, cx| {
+                external::open_url(&url, cx);
+            });
+            let link = pressable(id, &focus, false, Some(open))
                 .min_w_0()
                 .truncate()
                 .cursor_pointer()
                 .text_color(colours::ACCENT.hsla())
-                .on_click(move |_, _, cx| {
-                    external::open_url(&url, cx);
-                })
                 .child(text(pr.title.clone()));
-            let link = mark("ade-task-branch-pr-link", link).role(Role::Link, pr.title.clone());
+            let link = mark("ade-task-branch-pr-link", link)
+                .role(Role::Link, pr.title.clone())
+                .focus(&focus);
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);

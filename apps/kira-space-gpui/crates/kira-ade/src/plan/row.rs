@@ -8,9 +8,8 @@ use kira_ui::scale::{
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, MouseDownEvent, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div, point, px,
+    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -29,7 +28,8 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, named_colour_chip,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
+    named_colour_chip,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
@@ -1009,13 +1009,13 @@ pub(super) fn draw(
         .group(ROW_GROUP)
         .cursor_pointer()
         .track_focus(&focus)
+        .row_menu(&focus, row_menu(&row.id, view))
         .on_click(move |_, _, cx| {
             pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
         });
     mark(
         "ade-branch-row",
-        with_row_menu(body, &row.id, view)
-            .flex()
+        body.flex()
             .flex_row()
             .items_center()
             .gap_by(Space::S3)
@@ -1049,39 +1049,18 @@ pub(super) fn draw(
     .data("depth", row.depth.to_string())
 }
 
-/// The row's menu: right click, `Shift+F10` or the menu key.
-fn with_row_menu(
-    body: gpui::Stateful<gpui::Div>,
-    row_id: &str,
-    view: &Entity<PlanView>,
-) -> gpui::Stateful<gpui::Div> {
-    let (menu_view, menu_branch) = (view.clone(), row_id.to_string());
-    let (key_view, key_branch) = (view.clone(), row_id.to_string());
-    body.on_key_down(move |event: &KeyDownEvent, window, cx| {
-        let key = &event.keystroke;
-        if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
-            cx.stop_propagation();
-            let at = point(px(kira_ui::scale::CARD_MENU_X), window.mouse_position().y);
-            key_view.update(cx, |this, cx| {
-                this.open_row_menu(&key_branch, at, window, cx);
-            });
-        }
+fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {
+    let (view, branch) = (view.clone(), row_id.to_string());
+    Rc::new(move |at, window, cx| {
+        view.update(cx, |this, cx| this.open_row_menu(&branch, at, window, cx));
     })
-    .on_mouse_down(
-        MouseButton::Right,
-        move |event: &MouseDownEvent, window, cx| {
-            cx.stop_propagation();
-            menu_view.update(cx, |this, cx| {
-                this.open_row_menu(&menu_branch, event.position, window, cx);
-            });
-        },
-    )
 }
 
 /// The row as the task panel lists it: no click, the actions always shown, `menu` last.
 pub(super) fn draw_panel(
     row: &BranchLine,
     menu: AnyElement,
+    focus: FocusHandle,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
@@ -1139,7 +1118,10 @@ pub(super) fn draw_panel(
         )
         .child(facts)
         .child(actions);
-    mark("ade-task-branch", with_row_menu(body, &row.id, view))
+    let body = body
+        .track_focus(&focus)
+        .row_menu(&focus, row_menu(&row.id, view));
+    mark("ade-task-branch", body)
         .data("branch-id", row.id.clone())
         .data("depth", row.depth.to_string())
 }

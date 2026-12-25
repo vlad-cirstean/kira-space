@@ -175,9 +175,7 @@ impl PlanView {
             label: band.label.clone(),
             starts: band.starts.clone(),
         };
-        let focus = self
-            .focus_mark(format!("day:{}", band.key), cx)
-            .tab_stop(true);
+        let focus = self.stop(format!("day:{}", band.key), cx);
         let view = cx.entity();
         let open: MenuAt = Rc::new(move |at, window, cx| {
             view.update(cx, |this, cx| this.open_day_menu(&day, at, window, cx));

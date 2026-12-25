@@ -7,7 +7,7 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{BadgeVariant, badge, pressable};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::row;
@@ -112,15 +112,6 @@ impl PlanView {
         if card.children.is_empty() && card.archived_children.is_empty() {
             return None;
         }
-        let row = |id: SharedString| {
-            row(Space::S4)
-                .id(id)
-                .w_full()
-                .pad_x(Space::S4)
-                .pad_y(Space::S2)
-                .cursor_pointer()
-                .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-        };
         let mut list = kira_ui::column(Space::S0)
             .rule_top()
             .border_color(colours::BORDER.hsla());
@@ -136,13 +127,22 @@ impl PlanView {
                 &[("title", Arg::Text(child.title.clone()))],
             );
             let id = child.id.clone();
-            let body = row(SharedString::from(format!("{testid}-{}", child.id)))
-                .focusable()
-                .tab_stop(true)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    this.select_task(&id, cx);
-                }))
+            let key = format!("{testid}-{}", child.id);
+            let focus = self.stop(format!("child:{key}"), cx);
+            let select = Self::press_of(cx, move |this, cx| {
+                cx.stop_propagation();
+                this.select_task(&id, cx);
+            });
+            let body = pressable(SharedString::from(key), &focus, false, Some(select))
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_by(Space::S4)
+                .w_full()
+                .pad_x(Space::S4)
+                .pad_y(Space::S2)
+                .cursor_pointer()
+                .hover(|style| style.bg(colours::BG_INPUT.hsla()))
                 .child(mark(
                     "ade-card-child-mark",
                     div()
@@ -161,6 +161,7 @@ impl PlanView {
                     badge(format!("{testid}-step-{}", child.id)).label(child.step.clone())
                 }));
             let mut marked = mark("ade-card-child", body)
+                .focus(&focus)
                 .data("task-id", child.id.clone())
                 .role(Role::Button, label);
             if child.done {
@@ -201,19 +202,21 @@ impl PlanView {
                 });
             for (id, title) in &card.archived_children {
                 let picked = id.clone();
-                let body = div()
-                    .id(SharedString::from(format!("ade-card-archived-{id}")))
+                let focus = self.stop(format!("archived-child:{key}:{id}"), cx);
+                let select = Self::press_of(cx, move |this, cx| {
+                    cx.stop_propagation();
+                    this.select_task(&picked, cx);
+                });
+                let row_id = SharedString::from(format!("ade-card-archived-{id}"));
+                let body = pressable(row_id, &focus, false, Some(select))
                     .pad_x(Space::S4)
                     .pad_y(Space::S2)
                     .cursor_pointer()
                     .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.select_task(&picked, cx);
-                    }))
                     .child(div().truncate().child(text(title.clone())));
                 popover = popover.child(
                     mark("ade-card-archived-child", body)
+                        .focus(&focus)
                         .data("task-id", id.clone())
                         .role(Role::Button, title.clone()),
                 );
@@ -225,6 +228,8 @@ impl PlanView {
             .id(SharedString::from(format!("{key}-archived")))
             .pad_x(Space::S4)
             .pad_y(Space::S2)
+            .focusable()
+            .tab_stop(true)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
             .hover(|style| style.bg(colours::BG_INPUT.hsla()))
