@@ -522,6 +522,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .flex_col()
             .size_full()
             .min_h_0()
+            .bg(colours::BG.hsla())
             .child(parts.head)
             .child(parts.toolbar)
             .child(parts.pane_bar)
