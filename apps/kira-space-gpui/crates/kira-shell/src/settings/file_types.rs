@@ -213,7 +213,7 @@ impl Render for FileTypesPane {
         let status = state.as_ref().and_then(|s| s.data).cloned();
         let failed = state.as_ref().and_then(|s| s.error).map(error_text);
         let mut view =
-            column(Space::S4).child(hint(t(cx, space::SETTINGS_FILE_TYPES_DESCRIPTION, &[])));
+            column(Space::S5).child(hint(t(cx, space::SETTINGS_FILE_TYPES_DESCRIPTION, &[])));
         if status.as_ref().is_some_and(|s| !s.supported) {
             return view.child(mark(
                 "file-types-unsupported",

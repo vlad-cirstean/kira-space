@@ -3,6 +3,7 @@
 use gpui_component::{h_flex, v_flex};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::Press;
+use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
@@ -746,13 +747,7 @@ fn group_row(
             compose.origin = "compose".to_owned();
             el.child(origin_icon("docker-group-icon", &compose, cx))
         })
-        .child(
-            div()
-                .flex_1()
-                .truncated(Truncate::End)
-                .medium()
-                .child(text(name.clone())),
-        )
+        .child(grow().child(clipped_medium(name.clone())))
         .child(muted_sm(format!("{running}/{}", members.len())))
         .child(revealed(actions, ROW_GROUP));
     mark("docker-group", body)

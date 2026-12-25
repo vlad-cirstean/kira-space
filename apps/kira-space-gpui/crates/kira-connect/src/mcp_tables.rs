@@ -10,8 +10,8 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Toggled,
-    Window, div,
+    AnyElement, App, Context, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Toggled, Window, div,
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
@@ -23,7 +23,8 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::connections::mcp::lists_tables;
-use kira_ui::forms::{form_checkbox, search_field};
+use kira_ui::Width;
+use kira_ui::forms::{field_legend, form_checkbox, search_field};
 use kira_ui::list::{ListRow, virtual_list};
 use kira_wire::Json;
 use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
@@ -55,6 +56,17 @@ pub(crate) struct Derived {
     selected: usize,
     total: usize,
     chosen: BTreeSet<String>,
+}
+
+/// The web's field set: its legend over `body`.
+fn legended(body: Div, cx: &App) -> AnyElement {
+    let legend = t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LABEL, &[]);
+    let set = div()
+        .flex()
+        .flex_col()
+        .child(field_legend(legend))
+        .child(body);
+    mark("connection-mcp-tables", set).into_any_element()
 }
 
 impl FileDialog {
@@ -93,20 +105,11 @@ impl FileDialog {
         enabled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LABEL,
-                &[],
-            )))
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_NOTE_LABEL,
-                &[],
-            )));
+        let mut view = div().flex().flex_col().gap_by(Space::S6).child(hint(t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_NOTE_LABEL,
+            &[],
+        )));
         if !lists_tables(kind) {
             view = view.child(note(
                 "connection-mcp-tables-na",
@@ -116,11 +119,14 @@ impl FileDialog {
                     &[],
                 ),
             ));
-            return mark("connection-mcp-tables", view).into_any_element();
+            return legended(view, cx);
         }
         let chosen = self.chosen_tables();
         let this = cx.entity().downgrade();
-        view = view
+        let all = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S1)
             .child(
                 form_checkbox(
                     "connection-mcp-tables-all",
@@ -130,6 +136,7 @@ impl FileDialog {
                         &[],
                     ),
                 )
+                .field_label()
                 .checked(chosen.is_none())
                 .disabled(!enabled)
                 .on_change(move |all, _, cx| {
@@ -143,13 +150,18 @@ impl FileDialog {
                     .ok();
                 }),
             )
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_DESCRIPTION,
-                &[],
-            )));
+            .child(
+                hint(t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_DESCRIPTION,
+                    &[],
+                ))
+                .pl(Space::S6.px() + Space::S2.px()),
+            );
+        view = view.child(all);
         if chosen.is_some() {
-            view = view.children(self.table_list(enabled, cx));
+            let list = self.table_list(enabled, cx);
+            view = view.child(div().flex().flex_col().gap_by(Space::S2).children(list));
         }
         let enforce = [
             studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ENFORCE_PARSE_BODY,
@@ -159,7 +171,7 @@ impl FileDialog {
         .map(|m| t(cx, m, &[]))
         .join(" ");
         view = view.child(note("connection-mcp-tables-enforce", enforce));
-        mark("connection-mcp-tables", view).into_any_element()
+        legended(view, cx)
     }
 
     fn table_list(&mut self, enabled: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -240,7 +252,7 @@ impl FileDialog {
                     t(cx, common::ACTION_FILTER_LABEL, &[]),
                     t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
                 )
-                .fit(Fit::Grow),
+                .fit(Fit::Wide(Width::W56)),
             )
             .child(note(
                 "connection-mcp-tables-count",

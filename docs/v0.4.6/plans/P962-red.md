@@ -98,6 +98,8 @@ capture would be a stub, so none of the button or menu is ported.
   temporary edit, the case passes (body 313 px, not clipped, drawing 247 px).
 - `graph-blank-rows` relayout race: needs a browser. It probes the browser layout worker (`installLayoutWorkerProbe`
   calls `webPage`), and GPUI lays the graph out in place.
+  Native counterpart: `crates/kira-git/tests/painted_row.rs`. GPUI had the same fault one level down: a press before
+  the frame after a publish selected the row that moved under the pointer. Fixed: rows are pressed by identity.
 
 ## Web driver (15 failed)
 

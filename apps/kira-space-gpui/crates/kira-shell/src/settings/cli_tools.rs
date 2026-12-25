@@ -150,7 +150,7 @@ impl CliToolsPane {
 impl Render for CliToolsPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut view =
-            column(Space::S4).child(hint(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
+            column(Space::S5).child(hint(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
         view = view.children(error_alert(
             "cli-tools-error",
             self.probe

@@ -8,13 +8,14 @@ use kira_ui::controls::error_alert;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, ScrollHandle, Styled as _, Subscription, Window,
-    canvas, div, px, relative,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, ScrollHandle,
+    Styled as _, Subscription, Window, canvas, div, px, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
@@ -80,6 +81,8 @@ pub(crate) struct EnvironmentsView {
     pub(super) history: Option<History>,
     /// Which ask for a history is the one still wanted.
     pub(super) history_asked: u64,
+    /// Where each name cell was last drawn: a row's history opens under it.
+    pub(super) name_cells: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Keyed by (row name, column), column 0 being the name cell.
     pub(super) focus: HashMap<(String, usize), FocusHandle>,
     pub(super) scroll: ScrollHandle,
@@ -200,6 +203,7 @@ impl EnvironmentsView {
             revealed: Revealed::default(),
             history: None,
             history_asked: 0,
+            name_cells: Rc::default(),
             focus: HashMap::new(),
             scroll: ScrollHandle::new(),
             dialogs,

@@ -347,13 +347,14 @@ impl HttpView {
         let empty = || {
             empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[]))
                 .icon("arrow-right")
+                .fill(true)
                 .into_any_element()
         };
         let content = match (&response, pane) {
             (_, "history") => self.history_pane(cx),
             (_, "raw") => self.raw_pane(window, cx),
             (None, "headers") => {
-                mark("http-response-headers", div().child(empty())).into_any_element()
+                mark("http-response-headers", div().size_full().child(empty())).into_any_element()
             }
             (None, _) => self.empty_answer(cx),
             (Some(response), "headers") => self.response_headers(response, cx),

@@ -1,6 +1,7 @@
 //! The Script, Folder and MCP tabs.
 
 use gpui_component::h_flex;
+use kira_ui::Fit;
 use kira_ui::controls::{hint, muted};
 use kira_ui::forms::field;
 use kira_ui::layout::grow;
@@ -24,7 +25,9 @@ use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, kbd};
-use kira_ui::forms::{SuggestField, ToggleItem, form_input, form_textarea, toggle_group};
+use kira_ui::forms::{
+    FormInput, SuggestField, ToggleItem, form_input, form_textarea, toggle_group,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
@@ -79,7 +82,7 @@ impl FileDialog {
         path: &'static [&'static str],
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormInput {
         let value = text_at(&self.form.model, path);
         let state = self.line(
             testid,
@@ -88,7 +91,7 @@ impl FileDialog {
             window,
             cx,
         );
-        form_input(testid, &state).into_any_element()
+        form_input(testid, &state)
     }
 
     fn binding(&self) -> String {
@@ -314,7 +317,7 @@ impl FileDialog {
         );
         out = out.child(
             row(Space::S2)
-                .child(grow().child(collection))
+                .child(collection.fit(Fit::Grow))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(swatches)),
         );
 

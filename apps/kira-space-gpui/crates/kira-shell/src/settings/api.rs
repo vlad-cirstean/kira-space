@@ -6,7 +6,7 @@ use gpui::{
 use kira_i18n::messages::catalog::studio;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert};
-use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -166,6 +166,7 @@ impl ApiPane {
             items,
             vec![current.http_version.clone().into()],
         )
+        .variant(ToggleVariant::Outline)
         .size(ToggleSize::KiraLg)
         .on_change(move |chosen, _, cx| {
             // Pressing the pressed one keeps it.
@@ -274,7 +275,7 @@ impl Render for ApiPane {
             reset,
             self.redirects.render(off, cx),
         );
-        let mut view = column(Space::S4)
+        let mut view = column(Space::S5)
             .child(version)
             .child(timeout)
             .child(response)

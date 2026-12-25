@@ -3,7 +3,6 @@
 
 use gpui::relative;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, RowMenu as _};
@@ -12,15 +11,13 @@ use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, FocusHandle, HighlightStyle, KeyDownEvent, Overflow,
-    Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div, px, size,
+    AnyElement, App, ClickEvent, Context, Entity, HighlightStyle, Pixels, Point, Role,
+    SharedString, Window, div, px,
 };
-use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, studio};
@@ -30,8 +27,7 @@ use kira_studio::page::DocumentPage;
 use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
-use kira_ui::list::{NavAction, NavRow, navigate};
-use kira_ui::scroll::GUTTER;
+use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -93,25 +89,40 @@ pub(crate) struct ListState {
     pub opened: HashMap<usize, HashSet<String>>,
     /// A page row.
     pub selected: Option<usize>,
-    pub scroll: VirtualListScrollHandle,
-    pub focus: FocusHandle,
+    /// The list's roving row and scroll position, by document id.
+    pub list: ListHandle,
 }
 
 impl ListState {
-    pub(crate) fn new(open_by_default: bool, cx: &mut App) -> Self {
+    pub(crate) fn new(open_by_default: bool) -> Self {
         Self {
             open_by_default,
             nested_open: false,
             toggled: HashSet::new(),
             opened: HashMap::new(),
             selected: None,
-            scroll: VirtualListScrollHandle::new(),
-            focus: cx.focus_handle(),
+            list: ListHandle::keeping_scroll(),
         }
     }
 
     pub(crate) fn is_open(&self, id: &str) -> bool {
         self.open_by_default != self.toggled.contains(id)
+    }
+
+    /// Scrolls to page row `row`.
+    pub(crate) fn reveal(&self, docs: &[Doc], row: usize) {
+        if let Some(doc) = docs.get(row) {
+            self.list.reveal(doc.id.clone());
+        }
+    }
+
+    /// Focuses the chosen row, or the first of the drawn `rows` with none chosen.
+    pub(crate) fn focus_stop(&self, docs: &[Doc], rows: &[usize]) {
+        let chosen = self.selected.filter(|row| rows.contains(row));
+        let row = chosen.or_else(|| rows.first().copied());
+        if let Some(doc) = row.and_then(|row| docs.get(row)) {
+            self.list.focus(doc.id.clone());
+        }
     }
 
     pub(crate) fn toggle(&mut self, id: &str) {
@@ -319,99 +330,56 @@ fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context
         return div().into_any_element();
     };
     let count = rows.len();
-    let sizes: Rc<Vec<Size<Pixels>>> = Rc::new(
-        rows.iter()
-            .filter_map(|&row| Some(size(px(0.0), px(height(view, row, docs.get(row)?)))))
-            .collect(),
-    );
-    let scroll = state.scroll.clone();
-    let stop = state.selected.filter(|row| rows.contains(row));
-    let stop = stop.or_else(|| rows.first().copied());
+    let mut listed = Vec::with_capacity(count);
+    let mut sizes = Vec::with_capacity(count);
+    for &row in &rows {
+        let Some(doc) = docs.get(row) else { continue };
+        listed.push(ListRow::new(doc.id.clone(), V::ROW));
+        sizes.push(px(height(view, row, doc)));
+    }
     let rows = Rc::new(rows);
-    let (drawn, shown) = (rows.clone(), docs.clone());
-    let mut list = v_virtual_list(
-        cx.entity(),
-        "document-rows",
-        sizes,
-        move |view: &mut V, range: Range<usize>, _, cx| {
-            range
-                .filter_map(|at| {
-                    let row = *drawn.get(at)?;
-                    Some(draw_row(view, &shown, row, stop == Some(row), cx))
-                })
-                .collect()
-        },
-    )
-    .with_scroll_handle(&scroll)
-    .track_scroll(&scroll);
-    list.style().overflow.y = Some(Overflow::Scroll);
-    let viewport = div()
-        .id("document-listbox")
-        .role(Role::ListBox)
-        .aria_label(say(studio::COMMON_DOCUMENTS_ARIA, cx))
-        .on_key_down(cx.listener(move |view: &mut V, event, window, cx| {
-            list_key(view, &rows, event, window, cx);
-        }))
-        .size_full()
-        // The web's list keeps its scrollbar's gutter.
-        .map(|el| {
-            if inset {
-                el.pad(Space::S2)
-            } else {
-                el.pr(px(GUTTER))
-            }
-        })
-        .child(list.thumbs_of(&*scroll));
-    mark("virtual-list", viewport)
-        .scroll(scroll.base_handle())
-        .data("rowcount", count.to_string())
-        .into_any_element()
-}
-
-fn list_key<V: DocList>(
-    view: &mut V,
-    rows: &[usize],
-    event: &KeyDownEvent,
-    _window: &mut Window,
-    cx: &mut Context<V>,
-) {
-    let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
-        return;
+    let entity = cx.entity();
+    let select = |entity: Entity<V>, rows: Rc<Vec<usize>>, open: bool| {
+        move |at: usize, _: &mut Window, cx: &mut App| {
+            let Some(&row) = rows.get(at) else { return };
+            entity.update(cx, |view: &mut V, cx| {
+                if let Some(state) = view.list_state_mut() {
+                    state.selected = Some(row);
+                    cx.notify();
+                }
+                if open && let Some(id) = view.docs().and_then(|d| Some(d.get(row)?.id.clone())) {
+                    view.toggle_document(&id, cx);
+                }
+            });
+        }
     };
-    let selected = state.selected.or_else(|| rows.first().copied());
-    let key = event.keystroke.key.as_str();
-    if (key == "enter" || key == "space")
-        && let Some(row) = selected
-        && let Some(doc) = docs.get(row)
-    {
-        if let Some(state) = view.list_state_mut() {
-            state.selected = Some(row);
-            cx.notify();
-        }
-        if key == "enter" {
-            view.toggle_document(&doc.id, cx);
-        }
-        cx.stop_propagation();
-        return;
-    }
-    let drawn: Vec<NavRow> = rows
-        .iter()
-        .map(|_| NavRow {
-            disabled: false,
-            depth: 0,
-            has_children: false,
-            expanded: false,
+    let (on_select, on_open) = (
+        select(entity.clone(), rows.clone(), false),
+        select(entity.clone(), rows.clone(), true),
+    );
+    let (drawn, shown) = (rows.clone(), docs.clone());
+    let list = virtual_list("virtual-list", listed, px(HEAD), move |ctx, _, cx| {
+        let Some(&row) = drawn.get(ctx.index) else {
+            return div().into_any_element();
+        };
+        entity.update(cx, |view: &mut V, cx| {
+            draw_row(view, &shown, row, ctx.active, cx)
         })
-        .collect();
-    let at = selected.and_then(|row| rows.iter().position(|&r| r == row));
-    if let NavAction::Move(to) = navigate(&drawn, at, key, false)
-        && let Some(state) = view.list_state_mut()
-    {
-        state.selected = rows.get(to).copied();
-        state.scroll.scroll_to_item(to, ScrollStrategy::Nearest);
-        cx.stop_propagation();
-        cx.notify();
-    }
+    })
+    .row_heights(sizes)
+    .handle(&state.list)
+    .own_press()
+    .label(say(studio::COMMON_DOCUMENTS_ARIA, cx))
+    .data("rowcount", count.to_string())
+    .on_select(on_select)
+    .on_open(on_open);
+    // The web's list keeps its scrollbar's gutter.
+    let list = if inset {
+        list.padded(Space::S2)
+    } else {
+        list.gutter()
+    };
+    list.into_any_element()
 }
 
 fn draw_row<V: DocList>(
@@ -429,7 +397,7 @@ fn draw_row<V: DocList>(
     };
     let open = state.is_open(&doc.id);
     let selected = state.selected == Some(row);
-    let state_focus = state.focus.clone();
+    let held = state.list.row_focus(&doc.id, stop, cx);
     let view_entity = cx.entity();
     let toggle = {
         let (view, id) = (view_entity.clone(), doc.id.clone());
@@ -443,9 +411,7 @@ fn draw_row<V: DocList>(
         .id(("document-head", row))
         .aria_selected(selected)
         .aria_label(doc.id_label.clone())
-        .when_some(stop.then(|| state.focus.clone()), |el, focus| {
-            el.track_focus(&focus)
-        })
+        .track_focus(&held)
         .flex_none()
         .w_full()
         .h(px(HEAD))
@@ -463,15 +429,16 @@ fn draw_row<V: DocList>(
                 .text_color(colours::BG.hsla())
         })
         .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
-        .on_click(
+        .on_click({
+            let held = held.clone();
             cx.listener(move |view: &mut V, _: &ClickEvent, window, cx| {
                 if let Some(state) = view.list_state_mut() {
                     state.selected = Some(row);
-                    state.focus.focus(window, cx);
+                    held.focus(window, cx);
                     cx.notify();
                 }
-            }),
-        )
+            })
+        })
         .child(twisty(
             "document-toggle-expand",
             format!("document-twisty:{row}"),
@@ -502,11 +469,8 @@ fn draw_row<V: DocList>(
         .data("nav-key", doc.id.clone())
         .data("tabindex", if stop { "0" } else { "-1" })
         .selected(selected)
+        .focus(&held)
         .role(Role::ListBoxOption, doc.id_label.clone());
-    let head = match stop.then(|| state.focus.clone()) {
-        Some(focus) => head.focus(&focus),
-        None => head,
-    };
     let body = (open || editing).then(|| body(view, doc, row, cx));
     let preview = view
         .search_preview()
@@ -528,7 +492,7 @@ fn draw_row<V: DocList>(
         .children(body)
         .children(preview)
         // The row being edited keeps the focus in its editor.
-        .when(!editing, |el| el.row_menu(&state_focus, open_menu));
+        .when(!editing, |el| el.row_menu(&held, open_menu));
     mark(V::ROW, element)
         .data("id", SharedString::from(doc.id.clone()))
         .data("row", row.to_string())
