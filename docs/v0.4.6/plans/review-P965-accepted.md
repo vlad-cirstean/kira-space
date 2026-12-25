@@ -106,3 +106,14 @@ kira-editor (off limits):
 - SQL highlight colours change from the second line of a statement; JSON key colour `#93c6e8`, web
   `#9cdcfe`.
 - Completion menu: row height, width, kind icons (already in `requests-P965.md`).
+
+## Joined with wt-2
+
+Both wt-2 sections above are done. 132 states, 15,863 values differ, 1,161 accepted, 0 dead rows.
+The gpui-base table width patch is gone: the split text views replace it.
+
+- Compose group rows are one line (`virtual_list` `row_heights`); overflowing operations rows keep
+  12px for the scrollbar; "Show stopped" sits at the web's 6px; task bar actions have its 4px gap.
+- Accepted rows can name the paired parent (`under`).
+- Still open here: the "Save screenshots" button (blocked, see `requests-P965.md`); tables outside
+  proofs still fill their pane.
