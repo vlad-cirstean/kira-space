@@ -1,5 +1,7 @@
 //! Links that leave the app.
 
+use std::ops::Range;
+
 use gpui::App;
 use kira_backend::Call;
 use kira_i18n::messages::catalog::common;
@@ -15,6 +17,33 @@ pub fn is_web_url(url: &str) -> bool {
         !rest.is_empty()
             && (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
     })
+}
+
+/// The web addresses in a text, without the punctuation that ends the sentence around them.
+pub fn web_links(text: &str) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    let mut taken = 0;
+    for (start, _) in text.match_indices("http") {
+        let rest = &text[start..];
+        if start < taken || !(rest.starts_with("http://") || rest.starts_with("https://")) {
+            continue;
+        }
+        let end = rest
+            .find(|c: char| c.is_whitespace() || "<>\"'".contains(c))
+            .unwrap_or(rest.len());
+        let mut url = &rest[..end];
+        while let Some(last) = url.chars().last() {
+            let stray =
+                ".,;:!?".contains(last) || (last == ')' && !url[..url.len() - 1].contains('('));
+            if !stray {
+                break;
+            }
+            url = &url[..url.len() - 1];
+        }
+        taken = start + url.len();
+        out.push(start..taken);
+    }
+    out
 }
 
 /// Opens `url` in the system's browser. The backend refuses anything but http and https too.
@@ -57,7 +86,14 @@ pub fn open_announced(url: &str, cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use super::is_web_url;
+    use super::{is_web_url, web_links};
+
+    #[test]
+    fn a_link_stops_before_the_sentence_punctuation() {
+        let line = "See (https://a.dev/x). And http://b.dev/y_(z), too";
+        let found: Vec<&str> = web_links(line).into_iter().map(|r| &line[r]).collect();
+        assert_eq!(found, ["https://a.dev/x", "http://b.dev/y_(z)"]);
+    }
 
     #[test]
     fn only_web_links_leave_the_app() {
