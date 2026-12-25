@@ -61,6 +61,14 @@ test('a cut document says why it is cut', async ({ relaunch }) => {
   await assertTooltipShows(page, page.locator('[data-testid="document-truncated"]'), CUT_TIP);
 });
 
+test('the document find bar counts documents', async ({ relaunch }) => {
+  const page = await openWidgets(relaunch, FIXTURE.port);
+  await page.click('[data-testid="document-toolbar-search"]');
+  await expect(page.locator('[data-testid="document-search-scope"]')).toContainText(
+    /loaded documents?$/,
+  );
+});
+
 test('a read-only MongoDB connection disables Add/Edit/Delete on the document view', async ({
   relaunch,
 }) => {

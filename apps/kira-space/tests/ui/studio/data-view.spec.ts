@@ -29,6 +29,7 @@ import {
   NULLS_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows } from './support/tooltip';
 import { findRow, settleFrames } from './support/tree';
 import { expectCurrentMatchContrast } from './support/webOnly';
 
@@ -914,6 +915,8 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="search-scope"]')).toContainText(
     'Showing 3 of 10 loaded rows',
   );
+  await assertTooltipShows(page, filterToggle, 'Showing only matching rows');
+  await page.mouse.move(4, 4);
 
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');
