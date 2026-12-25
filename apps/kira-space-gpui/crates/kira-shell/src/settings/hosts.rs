@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Subscription, WeakEntity, Window, div,
+    ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
@@ -28,7 +28,7 @@ use kira_core::timer::Interval;
 use kira_core::view::confirm::ask;
 use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{
-    DialogHost, DialogView, SubmitFooter, discard_and_close, framed, submits,
+    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
 };
 use kira_core::view::overlays::open_menu;
 use kira_i18n::format::join_sentences;
@@ -617,7 +617,7 @@ impl Render for EditDialog {
                     "host-edit-kind",
                     &self.kind,
                     label(space::HOSTS_FIELD_IMAGE_LABEL),
-                    SelectSize::Kira,
+                    SelectSize::KiraLg,
                     false,
                     false,
                     &options,
@@ -647,23 +647,25 @@ impl Render for EditDialog {
         for error in error_alert("host-edit-error", self.saving.error().map(str::to_owned)) {
             view = view.body(error);
         }
-        let view = view.footer(
-            action_button("host-edit-copy-example")
-                .label(label(space::HOSTS_EDIT_COPY_EXAMPLE_LABEL))
-                .variant(ButtonVariant::Link)
-                .on_press(move |_, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(example.clone()));
-                    announce(copied.clone(), cx);
-                }),
-        );
-        let footer = SubmitFooter {
-            testid: "host-edit-save".into(),
-            label: label(common::ACTION_SAVE_LABEL).into(),
-            tone: confirm::Tone::Primary,
-            ready,
-            pending: false,
-        };
-        let view = footer.on(view, Self::save, cx);
+        let copy = action_button("host-edit-copy-example")
+            .label(label(space::HOSTS_EDIT_COPY_EXAMPLE_LABEL))
+            .variant(ButtonVariant::Link)
+            .on_press(move |_, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(example.clone()));
+                announce(copied.clone(), cx);
+            });
+        let this = cx.weak_entity();
+        let save = primary_button(
+            "host-edit-save",
+            label(common::ACTION_SAVE_LABEL),
+            confirm::Tone::Primary,
+        )
+        .disabled(!ready)
+        .on_press(move |window, cx| {
+            this.update(cx, |this, cx| this.save(window, cx)).ok();
+        });
+        // The link stands at the footer's start.
+        let view = view.footer(div().mr_auto().child(copy)).footer(save);
         submits(view, Self::save, cx)
     }
 }
