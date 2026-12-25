@@ -76,7 +76,8 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. Owner, 2026-12-25: proof screenshots are drawn from the step data into PNG in the background (no window capture, no test-only GPUI feature); Copy all and Save keep working. Plan in `plans/P966-proof-images.md`. | Open |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Also drop `verify-packaging.sh` S6 to S8, which read the Wails and Vue sources. Heavy batch H5. | Open |
-| P969: CI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. | Open |
+| P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Open |
+| P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
 
@@ -308,3 +309,13 @@ includes the 17 shell and terminal specs on a real window. `specs/windows.spec.t
 
 Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
 rows are P966's.
+
+### P969 Part 1: CI that can land with the old UI (Open)
+
+N2 to N7 landed: `gpui-window` gets GTK headers, a Go cache and every spec in `specs/`; `app (macOS)` lints the shipped
+crates; new `app-stage (Linux)` starts the staged bundle; cache warm and docs level. No CI run has proven any of it:
+F2's fix, macOS clippy findings, the packaged start on a runner, disk and time limits.
+
+Open: N1. `check-conventions` against the merge base with `main` still gives 14 N28 hits (commits `21ec0ca9c` and
+`3af7cf879`); exempting them is the owner's decision (`plans/P969-plan.md` section 5). The required-check list on
+GitHub also stays the owner's step.

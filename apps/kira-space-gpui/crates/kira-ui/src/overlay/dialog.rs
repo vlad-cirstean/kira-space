@@ -108,6 +108,7 @@ pub struct Dialog {
     instance: u64,
     width: Option<f32>,
     initial: Option<gpui::FocusHandle>,
+    pinned: Option<AnyElement>,
     body: Vec<AnyElement>,
     footer: Vec<AnyElement>,
     on_close: Option<Callback>,
@@ -146,6 +147,7 @@ pub fn dialog(
         instance: 0,
         width: None,
         initial: None,
+        pinned: None,
         body: Vec::new(),
         footer: Vec::new(),
         on_close: None,
@@ -257,6 +259,13 @@ impl Dialog {
     #[must_use]
     pub fn initial_focus(mut self, handle: &gpui::FocusHandle) -> Self {
         self.initial = Some(handle.clone());
+        self
+    }
+
+    /// A part between the header and the body that does not scroll with it: a tab bar.
+    #[must_use]
+    pub fn pinned(mut self, child: impl IntoElement) -> Self {
+        self.pinned = Some(child.into_any_element());
         self
     }
 
@@ -473,6 +482,10 @@ impl RenderOnce for Dialog {
                     .heading(2),
                 )
             })
+            .children(
+                self.pinned
+                    .map(|part| div().flex_none().px(px(lengths::S_5)).child(part)),
+            )
             .child(
                 mark(
                     "dialog-body",

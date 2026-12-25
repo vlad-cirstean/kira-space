@@ -11,8 +11,7 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, SpinnerIcon, action_button, alert, badge,
-    spinner,
+    ButtonSize, ButtonVariant, DATA_FONT, SpinnerIcon, action_button, badge, error_alert, spinner,
 };
 use kira_ui::forms::{form_checkbox, section_heading};
 use kira_ui::scale;
@@ -158,9 +157,9 @@ pub fn restore_dialog<V: RestoreDialog>(
     if !gone.is_empty() {
         out = out.body(unavailable(view, &gone, cx));
     }
-    if !sheet.call_error.is_empty() {
-        let words = alert(AlertVariant::Error).child(text(sheet.call_error.to_owned()));
-        out = out.body(mark("restore-call-error", words));
+    let call_error = (!sheet.call_error.is_empty()).then(|| sheet.call_error.to_owned());
+    for words in error_alert("restore-call-error", call_error) {
+        out = out.body(words);
     }
     if let Some(words) = sheet.dismiss_label {
         let dismiss = cx.listener(|this: &mut V, (), _, cx| this.dismiss(cx));

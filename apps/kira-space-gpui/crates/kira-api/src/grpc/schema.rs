@@ -8,12 +8,13 @@ use kira_ui::controls::close_button;
 use kira_ui::controls::{inked, muted};
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
+use kira_ui::scale::Extent;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    div, px,
+    div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::matches_query;
@@ -466,7 +467,7 @@ impl GrpcView {
                 .child(
                     div()
                         .id("grpc-import-path-list")
-                        .max_h(px(128.0))
+                        .max_h(Extent::H32.px())
                         .overflow_y_scroll()
                         .child(list)
                         .thumbs(),

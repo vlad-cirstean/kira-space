@@ -4,10 +4,14 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, KeyDownEvent, Keystroke,
-    MouseButton, ParentElement as _, Pixels, Point, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
+    App, Bounds, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, SharedString,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
+
+use crate::mark::text;
+use crate::style::{FocusRing as _, KiraStyle as _};
+use crate::tokens::colours;
 
 /// What a press runs.
 pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -52,6 +56,36 @@ pub fn pressable(
             press(window, cx);
         }
     })
+}
+
+/// `child` in a box of its own, that box written to `held` as drawn: where a menu opened under it
+/// goes.
+pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div {
+    let watch = canvas(move |bounds, _, _| held.set(bounds), |_, (), _, _| {})
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full();
+    div().relative().child(child).child(watch)
+}
+
+/// A value shown as quiet data text that a press turns into its editor.
+pub fn value_button(
+    id: impl Into<SharedString>,
+    focus: &FocusHandle,
+    value: impl Into<SharedString>,
+    disabled: bool,
+    press: Press,
+) -> Stateful<Div> {
+    pressable(id.into(), focus, disabled, Some(press))
+        .flex_1()
+        .min_w_0()
+        .truncate()
+        .font_data()
+        .cursor_text()
+        .focus_ring()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(value.into()))
 }
 
 /// What opens a row's menu at a point, in window coordinates.

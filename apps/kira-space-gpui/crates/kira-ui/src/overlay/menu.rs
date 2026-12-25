@@ -631,6 +631,15 @@ impl RenderOnce for Menu {
     }
 }
 
+/// A rule across the menu, edge to edge of its surface.
+fn separator() -> gpui::Div {
+    div()
+        .h(px(lengths::BORDER_WIDTH))
+        .mx(px(-lengths::S_2))
+        .my(px(lengths::S_2))
+        .bg(colours::BORDER.hsla())
+}
+
 /// One surface of rows; a submenu is another, nested in its row.
 fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> AnyElement {
     let highlighted = ctx.snapshot.highlight(depth);
@@ -639,15 +648,9 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
     for entry in items {
         match entry {
             MenuEntry::Separator => rows.push(
-                mark(
-                    "menu-separator",
-                    div()
-                        .h(px(lengths::BORDER_WIDTH))
-                        .my(px(lengths::S_1))
-                        .bg(colours::BORDER.hsla()),
-                )
-                .data("slot", "dropdown-menu-separator")
-                .into_any_element(),
+                mark("menu-separator", separator())
+                    .data("slot", "dropdown-menu-separator")
+                    .into_any_element(),
             ),
             MenuEntry::Label(label) => rows.push(
                 mark(
@@ -714,7 +717,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                         && parent.left() - needed >= px(lengths::S_1);
                     let slot = div()
                         .absolute()
-                        .top(px(-lengths::S_1))
+                        .top(px(-lengths::S_2))
                         .w(px(MENU_MIN_WIDTH));
                     let mut floating = anchored().snap_to_window_with_margin(px(lengths::S_1));
                     let slot = if flip {
@@ -756,13 +759,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                 let mut group = Vec::new();
                 for option in options {
                     match option {
-                        RadioRow::Separator => group.push(
-                            div()
-                                .h(px(lengths::BORDER_WIDTH))
-                                .my(px(lengths::S_1))
-                                .bg(colours::BORDER.hsla())
-                                .into_any_element(),
-                        ),
+                        RadioRow::Separator => group.push(separator().into_any_element()),
                         RadioRow::Option(option) => {
                             let current = option.value == *value;
                             let run = (!current || option.rerun)
@@ -813,7 +810,7 @@ trait MenuSurface: Styled + Sized {
         self.flex()
             .flex_col()
             .min_w(px(MENU_MIN_WIDTH))
-            .p(px(lengths::S_1))
+            .p(px(lengths::S_2))
             .floating_surface()
             .text_scale(TextSize::Md)
     }
@@ -903,7 +900,15 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .flex()
         .items_center()
         .justify_center()
-        .when_some(row.icon.clone(), |el, name| el.child(icon(name)))
+        .when_some(row.icon.clone(), |el, name| {
+            let glyph = icon(name).size(lengths::T_LG);
+            // Muted beside its label, except where the row's own ink says more.
+            el.child(if danger || disabled {
+                glyph
+            } else {
+                glyph.ink(colours::FG_MUTED.hsla())
+            })
+        })
         .when(row.swatch.is_some() || row.swatch_none, |el| {
             let dot = mark("menu-swatch", colour_dot(SWATCH, row.swatch));
             el.child(match row.swatch {
@@ -964,6 +969,8 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .flex()
         .items_center()
         .list_row()
+        .px(px(lengths::S_3))
+        .gap(px(lengths::S_3))
         .when(highlighted && !disabled, |el| {
             el.bg(colours::BG_INPUT.hsla())
         })

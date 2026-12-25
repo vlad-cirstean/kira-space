@@ -25,7 +25,9 @@ pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outlin
 pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
-pub use press::{MenuAt, Press, RowMenu, focus_for, is_menu_key, pressable};
+pub use press::{
+    MenuAt, Press, RowMenu, focus_for, is_menu_key, measured, pressable, value_button,
+};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
     clipped, clipped_medium, data_of, data_text, field_help, glyph_line, glyph_line_sm, hint,
@@ -40,8 +42,8 @@ pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_d
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
     InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,
-    disclosure, empty_state, error_alert, flush_detail_section, inline_state, key_value_list,
-    key_value_row, module_start,
+    disclosure, empty_state, error_alert, error_alert_around, flush_detail_section, inline_state,
+    key_value_list, key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{

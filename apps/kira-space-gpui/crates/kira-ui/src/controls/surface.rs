@@ -350,6 +350,12 @@ pub fn error_alert(
     }))
 }
 
+/// A red alert around a body that is more than a line of plain text: a button beside the words,
+/// or words in another font.
+pub fn error_alert_around(testid: impl Into<SharedString>, body: impl IntoElement) -> Alert {
+    alert(AlertVariant::Error).testid(testid).child(body)
+}
+
 pub struct ErrorAlert(Option<Alert>);
 
 impl ErrorAlert {

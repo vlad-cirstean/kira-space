@@ -57,7 +57,7 @@ jobs:
   checks-linux:
     name: checks (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # Full history: the GPUI pending list is compared with the merge base.
       - uses: actions/checkout@v7
@@ -303,6 +303,12 @@ jobs:
         timeout-minutes: 10
         with:
           bindings: "false"
+          # The backend links Wails, whose cgo packages need the GTK headers even with
+          # `-tags server`.
+          gtk: "true"
+          # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
+          go-cache: rust
+          cache-save: "false"
       - uses: ./.github/actions/rust
       - run: sh scripts/ci-apt-install.sh openbox vim less tmux
       # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
@@ -316,18 +322,13 @@ jobs:
           # The backend embeds the built phone page.
           bun run build:mobile
           go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
-      - run: >-
-          bun test ./apps/kira-space-gpui/specs/grid-copy.spec.ts
-          ./apps/kira-space-gpui/specs/parity.spec.ts
-          ./apps/kira-space-gpui/specs/windows.spec.ts
-          ./apps/kira-space-gpui/specs/shell.spec.ts
-          ./apps/kira-space-gpui/specs/terminal.spec.ts
+      - run: bun test ./apps/kira-space-gpui/specs
 
   # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
   app-macos:
     name: app (macOS)
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -339,6 +340,27 @@ jobs:
       - name: Fetch the Metal compiler when Xcode lacks it
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - run: sh scripts/package-app.sh
+      - run: bun run verify:packaging
+      # Linux clippy never reads the macOS-only code. kira-app's graph holds every shipped crate.
+      - name: clippy, shipped crates, macOS code included
+        run: sh scripts/cargo.sh lint --locked --all-targets --all-features -p kira-app@0.0.0
+
+  # The staged Linux bundle, started on a virtual X server.
+  app-stage:
+    name: app-stage (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+        with:
+          bindings: "false"
+          gtk: "true"
+      - uses: ./.github/actions/rust
+      - run: sh scripts/ci-apt-install.sh xdotool
+      - run: sh scripts/package-app.sh --stage
+      - run: sh scripts/package-smoke.sh
       - run: bun run verify:packaging
 
   # Shard list for `go-shard`, read from scripts/go-test-split.sh so a shard cannot be omitted

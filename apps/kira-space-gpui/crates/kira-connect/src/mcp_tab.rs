@@ -15,9 +15,10 @@ use kira_studio::connections::mcp::{
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, hint, muted};
+use kira_ui::controls::{hint, muted};
 use kira_ui::forms::{
-    field, field_legend, form_checkbox, form_textarea, number_stepper, pair_wrapping,
+    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
+    number_stepper, pair_wrapping, toggle_group,
 };
 use kira_wire::Json;
 
@@ -35,7 +36,7 @@ fn mode_label(mode: &str) -> Message {
     }
 }
 
-/// One segmented control: a button per value, `<testid>-<value>`.
+/// One joined control: a toggle per value, `<testid>-<value>`, the chosen one filled.
 fn choice(
     testid: &str,
     items: Vec<(&'static str, String)>,
@@ -45,24 +46,37 @@ fn choice(
     path: &'static [&'static str],
     cx: &mut Context<FileDialog>,
 ) -> Div {
-    let buttons = items.into_iter().map(|(value, label)| {
-        let on = current == value;
-        let this = cx.entity().downgrade();
-        action_button(format!("{testid}-{value}"))
-            .label(label)
-            .variant(if on {
-                ButtonVariant::DialogPrimary
-            } else {
-                ButtonVariant::Dialog
-            })
-            .size(ButtonSize::KiraLg)
-            .pressed(on)
-            .disabled(disabled)
-            .on_press(move |_, cx| {
-                this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
-            })
+    let held = items
+        .iter()
+        .filter(|_| disabled)
+        .map(|(value, _)| SharedString::new_static(value))
+        .collect::<Vec<_>>();
+    let items = items
+        .into_iter()
+        .map(|(value, label)| ToggleItem {
+            value: SharedString::new_static(value),
+            label: label.into(),
+            icon: None,
+        })
+        .collect();
+    let this = cx.entity().downgrade();
+    // The group takes its own id: the row around it already has `testid`.
+    let group = toggle_group(
+        format!("{testid}-group"),
+        items,
+        vec![current.to_owned().into()],
+    )
+    .item_prefix(testid.to_owned())
+    .variant(ToggleVariant::Outline)
+    .size(ToggleSize::KiraLg)
+    .disabled_values(held)
+    .on_change(move |values, _, cx| {
+        // The chosen toggle pressed again leaves it chosen.
+        if let Some(value) = values.first() {
+            this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
+        }
     });
-    div().flex().flex_wrap().gap_by(Space::S1).children(buttons)
+    div().flex().child(group)
 }
 
 impl FileDialog {

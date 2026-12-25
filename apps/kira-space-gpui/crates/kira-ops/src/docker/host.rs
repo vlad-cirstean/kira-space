@@ -1,12 +1,14 @@
 //! The window's Docker dialog: the confirmation before a container is recreated.
 
 use gpui::{App, Empty, Entity, Render, Subscription};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::slices::SliceWindow;
+use kira_core::view::dialog_host::{framed, primary_button};
 use kira_core::view::layers::{HostLayers, LayerSlot};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::layout::column;
 use kira_ui::mark::text;
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::scale::Space;
 use kira_wire::docker::EditSpec;
 
@@ -156,10 +158,10 @@ impl Render for DockerHost {
         let changes = draft.changes(cx);
         let content = body(&draft.base, &changes, cx);
         let (close, confirm) = (self.store.clone(), self.store.clone());
-        dialog(
+        framed(
             "docker-edit-dialog",
             t(cx, docker::DIALOG_RECREATE_CONFIRM_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .close_testid("docker-edit-close")
         .size(DialogSize::Lg)
@@ -170,13 +172,14 @@ impl Render for DockerHost {
         })
         .body(content)
         .footer(
-            action_button("docker-edit-confirm")
-                .label(t(cx, docker::DIALOG_RECREATE_CONFIRM_CONFIRM, &[]))
-                .variant(ButtonVariant::DialogDanger)
-                .size(ButtonSize::KiraLg)
-                .on_press(move |_, cx| {
-                    confirm.update(cx, |s, cx| s.recreate_confirmed(cx));
-                }),
+            primary_button(
+                "docker-edit-confirm",
+                t(cx, docker::DIALOG_RECREATE_CONFIRM_CONFIRM, &[]),
+                Tone::Danger,
+            )
+            .on_press(move |_, cx| {
+                confirm.update(cx, |s, cx| s.recreate_confirmed(cx));
+            }),
         )
         .into_any_element()
     }

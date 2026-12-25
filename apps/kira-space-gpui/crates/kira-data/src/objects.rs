@@ -4,8 +4,9 @@ use gpui::prelude::*;
 use gpui::{Context, Empty, Entity, Subscription, Task, Window, div};
 use gpui_component::input::InputState;
 use kira_core::behaviour::content_type::content_type_for;
+use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::store::TabsStore;
-use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::{framed, guarded, primary_button};
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
@@ -18,7 +19,6 @@ use kira_studio::path;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::form_input;
-use kira_ui::overlay::dialog;
 use kira_ui::{Space, column};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
@@ -276,8 +276,6 @@ impl Render for UploadDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = cx.entity();
         let (choose, submit) = (view.clone(), view);
-        let uploads = self.uploads.clone();
-        let close = uploads.clone();
         let choose = action_button("upload-choose-file")
             .label(say(studio::HTTP_BODY_CHOOSE_FILE_LABEL, cx))
             .variant(ButtonVariant::Dialog)
@@ -297,26 +295,26 @@ impl Render for UploadDialog {
         }
         body = body.children(error_alert("upload-error", self.error.clone()));
         let ready = self.chosen.is_some() && !self.key.read(cx).value().trim().is_empty();
-        let footer = action_button("upload-submit")
-            .label(say(studio::UPLOAD_SUBMIT_LABEL, cx))
-            .variant(ButtonVariant::DialogPrimary)
-            .disabled(!ready || self.saving)
-            .on_press(move |_, cx| submit.update(cx, Self::submit));
-        dialog(
+        let footer = primary_button(
+            "upload-submit",
+            say(studio::UPLOAD_SUBMIT_LABEL, cx),
+            Tone::Primary,
+        )
+        .disabled(!ready || self.saving)
+        .on_press(move |_, cx| submit.update(cx, Self::submit));
+        let surface = framed(
             "upload-dialog",
             say(studio::KEY_VALUE_UPLOAD_TOOLTIP, cx),
-            say(common::ACTION_CLOSE_LABEL, cx),
+            cx,
         )
         .close_testid("upload-close")
         .dirty(self.chosen.is_some())
-        .on_close(move |_, cx| close.update(cx, Uploads::close))
-        .on_discard(move |window, cx| {
-            let uploads = uploads.clone();
-            ask_discard(window, cx, move |cx| {
-                cx.defer(move |cx| uploads.update(cx, Uploads::close));
-            });
-        })
         .body(body)
-        .footer(footer)
+        .footer(footer);
+        guarded(
+            surface,
+            |view: &mut Self, _, cx| view.uploads.update(cx, Uploads::close),
+            cx,
+        )
     }
 }

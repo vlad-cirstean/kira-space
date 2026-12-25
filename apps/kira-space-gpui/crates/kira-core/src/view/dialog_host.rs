@@ -230,6 +230,19 @@ impl RenderOnce for Submits {
     }
 }
 
+/// A dialog footer's main button, without a chord. One that [`submits`] takes [`SubmitFooter`].
+pub fn primary_button(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    tone: Tone,
+) -> ActionButton {
+    let variant = match tone {
+        Tone::Primary => ButtonVariant::DialogPrimary,
+        Tone::Danger => ButtonVariant::DialogDanger,
+    };
+    footer_button(testid, label, variant)
+}
+
 fn footer_button(
     testid: impl Into<SharedString>,
     label: impl Into<SharedString>,
@@ -257,13 +270,9 @@ impl SubmitFooter {
         submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
         cx: &Context<V>,
     ) -> Dialog {
-        let variant = match self.tone {
-            Tone::Primary => ButtonVariant::DialogPrimary,
-            Tone::Danger => ButtonVariant::DialogDanger,
-        };
         let view = cx.weak_entity();
         surface.footer(
-            footer_button(self.testid, self.label, variant)
+            primary_button(self.testid, self.label, self.tone)
                 .shortcut(chord(ShortcutId::FormSubmit, cx))
                 .disabled(!self.ready)
                 .pending(self.pending)
@@ -307,13 +316,14 @@ impl SaveFooter {
                 }),
             )
             .footer(
-                footer_button(
+                primary_button(
                     self.save_testid,
                     t(cx, common::ACTION_SAVE_LABEL, &[]),
-                    ButtonVariant::DialogPrimary,
+                    Tone::Primary,
                 )
                 .disabled(!self.can_save)
                 .pending(self.saving)
+                .shortcut(chord(ShortcutId::FormSubmit, cx))
                 .on_press(move |_, cx| {
                     on_save.update(cx, save).ok();
                 }),

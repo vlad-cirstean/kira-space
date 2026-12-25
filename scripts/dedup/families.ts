@@ -609,7 +609,7 @@ export const FAMILIES: readonly Family[] = [
       body: /^(?=[\s\S]*\bfooter\b)(?=[\s\S]*\bButtonVariant::Dialog(?:Primary|Danger)\b)/,
       notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
     },
-    lib: { rs: /\b(?:SubmitFooter|SaveFooter)\b/ },
+    lib: { rs: /\b(?:SubmitFooter|SaveFooter)\b|(?<!fn )\bprimary_button\(/ },
   },
   {
     id: 'gpui-raw-control',

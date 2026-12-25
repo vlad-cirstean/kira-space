@@ -125,6 +125,11 @@ pub trait KiraStyle: Styled + Sized {
         self.font_family(DATA_FONT)
     }
 
+    /// The UI font, for a control inside a data cell.
+    fn font_ui(self) -> Self {
+        self.font_family(crate::theme::UI_FONT)
+    }
+
     /// A one-pixel border all round: `border`.
     fn framed(self) -> Self {
         self.border_1()
@@ -221,6 +226,11 @@ where
 /// The hover fill of a pressable row that is no list, tree or table row.
 pub fn row_hover<E: InteractiveElement>(element: E) -> E {
     element.hover(|style| style.bg(colours::BG_INPUT.hsla()))
+}
+
+/// The fill of a pressable row that holds the focus, for a list that shows it so instead of a ring.
+pub fn row_focus_fill<E: InteractiveElement>(element: E) -> E {
+    element.focus(|style| style.bg(colours::SELECT.hsla()))
 }
 
 /// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`

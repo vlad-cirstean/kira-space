@@ -6,16 +6,15 @@ use gpui::{
     Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::short_sha;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, guarded};
+use kira_core::view::dialog_host::{DialogView, framed, guarded, primary_button};
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
 use kira_ui::column;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, disclosure,
-};
+use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::forms::{field, form_checkbox, form_input};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
@@ -169,24 +168,25 @@ impl ForcePushDialog {
             )
             .child(
                 div().flex().justify_end().child(
-                    action_button("force-push-confirm-plain")
-                        .variant(ButtonVariant::DialogDanger)
-                        .size(ButtonSize::KiraLg)
-                        .label(t(
+                    primary_button(
+                        "force-push-confirm-plain",
+                        t(
                             cx,
                             git::DIALOG_FORCE_PUSH_CONFIRM_PLAIN_CONFIRM_CONFIRM,
                             &[],
-                        ))
-                        .disabled(!ready)
-                        .on_press(move |_, cx| {
-                            confirm
-                                .update(cx, |this, cx| {
-                                    if let Some(route) = this.route(true, cx) {
-                                        this.resolve(Some(route), cx);
-                                    }
-                                })
-                                .ok();
-                        }),
+                        ),
+                        Tone::Danger,
+                    )
+                    .disabled(!ready)
+                    .on_press(move |_, cx| {
+                        confirm
+                            .update(cx, |this, cx| {
+                                if let Some(route) = this.route(true, cx) {
+                                    this.resolve(Some(route), cx);
+                                }
+                            })
+                            .ok();
+                    }),
                 ),
             );
         body.child(plain).into_any_element()
@@ -218,20 +218,21 @@ impl Render for ForcePushDialog {
         .dirty(dirty)
         .body(self.body(cx))
         .footer(
-            action_button("force-push-confirm-lease")
-                .variant(ButtonVariant::DialogDanger)
-                .size(ButtonSize::KiraLg)
-                .label(t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_CONFIRM, &[]))
-                .disabled(self.route(false, cx).is_none())
-                .on_press(move |_, cx| {
-                    lease
-                        .update(cx, |this, cx| {
-                            if let Some(route) = this.route(false, cx) {
-                                this.resolve(Some(route), cx);
-                            }
-                        })
-                        .ok();
-                }),
+            primary_button(
+                "force-push-confirm-lease",
+                t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_CONFIRM, &[]),
+                Tone::Danger,
+            )
+            .disabled(self.route(false, cx).is_none())
+            .on_press(move |_, cx| {
+                lease
+                    .update(cx, |this, cx| {
+                        if let Some(route) = this.route(false, cx) {
+                            this.resolve(Some(route), cx);
+                        }
+                    })
+                    .ok();
+            }),
         );
         guarded(surface, |this: &mut Self, _, cx| this.resolve(None, cx), cx)
     }

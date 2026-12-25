@@ -1,17 +1,19 @@
 //! The colours the web's Monaco lays over its token colours, which the tree-sitter grammars do
-//! not give: SQL's built-in functions and operators, and brackets coloured by nesting depth.
+//! not give: SQL's built-in functions and operators, brackets coloured by nesting depth, and the
+//! underline of a web address.
 
 mod words;
 
 use std::ops::Range;
 
-use gpui::{Context, HighlightStyle, SharedString, Window};
+use gpui::{Context, HighlightStyle, SharedString, UnderlineStyle, Window, px};
 use gpui_component::highlighter::input_highlighter_factory;
 use gpui_component::input::{
     EditorState, FoldRange, HighlightStyleResolver, InputEdit, InputHighlighter,
     InputHighlighterFactory, Rope,
 };
-use kira_ui::tokens::{Colour, monaco};
+use kira_core::external::web_links;
+use kira_ui::tokens::{Colour, lengths, monaco};
 
 use crate::EditorLanguage;
 
@@ -448,10 +450,35 @@ fn markdown(text: &str, found: &mut Found) {
     }
 }
 
-/// `base`, whose runs cover their range whole, with the colour of each mark over it.
+/// `base` with the colour of each mark over it.
 pub(crate) fn lay(
     base: Vec<(Range<usize>, HighlightStyle)>,
     marks: &[Mark],
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    over(base, marks, |style, colour| {
+        style.color = Some(colour.hsla())
+    })
+}
+
+/// `base` with each web address underlined, as Monaco draws it in every language.
+fn underlined(
+    base: Vec<(Range<usize>, HighlightStyle)>,
+    links: &[(Range<usize>, ())],
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    over(base, links, |style, ()| {
+        style.underline = Some(UnderlineStyle {
+            thickness: px(lengths::BORDER_WIDTH),
+            ..UnderlineStyle::default()
+        });
+    })
+}
+
+/// `base`, whose runs cover their range whole, restyled where a mark lies. The marks are ordered
+/// and do not overlap.
+fn over<T>(
+    base: Vec<(Range<usize>, HighlightStyle)>,
+    marks: &[(Range<usize>, T)],
+    restyle: impl Fn(&mut HighlightStyle, &T),
 ) -> Vec<(Range<usize>, HighlightStyle)> {
     let Some(start) = base.first().map(|(range, _)| range.start) else {
         return base;
@@ -463,7 +490,7 @@ pub(crate) fn lay(
     let mut out = Vec::with_capacity(base.len());
     for (range, style) in base {
         let mut at = range.start;
-        while let Some((mark, colour)) = marks.get(next) {
+        while let Some((mark, with)) = marks.get(next) {
             if mark.start >= range.end {
                 break;
             }
@@ -472,9 +499,9 @@ pub(crate) fn lay(
                 out.push((at..from, style));
             }
             if to > from {
-                let mut inked = style;
-                inked.color = Some(colour.hsla());
-                out.push((from..to, inked));
+                let mut restyled = style;
+                restyle(&mut restyled, with);
+                out.push((from..to, restyled));
                 at = to;
             }
             if mark.end > range.end {
@@ -494,6 +521,15 @@ struct Marked {
     inner: Box<dyn InputHighlighter>,
     language: EditorLanguage,
     marks: Vec<Mark>,
+    links: Vec<(Range<usize>, ())>,
+}
+
+impl Marked {
+    fn scan(&mut self, text: &Rope) {
+        let text = text.to_string();
+        self.marks = marks(self.language, &text);
+        self.links = web_links(&text).into_iter().map(|at| (at, ())).collect();
+    }
 }
 
 impl InputHighlighter for Marked {
@@ -510,7 +546,7 @@ impl InputHighlighter for Marked {
         cx: &mut Context<EditorState>,
     ) {
         self.inner.update(edit, text, folding, window, cx);
-        self.marks = marks(self.language, &text.to_string());
+        self.scan(text);
     }
 
     fn update_batch(
@@ -522,7 +558,7 @@ impl InputHighlighter for Marked {
     ) {
         self.inner.update_batch(edits, folding, window, cx);
         if let Some((_, text)) = edits.last() {
-            self.marks = marks(self.language, &text.to_string());
+            self.scan(text);
         }
     }
 
@@ -531,7 +567,8 @@ impl InputHighlighter for Marked {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        lay(self.inner.styles(range, resolver), &self.marks)
+        let inked = lay(self.inner.styles(range, resolver), &self.marks);
+        underlined(inked, &self.links)
     }
 
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
@@ -543,15 +580,54 @@ impl InputHighlighter for Marked {
     }
 }
 
+/// Plain text, which the library gives no highlighter: one bare run for the overlay to lie on.
+struct Bare;
+
+impl InputHighlighter for Bare {
+    fn language(&self) -> SharedString {
+        "text".into()
+    }
+
+    fn update(
+        &mut self,
+        _: Option<InputEdit>,
+        _: &Rope,
+        _: bool,
+        _: &mut Window,
+        _: &mut Context<EditorState>,
+    ) {
+    }
+
+    fn styles(
+        &self,
+        range: &Range<usize>,
+        _: &dyn HighlightStyleResolver,
+    ) -> Vec<(Range<usize>, HighlightStyle)> {
+        vec![(range.clone(), HighlightStyle::default())]
+    }
+
+    fn fold_ranges(&self, _: &Rope) -> Vec<FoldRange> {
+        Vec::new()
+    }
+
+    fn fold_ranges_for_edit(&self, _: Range<usize>, _: &Rope) -> Vec<FoldRange> {
+        Vec::new()
+    }
+}
+
 /// What an editor of `language` highlights with: the library's highlighter, under the overlay.
 pub(crate) fn factory(language: EditorLanguage) -> InputHighlighterFactory {
     let library = input_highlighter_factory();
     std::rc::Rc::new(move |name| {
-        library(name).map(|inner| {
+        let plain = || {
+            (language == EditorLanguage::Text).then(|| Box::new(Bare) as Box<dyn InputHighlighter>)
+        };
+        library(name).or_else(plain).map(|inner| {
             Box::new(Marked {
                 inner,
                 language,
                 marks: Vec::new(),
+                links: Vec::new(),
             }) as Box<dyn InputHighlighter>
         })
     })

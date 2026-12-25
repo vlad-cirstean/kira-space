@@ -4,17 +4,19 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::measured;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::{REQUEST_PANE_H, REQUEST_PANE_RANGE};
 use kira_ui::spacer;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Context, Div, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Point, SharedString, Styled as _, WeakEntity, Window, canvas, div,
+    AnyElement, App, Axis, Bounds, Context, Div, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, point, px,
     relative,
 };
 use kira_core::commands::Commands;
@@ -41,9 +43,6 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
-
-const PANE_HEIGHT: f32 = 260.0;
-const PANE_RANGE: (f32, f32) = (120.0, 800.0);
 
 /// What one protocol puts in the head row.
 pub(crate) struct Head<V> {
@@ -157,25 +156,20 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     |e| e.name.clone(),
                 )
         };
-        // The menu opens under the trigger, ending where it ends.
-        let under = Rc::new(Cell::new(Point::default()));
-        let (drawn, view) = (under.clone(), cx.weak_entity());
+        let view = cx.weak_entity();
+        let under = Rc::new(Cell::new(Bounds::default()));
+        let held = under.clone();
         let trigger = picker_trigger("api-environment-select", div().child(text(shown)))
             .data("value", binding)
             .on_press(move |window, cx| {
                 let Ok(items) = view.update(cx, |view, cx| view.environment_menu(cx)) else {
                     return;
                 };
-                open_named_menu_ending(window, under.get(), "api-environment-menu", items, cx);
+                let at = under.get().bottom_right() + point(px(0.0), Space::S2.px());
+                open_named_menu_ending(window, at, "api-environment-menu", items, cx);
             });
-        let bounds = canvas(move |b, _, _| drawn.set(b.bottom_right()), |_, (), _, _| {})
-            .absolute()
-            .size_full();
-        div()
-            .relative()
-            .child(trigger)
-            .child(bounds)
-            .into_any_element()
+        // The menu opens under the trigger, ending where it ends.
+        measured(held, trigger).into_any_element()
     }
 
     fn environment_menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {
@@ -462,7 +456,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     ) -> AnyElement {
         let height = match self.core().state.pane_height() {
             h if h > 0 => h as f32,
-            _ => PANE_HEIGHT,
+            _ => REQUEST_PANE_H,
         };
         let response = mark(
             parts.response_slot,
@@ -477,7 +471,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     // The web's splitter names its panes after itself.
                     .testid("request-splitter-pane-0")
                     .size(height)
-                    .range(PANE_RANGE.0, PANE_RANGE.1)
+                    .range(REQUEST_PANE_RANGE.0, REQUEST_PANE_RANGE.1)
                     .fixed()
                     .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[]))
                     .divider_testid("request-splitter"),

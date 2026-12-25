@@ -16,12 +16,10 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client::{self, CallError};
 use kira_studio::environments::matrix::history_at;
-use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::data_text;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{inked, muted};
 use kira_ui::mark::{mark, text};
@@ -250,7 +248,7 @@ impl CompareDialog {
         .into_any_element()
     }
 
-    fn changed_row(row: &HeaderRow, cx: &App) -> TableRow {
+    fn header_row(row: &HeaderRow, cx: &App) -> TableRow {
         let (status, colour) = row.status();
         table_row([
             Cell::element(inked(colour, t(cx, status, &[])).text_scale(TextSize::Sm)),
@@ -258,53 +256,21 @@ impl CompareDialog {
             Cell::data(display_value(row.before.as_deref())),
             Cell::data(display_value(row.after.as_deref())),
         ])
-        .testid("http-diff-header-row")
     }
 
-    /// The rows under the fold have no head, so they are not a `table`.
-    fn unchanged_row(row: &HeaderRow, cx: &App) -> AnyElement {
-        let (status, colour) = row.status();
-        let cell = |value: &str| {
-            data_text(value.to_owned())
-                .flex_1()
-                .min_w_0()
-                .pad_x(Space::S4)
-        };
-        mark(
-            "http-diff-header-row-unchanged",
-            div()
-                .flex()
-                .items_center()
-                .flex_none()
-                .min_h(Height::Row.px())
-                .child(
-                    inked(colour, t(cx, status, &[]))
-                        .flex_none()
-                        .w(Width::W18.px())
-                        .pad_x(Space::S4)
-                        .text_scale(TextSize::Sm),
-                )
-                .child(
-                    muted(row.name.clone())
-                        .flex_none()
-                        .wide(Width::W40)
-                        .pad_x(Space::S4)
-                        .font_data(),
-                )
-                .child(cell(&display_value(row.before.as_deref())))
-                .child(cell(&display_value(row.after.as_deref()))),
-        )
-        .into_any_element()
-    }
-
-    fn changed_table<'a>(rows: impl IntoIterator<Item = &'a HeaderRow>, cx: &App) -> Table {
+    fn header_table<'a>(
+        testid: &'static str,
+        rows: impl IntoIterator<Item = &'a HeaderRow>,
+        row_testid: &'static str,
+        cx: &App,
+    ) -> Table {
         let value = |message| {
             table_column(t(cx, message, &[]))
                 .width(ColumnWidth::Spread)
                 .wrap()
         };
         table(
-            "http-diff-header-table",
+            testid,
             [
                 table_column("").width(ColumnWidth::Fixed(Width::W18.px())),
                 table_column("").width(ColumnWidth::Fixed(Width::W40.px())),
@@ -312,7 +278,10 @@ impl CompareDialog {
                 value(studio::HTTP_DIFF_AFTER_LABEL),
             ],
         )
-        .rows(rows.into_iter().map(|row| Self::changed_row(row, cx)))
+        .rows(
+            rows.into_iter()
+                .map(|row| Self::header_row(row, cx).testid(row_testid)),
+        )
     }
 
     fn headers(&self, loaded: &Loaded, cx: &mut Context<Self>) -> AnyElement {
@@ -328,7 +297,12 @@ impl CompareDialog {
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .overflow_y_scroll()
-            .child(Self::changed_table(&changed, cx));
+            .child(Self::header_table(
+                "http-diff-header-table",
+                &changed,
+                "http-diff-header-row",
+                cx,
+            ));
         if !unchanged.is_empty() {
             let args = [("count", Arg::from(unchanged.len() as i64))];
             let this = cx.weak_entity();
@@ -344,7 +318,13 @@ impl CompareDialog {
                     .ok();
                 });
             if self.unchanged_open {
-                folded = folded.children(unchanged.iter().map(|r| Self::unchanged_row(r, cx)));
+                let rows = Self::header_table(
+                    "http-diff-unchanged-table",
+                    &unchanged,
+                    "http-diff-header-row-unchanged",
+                    cx,
+                );
+                folded = folded.child(rows.headless());
             }
             column = column.child(folded);
         }

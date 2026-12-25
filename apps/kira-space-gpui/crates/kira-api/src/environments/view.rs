@@ -8,6 +8,7 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::{Tone as UiTone, toned, toned_icon};
 use kira_ui::layout::row;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::MATRIX_ONE_COLUMN_W;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
 use std::cell::RefCell;
@@ -48,7 +49,6 @@ use crate::request::picker_trigger;
 use kira_wire::model::VariableScope;
 
 /// Below this the grid shows one column, picked in the toolbar.
-const NARROW: f32 = 760.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowMode {
@@ -782,7 +782,7 @@ impl Render for EnvironmentsView {
         let narrow = self.narrow;
         let probe = canvas(
             move |bounds, _, cx| {
-                let next = bounds.size.width < px(NARROW);
+                let next = bounds.size.width < px(MATRIX_ONE_COLUMN_W);
                 if next != narrow {
                     weak.update(cx, |this, cx| {
                         this.narrow = next;

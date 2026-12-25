@@ -9,6 +9,7 @@ use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::GRPC_DETAIL_H;
 use kira_ui::scale::LIST_OVERDRAW;
 use kira_ui::spacer;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
@@ -41,7 +42,6 @@ use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, Side, t
 /// A stored message and request body are cut at these sizes.
 const STORED_MESSAGE_CAP: f64 = 64.0 * 1024.0;
 const STORED_REQUEST_CAP: f64 = 256.0 * 1024.0;
-const DETAIL_HEIGHT: f32 = 200.0;
 
 /// One message as the list draws it, live or recorded.
 struct Shown {
@@ -314,7 +314,7 @@ impl GrpcView {
         let mut entry = div().flex().flex_col().w_full().child(head);
         if self.expanded(seq) {
             let editor = self.message_editor(seq, message.json, window, cx);
-            entry = entry.child(div().h(px(DETAIL_HEIGHT)).child(editor));
+            entry = entry.child(div().h(px(GRPC_DETAIL_H)).child(editor));
         }
         mark("grpc-message-entry", entry).into_any_element()
     }

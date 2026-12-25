@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-notes.spec.ts",
+      "old": "4378f567361fd85c390f4ef96bd397071efaa49f",
+      "new": "c9870892035e9b033b17d271d71b312a025905d3",
+      "reason": "plain Markdown notes on GPUI: toolbar asserted absent there and kept on web, its editor found by its own mark; the diagram picture found by its GPUI mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts",
+      "old": "0df9c0e4b2d4dbaf73a12fd9198e969cae7b0919",
+      "new": "00d48545648b256063de83319784040036859c25",
+      "reason": "plain Markdown notes on GPUI: toolbar asserted absent there and kept on web, its editor found by its own mark; the diagram picture found by its GPUI mark"
+    }
+  ]
+}

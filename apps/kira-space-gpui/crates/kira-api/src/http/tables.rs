@@ -467,23 +467,26 @@ fn kind_cell(
         .flex_none()
         .items_center()
         .gap_by(Space::S2)
+        // The cell is data text; the toggle's words are not.
         .child(
-            toggle_group("http-formdata-kind", items, vec![chosen.into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .on_change(move |values, window, cx| {
-                    let file = values.iter().any(|v| v.as_ref() == "file");
-                    pick.update(cx, |view, cx| {
-                        view.set_form_row(row, window, cx, |held| {
-                            held.kind = if file {
-                                FieldKind::File
-                            } else {
-                                FieldKind::Text
-                            };
-                        });
-                    })
-                    .ok();
-                }),
+            div().font_ui().child(
+                toggle_group("http-formdata-kind", items, vec![chosen.into()])
+                    .variant(ToggleVariant::Outline)
+                    .size(ToggleSize::Kira)
+                    .on_change(move |values, window, cx| {
+                        let file = values.iter().any(|v| v.as_ref() == "file");
+                        pick.update(cx, |view, cx| {
+                            view.set_form_row(row, window, cx, |held| {
+                                held.kind = if file {
+                                    FieldKind::File
+                                } else {
+                                    FieldKind::Text
+                                };
+                            });
+                        })
+                        .ok();
+                    }),
+            ),
         );
     if let Some((input, _)) = types.borrow().get(&row) {
         cell = cell.child(
