@@ -2,7 +2,7 @@
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -10,10 +10,11 @@ use kira_core::view::dialog_host::DialogView;
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{field, form_input};
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::tokens::lengths;
+use kira_ui::scale::Space;
 
 use crate::dialogs::{closable, close_on_success, flag_box};
 use crate::repo_settings::Closed;
@@ -72,10 +73,7 @@ impl DialogView for StashDialog {
 impl Render for StashDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let label = t(cx, git::DIALOG_STASH_MESSAGE_LABEL, &[]);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        let body = column(Space::S4)
             .child(
                 field(label.clone())
                     .child(form_input("stash-message-input", &self.message).label(label)),

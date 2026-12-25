@@ -8,14 +8,13 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
+use kira_ui::scale::Space;
 use kira_ui::tokens::colours;
 
 use crate::list::{Fit, MIN_COLUMN, MIN_MESSAGE, graph_width};
 use crate::view::RepoGraphView;
 
 const MAX_COLUMN: f32 = 600.0;
-/// Pointer target; the line drawn inside it is 2px.
-const HIT: f32 = 8.0;
 const KEY_STEP: f32 = 10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +139,8 @@ impl RepoGraphView {
         // Dragging left widens a column that sits right of the message.
         let sign = if column == Column::Graph { 1.0 } else { -1.0 };
         let drawn = column.drawn(self.fit);
+        // Pointer target; the line drawn inside it is 2px.
+        let hit = Space::S4.px();
         let handle = div()
             .id(("column-resize", column.index()))
             .role(gpui::Role::Splitter)
@@ -147,8 +148,8 @@ impl RepoGraphView {
             .absolute()
             .top_0()
             .bottom_0()
-            .left(px(column.boundary(self.fit) - HIT / 2.0))
-            .w(px(HIT))
+            .left(px(column.boundary(self.fit)) - hit / 2.0)
+            .w(hit)
             .flex()
             .justify_center()
             .cursor_col_resize()
@@ -167,7 +168,7 @@ impl RepoGraphView {
             }))
             .child(
                 div()
-                    .w(px(2.0))
+                    .w(Space::S1.px())
                     .h_full()
                     .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
             )

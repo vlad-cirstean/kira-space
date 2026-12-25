@@ -1,10 +1,12 @@
 //! The dialog that creates a worktree; its preflight reruns with every change.
 
+use kira_ui::column;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -20,7 +22,6 @@ use kira_ui::forms::{ToggleItem, ToggleSize, field, field_legend, form_input, to
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::picker::{PickerOption, picker_popover};
-use kira_ui::tokens::lengths;
 use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
@@ -428,17 +429,11 @@ impl Render for WorktreeDialog {
                 })
                 .ok();
             });
-        let start = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let start = column(Space::S2)
             .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))
             .child(div().flex().child(mode));
-        let mut body = div()
+        let mut body = column(Space::S4)
             .id("worktree-body")
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
             .child(path)
             .child(start);
         match self.mode {

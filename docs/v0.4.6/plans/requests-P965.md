@@ -101,12 +101,30 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
   (`ui-leftovers` pending case).
 - `color-rails` swatch case asserts `toHaveClass`, which a mark cannot answer; its other case
   needs ADE mocks on GPUI.
-- Compare view: an open section's editor is about half the web's height.
 
 ### Not mine, seen in L2 specs
 
 - `approvals: header band and target chip` passes after the merge; `proof: window title band` too.
   Only the gutter spec above still fails.
+
+## M6 git and review
+
+Raw sizes the git and review screens still hold. Each needs a named value or a component in
+`kira-ui`; none matches a scale step by meaning.
+
+- Ref badge: 3px side pad (`badges.rs`), and its 190px label cap (`MAX_LABEL`).
+- Current-branch dot, 10px wide (`refs_popover.rs`).
+- Repository settings stepper, 128px (`repo_settings.rs`).
+- Remote progress line, 260px cap (`toolbar.rs`); branch picker width 384px (same file).
+- Search panel width 480px (`search_box.rs`). Commit head row 44px (`review_commits.rs`).
+- 160px cap on a scrolling path list (`prompts.rs`, `review/removed.rs`).
+- Line-number columns, 40px (`files/search.rs`) and 32px (`review/removed.rs`); indent under a
+  file row, `S3` plus `ICON_BOX` (`files/search.rs`).
+- Review header cap 256px (`review/mod.rs`); submit note field 96px floor (`review/submit.rs`).
+- Share-of-pane heights and widths: 0.7, 0.2 (`detail_pane.rs`), 0.4 (`review_files_pane.rs`,
+  `review/panes.rs`), 5/12 (`repo_rows.rs`).
+- A normal font weight on `KiraStyle`: the short sha button resets the button's weight
+  (`detail_pane.rs`).
 
 ## Editor and diff benches (P965 performance items)
 

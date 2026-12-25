@@ -1,6 +1,7 @@
 //! The read-only and editable view of one text file: repository, local and task files differ only
 //! in their [`FileIo`], their edit mode and their testid prefix.
 
+use gpui_component::h_flex;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -940,9 +941,7 @@ impl FileView {
                 .shortcut(chord(ShortcutId::FormSave, cx))
                 .pending(self.saving)
                 .on_press(move |window, cx| view.update(cx, |this, cx| this.save(window, cx)));
-            let banner = div()
-                .flex()
-                .items_center()
+            let banner = h_flex()
                 .justify_between()
                 .child(text(t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[])))
                 .child(save);

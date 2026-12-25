@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
+use gpui_component::h_flex;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
@@ -16,12 +17,16 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::picker::picker_popover;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Separator, separator};
 use kira_ui::{
     controls::{
         ActionButton, ButtonSize, ButtonVariant, SpinnerIcon, Tone, action_button, spinner,
     },
     mark::{mark, text},
-    tokens::{colours, lengths},
+    tokens::colours,
 };
 use kira_wire::gitpreflight::{PullStrategy, PullStrategySource};
 
@@ -147,15 +152,12 @@ impl RepoGraphView {
                 .ok();
         });
 
-        let mut bar = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
+        let mut bar = kira_ui::row(Space::S2)
+            .pad_x(Space::S4)
+            .tall(Height::Bar)
             .flex_none()
             .child(branches)
-            .child(separator())
+            .child(separator(Separator::Gap))
             .child(refresh_button(loading, change_pending, cx));
         if let Some(remote) = remote {
             let hint = t(
@@ -163,7 +165,7 @@ impl RepoGraphView {
                 common::FETCH_TARGET_TOOLTIP,
                 &[("name", Arg::from(remote.as_str()))],
             );
-            bar = bar.child(separator()).child(
+            bar = bar.child(separator(Separator::Gap)).child(
                 action_button("fetch-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
@@ -181,7 +183,7 @@ impl RepoGraphView {
         if let Some(remote) = transfer.remote.clone() {
             bar = self.transfer_buttons(bar, remote, &transfer, cx);
         }
-        bar = bar.child(separator());
+        bar = bar.child(separator(Separator::Gap));
         if let Some(kind) = stopped {
             let remote = auto_remote.filter(|_| !busy);
             bar = bar.child(
@@ -272,21 +274,13 @@ fn refresh_button(
     }
 }
 
-/// The 1x14 gap between toolbar groups.
-fn separator() -> impl IntoElement {
-    mark(
-        "toolbar-separator",
-        div().flex_none().w(px(1.0)).h(px(14.0)),
-    )
-}
-
 fn tip(content: String) -> TooltipCard {
     tooltip_card(content)
 }
 
 /// A button and the chevron that lists its variants.
 fn split(main: impl IntoElement, chevron: impl IntoElement) -> impl IntoElement {
-    div().flex().items_center().child(main).child(chevron)
+    h_flex().child(main).child(chevron)
 }
 
 fn pull_items(
@@ -548,10 +542,7 @@ impl RepoGraphView {
             _ => Some(git::TOOLBAR_CANCEL_DELETE_REMOTE_HINT),
         };
         let name = t(cx, stuck.unwrap_or(common::ACTION_CANCEL_LABEL), &[]);
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        let row = kira_ui::row(Space::S2)
             .text_color(colours::FG_MUTED.hsla())
             .child(spinner(13.0, SpinnerIcon::Loading, None))
             .child(div().max_w(px(260.0)).truncate().child(text(line)))

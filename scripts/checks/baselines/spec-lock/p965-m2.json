@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue",
+      "old": "80c86fe7f95a9feeca4601aa873fb542773b7776",
+      "new": "adc534c0cba023496ce2e728509cdebe970a51a4",
+      "reason": "gallery twin gains the toned and data text words"
+    }
+  ]
+}
