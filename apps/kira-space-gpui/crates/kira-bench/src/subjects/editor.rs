@@ -6,16 +6,16 @@ use anyhow::{Context as _, Result};
 use gpui::{AppContext as _, Entity};
 use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 
-use crate::env;
+use crate::env::{self, Args};
 use crate::sample::{self, Heartbeat, emit, ms};
 
-const ORDERS: &str = include_str!("../../testdata/orders.sql");
-const ORDERS_NEXT: &str = include_str!("../../testdata/orders-next.sql");
-const SMALL: usize = 13 * 1024;
+pub(super) const ORDERS: &str = include_str!("../../testdata/orders.sql");
+pub(super) const ORDERS_NEXT: &str = include_str!("../../testdata/orders-next.sql");
+pub(super) const SMALL: usize = 13 * 1024;
 const LARGE: usize = 5 * 1024 * 1024;
 const TYPED: usize = 20;
 
-fn repeated(unit: &str, to: usize) -> String {
+pub(super) fn repeated(unit: &str, to: usize) -> String {
     unit.repeat(to.div_ceil(unit.len()))
 }
 
@@ -52,9 +52,12 @@ async fn open(
     Ok((window, editor))
 }
 
-pub(super) fn small() {
+pub(super) fn small(args: Args) {
     env::run(async move |mut cx| {
-        open("editor-small", repeated(ORDERS, SMALL), &mut cx).await?;
+        let (window, _editor) = open("editor-small", repeated(ORDERS, SMALL), &mut cx).await?;
+        if args.idle {
+            sample::idle("editor-small", window, &mut cx).await?;
+        }
         Ok(())
     });
 }
@@ -114,14 +117,14 @@ pub(super) fn large() {
     });
 }
 
-pub(super) fn diff(inline: bool) {
+pub(super) fn diff(inline: bool, args: Args) {
     let subject = if inline { "diff-unified" } else { "diff-split" };
     env::run(async move |mut cx| {
         let cx = &mut cx;
         let (original, modified) = (repeated(ORDERS, LARGE), repeated(ORDERS_NEXT, LARGE));
         let beat = Heartbeat::start(cx);
         let begun = sample::now(cx);
-        env::open_window(cx, move |_, cx| {
+        let window = env::open_window(cx, move |_, cx| {
             let view = cx.new(|cx| {
                 let mut view = DiffView::new(original, modified, EditorLanguage::Sql, cx);
                 view.set_inline(inline, cx);
@@ -134,6 +137,9 @@ pub(super) fn diff(inline: bool) {
         emit(subject, "open 5 MB", "settled_ms", ms(settled - begun));
         emit(subject, "open 5 MB", "block_ms", ms(beat.worst()));
         emit(subject, "open 5 MB", "rss_mib", sample::rss_mib());
+        if args.idle {
+            sample::idle(subject, window, cx).await?;
+        }
         Ok(())
     });
 }

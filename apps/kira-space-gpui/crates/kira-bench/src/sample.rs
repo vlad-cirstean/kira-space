@@ -21,6 +21,7 @@ const JUMPS_PER_LIST: f32 = 600.0;
 const QUIET: Duration = Duration::from_millis(500);
 const QUIET_POLL: Duration = Duration::from_millis(50);
 const QUIET_LIMIT: Duration = Duration::from_secs(120);
+const IDLE: Duration = Duration::from_secs(10);
 /// Linux's `USER_HZ`.
 const TICKS_PER_SECOND: f64 = 100.0;
 
@@ -86,6 +87,17 @@ async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp, redraw: bool) -> Resu
 /// Asks for a redraw and waits until its frame starts.
 pub(crate) async fn next_frame(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     frame(window, cx, true).await
+}
+
+/// Counts the draws of a settled view nobody touches.
+pub(crate) async fn idle(subject: &str, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    settle(cx).await?;
+    drawn(window, cx).await?;
+    let before = draw_snapshot(window, cx)?.len();
+    cx.background_executor().timer(IDLE).await;
+    let drawn = draw_snapshot(window, cx)?.len() - before;
+    emit(subject, "idle 10 s", "idle_draws", drawn as f64);
+    Ok(())
 }
 
 /// Waits until what is pending is drawn, leaving the window clean: a key dispatched into a dirty

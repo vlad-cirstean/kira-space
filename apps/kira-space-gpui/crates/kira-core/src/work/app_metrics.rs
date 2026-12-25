@@ -22,8 +22,11 @@ impl AppMetrics {
         self.subscription = Some(hub::subscribe(APP_METRICS, cx, move |push, cx| {
             if let Ok(sample) = push.payload {
                 weak.update(cx, |this, cx| {
-                    this.sample = Some(sample);
-                    cx.notify();
+                    // An equal sample must not redraw an idle window.
+                    if this.sample.as_ref() != Some(&sample) {
+                        this.sample = Some(sample);
+                        cx.notify();
+                    }
                 })
                 .ok();
             }
