@@ -41,6 +41,12 @@
       "old": "d355485d639aa3bfb61848748915ce8b7a868828",
       "new": "7593150410f3f47402e47caef0b58718535856ee",
       "reason": "consistency: mock the git open the diff tab makes; read the empty icon's size as width"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
+      "new": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
+      "reason": "selection-colour: matrix radios by id; the outline assertion stays web only, GPUI draws no outline"
     }
   ]
 }
