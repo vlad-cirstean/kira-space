@@ -13,9 +13,9 @@ use gpui::{
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
-    EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, PopoverPart,
-    RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope, RopeExt as _,
-    ShowCompletions, highlight_characters, set_popover_decorator,
+    EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, InputHighlighterFactory,
+    PopoverPart, RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope,
+    RopeExt as _, ShowCompletions, highlight_characters, set_popover_decorator,
 };
 use gpui_component::{ActiveTheme as _, Sizable as _, Size};
 use kira_ui::controls::DATA_FONT;
@@ -32,6 +32,7 @@ use crate::find::{FindQuery, Walk};
 use crate::find_panel::{self, FindHost as _, FindPanel, find_host, open_panel};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
+use crate::monaco;
 use kira_ui::forms::{Tint, tint_layer};
 
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
@@ -211,6 +212,7 @@ struct Probed {
     language: EditorLanguage,
     text: Rope,
     highlighter: SyntaxHighlighter,
+    marks: Vec<monaco::Mark>,
 }
 
 impl Probed {
@@ -228,15 +230,24 @@ impl Probed {
                 };
                 crate::reparse(&mut highlighter, text);
                 // The library shapes lines past the view too, a restored scroll's among them.
-                kira_ui::mark::painted(&text.to_string());
+                let whole = text.to_string();
+                kira_ui::mark::painted(&whole);
                 Self {
                     language,
                     text: text.clone(),
                     highlighter,
+                    marks: monaco::marks(language, &whole),
                 }
             }
         };
         slot.insert(held)
+    }
+}
+
+fn factory(language: EditorLanguage) -> InputHighlighterFactory {
+    match language {
+        EditorLanguage::Redis => highlight::redis_factory(),
+        _ => monaco::factory(language),
     }
 }
 
@@ -314,9 +325,7 @@ impl Editor {
                 .default_value(text)
         });
         let found = state.update(cx, |state, cx| {
-            if language == EditorLanguage::Redis {
-                state.set_highlighter_factory(highlight::redis_factory(), cx);
-            }
+            state.set_highlighter_factory(factory(language), cx);
             state.create_range_decorations_collection(Vec::new(), cx)
         });
         cx.new(|cx| {
@@ -488,9 +497,7 @@ impl Editor {
         self.options.language = language;
         self.state.update(cx, |state, cx| {
             state.set_highlighter(language.highlighter().name(), cx);
-            if language == EditorLanguage::Redis {
-                state.set_highlighter_factory(highlight::redis_factory(), cx);
-            }
+            state.set_highlighter_factory(factory(language), cx);
         });
         cx.notify();
     }
@@ -599,7 +606,7 @@ impl Editor {
                 let theme = cx.theme().highlight_theme.clone();
                 let all = match language {
                     EditorLanguage::Redis => highlight::redis_styles(&text.to_string(), &*theme),
-                    _ => parsed.highlighter.styles(&visible, &*theme),
+                    _ => monaco::lay(parsed.highlighter.styles(&visible, &*theme), &parsed.marks),
                 };
                 for row in rows {
                     let start = text.line_start_offset(row);

@@ -573,9 +573,10 @@ The web's magenta `sum` and grey `*`, `=`, `NOT NULL` are Monaco `vs-dark` base 
 (`inherit: true`). The gold brackets are Monaco's bracket pair colourisation. None of these colours is a
 `--kira-syntax-*` token. Choose one:
 
-- Web adds `predefined.sql` and `operator.sql` rules from the tokens and turns bracket pair colours off.
-  GPUI then needs no change for these.
-- GPUI copies Monaco: new colour tokens, and bracket pair colouring in `kira-editor`.
+Owner decided: GPUI copies Monaco. Done: `kira-editor` `monaco.rs` lays `predefined.sql`, `operator.sql` and
+bracket pair colours over the grammar's, in editors, diffs and read-only code; the colours are
+`kira_ui::tokens::monaco`. Both apps have a dark theme alone, so there are no light values. As on the web,
+SQL, JavaScript, YAML and Markdown colour brackets; JSON, XML, Mongo, Redis and plain text do not.
 
 ### kira-data: what the shared list blocks still lack
 
