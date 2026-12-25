@@ -13,8 +13,9 @@ use kira_core::text::t;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone,
-    action_button, alert, badge, empty_state, key_value_list, skeleton, status_dot,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, KeyValueColumns,
+    KeyValueDensity, Tone, action_button, alert, badge, empty_state, key_value_list, skeleton,
+    status_dot,
 };
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -30,6 +31,9 @@ use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
 use super::store::{Action, DetailTab, Docker, watch};
 use super::{published_ports, short_id, state_tone};
+
+/// Half of the web overview's two column breakpoint of 768 px, less the gap.
+const COLUMN_MIN: f32 = 378.0;
 
 pub(super) struct ContainerView {
     store: Entity<Docker>,
@@ -321,11 +325,11 @@ impl ContainerView {
             .into_iter()
             .map(|(label, value)| (t(cx, label, &[]), value))
             .collect();
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4)).child(section(
+        let details = section(
             t(cx, common::DETAILS_TITLE, &[]),
             key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts),
-        ));
-
+        );
+        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).min_w_0();
         if !c.ports.is_empty() {
             let lines = c.ports.iter().map(|p| {
                 let public = (p.public_port > 0).then(|| {
@@ -399,9 +403,26 @@ impl ContainerView {
         if c.ports.is_empty() && detail.network_attachments.is_empty() && detail.mounts.is_empty() {
             body = body.child(mark(
                 "docker-overview-bare",
-                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[])),
+                muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[]))
+                    .text_scale(TextSize::Md)
+                    .px(px(lengths::S_2)),
             ));
         }
+        // Two columns while each keeps half the web's 768 px breakpoint, else one.
+        let columns = div()
+            .flex()
+            .flex_wrap()
+            .items_start()
+            .gap(px(lengths::S_5))
+            .child(
+                div()
+                    .flex_1()
+                    .flex_basis(px(COLUMN_MIN))
+                    .min_w_0()
+                    .child(details),
+            )
+            .child(body.flex_1().flex_basis(px(COLUMN_MIN)));
+        let mut body = div().flex().flex_col().gap(px(lengths::S_5)).child(columns);
         if !detail.env.is_empty() {
             let rows: Vec<AnyElement> = detail
                 .env
@@ -411,7 +432,11 @@ impl ContainerView {
                 .collect();
             body = body.child(section(
                 t(cx, common::FIELD_ENVIRONMENT_LABEL, &[]),
-                div().flex().flex_col().children(rows),
+                div()
+                    .flex()
+                    .flex_col()
+                    .font_family(DATA_FONT)
+                    .children(rows),
             ));
         }
         if !detail.labels.is_empty() {
@@ -473,7 +498,7 @@ impl ContainerView {
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .child(muted(format!("{key}=")))
+                .child(muted(format!("{key}=")).text_scale(TextSize::Md))
                 .child(
                     div()
                         .flex_1()
@@ -551,7 +576,7 @@ fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Di
         .id(testid)
         .size_full()
         .overflow_y_scroll()
-        .p(px(lengths::S_4))
+        .p(px(lengths::S_5))
         .child(body)
 }
 

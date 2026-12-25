@@ -20,7 +20,7 @@ use crate::doc_list::ListState;
 use crate::field_sample::FieldSample;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
 };
 use kira_core::commands::{Commands, Registration};
 use kira_core::layout::LayoutStore;
@@ -38,8 +38,9 @@ use kira_core::shortcuts::chord;
 use kira_studio::sql::{Formatted, SqlDialect, split_statements, statement_at_offset};
 use kira_studio::view_op::Status;
 use kira_studio::{Connections, path};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::tokens::lengths;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
@@ -480,6 +481,8 @@ impl ConsoleView {
         let button = |id: &'static str, icon: &'static str| {
             action_button(id).icon(icon).variant(ButtonVariant::Toolbar)
         };
+        let icon_button =
+            |id: &'static str, icon: &'static str| button(id, icon).size(ButtonSize::KiraIcon);
         let running = self.run.status() == Status::Loading;
         let formats = self.kind == "mongodb" || SqlDialect::of_kind(&self.kind).is_some();
         let typed = !self.typed(cx).trim().is_empty();
@@ -493,17 +496,17 @@ impl ConsoleView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
-            .py_1()
+            .min_h(px(lengths::BAR_H))
             .child(
-                button("console-refresh", "refresh")
+                icon_button("console-refresh", "refresh")
                     .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
                     .disabled(connected || self.starting)
                     .on_press(press(|view, _, cx| view.reconnect(cx))),
             )
             .child(
-                button("console-stop", "debug-stop")
+                icon_button("console-stop", "debug-stop")
                     .tooltip(tooltip_card(say(common::ACTION_STOP_LABEL, cx)))
                     .disabled(!running)
                     .on_press(press(|view, _, cx| view.stop(cx))),
@@ -557,7 +560,7 @@ impl ConsoleView {
                     .on_press(press(|view, _, cx| view.explain(cx)))
             }))
             .child(
-                button("console-new-result-toggle", "layers")
+                icon_button("console-new-result-toggle", "layers")
                     .tooltip(tooltip_card(say(new_set, cx)))
                     .pressed(!self.new_result_set)
                     .on_press(press(|view, _, cx| {
@@ -569,7 +572,7 @@ impl ConsoleView {
             )
             .children((!self.plan_shown()).then(|| {
                 let tip = say(studio::CONSOLE_FIND_IN_RESULT_LABEL, cx);
-                button("console-search", "search")
+                icon_button("console-search", "search")
                     .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ViewFind, cx)))
                     .pressed(self.find.open)
                     .on_press(press(|view, window, cx| {
@@ -640,10 +643,16 @@ impl Render for ConsoleView {
             || say(studio::CONSOLE_TARGET_FALLBACK_LABEL, cx),
             |(_, name)| name.into(),
         );
-        let head = div()
-            .px_2()
-            .py_1()
-            .child(mark("console-target", div().child(text(target))));
+        let title = view::Title::new("console-target", target);
+        let head = view::view_head(
+            &self.connection_id,
+            &self.path,
+            "terminal",
+            title,
+            Vec::new(),
+            Vec::new(),
+            cx,
+        );
         // The view's chords are bound in this context.
         let mut root = div()
             .key_context("KiraView")

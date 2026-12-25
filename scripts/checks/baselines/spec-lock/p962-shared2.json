@@ -11,6 +11,18 @@
       "old": "e6404c6a42d6abd1a982c3bdaff27c84936df3c2",
       "new": "8c13067c6d6567ce9d15d4efa212e159afdc6d71",
       "reason": "GPUI draws scroll thumbs: the nested case runs there on two real scrollers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "aafb04ad0517c3a55fdcd3793dcfb3631ea53fa2",
+      "new": "e78b5674cd6a97f623af67063bd4f38db8149979",
+      "reason": "GPUI selectOption clicks the marked list row instead of throwing; surface exports its option type helper"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "e6f6697c96507de258c6f09b36956c87a5d2f987",
+      "new": "ac24a1fbc8b5eaa72039edab3f40712351afc2a9",
+      "reason": "GPUI selectOption clicks the marked list row instead of throwing; surface exports its option type helper"
     }
   ]
 }

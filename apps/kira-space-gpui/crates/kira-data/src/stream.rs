@@ -480,8 +480,7 @@ impl StreamView {
             .path
             .split_once(':')
             .map_or(self.path.as_str(), |p| p.1);
-        let target = mark("stream-target", div().child(text(name.to_owned())));
-        let mut rest = vec![target.into_any_element()];
+        let mut actions = Vec::new();
         let hidden = self
             .shown
             .as_ref()
@@ -496,9 +495,20 @@ impl StreamView {
             let time = say_with(format::DURATION_SECONDS_COMPACT, &seconds, cx);
             let label = say_with(message, &[("time", time.as_str().into())], cx);
             let chip = badge("stream-visibility-badge").label(label);
-            rest.push(mark("stream-visibility-timeout", div().child(chip)).into_any_element());
+            actions.push(mark("stream-visibility-timeout", div().child(chip)).into_any_element());
         }
-        view::view_head(&self.connection_id, name, "broadcast", rest, cx)
+        let tail = kira_studio::path::tail(&self.path).map(|(_, tail)| tail);
+        let title =
+            view::Title::new("stream-target", tail.unwrap_or_else(|| name.to_owned())).prefixed();
+        view::view_head(
+            &self.connection_id,
+            name,
+            "broadcast",
+            title,
+            Vec::new(),
+            actions,
+            cx,
+        )
     }
 
     /// What a poll does to the queue's other consumers.

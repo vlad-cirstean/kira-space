@@ -782,7 +782,7 @@ impl Render for DataView {
             .relative()
             .flex_1()
             .min_h_0()
-            .child(self.grid.clone())
+            .child(crate::result_grid::framed(&self.grid, cx))
             .children(self.no_matches(cx));
         let grid = mark("data-grid", grid).into_any_element();
         let selected = self.selected_cell(cx);

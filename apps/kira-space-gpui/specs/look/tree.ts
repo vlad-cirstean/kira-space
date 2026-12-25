@@ -84,6 +84,8 @@ const veiled = (under: string, veil: string[] | undefined): string =>
 const ROLES: Record<string, string> = {
   [FONT_FAMILIES.ui]: 'ui',
   [FONT_FAMILIES.data]: 'data',
+  // The data font the appearance setting names; the web capture draws it as the data face.
+  Menlo: 'data',
 };
 
 const relative = (rect: Rect, origin: Rect): Rect => ({

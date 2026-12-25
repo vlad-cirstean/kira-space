@@ -907,6 +907,13 @@ pub enum SelectSize {
     KiraLg,
 }
 
+/// A row of an open list, marked so a spec can click it by value or label.
+fn select_row(value: &SharedString, label: &SharedString) -> impl IntoElement {
+    mark("select-row", div().child(text(label.clone())))
+        .data("value", value.clone())
+        .data("label", label.clone())
+}
+
 /// One choice of a select; its trigger and rows draw marked text so a spec can read them.
 #[derive(Clone)]
 pub struct Choice(pub SharedString);
@@ -923,7 +930,7 @@ impl gpui_component::searchable_list::SearchableListItem for Choice {
     }
 
     fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        text(self.0.clone())
+        select_row(&self.0, &self.0)
     }
 
     fn value(&self) -> &Self::Value {
@@ -951,7 +958,7 @@ impl gpui_component::searchable_list::SearchableListItem for Pick {
     }
 
     fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        text(self.label.clone())
+        select_row(&self.value, &self.label)
     }
 
     fn value(&self) -> &Self::Value {

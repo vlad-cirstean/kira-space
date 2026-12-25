@@ -6,16 +6,16 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Div, Entity, EventEmitter,
-    Focusable as _, Global, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
-    ParentElement as _, Pixels, Render, Role, SharedString, Styled as _, Subscription, TextAlign,
-    TextRun, Window, actions, canvas, div, point, px,
+    Focusable as _, Global, HighlightStyle, InteractiveElement as _, IntoElement, KeyBinding,
+    KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
+    Subscription, TextAlign, TextRun, Window, actions, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
 use gpui_component::input::{
-    EditorState, Enter, Escape, IndentInline, InputEvent, PopoverPart, RangeDecoration,
-    RangeDecorationCollection, RangeDecorationStyle, Redo, RopeExt as _, ShowCompletions,
-    set_popover_decorator,
+    EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, PopoverPart,
+    RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, RopeExt as _,
+    ShowCompletions, set_popover_decorator,
 };
 use kira_ui::mark::mark;
 use kira_ui::search_match;
@@ -55,6 +55,8 @@ impl Global for Keys {}
 
 /// Space between a line's end and its blame.
 const BLAME_GAP: Pixels = px(24.);
+/// Between a line number and its line, as on web.
+const GUTTER_GAP: Pixels = px(10.);
 
 /// Find, comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new`
 /// reads no `secondary-`.
@@ -63,6 +65,35 @@ const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
 } else {
     ["ctrl-f", "ctrl-/", "ctrl-d", "ctrl-shift-z"]
 };
+
+/// Monaco's gutter: the numbers end five characters from the edge and the text starts
+/// `GUTTER_GAP` after them. The library adds its own inset before the column.
+fn gutter(window: &Window, cx: &App) -> GutterStyle {
+    const INSET: Pixels = px(6.);
+    let text = window.text_system();
+    let font = gpui::font(cx.theme().mono_font_family.clone());
+    let digit = text.layout_width(text.resolve_font(&font), cx.theme().mono_font_size, '0');
+    GutterStyle::default()
+        .with_gap(GUTTER_GAP)
+        .with_min_number_width(digit * 5. - INSET)
+}
+
+/// The runs of `all` over the line of `len` bytes at `start`, from the line's own start.
+fn line_runs(
+    all: &[(Range<usize>, HighlightStyle)],
+    start: usize,
+    len: usize,
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    let first = all.partition_point(|(range, _)| range.end <= start);
+    all[first..]
+        .iter()
+        .take_while(|(range, _)| range.start < start + len)
+        .map(|(range, style)| {
+            let from = range.start.max(start) - start;
+            (from..range.end.min(start + len) - start, *style)
+        })
+        .collect()
+}
 
 /// `range` cut at each line break.
 fn per_line(text: &str, range: Range<usize>) -> impl Iterator<Item = Range<usize>> {
@@ -184,6 +215,9 @@ pub struct Editor {
     found: RangeDecorationCollection,
     blame: Option<SharedString>,
     tints: Option<Tints>,
+    /// The web's repository file viewer keeps Monaco's line highlight and folding.
+    file_viewer: bool,
+    line_numbers: bool,
     _subscriptions: [Subscription; 2],
 }
 
@@ -227,6 +261,7 @@ impl Editor {
                 .language(language.highlighter().name())
                 .searchable(false)
                 .auto_close(auto_close)
+                .folding(false)
                 .soft_wrap(wrap)
                 .default_value(text)
         });
@@ -260,6 +295,8 @@ impl Editor {
                 found,
                 blame: None,
                 tints: None,
+                file_viewer: false,
+                line_numbers: true,
                 _subscriptions: [changes, moves],
             }
         })
@@ -425,8 +462,9 @@ impl Editor {
         let (matches, current) = (self.walk.matches.clone(), self.walk.current);
         let problems = self.problems.clone();
         let language = self.options.language;
+        let numbered = self.line_numbers;
         canvas(
-            move |_, window, cx| {
+            move |area: Bounds<Pixels>, window, cx| {
                 let font = cx.theme().mono_font_family.clone();
                 let size = cx.theme().mono_font_size;
                 let text = state.read(cx).text().clone();
@@ -436,6 +474,8 @@ impl Editor {
                 kira_ui::mark::painted("0123456789");
                 let pitch: String = (' '..='~').flat_map(|c| [c, 'W', c, 'i']).collect();
                 kira_ui::mark::painted(&pitch);
+                // The painted lines take their colours from the whole document.
+                let all = language.highlights(&text.to_string(), cx);
                 for row in 0..text.lines_len() {
                     let start = text.line_start_offset(row);
                     let line = text.slice_line(row).to_string();
@@ -445,7 +485,7 @@ impl Editor {
                         kira_ui::mark::painted(&line);
                         continue;
                     };
-                    let colours = language.highlights(&line, cx);
+                    let colours = line_runs(&all, start, line.len());
                     let line = unpainted(div())
                         .font_family(font.clone())
                         .text_size(size)
@@ -458,8 +498,24 @@ impl Editor {
                                 .mark_highlights("editor-token"),
                         );
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
-                    // The gutter's number, which the library paints too.
-                    kira_ui::mark::painted(&(row + 1).to_string());
+                    // The gutter's number, which the library paints and records nowhere. It ends
+                    // `GUTTER_GAP` short of the text.
+                    let width = (at.origin.x - area.origin.x - GUTTER_GAP).max(px(0.));
+                    let number = unpainted(div())
+                        .flex()
+                        .justify_end()
+                        .font_family(font.clone())
+                        .text_size(size)
+                        .w(width)
+                        .h(at.size.height)
+                        .text_color(kira_ui::mark::unseen())
+                        .child(kira_ui::mark::text((row + 1).to_string()));
+                    if numbered {
+                        shown.push((
+                            point(area.origin.x, at.origin.y),
+                            mark("editor-line-numbers", number).into_any_element(),
+                        ));
+                    }
                 }
                 for (at, range) in matches.iter().enumerate() {
                     let Some(found) = state.read(cx).range_to_bounds(range) else {
@@ -506,6 +562,21 @@ impl Editor {
         self.state.update(cx, |state, _| {
             state.lsp_mut().hover_provider = Some(Rc::new(Hoverer(source)));
         });
+    }
+
+    /// The repository's file viewer: the caret's line is filled and blocks fold.
+    pub fn set_file_viewer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.file_viewer = true;
+        self.state
+            .update(cx, |state, cx| state.set_folding(true, window, cx));
+        cx.notify();
+    }
+
+    pub(crate) fn hide_line_numbers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.line_numbers = false;
+        self.state
+            .update(cx, |state, cx| state.set_line_number(false, window, cx));
+        cx.notify();
     }
 
     pub fn set_tints(&mut self, tints: Tints, cx: &mut Context<Self>) {
@@ -780,9 +851,11 @@ impl Editor {
 }
 
 impl Render for Editor {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let input = gpui_component::input::Editor::new(&self.state)
             .readonly(self.options.readonly)
+            .active_line(self.file_viewer)
+            .gutter_style(gutter(window, cx))
             .h(gpui::relative(1.))
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);

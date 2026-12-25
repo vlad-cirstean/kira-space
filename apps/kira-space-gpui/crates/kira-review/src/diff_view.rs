@@ -147,12 +147,10 @@ impl DiffPane {
                     soft_wrap: false,
                     auto_close: false,
                 };
-                State::Deleted(Editor::new(
-                    options,
-                    gpui::SharedString::from(diff.head.text.clone()),
-                    window,
-                    cx,
-                ))
+                let text = gpui::SharedString::from(diff.head.text.clone());
+                let editor = Editor::new(options, text, window, cx);
+                editor.update(cx, |editor, cx| editor.set_file_viewer(window, cx));
+                State::Deleted(editor)
             }
             _ => {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());

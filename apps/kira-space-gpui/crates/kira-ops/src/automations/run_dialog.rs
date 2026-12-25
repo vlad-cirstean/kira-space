@@ -4,10 +4,12 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
+    px,
 };
-use gpui_component::input::{InputEvent, TextareaState};
+use gpui_component::input::{Enter, InputEvent, TextareaState};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, guarded};
@@ -37,6 +39,19 @@ const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 struct OneOff {
     state: Entity<TextareaState>,
     _subscription: Subscription,
+}
+
+/// Mod+Enter starts from whatever holds the focus.
+fn submit_on_chord(
+    dialog: WeakEntity<RunDialog>,
+) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + Clone + 'static {
+    move |event, _, cx| {
+        let key = &event.keystroke;
+        if key.modifiers.secondary(cx) && key.key == "enter" && !event.is_held {
+            cx.stop_propagation();
+            dialog.update(cx, |this, cx| this.start(cx)).ok();
+        }
+    }
 }
 
 pub(crate) struct RunDialog {
@@ -458,19 +473,36 @@ impl Render for RunDialog {
                 d.body(div().child(text(t(cx, common::SMART_LABEL, &[]))))
             });
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
+        let submit = submit_on_chord(cx.weak_entity());
         for child in body {
-            surface = surface.body(child);
+            let enter = cx.weak_entity();
+            surface = surface.body(
+                div()
+                    .flex()
+                    .flex_col()
+                    .capture_action(move |action: &Enter, _, cx| {
+                        if action.secondary {
+                            cx.stop_propagation();
+                            enter.update(cx, |this, cx| this.start(cx)).ok();
+                        }
+                    })
+                    .on_key_down(submit.clone())
+                    .child(child),
+            );
         }
         surface.footer(
-            action_button("run-start")
-                .label(t(cx, common::ACTION_RUN_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(!self.can_start(cx))
-                .pending(self.starting)
-                .on_press(move |_, cx| {
-                    run.update(cx, |this, cx| this.start(cx)).ok();
-                }),
+            div().on_key_down(submit).child(
+                action_button("run-start")
+                    .label(t(cx, common::ACTION_RUN_LABEL, &[]))
+                    .variant(ButtonVariant::DialogPrimary)
+                    .size(ButtonSize::KiraLg)
+                    .shortcut(chord(ShortcutId::FormSubmit, cx))
+                    .disabled(!self.can_start(cx))
+                    .pending(self.starting)
+                    .on_press(move |_, cx| {
+                        run.update(cx, |this, cx| this.start(cx)).ok();
+                    }),
+            ),
         )
     }
 }

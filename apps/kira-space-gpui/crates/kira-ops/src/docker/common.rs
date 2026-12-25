@@ -48,6 +48,15 @@ pub(super) fn row_height(cx: &App) -> Pixels {
     .double_row_height()
 }
 
+/// The height of a one-line row.
+pub(super) fn line_height(cx: &App) -> Pixels {
+    match SettingsStore::get(cx).appearance.row_density.as_str() {
+        "compact" => Density::Compact,
+        _ => Density::Comfortable,
+    }
+    .row_height()
+}
+
 pub(super) fn group_key(project: &str) -> String {
     format!("g:{project}")
 }
@@ -406,19 +415,9 @@ pub(super) fn measured_section(
         })
     });
     let has_data = section.body.is_some();
-    let mut head = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
-        .child(
-            div()
-                .text_scale(TextSize::Md)
-                .font_weight(gpui::FontWeight::MEDIUM)
-                .child(text(section.title)),
-        )
-        .child(div().flex_1());
+    let mut actions = div().flex().items_center().gap(px(lengths::S_2));
     if let Some(age) = age {
-        head = head.child(mark(
+        actions = actions.child(mark(
             format!("{id}-taken"),
             div()
                 .text_scale(TextSize::Xs)
@@ -428,13 +427,13 @@ pub(super) fn measured_section(
     }
     if has_data {
         let measure = measure.clone();
-        head = head.child(
+        actions = actions.child(
             icon_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
                 .pending(section.measuring)
                 .on_press(move |window, cx| measure(window, cx)),
         );
     }
-    let mut out = div().flex().flex_col().gap(px(lengths::S_2)).child(head);
+    let mut out = div().flex().flex_col().gap(px(lengths::S_4));
     if let Some(error) = section.error {
         let slot = if has_data { "alert" } else { "inline-state" };
         let shown = if has_data {
@@ -476,7 +475,8 @@ pub(super) fn measured_section(
                 ),
         );
     }
-    mark(id, out).into_any_element()
+    let card = titled(section.title, Some(actions.into_any_element()), out);
+    mark(id, div().child(card)).into_any_element()
 }
 
 /// One focus handle per row of a list, so a row itself holds the keyboard.
@@ -550,19 +550,35 @@ pub(super) fn action_label(action: super::store::Action, cx: &App) -> String {
 
 /// A titled block of a detail pane.
 pub(super) fn section(title: String, body: impl IntoElement) -> AnyElement {
-    card(CardVariant::Section)
+    titled(title, None, body)
+}
+
+fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) -> AnyElement {
+    let head = div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::CONTROL_H))
+        .px(px(lengths::S_5))
         .child(
             div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
-                .p(px(lengths::S_4))
-                .child(
-                    div()
-                        .font_weight(gpui::FontWeight::MEDIUM)
-                        .child(text(title)),
-                )
-                .child(body),
+                .flex_1()
+                .min_w_0()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(text(title)),
+        )
+        .when_some(actions, gpui::ParentElement::child);
+    card(CardVariant::Section)
+        .child(
+            div().flex().flex_col().child(head).child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_4))
+                    .p(px(lengths::S_5))
+                    .child(body),
+            ),
         )
         .into_any_element()
 }

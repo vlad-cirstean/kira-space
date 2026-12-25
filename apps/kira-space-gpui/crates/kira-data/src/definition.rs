@@ -32,7 +32,7 @@ use serde_json::json;
 
 use crate::run_state::{observe_ops, run_state};
 use crate::text_find::{self, TextFind, TextFindHost};
-use crate::view::{self, node_kind_label, patch_tab, say, view_head};
+use crate::view::{self, Title, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::tree::reveal_menu;
 
@@ -299,8 +299,8 @@ impl DefinitionView {
 
     fn head(&self, cx: &App) -> AnyElement {
         let mut rest = Vec::new();
-        if let Some((kind, name)) = path::tail(&self.path) {
-            rest.push(mark("definition-target", div().child(text(name))).into_any_element());
+        let target = path::tail(&self.path);
+        if let Some((kind, _)) = target {
             rest.push(
                 badge("definition-kind-badge")
                     .label(node_kind_label(kind, cx))
@@ -319,10 +319,21 @@ impl DefinitionView {
         rest.push(
             badge("definition-read-only-badge")
                 .variant(BadgeVariant::Default)
+                .icon("lock")
                 .label(say(read_only, cx))
                 .into_any_element(),
         );
-        view_head(&self.connection_id, &self.path, "code", rest, cx)
+        let name = target.map_or_else(|| self.path.clone(), |(_, name)| name.to_owned());
+        let title = Title::new("definition-target", name).prefixed();
+        view_head(
+            &self.connection_id,
+            &self.path,
+            "code",
+            title,
+            rest,
+            Vec::new(),
+            cx,
+        )
     }
 
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -332,6 +343,7 @@ impl DefinitionView {
             action_button("definition-refresh")
                 .icon("refresh")
                 .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::KiraIcon)
                 .name(say(common::ACTION_REFRESH_LABEL, cx))
                 .tooltip(
                     tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
@@ -376,6 +388,7 @@ impl DefinitionView {
             action_button("definition-search-toggle")
                 .icon("search")
                 .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::KiraIcon)
                 .name(say(common::ACTION_SEARCH_LABEL, cx))
                 .tooltip(
                     tooltip_card(say(search_tip, cx)).shortcut(chord(ShortcutId::ViewFind, cx)),
@@ -389,7 +402,7 @@ impl DefinitionView {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
             .min_h(px(28.0))
             .child(refresh)
