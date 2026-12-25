@@ -294,23 +294,12 @@ impl ActionButton {
         self
     }
 
+    press_methods!();
+
     /// The chord text shown after the label.
     #[must_use]
     pub fn shortcut(mut self, chord: impl Into<Chord>) -> Self {
         self.shortcut = Some(chord.into());
-        self
-    }
-
-    #[must_use]
-    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_press = Some(std::rc::Rc::new(press));
-        self
-    }
-
-    /// Keys the focus handle by `key` instead of the test id, for buttons that repeat a test id.
-    #[must_use]
-    pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
-        self.focus_key = Some(key.into());
         self
     }
 
@@ -339,13 +328,6 @@ impl ActionButton {
     #[must_use]
     pub fn content(mut self, content: impl IntoElement) -> Self {
         self.content = Some(content.into_any_element());
-        self
-    }
-
-    /// A `data-*` value a spec reads.
-    #[must_use]
-    pub fn data(mut self, name: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
-        self.data.push((name.into(), value.into()));
         self
     }
 

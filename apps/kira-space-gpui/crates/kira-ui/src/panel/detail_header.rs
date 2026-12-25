@@ -55,6 +55,8 @@ pub fn detail_header(
 }
 
 impl DetailHeader {
+    push_methods!(meta => meta, action => actions, description => description);
+
     #[must_use]
     pub fn title_testid(mut self, testid: impl Into<SharedString>) -> Self {
         self.title_testid = Some(testid.into());
@@ -85,24 +87,6 @@ impl DetailHeader {
     #[must_use]
     pub fn eyebrow(mut self, item: impl IntoElement) -> Self {
         self.eyebrow = Some(item.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn meta(mut self, item: impl IntoElement) -> Self {
-        self.meta.push(item.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn action(mut self, action: impl IntoElement) -> Self {
-        self.actions.push(action.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn description(mut self, item: impl IntoElement) -> Self {
-        self.description.push(item.into_any_element());
         self
     }
 

@@ -44,23 +44,8 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
 }
 
 impl ItemRow {
-    #[must_use]
-    pub fn leading(mut self, item: impl IntoElement) -> Self {
-        self.leading.push(item.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn meta(mut self, item: impl IntoElement) -> Self {
-        self.meta.push(item.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn action(mut self, action: impl IntoElement) -> Self {
-        self.actions.push(action.into_any_element());
-        self
-    }
+    push_methods!(leading => leading, meta => meta, action => actions);
+    press_methods!();
 
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
@@ -72,26 +57,6 @@ impl ItemRow {
     #[must_use]
     pub fn fill(mut self) -> Self {
         self.fill = true;
-        self
-    }
-
-    #[must_use]
-    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_press = Some(std::rc::Rc::new(press));
-        self
-    }
-
-    /// Keys the focus handle by `key` instead of the test id, for rows that repeat a test id.
-    #[must_use]
-    pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
-        self.focus_key = Some(key.into());
-        self
-    }
-
-    /// A `data-*` value a spec reads.
-    #[must_use]
-    pub fn data(mut self, name: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
-        self.data.push((name.into(), value.into()));
         self
     }
 }
