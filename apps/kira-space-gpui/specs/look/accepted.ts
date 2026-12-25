@@ -117,8 +117,8 @@ export const ACCEPTED: Accepted[] = [
     reason: 'the source badges and the search glyph the web specs reach by class; both draw them',
   },
   {
-    state: /^api-grpc-response--http-response-diff$/,
-    testid: /^(http-diff-header-table|table-header|table-head|table-cell)$/,
+    state: /^(api-grpc-response--http-response-diff|definition-view--definition-structure)$/,
+    testid: /^(http-diff-header-table|definition-[a-z]+-table|table-header|table-head|table-cell)$/,
     web: /^no$/,
     gpui: /^yes$/,
     prop: /^present$/,
