@@ -65,6 +65,12 @@
       "old": "d77107f604cb806017620767df7ced4cff2010e3",
       "new": "e3c8b8758c1881129e0a7416b4f060444bd0be92",
       "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-repos.spec.ts",
+      "old": "f19e8c2c72dd522a5ad28986ff933b4d39502891",
+      "new": "bd8bfcdf889a2d28735551b450f88e2884935b7a",
+      "reason": "repos: tab selection read as aria-selected, folder hide answered by its contract"
     }
   ]
 }
