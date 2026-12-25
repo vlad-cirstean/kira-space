@@ -5,6 +5,8 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
@@ -52,7 +54,7 @@ impl PlanView {
         let section = section(heading)
             .child(mark(
                 "ade-main-sessions",
-                div().flex().flex_col().gap_0p5().children(rows),
+                div().flex().flex_col().gap_by(Space::S1).children(rows),
             ))
             .children(all);
         Some(section.into_any_element())
@@ -77,12 +79,12 @@ impl PlanView {
             .flex_col()
             .w_full()
             .min_w_0()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap_1p5()
+                    .gap_by(Space::S3)
                     .child(activity_icon(activity_kind(session)))
                     .child(
                         mark(

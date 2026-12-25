@@ -12,6 +12,9 @@ use kira_ui::controls::{
     action_button, alert, badge, key_value_list,
 };
 use kira_ui::overlay::point_popover;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{AckSandboxDenialArgs, Board, Task};
@@ -171,7 +174,7 @@ impl PlanView {
             let body = div()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .gap_by(Space::S2)
                 .child(text(line))
                 .child(muted(relative(denial.at, cx)));
             mark("ade-sandbox-denial", alert(AlertVariant::Warn).child(body))
@@ -206,8 +209,8 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_col()
-            .gap_2()
-            .p_2()
+            .gap_by(Space::S4)
+            .pad(Space::S4)
             .children(denial)
             .child(key_value_list(
                 KeyValueDensity::Compact,
@@ -221,7 +224,7 @@ impl PlanView {
         let view = cx.entity();
         Some(
             point_popover("ade-sandbox-popover", at)
-                .width(320.)
+                .width(f32::from(Width::W80.px()))
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         this.sandbox_popover_at = None;

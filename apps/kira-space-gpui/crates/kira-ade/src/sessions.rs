@@ -1,5 +1,6 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
+use kira_ui::scale::{Dot, Space, Width};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -7,7 +8,7 @@ use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, Pixels, Point, SharedString,
     StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
@@ -107,10 +108,10 @@ pub(crate) fn by_recent(sessions: &mut [Session]) {
 }
 
 pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
-    let dot = |colour: gpui::Hsla| div().size(px(8.)).rounded_full().bg(colour);
-    let badge = |letter: &'static str| {
+    let dot = |colour: gpui::Hsla| div().size(Dot::Md.px()).rounded_full().bg(colour);
+    let letter_dot = |letter: &'static str| {
         div()
-            .size(px(12.))
+            .size(Dot::Lg.px())
             .flex()
             .items_center()
             .justify_center()
@@ -119,23 +120,23 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
             .child(text(letter))
     };
     let drawn = match kind {
-        ActivityKind::Input => badge("!")
+        ActivityKind::Input => letter_dot("!")
             .bg(colours::WARN.hsla())
             .text_color(colours::BG_CHROME.hsla()),
         ActivityKind::Working => dot(colours::OK.hsla()),
         ActivityKind::Unseen => dot(colours::INFO.hsla())
-            .border_1()
+            .framed()
             .border_color(colours::INFO.hsla()),
-        ActivityKind::Waiting => badge("z")
-            .border_2()
+        ActivityKind::Waiting => letter_dot("z")
+            .framed_thick()
             .border_color(colours::INFO.hsla())
             .text_color(colours::INFO.hsla()),
         ActivityKind::Idle => div()
-            .size(px(8.))
+            .size(Dot::Md.px())
             .rounded_full()
-            .border_2()
+            .framed_thick()
             .border_color(colours::FG_SUBTLE.hsla()),
-        ActivityKind::Stopped => div().size(px(6.)).bg(colours::FG_SUBTLE.hsla()),
+        ActivityKind::Stopped => div().size(Dot::Sm.px()).bg(colours::FG_SUBTLE.hsla()),
     };
     mark("ade-activity", div().flex_none().child(drawn)).data("activity", kind.name())
 }
@@ -300,9 +301,9 @@ impl PlanView {
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap_1()
-            .px_1()
-            .py_1()
+            .gap_by(Space::S2)
+            .pad_x(Space::S2)
+            .pad_y(Space::S2)
             .overflow_x_scroll();
         for session in running {
             let kind = activity_kind(session);
@@ -334,7 +335,7 @@ impl PlanView {
                 div()
                     .flex()
                     .items_center()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .child(activity_icon(kind))
                     .child(div().truncate().child(text(name)))
                     .children(phones.contains(&session.terminal_id).then(|| {
@@ -366,7 +367,7 @@ impl PlanView {
             row = row.child(
                 div()
                     .flex_none()
-                    .max_w(px(220.))
+                    .max_wide(Width::W55)
                     .on_mouse_down(MouseButton::Right, move |event, window, cx| {
                         cx.stop_propagation();
                         session_menu(&view, &id, event.position, window, cx);
@@ -406,7 +407,7 @@ impl PlanView {
             div()
                 .flex()
                 .items_center()
-                .pr(px(6.))
+                .pr(Space::S3.px())
                 .bg(colours::BG_CHROME.hsla())
                 .children(strip)
                 .children(menu)
@@ -418,7 +419,7 @@ impl PlanView {
                 let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
                 tab = tab.child(mark(
                     "ade-sessions-empty",
-                    div().flex_1().p_3().child(empty_state(label)),
+                    div().flex_1().pad(Space::S5).child(empty_state(label)),
                 ));
             }
         }
@@ -442,7 +443,7 @@ impl PlanView {
             let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
             return mark(
                 "ade-sessions-empty",
-                div().flex_1().p_3().child(empty_state(label)),
+                div().flex_1().pad(Space::S5).child(empty_state(label)),
             )
             .into_any_element();
         }
@@ -517,8 +518,8 @@ impl PlanView {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap_2()
-            .p_3()
+            .gap_by(Space::S4)
+            .pad(Space::S5)
             .bg(colours::BG.hsla())
             .child(text(t(cx, space::ADE_TUI_CONTROLLED_LABEL, &device)));
         if !hold.connected {
@@ -577,8 +578,8 @@ impl PlanView {
             .flex()
             .flex_col()
             .items_start()
-            .gap_2()
-            .p_3()
+            .gap_by(Space::S4)
+            .pad(Space::S5)
             .child(show);
         if self.panel.sessions.missing == session.id {
             let hint = t(cx, space::ADE_TUI_MISSING_HINT, &[]);

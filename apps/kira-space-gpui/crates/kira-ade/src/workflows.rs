@@ -1,11 +1,12 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
+use kira_ui::scale::{Extent, Space, Width};
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
@@ -25,7 +26,7 @@ use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     FileNameArgs, ImportPlaybookArgs, NewPlaybookArgs, PlaybookEntry, PlaybookText,
@@ -244,11 +245,11 @@ impl Render for PlaybookPane {
         .child(text(t(cx, space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT, &[])));
         let editor = mark(
             "ade-wf-md",
-            div().h(px(288.)).child(self.doc.editor.clone()),
+            div().h(Extent::H72.px()).child(self.doc.editor.clone()),
         );
         let problem = self.error.as_ref().map(|e| {
             let body = div()
-                .font_family("JetBrains Mono")
+                .font_data()
                 .text_color(colours::ERROR.hsla())
                 .child(text(problem_text(e, cx)));
             mark("ade-wf-md-msg", body)
@@ -257,7 +258,7 @@ impl Render for PlaybookPane {
         let pane = div()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(bar)
             .child(editor)
             .children(problem)
@@ -265,8 +266,8 @@ impl Render for PlaybookPane {
         let column = div()
             .flex()
             .flex_col()
-            .gap_3()
-            .max_w(px(896.))
+            .gap_by(Space::S5)
+            .max_wide(Width::W224)
             .child(
                 div()
                     .flex()
@@ -429,7 +430,7 @@ impl WorkflowsPage {
             .flex()
             .w_full()
             .items_center()
-            .gap_1p5()
+            .gap_by(Space::S3)
             .child(
                 div()
                     .flex_1()
@@ -441,9 +442,9 @@ impl WorkflowsPage {
         let body = div()
             .flex()
             .flex_col()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .w_full()
-            .p_2()
+            .pad(Space::S4)
             .cursor_pointer()
             .child(head)
             .child(mark(
@@ -507,7 +508,7 @@ impl WorkflowsPage {
                 });
             let row = div()
                 .flex()
-                .gap_1p5()
+                .gap_by(Space::S3)
                 .child(
                     div()
                         .flex_1()
@@ -547,7 +548,7 @@ impl WorkflowsPage {
             .map(|(at, e)| self.row(at, e, current == Some(e.file_name.as_str()), cx))
             .collect();
         let section = div()
-            .px_1()
+            .pad_x(Space::S2)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(text(t(
@@ -556,8 +557,8 @@ impl WorkflowsPage {
                 &[],
             )));
         let intro = div()
-            .px_1()
-            .pt_3()
+            .pad_x(Space::S2)
+            .pt(Space::S5.px())
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_SUBTLE.hsla())
             .child(text(t(cx, space::ADE_WORKFLOWS_PAGE_INTRO_BODY, &[])));
@@ -567,8 +568,8 @@ impl WorkflowsPage {
             .overflow_y_scroll()
             .flex()
             .flex_col()
-            .gap_1()
-            .p_2()
+            .gap_by(Space::S2)
+            .pad(Space::S4)
             .children(import_row)
             .children(failure)
             .children(empty)
@@ -580,7 +581,10 @@ impl WorkflowsPage {
             .action(import)
             .action(new)
             .body(body);
-        mark("ade-wf-list", div().w(px(300.)).flex_none().child(pane))
+        mark(
+            "ade-wf-list",
+            div().wide(Width::W75).flex_none().child(pane),
+        )
     }
 }
 
@@ -627,7 +631,7 @@ impl Render for WorkflowsPage {
             .id("ade-wf-detail")
             .size_full()
             .overflow_y_scroll()
-            .p(px(lengths::S_3))
+            .pad(Space::S3)
             .children(self.pane.clone())
             .thumbs();
         let section = div()
@@ -640,7 +644,7 @@ impl Render for WorkflowsPage {
             div()
                 .flex()
                 .size_full()
-                .gap(px(2.))
+                .gap_by(Space::S1)
                 .child(list)
                 .child(section),
         )

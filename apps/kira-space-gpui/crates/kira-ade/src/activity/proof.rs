@@ -1,6 +1,8 @@
 //! A proof session in the task chain: its summary, then its steps, markdown drawn in place.
 
 use super::entry_card;
+use kira_ui::scale::{IconSize, Radius, Space};
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
@@ -105,7 +107,7 @@ impl ProofSteps {
         let state = slot.query.as_ref().map(|q| q.0.state(cx));
         let note = |words: String| {
             div()
-                .p_2()
+                .pad(Space::S4)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(words))
                 .into_any_element()
@@ -223,7 +225,7 @@ impl PlanView {
             .flex_none()
             .cursor_pointer()
             .text_color(colours::FG_MUTED.hsla())
-            .child(icon(chevron).size(13.));
+            .child(icon(chevron).sized(IconSize::Sm));
 
         let slug = proof.slug.clone();
         let task = task_id.to_string();
@@ -249,9 +251,9 @@ impl PlanView {
         let mut head = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(mark("ade-proof-toggle", toggle).focus(&focus))
-            .child(icon("beaker").size(12.))
+            .child(icon("beaker").sized(IconSize::Xs))
             .child(mark("ade-proof-open", div().min_w_0().child(open_proof)))
             .child(mark(
                 "ade-proof-path",
@@ -296,8 +298,8 @@ impl PlanView {
                     mark(
                         "ade-proof-markdown",
                         div()
-                            .rounded_sm()
-                            .border_1()
+                            .round(Radius::Sm)
+                            .framed()
                             .border_color(colours::BORDER.hsla())
                             .child(body),
                     )
@@ -308,7 +310,7 @@ impl PlanView {
                 };
                 mark("ade-proof-step", div().child(row)).data("view", step.view.clone())
             });
-            card = card.child(div().flex().flex_col().gap_1().children(steps));
+            card = card.child(div().flex().flex_col().gap_by(Space::S2).children(steps));
         }
         mark("ade-proof-entry", card)
             .data("kind", "proof")
@@ -341,8 +343,8 @@ impl PlanView {
         div()
             .flex()
             .items_start()
-            .gap_1p5()
-            .child(icon(view_icon(&step.view)).size(13.))
+            .gap_by(Space::S3)
+            .child(icon(view_icon(&step.view)).sized(IconSize::Sm))
             .child(
                 div()
                     .text_color(colours::FG_SUBTLE.hsla())

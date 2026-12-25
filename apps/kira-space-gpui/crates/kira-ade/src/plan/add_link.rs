@@ -14,6 +14,8 @@ use kira_query::{client, client::Keep, key::Key, query::Query};
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, colour_chip,
 };
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -187,12 +189,12 @@ impl PlanView {
                     this.create_task(String::new(), link.clone(), cx);
                 });
             });
-        Some(div().p_1().child(button).into_any_element())
+        Some(div().pad(Space::S2).child(button).into_any_element())
     }
 
     fn target_block(&self, cx: &mut Context<Self>) -> AnyElement {
         let muted = colours::FG_MUTED.hsla();
-        let block = div().flex().flex_col().gap_1().p_2();
+        let block = div().flex().flex_col().gap_by(Space::S2).pad(Space::S4);
         let Some(state) = self
             .add
             .as_ref()
@@ -244,7 +246,7 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(icon(if request.is_some() {
                 "git-pull-request"
             } else {
@@ -261,7 +263,7 @@ impl PlanView {
             .flex_row()
             .flex_wrap()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .text_color(muted)
             .when(request.is_some(), |facts| {
                 facts.child(branch_chip(target.branch.clone(), ChipVariant::Default))
@@ -294,7 +296,12 @@ impl PlanView {
         block
             .child(mark(
                 "ade-link-target",
-                div().flex().flex_col().gap_1().child(head).child(facts),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_by(Space::S2)
+                    .child(head)
+                    .child(facts),
             ))
             .children(on_task)
             .into_any_element()

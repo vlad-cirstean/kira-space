@@ -1,5 +1,6 @@
 //! The Sessions dropdown of a task: every session in scope, Running then Stopped, and Take over.
 
+use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -34,8 +35,6 @@ use crate::text::keyed;
 
 /// Rows from which the list offers a filter.
 const FILTER_FROM: usize = 6;
-const WIDTH: f32 = 480.0;
-const MAX_HEIGHT: f32 = 480.0;
 type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Default)]
@@ -124,7 +123,7 @@ impl PlanView {
         let content = div()
             .flex()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .when(attention, |row| {
                 row.child(mark(
                     "ade-sessions-menu-attention",
@@ -137,7 +136,7 @@ impl PlanView {
                     .variant(BadgeVariant::Count)
                     .label(count),
             )
-            .child(icon("chevron-down").size(13.0));
+            .child(icon("chevron-down").sized(IconSize::Sm));
         let view = cx.weak_entity();
         let task = task_id.to_string();
         let trigger = action_button("ade-sessions-menu-trigger")
@@ -198,7 +197,7 @@ impl PlanView {
         });
         let mut list = self
             .session_list(task_of_pick, &sessions, &query, cx)
-            .max_height(MAX_HEIGHT)
+            .max_height(SESSIONS_MENU_MAX_H)
             .on_query(move |query, _, cx| {
                 let query = query.to_string();
                 typed
@@ -218,10 +217,10 @@ impl PlanView {
             list = list.highlight(reveal);
         }
         let trigger = self.panel.sessions.menu.at.get();
-        let at = point(trigger.right() - px(WIDTH), trigger.bottom());
+        let at = point(trigger.right() - px(SESSIONS_MENU_W), trigger.bottom());
         Some(
             point_popover("ade-sessions-menu-popover", at)
-                .width(WIDTH)
+                .width(SESSIONS_MENU_W)
                 .flush(true)
                 .body_focus(true)
                 .on_close(move |window, cx| close(window, cx))
@@ -256,7 +255,7 @@ impl PlanView {
                 })
                 .ok();
             });
-        mark("ade-sessions-list", div().px(px(6.)).child(list)).into_any_element()
+        mark("ade-sessions-list", div().pad_x(Space::S3).child(list)).into_any_element()
     }
 
     /// Rows of `sessions` under `query`, grouped Running and Stopped when both show.
@@ -515,7 +514,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let head = div()
         .flex()
         .items_center()
-        .gap_1()
+        .gap_by(Space::S2)
         .child(activity_icon(row.kind))
         .child(
             div()
@@ -546,7 +545,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let meta = div()
         .flex()
         .items_center()
-        .gap_1()
+        .gap_by(Space::S2)
         .text_color(muted)
         .child(mark(
             "ade-sessions-row-state",
@@ -574,7 +573,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         }))
         .children(row.chip.map(|kind| crate::ops::chip(kind, cx)))
         .child(div().flex_1())
-        .children(row.pending.then(|| icon("loading").size(13.0)))
+        .children(row.pending.then(|| icon("loading").sized(IconSize::Sm)))
         .children((active && !row.pending).then(|| {
             mark(
                 "ade-sessions-row-hint",

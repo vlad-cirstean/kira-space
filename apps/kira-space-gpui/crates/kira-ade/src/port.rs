@@ -1,12 +1,14 @@
 //! Import from and Export to a provider's own user-level config, and the backups an export took.
 //! Secret values never reach this page: a slot shows its name and the mask.
 
+use kira_ui::scale::{Extent, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Div, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::behaviour::action::AsyncAction;
@@ -489,7 +491,7 @@ impl PortDialog {
                 let mut row = div()
                     .flex()
                     .items_center()
-                    .gap_2()
+                    .gap_by(Space::S4)
                     .child(data_line(source.path.clone()).flex_1().truncate());
                 if !source.exists {
                     let label = t(cx, space::ADE_PORT_MISSING_STATUS, &[]);
@@ -501,7 +503,7 @@ impl PortDialog {
                 }
                 row
             });
-            let list = column().gap_0p5().children(rows);
+            let list = column().gap_by(Space::S1).children(rows);
             parts.push(mark("ade-port-sources", list).into_any_element());
         }
         parts.extend(notes(&preview.notes));
@@ -519,7 +521,7 @@ impl PortDialog {
         let list = column()
             .id("ade-port-items-scroll")
             .flex_1()
-            .min_h(px(160.0))
+            .min_h(Extent::H40.px())
             .overflow_y_scroll()
             .track_scroll(&self.items_scroll)
             .children(rows)
@@ -560,12 +562,12 @@ impl PortDialog {
         let mut head = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(check)
             .child(data_line(id.clone()).flex_1().truncate());
         if picked && let Some((state, _)) = self.selects.get(&id) {
             let picks = mode_picks(&item.modes, cx);
-            head = head.child(div().w(px(140.0)).child(pick_select(
+            head = head.child(div().wide(Width::W35).child(pick_select(
                 format!("ade-port-mode-{id}"),
                 state,
                 t(cx, space::ADE_PORT_MODE_ARIA, &[]),
@@ -584,7 +586,7 @@ impl PortDialog {
                 .variant(variant)
                 .label(t(cx, status, &[])),
         );
-        let mut row = column().gap_1().p_2().child(head);
+        let mut row = column().gap_by(Space::S2).pad(Space::S4).child(head);
         if !item.reason.is_empty() {
             row = row.child(muted(item.reason.clone()));
         }
@@ -606,7 +608,7 @@ impl PortDialog {
                 space::ADE_PORT_SECRET_LABEL,
                 &[("name", Arg::Text(secret.name.clone()))],
             );
-            let line = data_line(label).flex().gap_1().child(
+            let line = data_line(label).flex().gap_by(Space::S2).child(
                 div()
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(MASK)),
@@ -690,9 +692,10 @@ impl PortDialog {
             let note = div().child(alert(AlertVariant::Warn).child(body));
             parts.push(mark("ade-port-cli-missing", note).into_any_element());
         }
-        let mut files = column()
-            .gap_1()
-            .child(heading(t(cx, common::MODULE_FILES_LABEL, &[])));
+        let mut files =
+            column()
+                .gap_by(Space::S2)
+                .child(heading(t(cx, common::MODULE_FILES_LABEL, &[])));
         for file in &preview.files {
             files = files.child(self.file_row(file, cx));
         }
@@ -716,7 +719,7 @@ impl PortDialog {
                     cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                 });
             let section = column()
-                .gap_1()
+                .gap_by(Space::S2)
                 .child(heading(t(cx, space::ADE_PORT_ENV_TITLE, &[])))
                 .child(muted(t(cx, space::ADE_PORT_ENV_HINT, &[])))
                 .child(op_log_code_block("ade-port-env-lines", lines))
@@ -727,12 +730,12 @@ impl PortDialog {
             let rows = preview.skipped.iter().map(|s| {
                 div()
                     .flex()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .child(data_line(s.what.clone()))
                     .child(div().child(text(s.reason.clone())))
             });
             let section = column()
-                .gap_1()
+                .gap_by(Space::S2)
                 .child(heading(t(cx, space::ADE_PORT_SKIPPED_TITLE, &[])))
                 .children(rows);
             parts.push(mark("ade-port-skipped", section).into_any_element());
@@ -770,7 +773,7 @@ impl PortDialog {
         let head = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(check)
             .child(data_line(file.path.clone()).flex_1().truncate())
             .child(
@@ -778,7 +781,7 @@ impl PortDialog {
                     .variant(variant)
                     .label(t(cx, status, &[])),
             );
-        let mut row = column().gap_1().child(head);
+        let mut row = column().gap_by(Space::S2).child(head);
         if file.changed {
             let key = format!("diff:{role}");
             let mut toggle = self.toggle(
@@ -796,7 +799,7 @@ impl PortDialog {
                     let (before, after) = (file.before.clone(), file.after.clone());
                     cx.new(|cx| DiffView::new(before, after, language, cx))
                 });
-                toggle = toggle.child(div().h(px(240.0)).child(diff.clone()));
+                toggle = toggle.child(div().h(Extent::H60.px()).child(diff.clone()));
             }
             row = row.child(toggle);
         }
@@ -817,7 +820,7 @@ impl PortDialog {
                 cx.notify();
             });
         });
-        let mut section = column().gap_1().child(check);
+        let mut section = column().gap_by(Space::S2).child(check);
         for server in &preview.servers {
             let (variant, action) = if server.action == "replace" {
                 (BadgeVariant::Warn, space::ADE_PORT_REPLACE_STATUS)
@@ -828,7 +831,7 @@ impl PortDialog {
             let row = div()
                 .flex()
                 .items_center()
-                .gap_2()
+                .gap_by(Space::S4)
                 .child(data_line(server.name.clone()))
                 .child(muted(target).flex_1().min_w_0().truncate())
                 .child(
@@ -870,7 +873,7 @@ impl PortDialog {
                 .testid("ade-port-backups-empty");
             return shell.body(empty);
         }
-        let mut list = column().gap_2();
+        let mut list = column().gap_by(Space::S4);
         for backup in rows {
             list = list.child(self.backup_row(backup, cx));
         }
@@ -895,13 +898,13 @@ impl PortDialog {
         let head = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(data_line(file.clone()).flex_1().truncate())
             .child(badge(format!("ade-port-target-{file}")).label(backup.target.clone()))
             .child(muted(taken).flex_none())
             .child(muted(size).flex_none())
             .child(restore);
-        let mut row = column().gap_1().child(head);
+        let mut row = column().gap_by(Space::S2).child(head);
         if !backup.restorable {
             row = row.child(mark(
                 format!("ade-port-backup-reason-{file}"),
@@ -994,7 +997,7 @@ fn failure(message: String) -> AnyElement {
 fn notes(notes: &[String]) -> Option<AnyElement> {
     (!notes.is_empty()).then(|| {
         column()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .children(notes.iter().map(|n| div().child(text(n.clone()))))
             .into_any_element()
     })
@@ -1006,12 +1009,12 @@ fn outcome(result: &PortResult, show_written: bool, cx: &App) -> AnyElement {
     let section = |title: String, id: &'static str, lines: Vec<String>| {
         let list = column().children(lines.into_iter().map(data_line));
         column()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .child(heading(title))
             .child(mark(id, list))
     };
     let mut body = column()
-        .gap_3()
+        .gap_by(Space::S5)
         .child(heading(t(cx, common::DONE_STATUS, &[])));
     if show_written && !result.written.is_empty() {
         let title = t(cx, space::ADE_PORT_WRITTEN_LABEL, &[]);

@@ -11,6 +11,7 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::badge;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -88,8 +89,8 @@ impl PlanView {
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap_x_2()
-                    .px_2()
+                    .gap_x(Space::S4.px())
+                    .pad_x(Space::S4)
                     .text_scale(TextSize::Sm)
                     .child(text(title))
                     .children(queued)
@@ -101,7 +102,11 @@ impl PlanView {
             })
             .collect();
         (!rows.is_empty()).then(|| {
-            mark("host-ops", div().flex().flex_col().gap_1().children(rows)).into_any_element()
+            mark(
+                "host-ops",
+                div().flex().flex_col().gap_by(Space::S2).children(rows),
+            )
+            .into_any_element()
         })
     }
 }

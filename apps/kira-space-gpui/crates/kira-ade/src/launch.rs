@@ -17,6 +17,8 @@ use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -513,7 +515,7 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(tags)
             .children(error)
             .child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));

@@ -1,6 +1,8 @@
 //! Dragging a task card to a day: where it would land, and the plan write of the release.
 
 use kira_core::view::toasts::toast_error;
+use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Radius, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::IntoFuture;
@@ -36,12 +38,12 @@ pub(super) struct Dragged {
 impl Render for Dragged {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
-            .px_2()
-            .py_1()
-            .max_w(px(280.))
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
+            .max_wide(Width::W70)
             .truncate()
-            .rounded_sm()
-            .border_1()
+            .round(Radius::Sm)
+            .framed()
             .border_color(colours::ACCENT.hsla())
             .bg(colours::BG_ELEVATED.hsla())
             .child(text(self.title.clone()))
@@ -228,10 +230,10 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_row()
-            .gap_2()
-            .mb_2()
-            .p_2()
-            .border_1()
+            .gap_by(Space::S4)
+            .mb(Space::S4.px())
+            .pad(Space::S4)
+            .framed()
             .border_color(colours::ERROR.hsla())
             .text_color(colours::ERROR.hsla())
             .child(div().flex_1().child(text(error)))
@@ -273,9 +275,9 @@ impl PlanView {
     ) -> impl IntoElement + use<> {
         let placeholder = || {
             let body = div()
-                .h(px(32.))
-                .rounded_sm()
-                .border_1()
+                .h(px(DROP_SLOT_H))
+                .round(Radius::Sm)
+                .framed()
                 .border_dashed()
                 .border_color(colours::ACCENT.hsla());
             mark("ade-drop-slot", body).into_any_element()
@@ -299,8 +301,8 @@ impl PlanView {
         let list = div()
             .flex()
             .flex_col()
-            .gap_1()
-            .min_h(px(8.))
+            .gap_by(Space::S2)
+            .min_h(px(DRAG_END_H))
             .on_children_prepainted(move |bounds, _, _| {
                 let cards = ids.iter().cloned().zip(bounds).collect();
                 geometry.borrow_mut().cards.insert(key, cards);

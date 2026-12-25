@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
@@ -14,6 +14,8 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::scale::{IconSize, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::FocusSessionArgs;
@@ -76,7 +78,7 @@ impl TaskTag {
             .aria_label(SharedString::from(label.clone()))
             .text_color(tone_colour(tone).hsla())
             .tooltip(tooltip_of(tooltip_card(label).hint(tip)))
-            .child(icon(glyph).size(13.0));
+            .child(icon(glyph).sized(IconSize::Sm));
         mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
@@ -102,10 +104,10 @@ impl PlanView {
             .flex()
             .flex_row()
             .flex_none()
-            .w(px(80.0))
+            .wide(Width::W20)
             .overflow_hidden()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .when(!card.step.is_empty(), |cell| {
                 cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
             })
@@ -126,7 +128,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").size(13.0)),
+                        .child(icon("watch").sized(IconSize::Sm)),
                 ))
             });
         let has_tip =

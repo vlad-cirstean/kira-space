@@ -14,6 +14,23 @@ pub fn muted(body: impl Into<SharedString>) -> Div {
         .child(text(body.into()))
 }
 
+/// Subtle words at the size around them.
+pub fn subtle(body: impl Into<SharedString>) -> Div {
+    toned(Tone::Muted, body)
+}
+
+/// Words in a status tone at the size around them.
+pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
+    div()
+        .text_color(tone.colour().hsla())
+        .child(text(body.into()))
+}
+
+/// A small muted line.
+pub fn caption(body: impl Into<SharedString>) -> Div {
+    muted(body).text_scale(TextSize::Sm)
+}
+
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)

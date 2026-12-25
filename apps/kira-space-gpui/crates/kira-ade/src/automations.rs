@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
 use kira_core::actions::{Actions, OpenRun, RevealTerminal, RunAction, RunVerb};
 use kira_core::clock::Clock;
@@ -12,6 +12,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -94,10 +95,10 @@ impl PlanView {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .cursor_pointer()
             .tooltip(tooltip_of(tip))
-            .children((run.kind == "smart").then(|| icon("sparkle").size(12.)))
+            .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
             .children(elapsed.map(|elapsed| {
                 div()
@@ -143,8 +144,8 @@ impl PlanView {
             .id("ade-automations-list")
             .flex()
             .flex_col()
-            .gap_1()
-            .max_h(px(192.))
+            .gap_by(Space::S2)
+            .max_h(Extent::H48.px())
             .overflow_y_scroll()
             .child(heading)
             .children(rows)
@@ -168,10 +169,10 @@ impl PlanView {
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap_1p5()
+            .gap_by(Space::S3)
             .cursor_pointer()
             .child(status)
-            .children((run.kind == "smart").then(|| icon("sparkle").size(12.)))
+            .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(
                 div()
                     .min_w_0()
@@ -194,7 +195,7 @@ impl PlanView {
                     .child(text(elapsed)),
             )
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_run(&toggled, cx)));
-        let mut line = div().flex().items_center().gap_1p5().child(summary);
+        let mut line = div().flex().items_center().gap_by(Space::S3).child(summary);
         if run.kind == "smart" {
             let shown = run.clone();
             line = line.child(
@@ -235,7 +236,7 @@ impl PlanView {
             div()
                 .flex()
                 .flex_col()
-                .pt_1()
+                .pt(Space::S2.px())
                 .text_scale(TextSize::Sm)
                 .children(said)
         });

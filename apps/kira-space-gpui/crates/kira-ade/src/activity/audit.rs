@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{BadgeVariant, badge, clamped};
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -18,7 +19,6 @@ use crate::plan::PlanView;
 use crate::text::keyed;
 
 /// Two lines of the small text.
-const STATEMENT_CLAMP: f32 = 34.;
 
 fn status(status: &str) -> (&'static str, BadgeVariant) {
     match status {
@@ -92,8 +92,8 @@ impl PlanView {
             .flex()
             .min_w_0()
             .items_center()
-            .gap_2()
-            .child(icon("database").size(13.))
+            .gap_by(Space::S4)
+            .child(icon("database").sized(IconSize::Sm))
             .child(
                 div()
                     .text_color(muted)
@@ -135,7 +135,7 @@ impl PlanView {
             body = body.child(clamped(
                 "ade-details-dbaudit-expand",
                 SharedString::from(format!("ade-dbaudit-clamp-{}", e.id)),
-                STATEMENT_CLAMP,
+                kira_ui::scale::STATEMENT_CLAMP,
                 expanded,
                 labels,
                 statement,
@@ -189,12 +189,12 @@ impl PlanView {
         } else {
             div().child(text(label)).into_any_element()
         };
-        let mut body = div().flex().flex_col().gap_0p5().child(
+        let mut body = div().flex().flex_col().gap_by(Space::S1).child(
             div()
                 .flex()
                 .items_center()
-                .gap_2()
-                .child(icon("shield").size(12.))
+                .gap_by(Space::S4)
+                .child(icon("shield").sized(IconSize::Xs))
                 .child(name)
                 .child(outcome),
         );

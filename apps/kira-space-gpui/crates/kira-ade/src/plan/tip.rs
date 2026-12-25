@@ -1,11 +1,12 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
+use kira_ui::scale::{Space, Width};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, Div, FontWeight, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, div,
 };
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
@@ -160,21 +161,16 @@ pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
         let words = parts.iter().map(|(var, words)| match var {
-            Some(var) => mark(
-                "ade-review-var",
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(text(words.clone())),
-            )
-            .data("var", *var)
-            .into_any_element(),
+            Some(var) => mark("ade-review-var", div().medium().child(text(words.clone())))
+                .data("var", *var)
+                .into_any_element(),
             None => text(words.clone()).into_any_element(),
         });
         let line = div()
             .flex()
             .flex_row()
             .flex_wrap()
-            .max_w(px(280.))
+            .max_wide(Width::W70)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .children(words);
@@ -392,11 +388,11 @@ impl BranchTip {
             div()
                 .flex()
                 .items_start()
-                .gap_3()
+                .gap_by(Space::S5)
                 .child(
                     div()
                         .flex_none()
-                        .w(px(96.))
+                        .wide(Width::W24)
                         .text_color(muted)
                         .child(text(label)),
                 )
@@ -419,7 +415,7 @@ impl BranchTip {
                         .child(text(self.status_note.clone())),
                 ))
             });
-        let mut list = div().flex().flex_col().gap_0p5().child(line(
+        let mut list = div().flex().flex_col().gap_by(Space::S1).child(line(
             t(cx, common::FIELD_STATUS_LABEL, &[]),
             status.into_any_element(),
         ));
@@ -469,13 +465,13 @@ impl BranchTip {
         let card = div()
             .flex()
             .flex_col()
-            .gap_1()
-            .max_w(px(360.))
+            .gap_by(Space::S2)
+            .max_wide(Width::W90)
             .child(
                 div()
                     .flex()
                     .justify_between()
-                    .gap_3()
+                    .gap_by(Space::S5)
                     .child(mark(
                         "ade-branch-tip-name",
                         div().min_w_0().child(text(self.name.clone())),

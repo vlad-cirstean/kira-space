@@ -32,6 +32,7 @@ use drag::PlanDrag;
 use edit::Estimating;
 use kira_core::runs::RunList;
 use kira_core::view::toasts::toast_error;
+use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
 use later::ShelfDrag;
 use shell::Capture;
 pub(crate) use shell::Tab;
@@ -60,7 +61,7 @@ use kira_ui::scroll::ThumbsOf as _;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyWindowHandle, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
+    AnyElement, AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
 };
@@ -95,7 +96,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
@@ -272,7 +273,7 @@ impl PlanView {
                 window,
                 ShortcutId::AppNew,
                 move |window, cx| {
-                    let at = point(window.viewport_size().width / 2., px(80.));
+                    let at = point(window.viewport_size().width / 2., px(DIALOG_TOP));
                     view.update(cx, |this, cx| this.open_add(at, None, window, cx))
                         .ok();
                 },
@@ -755,8 +756,8 @@ impl PlanView {
         div()
             .flex()
             .flex_row()
-            .gap_2()
-            .p_2()
+            .gap_by(Space::S4)
+            .pad(Space::S4)
             .child(load)
             .children(self.finder_control(cx))
             .child(self.refresh_button(model, cx))
@@ -799,8 +800,8 @@ impl PlanView {
         div()
             .flex()
             .flex_col()
-            .gap_2()
-            .py_2()
+            .gap_by(Space::S4)
+            .pad_y(Space::S4)
             .children(more)
             .children(collapse)
     }
@@ -897,15 +898,15 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
-            .gap_2()
-            .px_2()
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
             .cursor_pointer()
             .text_color(colours::FG_SUBTLE.hsla())
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(icon(glyph).size(13.0))
+            .child(icon(glyph).sized(IconSize::Sm))
             .child(mark(
                 "ade-history-title",
                 div()
@@ -916,7 +917,7 @@ impl PlanView {
             ))
             .child(
                 div()
-                    .max_w(px(112.))
+                    .max_wide(Width::W28)
                     .truncate()
                     .child(text(item.meta.clone())),
             );
@@ -961,10 +962,10 @@ impl PlanView {
                         .flex_row()
                         .items_center()
                         .h(row_height(cx))
-                        .gap(px(6.0))
-                        .px(px(8.0))
-                        .rounded_sm()
-                        .border_1()
+                        .gap_by(Space::S3)
+                        .pad_x(Space::S4)
+                        .round(Radius::Sm)
+                        .framed()
                         .border_color(if selected {
                             colours::FG.hsla()
                         } else {
@@ -975,8 +976,8 @@ impl PlanView {
                         .child(
                             div()
                                 .flex_none()
-                                .mx(px(5.5))
-                                .child(icon("indent").size(13.0)),
+                                .mx(px(HISTORY_DOT_X))
+                                .child(icon("indent").sized(IconSize::Sm)),
                         )
                         .child(mark(
                             "ade-span-title",
@@ -984,19 +985,19 @@ impl PlanView {
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
-                                .font_weight(FontWeight::MEDIUM)
+                                .medium()
                                 .text_color(colours::FG.hsla())
                                 .child(text(span.title.clone())),
                         ))
                         .child(
                             div()
                                 .flex_none()
-                                .w(px(112.0))
+                                .wide(Width::W28)
                                 .truncate()
                                 .text_scale(TextSize::Sm)
                                 .child(text(note)),
                         )
-                        .child(div().flex_none().w(px(lengths::CONTROL_H))),
+                        .child(div().flex_none().w(Height::Control.px())),
                 )
                 .data("task-id", span.task_id.clone())
                 .data("hue", span.hue.name());
@@ -1017,8 +1018,8 @@ impl PlanView {
             .relative()
             .flex()
             .flex_col()
-            .gap_1()
-            .pb_2()
+            .gap_by(Space::S2)
+            .pb(Space::S4.px())
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
             .children(history)
@@ -1144,7 +1145,7 @@ impl Render for PlanView {
                             .flex()
                             .flex_col()
                             // Room for the day bar, which hangs 10px left of its band.
-                            .px(px(12.))
+                            .pad_x(Space::S5)
                             .children(self.plan_error(cx))
                             .child(bands)
                             .child(self.footer(model, cx))
@@ -1154,13 +1155,13 @@ impl Render for PlanView {
             (None, Some(error)) => content.child(mark(
                 "ade-plan-error",
                 div()
-                    .p_2()
+                    .pad(Space::S4)
                     .text_color(colours::ERROR.hsla())
                     .child(text(error)),
             )),
             (None, None) => content.child(
                 div()
-                    .p_2()
+                    .pad(Space::S4)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))),
             ),

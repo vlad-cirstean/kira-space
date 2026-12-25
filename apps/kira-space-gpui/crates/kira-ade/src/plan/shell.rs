@@ -1,11 +1,13 @@
 //! The board's top bar: the Later and Plan tabs around the capture box.
 
+use kira_ui::scale::{Radius, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -153,7 +155,7 @@ impl PlanView {
                 .top_0()
                 .bottom_0()
                 .right_full()
-                .mr_2()
+                .mr(Space::S4.px())
                 .flex()
                 .items_center()
                 .whitespace_nowrap()
@@ -164,7 +166,7 @@ impl PlanView {
         let capture = self.capture.input.as_ref().map(|(input, _)| {
             div()
                 .relative()
-                .w(px(288.))
+                .wide(Width::W72)
                 .max_w_full()
                 .child(form_input("ade-capture", input))
                 .children(note)
@@ -175,9 +177,9 @@ impl PlanView {
             .flex_wrap()
             .items_center()
             .justify_between()
-            .gap_0p5()
-            .px_1()
-            .py_0p5()
+            .gap_by(Space::S1)
+            .pad_x(Space::S2)
+            .pad_y(Space::S1)
             .bg(colours::BG_CHROME.hsla())
             // Equal side columns keep the capture box in the middle, as the web's grid does.
             .child(
@@ -194,8 +196,8 @@ impl PlanView {
                     .flex_row()
                     .flex_none()
                     .items_center()
-                    .gap_2()
-                    .mx_2()
+                    .gap_by(Space::S4)
+                    .mx(Space::S4.px())
                     .children(capture)
                     .child(self.add_button(cx)),
             )
@@ -245,9 +247,9 @@ where
         .aria_selected(on)
         .focusable()
         .tab_stop(true)
-        .px_3()
-        .py_1()
-        .rounded_sm()
+        .pad_x(Space::S5)
+        .pad_y(Space::S2)
+        .round(Radius::Sm)
         .cursor_pointer()
         .text_color(if on {
             colours::FG.hsla()

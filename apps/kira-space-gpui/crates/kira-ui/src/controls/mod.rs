@@ -24,7 +24,7 @@ pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
-pub use quiet::{hint, muted, note};
+pub use quiet::{caption, hint, muted, note, subtle, toned};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};

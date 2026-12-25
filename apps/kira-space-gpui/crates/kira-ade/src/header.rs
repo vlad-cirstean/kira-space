@@ -13,6 +13,8 @@ use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
 use kira_ui::overlay::{TooltipCard, tooltip_card};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::adewire::{FilesWindowArgs, Task};
 use kira_wire::bridge;
 
@@ -46,7 +48,7 @@ impl PlanView {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .children(task.as_ref().and_then(|task| self.start_button(task, cx)))
             .child(self.archive_button(card, cx))
             .children(self.review_action(card, cx))

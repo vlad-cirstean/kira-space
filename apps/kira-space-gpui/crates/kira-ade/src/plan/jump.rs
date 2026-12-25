@@ -1,5 +1,7 @@
 //! Scrolling the Plan to a day, and the history bar shown while days before today are on screen.
 
+use kira_ui::scale::{Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -13,19 +15,13 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::action_button;
+use kira_ui::scale::{JUMP_AT_TOP, JUMP_BELOW, JUMP_OPENED};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use super::PlanView;
 
-/// How far below the top today's band sits once history counts as on screen.
-const BELOW: f32 = 30.;
 const DATE: &str = "%Y-%m-%d";
-
-/// Where a jump leaves its day, below the top of the scroll area.
-const AT_TOP: f32 = 2.;
-/// Opening history keeps today in view, the newest entries above it.
-const OPENED: f32 = 60.;
 
 #[derive(Default)]
 pub(super) struct Jump {
@@ -61,7 +57,7 @@ impl Hook {
             offset.y = next;
             self.scroll.set_offset(offset);
         }
-        let below = top_of(0).is_some_and(|at| at + moved > top + px(BELOW));
+        let below = top_of(0).is_some_and(|at| at + moved > top + px(JUMP_BELOW));
         if below == self.below && moved == px(0.) {
             return;
         }
@@ -88,7 +84,7 @@ impl PlanView {
 
     pub(super) fn open_history(&mut self, cx: &mut Context<Self>) {
         self.show_history = true;
-        self.jump.pending.set(Some((0, OPENED)));
+        self.jump.pending.set(Some((0, JUMP_OPENED)));
         cx.notify();
     }
 
@@ -116,7 +112,7 @@ impl PlanView {
             .model(cx)
             .is_some_and(|model| model.bands.iter().any(|band| band.key == day));
         let shown = if window || day < 0 { day } else { LATER };
-        self.jump.pending.set(Some((shown, AT_TOP)));
+        self.jump.pending.set(Some((shown, JUMP_AT_TOP)));
         cx.notify();
     }
 
@@ -154,13 +150,13 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
-            .gap_2()
-            .px_3()
-            .py_1p5()
+            .gap_by(Space::S4)
+            .pad_x(Space::S5)
+            .pad_y(Space::S3)
             .bg(colours::BG_ELEVATED.hsla())
             .child(text(t(cx, common::MODULE_HISTORY_LABEL, &[])))
             .child(text(t(cx, space::ADE_PLAN_HISTORY_GO_TO_LABEL, &[])))
-            .child(mark("ade-go-to-date", div().w(px(160.)).child(field)))
+            .child(mark("ade-go-to-date", div().wide(Width::W40).child(field)))
             .child(div().flex_1())
             .child(
                 action_button("ade-hide-history")

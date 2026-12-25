@@ -1,13 +1,15 @@
 //! The task panel's branches: the rows with their menu and form, the change request line, and the
 //! buttons that add a repo or a branch.
 
+use kira_ui::scale::{Extent, Space};
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
@@ -140,7 +142,7 @@ impl PlanView {
                         let repo = value.to_string();
                         view.update(cx, |this, cx| this.add_repo_to(task_id.clone(), repo, cx));
                     });
-                div().h(px(240.)).child(picker).into_any_element()
+                div().h(Extent::H60.px()).child(picker).into_any_element()
             })
         });
         let view = cx.entity();
@@ -166,7 +168,7 @@ impl PlanView {
                 div()
                     .flex()
                     .items_center()
-                    .gap_2()
+                    .gap_by(Space::S4)
                     .child(
                         div()
                             .flex_1()
@@ -235,12 +237,12 @@ impl PlanView {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .children(self.branch_sessions(row, cx))
             .child(branch_menu_button(row, &view, cx))
             .into_any_element();
         let line = row::draw_panel(row, menu, &view, cx).into_any_element();
-        let indent = px(8. + 12. * (row.depth + 1) as f32);
+        let indent = Space::S4.px() + Space::S5.px() * (row.depth + 1) as f32;
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
             let note = t(cx, space::ADE_BRANCH_CHECKOUT_MISSING_LABEL, &args);
@@ -281,7 +283,7 @@ impl PlanView {
             let body = div()
                 .flex()
                 .items_center()
-                .gap_2()
+                .gap_by(Space::S4)
                 .pl(indent)
                 .child(row::pr_glyph("ade-task-branch-pr-state", &row.id, pr))
                 .child(link)
@@ -639,8 +641,8 @@ impl PlanView {
             let body = div()
                 .flex()
                 .flex_col()
-                .gap_1()
-                .p_1()
+                .gap_by(Space::S2)
+                .pad(Space::S2)
                 .child(mark("ade-branch-form-dirty-error", error))
                 .child(discard);
             mark("ade-branch-form-dirty", body)
@@ -653,7 +655,7 @@ impl PlanView {
             point_popover(testid, form.at)
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_branch_form(cx)))
-                .child(div().h(px(280.)).child(body))
+                .child(div().h(Extent::H70.px()).child(body))
                 .child(div().children(held))
                 .child(div().children(error))
                 .into_any_element(),

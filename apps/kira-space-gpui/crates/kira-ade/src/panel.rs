@@ -1,5 +1,6 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
+use kira_ui::scale::{PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Space};
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
@@ -42,10 +43,7 @@ use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
 use crate::setup::Setup;
 
-const MIN_WIDTH: f32 = 340.;
-const MIN_PAGE: f32 = 360.;
 /// The list's width while none is stored.
-const LIST_DEFAULT: f32 = 400.;
 
 /// One stored text of a task, written as `patch` of it.
 struct StoredText<'a> {
@@ -127,11 +125,16 @@ impl Panel {
 
 /// A part of the task panel under a muted heading.
 pub(crate) fn section(heading: String) -> gpui::Div {
-    div().pt_3().flex().flex_col().gap_1().child(
-        div()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(heading)),
-    )
+    div()
+        .pt(Space::S5.px())
+        .flex()
+        .flex_col()
+        .gap_by(Space::S2)
+        .child(
+            div()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(heading)),
+        )
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -277,7 +280,7 @@ impl PlanView {
         let fields = div()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(
                 row(t(cx, common::FIELD_STEP_LABEL, &[]))
                     .child(mark("ade-main-step", div().truncate().child(text(step)))),
@@ -308,14 +311,14 @@ impl PlanView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .px_3()
-                .py_3()
-                .children(rail.map(|rail| div().pb_3().child(rail)))
+                .pad_x(Space::S5)
+                .pad_y(Space::S5)
+                .children(rail.map(|rail| div().pb(Space::S5.px()).child(rail)))
                 .child(mark("ade-main-fields", fields))
                 .children(children)
                 .children(sessions)
-                .child(div().pt_3().child(self.main_branches(card, cx)))
-                .child(div().pt_3().child(self.link_strip(cx)))
+                .child(div().pt(Space::S5.px()).child(self.main_branches(card, cx)))
+                .child(div().pt(Space::S5.px()).child(self.link_strip(cx)))
                 .thumbs(),
         )
     }
@@ -366,8 +369,8 @@ impl PlanView {
         let bar = div()
             .flex()
             .items_center()
-            .pl_3()
-            .pr_2()
+            .pl(Space::S5.px())
+            .pr(Space::S4.px())
             .child(div().flex_1().min_w_0().child(row))
             .child(self.panel_actions(card, cx));
         mark(
@@ -392,21 +395,21 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let room = f32::from(window.viewport_size().width);
-        let max = (room - MIN_PAGE).max(MIN_WIDTH);
+        let max = (room - PANEL_MIN_PAGE_W).max(PANEL_MIN_W);
         let stored = self.layout.read(cx).layout(cx).panel.ade.width as f32;
         let width = if stored > 0. {
             stored
         } else {
-            room - LIST_DEFAULT
+            room - PANEL_LIST_W
         };
         let layout = self.layout.clone();
         let panes = vec![
             // A window too narrow for both squeezes the page, not the panel.
             SplitPane::new(page.size_full().min_h_0())
-                .min_size(MIN_PAGE.min((room - MIN_WIDTH).max(0.))),
+                .min_size(PANEL_MIN_PAGE_W.min((room - PANEL_MIN_W).max(0.))),
             SplitPane::new(self.panel_pane(model, window, cx))
-                .size(width.clamp(MIN_WIDTH, max))
-                .range(MIN_WIDTH, max)
+                .size(width.clamp(PANEL_MIN_W, max))
+                .range(PANEL_MIN_W, max)
                 .fixed()
                 .divider_label(t(cx, space::ADE_PANEL_RESIZE_LABEL, &[]))
                 .divider_testid("ade-panel-resize-handle"),
@@ -515,16 +518,16 @@ impl PlanView {
             .id("ade-panel-head-body")
             .flex()
             .flex_col()
-            .gap_1()
-            .px_3()
-            .pt_2()
-            .pb_1()
+            .gap_by(Space::S2)
+            .pad_x(Space::S5)
+            .pt(Space::S4.px())
+            .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap_2()
+                    .gap_by(Space::S4)
                     .child(host_badge("panel", &card.host_id, cx))
                     .child(self.status_cell(card, cx))
                     .children(
@@ -560,9 +563,9 @@ impl PlanView {
                     div()
                         .flex()
                         .flex_col()
-                        .gap_1()
-                        .px_3()
-                        .py_1()
+                        .gap_by(Space::S2)
+                        .pad_x(Space::S5)
+                        .pad_y(Space::S2)
                         .children(notes),
                 )
             })
@@ -617,7 +620,7 @@ impl PlanView {
                             div()
                                 .flex()
                                 .items_center()
-                                .gap_2()
+                                .gap_by(Space::S4)
                                 .child(div().flex_1().truncate().child(text(note)))
                                 .child(mark("ade-unattached-attach", div().child(attach))),
                         ),

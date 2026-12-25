@@ -1,13 +1,15 @@
 //! The Agents page: the context and the settings file every agent Kira starts reads, the secrets
 //! the settings reference, and what each provider receives.
 
+use kira_ui::scale::{Extent, Space};
+use kira_ui::style::KiraStyle as _;
 use std::future::Future;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
@@ -25,7 +27,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::agentport::PortProvider;
 use kira_wire::{agentcfg, agentctx, bridge};
@@ -318,7 +320,7 @@ impl FilePane {
         let row = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(
                 div()
                     .flex_1()
@@ -375,7 +377,7 @@ impl FilePane {
         let mut body = div()
             .flex()
             .flex_col()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(subtle(t(cx, applies, &[])));
         if let File::Context(query) = &self.file {
             let labels = query.state(cx).data.map(|v| v.keeps_on_resume.clone());
@@ -413,7 +415,7 @@ impl FilePane {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap_3()
+            .gap_by(Space::S5)
             .child(text(t(cx, common::FIELD_RESULT_LABEL, &[])))
             .child(subtle(t(cx, space::ADE_SETTINGS_RESULT_HINT, &[])));
         if providers.len() > 1 {
@@ -437,7 +439,7 @@ impl FilePane {
             column = column.child(row);
         }
         if let Some(provider) = current {
-            let mut shown = div().flex().flex_col().min_w_0().gap_3();
+            let mut shown = div().flex().flex_col().min_w_0().gap_by(Space::S5);
             if let Some(port) = ports.iter().find(|p| p.id == provider.id) {
                 shown = shown.child(Self::port_links(port, cx));
             }
@@ -464,7 +466,7 @@ impl FilePane {
         let row = div()
             .flex()
             .items_center()
-            .gap_3()
+            .gap_by(Space::S5)
             .child(link(
                 "ade-port-import",
                 t(cx, space::ADE_PORT_IMPORT_BUTTON_LABEL, &agent),
@@ -517,25 +519,25 @@ fn lines<'a>(id: &'static str, items: impl Iterator<Item = &'a str>) -> impl Int
         div()
             .flex()
             .flex_col()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .children(items.map(|item| div().child(text(item.to_owned())))),
     )
 }
 
 /// What one provider receives, as the launch would write it.
 fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
-    let mono = || div().font_family("JetBrains Mono");
-    let mut column = div().flex().flex_col().gap_3().min_w_0();
+    let mono = || div().font_data();
+    let mut column = div().flex().flex_col().gap_by(Space::S5).min_w_0();
     for file in &provider.files {
         let body = div()
             .flex()
             .flex_col()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(mono().child(text(file.name.clone())))
             .child(
                 mono()
-                    .p_2()
-                    .border_1()
+                    .pad(Space::S4)
+                    .framed()
                     .border_color(colours::BORDER.hsla())
                     .children(
                         file.text
@@ -652,14 +654,14 @@ impl Render for FilePane {
         });
         self.doc.follow(source.as_ref(), window, cx);
         let prefix = self.prefix();
-        let mut left = div().flex().flex_col().flex_1().min_w_0().gap_3();
+        let mut left = div().flex().flex_col().flex_1().min_w_0().gap_by(Space::S5);
         let mut aside = None;
         if let Some(view) = &view {
             left = left.children(self.notes(view, cx));
             if view.editable {
                 let text = mark(
                     format!("{prefix}-text"),
-                    div().h(px(256.0)).child(self.doc.editor.clone()),
+                    div().h(Extent::H64.px()).child(self.doc.editor.clone()),
                 )
                 .data("language", self.language);
                 left = left.child(text).child(self.save_bar(view, cx));
@@ -713,10 +715,10 @@ impl Render for FilePane {
             .id(SharedString::from(format!("{prefix}-scroll")))
             .size_full()
             .overflow_y_scroll()
-            .p_3()
+            .pad(Space::S5)
             .flex()
             .items_start()
-            .gap(px(lengths::S_5))
+            .gap_by(Space::S5)
             .child(left)
             .children(aside)
             .thumbs();
@@ -790,8 +792,8 @@ impl Render for AgentsPage {
         let header = div()
             .flex()
             .flex_none()
-            .gap_1()
-            .p_1()
+            .gap_by(Space::S2)
+            .pad(Space::S2)
             .child(tab(
                 "ade-agents-tab-context",
                 t(cx, space::ADE_CONTEXT_TAB_LABEL, &[]),

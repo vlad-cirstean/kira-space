@@ -1,6 +1,8 @@
 //! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
 //! Alt+Down move the focused row within its shelf.
 
+use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -8,7 +10,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::shelf::Shelf;
 use kira_core::behaviour::action::AsyncAction;
@@ -231,9 +233,9 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
-            .gap_2()
-            .px_2()
-            .py_1()
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .cursor_grab()
             .bg(if selected {
                 card.hue.bands().1.hsla()
@@ -250,7 +252,7 @@ impl PlanView {
                 "ade-row-lead",
                 div()
                     .flex_none()
-                    .w_6()
+                    .w(px(SHELF_MARK_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
             .child(mark(
@@ -280,7 +282,10 @@ impl PlanView {
                         .child(text(facts)),
                 ))
             })
-            .child(mark("ade-shelf-ago", div().flex_none().w_16().child(ago)))
+            .child(mark(
+                "ade-shelf-ago",
+                div().flex_none().w(px(SHELF_AGO_W)).child(ago),
+            ))
             .child(more);
         let mut row = mark("ade-shelf-row", body)
             .focus(&focus)
@@ -326,7 +331,7 @@ impl PlanView {
         let list = div()
             .flex()
             .flex_col()
-            .min_h_16()
+            .min_h(px(SHELF_MIN_H))
             .on_children_prepainted(move |bounds, _, _| {
                 let painted = ids.iter().cloned().zip(bounds).collect();
                 *geometry.borrow_mut().rows(shelf) = painted;
@@ -340,8 +345,8 @@ impl PlanView {
             .flex_col()
             .child(
                 div()
-                    .px_2()
-                    .pt_3()
+                    .pad_x(Space::S4)
+                    .pt(Space::S5.px())
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(label)),
             )
@@ -387,18 +392,17 @@ impl PlanView {
             .min_h_0()
             .on_drag_move(cx.listener(|this, event, _, cx| this.shelf_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.shelf_drop(dragged, cx)))
-            .child(
-                div()
-                    .px_3()
-                    .py_2()
-                    .child(text(t(cx, common::LATER_LABEL, &[]))),
-            )
+            .child(div().pad_x(Space::S5).pad_y(Space::S4).child(text(t(
+                cx,
+                common::LATER_LABEL,
+                &[],
+            ))))
             .child(
                 div()
                     .flex()
                     .flex_col()
-                    .gap_2()
-                    .px_3()
+                    .gap_by(Space::S4)
+                    .pad_x(Space::S5)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(t(cx, space::ADE_LATER_INTRO_HINT, &[])))
                     .children(error),
@@ -409,7 +413,7 @@ impl PlanView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .pb_3()
+                    .pb(Space::S5.px())
                     .child(lists)
                     .thumbs(),
             );

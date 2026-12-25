@@ -13,6 +13,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, badge, progress};
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::scale::{IconSize, Radius, STEP_MARK, SUB_STEP_MARK, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
@@ -113,7 +114,7 @@ impl PlanView {
         if data.steps.is_empty() && !data.needs_you {
             return None;
         }
-        let mut head = div().flex().items_center().gap_2().child(
+        let mut head = div().flex().items_center().gap_by(Space::S4).child(
             div()
                 .flex_1()
                 .text_scale(TextSize::Sm)
@@ -129,7 +130,7 @@ impl PlanView {
             let done = data.closed as f32 / data.total as f32 * 100.;
             head = head
                 .child(mark("ade-step-rail-total", div().child(text(words))))
-                .child(div().w(px(96.)).child(progress(done)));
+                .child(div().wide(Width::W24).child(progress(done)));
         }
         if data.needs_you {
             let words = t(cx, common::NEEDS_YOU_STATUS, &[]);
@@ -152,7 +153,7 @@ impl PlanView {
                     .flex()
                     .flex_col()
                     .min_w_0()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .child(head)
                     .child(list),
             )
@@ -209,12 +210,16 @@ impl PlanView {
             .flex()
             .items_center()
             .justify_center()
-            .size(px(if level.depth == 0 { 22. } else { 14. }))
+            .size(px(if level.depth == 0 {
+                STEP_MARK
+            } else {
+                SUB_STEP_MARK
+            }))
             .rounded_full()
-            .border_1()
+            .framed()
             .border_color(face.colour.hsla())
             .text_color(face.colour.hsla())
-            .children((step.mark != "pending").then(|| icon(face.glyph).size(12.)))
+            .children((step.mark != "pending").then(|| icon(face.glyph).sized(IconSize::Xs)))
             .child(state);
         let name = mark(
             "ade-step-rail-name",
@@ -228,7 +233,7 @@ impl PlanView {
                 .flex_wrap()
                 .items_center()
                 .min_w_0()
-                .gap_x_1p5()
+                .gap_x(Space::S3.px())
                 .child(div().text_color(colours::FG_MUTED.hsla()).child(text(
                     if level.depth == 0 {
                         n.to_string()
@@ -281,9 +286,9 @@ impl PlanView {
                 div()
                     .flex()
                     .items_center()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(icon("reply").size(12.))
+                    .child(icon("reply").sized(IconSize::Xs))
                     .child(text(words)),
             ));
         }
@@ -296,7 +301,7 @@ impl PlanView {
             .flex_col()
             .min_w_0()
             .flex_1()
-            .gap_0p5()
+            .gap_by(Space::S1)
             .child(line);
         if !note.is_empty() {
             body = body.child(
@@ -315,14 +320,24 @@ impl PlanView {
             let rows = self.steps(&step.steps, &below, cx);
             body = body.child(mark(
                 "ade-step-rail-sub",
-                div().flex().flex_col().gap_1().pt_1().children(rows),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_by(Space::S2)
+                    .pt(Space::S2.px())
+                    .children(rows),
             ));
         }
-        let mut row = div().flex().items_start().gap_2().py_1().px_1p5();
+        let mut row = div()
+            .flex()
+            .items_start()
+            .gap_by(Space::S4)
+            .pad_y(Space::S2)
+            .pad_x(Space::S3);
         if level.depth > 0 {
             row = row
-                .border_1()
-                .rounded_sm()
+                .framed()
+                .round(Radius::Sm)
                 .border_color(if step.mark == "failed" {
                     colours::ERROR.hsla()
                 } else {

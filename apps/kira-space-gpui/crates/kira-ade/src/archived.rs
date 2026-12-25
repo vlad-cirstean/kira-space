@@ -14,6 +14,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -117,7 +118,7 @@ impl PlanView {
                 Some(error) => mark(
                     "query-error",
                     div()
-                        .p_3()
+                        .pad(Space::S5)
                         .child(alert(AlertVariant::Error).child(text(error))),
                 )
                 .into_any_element(),
@@ -173,7 +174,7 @@ impl PlanView {
         let chips = div()
             .flex()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(badge("ade-panel-archived").label(t(cx, space::ADE_PANEL_ARCHIVED_LABEL, &[])))
             .children(
                 (!task.step.is_empty())
@@ -184,7 +185,7 @@ impl PlanView {
                     "ade-task-waiting-on",
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("watch").size(13.0)),
+                        .child(icon("watch").sized(IconSize::Sm)),
                 )
             }));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
@@ -207,9 +208,9 @@ impl PlanView {
         let head = div()
             .flex()
             .flex_col()
-            .gap_1()
-            .px_3()
-            .py_2()
+            .gap_by(Space::S2)
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
             .child(chips)
             .child(mark(
                 "ade-panel-title",
@@ -268,7 +269,7 @@ impl PlanView {
         div()
             .flex()
             .items_center()
-            .px_3()
+            .pad_x(Space::S5)
             .child(div().flex_1().child(row))
             .child(restore)
     }

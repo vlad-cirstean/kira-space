@@ -1,5 +1,6 @@
 //! The board's own approval kinds.
 
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
@@ -101,7 +102,7 @@ impl Render for ChildDetails {
                 ),
             )
         });
-        let mut repos = div().flex().flex_col().gap_0p5();
+        let mut repos = div().flex().flex_col().gap_by(Space::S1);
         if self.repos.is_empty() {
             repos = repos.child(div().text_color(colours::FG_MUTED.hsla()).child(text(t(
                 cx,
@@ -120,7 +121,7 @@ impl Render for ChildDetails {
                 div()
                     .flex()
                     .items_baseline()
-                    .gap_2()
+                    .gap_by(Space::S4)
                     .min_w_0()
                     .child(div().font_family(DATA_FONT).child(text(r.name.clone())))
                     .child(mark("ade-task-create-base", base)),
@@ -262,7 +263,7 @@ impl Render for Body {
             let head = div()
                 .flex()
                 .items_baseline()
-                .gap_2()
+                .gap_by(Space::S4)
                 .min_w_0()
                 .font_family(DATA_FONT)
                 .child(div().child(text(r.repo.clone())))
@@ -282,7 +283,7 @@ impl Render for Body {
                 div()
                     .flex()
                     .flex_col()
-                    .gap_0p5()
+                    .gap_by(Space::S1)
                     .min_w_0()
                     .child(head)
                     .child(mark("ade-worktree-prepare-script", script)),
@@ -293,7 +294,7 @@ impl Render for Body {
             div()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_by(Space::S4)
                 .child(mark(
                     "ade-worktree-prepare-note",
                     div()

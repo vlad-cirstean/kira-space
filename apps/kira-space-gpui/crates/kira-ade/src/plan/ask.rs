@@ -1,5 +1,7 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -410,7 +412,7 @@ impl PlanView {
             },
         );
 
-        let mut body = div().w_full().flex().flex_col().gap_3();
+        let mut body = div().w_full().flex().flex_col().gap_by(Space::S5);
         if !busy_rows.is_empty() {
             body = body.child(self.busy_alert(&busy_rows, overridden, cx));
         }
@@ -477,7 +479,7 @@ impl PlanView {
                 div()
                     .flex()
                     .flex_col()
-                    .gap_1()
+                    .gap_by(Space::S2)
                     .child(
                         div()
                             .flex()
@@ -589,7 +591,7 @@ impl PlanView {
             div()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .gap_by(Space::S2)
                 .child(text(t(cx, hint, &[])))
                 .children(list)
                 .child(div().child(button)),
@@ -625,7 +627,7 @@ impl PlanView {
         div()
             .flex()
             .flex_col()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(mark("ade-dialog-push-label", div().child(checkbox)).data("text", label))
             .children(off)
             .into_any_element()
@@ -712,7 +714,7 @@ impl PlanView {
         let row = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(badge(format!("{testid}-repo")).label(repo))
             .child(div().flex_1().truncate().child(text(name)))
             .child(mark(testid, div().child(group)).data("slot", "secondary-tabs"));
@@ -760,7 +762,7 @@ impl PlanView {
         div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_by(Space::S4)
             .child(text(label))
             .child(picker)
             .into_any_element()
