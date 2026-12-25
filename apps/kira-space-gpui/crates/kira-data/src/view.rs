@@ -212,7 +212,7 @@ pub(crate) fn reconnect<V: 'static>(
 /// Runs `run` on the view for the shortcut `id` while the registration is held.
 pub(crate) fn command<V: 'static>(
     id: ShortcutId,
-    run: fn(&mut V, &mut Window, &mut Context<V>),
+    run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
     window: &Window,
     cx: &mut Context<V>,
 ) -> Registration {
@@ -221,6 +221,20 @@ pub(crate) fn command<V: 'static>(
         view.update(cx, |view, cx| run(view, window, cx)).ok();
     };
     Commands::register(window, id, handler, cx)
+}
+
+/// The view's answer to the refresh shortcut.
+pub(crate) fn refresh_command<V: 'static>(
+    refresh: fn(&mut V, &mut Context<V>),
+    window: &Window,
+    cx: &mut Context<V>,
+) -> Registration {
+    command(
+        ShortcutId::ViewRefresh,
+        move |view, _, cx| refresh(view, cx),
+        window,
+        cx,
+    )
 }
 
 /// Hands `reply` to the view in the window that sent it, then redraws.

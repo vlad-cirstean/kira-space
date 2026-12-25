@@ -483,12 +483,7 @@ impl TextFindHost for DefinitionView {
 impl Render for DefinitionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        self.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        ));
+        self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
         self.find_key = Some(view::command(
             ShortcutId::ViewFind,
             Self::toggle_search,
