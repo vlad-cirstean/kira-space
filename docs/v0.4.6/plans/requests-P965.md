@@ -754,7 +754,8 @@ Fixed once their files were free:
 
 - commit detail pane drew a divider the web lacks: `repo-graph-split` is `split_panes(..).unruled()`.
 - refs popover kept a fixed height: the `branch-trigger` picker is `.fitted()`, its body sized by content.
-  It stops at the picker's ten rows (280px); the web stops at 520px.
+  Its cap is the web's: `PickerPopover::max_height(Height::ListXl)`, 520px or the room under the
+  trigger, whichever is less.
 
 Seen on the way, not fixed: repo settings textarea 4px shorter than web; review window toolbar about
 3px shorter than web.
