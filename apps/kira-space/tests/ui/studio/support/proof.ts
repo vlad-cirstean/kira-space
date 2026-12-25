@@ -46,22 +46,6 @@ export function pngHeight(b64: string): number {
   return bytes.readUInt32BE(20);
 }
 
-/**
- * JPEG height from the SOF0/SOF2 marker of a base64 image; walks segments so an APP thumbnail is
- * never mistaken for the frame.
- */
-export function jpegHeight(jpegBase64: string): number {
-  const bytes = Buffer.from(jpegBase64, 'base64');
-  let at = 2;
-  while (at + 9 < bytes.length) {
-    if (bytes[at] !== 0xff) throw new Error(`jpegHeight: no marker at ${at}`);
-    const marker = bytes[at + 1];
-    if (marker === 0xc0 || marker === 0xc2) return bytes.readUInt16BE(at + 5);
-    at += 2 + bytes.readUInt16BE(at + 2);
-  }
-  throw new Error('jpegHeight: no SOF marker');
-}
-
 const CLOSED_AT = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 export const session = (): Json => ({

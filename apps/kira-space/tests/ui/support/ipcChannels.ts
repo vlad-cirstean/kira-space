@@ -541,7 +541,7 @@ export const IPC = {
   proofChooseShotLocation: 'kira:proof:chooseShotLocation',
   proofResetShotLocation: 'kira:proof:resetShotLocation',
   proofOpenShotFolder: 'kira:proof:openShotFolder',
-  proofSaveJpegTo: 'kira:proof:saveJpegTo',
+  proofSavePngTo: 'kira:proof:savePngTo',
   proofCloseShotFolder: 'kira:proof:closeShotFolder',
   proofRevealShotFolder: 'kira:proof:revealShotFolder',
   proofShotClipboard: 'kira:proof:shotClipboard',

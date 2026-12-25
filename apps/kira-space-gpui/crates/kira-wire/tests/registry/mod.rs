@@ -2031,9 +2031,9 @@ pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[
         rt::<()>,
     ),
     (
-        "ProofService.SaveJpegTo",
-        rt::<bridge::ProofSaveJpegToArgs>,
-        rt::<bridge::ProofSaveJpegToResult>,
+        "ProofService.SavePngTo",
+        rt::<bridge::ProofSavePngToArgs>,
+        rt::<bridge::ProofSavePngToResult>,
     ),
     (
         "ProofService.Session",
@@ -6850,15 +6850,15 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
     ),
     (
         "ProofService.json",
-        "ProofService.SaveJpegTo",
+        "ProofService.SavePngTo",
         "args",
-        rt::<(bridge::ProofSaveJpegToArgs,)>,
+        rt::<(bridge::ProofSavePngToArgs,)>,
     ),
     (
         "ProofService.json",
-        "ProofService.SaveJpegTo",
+        "ProofService.SavePngTo",
         "result",
-        rt::<bridge::ProofSaveJpegToResult>,
+        rt::<bridge::ProofSavePngToResult>,
     ),
     (
         "ProofService.json",

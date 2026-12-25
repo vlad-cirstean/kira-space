@@ -105,16 +105,16 @@
       }
     ]
   },
-  "ProofService.SaveJpegTo": {
+  "ProofService.SavePngTo": {
     "args": [
       {
-        "filename": "../x.jpg",
+        "filename": "../x.png",
         "folderId": "<id:1>",
-        "jpegBase64": "/9j/eA=="
+        "pngBase64": "iVBORw0KGgp4"
       }
     ],
     "result": {
-      "path": "<home>/Desktop/Checkout fix/01-a.jpg"
+      "path": "<home>/Desktop/Checkout fix/01-a.png"
     }
   },
   "ProofService.Session": {

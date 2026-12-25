@@ -83,7 +83,7 @@ test('the menu saves when copy is the default', async ({ relaunch, uiServer }) =
   await page.locator('[data-testid="proof-shot-more"]').click();
   await page.locator('[data-testid="proof-shot-save-all"]').click();
   await expect
-    .poll(() => calls(control.log(), IPC.proofSaveJpegTo).length, { timeout: CAPTURE_MS })
+    .poll(() => calls(control.log(), IPC.proofSavePngTo).length, { timeout: CAPTURE_MS })
     .toBe(3);
   expect(calls(control.log(), IPC.proofOpenShotClip)).toHaveLength(0);
 });

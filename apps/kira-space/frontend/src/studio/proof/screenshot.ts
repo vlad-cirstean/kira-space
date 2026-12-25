@@ -11,8 +11,6 @@ function paintedProperties(): string[] {
   );
 }
 
-const JPEG_QUALITY = 0.92;
-
 function hasAlpha(color: string): boolean {
   if (color === 'transparent') return false;
   const m = /[,/]\s*([\d.]+)(%?)\s*\)$/.exec(color);
@@ -20,8 +18,8 @@ function hasAlpha(color: string): boolean {
 }
 
 /**
- * JPEG has no alpha, so a transparent area would turn black: use the first painted ancestor
- * background, else the page token.
+ * A transparent area would let the viewer's background show through: use the first painted
+ * ancestor background, else the page token.
  */
 function opaqueBackground(el: HTMLElement): string {
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
@@ -48,17 +46,6 @@ export function captureElement(el: HTMLElement): Promise<HTMLCanvasElement> {
   });
 }
 
-export function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('canvasToJpeg: encode failed'))),
-      'image/jpeg',
-      JPEG_QUALITY,
-    );
-  });
-}
-
-/** PNG for the clipboard only: the Async Clipboard API accepts image/png alone. */
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -88,13 +75,8 @@ function fileSlug(name: string): string {
   );
 }
 
-/** `NN-step-name.jpg` for the 1-based tab `pos`, zero-padded to the tab count's width. */
-export function shotFileName(
-  pos: number,
-  total: number,
-  description: string,
-  ext: 'jpg' | 'png' = 'jpg',
-): string {
+/** `NN-step-name.png` for the 1-based tab `pos`, zero-padded to the tab count's width. */
+export function shotFileName(pos: number, total: number, description: string): string {
   const width = Math.max(2, String(total).length);
-  return `${String(pos).padStart(width, '0')}-${fileSlug(description)}.${ext}`;
+  return `${String(pos).padStart(width, '0')}-${fileSlug(description)}.png`;
 }
