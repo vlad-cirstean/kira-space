@@ -5,6 +5,42 @@
       "old": "6e12d67a4e75db6139f882cbb3f6f4d9784dc072",
       "new": "9f24737d383453caad090263438f8932362c2032",
       "reason": "one rem is 16 px: the input text probe measures in px, not rem"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "d9b102c504b5feedcc3dc38a08271eba75f73522",
+      "new": "e4d3cc21f2ad1705fb0b707b69cd926bbf79be43",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "53b5cbd19b62179a619f47b92a13d235a494b6f0",
+      "new": "83ed6fc718027e783dd4b1a74b2e4d631312beb7",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "3a4e9d6dc485f305936da5e7fac6782bdeae171b",
+      "new": "32bb49e48f74ddcc41dd3dca40fa66f2836b68ac",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "0c4d52f9f08d34b4f5cb3bbd825ad5de408f3983",
+      "new": "72c4057813d3414e393ac81afac0988eeeba3b1d",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "6cf660d280953211e69b67d4feb846defe4a489c",
+      "new": "464f927ca5ac4a30a57dcfb1e2b77dec05397111",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/field.rs",
+      "old": "9f24737d383453caad090263438f8932362c2032",
+      "new": "b16fb7c5991cd69f4a6e37afd31ffc33a32bfacd",
+      "reason": "heading capitals: the tree reports the drawn text beside the original"
     }
   ]
 }
