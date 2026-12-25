@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, App, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled as _, Window, div, px,
@@ -39,6 +40,7 @@ pub struct PickerPopover {
     body: Body,
     width: f32,
     disabled: bool,
+    fitted: bool,
     icon: Option<&'static str>,
     align_end: bool,
     open: Option<bool>,
@@ -57,6 +59,7 @@ pub fn picker_popover(
         body: Rc::new(body),
         width: 320.0,
         disabled: false,
+        fitted: false,
         icon: None,
         align_end: false,
         open: None,
@@ -68,6 +71,14 @@ impl PickerPopover {
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
+        self
+    }
+
+    /// The popup is as tall as its body, up to the usual height. The body must size itself, as a
+    /// `combobox` with `max_height` does.
+    #[must_use]
+    pub fn fitted(mut self) -> Self {
+        self.fitted = true;
         self
     }
 
@@ -134,6 +145,7 @@ impl RenderOnce for PickerPopover {
         };
         let body = self.body;
         let width = self.width;
+        let fitted = self.fitted;
         let close = PickerClose(set.clone());
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
@@ -173,9 +185,16 @@ impl RenderOnce for PickerPopover {
                     // Never wider than the window: the popover keeps 8px off each edge and pads
                     // its surface by 12px.
                     let room = window.viewport_size().width - px((8.0 + 12.0) * 2.0);
+                    let height = px(lengths::ROW_HEIGHT * 10.0);
                     let popup = div()
                         .w(px(width).min(room))
-                        .h(px(lengths::ROW_HEIGHT * 10.0))
+                        .map(|popup| {
+                            if fitted {
+                                popup.flex().flex_col().max_h(height)
+                            } else {
+                                popup.h(height)
+                            }
+                        })
                         .child(body(&close, window, cx));
                     mark(content.clone(), popup)
                 }),

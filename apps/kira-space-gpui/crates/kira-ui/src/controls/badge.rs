@@ -5,15 +5,17 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, FontWeight, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
-use super::tone::{DATA_FONT, TINT, tint};
+use super::press::{Press, focus_for, pressable};
+use super::tone::{DATA_FONT, TINT, Tone, tint};
 use crate::{
     icon::icon,
-    mark::{mark, text},
-    style::{KiraStyle as _, TextSize, Truncate},
+    mark::{Widget, mark, text},
+    overlay::{tooltip_card, tooltip_of},
+    style::{FocusRing as _, KiraStyle as _, TextSize, Truncate},
     tokens::{Colour, colours, lengths},
 };
 
@@ -28,6 +30,19 @@ pub enum BadgeVariant {
     Error,
     Info,
     Count,
+}
+
+/// The pill of a status tone; a muted one is the plain pill.
+impl From<Tone> for BadgeVariant {
+    fn from(tone: Tone) -> Self {
+        match tone {
+            Tone::Ok | Tone::StateOn => Self::Ok,
+            Tone::Warn => Self::Warn,
+            Tone::Error => Self::Error,
+            Tone::Info => Self::Info,
+            Tone::Muted => Self::Default,
+        }
+    }
 }
 
 impl BadgeVariant {
@@ -72,6 +87,8 @@ pub struct Badge {
     medium: bool,
     ink: Option<Hsla>,
     edge: Option<Hsla>,
+    tip: Option<SharedString>,
+    remove: Option<(SharedString, Press)>,
     children: Vec<AnyElement>,
 }
 
@@ -89,6 +106,8 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         medium: false,
         ink: None,
         edge: None,
+        tip: None,
+        remove: None,
         children: Vec::new(),
     }
 }
@@ -155,6 +174,24 @@ impl Badge {
         self
     }
 
+    /// The pill's tooltip, as a status or method chip says what it means.
+    #[must_use]
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
+    }
+
+    /// An "x" after the content that drops the value; `label` names it.
+    #[must_use]
+    pub fn removable(
+        mut self,
+        label: impl Into<SharedString>,
+        remove: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.remove = Some((label.into(), std::rc::Rc::new(remove)));
+        self
+    }
+
     /// The pill shrinks below its content, which then ends with an ellipsis.
     #[must_use]
     pub fn truncate(mut self, truncate: bool) -> Self {
@@ -174,8 +211,33 @@ impl gpui::ParentElement for Badge {
     }
 }
 
+/// The "x" of a removable pill: as tall as the pill, so it needs no button box.
+fn remove_control(
+    owner: &SharedString,
+    label: SharedString,
+    press: Press,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    let testid = SharedString::from(format!("{owner}-remove"));
+    let focus = focus_for(&testid, window, cx);
+    let control = pressable(testid.clone(), &focus, false, Some(press))
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .flex_none()
+        .cursor_default()
+        .focus_ring()
+        .child(icon("close").size(lengths::T_MD))
+        .tooltip(tooltip_of(tooltip_card(label.clone())));
+    mark(testid, control).focus(&focus).widget(Widget {
+        role: Some(Role::Button),
+        label: Some(label),
+        ..Widget::default()
+    })
+}
+
 impl RenderOnce for Badge {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let (fill, colour) = self.variant.colours();
         let count = self.variant == BadgeVariant::Count;
         let mut el = div()
@@ -227,7 +289,19 @@ impl RenderOnce for Badge {
             };
             el = el.child(icon(name).size(size));
         }
-        let mut marked = mark(self.testid, el.children(self.children))
+        let remove = self
+            .remove
+            .map(|(label, press)| remove_control(&self.testid, label, press, window, cx));
+        let el = el.children(self.children).children(remove);
+        // A tooltip needs an id; an untipped pill stays a plain box.
+        let el = match self.tip {
+            Some(tip) => el
+                .id(self.testid.clone())
+                .tooltip(tooltip_of(tooltip_card(tip)))
+                .into_any_element(),
+            None => el.into_any_element(),
+        };
+        let mut marked = mark(self.testid, el)
             .variant(self.variant.name())
             .flag("data", self.data);
         if self.data {

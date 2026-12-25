@@ -144,12 +144,8 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         return el.min_h(px(lengths::CONTROL_H)).py(pad);
     }
     if multiline {
-        let el = el.min_h(px(64.0)).py(px(lengths::S_3));
-        return if look.fill {
-            el.flex_1().items_stretch()
-        } else {
-            el
-        };
+        let el = el.min_h(px(64.0)).py(px(lengths::S_3)).items_stretch();
+        return if look.fill { el.flex_1() } else { el };
     }
     if look.appearance == InputAppearance::Search {
         return el.h(px(SEARCH_H));

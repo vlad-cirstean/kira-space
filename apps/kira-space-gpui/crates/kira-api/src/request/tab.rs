@@ -479,6 +479,7 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
     ) {
         let weak = cx.weak_entity();
         let save = SaveAs {
+            tab_id: self.tab_id().to_owned(),
             draft: self.save_draft(),
             name: self.title(cx),
             bind: Rc::new(move |item_id, name, window, cx| {

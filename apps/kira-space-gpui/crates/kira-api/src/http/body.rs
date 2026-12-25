@@ -22,7 +22,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
-use super::pane::segmented;
+use super::pane::tipped_segmented;
 use super::view::HttpView;
 use crate::request::{BodySource, SharedScope, remove_button};
 
@@ -240,12 +240,23 @@ impl HttpView {
             item("code", common::CODE_LABEL),
             item("file", studio::HTTP_BODY_MODE_FILE_LABEL),
         ];
+        let tips = [
+            studio::HTTP_BODY_MODE_NONE_TOOLTIP,
+            studio::HTTP_BODY_MODE_FORMDATA_TOOLTIP,
+            studio::HTTP_BODY_MODE_URLENCODED_TOOLTIP,
+            common::PLAIN_TEXT_LABEL,
+            studio::HTTP_BODY_MODE_JSON_TOOLTIP,
+            studio::HTTP_BODY_MODE_CODE_TOOLTIP,
+            studio::HTTP_BODY_MODE_FILE_TOOLTIP,
+        ];
+        let tips = tips.map(|tip| t(cx, tip, &[]).into()).to_vec();
         let view = cx.weak_entity();
         let shown = mode_value(state);
-        let group = segmented(
+        let group = tipped_segmented(
             "http-body-mode",
             "http-body-mode",
             items,
+            tips,
             shown,
             ToggleVariant::Outline,
             move |picked, window, cx| {

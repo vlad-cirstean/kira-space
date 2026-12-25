@@ -9,7 +9,7 @@ use std::time::Duration;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -26,7 +26,7 @@ use kira_core::timer::Debounce;
 use kira_core::view::dialog_host::{DialogHost, DialogView};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, CallError, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::api::dynamic::{FAKE_NAMES, generate};
@@ -41,7 +41,9 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
     COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
-    CollectionsTree, VARIABLES_SERVICE_LIST, VariablesScopeArgs,
+    CollectionsTree, GRPC_HISTORY_SERVICE_ADOPT, GrpcHistoryAdoptArgs,
+    RESPONSE_HISTORY_SERVICE_ADOPT, ResponseHistoryAdoptArgs, VARIABLES_SERVICE_LIST,
+    VariablesScopeArgs,
 };
 use kira_wire::model::{SavedGrpcRequest, SavedRequest, VariableScope};
 use kira_wire::prepared;
@@ -153,6 +155,8 @@ pub(crate) enum Draft {
 type Bind = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
 
 pub(crate) struct SaveAs {
+    /// The tab being saved: what it recorded as a scratch request follows it.
+    pub tab_id: String,
     pub draft: Draft,
     pub name: String,
     pub bind: Bind,
@@ -384,11 +388,27 @@ impl SaveDialog {
         // The row is made whether or not the dialog is still up: its tab binds and the close
         // question hears of it either way.
         let (bind, done) = (self.save.bind.clone(), self.save.done.take());
+        let (tab_id, grpc) = (
+            self.save.tab_id.clone(),
+            matches!(self.save.draft, Draft::Grpc(_)),
+        );
         let this = cx.weak_entity();
         window
             .spawn(cx, async move |cx| match call.wait().await {
                 Ok(item) => {
                     let id = item.id.clone();
+                    // Before the tab binds, so its history reads under the item. Best effort: the
+                    // request is saved either way.
+                    if let Ok(adopt) =
+                        cx.update(|_, cx| adopt_history(grpc, tab_id, id.clone(), cx))
+                        && let Err(error) = adopt.await
+                    {
+                        log::warn(
+                            "api-save",
+                            "history did not follow the request",
+                            Some(&error),
+                        );
+                    }
                     cx.update(|window, cx| {
                         client::invalidate(&Prefix::service("CollectionsService"), cx);
                         bind(id, name, window, cx);
@@ -420,6 +440,24 @@ impl SaveDialog {
                 }
             })
             .detach();
+    }
+}
+
+/// Files what the scratch tab recorded under its new item.
+fn adopt_history(
+    grpc: bool,
+    tab_id: String,
+    item_id: String,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    if grpc {
+        let args = GrpcHistoryAdoptArgs { tab_id, item_id };
+        let call = client::call(GRPC_HISTORY_SERVICE_ADOPT, (args,), cx);
+        cx.spawn(async move |_| call.wait().await.map(drop))
+    } else {
+        let args = ResponseHistoryAdoptArgs { tab_id, item_id };
+        let call = client::call(RESPONSE_HISTORY_SERVICE_ADOPT, (args,), cx);
+        cx.spawn(async move |_| call.wait().await.map(drop))
     }
 }
 

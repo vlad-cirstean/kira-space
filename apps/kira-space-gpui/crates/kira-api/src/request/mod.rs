@@ -23,7 +23,8 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::tabs::store::{Discard, held_anywhere};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::tabs::store::{Discard, held_anywhere, save_holding};
 use kira_core::tabs::{Redraw, TabBadge, TabIcon, TabKind};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -139,6 +140,7 @@ pub(crate) trait Closing {
     fn alive(&self) -> bool;
     fn facts(&self, cx: &mut App) -> Option<(String, bool)>;
     fn save(&self, done: async_channel::Sender<bool>, cx: &mut App);
+    fn toggle_incognito(&self, cx: &mut App);
 }
 
 impl<V: RequestView> Closing for WeakEntity<V> {
@@ -153,6 +155,10 @@ impl<V: RequestView> Closing for WeakEntity<V> {
     fn save(&self, done: async_channel::Sender<bool>, cx: &mut App) {
         self.update(cx, |view, cx| view.save_then(Some(done), cx))
             .ok();
+    }
+
+    fn toggle_incognito(&self, cx: &mut App) {
+        self.update(cx, |view, cx| view.toggle_incognito(cx)).ok();
     }
 }
 
@@ -173,6 +179,24 @@ pub(crate) fn set_private(tab_id: &str, private: bool) {
             set.remove(tab_id);
         }
     });
+}
+
+/// The tab menu's incognito switch: a tab never shown has no view to do it.
+fn toggle_from_menu(tab_id: &str, cx: &mut App) {
+    let view = cx
+        .try_global::<Shared>()
+        .and_then(|shared| shared.views.get(tab_id))
+        .filter(|view| view.alive())
+        .cloned();
+    match view {
+        Some(view) => view.toggle_incognito(cx),
+        None => {
+            set_private(tab_id, !is_private(tab_id));
+            // The mutable read is what redraws the strips.
+            cx.default_global::<Shared>();
+            save_holding(tab_id, cx);
+        }
+    }
 }
 
 /// The stored request changed since it was read: overwrite it or leave it.
@@ -323,6 +347,24 @@ impl<D: Draft> TabKind for RequestKind<D> {
         let mut state = state_of::<D>(&tab.state).unwrap_or_default();
         state.unbind();
         json_of(&state)
+    }
+
+    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
+        let label = if is_private(&tab.id) {
+            studio::TABS_INCOGNITO_OFF_LABEL
+        } else {
+            studio::TABS_INCOGNITO_LABEL
+        };
+        let entry = Entry {
+            id: "incognito".into(),
+            label: t(cx, label, &[]).into(),
+            icon: Some("eye-closed".into()),
+            ..Entry::default()
+        };
+        let tab_id = tab.id.clone();
+        vec![MenuItem::item(entry, move |cx| {
+            toggle_from_menu(&tab_id, cx)
+        })]
     }
 
     fn title(&self, tab: &TabRecord, cx: &App) -> SharedString {
