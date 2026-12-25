@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "d6382fc2870a930623b772c19f62ab977e0b3c69",
+      "new": "b93b45a3075b3872c1ac7db615548bdb8b8584fc",
+      "reason": "keyboard cases: module facet menu, held result resize grips, Mod+Enter in the run file dialog"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "e759ab06cea5781aaae55d293421776a7a8831bd",
+      "new": "3b0ffffded6e9d417f573715c3a50c05fb5e47ee",
+      "reason": "keyboard cases: module facet menu, held result resize grips, Mod+Enter in the run file dialog"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-preview.spec.ts",
+      "old": "d885b1b39e0c83b4913b1bf13e6933dec023da22",
+      "new": "368f1586b83d99dd87abd7d517cbe2ce04a350c9",
+      "reason": "keyboard cases: module facet menu, held result resize grips, Mod+Enter in the run file dialog"
+    }
+  ]
+}

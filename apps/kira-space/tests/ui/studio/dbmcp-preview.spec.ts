@@ -183,6 +183,28 @@ test('contract: the row handle drags, steps by key and resets on double-click', 
   await handle.dblclick();
   await expect.poll(height).toBeLessThanOrEqual(base + 1);
   await expect(handle).toHaveAttribute('role', 'separator');
+  await handle.focus();
+  await page.keyboard.press('End');
+  await expect.poll(height).toBeGreaterThan(dragged);
+  await page.keyboard.press('Home');
+  await expect.poll(height).toBeLessThanOrEqual(base + 1);
+});
+
+test('contract: a column handle steps and jumps to its bounds by key', async ({ relaunch }) => {
+  const { page } = await openBig(relaunch);
+  const handle = page.locator('[data-testid="db-mcp-preview-column-resize"]').nth(1);
+  const width = async () => Number(await handle.getAttribute('aria-valuenow'));
+  await handle.focus();
+  await expect(handle).toBeFocused();
+  const base = await width();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(width).toBeGreaterThan(base);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(width).toBe(base);
+  await page.keyboard.press('Home');
+  await expect.poll(width).toBe(Number(await handle.getAttribute('aria-valuemin')));
+  await page.keyboard.press('End');
+  await expect.poll(width).toBe(Number(await handle.getAttribute('aria-valuemax')));
 });
 
 test('contract: the full value opens in a popover with Copy, shown and copied as held, NULL has no button', async ({
