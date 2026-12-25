@@ -17,6 +17,7 @@ use crate::controls::{
     spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
+use crate::scale::{SHARE_BAR_H, USAGE_BAR_H, Width};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::table::{Cell, ColumnWidth, table, table_column, table_row};
 use crate::tokens::{colours, lengths};
@@ -343,12 +344,15 @@ fn marks() -> impl IntoElement {
             "meter",
             vec![
                 div()
-                    .w(px(160.0))
-                    .child(meter(px(4.0), [(0.35, colours::INFO)]))
+                    .wide(Width::W40)
+                    .child(meter(px(USAGE_BAR_H), [(0.35, colours::INFO)]))
                     .into_any_element(),
                 div()
-                    .w(px(160.0))
-                    .child(meter(px(6.0), [(0.5, colours::OK), (0.25, colours::WARN)]))
+                    .wide(Width::W40)
+                    .child(meter(
+                        px(SHARE_BAR_H),
+                        [(0.5, colours::OK), (0.25, colours::WARN)],
+                    ))
                     .into_any_element(),
             ],
         ))
