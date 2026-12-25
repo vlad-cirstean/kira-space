@@ -1,5 +1,6 @@
 import { TIMING } from '@workbench/behaviour/timing';
-import { codicon, expect, test, webEval } from './fixtures';
+import { codicon, expect, test } from './fixtures';
+import { stubClipboardWrite } from './support/clipboardWrite';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -42,15 +43,7 @@ async function openRow(
   const control: ControlSnapshot[] = [{ channel: IPC.opsRecent, response: [RECORD] }];
   const { window } = await relaunch({ control });
   await window.click('[data-testid="toggle-operations-panel"]');
-  await webEval(
-    window,
-    (impl) => {
-      navigator.clipboard.writeText = new Function(
-        `return (${impl})`,
-      )() as typeof navigator.clipboard.writeText;
-    },
-    writeText,
-  );
+  await stubClipboardWrite(window, writeText);
   await window.clock.install();
   const row = window.locator('[data-testid="op-row"]').first();
   await row.hover();

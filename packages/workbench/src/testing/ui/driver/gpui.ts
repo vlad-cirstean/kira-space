@@ -61,6 +61,8 @@ export interface OpenOptions {
   windowKey: string;
   timezone?: string;
   locale?: string;
+  /** The app takes itself to run on macOS, as the web run's browser reports. */
+  mac?: boolean;
   /** Lets `screenshot` draw the window. */
   pixels?: boolean;
 }
@@ -100,20 +102,22 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** A Playwright key chord as a GPUI one. */
-function chordOf(key: string, held: ReadonlySet<string> = new Set()): string {
+function chordOf(key: string, secondary: Modifier, held: ReadonlySet<string> = new Set()): string {
   const parts = key === '+' ? ['+'] : key.split(/(?<=[^+])\+/);
   const name = parts.pop() as string;
   const modifiers = new Set([...held, ...parts].map((m) => MODIFIERS[m] ?? m.toLowerCase()));
   if (name.length === 1 && name !== name.toLowerCase() && modifiers.size === 0) {
     modifiers.add('shift');
   }
-  return [...modifiers, KEY_NAMES[name] ?? name.toLowerCase()].join('-');
+  // The host reads `secondary` as its own; text fields keep the host's chords either way.
+  const named = [...modifiers].map((m) => (m === 'secondary' && secondary === 'cmd' ? 'cmd' : m));
+  return [...named, KEY_NAMES[name] ?? name.toLowerCase()].join('-');
 }
 
-const pointerModifiers = (held: Iterable<string>): Modifier[] =>
+const pointerModifiers = (held: Iterable<string>, secondary: Modifier): Modifier[] =>
   [...held].map((key) => {
     const name = MODIFIERS[key] ?? key.toLowerCase();
-    return name === 'secondary' ? SECONDARY : (name as Modifier);
+    return name === 'secondary' ? secondary : (name as Modifier);
   });
 
 const uiBox = (mark: MarkNode): UiBox => ({
@@ -211,6 +215,11 @@ export class GpuiSession {
     });
     for (const script of this.scripts) realm.addScript(script);
     return realm;
+  }
+
+  /** The app's shortcut modifier, as the platform it was opened as has it. */
+  get secondary(): Modifier {
+    return this.options?.mac ? 'cmd' : SECONDARY;
   }
 
   async open(options: OpenOptions): Promise<void> {
@@ -541,6 +550,18 @@ export class GpuiSession {
         const middle = line.text.indexOf(word) + word.length / 2;
         const { x, y, w, h } = line.box;
         return { x: x + (w * middle) / line.text.length, y: y + h / 2 };
+      },
+      insideAt: async (target, x, y) => {
+        const { mark } = await locator(target).one();
+        const under = async (node: MarkNode): Promise<boolean> => {
+          for (const child of node.children ?? []) {
+            if ('text' in child) continue;
+            const reply = await this.send('hit', { node: child.n, x, y });
+            if ((reply.result as { hit: boolean }).hit || (await under(child))) return true;
+          }
+          return false;
+        };
+        return under(mark);
       },
       stalls: {
         reset: () => {
@@ -1155,7 +1176,10 @@ class GpuiMouse {
       ...this.at,
       button: options.button ?? 'left',
       clicks: options.clickCount ?? 1,
-      modifiers: pointerModifiers([...this.held, ...(options.modifiers ?? [])]),
+      modifiers: pointerModifiers(
+        [...this.held, ...(options.modifiers ?? [])],
+        this.session.secondary,
+      ),
     });
   }
 
@@ -1205,7 +1229,7 @@ class GpuiMouse {
       ...this.at,
       dx,
       dy,
-      modifiers: pointerModifiers(this.held),
+      modifiers: pointerModifiers(this.held, this.session.secondary),
     });
   }
 }
@@ -1217,7 +1241,7 @@ class GpuiKeyboard {
   ) {}
 
   async press(key: string): Promise<void> {
-    await this.session.input('key', { key: chordOf(key, this.held) });
+    await this.session.input('key', { key: chordOf(key, this.session.secondary, this.held) });
   }
 
   async type(text: string): Promise<void> {
@@ -1239,7 +1263,10 @@ class GpuiKeyboard {
   }
 
   private async half(key: string, phase: 'down' | 'up'): Promise<void> {
-    await this.session.input('key', { key: chordOf(key, this.held), phase });
+    await this.session.input('key', {
+      key: chordOf(key, this.session.secondary, this.held),
+      phase,
+    });
   }
 }
 

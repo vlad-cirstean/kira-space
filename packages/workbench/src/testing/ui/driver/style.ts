@@ -14,6 +14,7 @@ const SUPPORTED = [
   'opacity',
   'font-size',
   'font-weight',
+  'text-align',
 ];
 
 export function checkStyleProperty(property: string): void {
@@ -68,6 +69,13 @@ export function styleOf(mark: MarkNode, property: string): string {
       .join(' ');
   }
   if (property === 'font-size' || property === 'font-weight') return fontOf(mark, property);
+  if (property === 'text-align') {
+    const aligns = new Set(textsOf(mark).map((text) => text.align ?? 'left'));
+    if (aligns.size !== 1) {
+      throw new Error(`text-align: the mark "${mark.testid}" draws ${aligns.size} values, not one`);
+    }
+    return [...aligns][0];
+  }
   if (property === 'background-color') return rgb(mark.background);
   if (property === 'border-color') return rgb(mark.border);
   const colours = new Set(textsOf(mark).flatMap((text) => text.runs?.map((r) => r.color) ?? []));

@@ -35,6 +35,8 @@ export interface UiDriverOps {
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
   blurFocused(page: UiPage): Promise<void>;
+  /** Whether the pointer at the point is on something `locator` holds; its own box passes it on. */
+  insideAt(locator: UiLocator, x: number, y: number): Promise<boolean>;
   /** Forgets what was copied, so a later read shows only a later copy. */
   clipboardReset(): Promise<void>;
   /** `Date.now()` as the app sees it. */

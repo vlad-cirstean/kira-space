@@ -37,6 +37,7 @@ export interface TextNode {
   font?: { size: number; weight: number; family: string };
   /** Where the glyphs are, which `box` may be wider than; absent for several lines. */
   ink?: { x: number; w: number };
+  align?: 'center' | 'right';
 }
 
 export interface MarkNode {

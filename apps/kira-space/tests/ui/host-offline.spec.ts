@@ -42,7 +42,9 @@ const hostsControl = (list: Host[]) => [
 ];
 
 async function openHostTask(relaunch: Parameters<typeof openPlan>[0], list: Host[]) {
-  const app = await openPlan(relaunch, [hosted, ...hostsControl(list)]);
+  // The server waits to hear that the phone's launch opened.
+  const launched = { channel: IPC.mobileLaunchOpened, response: null };
+  const app = await openPlan(relaunch, [hosted, launched, ...hostsControl(list)]);
   return app;
 }
 

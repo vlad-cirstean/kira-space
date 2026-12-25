@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use gpui::{
     AnyElement, Bounds, FocusHandle, Hitbox, Hsla, IntoElement, ParentElement as _, Pixels, Role,
-    SharedString, Styled as _, Toggled, canvas, div,
+    SharedString, Styled as _, TextAlign, Toggled, canvas, div,
 };
 
 #[derive(Clone, Debug)]
@@ -99,6 +99,7 @@ pub struct TextNode {
     /// Left edge and width of the glyphs, which may be narrower than `bounds`; `None` for a text
     /// of several lines.
     pub ink: Option<(Pixels, Pixels)>,
+    pub align: TextAlign,
 }
 
 /// What a text is set in, before any highlight changes a part of it.

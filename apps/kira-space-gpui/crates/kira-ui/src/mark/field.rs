@@ -1,4 +1,6 @@
-use gpui::{AnyElement, Bounds, Entity, IntoElement, Styled as _, canvas, point, px, size};
+use gpui::{
+    AnyElement, Bounds, Entity, IntoElement, Styled as _, TextAlign, canvas, point, px, size,
+};
 use gpui_base::input::{InputBaseState, InputModeKind};
 
 use super::record::{self, Font, TextNode};
@@ -73,6 +75,7 @@ pub(crate) fn field_text<M: InputModeKind>(state: &Entity<InputBaseState<M>>) ->
                     family: style.font_family,
                 }),
                 ink: Some((left, bounds.size.width)),
+                align: TextAlign::Left,
             });
         },
     )
