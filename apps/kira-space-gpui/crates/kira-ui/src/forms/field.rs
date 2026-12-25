@@ -335,7 +335,6 @@ impl RenderOnce for Field {
             .children(self.description.map(|description| {
                 div()
                     .text_scale(TextSize::Sm)
-                    .line_height(relative(crate::scale::BODY_LINE))
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(description))
             }))

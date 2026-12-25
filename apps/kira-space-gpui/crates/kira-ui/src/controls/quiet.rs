@@ -6,7 +6,7 @@ use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
 use crate::mark::text;
-use crate::scale::{BODY_LINE, IconSize, SNUG_LINE, Space};
+use crate::scale::{IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -77,7 +77,6 @@ pub fn hint(body: impl Into<SharedString>) -> Div {
 pub fn hint_of(body: impl IntoElement) -> Div {
     div()
         .text_scale(TextSize::Sm)
-        .line_height(relative(BODY_LINE))
         .text_color(colours::FG_SUBTLE.hsla())
         .child(body)
 }
@@ -91,7 +90,6 @@ pub fn field_help(body: impl Into<SharedString>) -> Div {
 pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
     div()
         .text_scale(TextSize::Sm)
-        .line_height(relative(BODY_LINE))
         .text_color(tone.colour().hsla())
         .child(text(body.into()))
 }
