@@ -3409,7 +3409,10 @@ impl Render for Preview {
                 body
             }
         };
-        column = column.child(with_tabs(body, tabs));
+        // A row of their own: the grid's fixed columns need the whole width.
+        column = column
+            .children(tabs.map(|tabs| div().flex().justify_end().child(tabs)))
+            .child(body);
         if !self.footnote.is_empty() {
             column = column.child(muted("db-mcp-preview-summary", self.footnote.join(" · ")));
         }
