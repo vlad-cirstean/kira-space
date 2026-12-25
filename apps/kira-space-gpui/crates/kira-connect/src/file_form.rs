@@ -94,6 +94,8 @@ impl FileDialog {
             studio::CONNECTIONS_FILE_TITLE,
             &[("name", self.name(cx).into())],
         );
+        let tabbed = self.detail(cx).is_some_and(|detail| detail.editable);
+        let tabs = tabbed.then(|| self.tabs(window, cx));
         let body = self.body_view(window, cx);
         let view = framed("connection-file-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
@@ -104,6 +106,9 @@ impl FileDialog {
             .close_testid("connection-file-close")
             .keep_on_outside_click()
             .body(div().flex().flex_col().gap_by(Space::S3).child(body));
+        if let Some(tabs) = tabs {
+            view = view.pinned(tabs);
+        }
         let (left, right) = self.footer_view(cx);
         for item in left {
             view = view.footer(item);
@@ -145,9 +150,6 @@ impl FileDialog {
                 .as_ref()
                 .is_none_or(|s| s.line != p.line || s.message != p.message)
         });
-        if editable {
-            body = body.child(self.tabs(window, cx));
-        }
         if file_problem.is_some() {
             let words = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
             let mut problem = error_alert("config-file-problem", Some(words));
@@ -207,13 +209,14 @@ impl FileDialog {
     }
 
     fn tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        // The web's tab bar is its own strip between the header and the body.
+        // The web's tab bar is its own strip between the header and the body, which it does not
+        // scroll with.
         let mut bar = div()
             .flex()
             .items_center()
             .gap_by(Space::S1)
-            .mt(-Space::S3.px())
-            .mb(Space::S5.px());
+            .pt(Space::S5.px() - Space::S3.px())
+            .pb(Space::S3.px());
         for section in Section::ALL {
             let label = match section {
                 Section::General => t(cx, studio::PROJECT_CONNECTION_DIALOG_TAB_GENERAL_LABEL, &[]),

@@ -22,7 +22,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
-use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
+use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded};
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call};
@@ -32,7 +32,7 @@ use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
@@ -516,17 +516,13 @@ impl Render for FileDialog {
             .map(|s| s.name.clone());
         let title = script.unwrap_or_else(|| config_name(&self.file).to_owned());
         let body = self.body(window, cx);
-        let surface = dialog(
-            "run-file-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("run-file-close")
-        .size(DialogSize::Xxl)
-        .fixed_height(true)
-        .dirty(self.draft.dirty())
-        .top(self.top)
-        .keep_on_outside_click();
+        let surface = framed("run-file-dialog", title, cx)
+            .close_testid("run-file-close")
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .dirty(self.draft.dirty())
+            .top(self.top)
+            .keep_on_outside_click();
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         if is_smart(&self.form.model) {
             surface = surface.body(smart_badge());

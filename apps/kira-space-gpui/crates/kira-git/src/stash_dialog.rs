@@ -5,13 +5,13 @@ use gpui::{
     Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, primary_button};
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
 use kira_ui::column;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{field, form_input};
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
@@ -116,13 +116,14 @@ impl Render for StashDialog {
         )
         .body(body)
         .footer(
-            action_button("stash-confirm")
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .label(t(cx, git::TOOLBAR_STASH_LABEL, &[]))
-                .on_press(move |_, cx| {
-                    submit.update(cx, |this, cx| this.submit(cx)).ok();
-                }),
+            primary_button(
+                "stash-confirm",
+                t(cx, git::TOOLBAR_STASH_LABEL, &[]),
+                Tone::Primary,
+            )
+            .on_press(move |_, cx| {
+                submit.update(cx, |this, cx| this.submit(cx)).ok();
+            }),
         )
     }
 }

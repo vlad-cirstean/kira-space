@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kira_ui::scale::Space;
 use kira_wire::oplog::Record;
 
 const MAX_DEPTH: usize = 3;
@@ -86,8 +87,6 @@ pub(super) enum Column {
 }
 
 const COMMAND_MIN: f32 = 240.0;
-const GAP: f32 = 8.0;
-const PAD: f32 = 8.0;
 
 impl Column {
     const ALL: [Self; 8] = [
@@ -137,8 +136,9 @@ pub(super) fn fit(width: f32) -> Vec<Column> {
     }
     let needed = |kept: &[Column]| {
         let fixed: f32 = kept.iter().map(|c| c.width()).sum();
-        let gaps = GAP * f32::from(u8::try_from(kept.len() - 1).unwrap_or(u8::MAX));
-        fixed + COMMAND_MIN + gaps + 2.0 * PAD
+        let gap = f32::from(Space::S4.px());
+        let gaps = gap * f32::from(u8::try_from(kept.len() - 1).unwrap_or(u8::MAX));
+        fixed + COMMAND_MIN + gaps + 2.0 * gap
     };
     while needed(&kept) > width {
         // `max_by_key` keeps the last of equals: the rightmost.

@@ -12,7 +12,10 @@ use gpui::{
     AnyElement, Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div,
 };
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
+use kira_core::dialogs::confirm::Tone;
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, discard_and_close, framed, primary_button,
+};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
@@ -23,9 +26,9 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::connections::Connections;
 use kira_studio::sql::{SqlDialect, parse_ddl};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge::{SCHEMA_SERVICE_GET, SCHEMA_SERVICE_SET, SchemaGetArgs, SchemaSetArgs};
 use kira_wire::model::ConnectionDdl;
@@ -222,13 +225,15 @@ impl SchemaDialog {
             }
         };
         let view = cx.entity().downgrade();
-        let save = action_button("schema-save")
-            .label(say(common::ACTION_SAVE_LABEL, cx))
-            .variant(ButtonVariant::DialogPrimary)
-            .disabled(self.saving)
-            .on_press(move |window, cx| {
-                view.update(cx, |view, cx| view.save(window, cx)).ok();
-            });
+        let save = primary_button(
+            "schema-save",
+            say(common::ACTION_SAVE_LABEL, cx),
+            Tone::Primary,
+        )
+        .disabled(self.saving)
+        .on_press(move |window, cx| {
+            view.update(cx, |view, cx| view.save(window, cx)).ok();
+        });
         let row = row(Space::S2)
             .flex_1()
             .child(div().flex_1().min_w_0().child(note))
@@ -316,7 +321,7 @@ impl Render for SchemaDialog {
         };
         let view = cx.entity().downgrade();
         let [footer] = self.footer(cx);
-        dialog("schema-dialog", title, say(common::ACTION_CLOSE_LABEL, cx))
+        framed("schema-dialog", title, cx)
             .size(DialogSize::Xl)
             .fixed_height(true)
             .dirty(self.dirty(cx))

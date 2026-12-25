@@ -1,14 +1,13 @@
 //! The review window of a pull: the changed units by module, the diff of the chosen one, and the
 //! conflict choices Pull sends with the single-use token.
 
+use crate::field_error;
 use kira_core::text::short_sha;
 use kira_ui::Ground;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::toned;
 use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::forms::section_heading;
 use kira_ui::grow;
@@ -211,9 +210,9 @@ impl ReviewWindow {
             ));
         }
         if !row.problem.is_empty() {
-            select = select.child(mark(
+            select = select.child(field_error(
                 format!("config-sync-row-problem-{id}"),
-                toned(Tone::Error, row.problem.clone()),
+                row.problem.clone(),
             ));
         }
         if !row.unset_secrets.is_empty() {

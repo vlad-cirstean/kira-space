@@ -2,6 +2,7 @@
 //! the files it changed.
 
 use gpui_component::v_flex;
+use kira_core::external::web_links;
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
@@ -9,7 +10,6 @@ use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
-use std::ops::Range;
 
 use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, EventEmitter, InteractiveElement as _,
@@ -282,7 +282,7 @@ impl CommitPane {
         for paragraph in body.split("\n\n").map(str::trim).filter(|p| !p.is_empty()) {
             let mut lines = v_flex();
             for line in paragraph.lines() {
-                let found = links(line);
+                let found = web_links(line);
                 if found.is_empty() {
                     lines = lines.child(div().child(text(line.to_owned())));
                     continue;
@@ -613,35 +613,6 @@ fn signature(commit: &CommitDetail, cx: &App) -> Option<String> {
     ))
 }
 
-/// The web addresses in a line, without the punctuation that ends the sentence around them.
-fn links(line: &str) -> Vec<Range<usize>> {
-    let mut out = Vec::new();
-    let mut from = 0;
-    while let Some(at) = ["https://", "http://"]
-        .iter()
-        .filter_map(|scheme| line[from..].find(scheme))
-        .min()
-    {
-        let start = from + at;
-        let rest = &line[start..];
-        let end = rest
-            .find(|c: char| c.is_whitespace() || "<>\"'".contains(c))
-            .unwrap_or(rest.len());
-        let mut url = &rest[..end];
-        while let Some(last) = url.chars().last() {
-            let stray =
-                ".,;:!?".contains(last) || (last == ')' && !url[..url.len() - 1].contains('('));
-            if !stray {
-                break;
-            }
-            url = &url[..url.len() - 1];
-        }
-        out.push(start..start + url.len());
-        from = start + url.len().max(1);
-    }
-    out
-}
-
 impl FilePane for CommitPane {
     fn files(&self) -> &PaneFiles {
         &self.pane
@@ -718,17 +689,5 @@ impl Render for CommitPane {
             )
         };
         mark("detail-pane", pane)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::links;
-
-    #[test]
-    fn a_link_stops_before_the_sentence_punctuation() {
-        let line = "See (https://a.dev/x). And http://b.dev/y_(z), too";
-        let found: Vec<&str> = links(line).into_iter().map(|r| &line[r]).collect();
-        assert_eq!(found, ["https://a.dev/x", "http://b.dev/y_(z)"]);
     }
 }

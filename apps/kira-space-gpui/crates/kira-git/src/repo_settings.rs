@@ -13,13 +13,13 @@ use gpui::{
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
+use kira_core::dialogs::confirm::Tone as Ahead;
 use kira_core::text::{t, toggle_items};
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, primary_button};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, field, form_checkbox, form_select, form_textarea,
@@ -425,14 +425,15 @@ impl Render for RepoSettingsDialog {
         })
         .body(self.body(cx))
         .footer(
-            action_button("repo-settings-save")
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .disabled(!self.valid || self.saving)
-                .on_press(move |_, cx| {
-                    save.update(cx, |this, cx| this.save(cx)).ok();
-                }),
+            primary_button(
+                "repo-settings-save",
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                Ahead::Primary,
+            )
+            .disabled(!self.valid || self.saving)
+            .on_press(move |_, cx| {
+                save.update(cx, |this, cx| this.save(cx)).ok();
+            }),
         )
     }
 }

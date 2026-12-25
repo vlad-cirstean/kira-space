@@ -9,8 +9,9 @@ use gpui::{
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, primary_button};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
@@ -496,14 +497,15 @@ impl Render for WorktreeDialog {
         )
         .body(body)
         .footer(
-            action_button("worktree-create-confirm")
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .label(say(cx, common::ACTION_CREATE_LABEL))
-                .disabled(!ready)
-                .on_press(move |_, cx| {
-                    submit.update(cx, |this, cx| this.submit(cx)).ok();
-                }),
+            primary_button(
+                "worktree-create-confirm",
+                say(cx, common::ACTION_CREATE_LABEL),
+                Tone::Primary,
+            )
+            .disabled(!ready)
+            .on_press(move |_, cx| {
+                submit.update(cx, |this, cx| this.submit(cx)).ok();
+            }),
         )
     }
 }

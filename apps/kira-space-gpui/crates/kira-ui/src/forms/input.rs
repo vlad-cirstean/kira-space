@@ -85,6 +85,8 @@ pub struct BoxLook {
     pub grouped: bool,
     /// The control of an input group: the group draws the border.
     pub bare: bool,
+    /// An input group keeps its fill while disabled or read-only; a plain box does not.
+    pub keeps_fill: bool,
 }
 
 impl BoxLook {
@@ -116,13 +118,18 @@ pub(crate) fn frame(border: gpui::Hsla) -> gpui::Div {
         .border_color(border)
 }
 
+/// The web's `:read-only`, which a disabled input matches too: no fill, and no edge on one line.
+fn unfilled(look: BoxLook) -> bool {
+    (look.disabled || look.readonly) && !look.keeps_fill
+}
+
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     let border = if look.bare {
         gpui::transparent_black()
     } else if look.invalid {
         colours::ERROR.hsla()
-    } else if look.appearance == InputAppearance::Search {
+    } else if look.appearance == InputAppearance::Search || (unfilled(look) && !multiline) {
         gpui::transparent_black()
     } else if focused {
         colours::FOCUS.hsla()
@@ -140,7 +147,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     } else {
         el
     };
-    let el = if look.appearance == InputAppearance::Inline {
+    let el = if look.appearance == InputAppearance::Inline || unfilled(look) {
         el
     } else {
         el.bg(colours::BG_INPUT.hsla())
@@ -214,7 +221,13 @@ fn marked_box(
         prefix,
     } = parts;
     let grouped = look.grouped || look.suggests || prefix.is_some();
-    let frame = boxed(BoxLook { grouped, ..look }, focused, multiline, cx);
+    let keeps_fill = look.keeps_fill || grouped;
+    let shown = BoxLook {
+        grouped,
+        keeps_fill,
+        ..look
+    };
+    let frame = boxed(shown, focused, multiline, cx);
     let faded_frame = |frame: gpui::Div| {
         if look.disabled {
             faded(frame, DISABLED_ALPHA).into_any_element()
@@ -670,6 +683,7 @@ impl RenderOnce for InputGroup {
         };
         let mut look = self.look;
         look.appearance = InputAppearance::Default;
+        look.keeps_fill = true;
         let mut el = boxed(look, focused, false, cx);
         if block {
             el = el.flex_col().items_stretch().h_auto().py(px(lengths::S_3));
@@ -974,7 +988,9 @@ impl NumberStepper {
 }
 
 impl RenderOnce for NumberStepper {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // The web's stepper is an input group.
+        self.look.keeps_fill = true;
         let boxed = render_box!(
             self,
             window,

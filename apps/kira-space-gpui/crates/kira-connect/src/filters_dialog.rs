@@ -299,7 +299,7 @@ impl FiltersDialog {
                 this.edit(|v| v.hidden_kinds = if on { Vec::new() } else { names }, cx);
             },
         );
-        let mut list = list_box("filter-kinds", Height::ListMd);
+        let mut list = list_box("filter-kinds", Height::ListMd).filled();
         if kinds.is_empty() {
             list = list.child(Self::empty(cx));
         }
@@ -446,7 +446,9 @@ impl FiltersDialog {
                 );
             },
         );
-        let mut list = list_box("filter-objects", Height::ListMd).track_scroll(&self.scroll);
+        let mut list = list_box("filter-objects", Height::ListMd)
+            .filled()
+            .track_scroll(&self.scroll);
         for row in self.capped.visible(rows) {
             list = list.child(self.object(row, &engine, cx));
         }

@@ -5,15 +5,16 @@ use gpui::{
     Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, primary_button};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::column;
 use kira_ui::controls::muted;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::forms::{field, form_input, form_textarea};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
@@ -323,10 +324,7 @@ impl Render for NameDialog {
         )
         .body(body)
         .footer(
-            action_button("ref-name-confirm")
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .label(t(cx, confirm, &[]))
+            primary_button("ref-name-confirm", t(cx, confirm, &[]), Tone::Primary)
                 .disabled(!verdict.ready)
                 .on_press(move |_, cx| {
                     submit.update(cx, |this, cx| this.submit(cx)).ok();

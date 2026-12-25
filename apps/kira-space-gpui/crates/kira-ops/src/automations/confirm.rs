@@ -19,7 +19,7 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_core::view::chord::{chorded, in_text_surface};
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_core::view::waiting::waiting_footer;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -27,7 +27,7 @@ use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
@@ -443,18 +443,14 @@ impl Render for ScheduleConfirm {
             .as_ref()
             .is_some_and(|(p, _)| p.read(cx).dirty());
         let hide = self.hide.clone();
-        let mut surface = dialog(
-            "schedule-confirm",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("schedule-confirm-close")
-        .size(DialogSize::Lg)
-        .prompt(true)
-        .dirty(dirty)
-        .top(self.top.get())
-        .on_close(move |_, cx| hide(cx))
-        .body(due);
+        let mut surface = framed("schedule-confirm", title, cx)
+            .close_testid("schedule-confirm-close")
+            .size(DialogSize::Lg)
+            .prompt(true)
+            .dirty(dirty)
+            .top(self.top.get())
+            .on_close(move |_, cx| hide(cx))
+            .body(due);
         for child in body {
             surface = surface.body(child);
         }
