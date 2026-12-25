@@ -257,6 +257,18 @@
       "old": "4c97c1c9348325bf0ebdc5b25959dcde0f7d93eb",
       "new": "2a67561b88db12747424a67e58165f4810f40c83",
       "reason": "swatch state answers on both drivers"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "57efb84b6cd24f9c4ec03e25b828baa9bae350db",
+      "new": "2cacd5da814d1f2b5789eb3c951258aa2fa4cac5",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskWindowTitleBar.ts",
+      "old": "94b4f9683650d926bf39ba762b36bc54cd496653",
+      "new": "6b00fee92b5b345ac41335d1f593fc6aed6f7a65",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
     }
   ]
 }
