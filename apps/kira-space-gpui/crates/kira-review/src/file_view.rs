@@ -35,6 +35,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::toolbar;
 use kira_ui::style::sr_only;
 use kira_ui::tokens::colours;
 use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
@@ -42,7 +43,7 @@ use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 use crate::blame::{BlameSource, LineBlame, annotation, byline};
 use crate::file_io::FileIo;
 use crate::language::language;
-use crate::parts::{toolbar, when_read};
+use crate::parts::when_read;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {

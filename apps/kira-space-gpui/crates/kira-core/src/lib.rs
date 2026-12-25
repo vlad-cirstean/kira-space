@@ -6,6 +6,7 @@ pub mod ade_pages;
 pub mod agents;
 pub mod announce;
 pub mod approvals;
+pub mod background;
 pub mod behaviour;
 pub mod boot;
 pub mod clock;

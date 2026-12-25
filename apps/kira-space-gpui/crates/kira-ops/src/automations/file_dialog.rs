@@ -13,8 +13,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription,
+    Window, div,
 };
 use gpui_component::input::TextareaMode;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
@@ -35,7 +35,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
@@ -389,9 +388,7 @@ impl FileDialog {
             if count > 0 {
                 badges = badges.child(mark(
                     format!("run-file-tab-{id}-errors"),
-                    div()
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(count.to_string())),
+                    toned(Tone::Error, count.to_string()),
                 ));
             }
         }

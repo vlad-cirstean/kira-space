@@ -14,6 +14,11 @@ pub fn muted(body: impl Into<SharedString>) -> Div {
         .child(text(body.into()))
 }
 
+/// Muted words one step smaller: the meta beside a value.
+pub fn muted_sm(body: impl Into<SharedString>) -> Div {
+    muted(body).text_scale(TextSize::Sm)
+}
+
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)

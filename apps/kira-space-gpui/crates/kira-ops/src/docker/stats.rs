@@ -2,7 +2,7 @@
 
 use super::common::figure;
 use gpui_component::h_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::SPARK_TALL_H;
 use kira_ui::scale::Space;
@@ -17,7 +17,6 @@ use kira_i18n::format::{bytes, percent};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{KeyValueColumns, KeyValueDensity, key_value_list};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_wire::docker::StatsSample;
 
@@ -85,13 +84,13 @@ pub(super) fn stats_pane(
         _ if !running => {
             body = body.child(mark(
                 "docker-stats-stopped",
-                muted(t(cx, docker::STATS_STOPPED_EMPTY_HINT, &[])).text_scale(TextSize::Sm),
+                muted_sm(t(cx, docker::STATS_STOPPED_EMPTY_HINT, &[])),
             ));
         }
         None => {
             body = body.child(mark(
                 "docker-stats-waiting",
-                muted(t(cx, docker::STATS_WAITING_LOADING, &[])).text_scale(TextSize::Sm),
+                muted_sm(t(cx, docker::STATS_WAITING_LOADING, &[])),
             ));
         }
         Some(latest) => body = body.child(usage_sections(&latest, &history, cx)),
@@ -127,7 +126,7 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
 fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
     row(Space::S4)
         .items_stretch()
-        .child(muted(label).text_scale(TextSize::Sm))
+        .child(muted_sm(label))
         .child(mark(testid, div().child(text(value))))
         .into_any_element()
 }

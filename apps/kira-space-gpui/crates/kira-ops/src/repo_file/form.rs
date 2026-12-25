@@ -1,11 +1,12 @@
 //! The form over the file's model.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
-use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::layout::{column, grow};
 use kira_ui::scale::SCRIPT_EDITOR_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
@@ -23,7 +24,7 @@ use kira_query::error::error_text;
 use kira_ui::controls::{
     ActionButton, ButtonSize, ButtonVariant, InlineKind, action_button, inline_state,
 };
-use kira_ui::forms::{field_legend, form_input, form_textarea, sync_placeholder};
+use kira_ui::forms::{Field, field, field_legend, form_input, form_textarea, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::tokens::colours;
@@ -50,12 +51,6 @@ impl BoxHost for RepoFile {
     fn boxes(&mut self) -> &mut crate::automations::Boxes<Self> {
         &mut self.boxes
     }
-}
-
-fn labelled(label: String) -> gpui::Div {
-    column(Space::S3)
-        .gap_by(Space::S1)
-        .child(div().medium().child(text(label)))
 }
 
 fn parse_targets(value: &str) -> Vec<String> {
@@ -290,17 +285,16 @@ impl RepoFile {
                 &[],
             )))
             .child(
-                labelled(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
+                field(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
                     .child(div().wide(Width::W56).child(input))
-                    .child(muted(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[])))
-                    .children(
-                        self.error_for("/nickname")
-                            .map(|e| error_line("repo-nick-error", e)),
-                    ),
+                    .description(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/nickname"), |field, e| {
+                        field.error_at("repo-nick-error", e)
+                    }),
             )
     }
 
-    fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+    fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Field {
         let reference = self
             .form
             .model
@@ -336,18 +330,17 @@ impl RepoFile {
                 )
                 .into_any_element()
         };
-        labelled(t(cx, space::REPO_CONFIG_PREPARE_LABEL, &[]))
+        field(t(cx, space::REPO_CONFIG_PREPARE_LABEL, &[]))
             .child(self.mode_tabs("repo-prepare", Target::Prepare, run, cx))
             .child(body)
-            .child(muted(t(
+            .description(t(
                 cx,
                 space::REPO_CONFIG_PREPARE_DESCRIPTION,
                 &[("command", SETUP_EXAMPLE.into())],
-            )))
-            .children(
-                self.error_for("/worktree/prepare_script")
-                    .map(|e| error_line("repo-prepare-error", e)),
-            )
+            ))
+            .when_some(self.error_for("/worktree/prepare_script"), |field, e| {
+                field.error_at("repo-prepare-error", e)
+            })
     }
 
     fn worktrees(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
@@ -389,25 +382,19 @@ impl RepoFile {
             .child(field_legend(t(cx, common::MODULE_WORKTREES_LABEL, &[])))
             .child(prepare)
             .child(
-                labelled(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
+                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
                     .child(div().wide(Width::W24).child(timeout))
-                    .children(
-                        self.error_for("/worktree/prepare_timeout")
-                            .map(|e| error_line("repo-timeout-error", e)),
-                    ),
+                    .when_some(self.error_for("/worktree/prepare_timeout"), |field, e| {
+                        field.error_at("repo-timeout-error", e)
+                    }),
             )
             .child(
-                labelled(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
-                    .child(
-                        row(Space::S2)
-                            .child(spacer().min_w_0().child(base))
-                            .child(choose),
-                    )
-                    .child(muted(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[])))
-                    .children(
-                        self.error_for("/worktree/base_path")
-                            .map(|e| error_line("repo-base-path-error", e)),
-                    ),
+                field(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
+                    .child(row(Space::S2).child(grow().child(base)).child(choose))
+                    .description(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/worktree/base_path"), |field, e| {
+                        field.error_at("repo-base-path-error", e)
+                    }),
             )
     }
 
@@ -456,13 +443,12 @@ impl RepoFile {
         column(Space::S3)
             .child(field_legend(t(cx, common::MODULE_BRANCHES_LABEL, &[])))
             .child(
-                labelled(t(cx, space::REPO_CONFIG_TARGETS_LABEL, &[]))
+                field(t(cx, space::REPO_CONFIG_TARGETS_LABEL, &[]))
                     .child(input)
-                    .child(muted(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[])))
-                    .children(
-                        self.error_for("/integration_branches")
-                            .map(|e| error_line("repo-targets-error", e)),
-                    ),
+                    .description(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/integration_branches"), |field, e| {
+                        field.error_at("repo-targets-error", e)
+                    }),
             )
     }
 
@@ -626,7 +612,7 @@ impl RepoFile {
         );
         let body = row(Space::S2)
             .items_start()
-            .child(spacer().min_w_0().child(picker))
+            .child(grow().child(picker))
             .child(remove);
         div()
             .id(("repo-service-row", at))

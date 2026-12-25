@@ -1,9 +1,8 @@
 //! The response area: status line, body and headers of the last send.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    div,
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::matches_query;
@@ -212,7 +211,7 @@ impl HttpView {
         };
         self.show_body(&early, None, view, window, cx);
         let body = response.body.clone();
-        let job = cx.background_spawn(async move {
+        let job = kira_core::background::spawn(cx, async move {
             let formatted = pretty(&body);
             (body, formatted)
         });

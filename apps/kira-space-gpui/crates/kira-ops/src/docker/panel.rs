@@ -3,10 +3,10 @@
 use gpui_component::{h_flex, v_flex};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::Press;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
-use kira_ui::layout::spacer;
+use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::RESOURCE_TAIL_W;
@@ -461,20 +461,16 @@ impl DockerPanel {
                                     .truncated(Truncate::End)
                                     .child(text(row.title.clone())),
                             )
-                            .when_some(row.note.clone(), |el, note| {
-                                el.child(muted(note).text_scale(TextSize::Sm))
-                            }),
+                            .when_some(row.note.clone(), |el, note| el.child(muted_sm(note))),
                     )
                     .child(
-                        muted(row.used.clone().unwrap_or_default())
-                            .text_scale(TextSize::Sm)
+                        muted_sm(row.used.clone().unwrap_or_default())
                             .flex_none()
                             .w(px(SLOT_W))
                             .text_center(),
                     )
                     .child(
-                        muted(row.tail.clone())
-                            .text_scale(TextSize::Sm)
+                        muted_sm(row.tail.clone())
                             .flex_none()
                             .w(px(RESOURCE_TAIL_W))
                             .truncated(Truncate::End)
@@ -849,7 +845,7 @@ fn container_row(
         .text_color(colours::FG_MUTED.hsla())
         .child(mark(
             "docker-row-image",
-            spacer()
+            grow()
                 .truncated(Truncate::End)
                 .child(text(container.image.clone())),
         ))
@@ -1015,7 +1011,7 @@ impl Render for DockerPanel {
                 body = body.child(self.summary(cx));
             }
             let list = self.list(cx);
-            body = body.child(spacer().min_h_0().child(list));
+            body = body.child(grow().min_h_0().child(list));
         } else {
             body = body.child(connection_state(&self.store, cx));
         }

@@ -164,10 +164,11 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
   `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
   filter: no differing box left in its states. Markdown table: text within 2 px.
-- `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
-  the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
-- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
-  toolbar (`FILTER`, `SORT`) fail on GPUI, outside these crates. Open.
+- `automations-script-body.spec.ts` "the command field suggests": fixed. A multi-line grouped field drew its textarea
+  one line high inside a taller box, so a click below the text missed it and typed keys went to the dialog. The wrapper
+  in `kira-ui` `forms/input.rs` now stretches the editor.
+- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents toolbar (`FILTER`,
+  `SORT`): pass on GPUI. The stash ref is data text; the prefixes come from the catalog.
 
 ## M2 shell and app
 
@@ -206,3 +207,7 @@ the baseline stays.
   `window.rs:315`, `:335`. Open.
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.
+- `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
+  `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
+  `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
+  `status.rs`. Open.

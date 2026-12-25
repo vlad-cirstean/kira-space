@@ -3,7 +3,7 @@
 use gpui::px;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
-use kira_ui::layout::spacer;
+use kira_ui::layout::grow;
 use kira_ui::scale::LOG_MIN_H;
 use std::time::Duration;
 
@@ -141,7 +141,7 @@ impl Render for RunLog {
                         .justify_end()
                         .child(copy),
                 )
-                .child(spacer().min_h_0().child(log)),
+                .child(grow().min_h_0().child(log)),
         )
     }
 }

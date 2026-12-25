@@ -1,5 +1,5 @@
 {
-  "base": "13d103906faaea623978449bf5522de69f7c1018",
+  "base": "b80476ccebc35f5ff68b115e6c11ca846c9e73ba",
   "metrics": {
     "ade-v2-archived.spec.ts › an archived task opens on Activity, read-only": 1,
     "ade-v2-details-files.spec.ts › contract: only the user's own note offers Edit; Save sends the contract args": 1,
@@ -33,7 +33,6 @@
     "studio/proof-task-band.spec.ts › the title bar follows the task window structure": 1,
     "studio/proof-window.spec.ts › a missing location shows the error and saves nothing": 1,
     "studio/proof-window.spec.ts › saving does not wait on a step that failed to load": 1,
-    "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
   }
 }
