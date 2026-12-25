@@ -23,6 +23,12 @@
       "old": "e6f6697c96507de258c6f09b36956c87a5d2f987",
       "new": "ac24a1fbc8b5eaa72039edab3f40712351afc2a9",
       "reason": "GPUI selectOption clicks the marked list row instead of throwing; surface exports its option type helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/color-rails.spec.ts",
+      "old": "b8002ef2f6cf073b605804f7ea847460d39fffda",
+      "new": "3815727ee573238bff70054d05a694c2fb89c441",
+      "reason": "color-rails: full script record, git mock at launch, checked state read by role"
     }
   ]
 }

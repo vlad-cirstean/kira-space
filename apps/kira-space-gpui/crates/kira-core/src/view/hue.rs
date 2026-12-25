@@ -55,6 +55,11 @@ pub fn band(name: &str) -> Option<(Colour, Colour)> {
     Hue::from_name(current(name)).map(Hue::bands)
 }
 
+/// What a swatch paints: the band its owner wears, or the hue of a name without one.
+pub(crate) fn dot(name: &str) -> Option<Colour> {
+    band(name).map(|(rest, _)| rest).or_else(|| hue(name))
+}
+
 /// The token of a stored colour name; `None` for `none` and a name the tokens lack.
 pub fn hue(name: &str) -> Option<Colour> {
     Some(match current(name) {

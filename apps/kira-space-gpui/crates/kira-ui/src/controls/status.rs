@@ -6,16 +6,18 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, InteractiveElement as _, IntoElement,
-    ParentElement as _, Role, SharedString, Styled as _, div, pulsating_between, px, relative,
+    Animation, AnimationExt as _, AnyElement, Div, InteractiveElement as _, IntoElement,
+    ParentElement as _, PathBuilder, Role, SharedString, Styled as _, canvas, div,
+    pulsating_between, px, relative,
 };
 
 use super::tone::{Tone, tint};
 use crate::mark::{Mark, Widget, mark};
 use crate::style::KiraStyle as _;
-use crate::tokens::{colours, lengths};
+use crate::tokens::{Colour, colours, lengths};
 
 const PULSE: Duration = Duration::from_millis(2000);
+const SLASH: f32 = 1.5;
 
 /// One 8 px status dot. `pulse` marks a transitional state; `label` names it for a spec.
 pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<AnyElement> {
@@ -97,4 +99,29 @@ pub fn skeleton(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
                 |block, alpha| block.opacity(alpha),
             ),
     )
+}
+
+/// The dot of a record colour: its band, or the slash that stands for no colour.
+pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
+    let dot = div().flex_none().size(px(size)).rounded_full();
+    match fill {
+        Some(colour) => dot.bg(colour.hsla()),
+        None => dot
+            .border(px(SLASH))
+            .border_color(colours::FG_MUTED.hsla())
+            .child(
+                canvas(
+                    |_, _, _| (),
+                    |at, (), window, _| {
+                        let mut path = PathBuilder::stroke(px(SLASH));
+                        path.move_to(at.bottom_left());
+                        path.line_to(at.top_right());
+                        if let Ok(path) = path.build() {
+                            window.paint_path(path, colours::FG_MUTED.hsla());
+                        }
+                    },
+                )
+                .size_full(),
+            ),
+    }
 }
