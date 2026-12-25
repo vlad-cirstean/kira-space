@@ -27,6 +27,7 @@ use kira_ui::controls::{
 };
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
+use kira_ui::grow;
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -498,7 +499,7 @@ impl OpsPanel {
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
                 .font_family(DATA_FONT)
-                .child(spacer().truncate().child(text(step.argv.clone())))
+                .child(grow().truncate().child(text(step.argv.clone())))
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
