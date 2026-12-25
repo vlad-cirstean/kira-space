@@ -326,6 +326,7 @@ impl InlineKind {
 pub struct InlineState {
     site: &'static Location<'static>,
     kind: InlineKind,
+    testid: Option<&'static str>,
     children: Vec<AnyElement>,
 }
 
@@ -334,11 +335,20 @@ pub fn inline_state(kind: InlineKind) -> InlineState {
     InlineState {
         site: Location::caller(),
         kind,
+        testid: None,
         children: Vec::new(),
     }
 }
 
 parent!(InlineState);
+
+impl InlineState {
+    /// A test id that is there only while the line is, unlike a mark around it.
+    pub fn marked(mut self, testid: &'static str) -> Self {
+        self.testid = Some(testid);
+        self
+    }
+}
 
 impl RenderOnce for InlineState {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -364,7 +374,7 @@ impl RenderOnce for InlineState {
                 el.child(spinner_unmarked(13.0, SpinnerIcon::Loading))
             })
             .children(self.children);
-        mark("inline-state", el)
+        let line = mark("inline-state", el)
             .data("kind", self.kind.name())
             .widget(Widget {
                 role: match self.kind {
@@ -373,8 +383,11 @@ impl RenderOnce for InlineState {
                     InlineKind::Empty => None,
                 },
                 ..Widget::default()
-            })
-            .into_any_element()
+            });
+        match self.testid {
+            Some(testid) => mark(testid, div().child(line)).into_any_element(),
+            None => line.into_any_element(),
+        }
     }
 }
 

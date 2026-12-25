@@ -1,8 +1,9 @@
 //! The response area: status line, body and headers of the last send.
 
 use gpui::{
-    AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
+    div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::matches_query;
@@ -16,7 +17,8 @@ use kira_studio::beautify::{self, Mode};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
-    AlertVariant, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
+    AlertVariant, ButtonVariant, DATA_FONT, InlineKind, action_button, alert, empty_state,
+    inline_state,
 };
 use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
@@ -34,6 +36,9 @@ use super::status::status_chip;
 use super::view::HttpView;
 use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, filter_input, plain_bar};
 
+/// Bodies up to this are formatted in place, as the web's `INLINE_CHARS`.
+const INLINE_BYTES: usize = 64 * 1024;
+
 pub(super) struct ResponseArea {
     body: Entity<Editor>,
     filter: Entity<InputState>,
@@ -42,6 +47,8 @@ pub(super) struct ResponseArea {
     pub(super) find: Find,
     /// What the body editor last took: send number, view and viewed entry.
     shown: Option<(u64, ResponseView, Option<String>)>,
+    /// The format pass of a large body, off the UI thread; replacing it cancels the old one.
+    formatting: Option<Task<()>>,
     sends: u64,
     /// The history entries ticked for a compare, at most two.
     pub(super) ticked: Vec<String>,
@@ -68,6 +75,7 @@ impl ResponseArea {
             body,
             filter,
             shown: None,
+            formatting: None,
             sends: 0,
             _subscription: subscription,
         }
@@ -163,13 +171,50 @@ impl HttpView {
         };
         let view = want.1;
         self.response.shown = Some(want);
-        let formatted = pretty(&response.body);
+        self.response.formatting = None;
+        if response.body.len() <= INLINE_BYTES {
+            let formatted = pretty(&response.body);
+            self.show_body(&response.body, formatted, view, window, cx);
+            return;
+        }
+        // Pretty waits for its text behind the indicator; Raw shows the body at once and takes
+        // the language when the pass lands.
+        let early = match view {
+            ResponseView::Pretty => String::new(),
+            ResponseView::Raw => response.body.clone(),
+        };
+        self.show_body(&early, None, view, window, cx);
+        let body = response.body.clone();
+        let job = cx.background_spawn(async move {
+            let formatted = pretty(&body);
+            (body, formatted)
+        });
+        self.response.formatting = Some(cx.spawn_in(window, async move |this, cx| {
+            let (body, formatted) = job.await;
+            this.update_in(cx, |this, window, cx| {
+                this.response.formatting = None;
+                this.show_body(&body, formatted, view, window, cx);
+                cx.notify();
+            })
+            .ok();
+        }));
+    }
+
+    /// Hands the editor the text `view` shows and the language the body was found to be.
+    fn show_body(
+        &self,
+        body: &str,
+        formatted: Option<(EditorLanguage, String)>,
+        view: ResponseView,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let language = formatted
             .as_ref()
             .map_or(EditorLanguage::Text, |(language, _)| *language);
         let text = match formatted {
             Some((_, text)) if view == ResponseView::Pretty => text,
-            _ => response.body.clone(),
+            _ => body.to_owned(),
         };
         self.response.body.update(cx, |editor, cx| {
             editor.set_language(language, cx);
@@ -309,6 +354,16 @@ impl HttpView {
                         .child(text(note)),
                 )
                 .into_any_element()
+            }
+            (Some(_), _)
+                if self.response.formatting.is_some()
+                    && self.core.state.response_view == ResponseView::Pretty =>
+            {
+                let label = t(cx, studio::HTTP_RESPONSE_FORMATTING_LOADING, &[]);
+                inline_state(InlineKind::Loading)
+                    .marked("http-response-formatting")
+                    .child(text(label))
+                    .into_any_element()
             }
             (Some(_), _) => mark(
                 "response-body",
