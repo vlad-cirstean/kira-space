@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::short_sha;
@@ -12,13 +12,14 @@ use kira_core::view::dialog_host::DialogView;
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::column;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, disclosure,
 };
 use kira_ui::forms::{field, form_checkbox, form_input};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::tokens::lengths;
+use kira_ui::scale::Space;
 
 pub(crate) struct ForcePushDialog {
     top: bool,
@@ -111,11 +112,7 @@ impl ForcePushDialog {
     }
 
     fn body(&self, cx: &Context<Self>) -> AnyElement {
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .child(text(self.description(cx)));
+        let mut body = column(Space::S4).child(text(self.description(cx)));
         if let Some(pattern) = &self.pending.preflight.protected_by {
             let hint = t(
                 cx,

@@ -5,7 +5,11 @@ use gpui::{
     AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
     prelude::FluentBuilder as _, px,
 };
-use gpui_component::ActiveTheme as _;
+use kira_ui::row;
+use kira_ui::scale::Radius;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+
 use kira_core::text::t;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
@@ -13,7 +17,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::BadgeVariant;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestRecord;
 
 /// Badges past this many fold into a `+N`.
@@ -71,13 +75,10 @@ fn spec(decoration: &DecorationRef) -> Spec {
 /// A studio badge tone at the graph's row height; only the current branch is outlined.
 fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
     let (fill, colour) = variant.colours();
-    div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    row(Space::S2)
         .min_w_0()
         .px(px(3.0))
-        .rounded(px(lengths::RADIUS_SM))
+        .round(Radius::Sm)
         .border_1()
         .when(outlined, |el| el.border_color(colour))
         .when_some(fill, |el, fill| el.bg(fill))
@@ -164,10 +165,10 @@ pub(crate) fn ref_badges(
     let mut line = div()
         .flex()
         .h(px(metrics.line))
-        .font_family(cx.theme().mono_font_family.clone())
+        .font_data()
         .text_size(px(metrics.font - 1.0))
         .line_height(px(metrics.font))
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .min_w_0();
     for decoration in decorations.iter().take(MAX_VISIBLE) {
         line = line.child(wrap(decoration, badge(spec(decoration), cx)));

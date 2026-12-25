@@ -1,12 +1,15 @@
 //! Send puts the open comments in the orchestrator's mailbox; Approve tells it the branch is
 //! good; Copy puts the message on the clipboard and sends nothing.
 
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     ClipboardItem, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use kira_core::announce::announce;
 use kira_core::text::t;
@@ -20,7 +23,6 @@ use kira_query::hub;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::lengths;
 use kira_wire::adewire::{BranchArgs, ForwardReviewArgs, ReviewWindowTarget};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_FORWARD_REVIEW_COMMENTS, ADE_TASK_SERVICE_REVIEW_FORWARD_TEXT,
@@ -202,12 +204,9 @@ impl Render for SendBar {
         } else {
             space::ADE_REVIEW_COPY_TOOLTIP
         };
-        let buttons = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_2))
+        let buttons = row(Space::S2)
+            .pad_x(Space::S2)
+            .pad_y(Space::S2)
             .child(forward)
             .child(
                 action_button("ade-review-approve")
@@ -229,7 +228,7 @@ impl Render for SendBar {
                     .on_press(move |window, cx| copy(&(), window, cx)),
             );
         let failure = (!self.error.is_empty()).then(|| {
-            div().px(px(lengths::S_2)).pb(px(lengths::S_2)).child(mark(
+            div().pad_x(Space::S2).pb(Space::S2.px()).child(mark(
                 "ade-review-send-error",
                 div().child(alert(AlertVariant::Error).child(text(self.error.clone()))),
             ))
