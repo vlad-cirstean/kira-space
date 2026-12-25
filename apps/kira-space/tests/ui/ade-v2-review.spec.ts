@@ -578,7 +578,7 @@ const working = contract<{ files: object[]; head: string; worktree: string }>(
   'AdeTaskService.ReviewWorking',
 );
 const workingResponse = { ...working, worktree: target.worktree };
-const workingDiff = contract<{ path: string }>(
+const workingDiff = contract<{ path: string; worktree: object }>(
   'ade-review-working',
   'AdeTaskService.ReviewWorkingDiff',
 );
@@ -635,22 +635,34 @@ reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => 
         },
       },
       { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
+      { channel: IPC.adeTaskReviewWorkingMark, response: { files: [] } },
       ...webAppRepoControl(),
     ]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();
-  await page
-    .locator(`${t('review-working-tree')} ${t('file-tree-row')}`, {
-      hasText: 'keep.txt',
-    })
-    .click();
+  const row = page.locator(`${t('review-working-tree')} ${t('file-tree-row')}`, {
+    hasText: 'keep.txt',
+  });
+  await row.click();
   await expect
     .poll(() => calls(control, IPC.adeTaskReviewWorkingDiff).map((c) => c.args))
     .toContainEqual({ branchId: target.branchId, path: 'keep.txt' });
-  await expect(page.locator(t('repo-diff-editor')).locator(part('diff-modified'))).toContainText(
-    'unstaged edit',
-  );
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
+  await expect(modified).toContainText('unstaged edit');
+
+  // A comment being typed outlives a reread of the diff.
+  await renderedLine(modified, 'unstaged edit').hover();
+  await modified.locator(part('review-line-number-added')).click();
+  const input = page.locator(t('review-thread')).getByTestId('review-thread-input');
+  await input.fill('half typed');
+  control.respond(IPC.adeTaskReviewWorkingDiff, {
+    ...workingDiff,
+    worktree: { ...workingDiff.worktree, text: 'keep.txt\nunstaged edit\nlater edit\n' },
+  });
+  await row.getByRole('checkbox').click();
+  await expect(modified).toContainText('later edit');
+  await expect(input).toHaveValue('half typed');
 });
 
 reviewTest(
