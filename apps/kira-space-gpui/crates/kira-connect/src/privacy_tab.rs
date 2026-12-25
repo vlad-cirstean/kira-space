@@ -497,6 +497,7 @@ impl FileDialog {
             let this = cx.entity().downgrade();
             options = options.child(
                 form_checkbox("mask-rule-keep-hint", t(cx, label, &[]))
+                    .field_label()
                     .checked(keep_hint)
                     .disabled(disabled)
                     .on_change(move |on, _, cx| {
@@ -514,6 +515,7 @@ impl FileDialog {
                     "mask-rule-correlate",
                     t(cx, studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TAG_LABEL, &[]),
                 )
+                .field_label()
                 .checked(!number && correlate)
                 .disabled(number || disabled)
                 .on_change(move |on, _, cx| {
