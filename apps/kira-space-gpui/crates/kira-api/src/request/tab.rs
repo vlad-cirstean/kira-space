@@ -1,16 +1,20 @@
 //! The life of a request tab: its draft, the reads it follows, its environment and its save.
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Entity, Render, Subscription, WeakEntity,
-    Window,
+    AnyWindowHandle, App, AppContext as _, Context, Entity, Pixels, Point, Render, Subscription,
+    WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::clock::Clock;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::run_state::observe_ops;
+use kira_i18n::Translator;
 use kira_i18n::message::Message;
 use kira_query::client::{self, CallError, Keep};
 use kira_query::error::error_text;
@@ -18,6 +22,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{BINDING_ACTIVE, BINDING_OFF, resolve_environment_id};
 use kira_ui::forms::{InputSize, SuggestField};
+use kira_ui::timer::Interval;
 use kira_wire::Json;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_SET_ENVIRONMENT, CollectionSummary, CollectionsItemArgs,
@@ -66,10 +71,15 @@ pub(crate) struct TabCore<D: Draft> {
     /// made elsewhere.
     seen_saved: Option<D::Saved>,
     pub popover: Option<VarPanel>,
+    /// Bottom right of the variables button as last drawn: the popover hangs from it.
+    pub popover_anchor: Rc<Cell<Point<Pixels>>>,
     pub filter: Entity<InputState>,
     pub filter_open: bool,
     pub keys: Vec<kira_core::commands::Registration>,
     pub error: Option<String>,
+    pub tr: Translator,
+    /// Redraws the running time of the tab's operation.
+    pub tick: Option<Interval>,
 }
 
 impl<D: Draft> TabCore<D> {
@@ -106,6 +116,9 @@ impl<D: Draft> TabCore<D> {
             filter_open: false,
             keys: Vec::new(),
             error: None,
+            popover_anchor: Rc::default(),
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
         }
     }
 
@@ -213,7 +226,7 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<Subscription> {
-        vec![
+        let mut subscriptions = vec![
             cx.observe_in(&core.tabs, window, |this, _, window, cx| {
                 this.follow_tab(window, cx)
             }),
@@ -226,7 +239,9 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
             cx.observe_in(&cx.entity(), window, |this, _, window, cx| {
                 this.follow_reads(window, cx);
             }),
-        ]
+        ];
+        subscriptions.extend(observe_ops(cx));
+        subscriptions
     }
 
     /// Registers the built view and reads once it is in place.

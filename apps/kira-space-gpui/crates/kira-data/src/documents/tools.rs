@@ -23,9 +23,9 @@ use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _};
 use crate::paged::{PageHost as _, halt_button, press, refresh_button, toggle_find, tool_button};
 use crate::pager::{self, Paged as _};
-use crate::run_state::run_state;
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
+use kira_core::view::run_state::run_state;
 
 const SEARCH_EXAMPLE: &str = "{ name: 'a' }";
 const SORT_EXAMPLE: &str = "{ createdAt: -1, name: 1 }";

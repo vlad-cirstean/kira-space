@@ -8,7 +8,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
-use crate::run_state::{observe_ops, run_state};
 use gpui::prelude::*;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Axis, Context, Entity, SharedString, Subscription, Task,
@@ -23,6 +22,7 @@ use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
+use kira_core::view::run_state::{observe_ops, run_state};
 use kira_i18n::Arg;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
