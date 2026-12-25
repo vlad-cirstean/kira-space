@@ -77,6 +77,24 @@
       "old": "c7c203435cab86e1af63f11ba72a7e9f772f1d51",
       "new": "fea1785f9f3a60158c1b53f65980a6c6652aa934",
       "reason": "three named pushed commits skip the per-commit rule; delegated by the owner on 2026-12-25"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-curl.spec.ts",
+      "old": "ca1c43acf7bf59dedbdb7ffb33c7852dd212dc1f",
+      "new": "d7e7c042899c21c2353e9398d99de9b3f7386101",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-variables.spec.ts",
+      "old": "07150e365bef8fce777667226de994e5c203def3",
+      "new": "86d964b2272cd5ef383f10898f47b133c2166259",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/contract.ts",
+      "old": "fac38c93239efdb76698b5f0488ee8c648b96b18",
+      "new": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
     }
   ]
 }
