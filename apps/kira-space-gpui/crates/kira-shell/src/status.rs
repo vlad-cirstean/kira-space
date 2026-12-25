@@ -125,7 +125,7 @@ fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
     ];
     let figure = |title: SharedString| {
         table_column(title)
-            .width(ColumnWidth::Fixed(px(kira_ui::scale::STATUS_CELL_W)))
+            .width(ColumnWidth::Fixed(kira_ui::scale::Width::W18.px()))
             .align_end()
     };
     let columns = std::iter::once(table_column("").width(ColumnWidth::Content))

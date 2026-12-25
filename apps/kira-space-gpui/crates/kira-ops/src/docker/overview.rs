@@ -5,6 +5,7 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_i18n::message::Message;
 use kira_ui::controls::data_text;
+use kira_ui::controls::flush_detail_section;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -14,11 +15,8 @@ use kira_ui::forms::section_heading;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::layout::{grow, row};
-use kira_ui::scale::CONTAINER_ACTIONS_W;
-use kira_ui::scale::CONTAINER_MEM_W;
 use kira_ui::scale::CONTAINER_NAME_W;
 use kira_ui::scale::CONTAINER_ROW_H;
-use kira_ui::scale::DOT_W;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
 use kira_ui::scale::SHARE_BAR_H;
@@ -230,7 +228,7 @@ impl OverviewView {
 
         let total = (engine.running + engine.paused + engine.stopped).max(1) as f32;
         let part = |count: i64, colour: kira_ui::tokens::Colour| (count as f32 / total, colour);
-        let status = column(Space::S2)
+        let status = column(Space::S4)
             .child(amount(
                 "docker-engine-count",
                 engine.running.to_string(),
@@ -256,7 +254,7 @@ impl OverviewView {
                 )),
             ));
         let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
-            column(Space::S2)
+            column(Space::S4)
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
                 .child(sparkline(values, Some(top), colour.hsla(), px(SPARK_H)))
@@ -321,12 +319,8 @@ impl OverviewView {
             },
         ));
         // A grid cell stretches its card to the row's height.
-        let cell = |title: String, body: AnyElement| {
-            grow()
-                .min_w(px(SECTION_MIN_W))
-                .grid()
-                .child(section(title, body))
-        };
+        let holder = |card: AnyElement| grow().min_w(px(SECTION_MIN_W)).grid().child(card);
+        let cell = |title: String, body: AnyElement| holder(section(title, body));
         row(Space::S4)
             .items_stretch()
             .flex_wrap()
@@ -342,10 +336,12 @@ impl OverviewView {
                 t(cx, common::METRIC_MEMORY_LABEL, &[]),
                 mem_card.into_any_element(),
             ))
-            .child(cell(
+            .child(holder(flush_detail_section(
+                Some("card"),
                 t(cx, docker::ENGINE_RESOURCES_TITLE, &[]),
-                resources.into_any_element(),
-            ))
+                None,
+                resources,
+            )))
             .into_any_element()
     }
 
@@ -464,13 +460,13 @@ fn container_columns(cx: &App) -> [TableColumn; 7] {
     let column =
         |label: String, width: Pixels| table_column(label).width(ColumnWidth::Fixed(width));
     [
-        column(String::new(), px(DOT_W) + pad),
+        column(String::new(), Width::W2.px() + pad),
         table_column(t(cx, common::FIELD_NAME_LABEL, &[])),
         column(t(cx, docker::FIELD_IMAGE_LABEL, &[]), px(CONTAINER_NAME_W)),
         column(t(cx, docker::FIELD_PORTS_LABEL, &[]), Width::W24.px()),
         column(t(cx, common::METRIC_CPU_LABEL, &[]), Width::W24.px()).align_end(),
-        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), px(CONTAINER_MEM_W)).align_end(),
-        column(String::new(), px(CONTAINER_ACTIONS_W) + pad).align_end(),
+        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), Width::W28.px()).align_end(),
+        column(String::new(), Width::W16.px() + pad).align_end(),
     ]
 }
 

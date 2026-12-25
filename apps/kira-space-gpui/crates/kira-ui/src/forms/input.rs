@@ -82,6 +82,8 @@ pub struct BoxLook {
     /// The box is the web's input group round a bare control: the test id names the control, not
     /// the box.
     pub grouped: bool,
+    /// The control of an input group: the group draws the border.
+    pub bare: bool,
 }
 
 impl BoxLook {
@@ -115,7 +117,9 @@ pub(crate) fn frame(border: gpui::Hsla) -> gpui::Div {
 
 /// The box a borderless gpui-component editor sits in.
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
-    let border = if look.invalid {
+    let border = if look.bare {
+        gpui::transparent_black()
+    } else if look.invalid {
         colours::ERROR.hsla()
     } else if look.appearance == InputAppearance::Search {
         gpui::transparent_black()
@@ -772,6 +776,7 @@ impl RenderOnce for SearchField {
             look: BoxLook {
                 appearance: InputAppearance::Inline,
                 size: self.size,
+                bare: true,
                 ..BoxLook::default()
             },
             label: Some(self.label),
@@ -966,20 +971,23 @@ impl RenderOnce for NumberStepper {
                 // The base input, for the web's stacked chevrons at the right.
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
-                    .w_full()
+                    .flex_1()
+                    .min_w_0()
                     .stepper(true)
                     .controls_right()
+                    // The web's spin arrows stand in the box's own right padding.
+                    .mr(px(-lengths::S_4))
                     .disabled(self.look.disabled)
                     .increment_button(|button| step_button(button, "number-step-up", "chevron-up"))
                     .decrement_button(|button| {
                         step_button(button, "number-step-down", "chevron-down")
                     })
                     .input(
-                        Input::new(&self.state)
+                        // The box pads the text; the editor adds none.
+                        framed(Input::new(&self.state), self.look.text_size())
                             .appearance(false)
                             .h_full()
                             .flex_1()
-                            .px(px(lengths::S_4))
                             .font_family(crate::controls::DATA_FONT)
                             .disabled(self.look.disabled),
                     )
@@ -994,8 +1002,8 @@ impl RenderOnce for NumberStepper {
     }
 }
 
-/// The web's step button column.
-const STEP_W: f32 = 20.0;
+/// The web's step button column: as wide as its glyph.
+const STEP_W: f32 = 12.0;
 
 /// One half of the step column.
 fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> Button {

@@ -9,8 +9,7 @@ use kira_ui::layout;
 use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
 use kira_ui::scale::IconSize;
-use kira_ui::scale::RESOURCE_TAIL_W;
-use kira_ui::scale::SLOT_W;
+use kira_ui::scale::Width;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
@@ -32,8 +31,8 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
-use kira_ui::icon;
-use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
+use kira_ui::icon::icon;
+use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
@@ -439,47 +438,31 @@ impl DockerPanel {
                 let row = &rows[at.index];
                 let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
                 let on = selected.as_deref() == Some(row.id.as_str());
-                let body = row_box(SharedString::from(row.id.clone()), 0, on)
-                    .track_focus(&row_focus)
-                    .gap_by(Space::S3)
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(icon(glyph).sized(IconSize::Sm)),
-                    )
-                    .child(
-                        layout::row(Space::S2)
-                            .items_stretch()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .truncated(Truncate::End)
-                                    .child(text(row.title.clone())),
-                            )
-                            .when_some(row.note.clone(), |el, note| el.child(muted_sm(note))),
-                    )
-                    .child(
-                        muted_sm(row.used.clone().unwrap_or_default())
-                            .flex_none()
-                            .w(px(SLOT_W))
-                            .text_center(),
-                    )
-                    .child(
-                        muted_sm(row.tail.clone())
-                            .flex_none()
-                            .w(px(RESOURCE_TAIL_W))
-                            .truncated(Truncate::End)
-                            .text_right()
-                            .when(row.tail_data, |el| el.font_data()),
-                    );
-                mark("docker-row", body.aria_selected(on))
-                    .focus(&row_focus)
-                    .data("id", row.id.clone())
+                let used = muted_sm(row.used.clone().unwrap_or_default())
+                    .flex_none()
+                    .w(Width::W6.px())
+                    .text_center();
+                let tail = muted_sm(row.tail.clone())
+                    .flex_none()
+                    .w(Width::W14.px())
+                    .truncated(Truncate::End)
+                    .text_right()
+                    .when(row.tail_data, |el| el.font_data());
+                list_row("docker-row", row.title.clone())
+                    .focus_key(row.id.clone())
+                    .focus_handle(&row_focus)
+                    .fill()
+                    .inset(Space::S3)
                     .selected(on)
-                    .role(gpui::Role::ListBoxOption, row.title.clone())
+                    .data("id", row.id.clone())
+                    .leading(
+                        icon(glyph)
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    )
+                    .when_some(row.note.clone(), |el, note| el.note(note))
+                    .meta(used)
+                    .meta(tail)
                     .into_any_element()
             }
         };

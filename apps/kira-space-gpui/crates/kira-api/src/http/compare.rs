@@ -24,7 +24,7 @@ use kira_ui::Width;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::scale::{BODY_LINE, STATUS_CELL_W};
+use kira_ui::scale::BODY_LINE;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
 use kira_ui::tokens::colours;
@@ -289,7 +289,7 @@ impl CompareDialog {
                 .child(
                     div()
                         .flex_none()
-                        .w(px(STATUS_CELL_W))
+                        .w(Width::W18.px())
                         .pad_x(Space::S4)
                         .text_scale(TextSize::Sm)
                         .text_color(colour)
@@ -319,7 +319,7 @@ impl CompareDialog {
         table(
             "http-diff-header-table",
             [
-                table_column("").width(ColumnWidth::Fixed(px(STATUS_CELL_W))),
+                table_column("").width(ColumnWidth::Fixed(Width::W18.px())),
                 table_column("").width(ColumnWidth::Fixed(Width::W40.px())),
                 value(studio::HTTP_DIFF_BEFORE_LABEL),
                 value(studio::HTTP_DIFF_AFTER_LABEL),

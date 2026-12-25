@@ -2,19 +2,21 @@
 
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tree::row_box;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, HighlightStyle,
+    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, HighlightStyle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    Stateful, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::tabs::repo::Reveal;
@@ -30,7 +32,7 @@ use kira_ui::icon::{file_icon, icon};
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::adewire::BranchArgs;
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_TASK_FILES_CANCEL_SEARCH, ADE_TASK_SERVICE_TASK_FILES_SEARCH,
@@ -441,10 +443,11 @@ impl Search {
                 let key = &keys[at.index].key;
                 let focus = stops.row_focus(key, at.active, cx);
                 let chosen = selected.as_ref() == Some(key);
-                let body = kira_ui::row(Space::S2)
-                    .size_full()
+                let depth = usize::from(matches!(drawn[at.index], Row::Match(..)));
+                let name = SharedString::from(format!("{PREFIX}-row:{key}"));
+                let body = row_box(name, depth, chosen)
                     .track_focus(&focus)
-                    .when(chosen, |el| el.bg(colours::SELECT.hsla()));
+                    .gap_by(Space::S2);
                 let marked = match drawn[at.index] {
                     Row::File(file) => {
                         let group = &files[file];
@@ -510,15 +513,15 @@ fn file_row(
     group: &FileMatches,
     open: bool,
     cut_tip: String,
-    body: gpui::Div,
-) -> kira_ui::mark::Mark<gpui::Div> {
+    body: Stateful<Div>,
+) -> kira_ui::mark::Mark<Stateful<Div>> {
     let name = group.path.rsplit('/').next().unwrap_or(&group.path);
     let chevron = if open {
         "chevron-down"
     } else {
         "chevron-right"
     };
-    let count = text(SharedString::from(group.matches.len().to_string()));
+    let count = muted_sm(group.matches.len().to_string());
     let cut = group.truncated.then(|| {
         let plus = muted("+")
             .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
@@ -526,8 +529,6 @@ fn file_row(
         mark("ade-files-search-cut", plus)
     });
     let row = body
-        .pl(Space::S3.px())
-        .pr(Space::S3.px())
         .child(icon(chevron))
         .child(file_icon(group.path.clone()))
         .child(
@@ -537,15 +538,16 @@ fn file_row(
                 .truncate()
                 .child(text(SharedString::from(name.to_owned()))),
         )
-        .child(mark(
-            "ade-files-search-count",
-            div().text_color(colours::FG_MUTED.hsla()).child(count),
-        ))
+        .child(mark("ade-files-search-count", count))
         .children(cut);
     mark("ade-files-search-file-row", row).data("path", group.path.clone())
 }
 
-fn match_row(group: &FileMatches, n: usize, body: gpui::Div) -> kira_ui::mark::Mark<gpui::Div> {
+fn match_row(
+    group: &FileMatches,
+    n: usize,
+    body: Stateful<Div>,
+) -> kira_ui::mark::Mark<Stateful<Div>> {
     let found = &group.matches[n];
     let at = format!("{}:{}", found.line, found.column);
     let style = HighlightStyle {
@@ -555,9 +557,7 @@ fn match_row(group: &FileMatches, n: usize, body: gpui::Div) -> kira_ui::mark::M
     let preview =
         text(SharedString::from(found.preview.clone())).highlights([(match_range(found), style)]);
     let row = body
-        .pl(px(lengths::S_3 + lengths::ICON_BOX))
-        .pr(Space::S3.px())
-        .child(muted(SharedString::from(at)).flex_none().min_w(px(40.0)))
+        .child(muted_sm(SharedString::from(at)).flex_none().min_w(px(40.0)))
         .child(div().min_w_0().truncate().child(preview));
     mark("ade-files-search-row", row)
         .data("path", group.path.clone())
