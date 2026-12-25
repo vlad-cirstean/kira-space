@@ -11,13 +11,13 @@ use gpui::{
     KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
     Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point, px,
 };
-use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
     EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, PopoverPart,
     RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope, RopeExt as _,
     ShowCompletions, highlight_characters, set_popover_decorator,
 };
+use gpui_component::{ActiveTheme as _, Sizable as _, Size};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::mark;
 use kira_ui::scale;
@@ -698,8 +698,10 @@ impl Editor {
 
     pub(crate) fn hide_line_numbers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.line_numbers = false;
-        self.state
-            .update(cx, |state, cx| state.set_line_number(false, window, cx));
+        self.state.update(cx, |state, cx| {
+            state.set_line_number(false, window, cx);
+            state.set_indent_guides(false, window, cx);
+        });
         cx.notify();
     }
 
@@ -990,10 +992,18 @@ impl Render for Editor {
         let input = gpui_component::input::Editor::new(&self.state)
             .readonly(self.options.readonly)
             .active_line(self.file_viewer)
-            .gutter_style(gutter(window, cx))
+            .gutter_style(match self.line_numbers {
+                true => gutter(window, cx),
+                false => GutterStyle::default().with_gap(px(0.)),
+            })
             .h(gpui::relative(1.))
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
+        // A fitted editor has no numbers and a frame of its own: the smallest size pads least.
+        let input = match self.line_numbers {
+            true => input,
+            false => input.with_size(Size::XSmall),
+        };
         let probe = kira_ui::mark::RECORDING.then(|| self.line_probe());
         let tints = self
             .tints

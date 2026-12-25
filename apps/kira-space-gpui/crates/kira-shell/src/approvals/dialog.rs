@@ -17,7 +17,6 @@ use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
 use kira_wire::approvals::Item;
 
 use super::Approvals;
@@ -221,7 +220,7 @@ impl Approvals {
                 me.update(cx, |this, cx| this.answer(vec![id], false, cx))
                     .ok();
             });
-        let mut buttons = div().flex().gap_by(Space::S2).child(deny);
+        let mut buttons = kira_ui::row(Space::S2).child(deny);
         if self.approvable(current, cx) {
             let blank = blank_input(current, self, cx);
             let (me, id) = (cx.weak_entity(), current.id.clone());

@@ -92,6 +92,7 @@ pub struct FormCheckbox {
     invalid: bool,
     bare: bool,
     secondary: bool,
+    plain: bool,
     on_change: Option<Change>,
 }
 
@@ -108,6 +109,7 @@ pub fn form_checkbox(
         invalid: false,
         bare: false,
         secondary: false,
+        plain: false,
         on_change: None,
     }
 }
@@ -126,6 +128,13 @@ impl FormCheckbox {
     #[must_use]
     pub fn secondary(mut self) -> Self {
         self.secondary = true;
+        self
+    }
+
+    /// A label in the normal weight, close to its box.
+    #[must_use]
+    pub fn plain(mut self) -> Self {
+        self.plain = true;
         self
     }
 
@@ -210,12 +219,16 @@ impl gpui::RenderOnce for FormCheckbox {
             div()
                 .text_scale(TextSize::Md)
                 .line_height(px(lengths::T_MD))
-                .font_weight(FontWeight::MEDIUM)
+                .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
         };
         let checkbox = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap(px(if self.plain {
+                lengths::S_3
+            } else {
+                lengths::S_4
+            }))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
             .child(mark("checkbox-label", label.child(text(self.label))));
