@@ -654,7 +654,10 @@ fn list_loading(cx: &App) -> AnyElement {
 }
 
 fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
-    let mut state = empty_state(error).icon("warning").fill(true);
+    let mut state = empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
+        .icon("warning")
+        .description(error)
+        .fill(true);
     if retryable {
         let retry = action_button("query-retry")
             .icon("refresh")

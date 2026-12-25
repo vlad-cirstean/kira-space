@@ -6,7 +6,8 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, Pixels, Point, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div, px,
+    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
@@ -476,9 +477,9 @@ impl PlanView {
             })
             .unwrap_or_default();
         let banner = offline_banner(&host_id, cx);
+        let link_down = banner.is_some();
         if let Some((_, view)) = held {
-            let readonly = banner.is_some();
-            view.update(cx, |view, _| view.set_readonly(readonly));
+            view.update(cx, |view, _| view.set_readonly(link_down));
         }
         let overlay = held
             .is_some()
@@ -499,7 +500,7 @@ impl PlanView {
                         .flex_col()
                         .flex_1()
                         .min_h_0()
-                        .child(body)
+                        .child(terminal_pane(body, link_down))
                         .children(overlay),
                 ),
         )
@@ -798,5 +799,25 @@ pub(crate) fn session_menu(
     });
     if let Ok(Some(items)) = items {
         open_menu(window, at, items, cx);
+    }
+}
+
+/// The terminal, inert and marked so while its host's link is down: nothing reaches it.
+fn terminal_pane(body: AnyElement, link_down: bool) -> AnyElement {
+    let pane = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .child(body)
+        .when(link_down, |el| {
+            el.child(div().absolute().top_0().left_0().size_full().occlude())
+        });
+    let marked = mark("ade-tui-terminal", pane).flag("readonly", link_down);
+    if link_down {
+        marked.data("inert", "").into_any_element()
+    } else {
+        marked.into_any_element()
     }
 }

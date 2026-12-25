@@ -136,10 +136,8 @@ impl Slice for ShellSlice {
         let prompts = cx.new(|cx| prompts::PromptHost::new(win, window, cx));
         let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));
         let restore = cx.new(|cx| restore::RestoreHost::new(win, window, cx));
-        let shared_config = cx.new(|cx| config_sync::ToastHost::new(win, window, cx));
         vec![
             restore.into(),
-            shared_config.into(),
             settings.into(),
             prompts.into(),
             notify.into(),
