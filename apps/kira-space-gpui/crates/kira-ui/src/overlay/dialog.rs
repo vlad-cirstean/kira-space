@@ -97,6 +97,7 @@ pub struct Dialog {
     inline: bool,
     header: bool,
     flush: bool,
+    flush_ends: bool,
     keep_outside: bool,
     prompt: bool,
     raised: bool,
@@ -135,6 +136,7 @@ pub fn dialog(
         inline: false,
         header: true,
         flush: false,
+        flush_ends: false,
         keep_outside: false,
         prompt: false,
         raised: false,
@@ -215,6 +217,13 @@ impl Dialog {
     #[must_use]
     pub fn headerless(mut self) -> Self {
         self.header = false;
+        self
+    }
+
+    /// The body scrolls and pads its sides only: its children space themselves.
+    #[must_use]
+    pub fn flush_ends(mut self) -> Self {
+        self.flush_ends = true;
         self
     }
 
@@ -474,10 +483,15 @@ impl RenderOnce for Dialog {
                             if self.flush {
                                 el.overflow_hidden()
                             } else {
-                                el.overflow_y_scroll()
+                                let el = el
+                                    .overflow_y_scroll()
                                     .track_scroll(&scroll)
-                                    .gap(px(lengths::S_5))
-                                    .p(px(lengths::S_5))
+                                    .px(px(lengths::S_5));
+                                if self.flush_ends {
+                                    el
+                                } else {
+                                    el.gap(px(lengths::S_5)).py(px(lengths::S_5))
+                                }
                             }
                         })
                         .children(self.body)
