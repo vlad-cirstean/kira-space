@@ -45,8 +45,6 @@ use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
 use crate::setup::Setup;
 
-/// The list's width while none is stored.
-
 /// One stored text of a task, written as `patch` of it.
 struct StoredText<'a> {
     testid: &'static str,

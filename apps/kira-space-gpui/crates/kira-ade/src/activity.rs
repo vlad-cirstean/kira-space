@@ -55,8 +55,6 @@ const SHOW_ALL_KEY: &str = "kira.ade.details.showAll";
 const DB_AUDIT_KEY: &str = "kira.ade.details.dbAudit";
 /// What "Show older" widens the trail by.
 const AUDIT_PAGE: i64 = 200;
-/// Six lines of body text.
-
 struct Draft {
     editor: Entity<Editor>,
     preview: Option<Entity<Markdown>>,

@@ -20,8 +20,6 @@ use super::relative;
 use crate::plan::PlanView;
 use crate::text::keyed;
 
-/// Two lines of the small text.
-
 fn status(status: &str) -> (&'static str, BadgeVariant) {
     match status {
         "running" => ("common.state.running.status", BadgeVariant::Info),

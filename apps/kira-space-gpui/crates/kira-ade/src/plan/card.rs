@@ -259,8 +259,6 @@ impl PlanView {
 }
 
 pub(super) const HEAD_GROUP: &str = "ade-card-head";
-/// Where the menu opens from the keyboard.
-
 type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
 
 /// Opens the task's menu at the pointer.
