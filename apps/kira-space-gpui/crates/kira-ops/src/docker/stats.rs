@@ -2,6 +2,7 @@
 
 use super::common::figure;
 use gpui_component::h_flex;
+use kira_ui::controls::inked;
 use kira_ui::controls::muted_sm;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::SPARK_TALL_H;
@@ -103,7 +104,7 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
     let cell = |label: String, value: String, share: f64| {
         row(Space::S2)
             .child(text(label))
-            .child(div().text_color(colours::FG.hsla()).child(text(value)))
+            .child(inked(colours::FG, value))
             .child(div().w(Width::W10.px()).child(usage_bar(share)))
     };
     mark(

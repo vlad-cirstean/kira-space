@@ -2,6 +2,7 @@
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_query::client::CallError;
+use kira_ui::Fit;
 use kira_ui::Width;
 use kira_ui::controls::{Tone, toned};
 use kira_ui::panel::toolbar;
@@ -502,9 +503,9 @@ impl StreamView {
             .on_press(press(cx, Self::open_calendar));
         let mut bar = toolbar()
             .child(history)
-            .child(div().wide(Width::W40).child(offset))
+            .child(offset.fit(Fit::Wide(Width::W40)))
             .child(partitions)
-            .child(div().wide(Width::W40).child(since))
+            .child(since.fit(Fit::Wide(Width::W40)))
             .child(calendar);
         if row.invalid_since {
             let message = say(studio::STREAM_TIMESTAMP_INVALID_ERROR, cx);

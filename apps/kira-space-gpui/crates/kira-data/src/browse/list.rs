@@ -2,6 +2,7 @@
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::{Tone, muted_sm, toned, tool_button};
 use kira_ui::panel::toolbar;
 use kira_ui::row;
@@ -140,16 +141,13 @@ impl BrowseView {
                     .flex_none()
                     .size(px(ICON_BOX))
                     .justify_center()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(icon(glyph).sized(IconSize::Sm)),
+                    .child(
+                        icon(glyph)
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    ),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(text(node.name.clone())),
-            );
+            .child(clipped(node.name.clone()).flex_1());
         if let Some(kind) = kind.filter(|k| type_icon(k).is_some()) {
             row = row.child(badge("browse-key-type").label(kind.clone()).data_font(true));
         }

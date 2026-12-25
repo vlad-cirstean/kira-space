@@ -1,7 +1,6 @@
 //! The graph toolbar: branch picker, refresh, fetch, pull, push, stash and the view toggles.
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div, px};
-use gpui_component::h_flex;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
@@ -21,6 +20,7 @@ use kira_ui::{Separator, separator};
 use kira_ui::{
     controls::{
         ActionButton, ButtonSize, ButtonVariant, SpinnerIcon, Tone, action_button, spinner,
+        split_button,
     },
     mark::{mark, text},
     tokens::colours,
@@ -273,11 +273,6 @@ fn tip(content: String) -> TooltipCard {
     tooltip_card(content)
 }
 
-/// A button and the chevron that lists its variants.
-fn split(main: impl IntoElement, chevron: impl IntoElement) -> impl IntoElement {
-    h_flex().child(main).child(chevron)
-}
-
 fn pull_items(
     this: &gpui::WeakEntity<RepoGraphView>,
     remote: &str,
@@ -439,7 +434,7 @@ impl RepoGraphView {
             };
             let (main_remote, main_branch) = (remote.clone(), branch.clone());
             let (menu_remote, menu_branch) = (remote.clone(), branch.clone());
-            bar = bar.child(split(
+            bar = bar.child(split_button(
                 action_button("pull-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
@@ -450,15 +445,12 @@ impl RepoGraphView {
                     .on_press(press(cx, move |this, _, cx| {
                         this.pull(main_remote.clone(), main_branch.clone(), None, cx);
                     })),
-                action_button("pull-strategy-trigger")
-                    .size(ButtonSize::KiraIcon)
-                    .icon("chevron-down")
-                    .name(t(cx, git::TOOLBAR_PULL_OPTIONS_ARIA, &[]))
-                    .disabled(disabled)
-                    .on_press(press(cx, move |this, window, cx| {
-                        let (remote, branch) = (menu_remote.clone(), menu_branch.clone());
-                        this.open_pull_menu(remote, branch, window, cx);
-                    })),
+                "pull-strategy-trigger",
+                t(cx, git::TOOLBAR_PULL_OPTIONS_ARIA, &[]),
+                press(cx, move |this, window, cx| {
+                    let (remote, branch) = (menu_remote.clone(), menu_branch.clone());
+                    this.open_pull_menu(remote, branch, window, cx);
+                }),
             ));
         }
         let push_hint = t(
@@ -468,7 +460,7 @@ impl RepoGraphView {
         );
         let branch = transfer.branch.clone().unwrap_or_default();
         let (main_remote, main_branch) = (remote.clone(), branch.clone());
-        bar.child(split(
+        bar.child(split_button(
             action_button("push-button")
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
@@ -481,14 +473,11 @@ impl RepoGraphView {
                     let (remote, branch) = (main_remote.clone(), main_branch.clone());
                     drop(ops.update(cx, |ops, cx| ops.run_push(remote, branch, cx)));
                 })),
-            action_button("push-overflow-trigger")
-                .size(ButtonSize::KiraIcon)
-                .icon("chevron-down")
-                .name(t(cx, git::TOOLBAR_PUSH_OPTIONS_ARIA, &[]))
-                .disabled(disabled)
-                .on_press(press(cx, move |this, window, cx| {
-                    this.open_push_menu(remote.clone(), branch.clone(), window, cx);
-                })),
+            "push-overflow-trigger",
+            t(cx, git::TOOLBAR_PUSH_OPTIONS_ARIA, &[]),
+            press(cx, move |this, window, cx| {
+                this.open_push_menu(remote.clone(), branch.clone(), window, cx);
+            }),
         ))
     }
 

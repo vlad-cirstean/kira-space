@@ -341,6 +341,11 @@ impl ActionButton {
         self
     }
 
+    /// Variant, size and whether it takes presses, for a control built beside this one.
+    pub(super) fn shape(&self) -> (ButtonVariant, ButtonSize, bool) {
+        (self.variant, self.size, self.disabled || self.pending)
+    }
+
     /// The chord the tooltip shows after its text.
     #[must_use]
     pub fn tip_chord(mut self, chord: impl Into<Chord>) -> Self {
