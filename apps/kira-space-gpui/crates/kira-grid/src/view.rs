@@ -9,7 +9,7 @@ use gpui::{
     MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px,
 };
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
 
 use crate::clipboard::columns_to_tsv;
@@ -69,6 +69,8 @@ impl GridMarks {
 /// The grid over one row source.
 pub struct GridView {
     pub(crate) marks: GridMarks,
+    /// The colour of the rules between cells.
+    pub(crate) line: Colour,
     pub(crate) source: Rc<dyn RowSource>,
     pub(crate) widths: Vec<f64>,
     /// Widths the user dragged, by column key: they outlive a reload.
@@ -150,6 +152,7 @@ impl GridView {
         floor_headers(&mut widths, source.as_ref());
         Self {
             marks: GridMarks::DATA,
+            line: colours::BORDER,
             source,
             widths,
             dragged: HashMap::new(),
@@ -167,6 +170,13 @@ impl GridView {
             coloured: true,
             focus: None,
         }
+    }
+
+    /// Rules that read apart, as the proof window's tables draw them.
+    #[must_use]
+    pub fn ruled(mut self) -> Self {
+        self.line = colours::GRID_LINE;
+        self
     }
 
     #[must_use]

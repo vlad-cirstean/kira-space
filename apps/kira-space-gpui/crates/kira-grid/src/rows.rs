@@ -9,7 +9,7 @@ use gpui::{
 };
 use kira_ui::controls::{TINT, tint};
 use kira_ui::search_match;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
@@ -101,68 +101,70 @@ impl GridView {
             () if value.staged => Some(tint(colours::WARN, TINT)),
             () => None,
         };
-        let cell = lined(cell_box(("cell", at.column), x, self.widths[at.column]))
-            .border_b_1()
-            // The nav button keeps its own room, so it never covers a value.
-            .when(nav.is_some(), |el| el.pl(px(NAV_PADDING)))
-            .text_color(colour)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                    // An insert cell is an input: one press types into it.
-                    if state == RowState::Insert && event.click_count == 1 {
-                        cx.emit(GridEvent::Activate {
-                            row: at.row,
-                            column: at.column,
-                        });
-                    }
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                }),
-            )
-            .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
-                let dragging = event.pressed_button == Some(MouseButton::Left);
-                if dragging && grid.resize.is_none() && grid.drag.is_none() && grid.thumb.is_none()
-                {
-                    let next = grid.selection.move_to(at, true);
-                    grid.select(next, cx);
+        let cell = lined(
+            cell_box(("cell", at.column), x, self.widths[at.column]),
+            self.line,
+        )
+        .border_b_1()
+        // The nav button keeps its own room, so it never covers a value.
+        .when(nav.is_some(), |el| el.pl(px(NAV_PADDING)))
+        .text_color(colour)
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                grid.take_focus(window, cx);
+                grid.press_cell(at, event, cx);
+                // An insert cell is an input: one press types into it.
+                if state == RowState::Insert && event.click_count == 1 {
+                    cx.emit(GridEvent::Activate {
+                        row: at.row,
+                        column: at.column,
+                    });
                 }
-            }))
-            .children((state == RowState::Insert).then(|| {
-                mark("grid-cell-insert-input", div().absolute().inset_0())
-                    .text_input(value.text.clone())
-            }))
-            .children(nav)
-            .child(body)
-            .children(hit(found))
-            .children(value.truncated.then(|| {
-                mark(
-                    "grid-truncated",
-                    div().flex_none().text_color(colours::WARN).child(text("…")),
-                )
-            }))
-            .children(head.then(|| {
-                let ring = mark(
-                    "grid-focus",
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border_1()
-                        .border_color(colours::FOCUS),
-                );
-                // The driver focuses through the handle; a click would move the selection.
-                match &self.focus {
-                    Some(handle) => ring.focus(handle),
-                    None => ring,
-                }
-            }));
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                grid.take_focus(window, cx);
+                grid.press_cell(at, event, cx);
+            }),
+        )
+        .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
+            let dragging = event.pressed_button == Some(MouseButton::Left);
+            if dragging && grid.resize.is_none() && grid.drag.is_none() && grid.thumb.is_none() {
+                let next = grid.selection.move_to(at, true);
+                grid.select(next, cx);
+            }
+        }))
+        .children((state == RowState::Insert).then(|| {
+            mark("grid-cell-insert-input", div().absolute().inset_0())
+                .text_input(value.text.clone())
+        }))
+        .children(nav)
+        .child(body)
+        .children(hit(found))
+        .children(value.truncated.then(|| {
+            mark(
+                "grid-truncated",
+                div().flex_none().text_color(colours::WARN).child(text("…")),
+            )
+        }))
+        .children(head.then(|| {
+            let ring = mark(
+                "grid-focus",
+                div()
+                    .absolute()
+                    .inset_0()
+                    .border_1()
+                    .border_color(colours::FOCUS),
+            );
+            // The driver focuses through the handle; a click would move the selection.
+            match &self.focus {
+                Some(handle) => ring.focus(handle),
+                None => ring,
+            }
+        }));
         let cell = match tint {
             Some(tint) => cell.bg(tint),
             None if state != RowState::Insert && state != RowState::Deleted => {
@@ -342,11 +344,11 @@ pub(crate) fn cell_box(id: impl Into<ElementId>, x: f64, width: f64) -> Stateful
 }
 
 /// A cell's content line and its right rule.
-pub(crate) fn lined(cell: Stateful<Div>) -> Stateful<Div> {
+pub(crate) fn lined(cell: Stateful<Div>, line: Colour) -> Stateful<Div> {
     cell.flex()
         .items_center()
         .gap(px(lengths::S_2))
         .px(px(lengths::S_4))
         .border_r_1()
-        .border_color(colours::BORDER)
+        .border_color(line)
 }
