@@ -16,7 +16,7 @@ use kira_wire::model::{GitPatch, GitSettings};
 use super::appearance::FONT_SIZE;
 use super::draft::merged;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{NumberField, edit, headed, range_error, resetter};
+use super::rows::{NumberField, edit, field_set, headed, range_error, resetter};
 
 const FETCH_MINUTES: (i64, i64) = (0, 1440);
 
@@ -133,8 +133,8 @@ impl GitPane {
         }
     }
 
-    fn set(title: Message, cx: &Context<Self>) -> gpui::Div {
-        column(Space::S3).child(field_legend(t(cx, title, &[])))
+    fn set(title: Message, body: gpui::Div, cx: &Context<Self>) -> gpui::Div {
+        field_set(field_legend(t(cx, title, &[])), body)
     }
 }
 
@@ -170,10 +170,9 @@ impl Render for GitPane {
             cx,
             reset,
             column(Space::S1)
-                .child(form_textarea(
-                    "settings-git-protected-branches",
-                    &self.protected,
-                ))
+                .child(
+                    form_textarea("settings-git-protected-branches", &self.protected).font_data(),
+                )
                 .child(hint(t(cx, space::SETTINGS_GIT_PROTECTED_DESCRIPTION, &[]))),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
@@ -202,7 +201,7 @@ impl Render for GitPane {
             cx,
             reset,
             column(Space::S1)
-                .child(form_input("settings-git-path", &self.path))
+                .child(form_input("settings-git-path", &self.path).font_data())
                 .child(hint(t(cx, space::SETTINGS_GIT_GIT_PATH_DESCRIPTION, &[]))),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
@@ -220,14 +219,17 @@ impl Render for GitPane {
             self.font
                 .render(help(space::SETTINGS_GIT_GRAPH_FONT_DESCRIPTION, cx), cx),
         );
-        column(Space::S4)
-            .child(
-                Self::set(space::SETTINGS_GIT_REMOTE_TITLE, cx)
-                    .child(hint(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))
-                    .child(protected)
-                    .child(interval)
-                    .child(path),
-            )
-            .child(Self::set(common::GRAPH_LABEL, cx).child(font))
+        let remote = column(Space::S6)
+            .child(hint(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))
+            .child(protected)
+            .child(interval)
+            .child(path);
+        column(Space::S5)
+            .child(Self::set(space::SETTINGS_GIT_REMOTE_TITLE, remote, cx))
+            .child(Self::set(
+                common::GRAPH_LABEL,
+                column(Space::S6).child(font),
+                cx,
+            ))
     }
 }

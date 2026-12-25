@@ -544,6 +544,67 @@ colour-band `ade-repos-page`, `ade-review-bar`, `files-window-title-band`.
 Not compared: review commits tab (no mock data on either side), workflows, approvals in ADE, ADE context
 menus and drag states, terminal selection, link hover, search, scrollback and IME, hover states.
 
+### Connection editor, filters, settings, MCP settings
+
+Both sides built at `bbe9042115`. Same paths, numbers and Open rule as above.
+
+High:
+
+- `settings-Mobile`: port stepper collapses and hides its value. `kira-shell/src/settings/mobile.rs`.
+  Fixed.
+
+Medium:
+
+- Connection editor: field gaps 6, web 12. `kira-connect/src/file_form.rs`, `mcp_tab.rs`,
+  `mcp_tables.rs`. Fixed.
+- Host, database, user, password, pre-connect and MCP description boxes lack the data font. Fixed.
+- "Change engine" bordered, web ghost. Mode toggle has no outline. Port and number boxes 120 wide,
+  web 96; row threshold 200, web 160. Colour swatches 3 high. Checkbox labels and description indent
+  differ. `file_form.rs`. Fixed.
+- Pre-connect command box 64 high, web 128. `file_form.rs`. Fixed.
+- MCP tab: "Read masked data" label and the "Allowed tables", "Review results" legends are small
+  hints. `mcp_tab.rs`, `mcp_tables.rs`. Fixed.
+- MCP tables: filter box full width with no placeholder, web 224 with "Filter". The privacy review
+  search had no placeholder either. `mcp_tables.rs`, `listing.rs`. Fixed.
+- `filters`: intro in the body, web header description; headings and All, None differ; cached note
+  and footer connection name lack their styles. `filters_dialog.rs`. Fixed.
+- MCP settings: switch descriptions large and muted, gaps tight. `mcp_settings/server.rs`. Fixed.
+- Settings panes: field gaps 8 or 6, web 12; field sets 16. `kira-shell/src/settings/`. Fixed.
+- Settings: protected branch patterns and git path lack the data font; agent select small; API HTTP
+  version group has no outline; capture status bright and large. Fixed.
+- `settings-Mobile`: agent input text says "Agent", web names the agent ("Claude Code"); network
+  lines bright and unpadded; switch descriptions use large line height. `mobile.rs`. Fixed.
+- Connection editor tabs scroll away with the body; web keeps them pinned and scrolls only the tab
+  content. Needs kira-ui: a fixed part of `dialog` between header and scrolling body
+  (`kira-ui/src/overlay/dialog.rs`). Open.
+- MCP access choices are separate buttons with a blue border; web draws one joined group with a
+  filled choice. Needs kira-ui: `toggle_group` disabled values must report disabled, then
+  `mcp_tab.rs` can take the Outline group (`connection-mcp-access.spec.ts` asserts `toBeDisabled`).
+  Open.
+- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Needs
+  kira-ui: that look on `list_box` (`kira-ui/src/list/list_box.rs`). Open.
+- Disabled or read-only inputs (cache usage and hit rate, capture shortcut) are filled; web draws no
+  fill. Needs kira-ui `forms/input.rs`. Open.
+
+Low (all Open):
+
+- YAML editor 288 high, web 252.
+- Privacy "Hide new columns" label dimmer.
+- Filters preview counts not bold.
+- Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`.
+- "Read masked data" label sits about 3 low.
+- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high.
+- Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
+  indented.
+
+No difference found: new connection dialog, privacy tab and review, approvals dialogs, exec review,
+operations list and detail, Advanced settings. Start view centring is the recorded `workbench-shell`
+decision.
+
+Not compared: settings CLI tools and About (no mock in the capture), File types content (error on
+both sides), MCP settings Connections, Scripts, Exec and Temporary variables panes, paste credentials
+and DataGrip dialogs, approvals colour band pictures.
+
 ### Recheck of Fixed lines
 
 Both sides pictured again at `dd88618954`, plus the fixes above for the docker and settings states. The

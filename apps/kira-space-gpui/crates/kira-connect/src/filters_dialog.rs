@@ -26,10 +26,10 @@ use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, error_alert,
+    AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, error_alert, hint,
     inline_state, muted, muted_sm,
 };
-use kira_ui::forms::{InputSize, search_field};
+use kira_ui::forms::{InputSize, search_field, section_heading};
 use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_ui::tree::twisty_button;
@@ -40,7 +40,7 @@ use kira_wire::model::TreeVisibility;
 
 use crate::dialogs::{Dialogs, Layered, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
-use crate::paint::{icon, mark, text};
+use crate::paint::{colours, icon, mark, text};
 use crate::row::group_label;
 
 /// Object rows drawn at a time.
@@ -267,16 +267,14 @@ impl FiltersDialog {
             action_button(id)
                 .label(t(cx, message, &[]))
                 .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
                 .on_press(move |window, cx| press(&(), window, cx))
         };
         let (on, off) = (button(true, cx), button(false, cx));
-        div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .child(div().flex_1().child(text(label)))
-            .child(on)
-            .child(off)
+        section_heading(label)
+            .flush()
+            .action(on)
+            .action(off)
             .into_any_element()
     }
 
@@ -541,9 +539,13 @@ impl Render for FiltersDialog {
             .top(self.top)
             .dirty(!same(&self.draft, &self.baseline))
             .close_testid("filters-dialog-close")
-            .body(muted(t(cx, studio::PROJECT_FILTERS_DIALOG_INTRO_BODY, &[])));
-        for item in kinds.into_iter().chain(objects) {
-            view = view.body(item);
+            .description(muted_sm(t(
+                cx,
+                studio::PROJECT_FILTERS_DIALOG_INTRO_BODY,
+                &[],
+            )));
+        for section in [kinds, objects] {
+            view = view.body(div().flex().flex_col().gap_by(Space::S1).children(section));
         }
         view = view
             .body(mark(
@@ -552,7 +554,7 @@ impl Render for FiltersDialog {
             ))
             .body(mark(
                 "cached-note",
-                muted(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT, &[])),
+                hint(t(cx, studio::PROJECT_FILTERS_DIALOG_CACHED_NOTE_HINT, &[])),
             ));
         for error in error_alert("filters-error", error) {
             view = view.body(error);
@@ -560,17 +562,27 @@ impl Render for FiltersDialog {
         let scope = t(
             cx,
             studio::PROJECT_CONNECTION_SCOPE_HINT,
-            &[("connectionName", name.into())],
+            &[("connectionName", name.clone().into())],
         );
-        view.footer(muted(scope).flex_1().min_w_0().truncate())
-            .footer(
-                action_button("filters-save")
-                    .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(failed)
-                    .pending(self.load.pending() || self.save.pending())
-                    .on_press(move |window, cx| save(&(), window, cx)),
-            )
+        // The connection's name is data text, as the web's `font-data` span.
+        let at = scope.find(&name).filter(|_| !name.is_empty());
+        let scope = text(scope).data_ranges(at.map(|at| at..at + name.len()));
+        view.footer(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(scope),
+        )
+        .footer(
+            action_button("filters-save")
+                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::KiraLg)
+                .disabled(failed)
+                .pending(self.load.pending() || self.save.pending())
+                .on_press(move |window, cx| save(&(), window, cx)),
+        )
     }
 }

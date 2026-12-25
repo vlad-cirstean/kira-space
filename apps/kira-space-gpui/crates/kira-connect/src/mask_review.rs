@@ -87,7 +87,17 @@ impl ReviewView {
         cx: &mut Context<FileDialog>,
     ) -> Self {
         Self {
-            list: Listed::new(subscriptions, window, cx),
+            list: Listed::new(
+                t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
+                    &[],
+                )
+                .into(),
+                subscriptions,
+                window,
+                cx,
+            ),
             filter: None,
             refresh: AsyncAction::default(),
             derived: Memo::default(),
