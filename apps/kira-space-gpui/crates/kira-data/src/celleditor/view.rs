@@ -16,10 +16,10 @@ use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
+use kira_ui::layout::{Ground, pane_root};
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
@@ -595,12 +595,10 @@ impl Render for CellPanel {
             .capture_action(cx.listener(Self::enter))
             .capture_action(cx.listener(Self::escape))
             .child(panes);
-        let root = column(Space::S0)
+        let root = pane_root(Ground::Base)
             .key_context("KiraForm")
             .on_action(cx.listener(Self::shortcut))
-            .size_full()
             .min_h_0()
-            .bg(colours::BG.hsla())
             .child(toolbar)
             .child(body)
             .children(find)

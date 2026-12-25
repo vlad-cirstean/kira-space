@@ -7,6 +7,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{clipped, inked};
 use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
@@ -480,12 +481,10 @@ fn draw_row<V: DocList>(
         ))
         .child(mark(
             "document-id",
-            div()
+            clipped(doc.id_label.clone())
                 .flex_none()
                 .max_wide(Width::W56)
-                .truncate()
-                .font_data()
-                .child(text(doc.id_label.clone())),
+                .font_data(),
         ))
         .child(badge("document-field-count").label(fields))
         .child(
@@ -615,12 +614,10 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         .pr(Space::S4.px())
         .whitespace_nowrap()
         .child(chevron)
-        .children((!node.key.is_empty()).then(|| {
-            div()
-                .flex_none()
-                .text_color(colours::SYNTAX_NAME.hsla())
-                .child(text(format!("{}:", node.key)))
-        }))
+        .children(
+            (!node.key.is_empty())
+                .then(|| inked(colours::SYNTAX_NAME, format!("{}:", node.key)).flex_none()),
+        )
         .child(value);
     mark("document-tree-line", element)
         .font_data()

@@ -1,5 +1,6 @@
 //! The Smart tab: model and budget, built-in tools, and MCP server grants.
 
+use kira_ui::Fit;
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
 use kira_ui::layout::grow;
@@ -343,7 +344,7 @@ impl FileDialog {
             });
         out = out.child(
             row(Space::S2)
-                .child(grow().child(form_input("smart-bash-input", &state)))
+                .child(form_input("smart-bash-input", &state).fit(Fit::Grow))
                 .child(add),
         );
         mark("smart-bash-patterns", out).into_any_element()
@@ -414,7 +415,7 @@ impl FileDialog {
                 });
             out = out.child(
                 row(Space::S2)
-                    .child(grow().child(form_input("smart-mcp-add-input", &state)))
+                    .child(form_input("smart-mcp-add-input", &state).fit(Fit::Grow))
                     .child(add),
             );
         }

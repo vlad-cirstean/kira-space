@@ -2,13 +2,13 @@
 
 use gpui::{
     AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels,
-    RenderOnce, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    RenderOnce, ScrollHandle, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use super::VirtualList;
-use crate::ScrollThumbs as _;
 use crate::scale::{HAIRLINE, Height, Space};
 use crate::tokens::colours;
+use crate::{ScrollThumbs as _, ThumbsOf as _};
 
 #[derive(IntoElement)]
 pub struct ListBox {
@@ -16,6 +16,7 @@ pub struct ListBox {
     max: Height,
     rows: Vec<AnyElement>,
     virtual_rows: Option<(VirtualList, Pixels)>,
+    scroll: Option<ScrollHandle>,
 }
 
 /// Its children are plain rows and scroll past `max`.
@@ -25,6 +26,7 @@ pub fn list_box(id: impl Into<ElementId>, max: Height) -> ListBox {
         max,
         rows: Vec::new(),
         virtual_rows: None,
+        scroll: None,
     }
 }
 
@@ -33,6 +35,14 @@ impl ListBox {
     #[must_use]
     pub fn virtual_rows(mut self, list: VirtualList, count: usize, row_height: Pixels) -> Self {
         self.virtual_rows = Some((list, row_height * count as f32));
+        self
+    }
+
+    /// The handle plain rows scroll with, to read the position or scroll to a row. A virtual list
+    /// scrolls with its own `ListHandle`.
+    #[must_use]
+    pub fn track_scroll(mut self, scroll: &ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 }
@@ -57,14 +67,21 @@ impl RenderOnce for ListBox {
                 .overflow_hidden()
                 .child(list)
                 .into_any_element(),
-            None => frame
-                .flex()
-                .flex_col()
-                .max_h(self.max.px())
-                .overflow_y_scroll()
-                .children(self.rows)
-                .thumbs()
-                .into_any_element(),
+            None => {
+                let rows = frame
+                    .flex()
+                    .flex_col()
+                    .max_h(self.max.px())
+                    .overflow_y_scroll()
+                    .children(self.rows);
+                match self.scroll {
+                    Some(scroll) => rows
+                        .track_scroll(&scroll)
+                        .thumbs_of(&scroll)
+                        .into_any_element(),
+                    None => rows.thumbs().into_any_element(),
+                }
+            }
         }
     }
 }

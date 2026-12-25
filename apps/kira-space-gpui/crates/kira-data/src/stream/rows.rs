@@ -5,6 +5,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
+use kira_ui::controls::clipped;
 use kira_ui::controls::{badge, empty_state};
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -160,8 +161,7 @@ impl StreamView {
                 let label = say(studio::CELL_EDITOR_FORMAT_BASE64_LABEL, cx);
                 content = content.child(badge(id).label(label));
             }
-            let shown = div().min_w_0().truncate();
-            content = content.child(shown.child(text(shown_text(&chunk.text(row)))));
+            content = content.child(clipped(shown_text(&chunk.text(row))));
             if chunk.is_truncated(row) {
                 let id = "stream-truncated";
                 content = content.child(truncated_badge(id, row, badge(id), cx));

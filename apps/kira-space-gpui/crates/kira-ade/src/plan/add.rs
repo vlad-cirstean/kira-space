@@ -3,7 +3,7 @@
 use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Tone, clipped, error_alert, subtle, toned};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -32,13 +32,13 @@ use kira_query::{
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
+use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{
     ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
     project_picker,
 };
 use kira_ui::timer::Debounce;
-use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AddExistingBranchArgs, AddTaskRepoArgs, CandidateBranchesArgs, CandidateBranchesResult,
     CreateTaskArgs, LinkReading, LinkTextArgs, Repo,
@@ -470,10 +470,7 @@ impl PlanView {
                 space::ADE_ADD_ATTACH_LABEL,
                 &[("title", Arg::Text(title.clone()))],
             );
-            mark(
-                "ade-add-attach",
-                div().pad_x(Space::S4).truncate().child(text(line)),
-            )
+            mark("ade-add-attach", clipped(line).pad_x(Space::S4))
         });
         let entry = self.intake_link(cx);
         let view = cx.entity();
@@ -805,10 +802,8 @@ impl PlanView {
         })
         .on_close(move |_, cx| close.update(cx, |this, cx| this.close_card_add(cx)));
         let error = self.card_repo.error().map(|error| {
-            mark(
-                "ade-card-add-error",
-                toned(Tone::Error, error.to_string()).pad(Space::S2),
-            )
+            let line = error_alert("ade-card-add-error", Some(error.to_string()));
+            div().p(Space::S2.px()).children(line)
         });
         let add_branch = action_button("ade-card-add-branch")
             .label(format!(

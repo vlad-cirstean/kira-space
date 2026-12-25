@@ -6,7 +6,7 @@ use gpui::{
 };
 use gpui_component::v_flex;
 use kira_core::slices::SliceWindow;
-use kira_ui::icon;
+use kira_ui::controls::{Tone, toned_icon};
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
 use kira_ui::scale::IconSize;
@@ -109,9 +109,6 @@ impl Render for ScriptStrip {
 pub(crate) fn smart_badge() -> impl IntoElement {
     mark(
         "script-ai-badge",
-        div()
-            .flex_none()
-            .text_color(colours::INFO.hsla())
-            .child(icon("sparkle").sized(IconSize::Sm)),
+        toned_icon(Tone::Info, "sparkle", IconSize::Sm).flex_none(),
     )
 }

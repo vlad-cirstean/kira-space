@@ -2,10 +2,12 @@
 
 use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
+use kira_ui::layout::data_line;
 use kira_ui::layout::{column, row};
 use kira_ui::layout::{grow, spacer};
 use kira_ui::panel::detail_header;
@@ -169,11 +171,7 @@ impl ContainerView {
             .text_color(colours::FG_SUBTLE.hsla())
             .child(mark(
                 "docker-detail-image",
-                div()
-                    .flex_none()
-                    .max_w(px(TITLE_MAX_W))
-                    .truncated(Truncate::End)
-                    .child(text(c.image.clone())),
+                clipped(c.image.clone()).flex_none().max_w(px(TITLE_MAX_W)),
             ))
             .child(mark(
                 "docker-detail-id",
@@ -470,12 +468,11 @@ impl ContainerView {
         });
         mark(
             "docker-env-row",
-            row(Space::S2)
+            data_line(Space::S2)
                 .mx(-Space::S2.px())
                 .pl(Space::S2.px())
                 .pr(Space::S3.px())
                 .min_h(row_height(cx))
-                .font_family(DATA_FONT)
                 .child(muted(format!("{key}=")))
                 .child(
                     div()

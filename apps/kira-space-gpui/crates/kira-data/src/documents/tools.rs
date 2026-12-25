@@ -1,8 +1,9 @@
 //! The head, toolbar and find row of a document tab.
 
 use kira_ui::controls::tool_button;
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::row;
-use kira_ui::scale::{FILTER_BAR_H, HAIRLINE};
+use kira_ui::scale::FILTER_BAR_H;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Separator, Space, Width, separator};
 use std::rc::Rc;
@@ -20,7 +21,6 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
 use kira_wire::model::SortSpec;
 
 use crate::doc_list::DocList as _;
@@ -371,11 +371,9 @@ impl DocumentView {
                     view.record_history(cx);
                 });
             });
-        let bar = row(Space::S4)
+        let bar = ruled_row(Side::Bottom, Space::S4, None)
             .pad_x(Space::S4)
             .h(px(FILTER_BAR_H))
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(history)
             .child(div().flex_1().child(self.filters.search_box.clone()))
             .child(
