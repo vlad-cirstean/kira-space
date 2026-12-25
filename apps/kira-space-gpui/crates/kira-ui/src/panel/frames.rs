@@ -16,7 +16,7 @@ use super::toolbar::{ToolbarKind, toolbar};
 use crate::controls::{ActionButton, tool_button};
 use crate::forms::{InputSize, form_input};
 use crate::mark::{caps, mark, text};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 /// A titled region: a heading row with action slots, then the body.
@@ -81,8 +81,10 @@ impl RenderOnce for Panel {
                     .child(item)
             }))
             .child(
+                // The web's heading never shrinks: a narrow pane clips the actions instead.
                 div()
-                    .truncated(Truncate::End)
+                    .flex_none()
+                    .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
