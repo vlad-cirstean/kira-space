@@ -5,6 +5,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, Press};
 use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, roving};
+use kira_ui::scale::{PROOF_QUERY_LINE, PROOF_QUERY_MAX_H};
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -44,9 +45,6 @@ use crate::grid::source::{Meta, PageSource, column_order};
 use crate::keyvalue::value_column;
 use crate::result_grid;
 use crate::view::say;
-
-const QUERY_MAX_HEIGHT: f32 = 240.0;
-const QUERY_LINE: f32 = 18.0;
 
 type Entries = Rc<Vec<(String, String)>>;
 
@@ -106,7 +104,7 @@ pub(super) const INVALID: Message = common::STATE_LOAD_FAILED_TITLE;
 /// The query box: its lines up to a cap, with the editor's own 8 px paddings, as the web's.
 pub(super) fn query_height(query: &str) -> f32 {
     let lines = query.lines().count().max(1) as f32;
-    (lines * QUERY_LINE + 2.0 * lengths::S_4).min(QUERY_MAX_HEIGHT)
+    (lines * PROOF_QUERY_LINE + 2.0 * lengths::S_4).min(PROOF_QUERY_MAX_H)
 }
 
 fn offset(handle: &ScrollHandle) -> (f64, f64) {

@@ -513,6 +513,27 @@ pub const REF_DOT_COLUMN_W: f32 = 10.0;
 /// The most of a repository row its hint takes.
 pub const REPO_HINT_SHARE: f32 = 5.0 / 12.0;
 
+/// The commit graph's columns: the least of one, the least the message keeps, the most a drag
+/// gives one, and one arrow press of its handle.
+pub const GRAPH_MIN_COLUMN: f32 = 40.0;
+pub const GRAPH_MIN_MESSAGE: f32 = 120.0;
+pub const GRAPH_MAX_COLUMN: f32 = 600.0;
+pub const GRAPH_KEY_STEP: f32 = 10.0;
+
+/// The commit detail pane beside the graph, at its least and most.
+pub const GRAPH_DETAIL_MIN_W: f32 = 240.0;
+pub const GRAPH_DETAIL_MAX_W: f32 = 640.0;
+
+/// Below this width the commit detail pane does not stay open with nothing to show.
+pub const GRAPH_WIDE_W: f32 = 900.0;
+
+/// The line of a fetch or push under way truncates here.
+pub const REMOTE_LINE_MAX_W: f32 = 260.0;
+
+/// A proof step's query box: its most, and one line of it.
+pub const PROOF_QUERY_MAX_H: f32 = 240.0;
+pub const PROOF_QUERY_LINE: f32 = 18.0;
+
 /// A number field of the repository settings.
 pub const SETTING_FIELD_W: f32 = 128.0;
 
