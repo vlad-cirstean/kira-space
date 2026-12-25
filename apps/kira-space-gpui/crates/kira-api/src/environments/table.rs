@@ -8,6 +8,7 @@ use kira_ui::Width;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::controls::{clipped, data_of};
+use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
@@ -1163,13 +1164,10 @@ impl EnvironmentsView {
                 .children(add)
                 .into_any_element(),
         );
-        let head = div()
-            .flex()
+        let head = ruled_row(Side::Bottom, Space::S0, colours::BG_ELEVATED.hsla())
+            .items_stretch()
             .flex_none()
             .tall(Height::Row)
-            .border_b(px(HAIRLINE))
-            .edge()
-            .bg(colours::BG_ELEVATED.hsla())
             .child(
                 self.pinned()
                     .bg(colours::BG_ELEVATED.hsla())
