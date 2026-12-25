@@ -1,3 +1,4 @@
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
@@ -17,7 +18,7 @@ import {
   SHA_A,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
-import { buildGraphStreamChunk, buildPackedChunk } from './support/graphStreamFixture';
+import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { trackErrors } from './support/pageErrors';
 
 // How the shared git-ui graph reacts to daemon events and restored state: which repo.changed kinds

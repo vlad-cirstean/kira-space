@@ -35,6 +35,30 @@
       "old": "6523e8a19ff2cbb53992cdc16ea7cdf8439e5113",
       "new": "0966d6bdaa54aa49b77dd8d594223e0704289536",
       "reason": "Cover the review delta note and the lost-anchor warnings"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-badges.spec.ts",
+      "old": "3b3f24c3e78aa81ede97e395c3d105b097902f39",
+      "new": "96293058c3bb9f2bb2fb5ccab1bcebe11c479914",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "d3c097c59177e7c303b246d87b7a2d1971b8d4cf",
+      "new": "7dd36d7a968a7775ed148cbf7e79043169d0c111",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "14070af7aacc0a2ff192599f88bbacc700c34206",
+      "new": "956fbb9f42e323388e36cb22edca82fc71b62b4c",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts",
+      "old": "edc6a162190d48d97b6c96bcda67b5a1e0990125",
+      "new": "c98ce5cca9ad22109bbbd77164e51ef7aef189a7",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
     }
   ]
 }

@@ -46,6 +46,21 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
+const PORT_FILE_CONTROL: ControlSnapshot[] = [
+  ...PORT_CONTROL,
+  {
+    channel: IPC.codeWorkspaceReadFile,
+    args: { id: PORT_REPO.id, path: 'a.ts' },
+    response: {
+      kind: 'found',
+      text: 'export const a = 1;\n',
+      bytes: 21,
+      limitBytes: 8 * 1024 * 1024,
+      language: 'typescript',
+    },
+  },
+];
+
 // `tab-strip-pinned` is a sibling of `tab-strip-row`; `tab-strip-wrapper` is their common ancestor.
 
 // Scoped to its own host: Review stays mounted via v-show, so both can carry a `connection-state`
@@ -81,20 +96,7 @@ test("bug 1 regression: disposing another mount's lease leaves the graph live", 
     fileActive: false,
     chunks: singleRowChunks(manyRows(3)),
     results: { 'refs.list': refsAtTip(manyRowShas(0)) },
-    control: [
-      ...PORT_CONTROL,
-      {
-        channel: IPC.codeWorkspaceReadFile,
-        args: { id: PORT_REPO.id, path: 'a.ts' },
-        response: {
-          kind: 'found',
-          text: 'export const a = 1;\n',
-          bytes: 21,
-          limitBytes: 8 * 1024 * 1024,
-          language: 'typescript',
-        },
-      },
-    ],
+    control: PORT_FILE_CONTROL,
   });
   await expect(connectionStateIn(page, 'repo-graph-host')).toHaveText('connected');
 
@@ -118,6 +120,7 @@ test("bug 1 regression: disposing another mount's lease leaves the graph live", 
 
 test('a folder that is no repository is offered to open again', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
+    chunks: [],
     results: { 'repo.open': { kind: 'notARepository', path: PORT_REPO.root } },
   });
   const panel = page.locator('[data-testid="no-repository-panel"]');
@@ -137,6 +140,7 @@ test('the graph tells the backend whether it is looked at', async ({ relaunch })
     fileActive: false,
     chunks: singleRowChunks(manyRows(3)),
     results: { 'refs.list': refsAtTip(manyRowShas(0)), 'branch.syncChangeRequests': {} },
+    control: PORT_FILE_CONTROL,
   });
   await expect(page.locator('[data-testid="commit-grid"]')).toBeVisible();
   const focused = async () =>

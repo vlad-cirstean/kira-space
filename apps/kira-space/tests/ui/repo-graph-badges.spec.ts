@@ -59,7 +59,9 @@ async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
     expect(Math.abs(decorated.height - (plain.height + badge.height))).toBeLessThanOrEqual(1);
 
     const node = await rect(
-      row(page, n).locator(`[data-testid="graph-svg"] ${part('graph-node')}`),
+      row(page, n)
+        .locator(`[data-testid="graph-svg"] ${part('graph-node')}`)
+        .first(),
     );
     expect(
       Math.abs(node.top + node.height / 2 - (subject.top + subject.height / 2)),
