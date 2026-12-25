@@ -7,6 +7,7 @@ use gpui::{
 };
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::mark;
@@ -87,6 +88,11 @@ impl Approvals {
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
         .header_testid("approvals-header")
+        .header_hue(
+            hue::resolved(&current.target.color).to_owned(),
+            hue::band(&current.target.color).map(|(rest, _)| rest.hsla()),
+        )
+        .footer_testid("approvals-footer")
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
