@@ -1,6 +1,10 @@
 //! A box to paste a block of credentials into, and what was read from it. The text lives only here;
 //! a password is drawn only when asked for.
 
+use kira_ui::Space;
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -24,7 +28,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 /// How long typed text rests before it is read; a paste is read at once.
 const PARSE_DELAY: Duration = Duration::from_millis(250);
@@ -184,8 +188,14 @@ impl PastePanel {
             this.show_password = !this.show_password;
             cx.notify();
         });
-        action_button("paste-credentials-toggle-password")
-            .name(t(
+        tool_button(
+            "paste-credentials-toggle-password",
+            if self.show_password {
+                "eye-closed"
+            } else {
+                "eye"
+            },
+            t(
                 cx,
                 if self.show_password {
                     studio::PROJECT_CONNECTION_DIALOG_HIDE_PASSWORD_LABEL
@@ -193,15 +203,10 @@ impl PastePanel {
                     studio::PROJECT_CONNECTION_DIALOG_SHOW_PASSWORD_LABEL
                 },
                 &[],
-            ))
-            .icon(if self.show_password {
-                "eye-closed"
-            } else {
-                "eye"
-            })
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| toggle(&(), window, cx))
+            ),
+        )
+        .variant(ButtonVariant::Ghost)
+        .on_press(move |window, cx| toggle(&(), window, cx))
     }
 
     fn input_box(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -231,7 +236,7 @@ impl PastePanel {
         let area = div()
             .relative()
             .h(px(112.0))
-            .border_1()
+            .border(px(HAIRLINE))
             .radius_sm()
             .border_color(colours::BORDER.hsla())
             .capture_action(cx.listener(|this, _: &PasteAction, _, _| this.pasted = true))
@@ -259,8 +264,8 @@ impl PastePanel {
                         .absolute()
                         .inset_0()
                         .overflow_hidden()
-                        .px(px(lengths::S_3))
-                        .py(px(lengths::S_2))
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
                         .text_color(colours::FG_MUTED.hsla())
                         .children(lines.collect::<Vec<_>>()),
                 )
@@ -272,8 +277,8 @@ impl PastePanel {
                         .absolute()
                         .inset_0()
                         .overflow_hidden()
-                        .px(px(lengths::S_3))
-                        .py(px(lengths::S_2))
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
                         .bg(colours::BG_INPUT.hsla())
                         .children(bullets.into_iter().map(|line| div().child(text(line)))),
                 )
@@ -287,11 +292,11 @@ impl PastePanel {
 
     fn found(&self, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.rows();
-        let mut view = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut view = div().flex().flex_col().gap_by(Space::S2);
         for (field, list) in rows {
             let at = self.pick(field, list.len());
             let chosen = &list[at];
-            let mut row = div().flex().items_center().gap(px(lengths::S_2)).child(
+            let mut row = div().flex().items_center().gap_by(Space::S2).child(
                 div()
                     .w(px(120.0))
                     .text_color(colours::FG_MUTED.hsla())
@@ -365,7 +370,6 @@ impl PastePanel {
 
     /// What the text held besides the fields taken, and what could not be used.
     fn remarks(&self, read: &Paste, cx: &App) -> Vec<AnyElement> {
-        let muted = || div().text_color(colours::FG_MUTED.hsla());
         let mut out = Vec::new();
         let also: Vec<String> = read
             .fields
@@ -379,12 +383,11 @@ impl PastePanel {
                 studio::PROJECT_CREDENTIAL_PASTE_ALSO_FOUND_HINT,
                 &[("fields", also.join(", ").into())],
             );
-            out.push(
-                mark("paste-credentials-also-found", muted().child(text(hint))).into_any_element(),
-            );
+            out.push(mark("paste-credentials-also-found", muted(hint)).into_any_element());
         }
         if !read.notes.is_empty() || read.unrecognised > 0 {
-            let mut notes = muted()
+            let mut notes = div()
+                .text_color(colours::FG_MUTED.hsla())
                 .flex()
                 .flex_col()
                 .children(read.notes.iter().map(|note| {
@@ -413,8 +416,10 @@ impl Render for PastePanel {
             this.show_text = !this.show_text;
             cx.notify();
         });
-        let eye = action_button("paste-credentials-toggle-text")
-            .name(t(
+        let eye = tool_button(
+            "paste-credentials-toggle-text",
+            if self.show_text { "eye-closed" } else { "eye" },
+            t(
                 cx,
                 if self.show_text {
                     studio::PROJECT_CREDENTIAL_PASTE_HIDE_TEXT_TOOLTIP
@@ -422,16 +427,15 @@ impl Render for PastePanel {
                     studio::PROJECT_CREDENTIAL_PASTE_SHOW_TEXT_TOOLTIP
                 },
                 &[],
-            ))
-            .icon(if self.show_text { "eye-closed" } else { "eye" })
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| toggle(&(), window, cx));
+            ),
+        )
+        .variant(ButtonVariant::Ghost)
+        .on_press(move |window, cx| toggle(&(), window, cx));
         let heading = t(cx, studio::PROJECT_CREDENTIAL_PASTE_HEADING_LABEL, &[]);
         let mut view = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(
                 div()
                     .flex()
@@ -456,11 +460,7 @@ impl Render for PastePanel {
             if no_rows && !read.too_long {
                 view = view.child(mark(
                     "paste-credentials-empty",
-                    div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-                        cx,
-                        studio::PROJECT_CREDENTIAL_PASTE_EMPTY_EMPTY,
-                        &[],
-                    ))),
+                    muted(t(cx, studio::PROJECT_CREDENTIAL_PASTE_EMPTY_EMPTY, &[])),
                 ));
             }
         }

@@ -1,13 +1,18 @@
 //! The Privacy tab: the file's masking rules and what they change for the agent.
 
+use kira_ui::IconSize;
+use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::close_button;
+use kira_ui::controls::hint;
+use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
 use gpui::prelude::{InteractiveElement as _, StatefulInteractiveElement as _};
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
+    Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::ActiveTheme as _;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -26,12 +31,11 @@ use kira_ui::controls::{
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::icon;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REGENERATE_KEY, MaskRulesRegenerateKeyArgs};
 
 use crate::file_dialog::{FileDialog, danger_question};
-use crate::file_form::{failure, hint};
+use crate::file_form::failure;
 use crate::mask_review::ReviewView;
 use crate::paint::{colours, mark, text};
 use kira_ui::overlay::tooltip;
@@ -112,7 +116,7 @@ pub(crate) fn kind_button(
     let face = div()
         .flex()
         .items_center()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .child(text(label.clone()))
         .child(icon("chevron-down"));
     let (variant, size) = if select {
@@ -203,15 +207,9 @@ fn line(testid: &'static str, body: String) -> impl IntoElement {
     mark(testid, div().text_scale(TextSize::Sm).child(text(body)))
 }
 
-fn column() -> gpui::Div {
-    div().flex().flex_col().gap(px(lengths::S_4))
-}
-
 /// A value shown in the data font.
-fn data(body: impl Into<SharedString>, cx: &App) -> gpui::Div {
-    div()
-        .font_family(cx.theme().mono_font_family.clone())
-        .child(text(body))
+fn data(body: impl Into<SharedString>) -> gpui::Div {
+    div().font_data().child(text(body))
 }
 
 impl FileDialog {
@@ -295,9 +293,9 @@ impl FileDialog {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_5))
+            .gap_by(Space::S5)
             .child(self.overview(&kind, rules.len(), cx));
-        let mut block = column().child(hint(t(
+        let mut block = column(Space::S4).child(hint(t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_RULES_DESCRIPTION,
             &[],
@@ -331,7 +329,7 @@ impl FileDialog {
                 &[],
             )
         };
-        let mut view = column().child(line("connection-privacy-overview-rules", summary));
+        let mut view = column(Space::S4).child(line("connection-privacy-overview-rules", summary));
         if applies(kind) {
             let message = if self.leaf_of(&["mask_review"]).is_some() {
                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_OVERVIEW_HIDDEN_STATUS
@@ -367,7 +365,7 @@ impl FileDialog {
     }
 
     fn rule_list(&mut self, rules: &[Json], cx: &mut Context<Self>) -> AnyElement {
-        let mut view = column();
+        let mut view = column(Space::S4);
         if rules.is_empty() {
             view = view.child(mark(
                 "mask-rule-empty",
@@ -413,8 +411,8 @@ impl FileDialog {
         let mut head = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
-            .child(data(column.clone(), cx).flex_1().min_w_0());
+            .gap_by(Space::S3)
+            .child(data(column.clone()).flex_1().min_w_0());
         if !table.is_empty() && table != "*" {
             let why: SharedString = t(
                 cx,
@@ -461,26 +459,25 @@ impl FileDialog {
             }
         });
         head = head.child(
-            action_button("mask-rule-remove")
-                .focus_key(format!("mask-rule-remove-{index}"))
-                .name(t(
+            close_button(
+                "mask-rule-remove",
+                t(
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_REMOVE_RULE_TOOLTIP,
                     &[],
-                ))
-                .icon("close")
-                .variant(ButtonVariant::Toolbar)
-                .tone(Tone::Error)
-                .size(ButtonSize::KiraIcon)
-                .disabled(disabled)
-                .on_press(move |window, cx| remove(&(), window, cx)),
+                ),
+            )
+            .focus_key(format!("mask-rule-remove-{index}"))
+            .tone(Tone::Error)
+            .disabled(disabled)
+            .on_press(move |window, cx| remove(&(), window, cx)),
         );
         let mut options = div()
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_x(px(lengths::S_5))
-            .gap_y(px(lengths::S_2))
+            .gap_x(Space::S5.px())
+            .gap_y(Space::S2.px())
             .text_scale(TextSize::Sm);
         if let Some(label) = keep_label(kind) {
             let this = cx.entity().downgrade();
@@ -515,10 +512,10 @@ impl FileDialog {
                     .flex()
                     .items_center()
                     .min_w_0()
-                    .gap(px(lengths::S_3))
+                    .gap_by(Space::S3)
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .child(data(input, cx))
-                    .child(icon("arrow-right").size(12.0))
+                    .child(data(input))
+                    .child(icon("arrow-right").sized(IconSize::Xs))
                     .child(text(t(
                         cx,
                         studio::PROJECT_CONNECTION_DIALOG_PRIVACY_AGENT_SEES_LABEL,
@@ -526,16 +523,16 @@ impl FileDialog {
                     )))
                     .child(mark(
                         "mask-rule-example",
-                        data(output, cx).text_color(colours::FG.hsla()),
+                        data(output).text_color(colours::FG.hsla()),
                     )),
             );
         let row = div()
             .id(("mask-rule", index))
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
-            .py(px(lengths::S_3))
-            .border_b_1()
+            .gap_by(Space::S2)
+            .pad_y(Space::S3)
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(head)
             .child(options);
@@ -553,7 +550,7 @@ impl FileDialog {
         let row = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_4))
+            .gap_by(Space::S4)
             .child(
                 div().flex_1().child(
                     form_input("mask-rule-add-column", &self.privacy.column)
@@ -582,7 +579,7 @@ impl FileDialog {
                     .disabled(self.form.undecodable)
                     .on_press(move |window, cx| add(&(), window, cx)),
             );
-        let mut view = column().child(row);
+        let mut view = column(Space::S4).child(row);
         if let Some(column) = self.privacy.duplicate.clone() {
             view = view.child(failure(
                 "mask-rule-duplicate",
@@ -599,13 +596,13 @@ impl FileDialog {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(t(cx, explanation(kind), &[])))
-                .child(data(input, cx))
-                .child(icon("arrow-right").size(12.0))
-                .child(mark("mask-rule-add-example", data(output, cx))),
+                .child(data(input))
+                .child(icon("arrow-right").sized(IconSize::Xs))
+                .child(mark("mask-rule-add-example", data(output))),
         )
         .into_any_element()
     }
@@ -723,14 +720,14 @@ impl FileDialog {
         .map(|m| {
             let dot = div()
                 .absolute()
-                .left(px(-lengths::S_4))
-                .top(px(lengths::S_3))
-                .size(px(lengths::S_2))
+                .left(-Space::S4.px())
+                .top(Space::S3.px())
+                .size(Space::S2.px())
                 .rounded_full()
                 .bg(colours::FG_SUBTLE.hsla());
             div()
                 .relative()
-                .ml(px(lengths::S_6))
+                .ml(Space::S6.px())
                 .child(dot)
                 .child(hint(t(cx, m, &[])))
         });
@@ -744,11 +741,7 @@ impl FileDialog {
             .on_toggle(move |open, window, cx| toggle(&open, window, cx))
             .child(mark(
                 "connection-privacy-enforce-masking",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_2))
-                    .children(lines),
+                div().flex().flex_col().gap_by(Space::S2).children(lines),
             ));
         mark("connection-privacy-limits", div().child(notes)).into_any_element()
     }

@@ -1,5 +1,7 @@
 //! The Connections panel: header, search and the project tree.
 
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -31,7 +33,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::panel::panel;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
 use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
 use kira_wire::connfiles::View;
@@ -244,7 +246,7 @@ impl ProjectPanel {
                     .flex()
                     .flex_col()
                     .items_start()
-                    .p(px(lengths::S_1))
+                    .pad(Space::S1)
                     .text_color(colours::ERROR.hsla())
                     .children(rows.collect::<Vec<_>>()),
             )
@@ -391,7 +393,7 @@ impl ProjectPanel {
                 .child(
                     div()
                         .max_h(px(200.0))
-                        .p(px(lengths::S_2))
+                        .pad(Space::S2)
                         .text_color(colours::ERROR.hsla())
                         .child(text(message)),
                 )
@@ -399,7 +401,7 @@ impl ProjectPanel {
                     div()
                         .flex()
                         .justify_end()
-                        .gap(px(lengths::S_2))
+                        .gap_by(Space::S2)
                         .child(
                             action_button("error-popover-copy")
                                 .label(t(cx, common::ACTION_COPY_LABEL, &[]))

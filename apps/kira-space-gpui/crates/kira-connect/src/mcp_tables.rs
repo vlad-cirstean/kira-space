@@ -1,11 +1,14 @@
 //! The MCP table allow list: no list allows every table, later ones included.
 
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::hint;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
@@ -18,12 +21,11 @@ use kira_query::query::Query;
 use kira_studio::connections::mcp::lists_tables;
 use kira_ui::forms::{form_checkbox, search_field};
 use kira_ui::list::{ListRow, virtual_list};
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
 
 use crate::file_dialog::FileDialog;
-use crate::file_form::{hint, note};
+use crate::file_form::note;
 use crate::paint::{mark, text};
 use crate::virtual_box::virtual_box;
 
@@ -92,7 +94,7 @@ impl FileDialog {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(hint(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LABEL,
@@ -214,7 +216,7 @@ impl FileDialog {
         let bar = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(
                 form_checkbox(
                     "connection-mcp-tables-select-all",
@@ -344,8 +346,8 @@ impl FileDialog {
                 let line = div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_2))
-                    .px(px(lengths::S_3))
+                    .gap_by(Space::S2)
+                    .pad_x(Space::S3)
                     .size_full()
                     .child(
                         form_checkbox(

@@ -1,12 +1,18 @@
 //! The DataGrip import of one window: pick a project, review its data sources, import the checked
 //! ones. Nothing is written before Import, and no password is read here.
 
+use kira_ui::Height;
+use kira_ui::IconSize;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::muted;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
@@ -30,7 +36,7 @@ use kira_wire::bridge::{
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
 use crate::dialogs::{Layered, frame};
-use crate::paint::{colours, icon, lengths, mark, text};
+use crate::paint::{colours, icon, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
 fn reason(code: &str) -> Option<Message> {
@@ -291,18 +297,17 @@ impl DatagripImport {
     }
 
     fn preview_row(&self, row: &PreviewRow, cx: &mut Context<Self>) -> AnyElement {
-        let muted = || div().text_color(colours::FG_MUTED.hsla());
         let uuid = row.uuid.clone();
         let mut line = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .h(px(26.0))
-            .px(px(lengths::S_3))
+            .gap_by(Space::S2)
+            .tall(Height::ControlLg)
+            .pad_x(Space::S3)
             .when(!row.importable, |el| {
                 el.text_color(colours::FG_MUTED.hsla())
             });
-        let mut check = div().w(px(16.0)).flex().justify_center();
+        let mut check = div().w(IconSize::Md.px()).flex().justify_center();
         if row.importable {
             let this = cx.entity().downgrade();
             let id = uuid.clone();
@@ -334,13 +339,13 @@ impl DatagripImport {
             Some(engine) => engine.size(15.0).into_any_element(),
             None => div()
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(icon("circle-slash").size(13.0))
+                .child(icon("circle-slash").sized(IconSize::Sm))
                 .into_any_element(),
         };
         line = line.child(check).child(brand).child(
             div()
                 .min_w_0()
-                .max_w(px(224.0))
+                .max_wide(Width::W56)
                 .truncate()
                 .child(text(row.name.clone())),
         );
@@ -353,9 +358,9 @@ impl DatagripImport {
             if let Some(database) = row.database.as_deref().filter(|d| !d.is_empty()) {
                 address = format!("{address}/{database}");
             }
-            line = line.child(muted().child(text(address)));
+            line = line.child(muted(address));
             if let Some(user) = row.username.clone().filter(|u| !u.is_empty()) {
-                line = line.child(muted().child(text(user)));
+                line = line.child(muted(user));
             }
             if already_imported(row, self.connections.read(cx)) {
                 let tip = t(
@@ -385,10 +390,9 @@ impl DatagripImport {
                 )));
             }
         } else {
-            line = line.child(div().flex_1()).child(mark(
-                "datagrip-row-skip-reason",
-                muted().child(text(skip_label(row, cx))),
-            ));
+            line = line
+                .child(div().flex_1())
+                .child(mark("datagrip-row-skip-reason", muted(skip_label(row, cx))));
         }
         for code in &row.warnings {
             let label = match code.as_str() {
@@ -409,7 +413,7 @@ impl DatagripImport {
                     .id(gpui::SharedString::from(code.clone()))
                     .tooltip(tooltip(label, None))
                     .text_color(colours::WARN.hsla())
-                    .child(icon("warning").size(12.0)),
+                    .child(icon("warning").sized(IconSize::Xs)),
             );
         }
         mark(format!("datagrip-row-{uuid}"), line)
@@ -517,18 +521,18 @@ impl DatagripImport {
             let line = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
-                .h(px(26.0))
-                .px(px(lengths::S_3))
+                .gap_by(Space::S2)
+                .tall(Height::ControlLg)
+                .pad_x(Space::S3)
                 .child(
                     div()
                         .text_color(colour.hsla())
-                        .child(icon(glyph).size(13.0)),
+                        .child(icon(glyph).sized(IconSize::Sm)),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .max_w(px(224.0))
+                        .max_wide(Width::W56)
                         .truncate()
                         .child(text(row.name.clone())),
                 )
