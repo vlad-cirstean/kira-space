@@ -900,19 +900,54 @@ impl gpui_component::searchable_list::SearchableListItem for Choice {
     }
 }
 
+/// A choice whose value is not its label, and which may be refused.
+#[derive(Clone)]
+pub struct Pick {
+    pub value: SharedString,
+    pub label: SharedString,
+    pub disabled: bool,
+}
+
+impl gpui_component::searchable_list::SearchableListItem for Pick {
+    type Value = SharedString;
+
+    fn title(&self) -> SharedString {
+        self.label.clone()
+    }
+
+    fn display_title(&self) -> Option<AnyElement> {
+        Some(text(self.label.clone()).into_any_element())
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        text(self.label.clone())
+    }
+
+    fn value(&self) -> &Self::Value {
+        &self.value
+    }
+
+    fn disabled(&self) -> bool {
+        self.disabled
+    }
+}
+
 /// What a closed select states for specs: its option names and, for one built over
 /// `SelectGroup`s, the group labels.
 #[derive(Clone, Copy, Default)]
 pub struct Listed<'a> {
     pub options: &'a [SharedString],
     pub groups: &'a [SharedString],
+    /// The picked values and refusals, for a select built over [`Pick`]s.
+    pub picks: &'a [Pick],
+    pub picked: Option<usize>,
 }
 
 impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
     fn from(options: &'a T) -> Self {
         Self {
             options: options.as_ref(),
-            groups: &[],
+            ..Self::default()
         }
     }
 }
@@ -958,13 +993,29 @@ where
         .child(select)
         // A closed web `<select>` has its options in the tree; a spec reads them the same way.
         .when(crate::mark::RECORDING, |el| {
-            el.children(listed.options.iter().enumerate().map(|(at, name)| {
-                mark(
-                    format!("{testid}-option-{at}"),
-                    div().absolute().child(text(name.clone())),
-                )
-                .role(Role::ListBoxOption, name.clone())
-            }))
+            let names = listed.options.iter().map(|name| (name, None, false));
+            let picks = listed
+                .picks
+                .iter()
+                .map(|p| (&p.label, Some(p.value.clone()), p.disabled));
+            el.children(
+                names
+                    .chain(picks)
+                    .enumerate()
+                    .map(|(at, (name, value, off))| {
+                        mark(
+                            format!("{testid}-option-{at}"),
+                            div().absolute().child(text(name.clone())),
+                        )
+                        .widget(Widget {
+                            role: Some(Role::ListBoxOption),
+                            label: Some(name.clone()),
+                            value,
+                            disabled: off,
+                            ..Widget::default()
+                        })
+                    }),
+            )
             .children(listed.groups.iter().enumerate().map(|(at, name)| {
                 mark(format!("{testid}-group-{at}"), div().absolute())
                     .role(Role::Group, name.clone())
@@ -979,6 +1030,10 @@ where
         disabled,
         role: Some(Role::ComboBox),
         label: Some(label),
+        value: listed
+            .picked
+            .and_then(|at| listed.picks.get(at))
+            .map(|p| p.value.clone()),
         ..Widget::default()
     })
 }
