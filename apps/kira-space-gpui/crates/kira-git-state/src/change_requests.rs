@@ -68,6 +68,8 @@ pub struct ChangeRequests {
     clear_generation: u64,
     index_in_flight: bool,
     index_queued: bool,
+    /// What the graph last said; a repository opened later has to hear an unfocused one.
+    focused: bool,
     _subscriptions: [Subscription; 2],
 }
 
@@ -112,6 +114,7 @@ impl ChangeRequests {
             clear_generation: 0,
             index_in_flight: false,
             index_queued: false,
+            focused: true,
             _subscriptions: [changed, settings],
         }
     }
@@ -210,6 +213,9 @@ impl ChangeRequests {
         };
         self.load_host(cx);
         self.load_index(cx);
+        if !self.focused {
+            self.sync_focus(false, cx);
+        }
         let Some((_, facts)) = self.cached.iter().find(|(id, _)| *id == repo_id) else {
             return;
         };
@@ -221,6 +227,7 @@ impl ChangeRequests {
     }
 
     pub fn sync_focus(&mut self, focused: bool, cx: &mut Context<Self>) {
+        self.focused = focused;
         let Some(repo_id) = self.repo_id.clone() else {
             return;
         };

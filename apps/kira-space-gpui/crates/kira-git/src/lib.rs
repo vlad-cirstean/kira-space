@@ -116,9 +116,7 @@ impl Slice for GitSlice {
             return None;
         }
         hold_window(&win.key, window, cx);
-        let tabs = win.stores.tabs.clone();
-        let layout = win.stores.layout.clone();
-        view::RepoGraphView::new(tab, &win.key, tabs, layout, window, cx).map(Into::into)
+        view::RepoGraphView::new(tab, &win.key, &win.stores, window, cx).map(Into::into)
     }
 
     fn modules(&self) -> Vec<ModuleDef> {
