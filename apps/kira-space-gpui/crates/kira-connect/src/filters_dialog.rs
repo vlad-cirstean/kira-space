@@ -4,10 +4,8 @@ use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::ThumbsOf as _;
 use kira_ui::controls::clipped;
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::HAIRLINE;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -15,8 +13,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Toggled, Window, div, px,
+    ParentElement as _, Render, ScrollHandle, SharedString, Styled as _, Subscription, Toggled,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -31,7 +29,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, error_alert,
     inline_state, muted, muted_sm,
 };
-use kira_ui::forms::{InputSize, form_checkbox, search_field};
+use kira_ui::forms::{InputSize, search_field};
 use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_ui::tree::twisty_button;
@@ -42,7 +40,7 @@ use kira_wire::model::TreeVisibility;
 
 use crate::dialogs::{Dialogs, Layered, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
-use crate::paint::{colours, icon, mark, text};
+use crate::paint::{icon, mark, text};
 use crate::row::group_label;
 
 /// Object rows drawn at a time.
@@ -371,57 +369,47 @@ impl FiltersDialog {
         });
         let this = cx.entity().downgrade();
         let (path, state) = (row.path.clone(), row.state);
+        let checked = match state {
+            Check::On => Toggled::True,
+            Check::Off => Toggled::False,
+            Check::Partial => Toggled::Mixed,
+        };
         let disabled = reason.is_some();
-        let toggle = Rc::new(move |cx: &mut gpui::App| {
-            this.update(cx, |this, cx| {
-                this.edit(|v| toggle_node(v, &path, state), cx)
-            })
-            .ok();
-        });
-        let pressed = toggle.clone();
-        let check = form_checkbox(
-            format!("filter-object-check-{}", row.path),
-            row.name.clone(),
-        )
-        .bare()
-        .checked(state == Check::On)
-        .indeterminate(state == Check::Partial)
-        .disabled(disabled)
-        .on_change(move |_, _, cx| toggle(cx));
         let label = div()
             .id(SharedString::from(format!("filter-label:{}", row.path)))
             .flex()
-            .flex_1()
             .min_w_0()
-            .items_center()
-            .gap_by(Space::S2)
             .when_some(reason, |el, reason| {
                 el.delayed_tooltip(tooltip(reason, None))
             })
-            .child(check)
             .child(
                 clipped(row.name.clone())
                     .id(SharedString::from(format!("filter-name:{}", row.path)))
                     .flex_1()
-                    .min_w_0()
-                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx))),
+                    .min_w_0(),
             );
-        let line = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .tall(Height::ControlLg)
-            .pl(Space::S2.px() + Height::Inline.px() * row.depth as f32)
-            .pr(Space::S2.px())
-            .child(self.twisty(row, cx))
-            .child(mark("object-checkbox-label", label))
-            .when(row.has_children, |el| {
-                el.child(muted(count(row.child_count)))
-            });
-        mark("filter-object-row", line)
+        let indent = div().flex_none().w(Height::Inline.px() * row.depth as f32);
+        let line = list_row("filter-object-row", row.name.clone())
+            .focus_key(format!("filter-object-row:{}", row.path))
+            .height(Height::ControlLg)
+            .inset(Space::S2)
+            .disabled(disabled)
+            .check(checked, move |_, _, cx| {
+                this.update(cx, |this, cx| {
+                    this.edit(|v| toggle_node(v, &path, state), cx)
+                })
+                .ok();
+            })
+            .before_check(div().flex().child(indent).child(self.twisty(row, cx)))
+            .body(mark("object-checkbox-label", label))
             .data("path", row.path.clone())
-            .data("check", state.name())
-            .into_any_element()
+            .data("check", state.name());
+        if row.has_children {
+            line.meta(muted(count(row.child_count)))
+        } else {
+            line
+        }
+        .into_any_element()
     }
 
     fn objects(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -460,15 +448,7 @@ impl FiltersDialog {
                 );
             },
         );
-        let mut list = div()
-            .id("filter-objects")
-            .flex()
-            .flex_col()
-            .max_h(px(224.0))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla());
+        let mut list = list_box("filter-objects", Height::ListMd).track_scroll(&self.scroll);
         for row in self.capped.visible(rows) {
             list = list.child(self.object(row, &engine, cx));
         }
@@ -507,7 +487,7 @@ impl FiltersDialog {
             )
             .size(InputSize::KiraLg)
             .into_any_element(),
-            mark("filter-object-list", list.thumbs_of(&self.scroll))
+            mark("filter-object-list", list)
                 .scroll(&self.scroll)
                 .into_any_element(),
         ]
