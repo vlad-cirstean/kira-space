@@ -491,12 +491,12 @@ impl Editor {
                 if !area.contains(&line.origin) {
                     return;
                 }
-                let style = window.text_style();
-                let size = style.font_size.to_pixels(window.rem_size());
+                // The code face and ink: Monaco's token colour wins over the web's subtle class.
+                let size = cx.theme().mono_font_size;
                 let run = TextRun {
                     len: blame.len(),
-                    font: style.font(),
-                    color: colours::FG_MUTED.hsla(),
+                    font: gpui::font(cx.theme().mono_font_family.clone()).italic(),
+                    color: colours::FG.hsla(),
                     background_color: None,
                     underline: None,
                     strikethrough: None,
@@ -511,7 +511,10 @@ impl Editor {
                     .ok();
             },
         )
+        // Without insets an absolute box starts after the text, outside the editor.
         .absolute()
+        .top_0()
+        .left_0()
         .size_full()
     }
 
@@ -951,7 +954,8 @@ impl Render for Editor {
         );
         // The web's read-only input element, for a spec.
         let native = (self.options.readonly && kira_ui::mark::RECORDING).then(|| {
-            mark("editor-native-input", div().absolute().size_full()).data("readonly", "true")
+            let cover = div().absolute().top_0().left_0().size_full();
+            mark("editor-native-input", cover).data("readonly", "true")
         });
         let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
         let editor = mark(
