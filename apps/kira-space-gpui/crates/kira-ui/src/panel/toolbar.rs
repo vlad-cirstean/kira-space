@@ -96,7 +96,10 @@ impl Toolbar {
                 .min_h(Height::Bar.px())
                 .pad_y(Space::S2),
             ToolbarKind::Panel => band.flex_row().flex_wrap().items_center(),
-            ToolbarKind::Header | ToolbarKind::Popover => band.flex_wrap(),
+            ToolbarKind::Header
+            | ToolbarKind::Popover
+            | ToolbarKind::Footer
+            | ToolbarKind::WindowFooter => band.flex_wrap(),
         }
     }
 
