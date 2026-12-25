@@ -642,7 +642,7 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `flowharness.WithOpenCode
 ## Duplication ratchet — `scripts/dedup/`
 
 Config beside the scripts: `exemptions.json`, `baseline.json`. `families.ts` holds the guard
-families.
+families; they match Go, TypeScript and Rust.
 
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
   a reuse search; generated, never committed. The curated seam table is
@@ -717,13 +717,12 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 - `audit:js`: `bun audit --json` over `bun.lock`; fails on high and critical, moderate and low print as `report:` lines. Needs network (npm advisory
   endpoint). PR CI and on demand. 0.2s. A new advisory fails with no code change.
 - `bun run audit` runs both audits.
-- `lint:licenses`: Go (`go-licenses` v2.0.1 per module and OS pass, test deps included; installed
+- `lint:licenses`: Rust (`cargo metadata`), Go (`go-licenses` v2.0.1 per module and OS pass, test deps included; installed
   by `scripts/install-go-licenses.sh`) and JS (reader over every real `node_modules` directory,
   `spdx-expression-parse` for `OR`/`AND`), classified by `scripts/checks/licensePolicy.json`
   (`allow`, `deny`, `review`, per-package `packages` overrides). Every direct dependency needs a
   `direct` entry, so a new one forces a product-tier review (community edition, gated feature).
-  Offline. Pre-push on a lockfile, `package.json`, `go.mod` or `go.sum` change (full run); PR CI;
-  `lint:all`. About 7s.
+  Offline. No git hook runs it: `check:phase`, PR CI and `lint:all` do.
 - Go PATH quirk: `/usr/local/go` is older than the module's toolchain. `GOTOOLCHAIN=auto` switches
   `go` itself, but go/packages tools then type-check with the PATH `go` and fail. `gotool.ts`
   puts `$(go env GOROOT)/bin` first on PATH for every spawn.
@@ -1126,7 +1125,7 @@ Per-process memory with ADE open and agents running. Mac only; the sandbox has n
 
 ## `KIRA_*` environment variables
 
-Every name read or set in Go. "Set by" says who supplies it; "you" means set it by hand.
+Every name read or set in Go, the Rust app or its build and spec scripts. "Set by" says who supplies it; "you" means set it by hand.
 
 | Name | Purpose | Set by |
 |---|---|---|
@@ -1158,13 +1157,46 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 | `KIRA_SECRET_<NAME>` | Env reference Claude export writes for `${secret:name}`; set it where the agent starts | you |
 | `KIRA_GIT_PERF` | `1` runs the git perf probe | you |
 | `KIRA_DATAGRIP_REAL_PROJECT` | Path of a real DataGrip project for the opt-in import test | you |
+| `KIRA_APP_VERSION` | Version compiled into `kira-app` (`option_env!`, a build-time value) | `scripts/package-app.sh` |
+| `KIRA_CARGO_TARGET` | Shared cargo target dir, default `~/.cache/kira-cargo-target` (`scripts/cargo.sh`) | you |
+| `KIRA_BUILD_GATE` | `held` makes a nested `scripts/build-gate.sh` call pass | `build-gate.sh` |
+| `KIRA_BENCH_RUNS`, `KIRA_BENCH_OUT` | `scripts/bench-gpui.sh`: runs per case (3), file that keeps the raw lines | you |
+| `KIRA_UI_DRIVER` | `gpui` runs the UI specs on the test host | `playwright.gpui.config.ts` |
+| `KIRA_TESTHOST` | The test host binary | `scripts/test-ui-gpui.sh` |
+| `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
+| `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
+| `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
+| `KIRA_LOOK`, `KIRA_LOOK_PICTURES` | Look compare: dump directory; `1` adds PNGs | you |
+| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve`, `kira-testhost` |
+| `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
+| `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
+| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you; `specs/parity.spec.ts` |
+| `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 
 ## GPUI app: `apps/kira-space-gpui/`
 
-Rust workspace, outside the Go and bun builds; nothing in the shipped app imports it. Needs its own pinned
-toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt packages. Setup and usage:
-[`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).
+Rust workspace with its own pinned toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt
+packages: [`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).
+
+Build and run the app. It starts the `kira-backend` beside its own binary; set `KIRA_SPACE_HOME` to keep it off
+`~/.kira-space`:
+
+```sh
+sh scripts/cargo.sh build --locked -p kira-app
+target="$(sh scripts/cargo.sh target-dir)/debug"
+sh scripts/build-gate.sh build go build -o "$target/kira-backend" ./apps/kira-space/cmd/kira-backend
+KIRA_SPACE_HOME=/path/to/scratch "$target/kira-app"
+```
+
+- Widget gallery: `sh scripts/cargo.sh run -p kira-gallery -- [controls|forms|overlay|lists|panels]`.
+- UI specs on the in-process test host: `bun run test:ui:gpui` (`scripts/test-ui-gpui.sh [--blank] [playwright args]`).
+  Spec rules: [`gpui-testing.md`](architecture/gpui-testing.md).
+- Real-window specs: below. Spec typecheck: `bun run typecheck:gpui`.
+- Performance: `sh scripts/bench-gpui.sh [subject...]` runs `kira-bench` under Xvfb and judges medians against
+  `apps/kira-space-gpui/bench/limits.json`.
+- Packaging: `scripts/package-app.sh` (macOS arm64 app, signature, DMG); `--stage` builds the same tree on any OS,
+  unsigned, then `scripts/package-smoke.sh` starts it.
 
 Run cargo only through `scripts/cargo.sh` (from any directory of the worktree): `scripts/cargo.sh check -p <crate>`,
 `scripts/cargo.sh lint --workspace --all-targets` for clippy, `scripts/cargo.sh test -p <crate>`. All worktrees share
@@ -1173,8 +1205,8 @@ against it gives false passes: checked 2026-12-22, a worktree with a type error 
 worktree's build. The script's `RUSTC_WORKSPACE_WRAPPER` path, one per worktree, keeps member artefacts apart. Same
 check through the script: type error, clippy warning and failing test each fail in the second worktree; dependencies
 are not rebuilt there; a fresh `check` takes under 1 s; two checks at once stay correct (about 1 s each). A second
-worktree's first `check --workspace --all-targets` took 23 s, built the 10 member crates only and grew the shared dir
-by 23 MB (six writers: about 0.14 GB, limit 0.5 GB). A target
+worktree's first `check --workspace --all-targets` builds member crates only and grows the shared dir
+by tens of MB (six writers: about 0.14 GB, limit 0.5 GB). A target
 binary's name is shared between worktrees: run it right after building it.
 
 Compile gate: `scripts/build-gate.sh` keeps compiles and timed test batches apart, across all worktrees.
