@@ -1,5 +1,5 @@
 {
-  "base": "4b4a02590f84c0209913c55e314531c3a3839d99",
+  "base": "2a912850e20af561bc89218fa49fa2774da42448",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -72,7 +72,6 @@
     "host-offline.spec.ts › contract: an offline host shows a banner over the agent and turns its terminal read-only": 1,
     "list-keyboard.spec.ts › repos page — arrows move the selected repository": 1,
     "module-state.spec.ts › Automations: search bar, text and list scroll survive a module round trip": 1,
-    "module-state.spec.ts › Terminal tab: output scrolled up survives a module round trip": 1,
     "modules.spec.ts › round trip: a repo's tabs hide behind Terminal, a Terminal-module tab opens and closes out of view in Git, and Agents shows no \"+\"": 1,
     "panel-find.spec.ts › Git Review: Cmd+F reveals and focuses the file filter": 1,
     "repo-config-file.spec.ts › a broken file's problem shows on the Form tab on every tab": 1,
@@ -188,8 +187,6 @@
     "studio/ui-leftovers-docker-automations.spec.ts › docker rows: Enter opens the Logs tab, right-click selects the container": 1,
     "studio/ui-leftovers-docker-automations.spec.ts › run file dialog: Escape on unsaved edits asks to discard first": 1,
     "studio/ui-leftovers-docker-automations.spec.ts › tab strip: Alt+ArrowRight moves the focused tab one place": 1,
-    "terminal-file-links.spec.ts › contract: a local file opens at its line": 1,
-    "terminal-file-links.spec.ts › contract: the opened window places the cursor": 1,
     "toast-placement.spec.ts › a narrow window keeps the toast under the title bar and inside the viewport": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,

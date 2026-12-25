@@ -137,7 +137,9 @@ impl gpui::RenderOnce for FormCheckbox {
             .checked(self.checked)
             .indeterminate(self.indeterminate)
             .disabled(self.disabled)
-            .tab_stop(false);
+            .tab_stop(false)
+            // gpui-component's own label size is 0.875rem; the web label is body text.
+            .text_scale(TextSize::Md);
         let frame = invalid_frame(checkbox, self.invalid);
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()

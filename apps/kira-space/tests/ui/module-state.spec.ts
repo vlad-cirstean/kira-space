@@ -121,6 +121,7 @@ test('Agents: plan scroll and picked file survive page and module switches', asy
 
 test('Terminal tab: output scrolled up survives a module round trip', async ({ relaunch }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...GIT_CONTROL, { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } }],
   });
   await page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
@@ -133,6 +134,7 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
   await emitWailsEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(lines).toString('base64'),
+    end: lines.length,
     exited: false,
   });
   const topLine = () => page.locator(part('terminal-row')).first().innerText();

@@ -21,6 +21,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                 scroll: self.scroll,
                 scrolled: self.scrolled,
                 widget: self.widget,
+                alpha: self.alpha,
                 element: (),
             },
         }
@@ -82,7 +83,7 @@ impl Mark<()> {
                 .as_ref()
                 .is_some_and(|handle| handle.is_focused(window)),
             focus: self.focus.clone(),
-            opacity: record::opacity(),
+            opacity: record::opacity() * self.alpha,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,
