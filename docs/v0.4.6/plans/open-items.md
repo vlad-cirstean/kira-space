@@ -13,6 +13,8 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 1. P968 removal: go given. Run it when the look result is in. The Mac list does not gate it.
 2. P967 Mac check (owner, not waited for; record as unchecked on Mac): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
+   Window placement, two screens (one left of and above the primary, different heights): move a window to each,
+   quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
 3. N28: exempt `21ec0ca9c` and `3af7cf879` or name another way. `check-conventions` against `main` still gives 14 hits.
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.

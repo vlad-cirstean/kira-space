@@ -22,9 +22,7 @@ use macos as platform;
 /// The twin of `macos.rs`: GPUI's own calls do here.
 #[cfg(not(target_os = "macos"))]
 mod platform {
-    use gpui::{App, Bounds, Pixels, Point, Window};
-
-    use crate::geometry::Screen;
+    use gpui::{App, DisplayId, Pixels, Point, Window};
 
     /// The desktop's notification service takes a note from any process.
     pub(crate) fn notifies() -> bool {
@@ -40,22 +38,8 @@ mod platform {
     }
 
     /// Window positions are global here, so no screen has an origin of its own.
-    pub(crate) fn screens(cx: &App) -> Vec<Screen> {
-        let primary = cx.primary_display().map(|display| display.id());
-        let mut displays = cx.displays();
-        displays.sort_by_key(|display| Some(display.id()) != primary);
-        displays
-            .iter()
-            .map(|display| Screen {
-                id: display.id(),
-                origin: Point::default(),
-                visible: display.visible_bounds(),
-            })
-            .collect()
-    }
-
-    pub(crate) fn bounds(window: &Window) -> Bounds<Pixels> {
-        window.bounds()
+    pub(crate) fn display_origin(_: DisplayId) -> Point<Pixels> {
+        Point::default()
     }
 }
 

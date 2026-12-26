@@ -2,19 +2,17 @@
 
 use std::sync::OnceLock;
 
-use gpui::{App, Bounds, DisplayId, Pixels, Window, point, px, size};
-use objc2::MainThreadMarker;
+use gpui::{App, DisplayId, Pixels, Point, Window, point, px};
 use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::{msg_send, sel};
-use objc2_app_kit::{NSScreen, NSView, NSWindow};
-use objc2_foundation::{NSRect, ns_string};
+use objc2::sel;
+use objc2_app_kit::{NSView, NSWindow};
+use objc2_core_graphics::CGDisplayBounds;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use kira_core::log;
 
-use crate::geometry::Screen;
 use crate::os_events::in_app_bundle;
 
 /// The `NSWindow` of a GPUI window.
@@ -45,57 +43,12 @@ pub(crate) fn hide(window: &mut Window, cx: &mut App) {
         .detach();
 }
 
-/// The height of the primary screen, which AppKit's bottom-left coordinates count from.
-fn primary_height(screens: &[Retained<NSScreen>]) -> f64 {
-    screens
-        .first()
-        .map_or(0., |screen| screen.frame().size.height)
-}
-
-fn flipped(rect: NSRect, primary_height: f64) -> Bounds<Pixels> {
-    Bounds::new(
-        point(
-            px(rect.origin.x as f32),
-            px((primary_height - rect.origin.y - rect.size.height) as f32),
-        ),
-        size(px(rect.size.width as f32), px(rect.size.height as f32)),
-    )
-}
-
-fn all_screens() -> Vec<Retained<NSScreen>> {
-    MainThreadMarker::new()
-        .map(|marker| NSScreen::screens(marker).to_vec())
-        .unwrap_or_default()
-}
-
-/// GPUI measures a screen's windows from that screen's own corner and names no screen origin, so
-/// the screens come from AppKit, the primary one first.
-pub(crate) fn screens(_: &App) -> Vec<Screen> {
-    let screens = all_screens();
-    let height = primary_height(&screens);
-    screens
-        .iter()
-        .filter_map(|screen| {
-            let number = screen
-                .deviceDescription()
-                .objectForKey(ns_string!("NSScreenNumber"))?;
-            // SAFETY: the value of `NSScreenNumber` is an `NSNumber`.
-            let id: u32 = unsafe { msg_send![&*number, unsignedIntValue] };
-            Some(Screen {
-                id: DisplayId::new(u64::from(id)),
-                origin: flipped(screen.frame(), height).origin,
-                visible: flipped(screen.visibleFrame(), height),
-            })
-        })
-        .collect()
-}
-
-/// The window's rectangle from the primary screen's top left, as the backend stores it.
-pub(crate) fn bounds(window: &Window) -> Bounds<Pixels> {
-    match native(window) {
-        Some(native) => flipped(native.frame(), primary_height(&all_screens())),
-        None => window.bounds(),
-    }
+/// Where `display`'s top left is, from the primary screen's top left: GPUI measures a screen's
+/// windows and its visible part from that screen's own corner.
+pub(crate) fn display_origin(display: DisplayId) -> Point<Pixels> {
+    // The id GPUI gives a display is its `CGDirectDisplayID`.
+    let origin = CGDisplayBounds(u64::from(display) as u32).origin;
+    point(px(origin.x as f32), px(origin.y as f32))
 }
 
 /// Answers AppKit's question whether the app may end now; a `false` must have asked the backend.

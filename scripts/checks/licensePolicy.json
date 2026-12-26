@@ -164,8 +164,8 @@
       "objc2-app-kit": {
         "reviewed": "2026-12-24"
       },
-      "objc2-foundation": {
-        "reviewed": "2026-12-24"
+      "objc2-core-graphics": {
+        "reviewed": "2026-12-26"
       },
       "qrcode": {
         "reviewed": "2026-12-24"
