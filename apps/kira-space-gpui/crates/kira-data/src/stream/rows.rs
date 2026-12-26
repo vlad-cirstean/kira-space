@@ -7,7 +7,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
-use kira_ui::controls::{badge, empty_state, unbroken};
+use kira_ui::controls::{Tone, badge, empty_state, remark, unbroken};
 use kira_ui::scale::STREAM_COLUMN_MIN_W;
 use kira_ui::scale::STREAM_COLUMN_WIDTHS;
 use kira_ui::scale::{LIST_CELL_H, LIST_CELL_SM_H, NUMBER_GUTTER_W};
@@ -111,10 +111,7 @@ impl StreamView {
         let mut content = kira_ui::row(Space::S2).min_w_0().whitespace_nowrap();
         if empty && name == "body" {
             let null = say(studio::COMMON_NULL_VALUE_LABEL, cx);
-            let null = div()
-                .italic()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(null));
+            let null = remark(Tone::Muted, null);
             content = content.child(mark("stream-body-null", null));
         } else if empty && name == "key" {
             content = content.child(text(say(common::STATE_NONE_OPTION, cx)));
