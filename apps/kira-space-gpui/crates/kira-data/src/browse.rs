@@ -41,7 +41,7 @@ use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
 use kira_studio::tree::reveal_menu;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+    AlertVariant, ButtonVariant, action_button, alert, empty_state, tool_button,
 };
 use kira_ui::forms::search_field;
 use kira_ui::list::ListHandle;
@@ -418,10 +418,8 @@ impl BrowseView {
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let refresh = view.clone();
-        let refresh = action_button("browse-refresh")
-            .icon("refresh")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+        let label = say(common::ACTION_REFRESH_LABEL, cx);
+        let refresh = tool_button("browse-refresh", "refresh", label)
             .tooltip(
                 tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
                     .shortcut(chord(ShortcutId::ViewRefresh, cx)),
@@ -436,12 +434,9 @@ impl BrowseView {
                 .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
                 .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
         });
-        let filter = action_button("browse-filter-toggle")
-            .icon("search")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+        let label = say(common::ACTION_FILTER_LABEL, cx);
+        let filter = tool_button("browse-filter-toggle", "search", label)
             .pressed(self.filter_open)
-            .tooltip(tooltip_card(say(common::ACTION_FILTER_LABEL, cx)))
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_filter(window, cx));
             });

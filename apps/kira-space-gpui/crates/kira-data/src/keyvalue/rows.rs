@@ -10,6 +10,7 @@ use kira_ui::scale::KEY_FIELD_W;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::table::column_heads;
 use kira_ui::tokens::colours;
 use kira_ui::{Height, Space};
 use kira_ui::{column, row};
@@ -45,7 +46,12 @@ pub(crate) fn value_column(name: String, data_type: String) -> ColumnDescriptor 
 }
 
 pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
-    let cell = row(Space::S2)
+    celled(row(Space::S2), width)
+}
+
+/// The box of a value cell on `base`, which lays its pieces in a row.
+pub(crate) fn celled<E: Styled>(base: E, width: Option<f32>) -> E {
+    let cell = base
         .pad_x(Space::S4)
         .h_full()
         .border_r(px(HAIRLINE))
@@ -86,15 +92,13 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
         Some(RedisType::Zset) => say(studio::KEY_VALUE_COLUMN_SCORE_LABEL, cx),
         _ => say(common::FIELD_VALUE_LABEL, cx),
     };
-    div()
-        .flex_none()
-        .flex()
+    let head_cell = |width| cell(width).text_color(colours::FG.hsla());
+    column_heads()
+        .items_stretch()
         .tall(Height::ControlLg)
-        .bg(colours::BG_ELEVATED.hsla())
-        .text_scale(TextSize::Sm)
-        .child(cell(Some(GUTTER)))
-        .child(cell(Some(KEY_FIELD_W)).child(text(field)))
-        .child(cell(None).child(text(value)))
+        .child(head_cell(Some(GUTTER)))
+        .child(head_cell(Some(KEY_FIELD_W)).child(text(field)))
+        .child(head_cell(None).child(text(value)))
 }
 
 impl KeyValuePane {

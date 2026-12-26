@@ -32,6 +32,7 @@ use crate::overlay::modes::{ChordGuard, Dragged, Edge, MAX_HEIGHT_RATIO, MAX_WID
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
+use crate::scale::Height;
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
 use crate::tokens::{colours, lengths, numbers};
@@ -267,6 +268,12 @@ impl Dialog {
     pub fn pinned(mut self, child: impl IntoElement) -> Self {
         self.pinned = Some(child.into_any_element());
         self
+    }
+
+    /// Pins a tab row in a strip one bar high, which the body scrolls below.
+    #[must_use]
+    pub fn tab_strip(self, tabs: impl IntoElement) -> Self {
+        self.pinned(div().flex().items_center().tall(Height::Bar).child(tabs))
     }
 
     #[must_use]

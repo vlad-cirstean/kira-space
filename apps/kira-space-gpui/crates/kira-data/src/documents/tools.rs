@@ -15,7 +15,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_studio::{document, path};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -343,19 +343,14 @@ impl DocumentView {
             field.set_prefix_active(sorted, cx);
         });
         let open = cx.entity();
-        let history = action_button("document-filter-history-button")
-            .icon("history")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(say(
-                studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL,
-                cx,
-            )))
-            .on_press(move |window, cx| {
+        let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
+        let history = tool_button("document-filter-history-button", "history", label).on_press(
+            move |window, cx| {
                 open.update(cx, |view, cx| {
                     view.open_history(window.mouse_position(), cx)
                 });
-            });
+            },
+        );
         let view = cx.entity();
         let clear = action_button("document-filter-clear")
             .icon("clear-all")

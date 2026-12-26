@@ -666,6 +666,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\berror_alert\(/ },
   },
   {
+    // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.
+    id: 'gpui-hand-grip',
+    rs: {
+      body: /\.cursor_col_resize\(\)/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\//,
+    },
+    lib: { rs: /\bresize_grip\(/ },
+  },
+  {
     id: 'gpui-row-menu',
     rs: {
       body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,

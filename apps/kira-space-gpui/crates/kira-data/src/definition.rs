@@ -20,7 +20,7 @@ use kira_query::client;
 use kira_studio::{Connections, console_defaults, definition, path};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
-    error_alert_around,
+    error_alert_around, tool_button,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::list::ListHandle;
@@ -347,17 +347,17 @@ impl DefinitionView {
         let view = cx.entity();
         let refresh = {
             let view = view.clone();
-            action_button("definition-refresh")
-                .icon("refresh")
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .name(say(common::ACTION_REFRESH_LABEL, cx))
-                .tooltip(
-                    tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                        .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-                )
-                .disabled(self.loading)
-                .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
+            tool_button(
+                "definition-refresh",
+                "refresh",
+                say(common::ACTION_REFRESH_LABEL, cx),
+            )
+            .tooltip(
+                tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
+                    .shortcut(chord(ShortcutId::ViewRefresh, cx)),
+            )
+            .disabled(self.loading)
+            .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
         };
         let panes = vec![
             ToggleItem {
@@ -393,18 +393,16 @@ impl DefinitionView {
         };
         let search = {
             let view = view.clone();
-            action_button("definition-search-toggle")
-                .icon("search")
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .name(say(common::ACTION_SEARCH_LABEL, cx))
-                .tooltip(
-                    tooltip_card(say(search_tip, cx)).shortcut(chord(ShortcutId::ViewFind, cx)),
-                )
-                .pressed(self.search_open)
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| view.toggle_search(window, cx));
-                })
+            tool_button(
+                "definition-search-toggle",
+                "search",
+                say(common::ACTION_SEARCH_LABEL, cx),
+            )
+            .tooltip(tooltip_card(say(search_tip, cx)).shortcut(chord(ShortcutId::ViewFind, cx)))
+            .pressed(self.search_open)
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| view.toggle_search(window, cx));
+            })
         };
         let mut bar = row(Space::S3)
             .flex_none()
