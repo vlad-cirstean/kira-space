@@ -36,8 +36,8 @@ use kira_ui::controls::{
 };
 use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{point_popover, popover_footer};
-use kira_ui::panel::panel;
+use kira_ui::overlay::point_popover;
+use kira_ui::panel::{ToolbarKind, panel, toolbar};
 use kira_ui::scale::Extent;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
@@ -405,7 +405,8 @@ impl ProjectPanel {
                         .child(full_error(message)),
                 )
                 .child(
-                    popover_footer()
+                    toolbar()
+                        .kind(ToolbarKind::Footer)
                         .child(
                             action_button("error-popover-copy")
                                 .label(t(cx, common::ACTION_COPY_LABEL, &[]))

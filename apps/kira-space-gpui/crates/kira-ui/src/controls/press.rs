@@ -9,6 +9,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
 
+use super::quiet::single_line;
 use crate::mark::{mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _};
 use crate::tokens::colours;
@@ -85,7 +86,7 @@ pub fn value_button(
         .cursor_text()
         .focus_ring()
         .text_color(colours::FG_MUTED.hsla())
-        .child(text(value.into()))
+        .child(text(single_line(value.into())))
 }
 
 /// What opens a row's menu at a point, in window coordinates.
