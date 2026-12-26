@@ -3,10 +3,12 @@
 
 mod support;
 
+use std::cmp::Ordering;
+
 use flatbuffers::FlatBufferBuilder;
 use gpui::{
     Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput,
-    TestAppContext, VisualTestContext,
+    Point, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, point, px, size,
 };
 use kira_backend::fake::{Fake, FakeStream};
 use kira_git_state::session::GitSession;
@@ -240,6 +242,76 @@ fn key_of(opened: &mut Opened<'_>, commit: u32) -> String {
     })
 }
 
+/// Scrolls the list by `by`, as a wheel over `position` would.
+fn wheel(position: Point<Pixels>, by: Pixels) -> PlatformInput {
+    PlatformInput::Scroll(ScrollEvent {
+        position,
+        delta: ScrollDelta::Pixels(point(px(0.), by)),
+        ..Default::default()
+    })
+}
+
+fn node(children: &[Child], testid: &str) -> Option<Node> {
+    children.iter().find_map(|child| match child {
+        Child::Node(n) if n.testid == testid => Some(Node::clone(n)),
+        Child::Node(n) => node(&n.children, testid),
+        Child::Text(_) => None,
+    })
+}
+
+/// Every row slot inside the list's viewport holds a painted commit row with its subject and graph.
+fn assert_no_blank_rows() {
+    let tree = record::tree();
+    let Some(host) = node(&tree, "grid-host") else {
+        panic!("no grid host");
+    };
+    let mut drawn = Vec::new();
+    rows(&tree, &mut drawn);
+    let view = host.bounds;
+    drawn.retain(|(_, b)| b.bottom() > view.top() && b.top() < view.bottom());
+    drawn.sort_by(|a, b| a.1.top().partial_cmp(&b.1.top()).unwrap_or(Ordering::Equal));
+    let (Some(first), Some(last)) = (drawn.first(), drawn.last()) else {
+        panic!("no row painted");
+    };
+    assert!(
+        first.1.top() <= view.top() + px(1.),
+        "blank above: {drawn:?}"
+    );
+    assert!(
+        last.1.bottom() >= view.bottom() - px(1.),
+        "blank below: {drawn:?}"
+    );
+    for pair in drawn.windows(2) {
+        assert!(
+            pair[1].1.top() - pair[0].1.bottom() < px(1.),
+            "gap: {pair:?}"
+        );
+    }
+    let mut incomplete = Vec::new();
+    check_rows(&tree, &mut incomplete);
+    assert!(
+        incomplete.is_empty(),
+        "rows without text or graph: {incomplete:?}"
+    );
+}
+
+/// The painted commit rows that lack their subject or their graph.
+fn check_rows(children: &[Child], out: &mut Vec<String>) {
+    for child in children {
+        if let Child::Node(n) = child {
+            if n.testid == "grid-row" {
+                let sha = data(n, "sha");
+                let whole = node(&n.children, "message-subject").is_some()
+                    && node(&n.children, "graph-svg").is_some();
+                if !sha.is_empty() && !whole {
+                    out.push(sha);
+                }
+            }
+            check_rows(&n.children, out);
+        }
+    }
+}
+
 /// Publishes a plan that moves the rows, and presses `commit` where the old frame shows it. With
 /// `release_at_once` the click completes before the next frame, as under a busy main thread.
 fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
@@ -291,4 +363,51 @@ async fn a_click_before_the_next_frame_selects_the_painted_commit(cx: &mut TestA
 #[gpui::test]
 async fn a_press_then_a_new_frame_selects_the_pressed_commit(cx: &mut TestAppContext) {
     press_across_a_publish(cx, false);
+}
+
+/// A list short enough to scroll: a scroll, a publish and a click all land before the next frame.
+#[gpui::test]
+async fn a_publish_racing_a_scroll_and_a_click_leaves_rows_painted(cx: &mut TestAppContext) {
+    let mut opened = open(cx);
+    opened.cx.simulate_resize(size(px(1000.), px(460.)));
+    opened.cx.run_until_parked();
+    let side = key_of(&mut opened, 0);
+    let graph = opened.session.read_with(opened.cx, |s, _| s.graph.clone());
+    let commit = FORK + 2;
+    let over = painted()[0].1.center();
+    let before = painted()[row_of(commit)].1.center().y;
+    opened
+        .cx
+        .update(|window, cx| window.dispatch_event(wheel(over, px(-60.)), cx));
+    opened.cx.run_until_parked();
+    let position = painted()[row_of(commit)].1.center();
+    assert!(position.y < before, "the list did not scroll");
+    assert_no_blank_rows();
+    opened.cx.update(|window, cx| {
+        graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&side), cx));
+        window.dispatch_event(wheel(position, px(20.)), cx);
+        let down = MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+            first_mouse: false,
+        };
+        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        let up = MouseUpEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        };
+        window.dispatch_event(PlatformInput::MouseUp(up), cx);
+    });
+    opened.cx.run_until_parked();
+    assert_no_blank_rows();
+    let moved = painted()[row_of(commit)].1.center().y;
+    assert_ne!(moved, position.y, "the publish moved the row");
+    let selected = opened.session.read_with(opened.cx, |s, cx| {
+        s.detail.read(cx).sha().map(str::to_owned)
+    });
+    assert_eq!(selected, Some(hex(commit)));
 }
