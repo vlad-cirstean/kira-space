@@ -14,9 +14,9 @@ use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::clipped;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted;
+use kira_ui::controls::{clipped, clipped_inked};
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, row_editor};
@@ -150,14 +150,16 @@ pub(crate) fn repo_row(
     body = match editor.and_then(|(_, editor)| editor.clone()) {
         Some(editor) => body.child(row_editor(editor).flex_1().min_w_0()),
         None => {
-            let mut name = clipped(repo.name.clone())
-                .id("name")
-                .flex_1()
-                .delayed_tooltip(tooltip(repo.root.clone(), None));
-            if repo.hidden {
-                name = name.text_color(colours::FG_MUTED.hsla());
-            }
-            body.child(name)
+            let name = if repo.hidden {
+                clipped_inked(colours::FG_MUTED, repo.name.clone())
+            } else {
+                clipped(repo.name.clone())
+            };
+            body.child(
+                name.id("name")
+                    .flex_1()
+                    .delayed_tooltip(tooltip(repo.root.clone(), None)),
+            )
         }
     };
     if repo.hidden {
