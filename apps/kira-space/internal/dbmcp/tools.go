@@ -99,7 +99,7 @@ func (s *Server) describe(ctx context.Context, _ *mcp.CallToolRequest, args desc
 	if err != nil {
 		return toolError(err)
 	}
-	return jsonResult(result.Meta)
+	return jsonResult(listedKeys(summary, set, result.Meta))
 }
 
 // isContainerPath reports whether the path's last segment is a database or schema.

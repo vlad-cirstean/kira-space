@@ -893,6 +893,9 @@ func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *plan
 		t.WithheldColumns = append(append([]string(nil), p.withheld...), t.WithheldColumns...)
 		t.WithheldNote = withheldNoteFor(len(t.WithheldColumns))
 	}
+	if len(p.nested) > 0 {
+		t.Note = fmt.Sprintf("left out %s: nested values that masking cannot see inside", strings.Join(p.nested, ", "))
+	}
 	res := browseResult{tabularResult: t, Offset: p.offset, HasMore: pg.Position.HasMore, StableOrder: p.stable, PagingNote: p.pagingNote}
 	if p.sort != nil {
 		for _, term := range p.sort.Terms {

@@ -184,6 +184,8 @@ type browsePlan struct {
 	relation   string
 	projection []string
 	withheld   []string
+	// nested are the columns left out because masking cannot see inside them.
+	nested     []string
 	conditions []model.Condition
 	sort       *model.SortSpec
 	limit      int
@@ -192,6 +194,8 @@ type browsePlan struct {
 	// stable means the order ends in the table's key, so pages cannot overlap.
 	stable     bool
 	pagingNote string
+	// noImplicitOrder stops the adapter adding an order of its own, which could sort by a masked column.
+	noImplicitOrder bool
 }
 
 const maxListedColumns = 100
@@ -216,9 +220,12 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 	if (meta.Kind == "view" || meta.Kind == "matview") && !mk.Empty() {
 		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column."
 	}
-	r := browseRules{relation: sh.relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns))}
+	r := browseRules{relation: sh.relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns)), nested: map[string]bool{}}
 	for _, c := range meta.Columns {
 		r.known[c.Name] = true
+		if c.Nested && !mk.Empty() {
+			r.nested[c.Name] = true
+		}
 	}
 	if sh.count {
 		// A count returns no column: nothing to project, order or page.
@@ -234,6 +241,7 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 		return p, msg
 	}
 	r.stabilize(&p)
+	p.noImplicitOrder = !mk.Empty()
 	return p, ""
 }
 
@@ -242,14 +250,21 @@ type browseRules struct {
 	meta     model.ObjectMeta
 	mk       maskset
 	known    map[string]bool
+	// nested holds the nested columns on a connection with masking; empty otherwise.
+	nested map[string]bool
 }
 
 func (r browseRules) masked(name string) bool { _, ok := r.mk.RuleFor(name); return ok }
 
 func (r browseRules) withheld(name string) bool { return r.mk.withheld[strings.ToLower(name)] }
 
+func nestedRefusal(column, relation, use string) string {
+	return fmt.Sprintf("column %s on %s holds nested values that masking cannot see inside, so browse_table cannot %s it on a connection with masking.", column, relation, use)
+}
+
 func (r browseRules) project(p *browsePlan, requested []string) string {
-	if len(requested) == 0 {
+	all := len(requested) == 0
+	if all {
 		for _, c := range r.meta.Columns {
 			requested = append(requested, c.Name)
 		}
@@ -267,9 +282,19 @@ func (r browseRules) project(p *browsePlan, requested []string) string {
 			p.withheld = append(p.withheld, name)
 			continue
 		}
+		if r.nested[name] {
+			if !all {
+				return nestedRefusal(name, r.relation, "return")
+			}
+			p.nested = append(p.nested, name)
+			continue
+		}
 		p.projection = append(p.projection, name)
 	}
 	if len(p.projection) == 0 {
+		if len(p.nested) > 0 {
+			return fmt.Sprintf("no column of %s can be returned on a connection with masking: each is nested or withheld until the user reviews masking", r.relation)
+		}
 		return fmt.Sprintf("every requested column on %s is withheld until the user reviews masking", r.relation)
 	}
 	return ""
@@ -285,7 +310,11 @@ func (r browseRules) filter(p *browsePlan, filters []browseFilter) string {
 		if r.withheld(f.Column) {
 			return newColumnUnreviewedRefusedError(f.Column, false).Error()
 		}
-		if r.masked(f.Column) && f.Op != model.CondIsNull && f.Op != model.CondNotNull {
+		nullTest := f.Op == model.CondIsNull || f.Op == model.CondNotNull
+		if r.nested[f.Column] && !nullTest {
+			return nestedRefusal(f.Column, r.relation, "compare")
+		}
+		if r.masked(f.Column) && !nullTest {
 			return fmt.Sprintf("column %s on %s is masked; browse_table filters it only with isNull or notNull. A comparison would let rows chosen by value reveal it.", f.Column, r.relation)
 		}
 		c := model.Condition{Column: f.Column, Op: f.Op}
@@ -315,6 +344,9 @@ func (r browseRules) order(p *browsePlan, order []browseOrder) string {
 		}
 		if r.masked(o.Column) {
 			return fmt.Sprintf("column %s on %s is masked and cannot be sorted on; the order would reveal its values' order.", o.Column, r.relation)
+		}
+		if r.nested[o.Column] {
+			return nestedRefusal(o.Column, r.relation, "sort by")
 		}
 		terms = append(terms, model.SortTerm{Column: o.Column, Direction: o.Direction})
 	}
@@ -365,7 +397,7 @@ func (r browseRules) stabilize(p *browsePlan) {
 		return
 	}
 	for _, c := range key {
-		if r.masked(c) || r.withheld(c) {
+		if r.masked(c) || r.withheld(c) || r.nested[c] {
 			p.pagingNote = maskedKeyPagingNote
 			return
 		}
@@ -676,7 +708,7 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	pg, rerr := s.cfg.Query.Browse(ctx, adapterhost.BrowseRequest{
 		OpID: ids.NewID(), ConnectionID: args.ConnectionID, Path: args.Path,
 		Projection: plan.projection, Conditions: plan.conditions, Sort: plan.sort,
-		PageSize: plan.limit, Offset: plan.offset,
+		PageSize: plan.limit, Offset: plan.offset, NoImplicitOrder: plan.noImplicitOrder,
 		StatementTimeout: req.StatementTimeout, TimeoutByEngine: req.TimeoutByEngine,
 	})
 	if rerr != nil {

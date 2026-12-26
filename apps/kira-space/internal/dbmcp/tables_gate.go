@@ -123,6 +123,29 @@ func allowedPath(summary model.ConnectionSummary, set *tableref.Set, path string
 	return ""
 }
 
+// listedKeys drops foreign keys to and from unlisted tables, whose names they would show. meta's
+// slices may be cached, so kept entries go into new ones.
+func listedKeys(summary model.ConnectionSummary, set *tableref.Set, meta model.ObjectMeta) model.ObjectMeta {
+	if set == nil {
+		return meta
+	}
+	listed := func(keys []model.ForeignKeyMeta) []model.ForeignKeyMeta {
+		out := make([]model.ForeignKeyMeta, 0, len(keys))
+		for _, k := range keys {
+			p, err := model.DecodePath(summary.ID, k.ReferencedPath)
+			if err != nil {
+				continue
+			}
+			if ref, ok := tableref.FromPath(summary.Kind, p.Segments); ok && set.Allows(ref) {
+				out = append(out, k)
+			}
+		}
+		return out
+	}
+	meta.ForeignKeys, meta.ReferencedBy = listed(meta.ForeignKeys), listed(meta.ReferencedBy)
+	return meta
+}
+
 // filterNodes drops disallowed relation nodes, and nodes whose path maps to no relation.
 func filterNodes(summary model.ConnectionSummary, set *tableref.Set, nodes []model.TreeNode) []model.TreeNode {
 	if set == nil {
