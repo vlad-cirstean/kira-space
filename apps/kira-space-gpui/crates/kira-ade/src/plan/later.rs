@@ -194,8 +194,8 @@ impl PlanView {
         let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
         let more = icon_button("ade-shelf-more", "ellipsis", label)
             .focus_key(format!("ade-shelf-more-{task_id}"))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 more_view.update(cx, |this, cx| {
                     this.open_card_menu(&more_task, at, window, cx);
                 });

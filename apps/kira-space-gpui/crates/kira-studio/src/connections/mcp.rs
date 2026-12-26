@@ -2,6 +2,7 @@
 
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
+use kira_wire::Json;
 
 pub const TIMEOUT_DEFAULT: f64 = 10.0;
 pub const TIMEOUT_MAX: f64 = 3600.0;
@@ -42,9 +43,34 @@ pub fn has_write_console(kind: &str) -> bool {
     is_sql(kind) || matches!(kind, "mongodb" | "redis")
 }
 
-/// `browse_table` and the plan check exist only for SQL kinds.
+/// The kinds with masking, as `mask.Applies`.
+pub fn maskable(kind: &str) -> bool {
+    is_sql(kind) || kind == "mongodb"
+}
+
+/// `browse_table` exists for the kinds with masking.
 pub fn browsable(kind: &str) -> bool {
-    is_sql(kind)
+    maskable(kind)
+}
+
+/// Whether the file limits what browsing shows: mask rules, column review or a table list.
+pub fn restricted(form: &Json) -> bool {
+    form.get("masks")
+        .and_then(Json::as_array)
+        .is_some_and(|rules| !rules.is_empty())
+        || form.get("mask_review").is_some()
+        || form.get("mcp").and_then(|mcp| mcp.get("tables")).is_some()
+}
+
+/// Whether a query mode of the file lets a statement through; an absent mode takes its default.
+pub fn queries_on(form: &Json) -> bool {
+    ["read", "write", "ddl"].into_iter().any(|mode| {
+        let set = form
+            .get("mcp")
+            .and_then(|mcp| mcp.get(mode))
+            .and_then(Json::as_str);
+        set.unwrap_or(if mode == "ddl" { "deny" } else { "allow" }) != "deny"
+    })
 }
 
 pub fn explains(kind: &str) -> bool {

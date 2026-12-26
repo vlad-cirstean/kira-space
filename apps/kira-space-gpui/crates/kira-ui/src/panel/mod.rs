@@ -16,10 +16,10 @@ mod toolbar;
 pub use detail_header::{DetailHeader, detail_header};
 pub use frames::{
     FindBar, FindLabels, FindOption, FindOptions, PANE_GAP, Panel, SettingsEntry, SettingsFrame,
-    StatusBar, WorkbenchFrame, find_bar, pane_frame, panel, settings_frame, status_bar,
+    StatusBar, WorkbenchFrame, find_bar, find_row, pane_frame, panel, settings_frame, status_bar,
     workbench_frame,
 };
-pub use grip::{GripKey, on_reset, resize_grip};
+pub use grip::{GripKey, GripPaint, drag_fill, on_reset, resize_grip};
 pub use split::{SplitPane, SplitPanes, split_panes};
 pub use tab_strip::{TabItem, TabStrip, TabTint, TornOff, step_tab, tab_strip};
 pub use tabs::{TabSpec, Tabs, tab_chip, tabs};

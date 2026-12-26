@@ -1,7 +1,10 @@
 //! The panel's toolbar, panes and popovers.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, relative};
+use gpui::{
+    AnyElement, App, Context, Entity, Pixels, Point, SharedString, WeakEntity, Window, div,
+    relative,
+};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
@@ -122,7 +125,7 @@ impl CellPanel {
         parts.join(" · ")
     }
 
-    fn formats_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn formats_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let picked = self.picked(cx);
         let detected = self.derived.guess.as_ref().map(|g| note(&g.reason, cx));
         let panel = cx.entity().downgrade();
@@ -171,7 +174,6 @@ impl CellPanel {
             value: picked.map(|f| f.id().into()),
             items: rows,
         }];
-        let at = window.mouse_position();
         open_menu(window, at, items, cx);
     }
 
@@ -274,11 +276,13 @@ impl CellPanel {
             .variant(ButtonVariant::Field)
             .disabled(cell.value.is_none())
             .tooltip(tooltip_card(say(format.help(), cx)))
-            .on_press({
+            .on_press_at({
                 let panel = panel.clone();
-                move |window, cx| {
+                move |drawn, window, cx| {
                     panel
-                        .update(cx, |panel, cx| panel.formats_menu(window, cx))
+                        .update(cx, |panel, cx| {
+                            panel.formats_menu(drawn.bottom_left(), window, cx);
+                        })
                         .ok();
                 }
             });
@@ -353,16 +357,22 @@ impl CellPanel {
             }
         };
         let mut row = row(Space::S2).child(
-            button(
+            tool_button(
                 "cell-editor-generate",
                 "sparkle",
                 say(studio::CELL_EDITOR_GENERATE_TOOLTIP, cx),
-                panel,
-                |panel, window, cx| {
-                    panel.generating = Some(window.mouse_position());
-                    cx.notify();
-                },
             )
+            .on_press_at({
+                let panel = panel.clone();
+                move |drawn, _, cx| {
+                    panel
+                        .update(cx, |panel, cx| {
+                            panel.generating = Some(drawn.bottom_left());
+                            cx.notify();
+                        })
+                        .ok();
+                }
+            })
             .disabled(!editable),
         );
         if dirty || staged {

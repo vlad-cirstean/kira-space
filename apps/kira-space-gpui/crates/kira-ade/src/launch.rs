@@ -124,13 +124,13 @@ impl PlanView {
         tool_button("ade-task-launch", "add", label)
             .disabled(!usable)
             .data("haspopup", "menu")
-            .on_press(move |window, cx| {
+            .on_press_at(move |bounds, window, cx| {
                 let items = launcher
                     .view
                     .update(cx, |this, cx| this.task_launch_items(&launcher, cx))
                     .unwrap_or_default();
                 if !items.is_empty() {
-                    open_menu(window, window.mouse_position(), items, cx);
+                    open_menu(window, bounds.bottom_left(), items, cx);
                 }
             })
             .into_any_element()

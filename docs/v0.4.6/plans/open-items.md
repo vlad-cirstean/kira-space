@@ -19,6 +19,9 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
    quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
+   Reduced motion (`3382a15fa5`, only clippy-checked): the app reads `accessibilityDisplayShouldReduceMotion` and
+   follows its change notification. Turn System Settings, Accessibility, Display, Reduce motion on and off while
+   the app runs; spinners and pulses follow without a restart.
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md` §7 and
    `P969-plan.md` §5.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
@@ -63,6 +66,8 @@ Mid-chapter review nits left as they are:
 
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 
+Accepted difference (main session, 2026-12-26): GPUI dialogs have no entrance animation; the web's animate.
+
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
 updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
 `Persisted` and ends the backend. It runs no `FlushBarriers`, so a tab (1000 ms) or mode (150 ms) save still in its
@@ -78,9 +83,9 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
    count is a pointer, not a gate, and CI runs only `--self-check`.
 4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
    `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
-5. P967 row: after the owner Mac check (A2). Packet D landed.
+5. P967 row: packet D landed. The Mac check is not waited for (A2): close the row as not checked on a Mac
+   (`docs/architecture/known-open-items.md`).
 6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
    - pending list empty (B2), H4 (C4), P965 and P966 closed;
    - rollback commit id written in the P968 Result before the first removal commit.
@@ -88,9 +93,11 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-9. P971 delta review, H6, after B1. The whole-app duplication review is committed (`review-duplication.md`).
-10. P972, agent restrictions without SQL parsers: end of chapter. Plan committed (`P972-plan.md`), no code. Its
-    own review and fixes follow.
+9. P971: delta first pass (`review-p971-wire.md`, all findings fixed) and both duplication reviews
+   (`review-duplication.md`, `review-p971-duplication-gpui.md`) are committed. H6 after B1.
+10. P972: code landed, GPUI held prompt included (`b08e216f5c`). The P971 first pass counts as its review
+    (`P972-plan.md` §6). `go mod tidy -diff` is empty in both modules. Open: phase check,
+    `scripts/verify-packaging.sh` on macOS, Result and Done in `SPEC.md`.
 11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
 ## Checked and dropped

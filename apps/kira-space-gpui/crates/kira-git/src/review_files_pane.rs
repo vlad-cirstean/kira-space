@@ -17,6 +17,7 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _,
     Subscription, Window, prelude::FluentBuilder as _,
 };
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::{t, toggle_items};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::work::review_pane::FileOrigin;
@@ -28,9 +29,10 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
-use kira_ui::controls::{ButtonSize, action_button};
+use kira_ui::controls::{ButtonSize, Chord, action_button};
 use kira_ui::forms::icon_switch;
 use kira_ui::mark::mark;
+use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
 
@@ -141,6 +143,15 @@ impl ReviewView {
         });
     }
 
+    /// The chord is bound in the locked window only, so only there is it shown.
+    fn step_tip(&self, label: Message, chord: Chord, cx: &mut Context<Self>) -> TooltipCard {
+        let card = tooltip_card(t(cx, label, &[]));
+        match self.locked {
+            true => card.shortcut(chord),
+            false => card,
+        }
+    }
+
     pub(crate) fn files_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let store = self.files.read(cx);
         let working_only = self.working.count() > 0 && store.files().is_empty();
@@ -214,6 +225,11 @@ impl ReviewView {
                     .size(ButtonSize::KiraIcon)
                     .icon("arrow-up")
                     .name(t(cx, git::REVIEW_FILES_PREV_UNREVIEWED_TOOLTIP, &[]))
+                    .tooltip(self.step_tip(
+                        git::REVIEW_FILES_PREV_UNREVIEWED_TOOLTIP,
+                        chord(ShortcutId::ReviewPreviousUnreviewed, cx),
+                        cx,
+                    ))
                     .disabled(!steps)
                     .on_press(move |window, cx| previous(&(), window, cx)),
             )
@@ -222,6 +238,11 @@ impl ReviewView {
                     .size(ButtonSize::KiraIcon)
                     .icon("arrow-down")
                     .name(t(cx, git::REVIEW_FILES_NEXT_UNREVIEWED_TOOLTIP, &[]))
+                    .tooltip(self.step_tip(
+                        git::REVIEW_FILES_NEXT_UNREVIEWED_TOOLTIP,
+                        chord(ShortcutId::ReviewNextUnreviewed, cx),
+                        cx,
+                    ))
                     .disabled(!steps)
                     .on_press(move |window, cx| next(&(), window, cx)),
             );

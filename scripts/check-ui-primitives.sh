@@ -21,6 +21,10 @@ fi
 
 DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/git-ui/src packages/docker-ui/src packages/theme/src"
 CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
+# A missing scan root scans nothing, which passes every rule.
+for root in $DIRS $CORE_DIRS; do
+  [ -d "$root" ] || { echo "check-ui-primitives: scan root $root is missing" >&2; exit 1; }
+done
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

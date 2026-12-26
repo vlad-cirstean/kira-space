@@ -1,4 +1,5 @@
 import { dragTab } from '@workbench/testing/ui/drag';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { center } from '@workbench/testing/ui/panelResize';
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, type Relaunch, settle, style, test, type UiPage } from './fixtures';
@@ -415,9 +416,15 @@ test('a repo workspace: the split of a side-by-side diff drags, and a double cli
   const halves = await left();
 
   const from = await center(sash);
+  // Monaco draws its sash hover from a token; `resize-handle-color.spec.ts` reads that one.
+  const ground = async (of: typeof sash, colour: string) => {
+    if (otherDriver(page)) await expect(of).toHaveCSS('background-color', colour);
+  };
   await page.mouse.move(from.x, from.y);
+  await ground(sash, 'rgb(82, 82, 91)');
   await page.mouse.down();
   await page.mouse.move(from.x + 120, from.y, { steps: 5 });
+  await ground(sash.locator('[data-testid="resize-grip-drag"]'), 'rgb(142, 142, 151)');
   await page.mouse.up();
   await expect.poll(async () => Math.abs((await left()) - halves - 120)).toBeLessThan(3);
 

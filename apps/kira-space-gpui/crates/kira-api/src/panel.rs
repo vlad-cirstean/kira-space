@@ -27,8 +27,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
 use kira_query::error::error_text;
 use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::api::order::{
     Edge, Picked, RowKind, Target, Zone, collection_order_for, placement_for, topmost, zone_for,
 };
@@ -127,9 +126,7 @@ impl CollectionsPanel {
             |panel: &mut Self| &mut panel.search,
             |panel, query, cx| panel.set_query(query, cx),
         );
-        let tree = Key::new(COLLECTIONS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let tree = Query::open(COLLECTIONS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
         let mode = win.stores.mode.clone();
         let mut subscriptions = vec![
             cx.observe_in(&mode, window, |this, _, window, cx| {
@@ -240,7 +237,7 @@ impl CollectionsPanel {
     }
 
     fn data<'a>(&'a self, cx: &'a App) -> Option<&'a CollectionsTree> {
-        self.tree.as_ref()?.state(cx).data
+        self.tree.data(cx)
     }
 
     pub(crate) fn items<'a>(&'a self, cx: &'a App) -> &'a [CollectionItem] {

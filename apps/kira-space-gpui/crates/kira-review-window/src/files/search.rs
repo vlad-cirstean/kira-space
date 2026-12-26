@@ -23,6 +23,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::tabs::repo::Reveal;
+use kira_core::text::base_name;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, workbench};
@@ -502,7 +503,7 @@ fn file_row(
     cut_tip: String,
     body: Stateful<Div>,
 ) -> kira_ui::mark::Mark<Stateful<Div>> {
-    let name = group.path.rsplit('/').next().unwrap_or(&group.path);
+    let name = base_name(&group.path);
     let chevron = if open {
         "chevron-down"
     } else {

@@ -58,6 +58,8 @@ pub(crate) struct Commits {
     /// The row that holds the tab stop.
     active: Option<String>,
     open: HashMap<String, Open>,
+    /// One list row per loaded commit, kept until the review moves.
+    pub(crate) rows: Option<Rc<Vec<ListRow>>>,
     translator: Option<Translator>,
     /// The targets the files and comments stores were last given.
     pub(crate) compared: Option<review_files::Target>,
@@ -70,6 +72,7 @@ impl Commits {
             handle: ListHandle::keeping_scroll(),
             active: None,
             open: HashMap::new(),
+            rows: None,
             translator: None,
             compared: None,
             commented: None,
@@ -79,6 +82,7 @@ impl Commits {
     /// Another range: its rows start over.
     pub(crate) fn forget(&mut self) {
         self.open.clear();
+        self.rows = None;
         self.active = None;
         self.handle = ListHandle::keeping_scroll();
     }
@@ -276,17 +280,26 @@ impl ReviewView {
         } else {
             load_more_label(false, remaining, page, cx)
         };
-        let review = self.review.read(cx);
-        let rows: Vec<ListRow> = (0..count)
-            .map(|row| {
-                let sha = review.store().sha(row);
-                let expanded = review.expanded(&sha).is_some();
-                let mut item = ListRow::new(sha, "review-row-header");
-                item.has_children = true;
-                item.expanded = expanded;
-                item
-            })
-            .collect();
+        let rows = match &self.commits.rows {
+            Some(rows) if rows.len() == count as usize => rows.clone(),
+            _ => {
+                let review = self.review.read(cx);
+                let rows: Rc<Vec<ListRow>> = Rc::new(
+                    (0..count)
+                        .map(|row| {
+                            let sha = review.store().sha(row);
+                            let expanded = review.expanded(&sha).is_some();
+                            let mut item = ListRow::new(sha, "review-row-header");
+                            item.has_children = true;
+                            item.expanded = expanded;
+                            item
+                        })
+                        .collect(),
+                );
+                self.commits.rows = Some(rows.clone());
+                rows
+            }
+        };
         let tall = (0..count)
             .map(|row| px(REVIEW_HEAD_H + heights.get(&row).copied().unwrap_or(0.0)))
             .collect();
@@ -302,7 +315,7 @@ impl ReviewView {
         let bodies = heights.clone();
         let list = virtual_list(
             "review-commit-rows",
-            Rc::new(rows),
+            rows,
             px(REVIEW_HEAD_H),
             move |at, window, cx| {
                 drawn

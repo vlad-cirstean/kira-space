@@ -25,7 +25,7 @@ use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
-    FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
+    FindLabels, FindOptions, GripPaint, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
     detail_header, find_bar, pane_frame, panel, resize_grip, settings_frame, split_panes,
     status_bar, tab_chip, tab_strip, tabs, toolbar, workbench_frame,
 };
@@ -590,7 +590,7 @@ impl RenderOnce for Panels {
                     .size_full()
                     .child(text("Column"))
                     .child(resize_grip(
-                        gpui::Axis::Horizontal,
+                        (gpui::Axis::Horizontal, GripPaint::Whole),
                         "gallery-grip",
                         "Resize the column",
                         &grip,

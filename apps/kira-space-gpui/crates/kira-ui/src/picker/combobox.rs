@@ -23,6 +23,7 @@ use crate::controls::{ButtonSize, ButtonVariant, action_button, is_menu_key};
 use crate::forms::{InputAppearance, form_input};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
+use crate::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -607,6 +608,9 @@ impl RenderOnce for Combobox {
                     };
                     if on {
                         row = row.bg(colours::SELECT.hsla());
+                    }
+                    if let Some(tip) = &option.tip {
+                        row = row.delayed_tooltip(tooltip_of(tooltip_card(tip.clone())));
                     }
                     let mut row = mark(
                         format!("{}-option-{}", self.testid, option.value),

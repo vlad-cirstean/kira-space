@@ -5,16 +5,19 @@
 //! tokens.
 //! The press seam is `press::pressable`.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    AnyElement, App, Bounds, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
 use super::kbd::{Chord, chip};
-use super::press::{Press, focus_for, pressable};
+use super::press::{Press, bounds_probe, focus_for, press_at, pressable};
 use super::status::status_dot;
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
@@ -194,6 +197,7 @@ pub struct ActionButton {
     focus: Option<FocusHandle>,
     data: Vec<(SharedString, SharedString)>,
     tip: Option<TooltipCard>,
+    drawn: Option<Rc<Cell<Bounds<Pixels>>>>,
 }
 
 /// The web's bordered field trigger of a menu: the value, then a chevron.
@@ -247,6 +251,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         focus: None,
         data: Vec::new(),
         tip: None,
+        drawn: None,
     }
 }
 
@@ -338,6 +343,25 @@ impl ActionButton {
     }
 
     press_methods!();
+
+    /// A press that is handed the button's drawn bounds: what it opens hangs under the button, by
+    /// keyboard too.
+    #[must_use]
+    pub fn on_press_at(
+        mut self,
+        press: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        let drawn = self.drawn.get_or_insert_default().clone();
+        self.on_press = Some(press_at(drawn, press));
+        self
+    }
+
+    /// Keeps `held` on the button's drawn bounds, for a command that opens what a press would.
+    #[must_use]
+    pub fn bounds_into(mut self, held: Rc<Cell<Bounds<Pixels>>>) -> Self {
+        self.drawn = Some(held);
+        self
+    }
 
     /// The chord text shown after the label.
     #[must_use]
@@ -642,6 +666,9 @@ impl RenderOnce for ActionButton {
             el = el.child(text(label));
         }
         el = el.children(self.content);
+        if let Some(drawn) = self.drawn {
+            el = el.relative().child(bounds_probe(drawn));
+        }
         if let Some(tone) = self.dot {
             let dot = status_dot(tone, false, None);
             el = el.relative().child(

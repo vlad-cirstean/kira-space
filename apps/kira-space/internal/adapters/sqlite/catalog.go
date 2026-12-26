@@ -74,7 +74,7 @@ func relevantTables(exec QueryExecutor, schema string) ([]tableListRow, error) {
 		if err := r.Scan(&rowSchema, &name, &typ, &ncol, &wr, &strict); err != nil {
 			return err
 		}
-		if rowSchema != schema || typ == "shadow" || strings.HasPrefix(name, "sqlite_") {
+		if rowSchema != schema || nodeKindFor(name, typ) == "" {
 			return nil
 		}
 		rows = append(rows, tableListRow{schema: rowSchema, name: name, typ: typ})
@@ -148,6 +148,19 @@ func getRowEstimateFor(exec QueryExecutor, table string) (*int, error) {
 	return &v, nil
 }
 
+// nodeKindFor is the kind the tree lists a pragma_table_list row as, empty for one it hides:
+// shadow and sqlite_ tables (statistics tables sample column values).
+func nodeKindFor(name, tableType string) string {
+	switch {
+	case tableType == "" || tableType == "shadow" || strings.HasPrefix(strings.ToLower(name), "sqlite_"):
+		return ""
+	case tableType == "view":
+		return "view"
+	default:
+		return "table"
+	}
+}
+
 // listTablesAndViews lists a database's tables and views.
 func listTablesAndViews(exec QueryExecutor, schema string) ([]model.TreeNode, error) {
 	tables, err := relevantTables(exec, schema)
@@ -175,10 +188,7 @@ func listTablesAndViews(exec QueryExecutor, schema string) ([]model.TreeNode, er
 
 	nodes := make([]model.TreeNode, len(tables))
 	for i, row := range tables {
-		kind := "table"
-		if row.typ == "view" {
-			kind = "view"
-		}
+		kind := nodeKindFor(row.name, row.typ)
 		var detail *string
 		if kind == "table" {
 			if n, ok := estimates[row.name]; ok {
@@ -606,6 +616,8 @@ type ReadTarget struct {
 	// GeneratedColumns is table_xinfo.hidden 2 (VIRTUAL) or 3 (STORED), a GENERATED ALWAYS AS
 	// column.
 	GeneratedColumns map[string]bool
+	// TableType is pragma_table_list's type, empty when it lists no such name.
+	TableType string
 }
 
 var rowidAliases = []string{"rowid", "_rowid_", "oid"}
@@ -694,6 +706,6 @@ func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error)
 	return ReadTarget{
 		QualifiedName: QualifiedName{Database: schema, Table: table},
 		Columns:       columns, PrimaryKey: primaryKey, KeysetPrimaryKey: keysetPrimaryKey, UniqueKeys: uniqueKeys,
-		RowidColumn: rowidColumn, GeneratedColumns: generated,
+		RowidColumn: rowidColumn, GeneratedColumns: generated, TableType: tableType,
 	}, nil
 }

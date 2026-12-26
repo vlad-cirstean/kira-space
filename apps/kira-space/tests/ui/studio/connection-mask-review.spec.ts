@@ -159,8 +159,11 @@ test('an unreachable server says to connect and keeps the saved entries', async 
 });
 
 test('a kind without columns says review does not apply', async ({ relaunch }) => {
-  const { page } = await open(relaunch, { kind: 'redis' });
+  const { page } = await open(relaunch, { kind: 'mongodb' });
   await expect(page.locator('[data-testid="connection-privacy-review-na"]')).toBeVisible();
+  await expect(page.locator('[data-testid="connection-section-privacy"]')).toContainText(
+    'dotted path',
+  );
   await expect(page.locator('[data-testid="connection-privacy-review-on"]')).toHaveCount(0);
 });
 

@@ -185,6 +185,12 @@ pub struct ConnectionSummary {
     #[serde(rename = "maskReviewOn")]
     pub mask_review_on: bool,
     pub file: String,
+    #[serde(
+        rename = "mcpQueriesHeld",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub mcp_queries_held: bool,
     #[serde(rename = "sortOrder")]
     pub sort_order: i64,
     #[serde(rename = "createdAt")]

@@ -34,6 +34,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip::tooltip};
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
 use kira_wire::adewire::{
     AddTaskRepoArgs, Branch, CandidateBranchesArgs, CandidateBranchesResult, RemoveTaskRowArgs,
@@ -128,12 +129,13 @@ impl PlanView {
     fn branch_heading(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let projects = self.repo_projects(&card.task_id, cx);
         let add_repo = (!projects.is_empty()).then(|| {
+            let tip = t(cx, space::ADE_TASK_TAB_ADD_REPO_TOOLTIP, &[]);
             let options = project_options(&projects);
             let labels = combobox_labels(cx);
             let view = cx.entity();
             let task_id = card.task_id.clone();
             let label = t(cx, space::ADE_TASK_TAB_ADD_REPO_OPTION, &[]);
-            picker_popover("ade-add-repo", label.clone(), move |close, _, _| {
+            let picker = picker_popover("ade-add-repo", label.clone(), move |close, _, _| {
                 let (view, close, task_id) = (view.clone(), close.clone(), task_id.clone());
                 let picker = project_picker("ade-add-repo", options.clone(), labels.clone())
                     .placeholder(label.clone())
@@ -143,7 +145,11 @@ impl PlanView {
                         view.update(cx, |this, cx| this.add_repo_to(task_id.clone(), repo, cx));
                     });
                 div().h(Extent::H60.px()).child(picker).into_any_element()
-            })
+            });
+            div()
+                .id("ade-add-repo-tip")
+                .delayed_tooltip(tooltip(tip, None))
+                .child(picker)
         });
         let view = cx.entity();
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
@@ -152,8 +158,8 @@ impl PlanView {
             .icon("add")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 let attach = Some((task_id.clone(), title.clone()));
                 view.update(cx, |this, cx| this.open_add(at, attach, window, cx));
             });
@@ -238,12 +244,19 @@ impl PlanView {
             .into_any_element();
         let focus = self.focus_mark(format!("panel-row:{}", row.id), cx);
         let line = row::draw_panel(row, menu, focus, &view, cx).into_any_element();
-        let indent = Space::S4.px() + Space::S5.px() * (row.depth + 1) as f32;
+        let indent = row::panel_indent(row.depth + 1);
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
             let note = t(cx, space::ADE_BRANCH_CHECKOUT_MISSING_LABEL, &args);
-            let body = toned(Tone::Warn, note).pl(indent);
-            mark("ade-task-branch-missing", body).data("branch-id", row.id.clone())
+            let body = kira_ui::row(Space::S2)
+                .min_h(Height::Row.px())
+                .pl(indent)
+                .child(row::panel_lead(div()))
+                .child(toned(Tone::Warn, note));
+            mark("ade-task-branch-missing", body)
+                .data("slot", "ade-row")
+                .data("depth", (row.depth + 1).to_string())
+                .data("branch-id", row.id.clone())
         });
         let setup = self.panel.setups.get(&row.id).cloned();
         let request = row.pr.as_ref().map(|pr| {
@@ -269,15 +282,18 @@ impl PlanView {
             let body = kira_ui::row(Space::S4)
                 .min_h(Height::Row.px())
                 .pl(indent)
-                .child(row::pr_glyph(
+                .child(row::panel_lead(div().child(row::pr_glyph(
                     "ade-task-branch-pr-state",
                     &row.id,
                     pr,
                     &self.stop(format!("panel-pr:{}", row.id), cx),
-                ))
+                ))))
                 .child(link)
                 .children(base);
-            mark("ade-task-branch-pr", body).data("branch-id", row.id.clone())
+            mark("ade-task-branch-pr", body)
+                .data("slot", "ade-row")
+                .data("depth", (row.depth + 1).to_string())
+                .data("branch-id", row.id.clone())
         });
         let body = kira_ui::column(Space::S0)
             .child(line)
@@ -298,12 +314,17 @@ impl PlanView {
     }
 
     /// The edit menu of a branch row.
-    fn open_branch_menu(&mut self, branch_id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_branch_menu(
+        &mut self,
+        branch_id: &str,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(branch) = self.board_branch(branch_id, cx) else {
             return;
         };
         let view = cx.entity();
-        let at = window.mouse_position();
         let id = window.window_handle().window_id();
         let dirty = branch.dirty.len();
         let count = [("count", Arg::Count(dirty as i64))];
@@ -707,8 +728,11 @@ pub(super) fn branch_menu_button(
     let (view, branch) = (view.clone(), row.id.clone());
     let testid = SharedString::from(format!("ade-task-branch-edit-{}", row.id));
     let label = t(cx, space::ADE_TASK_TAB_BRANCH_MENU_TRIGGER_ARIA, &[]);
-    let button = icon_button(testid, "edit", label).on_press(move |window, cx| {
-        view.update(cx, |this, cx| this.open_branch_menu(&branch, window, cx));
+    let button = icon_button(testid, "edit", label).on_press_at(move |bounds, window, cx| {
+        let at = bounds.bottom_left();
+        view.update(cx, |this, cx| {
+            this.open_branch_menu(&branch, at, window, cx)
+        });
     });
     mark("ade-task-branch-menu", div().child(button))
         .data("branch-id", row.id.clone())

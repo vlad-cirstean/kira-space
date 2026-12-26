@@ -558,8 +558,8 @@ pub(crate) trait VarPopover: RequestView {
                                 "chevron-down",
                                 t(cx, studio::API_VARIABLES_REQUEST_TARGET_ARIA, &[]),
                             )
-                            .on_press(move |window, cx| {
-                                let at = window.mouse_position();
+                            .on_press_at(move |drawn, window, cx| {
+                                let at = drawn.bottom_left();
                                 let Ok(items) = menu.update(cx, |view, cx| {
                                     view.target_menu(&collection, &picked, cx)
                                 }) else {

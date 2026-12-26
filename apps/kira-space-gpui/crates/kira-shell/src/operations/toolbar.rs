@@ -7,8 +7,8 @@ use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Window, div,
+    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels,
+    Point, SharedString, Styled as _, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::oplog::{self, StatusFilter};
@@ -16,12 +16,13 @@ use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, measured};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, single_pick, toggle_button,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::lengths;
 
 use super::{AUTOMATION_FACET, OpsPanel, words};
@@ -186,26 +187,23 @@ impl OpsPanel {
         if selected > 0 {
             facet_label.push(' ');
         }
-        let under = self.facet_bounds.clone();
-        let open = cx.listener(|this: &mut Self, (), _, cx| {
-            this.open_menu(None, this.facet_bounds.get().bottom_left(), cx);
+        let open = cx.listener(|this: &mut Self, at: &Point<Pixels>, _, cx| {
+            this.open_menu(None, *at, cx);
         });
-        let facet =
-            measured(
-                under,
-                action_button("ops-facet")
-                    .content(row(Space::S1).child(text(facet_label)).children(
-                        (selected > 0).then(|| {
-                            mark("ops-facet-count", div().child(text(selected.to_string())))
-                        }),
-                    ))
-                    .icon("filter")
-                    .icon_size(lengths::T_MD)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Status)
-                    .focus_handle(&self.facet_focus)
-                    .on_press(move |w, cx| open(&(), w, cx)),
-            );
+        let facet = action_button("ops-facet")
+            .content(
+                row(Space::S1).child(text(facet_label)).children(
+                    (selected > 0)
+                        .then(|| mark("ops-facet-count", div().child(text(selected.to_string())))),
+                ),
+            )
+            .icon("filter")
+            .icon_size(lengths::T_MD)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Status)
+            .focus_handle(&self.facet_focus)
+            .bounds_into(self.facet_bounds.clone())
+            .on_press_at(move |drawn, w, cx| open(&drawn.bottom_left(), w, cx));
         let clear = cx.listener(|this: &mut Self, (), _, cx| {
             let now = Clock::now(cx).as_millisecond();
             let Some(log) = this.log.clone() else { return };
@@ -233,6 +231,7 @@ impl OpsPanel {
                         .icon("clear-all")
                         .variant(ButtonVariant::Toolbar)
                         .size(ButtonSize::Kira)
+                        .tooltip(tooltip_card(t(cx, space::OPERATIONS_CLEAR_HINT_HINT, &[])))
                         .on_press(move |w, cx| clear(&(), w, cx)),
                 ),
             )

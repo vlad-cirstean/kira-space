@@ -43,7 +43,7 @@ use kira_ui::panel::toolbar;
 use kira_ui::style::sr_only;
 use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 
-use crate::blame::{BlameSource, LineBlame, annotation, byline};
+use crate::blame::{BlameSource, LineBlame, annotation, byline, hint};
 use crate::file_io::FileIo;
 use crate::language::language;
 
@@ -272,7 +272,15 @@ impl FileView {
             .map(Into::into);
         if let Some(editor) = &self.editor {
             let text = self.annotation.clone();
-            editor.update(cx, |editor, cx| editor.set_blame(text, cx));
+            let hint = self
+                .blame
+                .as_ref()
+                .and_then(|(blame, _)| hint(blame.read(cx).shown(), cx))
+                .map(Into::into);
+            editor.update(cx, |editor, cx| {
+                editor.set_blame(text, cx);
+                editor.set_blame_hint(hint, cx);
+            });
         }
         cx.notify();
     }
@@ -1024,8 +1032,11 @@ impl Render for FileView {
         }
         let prefix = self.spec.prefix;
         let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-            if is_menu_key(&event.keystroke) {
-                this.blame_menu(window.mouse_position(), window, cx);
+            if is_menu_key(&event.keystroke)
+                && let Some(editor) = &this.editor
+                && let Some(caret) = editor.read(cx).caret_bounds(cx)
+            {
+                this.blame_menu(caret.bottom_left(), window, cx);
             }
         }));
         let annotation = self

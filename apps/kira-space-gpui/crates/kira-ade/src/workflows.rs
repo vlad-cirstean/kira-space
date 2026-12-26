@@ -21,8 +21,8 @@ use kira_editor::{EditorLanguage, EditorOptions, ProblemMark, ProblemMarks};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client;
-use kira_query::key::{Key, Prefix};
+use kira_query::client::{self, Keep};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
 use kira_ui::forms::form_input;
@@ -73,10 +73,13 @@ impl PlaybookPane {
         let args = FileNameArgs {
             file_name: file_name.clone(),
         };
-        let query = Key::new(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, &(args,))
-            .map(|key| Query::watched(&key, cx))
-            .map_err(|error| kira_core::log::warn("ade", "playbook read", Some(&error)))
-            .ok();
+        let (query, watch) = Query::watched(
+            bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT,
+            &(args,),
+            Keep::Idle,
+            cx,
+        );
+        let query = query.zip(watch);
         let options = EditorOptions {
             language: EditorLanguage::Markdown,
             label: t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_FIELD_ARIA, &[]).into(),
@@ -267,10 +270,8 @@ pub(crate) struct WorkflowsPage {
 
 impl WorkflowsPage {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let list = Key::new(bridge::ADE_TASK_SERVICE_WORKFLOWS, &[])
-            .map(|key| Query::watched(&key, cx))
-            .map_err(|error| kira_core::log::warn("ade", "workflows read", Some(&error)))
-            .ok();
+        let (list, watch) = Query::watched(bridge::ADE_TASK_SERVICE_WORKFLOWS, &[], Keep::Idle, cx);
+        let list = list.zip(watch);
         let example = t(cx, space::ADE_WORKFLOWS_PAGE_IMPORT_PATH_EXAMPLE, &[]);
         let import = cx.new(|cx| InputState::new(window, cx).placeholder(example));
         let _import_keys = cx.subscribe_in(&import, window, |this, _, event, window, cx| {

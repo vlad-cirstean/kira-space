@@ -1,5 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
+import { center } from '@workbench/testing/ui/panelResize';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -47,6 +49,20 @@ async function openQueue(relaunch: Relaunch) {
 async function widthOf(cell: UiLocator): Promise<number> {
   return (await cell.boundingBox())?.width ?? 0;
 }
+
+test('stream column grip: grey hover, grey drag', async ({ relaunch }) => {
+  const { page, view } = await openQueue(relaunch);
+  const grip = view.locator('[data-testid="stream-column-resize-key"]');
+  await grip.hover();
+  await expect(grip).toHaveCSS('background-color', 'rgb(82, 82, 91)');
+  const at = await center(grip);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 30, at.y, { steps: 4 });
+  // GPUI paints the drag over the grip: the pointer may leave it.
+  const painted = otherDriver(page) ? grip.locator('[data-testid="resize-grip-drag"]') : grip;
+  await expect(painted).toHaveCSS('background-color', 'rgb(142, 142, 151)');
+  await page.mouse.up();
+});
 
 test('stream column grip steps by the keys and keeps its width', async ({ relaunch }) => {
   const { page, view } = await openQueue(relaunch);

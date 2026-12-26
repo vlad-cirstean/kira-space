@@ -21,7 +21,7 @@ use kira_ui::grow;
 use kira_ui::icon::engine_icon;
 use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::panel::{GripKey, resize_grip};
+use kira_ui::panel::{GripKey, GripPaint, resize_grip};
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Height;
@@ -2908,7 +2908,7 @@ impl Preview {
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
             let view = cx.weak_entity();
             let grip = resize_grip(
-                Axis::Horizontal,
+                (Axis::Horizontal, GripPaint::Whole),
                 ("db-mcp-preview-column-grip", at),
                 aria.clone(),
                 &self.grips[at],
@@ -3124,7 +3124,7 @@ impl Preview {
         let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
         let view = cx.weak_entity();
         let grip = resize_grip(
-            Axis::Vertical,
+            (Axis::Vertical, GripPaint::Whole),
             ("db-mcp-preview-row-grip", at),
             aria.clone(),
             &state.handle,

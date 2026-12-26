@@ -107,6 +107,32 @@ pub(crate) fn byline(translator: &Translator, shown: &BlameLine, cx: &App) -> Op
     Some(blame::byline(translator, author, *author_time_seconds, cx))
 }
 
+/// What a hover over the annotation says: the subject, then the author and date.
+pub(crate) fn hint(shown: &BlameLine, cx: &App) -> Option<String> {
+    match shown {
+        BlameLine::None => None,
+        BlameLine::Uncommitted { .. } => Some(t(cx, space::REPO_BLAME_UNCOMMITTED_TOOLTIP, &[])),
+        BlameLine::Resolved {
+            author,
+            author_time_seconds,
+            summary,
+            ..
+        } => {
+            let mut subject = clamp_subject(summary);
+            if subject.is_empty() {
+                subject = t(cx, space::REPO_BLAME_NO_MESSAGE_LABEL, &[]);
+            }
+            let date = format::absolute_utc(*author_time_seconds);
+            let pair = [
+                ("first", author.as_str().into()),
+                ("second", date.as_str().into()),
+            ];
+            let by = t(cx, common::COMMA_PAIR_LABEL, &pair);
+            Some(format!("{subject}\n{by}"))
+        }
+    }
+}
+
 /// `<author>, <age> · <subject>`.
 pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
     match shown {

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use kira_core::behaviour::query::Needle;
 use kira_i18n::collate::natural_cmp;
 use kira_wire::porcelain::FileChange;
 
@@ -41,18 +42,10 @@ struct Dir {
 
 /// The files whose path holds `filter`, ignoring case; an empty filter keeps all.
 pub fn filtered(files: &[FileChange], filter: &str) -> Vec<usize> {
-    let needle = needle(filter);
+    let needle = Needle::new(filter);
     (0..files.len())
-        .filter(|&at| matches(&files[at].path, &needle))
+        .filter(|&at| needle.matches(&files[at].path))
         .collect()
-}
-
-pub(crate) fn needle(filter: &str) -> String {
-    filter.trim().to_lowercase()
-}
-
-pub(crate) fn matches(path: &str, needle: &str) -> bool {
-    needle.is_empty() || path.to_lowercase().contains(needle)
 }
 
 pub use kira_core::text::base_name;

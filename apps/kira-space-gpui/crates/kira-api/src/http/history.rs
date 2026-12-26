@@ -19,7 +19,7 @@ use kira_ui::Width;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_of;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
-use kira_ui::controls::{clipped, hint_of};
+use kira_ui::controls::{clipped_tip, hint_of};
 use kira_ui::forms::form_checkbox;
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
@@ -289,7 +289,8 @@ impl HttpView {
             .gap_by(Space::S1)
             .child(meta);
         if show_url {
-            lines = lines.child(hint_of(clipped(entry.url.clone())));
+            let id = format!("history-url-words:{}", entry.id);
+            lines = lines.child(hint_of(clipped_tip(id, entry.url.clone())));
         }
         line = line.child(self.row_check(entry, cx)).child(lines);
         let label = format!("{} {}", entry.method, entry.url);

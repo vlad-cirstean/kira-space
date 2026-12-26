@@ -91,7 +91,7 @@ impl LiveRuns {
                 .label(t(cx, state_label(&run.state), &[])),
         );
         if run.kind == "smart" {
-            title = title.child(smart_badge());
+            title = title.child(smart_badge(cx));
         }
         let (weak, shown) = (cx.weak_entity(), run.clone());
         let line = list_row("run-open", run.script_name.clone())

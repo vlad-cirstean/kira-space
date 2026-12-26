@@ -22,6 +22,8 @@ type maskset struct {
 	mask.Set
 	// withheld holds lowercased result column names to drop.
 	withheld map[string]bool
+	// review is the column check withheld came from.
+	review maskreview.Withheld
 }
 
 // Empty reports whether nothing is masked and nothing is withheld.

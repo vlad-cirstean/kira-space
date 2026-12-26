@@ -11,6 +11,7 @@ const promptKindSchema = /*#__PURE__*/ z.enum([
   'stop-work',
   'handover',
   'masking',
+  'mcp-held',
   'approval',
   'prepared',
 ]);

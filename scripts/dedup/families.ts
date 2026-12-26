@@ -328,6 +328,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bquery_state\(/ },
   },
   {
+    // A read is opened by `Query::open` or `watched`, which log a key that cannot be built.
+    id: 'gpui-query-open',
+    rs: {
+      body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
+      // The owner, then sites other work in progress holds.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+    },
+    lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
@@ -605,6 +616,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\bclipped\(/ },
   },
   {
+    // A menu or popover placed at the pointer: a key press leaves it anywhere.
+    id: 'gpui-pointer-anchor',
+    rs: {
+      body: /\bwindow\.mouse_position\(\)/,
+      // `kira-ui` owns hover and drag tracking; a drag follows the pointer by nature.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-ade\/src\/plan\/drag\.rs$)/,
+    },
+  },
+  {
     id: 'gpui-error-alert',
     rs: {
       body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)/,
@@ -804,6 +824,14 @@ export const FAMILIES: readonly Family[] = [
     rs: {
       body: /\bchords\.is_empty\(\)/,
       notIn: /(?:^|\/)crates\/kira-core\/src\/commands\.rs$/,
+    },
+  },
+  {
+    // A view that takes Tab from the window root by hand. `claim_tab` binds it once per app.
+    id: 'gpui-tab-claim',
+    rs: {
+      body: /\bKeyBinding::new\(\s*"(?:shift-)?tab",\s*NoAction\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/shortcuts\/mod\.rs$/,
     },
   },
   {

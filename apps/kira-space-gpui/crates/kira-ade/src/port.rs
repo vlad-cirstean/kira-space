@@ -823,7 +823,7 @@ impl PortDialog {
         let mut section = column(Space::S2).min_w_0().child(check);
         for server in &preview.servers {
             let (variant, action) = if server.action == "replace" {
-                (BadgeVariant::Warn, space::ADE_PORT_REPLACE_STATUS)
+                (BadgeVariant::Warn, common::ACTION_REPLACE_LABEL)
             } else {
                 (BadgeVariant::Ok, common::ACTION_ADD_LABEL)
             };
@@ -961,7 +961,7 @@ fn mode_label(mode: &str, cx: &App) -> SharedString {
     let key = if mode == "append" {
         space::ADE_PORT_APPEND_STATUS
     } else {
-        space::ADE_PORT_REPLACE_STATUS
+        common::ACTION_REPLACE_LABEL
     };
     t(cx, key, &[]).into()
 }

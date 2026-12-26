@@ -1,6 +1,7 @@
 //! The half of the edit form the engine changes as the container runs.
 
 use gpui::InteractiveElement as _;
+use gpui::SharedString;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
 use kira_ui::Fit;
@@ -10,6 +11,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, single_pick};
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
+use kira_ui::overlay::tooltip::tipped;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
@@ -368,7 +370,13 @@ impl EditView {
                 .child(clipped(name.clone()).wide(Width::W40).flex_none())
                 .child(aliases);
             if !address.is_empty() {
-                line = line.child(div().flex_none().child(text(address.clone())));
+                line = line.child(tipped(
+                    SharedString::from(format!("docker-edit-address-{name}")),
+                    "docker-edit-network-address",
+                    t(cx, docker::EDIT_STATIC_ADDRESS_TOOLTIP, &[]),
+                    div().flex_none(),
+                    text(address.clone()),
+                ));
             }
             let line = line
                 .child(remove)
@@ -384,7 +392,7 @@ impl EditView {
             .label(label)
             .variant(ButtonVariant::Toolbar)
             .disabled(fixed)
-            .on_press(move |window, cx| {
+            .on_press_at(move |drawn, window, cx| {
                 let items = available
                     .iter()
                     .map(|name| {
@@ -405,7 +413,7 @@ impl EditView {
                         })
                     })
                     .collect();
-                open_menu(window, window.mouse_position(), items, cx);
+                open_menu(window, drawn.bottom_left(), items, cx);
             });
         let weak = cx.weak_entity();
         let add = action_button("docker-edit-network-add")

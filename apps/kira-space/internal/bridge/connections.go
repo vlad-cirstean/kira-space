@@ -50,6 +50,14 @@ func (s *ConnectionsService) Duplicate(args ConnectionsIDArgs) (model.Connection
 	return s.Deps.Connections.Duplicate(args.ID)
 }
 
+// DismissMcpNotice keeps a held connection closed and drops its notice.
+func (s *ConnectionsService) DismissMcpNotice(args ConnectionsIDArgs) error {
+	if args.ID == "" {
+		return ipcerr.Required("id")
+	}
+	return s.Deps.Connections.DismissMcpNotice(args.ID)
+}
+
 func (s *ConnectionsService) Delete(args ConnectionsIDArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")

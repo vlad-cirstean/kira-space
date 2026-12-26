@@ -20,7 +20,7 @@ use kira_i18n::message::Message;
 use kira_query::client::{self, CallError, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::environments::{BINDING_ACTIVE, BINDING_OFF, resolve_environment_id};
 use kira_ui::forms::{InputSize, SuggestField};
 use kira_ui::timer::Interval;
@@ -316,10 +316,12 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
             environment_id: key.1.clone(),
             collection_id: key.0.clone(),
         };
-        let rows = Key::new(ENVIRONMENTS_SERVICE_EFFECTIVE, &(args,))
-            .ok()
-            .map(|k| Query::new(&k, Keep::WhileOpen, cx));
-        let subscription = rows.as_ref().map(|q| q.observe(cx));
+        let (rows, subscription) = Query::watched(
+            ENVIRONMENTS_SERVICE_EFFECTIVE,
+            &(args,),
+            Keep::WhileOpen,
+            cx,
+        );
         self.core_mut().effective = Effective {
             key,
             rows,
@@ -337,9 +339,12 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
                 let args = CollectionsItemArgs {
                     item_id: item.clone(),
                 };
-                Key::new(<Self::Draft as Draft>::GET_SAVED, &(args,))
-                    .ok()
-                    .map(|k| Query::new(&k, Keep::WhileOpen, cx))
+                Query::open(
+                    <Self::Draft as Draft>::GET_SAVED,
+                    &(args,),
+                    Keep::WhileOpen,
+                    cx,
+                )
             })
             .flatten();
         let subscription = request.as_ref().map(|q| q.observe(cx));
@@ -353,13 +358,7 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
     }
 
     fn follow_scope(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(rows) = self
-            .core()
-            .effective
-            .rows
-            .as_ref()
-            .and_then(|q| q.state(cx).data.cloned())
-        else {
+        let Some(rows) = self.core().effective.rows.data(cx).cloned() else {
             return;
         };
         let mut next = VarScope::default();
@@ -392,11 +391,7 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         if item.is_some_and(|id| self.env().orphaned(id, cx)) {
             return None;
         }
-        self.core()
-            .stored
-            .request
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+        self.core().stored.request.data(cx)
     }
 
     /// Whether the saved row is still on the way.

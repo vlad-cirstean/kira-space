@@ -1,8 +1,7 @@
 {
-  "base": "2ff8ebeaa6ec41dc81a128bec78f70f333897eaf",
+  "base": "6efe019dbebd47f681b95723c219ef0930724346",
   "metrics": {
     "family.abort": 70,
-    "family.base-name": 2,
     "family.cache": 106,
     "family.case": 1,
     "family.clipboard": 23,
@@ -12,7 +11,6 @@
     "family.error-map": 31,
     "family.event-bus": 26,
     "family.file-watch": 48,
-    "family.filter-match": 1,
     "family.form-validate": 122,
     "family.format": 17,
     "family.gpui-card": 1,
@@ -24,11 +22,11 @@
     "family.json-pretty": 2,
     "family.listener": 3,
     "family.natural-sort": 2,
-    "family.pagination": 16,
+    "family.pagination": 15,
     "family.path-glob": 26,
     "family.polling": 16,
     "family.process-run": 2,
-    "family.quote-escape": 57,
+    "family.quote-escape": 56,
     "family.resize-observe": 6,
     "family.retry": 12,
     "family.sandbox-denies": 4,
@@ -46,6 +44,6 @@
     "rs.prod": 0,
     "rs.test": 0,
     "ts.prod": 3304,
-    "ts.test": 14298
+    "ts.test": 14270
   }
 }

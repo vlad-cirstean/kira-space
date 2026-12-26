@@ -167,8 +167,12 @@ func TestDbMcpEngineQuerySelect(t *testing.T) {
 			args := e.args(masked, "select "+column+" from "+e.customers+" order by id limit 2", "read")
 			args["select"] = ".rows"
 			res := call(t, sess, args)
-			if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Count(text(res), "[redacted]") != 2 {
-				t.Fatalf("%s masked select read = %q, want redacted cells only", e.kind, text(res))
+			if res.IsError || strings.Contains(text(res), "[redacted]") {
+				t.Fatalf("%s select read under a mask rule = %q, want the stored cells", e.kind, text(res))
+			}
+			res = browse(t, sess, masked, map[string]any{"path": e.customersPathOr(), "columns": []any{column}, "limit": 2})
+			if res.IsError || strings.Count(text(res), "[redacted]") != 2 {
+				t.Fatalf("%s masked browse = %q, want redacted cells only", e.kind, text(res))
 			}
 		})
 	})

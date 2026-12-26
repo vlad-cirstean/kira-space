@@ -116,6 +116,7 @@ func (l *Loader) Close() {
 func (l *Loader) Reload() {
 	l.mu.Lock()
 	l.noteProblems(l.folder.List())
+	l.writeHeldLocked()
 	l.mu.Unlock()
 	l.flush()
 }

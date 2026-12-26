@@ -3,14 +3,15 @@
 use kira_ui::controls::{filled_mark, inked_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
-    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
-    LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
+    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, GROUP_INDENT, HAIRLINE, Height,
+    IconSize, LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
 };
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, App, Div, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -96,6 +97,7 @@ pub(crate) struct BranchLine {
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
     pub(crate) review: Option<(bool, Vec<tip::Part>)>,
+    reviewing: bool,
     tip: Rc<BranchTip>,
 }
 
@@ -176,6 +178,8 @@ pub(super) struct LineInput<'a> {
     pub(super) targets: &'a [String],
     pub(super) had_session: bool,
     pub(super) names: &'a [(&'static str, Arg)],
+    /// The review window of this branch is being asked for.
+    pub(super) reviewing: bool,
 }
 
 impl BranchLine {
@@ -235,6 +239,7 @@ impl BranchLine {
                 tags.unpushed,
                 tags.main_name,
             ),
+            reviewing: input.reviewing,
             review: review_choice(branch).map(|(disabled, tip)| {
                 let base = base_name(branch, graph, tags.main_name);
                 (disabled, review_tip(tip, &branch.name, &base, cx))
@@ -531,7 +536,7 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
         Tag::CheckFailed { reason } if !reason.is_empty() => reason.clone(),
         Tag::CheckFailed { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECK_FAILED_LABEL, &[]),
         Tag::Clean => t(cx, s::ADE_BOARD_BRANCH_TAG_CLEAN_TOOLTIP, &[]),
-        Tag::NotCreated => tag_label(tag, cx),
+        Tag::NotCreated => t(cx, s::ADE_BOARD_BRANCH_TAG_NOT_CREATED_TOOLTIP, &[]),
     }
 }
 
@@ -730,6 +735,7 @@ fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<
         .name(label.clone())
         .size(ButtonSize::KiraIcon)
         .disabled(*disabled)
+        .pending(row.reviewing)
         .tooltip(
             tip::review_card(label, tip.clone()).shortcut(chord(ShortcutId::AdeReviewCode, cx)),
         )
@@ -1105,6 +1111,17 @@ fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {
     })
 }
 
+/// The left padding of a task panel row at `depth`: the web's `rowIndent`.
+pub(super) fn panel_indent(depth: usize) -> Pixels {
+    Space::S3.px() + px(GROUP_INDENT) * depth as f32
+}
+
+/// The first cell of a task panel row; the text of every row starts after it.
+pub(super) fn panel_lead(cell: Div) -> impl IntoElement {
+    let cell = cell.relative().flex_none().w(px(TAG_CELL_W));
+    mark("ade-row-lead", cell).data("slot", "ade-row-lead")
+}
+
 /// The row as the task panel lists it: no click, the actions always shown, `menu` last.
 pub(super) fn draw_panel(
     row: &BranchLine,
@@ -1121,8 +1138,8 @@ pub(super) fn draw_panel(
             .icon("kebab-vertical")
             .name(t(cx, common::MORE_ACTIONS_TOOLTIP, &[]))
             .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.open_row_menu(&branch, at, window, cx);
                 });
@@ -1158,23 +1175,21 @@ pub(super) fn draw_panel(
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
         .min_h(Height::Row.px())
         .pr(Space::S2.px())
-        .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
-        .child(
+        .pl(panel_indent(row.depth))
+        .child(panel_lead(
             div()
-                .relative()
-                .flex_none()
-                .w(px(TAG_CELL_W))
                 .children(
                     (row.depth > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_OUT))),
                 )
                 .child(tag_mark(row, cx)),
-        )
+        ))
         .child(facts)
         .child(actions);
     let body = body
         .track_focus(&focus)
         .row_menu(&focus, row_menu(&row.id, view));
     mark("ade-task-branch", body)
+        .data("slot", "ade-row")
         .data("branch-id", row.id.clone())
         .data("depth", row.depth.to_string())
 }

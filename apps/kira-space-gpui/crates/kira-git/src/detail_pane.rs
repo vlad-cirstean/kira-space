@@ -5,6 +5,7 @@ use gpui_component::v_flex;
 use kira_core::external::web_links;
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::clipped_tip;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -230,10 +231,13 @@ impl CommitPane {
             .for_commit(&commit.sha)
             .and_then(<[_]>::first)
             .map(|r| (r.number, r.title.clone(), r.state.clone()));
-        let mut head = toolbar().child(div().flex_1().min_w_0().truncate().child(mark(
-            "meta-subject",
-            div().child(text(commit.subject.clone())),
-        )));
+        let subject = clipped_tip("meta-subject-words", commit.subject.clone());
+        let mut head = toolbar().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(mark("meta-subject", div().child(subject))),
+        );
         if let Some((number, title, state)) = first {
             let words = self.words(cx);
             let params = [
@@ -356,7 +360,14 @@ impl CommitPane {
                 .iter()
                 .filter_map(DecorationRef::from_wire)
                 .collect();
-            if let Some(line) = ref_badges(&refs, &[], row_metrics(cx), |_, badge| badge, cx) {
+            if let Some(line) = ref_badges(
+                &refs,
+                &[],
+                row_metrics(cx),
+                |_, badge| badge,
+                |_, badge| badge,
+                cx,
+            ) {
                 let name = t(cx, git::COMMON_REFS_LABEL, &[]);
                 rows.push(Self::term(name, mark("meta-refs", div().child(line))));
             }

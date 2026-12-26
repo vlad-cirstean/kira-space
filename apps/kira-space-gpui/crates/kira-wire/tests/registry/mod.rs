@@ -949,6 +949,11 @@ pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[
         rt::<model::ConnectionState>,
     ),
     (
+        "ConnectionsService.DismissMcpNotice",
+        rt::<bridge::ConnectionsIdArgs>,
+        rt::<()>,
+    ),
+    (
         "ConnectionsService.Duplicate",
         rt::<bridge::ConnectionsIdArgs>,
         rt::<model::ConnectionSummary>,
@@ -4657,6 +4662,12 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
         "ConnectionsService.Disconnect",
         "result",
         rt::<model::ConnectionState>,
+    ),
+    (
+        "ConnectionsService.json",
+        "ConnectionsService.DismissMcpNotice",
+        "args",
+        rt::<(bridge::ConnectionsIdArgs,)>,
     ),
     (
         "ConnectionsService.json",

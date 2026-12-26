@@ -1,7 +1,7 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div, px};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -126,8 +126,8 @@ impl CellPanel {
         }
     }
 
-    fn open_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.time.picker = Some(Calendar::open(window, cx, Self::calendar_picked));
+    fn open_picker(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.time.picker = Some(Calendar::open(at, window, cx, Self::calendar_picked));
         cx.notify();
     }
 
@@ -218,11 +218,13 @@ impl CellPanel {
             .name(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx))
             .tooltip(tooltip_card(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx)))
             .disabled(!editable)
-            .on_press({
+            .on_press_at({
                 let panel = panel.clone();
-                move |window, cx| {
+                move |drawn, window, cx| {
                     panel
-                        .update(cx, |panel, cx| panel.open_picker(window, cx))
+                        .update(cx, |panel, cx| {
+                            panel.open_picker(drawn.bottom_left(), window, cx);
+                        })
                         .ok();
                 }
             });

@@ -188,7 +188,7 @@ impl PlanView {
         let button = action_button("ade-branch-intake")
             .label(words)
             .variant(ButtonVariant::Toolbar)
-            .disabled(self.adding.pending())
+            .pending(self.adding.pending())
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| {
                     this.create_task(String::new(), link.clone(), cx);
@@ -259,7 +259,8 @@ impl PlanView {
                 &[],
             ))
             .variant(ButtonVariant::Dialog)
-            .disabled(taken || self.adding.pending())
+            .disabled(taken)
+            .pending(self.adding.pending())
             .on_press(move |_, cx| view.update(cx, |this, cx| this.add_linked(cx)));
         let head = row(Space::S2)
             .child(icon(if request.is_some() {

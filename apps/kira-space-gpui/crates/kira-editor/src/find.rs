@@ -5,6 +5,8 @@ use std::ops::Range;
 use kira_core::search_pattern::search_pattern;
 use regex::Regex;
 
+use crate::edit::Edit;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FindQuery {
     pub text: String,
@@ -17,6 +19,11 @@ pub struct FindQuery {
 impl FindQuery {
     fn compile(&self) -> Result<Regex, regex::Error> {
         search_pattern(&self.text, self.match_case, self.whole_word, self.regex)
+    }
+
+    /// Whether the text is an expression that does not compile.
+    pub fn invalid(&self) -> bool {
+        !self.text.is_empty() && self.compile().is_err()
     }
 
     /// Every match of `doc`, empty ones skipped. `None` for an expression that does not compile,
@@ -34,6 +41,101 @@ impl FindQuery {
                 .collect(),
         )
     }
+}
+
+/// The text that replaces the match of `query` at `at`. A regular expression expands Monaco's
+/// `$1`..`$99`, `$&`, `$$`, `\n`, `\t` and `\\`; anything else is written as typed.
+fn expand(captures: &regex::Captures<'_>, with: &str) -> String {
+    let mut out = String::new();
+    let mut rest = with.chars().peekable();
+    while let Some(c) = rest.next() {
+        match (c, rest.peek().copied()) {
+            ('\\', Some(next @ ('n' | 't' | '\\'))) => {
+                rest.next();
+                out.push(match next {
+                    'n' => '\n',
+                    't' => '\t',
+                    other => other,
+                });
+            }
+            ('$', Some('$')) => {
+                rest.next();
+                out.push('$');
+            }
+            ('$', Some('&')) => {
+                rest.next();
+                out.push_str(&captures[0]);
+            }
+            ('$', Some(digit)) if digit.is_ascii_digit() => {
+                rest.next();
+                let mut group = digit.to_digit(10).unwrap_or_default() as usize;
+                if let Some(two) = rest
+                    .peek()
+                    .and_then(|d| d.to_digit(10))
+                    .map(|d| group * 10 + d as usize)
+                    .filter(|two| *two < captures.len())
+                {
+                    rest.next();
+                    group = two;
+                }
+                if group < captures.len() {
+                    out.push_str(captures.get(group).map_or("", |m| m.as_str()));
+                } else {
+                    out.push('$');
+                    out.push(digit);
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// The text of each of `matches` in `doc` after replacing it by `with`.
+pub(crate) fn replacements(
+    query: &FindQuery,
+    doc: &str,
+    matches: &[Range<usize>],
+    with: &str,
+) -> Vec<String> {
+    let pattern = query.regex.then(|| query.compile().ok()).flatten();
+    matches
+        .iter()
+        .map(|at| {
+            pattern
+                .as_ref()
+                .and_then(|p| p.captures_at(doc, at.start))
+                .map_or_else(|| with.to_owned(), |found| expand(&found, with))
+        })
+        .collect()
+}
+
+/// One edit over the span of `matches` that replaces each, with the offset `cursor` moves to.
+pub(crate) fn replace_all(
+    query: &FindQuery,
+    doc: &str,
+    matches: &[Range<usize>],
+    with: &str,
+    cursor: usize,
+) -> Option<Edit> {
+    let span = matches.first()?.start..matches.last()?.end;
+    let (mut text, mut from) = (String::new(), span.start);
+    let mut moved = cursor;
+    for (at, new) in matches.iter().zip(replacements(query, doc, matches, with)) {
+        text.push_str(&doc[from..at.start]);
+        text.push_str(&new);
+        from = at.end;
+        if at.end <= cursor {
+            moved = moved + new.len() - at.len();
+        } else if at.start < cursor {
+            moved = moved - (cursor - at.start) + new.len();
+        }
+    }
+    Some(Edit {
+        range: span,
+        text,
+        select: moved..moved,
+    })
 }
 
 /// The matches of one query and the one the bar points at.
@@ -93,6 +195,21 @@ mod tests {
         assert_eq!(all(query("x*", false, false, true)), Some(0));
         assert_eq!(all(query("[", false, false, true)), None);
         assert_eq!(all(query("", false, false, true)), Some(0));
+    }
+
+    #[test]
+    fn replace_all_expands_groups_and_keeps_the_caret() {
+        let doc = "a=1; b=2; c";
+        let regex = query(r"(\w)=(\d)", false, false, true);
+        let matches = regex.matches(doc).unwrap();
+        let edit = replace_all(&regex, doc, &matches, r"$2=$1$$\t$&", doc.len()).unwrap();
+        assert_eq!(edit.text, "1=a$\ta=1; 2=b$\tb=2");
+        assert_eq!(edit.range, 0..8);
+        assert_eq!(edit.select.start, edit.text.len() + 3);
+        let plain = query("b=2", false, false, false);
+        let matches = plain.matches(doc).unwrap();
+        let edit = replace_all(&plain, doc, &matches, "$1", 6).unwrap();
+        assert_eq!((edit.text.as_str(), edit.select.start), ("$1", 7));
     }
 
     #[test]

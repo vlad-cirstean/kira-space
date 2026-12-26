@@ -94,6 +94,14 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 
 var tableTypeToNodeKind = map[string]string{"BASE TABLE": "table", "VIEW": "view", "SEQUENCE": "sequence"}
 
+// nodeKindFor reads any other TABLE_TYPE as a table.
+func nodeKindFor(tableType string) string {
+	if kind, ok := tableTypeToNodeKind[tableType]; ok {
+		return kind
+	}
+	return "table"
+}
+
 // listTablesAndRoutines lists a database's tables, views and routines; there is no schema level.
 func listTablesAndRoutines(ctx context.Context, exec queryExec, database string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
@@ -109,10 +117,7 @@ func listTablesAndRoutines(ctx context.Context, exec queryExec, database string)
 		if err := rows.Scan(&name, &tableType, &tableRows, &comment); err != nil {
 			return err
 		}
-		kind, ok := tableTypeToNodeKind[tableType]
-		if !ok {
-			kind = "table"
-		}
+		kind := nodeKindFor(tableType)
 		var detail *string
 		if kind == "table" && tableRows != nil {
 			d := "~" + adapters.AbbreviateCount(*tableRows)

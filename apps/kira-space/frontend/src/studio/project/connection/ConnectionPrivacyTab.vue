@@ -53,7 +53,11 @@ function maskFromReview(col: MaskReviewColumn, kind: MaskKind): void {
 
     <DetailSection :title="t('studio.project.connectionDialog.privacy.rules.title')">
       <FieldDescription class="w-full">{{
-        t('studio.project.connectionDialog.privacy.rules.description')
+        file.kind === 'mongodb'
+          ? t('studio.project.connectionDialog.privacy.rulesDocument.description', {
+              example: 'address.street',
+            })
+          : t('studio.project.connectionDialog.privacy.rules.description')
       }}</FieldDescription>
       <MaskRuleList
         :model-value="rules"

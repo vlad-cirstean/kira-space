@@ -12,8 +12,8 @@ use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::copy_button;
-use kira_ui::controls::subtle;
 use kira_ui::controls::{AlertVariant, alert, empty_state};
+use kira_ui::controls::{clipped_tip, muted_of};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Extent;
 use kira_wire::httpclient::Response;
@@ -204,8 +204,8 @@ impl HttpView {
             t(cx, studio::HTTP_RAW_COPY_RESPONSE_LABEL, &[]),
             response_text,
         );
-        let caption =
-            mark("http-wire-request-caption", subtle(caption).truncate()).into_any_element();
+        let caption = muted_of(clipped_tip("http-wire-caption-words", caption)).min_w_0();
+        let caption = mark("http-wire-request-caption", caption).into_any_element();
         let mut column = div()
             .id("http-raw-scroll")
             .flex()

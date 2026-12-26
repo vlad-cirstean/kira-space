@@ -124,7 +124,7 @@ impl GrpcView {
             .name(t(cx, studio::GRPC_METHOD_LABEL, &[]))
             .disabled(none)
             .data("value", format!("{}/{}", state.service, state.method))
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
+            .on_press_at(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
             .into_any_element()
     }
 

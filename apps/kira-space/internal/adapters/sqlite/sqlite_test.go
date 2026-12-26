@@ -213,6 +213,16 @@ func TestSqlite(t *testing.T) {
 		if len(meta.PrimaryKey) == 0 {
 			t.Error("expected a primary key")
 		}
+		// The path's kind is the caller's claim; Describe answers with the catalog's.
+		view, err := a.Describe(context.Background(), nodePath(cfg.ID, seg("database", "main"), seg("table", "order_summary")), adapters.NewOpCtx("op-6v"))
+		if err != nil || view.Kind != "view" {
+			t.Errorf("view named as a table: kind = %q, err = %v, want view", view.Kind, err)
+		}
+		for _, name := range []string{"sqlite_master", "SQLite_Sequence", "fts_docs_data", "no_such_table"} {
+			if _, err := a.Describe(context.Background(), nodePath(cfg.ID, seg("database", "main"), seg("table", name)), adapters.NewOpCtx("op-6h")); err == nil {
+				t.Errorf("Describe(%s) succeeded, the tree does not list it", name)
+			}
+		}
 		if len(meta.ForeignKeys) == 0 {
 			t.Error("expected at least one foreign key (order_items references orders/products)")
 		}

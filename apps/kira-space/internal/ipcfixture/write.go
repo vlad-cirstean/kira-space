@@ -43,7 +43,7 @@ func marshalIndentNoEscape(v any, prefix, indent string) ([]byte, error) {
 
 // FixturePathFor returns adapterName's fixture path under repoRoot.
 func FixturePathFor(repoRoot, adapterName string) string {
-	return filepath.Join(repoRoot, "apps", "kira-studio", "tests", "ipc", adapterName, adapterName+".fixture.ts")
+	return filepath.Join(repoRoot, "apps", "kira-space", "tests", "ipc", adapterName, adapterName+".fixture.ts")
 }
 
 // WriteFixtureModule writes the fixture's TypeScript module: header, two exports, provenance line.

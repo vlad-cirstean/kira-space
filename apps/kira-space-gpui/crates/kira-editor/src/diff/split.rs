@@ -9,7 +9,7 @@ use gpui_component::diff::DiffFileStatus;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::mark::mark;
-use kira_ui::panel::{GripKey, on_reset, resize_grip};
+use kira_ui::panel::{GripKey, GripPaint, on_reset, resize_grip};
 use kira_ui::scale::Space;
 
 use super::DiffView;
@@ -65,7 +65,7 @@ impl DiffView {
         let ratio = self.split.ratio(self.width.get());
         let view = cx.entity();
         let grip = resize_grip(
-            Axis::Horizontal,
+            (Axis::Horizontal, GripPaint::Whole),
             "diff-split",
             t(cx, common::DIFF_RESIZE_SPLIT_LABEL, &[]),
             &self.split.focus,

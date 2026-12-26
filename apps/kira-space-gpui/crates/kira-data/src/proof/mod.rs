@@ -31,8 +31,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{CallError, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
@@ -123,10 +122,7 @@ impl ProofWindow {
             me.update(cx, |this, cx| this.changed(&event.session_id, cx))
                 .ok();
         });
-        let board = Key::new(ADE_TASK_SERVICE_BOARD, &[])
-            .ok()
-            .map(|key: Key<_, Board>| Query::new(&key, Keep::Idle, cx));
-        let observed = board.as_ref().map(|board| board.observe(cx));
+        let (board, observed) = Query::watched(ADE_TASK_SERVICE_BOARD, &[], Keep::Idle, cx);
         let shot = cx.new(ShotRun::new);
         let ran = cx.observe(&shot, |this, shot, cx| {
             if this.missed && !shot.read(cx).running() {
@@ -274,7 +270,7 @@ impl ProofWindow {
 
     fn header(&self, detail: Option<&Detail>, cx: &mut Context<Self>) -> AnyElement {
         let face = detail.and_then(|detail| {
-            let board = self.board.as_ref()?.state(cx).data?;
+            let board = self.board.data(cx)?;
             task_face(board, &detail.task_id, "")
         });
         let (task, hue) =

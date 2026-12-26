@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "c0b32e91f70d6490f08fbdf54fc651cf65c7664e",
+      "new": "3380532ff9ed2c48707ad017f848f10b713c7a47",
+      "reason": "Text::styled is crate-visible so a cut-text tooltip can redraw marked words"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "228f9c83e68f4a1ed892dae6b370b5c4a5bc3c38",
+      "new": "1e950a48acd0d8e9d9788dd6837db9c926df717e",
+      "reason": "filter history opens by keyboard and must land under its button"
+    }
+  ]
+}

@@ -23,8 +23,8 @@ use kira_i18n::messages::catalog::{common, format as units, space};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client::{self, Keep};
 use kira_query::hydrate::Hydrated;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button, progress_toned};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
@@ -106,9 +106,7 @@ fn name_messages(info: Option<&Info>, cx: &mut gpui::App) {
 impl AgentUsageItem {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mode = win.stores.mode.clone();
-        let info = Key::new(AGENT_SERVICE_INFO, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let info = Query::open(AGENT_SERVICE_INFO, &[(); 0], Keep::Idle, cx);
         let mut subscriptions = vec![
             cx.observe(&mode, |this, _, cx| this.sync(cx)),
             SettingsStore::on_change(cx, |this: &mut Self, cx| this.sync(cx)),
@@ -142,7 +140,7 @@ impl AgentUsageItem {
     }
 
     fn info(&self, cx: &gpui::App) -> Option<Info> {
-        self.info.as_ref().and_then(|q| q.state(cx).data.cloned())
+        self.info.data(cx).cloned()
     }
 
     fn enabled(&self, cx: &gpui::App) -> bool {

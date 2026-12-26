@@ -17,7 +17,6 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError, Keep};
-use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, muted};
 use kira_ui::forms::error_text;
@@ -172,10 +171,7 @@ impl ServicesGate {
         let args = (TaskArgs {
             task_id: task_id.to_string(),
         },);
-        let services = Key::new(method, &args)
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let changed = services.as_ref().map(|query| query.observe(cx));
+        let (services, changed) = Query::watched(method, &args, Keep::Idle, cx);
         let (proceed, answered) = (Rc::new(Cell::new(false)), Done::new());
         self.ask = Some(Ask {
             task_id: task_id.to_string(),

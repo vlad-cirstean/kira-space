@@ -91,7 +91,8 @@ type browseShape struct {
 	count         bool
 	relation      string
 	// name is the bare table or collection name.
-	name string
+	name     string
+	database string
 }
 
 // checkBrowseShape validates the spec; a non-empty msg refuses, never quoting a filter value.
@@ -130,7 +131,7 @@ func checkBrowseShape(summary model.ConnectionSummary, args browseTableArgs) (br
 	if err != nil || !ok || len(p.Segments) != browseDepth(summary.Kind) {
 		return sh, "browse_table needs a table path from describe"
 	}
-	sh.relation, sh.name = relationOf(summary.Kind, ref), ref.Name
+	sh.relation, sh.database, sh.name = relationOf(summary.Kind, ref), ref.Database, ref.Name
 	return sh, ""
 }
 
@@ -239,6 +240,11 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 			what = "collections only on a connection with masking: a view can rename a masked field"
 		}
 		return p, "browse_table reads " + what + ". Use run_query where read is allowed."
+	}
+	// system.profile and its like hold other queries' values under paths no mask rule names.
+	// So do mongod's own databases, the oplog and transaction tables first.
+	if mongo && !mk.Empty() && (strings.HasPrefix(sh.name, "system.") || adapters.MongoSystemDatabase(sh.database)) {
+		return p, "browse_table does not read system.* collections or the admin, local and config databases on a connection with masking: they can hold masked values. Use run_query where read is allowed."
 	}
 	var r browseRules = newSQLRules(sh.relation, meta, mk)
 	if mongo {
@@ -574,9 +580,13 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty())
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty() || rv.summary.MaskReviewOn)
 	if derr != nil {
 		return toolError(derr)
+	}
+	mk, refusal, merr = s.coverColumns(ctx, rv.summary, meta, args.Path, mk)
+	if refusal != nil || merr != nil {
+		return refusal, nil, merr
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, mk)
 	if msg != "" {
@@ -597,6 +607,7 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if res, out, err, done := s.checkLimits(ctx, call, rv, ex); done {
 		return res, out, err
 	}
+	waited := ex != nil || rv.verdict == "prompt" || args.Confirm != ""
 	if ex != nil {
 		if res, out, err, done := s.awaitExemption(ctx, call, &rv, ex, rv.plan); done {
 			return res, out, err
@@ -612,7 +623,7 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 		return errResult(msg)
 	}
 
-	res, out, err, rendered, executed := s.executeBrowse(ctx, call, args, rv, sh, preview, ex)
+	res, out, err, rendered, executed := s.executeBrowse(ctx, call, args, rv, sh, preview, ex, waited)
 	if !executed {
 		return res, out, err
 	}
@@ -653,30 +664,33 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 	return rv, sh, nil, nil, nil, false
 }
 
-// describeRelation is the table's columns with its real kind. A masked browse passes refresh: a
-// cached entry may lack the nested flags that keep unmaskable columns out.
+// describeRelation is the table's columns with its real kind. A browse under masking or column
+// review passes refresh: a cached entry may lack new columns and the nested flags, or call a table
+// what is now a view.
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
-	mongo := summary.Kind == "mongodb"
-	var meta model.ObjectMeta
+	p, err := model.DecodePath(summary.ID, path)
+	if err != nil || len(p.Segments) == 0 {
+		return model.ObjectMeta{}, adapters.Contract("browse_table needs a table path from describe", err)
+	}
+	name := p.Segments[len(p.Segments)-1].Name
+	notListed := adapters.New(adapters.CodeNotFound, "table "+name+" is not listed under its schema", nil)
 	// A MongoDB browse needs no columns, and Describe fails on a view; only the tree node marks
 	// one.
-	if !mongo {
+	if summary.Kind != "mongodb" {
 		desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, refresh, nil)
 		if err != nil {
 			return model.ObjectMeta{}, err
 		}
-		meta = desc.Meta
+		if !tableref.IsRelationKind(desc.Meta.Kind) {
+			return desc.Meta, notListed
+		}
+		return desc.Meta, nil
 	}
-	p, err := model.DecodePath(summary.ID, path)
-	if err != nil || len(p.Segments) == 0 {
-		return meta, adapters.Contract("browse_table needs a table path from describe", err)
-	}
-	parent := model.EncodePath(p.Segments[:len(p.Segments)-1])
-	name := p.Segments[len(p.Segments)-1].Name
-	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, mongo && refresh)
+	children, err := s.cfg.Tree.Children(ctx, summary.ID, model.EncodePath(p.Segments[:len(p.Segments)-1]), refresh)
 	if err != nil {
-		return meta, err
+		return model.ObjectMeta{}, err
 	}
+	var meta model.ObjectMeta
 	for _, n := range children.Nodes {
 		if n.Name == name && tableref.IsRelationKind(n.Kind) {
 			meta.Kind = n.Kind
@@ -686,7 +700,7 @@ func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionS
 			return meta, nil
 		}
 	}
-	return meta, adapters.New(adapters.CodeNotFound, "table "+name+" is not listed under its schema", nil)
+	return meta, notListed
 }
 
 // planBrowseCall runs the call's one EXPLAIN when plans are checked and the engine estimates rows
@@ -704,16 +718,20 @@ func (s *Server) planBrowseCall(ctx context.Context, rv *queryResolution, previe
 }
 
 // executeBrowse re-plans on fresh mask state (a column masked during approval is caught), reads and
-// renders one page.
-func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args browseTableArgs, rv queryResolution, sh browseShape, preview string, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, rendered maskset, executed bool) {
+// renders one page. Without an approval wait the catalog entry just read for planning stands.
+func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args browseTableArgs, rv queryResolution, sh browseShape, preview string, ex *claimedExemption, waited bool) (res *mcp.CallToolResult, out any, err error, rendered maskset, executed bool) {
 	set, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr, set, false
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty())
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, waited && (!set.Empty() || rv.summary.MaskReviewOn))
 	if derr != nil {
 		res, out, err = toolError(derr)
 		return res, out, err, set, false
+	}
+	set, refusal, merr = s.coverColumns(ctx, rv.summary, meta, args.Path, set)
+	if refusal != nil || merr != nil {
+		return refusal, nil, merr, set, false
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, set)
 	if msg != "" || plan.preview(rv.summary.Kind) != preview {
@@ -745,9 +763,9 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 			res, out, err, executed = s.browseFailure(call, rv, ex, rerr, started, mk != nil)
 			return res, out, err, set, executed
 		}
-		// No cell reaches the agent, so no mask applies to what is returned.
+		// No cell reaches the agent; set is still what a held result is checked against.
 		res, out, err = jsonResult(browseCountResult{Count: cr.Value, Exact: cr.Exact, Plan: summaryOf(rv.plan, rv.threshold)})
-		return res, out, err, maskset{}, true
+		return res, out, err, set, true
 	}
 	pg, rerr := s.cfg.Query.Browse(ctx, adapterhost.BrowseRequest{
 		OpID: ids.NewID(), ConnectionID: args.ConnectionID, Path: args.Path,

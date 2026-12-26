@@ -18,6 +18,8 @@ pub struct PickerOption {
     pub label: SharedString,
     pub detail: Option<SharedString>,
     pub subtitle: Option<SharedString>,
+    /// The row's hover card; not searched.
+    pub tip: Option<SharedString>,
     pub keywords: Vec<SharedString>,
     pub group: Option<SharedString>,
     pub current: bool,
@@ -26,6 +28,7 @@ pub struct PickerOption {
 
 setters!(PickerOption {
     detail: opt_text,
+    tip: opt_text,
     group: opt_text,
     current: val(bool),
     disabled: val(bool),

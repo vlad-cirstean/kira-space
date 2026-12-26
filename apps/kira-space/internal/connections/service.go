@@ -22,6 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/notify"
+	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -95,6 +96,8 @@ type Deps struct {
 	Auth       Authorizer
 	Backend    Backend
 	Preconnect *preconnect.Supervisor
+	// Prompts takes the upgrade notices; nil drops them.
+	Prompts prompts.Sink
 }
 
 // attempt is one in-flight Connect(id) shared per id; cancel lets Disconnect/Remove abort it so it
@@ -135,6 +138,10 @@ type Service struct {
 	stateChanged        notify.Emitter[model.ConnectionState]
 	metadataInvalidated notify.Emitter[string]
 	listChanged         notify.Emitter[[]model.ConnectionSummary]
+
+	// noticeMu orders syncNotices; noticed holds the ids with an open upgrade notice.
+	noticeMu sync.Mutex
+	noticed  map[string]bool
 }
 
 func New(d Deps) *Service {
@@ -228,6 +235,7 @@ func (s *Service) emitListChanged() {
 	if err != nil {
 		return
 	}
+	s.syncNotices(list)
 	s.listChanged.Emit(list)
 }
 

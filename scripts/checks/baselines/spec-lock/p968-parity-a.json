@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel.spec.ts",
+      "old": "74f7b74eabc66e7ea530202daae2a7fb73246d9b",
+      "new": "c19945e1cba9ff1f7f6a905549a1f5d8353fdfdf",
+      "reason": "parity D1, D4, D6: add one two-driver case each (review boot failure, keyboard menu anchor, day band right click)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "98df6c05275f5866dabcd6a798a5955398b99f3a",
+      "new": "18d131d5938149397ef2a37ce62d140af106ffb4",
+      "reason": "parity D1, D4, D6: add one two-driver case each (review boot failure, keyboard menu anchor, day band right click)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "2e163144235fa37480f4abac2ac941d109c220e2",
+      "new": "aac76ca54e0ad80c7f0e6b33c240ba91e80fcbea",
+      "reason": "parity D1, D4, D6: add one two-driver case each (review boot failure, keyboard menu anchor, day band right click)"
+    }
+  ]
+}

@@ -18,8 +18,7 @@ use kira_core::view::task_bar::task_bar;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::empty_state;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::status_bar;
@@ -48,9 +47,12 @@ impl FilesWindow {
         let args = WindowKeyArgs {
             window_key: win.key.clone(),
         };
-        let target = Key::new(ADE_TASK_SERVICE_FILES_WINDOW_TARGET, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let target = Query::open(
+            ADE_TASK_SERVICE_FILES_WINDOW_TARGET,
+            &(args,),
+            Keep::Idle,
+            cx,
+        );
         let board = queries::board(cx).ok();
         // The host hands a pending open out once, to whichever read asks first: the query's answer
         // may carry it as well as a drain's.
@@ -121,12 +123,12 @@ impl FilesWindow {
     }
 
     fn read_target(&self, cx: &App) -> Option<TaskFilesWindowTarget> {
-        self.target.as_ref()?.state(cx).data.cloned().flatten()
+        self.target.data(cx).cloned().flatten()
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let target = self.read_target(cx)?;
-        let board = self.board.as_ref()?.state(cx).data?;
+        let board = self.board.data(cx)?;
         let Some(task) = board.tasks.iter().find(|task| task.id == target.task_id) else {
             self.files = None;
             let gone = empty_state(t(cx, space::ADE_FILES_WINDOW_GONE_EMPTY, &[]))

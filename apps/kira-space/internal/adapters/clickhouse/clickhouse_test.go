@@ -151,6 +151,11 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
 		}
+		// The path's kind is the caller's claim; Describe answers with the catalog's.
+		view, err := a.Describe(context.Background(), nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_summary")), opCtx(t, "op-5v"))
+		if err != nil || view.Kind != "view" {
+			t.Errorf("view named as a table: kind = %q, err = %v, want view", view.Kind, err)
+		}
 		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: never claimed as
 		// ObjectMeta.PrimaryKey.
 		if meta.PrimaryKey != nil {

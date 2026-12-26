@@ -8,7 +8,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, framed, submit_footer_without_chip, submits};
-use kira_git_state::ref_name::validate_ref_name;
+use kira_git_state::ref_name::{tag_ready, validate_ref_name};
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -136,10 +136,9 @@ impl NameDialog {
                 let refs = self.session.read(cx).refs.read(cx);
                 let existing = refs.listed().tags.iter().find(|tag| tag.short_name == name);
                 verdict.existing_tag = existing.map(|tag| tag.annotation.is_some());
-                let annotation = self.annotated && !self.message.read(cx).value().trim().is_empty();
-                verdict.ready &= (verdict.existing_tag.is_none() || self.force)
-                    && (!self.annotated || annotation)
-                    && (verdict.existing_tag != Some(true) || annotation);
+                let message = !self.message.read(cx).value().trim().is_empty();
+                verdict.ready &=
+                    tag_ready(verdict.existing_tag, self.force, self.annotated, message);
             }
             ask => {
                 verdict.error = invalid.filter(|_| !name.is_empty());

@@ -2,11 +2,12 @@
 //! toast) and `dialogSurface` (dialog, palette, prompt) of the web theme.
 
 use gpui::{
-    Div, InteractiveElement as _, IntoElement, ParentElement as _, Styled, deferred, div, px,
+    App, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Styled,
+    Window, deferred, div, px,
 };
 
 use crate::layout::row;
-use crate::scale::{Space, Width};
+use crate::scale::{SHEET_SHARE, Space, Width};
 use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths, numbers};
 
@@ -55,6 +56,34 @@ pub fn drop_panel(inset: Space, width: Width, panel: impl IntoElement) -> Div {
         .top_full()
         .left(inset.px())
         .child(deferred(surface).with_priority(numbers::Z_POPOVER as usize))
+}
+
+/// A pane lying over the right of the `relative` box it is a child of, the rest dimmed; a press on
+/// the dimmed part closes it. `width` is at most this, and nine tenths of the box's.
+pub fn side_sheet(
+    width: f32,
+    within: f32,
+    pane: impl IntoElement,
+    close: impl Fn(&mut Window, &mut App) + 'static,
+) -> Div {
+    let pane = div()
+        .h_full()
+        .flex_none()
+        .w(px(width.min(within * SHEET_SHARE)))
+        .rule_left()
+        .edge()
+        .bg(colours::BG.hsla())
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(pane);
+    div()
+        .absolute()
+        .inset_0()
+        .flex()
+        .justify_end()
+        .scrim()
+        .occlude()
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| close(window, cx))
+        .child(pane)
 }
 
 /// A floating box of words and its actions, such as a standing notice.

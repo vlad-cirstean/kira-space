@@ -104,18 +104,26 @@ func TestE2EDbSelectChain(t *testing.T) {
 		}
 	})
 
-	t.Run("a masked column reaches select and the review redacted", func(t *testing.T) {
+	t.Run("a mask rule leaves select alone and masks the held browse", func(t *testing.T) {
 		f.maskColumn(t, "notes", "body")
 		pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rows", nil))
 		req := f.pending(t)
-		held := f.pendingResponse(t, req.RequestID)
-		if !strings.Contains(held.Raw, "[redacted]") || strings.Contains(held.Raw, "one") || strings.Contains(held.Text, "one") {
-			t.Fatalf("held raw %s text %s, want the masked render", held.Raw, held.Text)
+		if held := f.pendingResponse(t, req.RequestID); !strings.Contains(held.Raw, `"one"`) || strings.Contains(held.Raw, "[redacted]") {
+			t.Fatalf("held raw %s, want a custom query unmasked", held.Raw)
 		}
-		f.app.Contract(t, selectChainKey, "DbMcpService.PendingResponse#masked", held, opts...)
+		f.answer(t, true, req.RequestID)
+		wait(t, pending)
+
+		f.mcpSet(t, map[string]string{"review.masked": "review"})
+		pending = browseAsync(sess, f.connID, map[string]any{"path": tablePath("main", "notes")})
+		req = f.pending(t)
+		held := f.pendingResponse(t, req.RequestID)
+		if req.Stage != "response" || !strings.Contains(held.Text, "[redacted]") || strings.Contains(held.Text+held.Raw, `"one"`) {
+			t.Fatalf("pending %+v held %s raw %s, want the masked render", req, held.Text, held.Raw)
+		}
 		f.answer(t, true, req.RequestID)
 		res := wait(t, pending)
-		if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Contains(text(res), "one") || strings.Contains(text(res), "two") {
+		if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Contains(text(res), `"one"`) || strings.Contains(text(res), `"two"`) {
 			t.Fatalf("sent = %q, want redacted cells only", text(res))
 		}
 	})

@@ -478,7 +478,7 @@ pub const CONTAINER_NAME_W: f32 = 260.0;
 /// The `fr` tracks of the container table's name, image and ports columns.
 pub const CONTAINER_SHARES: [f32; 3] = [1.2, 1.4, 0.8];
 pub const CONTAINER_ROW_H: f32 = 30.0;
-/// Docker panel rows: the indent of a compose group.
+/// One nesting step: a compose group's rows, a task panel's branch rows.
 pub const GROUP_INDENT: f32 = 14.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;
@@ -594,6 +594,13 @@ pub const GRAPH_DETAIL_MAX_W: f32 = 640.0;
 
 /// Below this width the commit detail pane does not stay open with nothing to show.
 pub const GRAPH_WIDE_W: f32 = 900.0;
+
+/// Below this width the pane lies over the graph, this wide at most.
+pub const GRAPH_OVERLAY_W: f32 = 600.0;
+pub const GRAPH_OVERLAY_DETAIL_W: f32 = 320.0;
+
+/// The most of its box a side sheet covers.
+pub const SHEET_SHARE: f32 = 0.9;
 
 /// The line of a fetch or push under way truncates here.
 pub const REMOTE_LINE_MAX_W: f32 = 260.0;

@@ -123,7 +123,9 @@ test('Copy as curl asks for its secrets one after another', async ({ relaunch })
   await expect(command).toHaveValue(/first-word\/second-word/);
 });
 
-test('a password reveal answered after its field went shows nothing', async ({ relaunch }) => {
+test('a password reveal answered after its field went shows nothing @desktop', async ({
+  relaunch,
+}) => {
   const file = contract<{ text: string; value: unknown }>('connection-form', 'form#read');
   const { page, control } = await openConnectionTab(relaunch, file, 'general', [
     {

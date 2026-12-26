@@ -172,3 +172,66 @@ func TestBrowsePreviewLiterals(t *testing.T) {
 		}
 	}
 }
+
+// A compound _id can hold a field a plain rule masks, so its order would rank the masked values.
+func TestPlanBrowseMongoIDOrderUnderPlainRule(t *testing.T) {
+	summary := model.ConnectionSummary{Kind: "mongodb"}
+	sh := browseShape{limit: 50, relation: "db.people", name: "people"}
+	rule := func(field string) maskset {
+		return maskset{Set: mask.Set{Rules: map[string]mask.Rule{field: {Kind: mask.KindRedact}}}}
+	}
+	byID := browseTableArgs{Order: []browseOrder{{Column: "_id", Direction: "desc"}}}
+
+	if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, byID, rule("email")); !strings.Contains(refusal, "cannot be sorted on") {
+		t.Fatalf("order by _id under a plain rule = %q, want a refusal", refusal)
+	}
+	p, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, rule("email"))
+	if refusal != "" || p.sort != nil || p.stable || !p.noImplicitOrder {
+		t.Fatalf("default order under a plain rule: %q %+v", refusal, p)
+	}
+	// A dotted rule that does not reach into _id keeps the order.
+	p, refusal = planBrowse(summary, sh, model.ObjectMeta{}, byID, rule("profile.email"))
+	if refusal != "" || p.sort == nil || !p.stable {
+		t.Fatalf("order by _id under a rule elsewhere: %q %+v", refusal, p)
+	}
+}
+
+func TestPlanBrowseMongoSystemCollectionsUnderMasking(t *testing.T) {
+	summary := model.ConnectionSummary{Kind: "mongodb"}
+	masked := maskset{Set: mask.Set{Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}}
+	for _, count := range []bool{false, true} {
+		sh := browseShape{limit: 50, count: count, relation: "db.system.profile", name: "system.profile"}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, masked); !strings.Contains(refusal, "system.*") {
+			t.Fatalf("count=%v on a masked connection = %q, want a refusal", count, refusal)
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, maskset{}); refusal != "" {
+			t.Fatalf("count=%v without masking = %q", count, refusal)
+		}
+	}
+}
+
+// The oplog and the transaction tables copy other collections' documents under other paths.
+func TestPlanBrowseMongoSystemDatabasesUnderMasking(t *testing.T) {
+	summary := model.ConnectionSummary{Kind: "mongodb"}
+	masked := maskset{Set: mask.Set{Rules: map[string]mask.Rule{"profile.email": {Kind: mask.KindRedact}}}}
+	for _, ns := range [][2]string{{"local", "oplog.rs"}, {"config", "transactions"}, {"admin", "users"}} {
+		path := model.EncodePath([]model.PathSegment{{Kind: "database", Name: ns[0]}, {Kind: "collection", Name: ns[1]}})
+		sh, msg := checkBrowseShape(summary, browseTableArgs{Path: path})
+		if msg != "" {
+			t.Fatalf("%s: shape = %q", ns[0], msg)
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, masked); refusal == "" {
+			t.Fatalf("%s.%s browsed on a masked connection", ns[0], ns[1])
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, maskset{}); refusal != "" {
+			t.Fatalf("%s.%s without masking = %q", ns[0], ns[1], refusal)
+		}
+	}
+}
+
+func TestMongoPreviewLikeAsTyped(t *testing.T) {
+	p := browsePlan{collection: "people", limit: 5, conditions: []model.Condition{{Column: "name", Op: model.CondLike, Values: []any{"a<b&%"}}}}
+	if got := p.mongoPreview(); !strings.Contains(got, `{"name":{"like":"a<b&%"}}`) {
+		t.Fatalf("preview = %s", got)
+	}
+}

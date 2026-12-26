@@ -39,6 +39,17 @@ test('a double click event opens a pinned diff tab', { tag: '@web' }, async ({ r
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
 });
 
+test('a double click on a tree row pins its diff tab', async ({ relaunch }) => {
+  const { page, fileRow } = await fileTreeRows(relaunch);
+  await fileRow.click();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
+  await page.locator('[data-testid="tab"][data-tab-kind="repo-graph"]').click();
+
+  await fileRow.dblclick();
+  await expect(diffTabs(page)).toHaveCount(1);
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
+});
+
 test('the status letter is smaller than its row', async ({ relaunch }) => {
   const { fileRow } = await fileTreeRows(relaunch);
 

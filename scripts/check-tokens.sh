@@ -38,6 +38,10 @@ THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
 GIT_UI_SRC=packages/git-ui/src
 DOCKER_UI_SRC=packages/docker-ui/src
+# A missing scan root scans nothing, which passes every rule.
+for root in "$SPACE_SRC" "$THEME_SRC" "$WORKBENCH_SRC" "$GIT_UI_SRC" "$DOCKER_UI_SRC" apps/kira-space-gpui; do
+  [ -d "$root" ] || { echo "check-tokens: scan root $root is missing" >&2; exit 1; }
+done
 
 # tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions
 # are read from there.

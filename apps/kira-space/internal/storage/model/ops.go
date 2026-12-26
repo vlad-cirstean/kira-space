@@ -14,7 +14,8 @@ var opKinds = map[string]bool{
 	"schemaColumns": true, "keyTypes": true,
 	// the pre-connect script's startup wait (Router.RunPreconnect).
 	"preconnect": true,
-	// the table allow list's catalog probe (Router.StatementTables).
+	// a catalog probe older versions ran for the table list; kept so their log rows still read.
+	// v0.5 minor bump: drop.
 	"tables": true,
 }
 

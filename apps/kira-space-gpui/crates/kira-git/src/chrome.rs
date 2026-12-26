@@ -11,6 +11,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
+use kira_ui::controls::clipped_tip;
 use kira_ui::scale::IconSize;
 use kira_ui::{
     controls::{BadgeVariant, badge, empty_state, error_alert},
@@ -236,10 +237,11 @@ fn head_name(repo: &CodeRepo) -> Toolbar {
         color: Some(colours::FG_SUBTLE.hsla()),
         ..HighlightStyle::default()
     };
+    let full = format!("{dir}{}", repo.name);
+    let words = text(full.clone()).highlights([(0..dir.len(), subtle)]);
     let name = div()
         .min_w_0()
-        .truncate()
-        .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
+        .child(clipped_tip("git-view-head-name", full).drawn(words));
     toolbar()
         .child(
             icon("source-control")

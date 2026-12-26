@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts",
+      "old": "44265da9f7db47c4a965c1e633bc833635aea81d",
+      "new": "7b5fe9b41c798212196ef061ecfb6e2a9d82004e",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-step.spec.ts",
+      "old": "6abbc81616ed0f7ee7fee2af9e232099c6bfcbd4",
+      "new": "c353758e1074b80cbd5b7e08e314de1df903abeb",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "728dd816b4a66fed471c72d6915cb1d681c7046a",
+      "new": "8f2d1a7bdd696bc399fcf1399563d04edeae0fa5",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "ae4af0ed6140f32579f72d3f5e59d5e4fabcdfdc",
+      "new": "76412797408f172f9ef10607a82ff8e45bfc81ba",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "413e86bec3152b2b0468772c6c8454fcfd304847",
+      "new": "316fc43f9fb61b0df7317b8c0bea2fdb1f5b9d04",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/table-keyboard.spec.ts",
+      "old": "d3aeb54ce8d70fdf04907457066cd16d11d2ac62",
+      "new": "b8f59ed4603f3b4357237b88c57861f9bb302057",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "0526d4fcbe055f5b6ec259eabcc851b4f186b5d1",
+      "new": "c3914ad7b6a1181d3cf7fe0a8afdf4e0eb4e2a1c",
+      "reason": "review fixes: assert grip paint, the tree row double click, tint values, the 20ch cut and every panel row"
+    }
+  ]
+}

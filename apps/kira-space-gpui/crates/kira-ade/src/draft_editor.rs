@@ -62,7 +62,8 @@ pub(crate) struct DraftEditor {
     pub(crate) editor: Entity<Editor>,
     /// The text the editor holds, so that only a draft that moved is written into it.
     in_editor: String,
-    save_key: Option<Registration>,
+    /// The save chord and the submit one, which the web's panes answer alike.
+    save_keys: Option<[Registration; 2]>,
     _edited: Subscription,
 }
 
@@ -88,7 +89,7 @@ impl DraftEditor {
             draft: GuardedDraft::new(String::new()),
             editor,
             in_editor: String::new(),
-            save_key: None,
+            save_keys: None,
             _edited,
         }
     }
@@ -109,15 +110,17 @@ impl DraftEditor {
                     .update(cx, |editor, cx| editor.set_text(draft, window, cx));
             }
         }
-        let save = cx.entity().downgrade();
-        self.save_key = Some(Commands::register(
-            window,
-            ShortcutId::FormSave,
-            move |_, cx| {
-                save.update(cx, |this, cx| this.save(cx)).ok();
-            },
-            cx,
-        ));
+        self.save_keys = Some([ShortcutId::FormSave, ShortcutId::FormSubmit].map(|id| {
+            let save = cx.entity().downgrade();
+            Commands::register(
+                window,
+                id,
+                move |_, cx| {
+                    save.update(cx, |this, cx| this.save(cx)).ok();
+                },
+                cx,
+            )
+        }));
     }
 
     /// The draft's save bar; the caller adds what it shows at the left.

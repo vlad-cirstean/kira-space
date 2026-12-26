@@ -12,10 +12,10 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, format};
+use kira_query::query::Answer as _;
 use kira_query::{
     client::{self, Keep},
     hub,
-    key::Key,
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
@@ -44,9 +44,7 @@ pub(crate) struct AgentsItem {
 impl AgentsItem {
     pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
         let method: kira_wire::Method<NoArgs, SessionsResult> = ADE_TASK_SERVICE_SESSIONS;
-        let sessions = Key::new(method, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let sessions = Query::open(method, &[(); 0], Keep::Idle, cx);
         let hooks = cx.new(|cx| {
             let mut hooks = AgentSessions::default();
             hooks.follow(cx);
@@ -105,7 +103,7 @@ impl AgentsItem {
     }
 
     fn running(&self, cx: &App) -> Vec<Session> {
-        let Some(data) = self.sessions.as_ref().and_then(|q| q.state(cx).data) else {
+        let Some(data) = self.sessions.data(cx) else {
             return Vec::new();
         };
         let mut sessions = crate::plan::with_hooks(&data.sessions, self.hooks.read(cx));

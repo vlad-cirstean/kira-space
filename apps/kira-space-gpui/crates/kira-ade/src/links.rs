@@ -1,8 +1,7 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{
-    Tone, clipped, icon_button, inked_of, note, sized_of, subtle, tint, toned_of,
-};
+use kira_ui::controls::clipped_tip;
+use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
 use kira_ui::forms::{field_error, section_heading};
 use kira_ui::mark::caps;
 use kira_ui::scale::{
@@ -963,17 +962,22 @@ impl PlanView {
         };
         let primary = div()
             .min_w_0()
-            .truncate()
             .line_height(Leading::L18.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
-            .child(text(item.face.primary.clone()));
+            .child(clipped_tip(
+                format!("ade-links-primary-{}", item.key),
+                item.face.primary.clone(),
+            ));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
         let state = state.map(|(words, tone)| {
             let words = note(tone, words).flex_none();
             mark("ade-links-row-state", words).into_any_element()
         });
         let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
-        let host = clipped(host).when(mono_host, |el| el.font_data());
+        let host = div()
+            .min_w_0()
+            .when(mono_host, |el| el.font_data())
+            .child(clipped_tip(format!("ade-links-host-{}", item.key), host));
         let host = mark("ade-links-row-host", host)
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
@@ -1205,10 +1209,11 @@ impl PlanView {
                 .children(status),
         )
         .children((!url.is_empty()).then(|| {
-            let url = kira_ui::controls::subtle(url)
+            let url = clipped_tip(format!("ade-links-url-{}", item.key), url);
+            let url = toned_of(Tone::Muted, url)
                 .text_scale(TextSize::Sm)
                 .font_data();
-            mark("ade-links-card-url", url.truncate())
+            mark("ade-links-card-url", url.min_w_0())
         }))
         .child(sized_of(TextSize::Sm, inked_of(colours::FG_MUTED, facts)))
         .children(found)

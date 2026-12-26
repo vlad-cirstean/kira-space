@@ -88,6 +88,8 @@ pub(crate) struct ConfigSyncPane {
     editing: bool,
     conflict: bool,
     action: AsyncAction,
+    /// The button whose change `action` runs, so only that one spins.
+    running: Option<&'static str>,
     pull: AsyncAction,
     modes: HashMap<String, ModeSelect>,
     _subscriptions: Vec<Subscription>,
@@ -136,6 +138,7 @@ impl ConfigSyncPane {
             editing: false,
             conflict: false,
             action: AsyncAction::default(),
+            running: None,
             pull: AsyncAction::default(),
             modes: HashMap::new(),
             _subscriptions: subscriptions,
@@ -144,6 +147,7 @@ impl ConfigSyncPane {
 
     /// Sends a change and shows the status it answers with.
     fn change(&mut self, call: Call<Status>, cx: &mut Context<Self>) {
+        self.running = None;
         let shared = self.shared.clone();
         self.pull.reset();
         self.action.run_latest(
@@ -161,6 +165,10 @@ impl ConfigSyncPane {
         cx.notify();
     }
 
+    fn spinning(&self, button: &str) -> bool {
+        self.action.pending() && self.running == Some(button)
+    }
+
     fn save_repo(&mut self, cx: &mut Context<Self>) {
         let args = ConfigSyncSetRepoArgs {
             url: self.url.read(cx).value().to_string(),
@@ -168,6 +176,7 @@ impl ConfigSyncPane {
             window_key: self.window_key.clone(),
         };
         self.change(client::call(CONFIG_SYNC_SERVICE_SET_REPO, (args,), cx), cx);
+        self.running = Some("add");
     }
 
     fn save_minutes(&mut self, cx: &mut Context<Self>) {
@@ -298,7 +307,8 @@ impl ConfigSyncPane {
             cx,
             |this, _, cx| this.save_repo(cx),
         )
-        .disabled(typed || self.action.pending());
+        .disabled(typed || self.action.pending())
+        .pending(self.spinning("add"));
         column(Space::S5)
             .child(
                 field(t(cx, space::SETTINGS_CONFIG_SYNC_URL_LABEL, &[]))
@@ -380,7 +390,7 @@ impl ConfigSyncPane {
                         cx,
                         |this, _, cx| this.pull_now(cx),
                     )
-                    .disabled(self.pull.pending()),
+                    .pending(self.pull.pending()),
                 );
         }
         mark("config-sync-changes", line).into_any_element()
@@ -506,9 +516,11 @@ impl Render for ConfigSyncPane {
                 };
                 let call = client::call(CONFIG_SYNC_SERVICE_FETCH_NOW, (args,), cx);
                 this.change(call, cx);
+                this.running = Some("fetch");
             },
         )
-        .disabled(status.fetching || self.action.pending());
+        .disabled(status.fetching || self.action.pending())
+        .pending(status.fetching || self.spinning("fetch"));
         view = view
             .child(
                 field(t(cx, space::SETTINGS_CONFIG_SYNC_INTERVAL_LABEL, &[]))

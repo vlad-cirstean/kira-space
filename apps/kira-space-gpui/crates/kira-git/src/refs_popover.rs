@@ -478,11 +478,11 @@ impl RefsPopover {
                 })
                 .ok();
             });
-            more = Some(tool_button("row-actions", "ellipsis", label).on_press(
-                move |window, cx| {
+            more = Some(tool_button("row-actions", "ellipsis", label).on_press_at(
+                move |bounds, window, cx| {
                     let target = pressed.clone();
                     this.update(cx, |this, cx| {
-                        this.open_menu(target, window.mouse_position(), window, cx)
+                        this.open_menu(target, bounds.bottom_left(), window, cx)
                     })
                     .ok();
                 },

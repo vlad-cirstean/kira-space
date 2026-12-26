@@ -218,8 +218,8 @@ impl PlanView {
             .tooltip(card)
             .icon("add")
             .variant(ButtonVariant::Toolbar)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| this.open_add(at, None, window, cx));
             });
         // The popover hangs from this button, whatever asked for it.

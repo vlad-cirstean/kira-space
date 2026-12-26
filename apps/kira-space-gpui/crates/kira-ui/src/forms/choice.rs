@@ -737,6 +737,20 @@ pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> imp
     joined_toggle(spec, Extras::default(), window, cx)
 }
 
+/// [`toggle_button`] under a hover card that says what the toggle does.
+pub fn toggle_button_tipped(
+    spec: ToggleSpec,
+    tip: impl Into<SharedString>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    let extras = Extras {
+        tooltip: Some(tip.into()),
+        ..Extras::default()
+    };
+    joined_toggle(spec, extras, window, cx)
+}
+
 /// What a group adds to one of its toggles.
 #[derive(Default)]
 struct Extras {

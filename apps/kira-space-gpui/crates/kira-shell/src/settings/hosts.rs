@@ -337,16 +337,17 @@ impl HostsPane {
         );
         let pane = cx.weak_entity();
         let target = id.clone();
-        let menu =
-            tool_button(format!("host-menu-{id}"), "ellipsis", name).on_press(move |window, cx| {
+        let menu = tool_button(format!("host-menu-{id}"), "ellipsis", name).on_press_at(
+            move |drawn, window, cx| {
                 let Ok(Some(items)) = pane.update(cx, |pane, cx| {
                     let host = pane.list.read(cx).get(&target, cx).cloned();
                     host.map(|host| pane.items(&host, window.window_handle(), cx))
                 }) else {
                     return;
                 };
-                open_menu(window, window.mouse_position(), items, cx);
-            });
+                open_menu(window, drawn.bottom_left(), items, cx);
+            },
+        );
         table_row([
             Cell::text(host.name.clone()).testid("host-name"),
             Cell::text(t(cx, common::PRODUCT_DOCKER_LABEL, &[])),

@@ -3,6 +3,7 @@
 // Declared ahead of their first use: Cargo denies an unused dependency.
 
 mod clipboard;
+mod drag;
 mod header;
 pub mod layout;
 mod rows;

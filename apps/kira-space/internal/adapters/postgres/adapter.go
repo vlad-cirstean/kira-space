@@ -185,7 +185,7 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view"
 
 // Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
+	// Object segment stays kind-unconstrained: the reported Kind is the catalog's, never the path's.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -228,7 +228,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 
 	return model.ObjectMeta{
-		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+		Path: model.EncodePath(path.Segments), Kind: info.Kind, Name: objectSegment.Name,
 		QualifiedName: schemaSegment.Name + "." + objectSegment.Name, Columns: columns,
 		PrimaryKey: primaryKey, ForeignKeys: foreignKeys, ReferencedBy: referencedBy,
 		Indexes: indexes, RowEstimate: intPtrFrom(info.RowEstimate), Comment: info.Comment,

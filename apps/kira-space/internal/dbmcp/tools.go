@@ -248,6 +248,11 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 	} else {
 		resp, err = s.cfg.Query.Execute(ctx, req)
 	}
+	if rv.mode != modeRead {
+		// The statement may have added a column, and a failed one may have committed part of
+		// itself: check again before the next browse.
+		s.cfg.ColumnReview.MarkStale(args.ConnectionID)
+	}
 	if err != nil {
 		if hits := s.execHits(args, rv, ex, err, time.Since(started)); len(hits) > 0 {
 			res, out, err = s.refuseByLimits(rv.summary, ex, hits, args)
@@ -259,10 +264,6 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 		}
 		res, out, err = toolError(err)
 		return res, out, err, true
-	}
-	if rv.mode != modeRead {
-		// The statement may have added a column: check again before the next browse.
-		s.cfg.ColumnReview.MarkStale(args.ConnectionID)
 	}
 	if len(resp.Pages) == 0 {
 		res, out, err = jsonResult(map[string]any{"kind": "empty", "rowCount": 0})
@@ -312,17 +313,24 @@ func (s *Server) holdResponse(ctx context.Context, args runQueryArgs, rv queryRe
 	}, held, dbHeldCall(rv), func() string { return s.recheckHeld(ctx, rv, args, rendered) })
 }
 
-// recheckHeld returns why an approved result stays withheld ("" releases it): exposure, or a
-// browse's masking, may change during review. Texts say the statement ran.
+// recheckHeld returns why an approved result stays withheld ("" releases it): exposure, the mode,
+// or a browse's masking may change during review. Texts say the statement ran.
 func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQueryArgs, rendered maskset) string {
 	name := rv.summary.Name
-	if _, rerr := s.resolveEnabled(args.ConnectionID); rerr != nil {
+	summary, rerr := s.resolveEnabled(args.ConnectionID)
+	if rerr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: %s", name, rerr.Error()), rv)
+	}
+	if modeVerdict(summary, rv.mode) == "deny" {
+		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: the connection no longer allows %s.", name, rv.mode), rv)
 	}
 	if rv.mode != modeMasked {
 		return ""
 	}
-	now, refusal, merr := s.maskStateFor(ctx, rv.summary)
+	if set, err := allowListOf(summary); err != nil || allowedPath(summary, set, args.Path, true) != "" {
+		return fmt.Sprintf("query against %q ran, but its result was withheld: the connection's table list no longer allows that table.", name)
+	}
+	now, refusal, merr := s.heldMaskState(ctx, summary, args.Path)
 	if refusal != nil || merr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its masking rules could not be re-checked and its result was withheld.", name), rv)
 	}
@@ -334,6 +342,19 @@ func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQu
 		return ranSuffix(msg, rv)
 	}
 	return ""
+}
+
+// heldMaskState is a held browse's masking under the settings in force at release.
+func (s *Server) heldMaskState(ctx context.Context, summary model.ConnectionSummary, path string) (maskset, *mcp.CallToolResult, error) {
+	set, refusal, err := s.maskStateFor(ctx, summary)
+	if refusal != nil || err != nil || !set.review.On {
+		return set, refusal, err
+	}
+	meta, err := s.describeRelation(ctx, summary, path, true)
+	if err != nil {
+		return set, nil, err
+	}
+	return s.coverColumns(ctx, summary, meta, path, set)
 }
 
 // ranSuffix tells the agent a non-read statement's changes stay, so it does not rerun a committed

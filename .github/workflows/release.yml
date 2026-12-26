@@ -229,6 +229,18 @@ jobs:
           same installer, quits the app, and reopens the new version. Nothing installs without
           that click. Installer log: `~/Library/Logs/<app name>/install.log`.
           EOF
+          # v0.5 minor bump: drop.
+          case "$TAG" in v0.4.*) cat >> release-notes.md <<'EOF' ;; esac
+
+          ## Breaking changes since v0.4.5
+
+          - Agent table limits and data masking now apply to browsing only. A query mode set to allow
+            or ask runs any statement the database user can, unchecked and unmasked.
+          - Upgrading turns query access off on each connection that had a table list, mask rules or
+            column review. Turn a mode back on to restore it.
+          - Redis, S3, Kafka and SQS no longer mask data. A connection of those types with mask rules
+            has MCP access off.
+          EOF
 
       - name: Create the draft release with the disk image
         run: |

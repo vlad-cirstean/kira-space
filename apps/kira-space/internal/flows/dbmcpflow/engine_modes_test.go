@@ -184,8 +184,16 @@ func TestDbMcpEngineModes(t *testing.T) {
 			if r := e.run(t, sess, connID, sub(e.read), "read"); r.IsError {
 				t.Fatalf("listed relation = %q, want it to run", text(r))
 			}
-			if r := e.run(t, sess, connID, other, "read"); !r.IsError || !strings.Contains(text(r), "not listed") {
-				t.Fatalf("unlisted relation %q = %q, want a not-listed refusal", other, text(r))
+			// The list covers browsing only.
+			if r := e.run(t, sess, connID, other, "read"); r.IsError {
+				t.Fatalf("run_query on an unlisted relation %q = %q, want it to run", other, text(r))
+			}
+			unlisted := e.customersPathOr()
+			if e.kind == "mongodb" {
+				unlisted = model.EncodePath([]model.PathSegment{{Kind: "database", Name: "kira"}, {Kind: "collection", Name: "p602_unlisted"}})
+			}
+			if r := browse(t, sess, connID, map[string]any{"path": unlisted}); !r.IsError || !strings.Contains(text(r), "not listed") {
+				t.Fatalf("browse_table on an unlisted relation = %q, want a not-listed refusal", text(r))
 			}
 			if err := f.app.W.ConnectionFiles.Patch(connID, configfs.NodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
 				t.Fatalf("Patch remove list: %v", err)

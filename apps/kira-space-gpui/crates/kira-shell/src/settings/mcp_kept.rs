@@ -16,7 +16,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
@@ -66,9 +66,7 @@ fn in_range(typed: &str) -> Option<i64> {
 
 impl KeptPane {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let list = Key::new(KEPT_VARS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let list = Query::open(KEPT_VARS_SERVICE_LIST, &[(); 0], Keep::Idle, cx);
         let input = cx.new(|cx| InputState::new(window, cx));
         let mut subscriptions: Vec<Subscription> =
             list.as_ref().map(|q| q.observe(cx)).into_iter().collect();

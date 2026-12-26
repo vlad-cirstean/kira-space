@@ -83,6 +83,16 @@ func (s Set) Holds(field string) bool {
 	return false
 }
 
+// HasPlain reports a rule naming a field without a path: it masks that name at any depth.
+func (s Set) HasPlain() bool {
+	for name := range s.Rules {
+		if !strings.Contains(name, ".") {
+			return true
+		}
+	}
+	return false
+}
+
 func isIndex(segment string) bool {
 	_, err := strconv.ParseUint(segment, 10, 64)
 	return err == nil

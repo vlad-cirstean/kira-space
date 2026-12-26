@@ -16,7 +16,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
 use kira_ui::controls::Tone;
-use kira_ui::controls::clipped;
+use kira_ui::controls::clipped_tip;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::controls::{badge, error_alert};
@@ -108,7 +108,12 @@ impl LocalPane {
             Clock::now(cx).as_millisecond(),
         );
         let mut bar = bar
-            .child(clipped(stash.message.clone()).flex_1())
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(clipped_tip("stash-message", stash.message.clone())),
+            )
             .child(badge("stash-base").label(base).data_font(true));
         if stash.included_untracked {
             bar = bar.child(badge("stash-untracked-badge").label(t(

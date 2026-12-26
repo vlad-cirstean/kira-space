@@ -13,8 +13,8 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, action_button, badge, error_alert, glyph_line_sm, muted_sm, sized,
-    spinner_line,
+    ButtonSize, ButtonVariant, action_button, badge, clipped_tip, error_alert, glyph_line_sm,
+    muted_sm, muted_sm_of, sized, spinner_line,
 };
 use kira_ui::forms::{error_text, form_checkbox, section_heading};
 use kira_ui::layout::{column, data_line, row};
@@ -275,7 +275,10 @@ fn draw_row<V: RestoreDialog>(
     if let Some(words) = aside {
         head = head.child(muted_sm(words).ml_auto());
     }
-    let detail = |words: &str| muted_sm(words.to_owned()).truncate();
+    let detail = |part: &str, words: &str| {
+        let id = format!("restore-row-{part}:{}", row.id);
+        muted_sm_of(clipped_tip(id, words.to_owned())).min_w_0()
+    };
     let body = column(Space::S1)
         .w_full()
         .pad_x(Space::S5)
@@ -288,10 +291,10 @@ fn draw_row<V: RestoreDialog>(
                 scale::RESTORE_UNDER_SPINNER
             }));
             if !row.detail.is_empty() {
-                line = line.child(detail(&row.detail));
+                line = line.child(detail("detail", &row.detail));
             }
             if !row.folder.is_empty() {
-                let folder = detail(&row.folder).pl(Space::S1.px());
+                let folder = detail("folder", &row.folder).pl(Space::S1.px());
                 line = line.child(glyph_line_sm("folder", folder, colours::FG_MUTED).min_w_0());
             }
             d.child(line)

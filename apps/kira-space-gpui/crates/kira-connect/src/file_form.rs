@@ -47,6 +47,7 @@ use crate::dialogs::guarded;
 use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
+use kira_studio::connections::mcp::maskable;
 
 fn min_version(kind: &str) -> Option<Message> {
     Some(match kind {
@@ -220,7 +221,14 @@ impl FileDialog {
             .gap_by(Space::S1)
             .pt(Space::S5.px() - Space::S3.px())
             .pb(Space::S3.px());
+        // Kinds without masking have the tab only for rules left in the file.
+        let privacy = self.section == Section::Privacy
+            || maskable(self.text_of(&["kind"]))
+            || !self.rules().is_empty();
         for section in Section::ALL {
+            if section == Section::Privacy && !privacy {
+                continue;
+            }
             let label = match section {
                 Section::General => t(cx, studio::PROJECT_CONNECTION_DIALOG_TAB_GENERAL_LABEL, &[]),
                 Section::Advanced => t(cx, common::ADVANCED_LABEL, &[]),

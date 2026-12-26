@@ -8,8 +8,7 @@ use gpui::{
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
-use super::quiet::single_line;
-use super::{MenuAt, Press, clipped, focus_for, measured, pressable};
+use super::{MenuAt, Press, clipped, clipped_tip, focus_for, measured, pressable};
 use crate::icon::icon;
 use crate::mark::{mark, text};
 use crate::scale::{IconSize, Space};
@@ -71,15 +70,14 @@ impl RenderOnce for ErrorChip {
     }
 }
 
-/// The error at the end of a row that has nothing behind it.
-pub fn row_error(message: impl Into<SharedString>) -> Div {
+/// The error at the end of a row that has nothing behind it. A cut one shows whole on hover.
+pub fn row_error(id: impl Into<SharedString>, message: impl Into<SharedString>) -> Div {
     div()
         .flex_1()
         .min_w_0()
-        .truncate()
         .text_right()
         .text_color(colours::ERROR.hsla())
-        .child(text(single_line(message.into())))
+        .child(clipped_tip(id, message))
 }
 
 /// The whole text of an error, wrapped, in the data font.

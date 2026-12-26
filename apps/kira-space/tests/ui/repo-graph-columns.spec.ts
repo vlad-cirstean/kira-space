@@ -95,6 +95,18 @@ test('the date column fits its widest rendering', async ({ relaunch }) => {
   const size = await scroll(date).read();
   expect(size.clientWidth).toBeGreaterThan(0);
   expect(size.width).toBeLessThanOrEqual(size.clientWidth);
+
+  // Dragged as narrow as it goes, it still holds the date.
+  const handle = await page.getByRole('separator', { name: 'Resize date column' }).boundingBox();
+  if (!handle) throw new Error('no date handle');
+  const y = handle.y + handle.height / 2;
+  await page.mouse.move(handle.x + handle.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 300, y, { steps: 6 });
+  await page.mouse.up();
+  const narrowed = await scroll(date).read();
+  expect(narrowed.clientWidth).toBeLessThan(size.clientWidth);
+  expect(narrowed.clientWidth).toBeGreaterThan(80);
 });
 
 test('a decorated row is a plain row plus the badge line, and each graph node sits on its subject line', async ({
@@ -163,6 +175,10 @@ test('a tag badge is a filled Studio Badge with a matching icon', async ({ relau
   const icon = await uiStyle(badge.locator('[data-testid="badge-icon"]'), 'color');
   expect(background).not.toMatch(/^(rgba\(0,\s*0,\s*0,\s*0\)|transparent)$/);
   expect(icon).toBe(color);
+
+  // Hovering a ref badge says its whole name.
+  await row(page, 1).locator('[data-testid="badge-tag"]').hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText('v1');
 });
 
 test('one click opens the detail pane, a second on the same row closes it', async ({
@@ -312,4 +328,25 @@ test('a row that grows after first paint pushes every row below it down, with no
   for (let i = 1; i < rows.length; i++) {
     expect(rows[i].top).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
   }
+});
+
+test('a narrow view lays the detail pane over the graph, closed by a press beside it', async ({
+  relaunch,
+}) => {
+  const page = await bootGrid(relaunch, ONE);
+  await page.setViewportSize({ width: 700, height: 800 });
+  const cell = row(page, 0).locator(part('grid-cell-message'));
+  const width = async () => (await page.locator(grid).boundingBox())?.width ?? 0;
+  await expect.poll(width).toBeLessThan(600);
+  const whole = await width();
+
+  await cell.click();
+  const detail = page.locator('[data-testid="detail-region"]');
+  await expect(detail).toBeVisible();
+  expect(await width()).toBe(whole);
+
+  const beside = await page.locator(grid).boundingBox();
+  if (!beside) throw new Error('no grid');
+  await page.mouse.click(beside.x + 10, beside.y + beside.height - 10);
+  await expect(detail).toHaveCount(0);
 });

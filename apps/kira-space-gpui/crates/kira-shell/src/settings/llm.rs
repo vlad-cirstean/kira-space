@@ -1,6 +1,7 @@
 //! Every LLM prompt the app sends, by area. Edits stay drafts until the dialog's Save.
 
 use crate::field_error;
+use kira_query::query::Answer as _;
 use kira_ui::column;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
@@ -691,7 +692,7 @@ impl LlmPane {
         for argument in arguments {
             self.follow(argument, cx);
         }
-        let names = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
+        let names = agent_names(self.info.data(cx), cx);
         let description = if view.purpose_key.is_empty() {
             let key = format!("llmPrompts.kind.{}.description", view.kind.0);
             by_key(&key, &names, cx)

@@ -8,7 +8,7 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
-use kira_ui::panel::{GripKey, resize_grip};
+use kira_ui::panel::{GripKey, GripPaint, drag_fill, resize_grip};
 use kira_ui::scale::{
     GRAPH_KEY_STEP, GRAPH_MAX_COLUMN, GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, Space,
 };
@@ -84,7 +84,8 @@ impl RepoGraphView {
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let floor = match column {
             Column::Graph => graph_width(0.0, lanes, true),
-            Column::Author | Column::Date => GRAPH_MIN_COLUMN,
+            Column::Author => GRAPH_MIN_COLUMN,
+            Column::Date => self.date_floor,
         };
         let others = fit.graph + fit.author + fit.date - column.drawn(fit);
         let limit =
@@ -144,7 +145,7 @@ impl RepoGraphView {
         let hit = Space::S4.px();
         let view = cx.weak_entity();
         let handle = resize_grip(
-            Axis::Horizontal,
+            (Axis::Horizontal, GripPaint::Line),
             ("column-resize", column.index()),
             t(app, label, &[]),
             focus,
@@ -170,7 +171,9 @@ impl RepoGraphView {
             div()
                 .w(Space::S1.px())
                 .h_full()
-                .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
+                .group_hover("column-resize", |s| s.bg(colours::RESIZE_HOVER.hsla()))
+                .relative()
+                .child(drag_fill(focus)),
         )
         .group("column-resize");
         let (floor, limit) = self.column_range(column, app);

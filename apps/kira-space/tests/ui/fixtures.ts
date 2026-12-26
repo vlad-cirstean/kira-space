@@ -143,7 +143,6 @@ export {
   domClick,
   fileIcon,
   insideAt,
-  parentElement,
   screenshot,
   stampNode,
   storedItem,

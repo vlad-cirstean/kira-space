@@ -5,7 +5,7 @@ use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    AnyElement, App, Axis, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, div, px,
 };
@@ -635,6 +635,17 @@ impl FindLabels {
     }
 }
 
+/// The band a find bar's row stands in; a replace row under it takes the same.
+pub fn find_row() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::BAR_H))
+        .px(px(lengths::S_4))
+        .bg(colours::BG_ELEVATED.hsla())
+}
+
 /// The input state is the caller's, so it can read the query and set focus on open.
 pub fn find_bar(
     testid: impl Into<SharedString>,
@@ -782,13 +793,7 @@ impl RenderOnce for FindBar {
         });
         mark(
             format!("{id}-bar"),
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
-                .h(px(lengths::BAR_H))
-                .px(px(lengths::S_4))
-                .bg(colours::BG_ELEVATED.hsla())
+            find_row()
                 .capture_key_down(close_key)
                 .child(
                     div()

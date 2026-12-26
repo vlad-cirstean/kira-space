@@ -59,6 +59,21 @@ pub fn pressable(
     })
 }
 
+/// A press on a part of a pressable row, by pointer only: the row sees neither the button nor the
+/// click.
+pub fn inner_press(
+    id: impl Into<ElementId>,
+    on_press: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            on_press(window, cx);
+        })
+}
+
 /// `child` in a box of its own, that box written to `held` as drawn: where a menu opened under it
 /// goes.
 pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div {
@@ -73,6 +88,16 @@ pub fn bounds_probe(held: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
         .top_0()
         .left_0()
         .size_full()
+}
+
+/// A press handed the bounds of the pressed box, so what it opens hangs under it however the press
+/// came: never the pointer, which a key press leaves anywhere. The box writes `drawn`, through
+/// [`measured`] or [`bounds_probe`].
+pub fn press_at(
+    drawn: Rc<Cell<Bounds<Pixels>>>,
+    press: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+) -> Press {
+    Rc::new(move |window, cx| press(drawn.get(), window, cx))
 }
 
 /// A value shown as quiet data text that a press turns into its editor.

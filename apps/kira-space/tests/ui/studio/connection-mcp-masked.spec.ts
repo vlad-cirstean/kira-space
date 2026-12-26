@@ -58,7 +58,7 @@ test('Same as read unsets a stored value', async ({ relaunch }) => {
 });
 
 test('a kind without structured browse disables the row and says why', async ({ relaunch }) => {
-  const { page } = await openTab(relaunch, 'mongodb', { enabled: true });
+  const { page } = await openTab(relaunch, 'redis', { enabled: true });
   for (const v of ['inherit', 'deny', 'allow', 'prompt']) {
     await expect(masked(page, v)).toBeDisabled();
   }
@@ -66,6 +66,7 @@ test('a kind without structured browse disables the row and says why', async ({ 
     'no structured browse',
   );
   await expect(page.locator('[data-testid="connection-mcp-masked-enforce"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="connection-tab-privacy"]')).toHaveCount(0);
 });
 
 test('the enforcement lines state who enforces, what a violation does and the limits', async ({
@@ -89,7 +90,7 @@ test('the review section gets a masked row, disabled on a kind without browse', 
   await expect(
     first.page.locator('[data-testid="connection-mcp-review-masked-send"]'),
   ).toBeEnabled();
-  const second = await openTab(relaunch, 'mongodb', { enabled: true });
+  const second = await openTab(relaunch, 'redis', { enabled: true });
   await expect(
     second.page.locator('[data-testid="connection-mcp-review-masked-send"]'),
   ).toBeDisabled();

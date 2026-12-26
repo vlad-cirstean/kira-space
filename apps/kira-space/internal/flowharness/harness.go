@@ -49,6 +49,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
+	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -60,7 +61,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 var dbMcpPortRe = regexp.MustCompile(`:(\d+)/mcp`)
@@ -532,7 +532,7 @@ func (a *App) Quit(t testing.TB) {
 	a.stop()
 	svcs := a.W.Bound()
 	for i := len(svcs) - 1; i >= 0; i-- {
-		if s, ok := svcs[i].Instance().(application.ServiceShutdown); ok {
+		if s, ok := svcs[i].Instance().(boundmethods.Shutdowner); ok {
 			if err := s.ServiceShutdown(); err != nil {
 				t.Errorf("ServiceShutdown: %v", err)
 			}

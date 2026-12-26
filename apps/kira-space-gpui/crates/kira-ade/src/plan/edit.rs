@@ -170,8 +170,8 @@ impl PlanView {
         let button = action_button("ade-card-est")
             .focus_key(format!("ade-card-est-{task_id}"))
             .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.open_estimate(task_id.clone(), Some(at), window, cx);
                 });

@@ -128,6 +128,8 @@ impl GridView {
                         from: event.position.x,
                         width: grid.widths[column],
                     });
+                    // The next paint follows the pointer over the window.
+                    cx.notify();
                 }),
             );
         let select = div()

@@ -93,7 +93,7 @@ impl RunView {
         let smart = run.kind == "smart";
         let mut header = detail_header("script-run-header", run.script_name.clone());
         if smart {
-            header = header.leading(smart_badge());
+            header = header.leading(smart_badge(cx));
         }
         header = header
             .meta(status_mark(run, cx))

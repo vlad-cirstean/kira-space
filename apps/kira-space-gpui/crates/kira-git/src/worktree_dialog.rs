@@ -66,10 +66,16 @@ impl WorktreeDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let path = cx.new(|cx| InputState::new(window, cx));
+        let path_example = t(cx, git::DIALOG_WORKTREE_PATH_EXAMPLE, &[]);
+        let path = cx.new(|cx| InputState::new(window, cx).placeholder(path_example));
         let branch = seed.branch;
         let typed_branch = branch.clone();
-        let name = cx.new(|cx| InputState::new(window, cx).default_value(typed_branch));
+        let name_example = t(cx, git::DIALOG_WORKTREE_NEW_BRANCH_EXAMPLE, &[]);
+        let name = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(typed_branch)
+                .placeholder(name_example)
+        });
         let start_point = seed.start_point.unwrap_or_else(|| {
             session
                 .read(cx)

@@ -6,7 +6,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::client::CallError;
 use kira_query::error::error_text;
-use kira_ui::controls::{ActionButton, ButtonVariant, action_button, tool_button};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button, clipped_tip, tool_button};
 use kira_ui::list::list_row;
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::text;
@@ -270,7 +270,9 @@ fn recent_row<H: HistoryHost>(
     let (filter, sort) = (entry.r#where.clone(), entry.order_by.clone());
     let none = say(studio::FILTER_HISTORY_NO_FILTER_LABEL, cx);
     let label = summary(filter.as_deref(), sort.as_ref()).unwrap_or_else(|| none.to_string());
+    let words = clipped_tip(format!("history-entry-words:{at}"), label.clone());
     list_row("history-entry", label)
+        .body(words)
         .focus_key(format!("history-entry:{at}"))
         .on_press(move |window, cx| {
             let (filter, sort) = (filter.clone(), sort.clone());
@@ -279,17 +281,15 @@ fn recent_row<H: HistoryHost>(
         .into_any_element()
 }
 
-/// The button that opens the popover, at the pointer.
+/// The button that opens the popover under itself.
 pub(crate) fn history_button<H: HistoryHost>(
     id: &'static str,
     cx: &mut Context<H>,
 ) -> ActionButton {
     let open = cx.entity();
     let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
-    tool_button(id, "history", label).on_press(move |window, cx| {
-        open.update(cx, |view, cx| {
-            view.open_history(window.mouse_position(), cx)
-        });
+    tool_button(id, "history", label).on_press_at(move |drawn, _, cx| {
+        open.update(cx, |view, cx| view.open_history(drawn.bottom_left(), cx));
     })
 }
 

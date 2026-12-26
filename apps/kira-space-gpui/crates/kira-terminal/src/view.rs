@@ -1,7 +1,6 @@
 //! The view of one tab's terminal: a snapshot of the model per frame drawn by one canvas, input
 //! turned into bytes, links with their hint and menu, and the footer of an ended process.
 
-use std::sync::Once;
 use std::time::Duration;
 
 use alacritty_terminal::event::WindowSize;
@@ -13,11 +12,11 @@ use alacritty_terminal::term::{TermMode, point_to_viewport, viewport_to_point};
 use alacritty_terminal::vte::ansi::CursorShape;
 use gpui::{
     App, AppContext as _, BorderStyle, Bounds, ClipboardItem, Context, Entity, FocusHandle,
-    FontStyle, FontWeight, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
-    Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, NoAction,
-    ParentElement as _, Pixels, Point, Render, Rgba, ScrollEvent, SharedString,
-    StatefulInteractiveElement as _, StrikethroughStyle, Styled as _, Subscription, TextAlign,
-    TextRun, UnderlineStyle, Window, canvas, div, fill, font, outline, point, px, size,
+    FontStyle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement as _, Pixels, Point,
+    Render, Rgba, ScrollEvent, SharedString, StatefulInteractiveElement as _, StrikethroughStyle,
+    Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window, canvas, div, fill, font,
+    outline, point, px, size,
 };
 use gpui_component::input::{Copy, Paste};
 use kira_core::settings::SettingsStore;
@@ -55,17 +54,6 @@ const SCOPE: &str = "terminal";
 /// The web renderer's paste filter: an embedded bracketed-paste end marker would run the rest.
 fn is_pasted_control(c: char) -> bool {
     matches!(c, '\0'..='\x08' | '\x0b' | '\x0c' | '\x0e'..='\x1f' | '\x7f')
-}
-
-/// The window root moves focus on Tab; a terminal needs the key.
-fn bind_keys(cx: &mut App) {
-    static BOUND: Once = Once::new();
-    BOUND.call_once(|| {
-        cx.bind_keys([
-            KeyBinding::new("tab", NoAction {}, Some("Terminal")),
-            KeyBinding::new("shift-tab", NoAction {}, Some("Terminal")),
-        ]);
-    });
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -218,7 +206,8 @@ pub struct TerminalView {
 
 impl TerminalView {
     pub fn new(tab_id: impl Into<SharedString>, cx: &mut App) -> Entity<Self> {
-        bind_keys(cx);
+        // A terminal needs the key itself.
+        kira_core::shortcuts::claim_tab(cx, "Terminal");
         let tab_id = tab_id.into();
         let store = TerminalStore::shared(cx);
         cx.new(|cx| {

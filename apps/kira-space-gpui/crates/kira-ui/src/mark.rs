@@ -451,7 +451,8 @@ impl Text {
         }
     }
 
-    fn styled(&self) -> StyledText {
+    /// The same glyphs as an element that states nothing to a spec, to measure the text by.
+    pub(crate) fn styled(&self) -> StyledText {
         let shown = self.drawn();
         let data = self.data.iter().map(|r| (r.clone(), DATA_FONT.into()));
         StyledText::new(shown)

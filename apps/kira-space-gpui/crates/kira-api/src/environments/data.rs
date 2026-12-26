@@ -9,7 +9,7 @@ use gpui::{App, Context, Subscription};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
 use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::environments::matrix::{Matrix, Owner};
 use kira_wire::agentapi::EnvView;
 use kira_wire::bridge::{
@@ -63,18 +63,15 @@ struct Inputs {
 
 impl EnvData {
     pub(crate) fn new<V: 'static>(cx: &mut Context<V>) -> Self {
-        let environments = Key::new(ENVIRONMENTS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
-        let collections = Key::new(COLLECTIONS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
-        let config = Key::new(API_CONFIG_SERVICE_VIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
-        let access = Key::new(ENVIRONMENTS_SERVICE_AGENT_ACCESS, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let environments = Query::open(ENVIRONMENTS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
+        let collections = Query::open(COLLECTIONS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
+        let config = Query::open(API_CONFIG_SERVICE_VIEW, &[(); 0], Keep::WhileOpen, cx);
+        let access = Query::open(
+            ENVIRONMENTS_SERVICE_AGENT_ACCESS,
+            &[(); 0],
+            Keep::WhileOpen,
+            cx,
+        );
         let mut subscriptions: Vec<Subscription> = follow(cx).into();
         subscriptions.extend(environments.as_ref().map(|q| q.observe(cx)));
         subscriptions.extend(collections.as_ref().map(|q| q.observe(cx)));
@@ -92,23 +89,18 @@ impl EnvData {
     }
 
     pub(crate) fn environments<'a>(&'a self, cx: &'a App) -> &'a [Environment] {
-        self.environments
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
-            .map_or(&[], Vec::as_slice)
+        self.environments.data(cx).map_or(&[], Vec::as_slice)
     }
 
     pub(crate) fn collections<'a>(&'a self, cx: &'a App) -> &'a [CollectionSummary] {
         self.collections
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .map_or(&[], |tree| tree.collections.as_slice())
     }
 
     pub(crate) fn items<'a>(&'a self, cx: &'a App) -> &'a [CollectionItem] {
         self.collections
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .map_or(&[], |tree| tree.items.as_slice())
     }
 
@@ -124,7 +116,7 @@ impl EnvData {
     }
 
     pub(crate) fn config<'a>(&'a self, cx: &'a App) -> Option<&'a ApiConfigView> {
-        self.config.as_ref().and_then(|q| q.state(cx).data)
+        self.config.data(cx)
     }
 
     /// The default collection: the picked one, else the first.
@@ -204,7 +196,7 @@ impl EnvData {
     }
 
     fn access<'a>(&'a self, cx: &'a App) -> Option<&'a Vec<EnvView>> {
-        self.access.as_ref().and_then(|q| q.state(cx).data)
+        self.access.data(cx)
     }
 
     fn unchanged(&self, inputs: &Inputs, picked: &str, cx: &App) -> bool {

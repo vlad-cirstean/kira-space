@@ -9,6 +9,7 @@ use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::log;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_query::query::Answer as _;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
@@ -194,11 +195,7 @@ impl AgentPane {
 
     /// Keeps the select's rows and its pick in step with the list and the draft.
     fn sync_providers(&mut self, chosen: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let entries = self
-            .list
-            .as_ref()
-            .and_then(|q| q.state(cx).data.cloned())
-            .unwrap_or_default();
+        let entries = self.list.data(cx).cloned().unwrap_or_default();
         let ids: Vec<(String, bool)> = entries
             .iter()
             .map(|e| (e.id.clone(), e.available || e.id == chosen))
@@ -242,7 +239,7 @@ impl AgentPane {
     ) -> AnyElement {
         let on = (leaf.get)(current);
         let at_default = on == (leaf.get)(&default_settings().agent);
-        let params = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
+        let params = agent_names(self.info.data(cx), cx);
         let label = t(cx, leaf.label, &params);
         let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
             this.write(cx, |p| (leaf.set)(p, on))
@@ -321,7 +318,7 @@ impl AgentPane {
 impl Render for AgentPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let current = merged(&SettingsStore::get(cx), &self.draft.read(cx).patch).agent;
-        let info = self.info.as_ref().and_then(|q| q.state(cx).data.cloned());
+        let info = self.info.data(cx).cloned();
         let hooks = info.as_ref().is_some_and(|i| i.hooks);
         let usage = info.as_ref().is_some_and(|i| i.usage);
         let provider = self.provider(&current.provider, window, cx);

@@ -10,8 +10,7 @@ use kira_core::view::config_secrets::{
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 
 use super::data::refresh;
@@ -23,9 +22,12 @@ pub(super) struct SecretsSection {
 
 impl SecretsSection {
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        let config = Key::new(bridge::API_CONFIG_SERVICE_VIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let config = Query::open(
+            bridge::API_CONFIG_SERVICE_VIEW,
+            &[(); 0],
+            Keep::WhileOpen,
+            cx,
+        );
         if let Some(config) = &config {
             config.observe(cx).detach();
         }
@@ -38,7 +40,7 @@ impl SecretsSection {
     /// A name in both namespaces lists twice; the first one acts, the other follows once it is
     /// gone.
     fn owner_of(&self, name: &str, cx: &gpui::App) -> String {
-        let view = self.config.as_ref().and_then(|q| q.state(cx).data);
+        let view = self.config.data(cx);
         view.into_iter()
             .flat_map(|view| &view.secrets)
             .find(|s| !s.referenced && s.name == name)
@@ -106,7 +108,7 @@ impl SecretsSection {
 
 impl Render for SecretsSection {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = self.config.as_ref().and_then(|q| q.state(cx).data);
+        let view = self.config.data(cx);
         let list = view.map_or_else(SecretList::default, |view| SecretList {
             rows: view
                 .secrets

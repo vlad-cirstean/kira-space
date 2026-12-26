@@ -17,7 +17,7 @@ use kira_ui::{KiraStyle as _, TextSize, mark, text};
 use crate::clipboard::columns_to_tsv;
 use crate::layout::{self, ScrollTop};
 use crate::selection::{Pos, Selection};
-use crate::{GridEvent, RowSource, scrollbar};
+use crate::{GridEvent, RowSource, drag, scrollbar};
 
 pub(crate) const GUTTER: f64 = 56.0;
 /// Advance of one mono character per point of font size.
@@ -83,6 +83,9 @@ pub struct GridView {
     pub(crate) left: f64,
     /// Of the body, as last painted.
     pub(crate) size: (f64, f64),
+    /// Of the body's top left corner in the window, as last painted.
+    pub(crate) origin: (f64, f64),
+    pub(crate) selecting: Option<drag::Selecting>,
     /// The row last scrolled into view, until the user scrolls away.
     pub(crate) revealed: Option<u64>,
     pub(crate) selection: Selection,
@@ -105,6 +108,8 @@ impl EventEmitter<GridEvent> for GridView {}
 pub(crate) fn row_height() -> f64 {
     f64::from(f32::from(kira_ui::style::row_height()))
 }
+
+const CONTEXT: &str = "DataGrid";
 
 /// The widths a source gets before the user drags any: measured, then floored by their headers.
 pub fn natural_widths(source: &dyn RowSource) -> Vec<f64> {
@@ -193,6 +198,8 @@ impl GridView {
             top: ScrollTop::default(),
             left: 0.0,
             size: (0.0, 0.0),
+            origin: (0.0, 0.0),
+            selecting: None,
             revealed: None,
             selection: Selection::None,
             resize: None,
@@ -260,6 +267,17 @@ impl GridView {
         }
         floor_headers(&mut self.widths, source.as_ref());
         self.source = source;
+        let rows = self.source.row_count();
+        let columns = self.source.columns().len();
+        if self.selection.rows(rows).last().is_some_and(|&r| r >= rows)
+            || self
+                .selection
+                .columns(columns)
+                .last()
+                .is_some_and(|&c| c >= columns)
+        {
+            self.selection = Selection::None;
+        }
         cx.notify();
     }
 
@@ -438,11 +456,16 @@ impl GridView {
         cx.notify();
     }
 
-    fn reveal(&mut self, at: Pos, cx: &mut Context<Self>) {
-        self.revealed = Some(at.row);
-        let rows = self.source.row_count();
-        self.top = self.top.revealing(at.row, rows, row_height(), self.size.1);
+    pub(crate) fn reveal(&mut self, at: Pos, cx: &mut Context<Self>) {
+        self.reveal_row(at.row, cx);
         self.left = layout::reveal_column(&self.widths, at.column, self.left, self.body_width());
+    }
+
+    /// Scrolls up or down to a row, leaving the columns where they are.
+    pub(crate) fn reveal_row(&mut self, row: u64, cx: &mut Context<Self>) {
+        self.revealed = Some(row);
+        let rows = self.source.row_count();
+        self.top = self.top.revealing(row, rows, row_height(), self.size.1);
         cx.notify();
     }
 
@@ -505,7 +528,8 @@ impl GridView {
                 });
                 return true;
             }
-            "d" if command && !self.selection.is_empty() => {
+            // Row selection only: it names unambiguous rows.
+            "d" if command && matches!(self.selection, Selection::Rows { .. }) => {
                 cx.emit(GridEvent::DuplicateRows);
                 return true;
             }
@@ -523,6 +547,9 @@ impl GridView {
                 return true;
             }
             _ => {}
+        }
+        if key == "tab" && !command {
+            return self.step_cell(shift, cx);
         }
         let page = ((self.size.1 / row_height()).floor() as u64).max(1);
         let Some(from) = self.selection.head() else {
@@ -564,6 +591,39 @@ impl GridView {
         true
     }
 
+    /// Tab's step, Shift+Tab's when `back`: along the row, then through the next gutter, which
+    /// selects that row. False at either end of the grid.
+    pub fn step_cell(&mut self, back: bool, cx: &mut Context<Self>) -> bool {
+        let rows = self.source.row_count();
+        let columns = self.source.columns().len();
+        let Some(head) = self.selection.head().filter(|_| columns > 0) else {
+            return false;
+        };
+        // `None` is the row's gutter.
+        let column = match self.selection {
+            Selection::Rows { .. } => None,
+            _ => Some(head.column),
+        };
+        let to = match (column, back) {
+            (None, false) => (head.row, Some(0)),
+            (Some(c), false) if c + 1 < columns => (head.row, Some(c + 1)),
+            (Some(_), false) if head.row + 1 < rows => (head.row + 1, None),
+            (Some(0), true) => (head.row, None),
+            (Some(c), true) => (head.row, Some(c - 1)),
+            (None, true) if head.row > 0 => (head.row - 1, Some(columns - 1)),
+            _ => return false,
+        };
+        let (row, column) = to;
+        let next = match column {
+            Some(column) => Selection::cell(Pos { row, column }),
+            None => Selection::None.click_row(row, false, false),
+        };
+        self.select(next, cx);
+        let column = column.unwrap_or(0);
+        self.reveal(Pos { row, column }, cx);
+        true
+    }
+
     pub(crate) fn press_cell(&mut self, at: Pos, event: &MouseDownEvent, cx: &mut Context<Self>) {
         match event.button {
             MouseButton::Right => {
@@ -579,6 +639,7 @@ impl GridView {
             _ => {
                 let next = self.selection.move_to(at, event.modifiers.shift);
                 self.select(next, cx);
+                self.start_selecting(event.position, cx);
                 if event.click_count == 2 {
                     cx.emit(GridEvent::Activate {
                         row: at.row,
@@ -593,6 +654,7 @@ impl GridView {
         if self.resize.take().is_some() {
             cx.emit(GridEvent::Resized);
         }
+        self.selecting = None;
         self.thumb = None;
         if let Some(drag) = self.drag.take()
             && drag.moved
@@ -609,7 +671,11 @@ impl GridView {
 
     pub(crate) fn moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         if event.pressed_button != Some(MouseButton::Left) {
-            self.resize = None;
+            // The release was missed: the width on screen is still the one to keep.
+            if self.resize.take().is_some() {
+                cx.emit(GridEvent::Resized);
+            }
+            self.selecting = None;
             self.drag = None;
             self.thumb = None;
             return;
@@ -623,6 +689,7 @@ impl GridView {
             self.drag_thumb(event.position, cx);
             return;
         }
+        self.drag_selection(event.position, cx);
         let Some(resize) = self.resize else {
             return;
         };
@@ -659,6 +726,8 @@ impl Render for GridView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_font_size();
         self.follow_density();
+        // The grid steps cells with Tab.
+        kira_core::shortcuts::claim_tab(cx, CONTEXT);
         let focus = self.focus_handle(cx);
         let rows = self.source.row_count();
         let height = row_height();
@@ -688,7 +757,12 @@ impl Render for GridView {
                     f64::from(f32::from(bounds.size.width)),
                     f64::from(f32::from(bounds.size.height)),
                 );
+                let origin = (
+                    f64::from(f32::from(bounds.origin.x)),
+                    f64::from(f32::from(bounds.origin.y)),
+                );
                 grid.update(cx, |grid, cx| {
+                    grid.origin = origin;
                     if grid.size != size {
                         let shorter = size.1 < grid.size.1;
                         grid.size = size;
@@ -703,7 +777,9 @@ impl Render for GridView {
             },
             {
                 let grid = cx.entity().downgrade();
-                let held = self.thumb.is_some();
+                // A drag keeps its pointer and release outside the grid.
+                let held =
+                    self.thumb.is_some() || self.resize.is_some() || self.selecting.is_some();
                 move |_, (), window, _| {
                     if held {
                         scrollbar::follow(grid, window);
@@ -725,9 +801,18 @@ impl Render for GridView {
             .min_h_0()
             .overflow_hidden()
             .track_focus(&focus)
-            .on_key_down(cx.listener(|grid, event: &KeyDownEvent, _, cx| {
+            .key_context(CONTEXT)
+            .on_key_down(cx.listener(|grid, event: &KeyDownEvent, window, cx| {
+                let tab = event.keystroke.key == "tab" && grid.editor.is_none();
                 if grid.key(event, cx) {
                     cx.stop_propagation();
+                } else if tab {
+                    // Past either end, Tab leaves the grid.
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
                 }
             }))
             .on_scroll(cx.listener(move |grid, event: &ScrollEvent, _, cx| {
@@ -799,6 +884,18 @@ impl GridView {
 }
 
 #[cfg(test)]
+pub(crate) fn test_columns(names: [&str; 2]) -> Vec<crate::GridColumn> {
+    names
+        .map(|name| crate::GridColumn {
+            key: name.to_owned().into(),
+            title: name.to_owned().into(),
+            type_name: "int4".into(),
+            tip: Default::default(),
+        })
+        .to_vec()
+}
+
+#[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
 
@@ -828,13 +925,8 @@ mod tests {
     /// A larger Appearance font widens measured columns and keeps the dragged one.
     #[gpui::test]
     fn a_font_change_measures_again(cx: &mut TestAppContext) {
-        let columns = ["a_long_column_name", "another_long_column"].map(|name| GridColumn {
-            key: name.into(),
-            title: name.into(),
-            type_name: "int4".into(),
-            tip: Default::default(),
-        });
-        let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));
+        let columns = test_columns(["a_long_column_name", "another_long_column"]);
+        let mut grid = GridView::new(Rc::new(Million(columns.clone())));
         grid.restore_widths([(columns[1].key.clone(), 500.0)].into());
         grid.follow_font_size();
         let before = grid.widths.clone();
@@ -848,14 +940,9 @@ mod tests {
     /// Keys reach the far end of a large source, and the view follows the cursor there.
     #[gpui::test]
     fn keys_move_the_selection_and_the_view(cx: &mut TestAppContext) {
-        let columns = ["a", "b"].map(|name| GridColumn {
-            key: name.into(),
-            title: name.into(),
-            type_name: "int4".into(),
-            tip: Default::default(),
-        });
+        let columns = test_columns(["a", "b"]);
         let (grid, cx) = cx.add_window_view(|window, cx| {
-            let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));
+            let mut grid = GridView::new(Rc::new(Million(columns.clone())));
             grid.take_focus(window, cx);
             grid
         });

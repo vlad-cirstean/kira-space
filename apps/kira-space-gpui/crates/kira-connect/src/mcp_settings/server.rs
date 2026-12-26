@@ -12,8 +12,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, format};
 use kira_query::client::{self, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
@@ -109,9 +108,7 @@ impl ServerPane {
             acting: AsyncAction::default(),
             _subscriptions: vec![SettingsStore::observe(cx)],
         };
-        pane.agent = Key::new(AGENT_SERVICE_INFO, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        pane.agent = Query::open(AGENT_SERVICE_INFO, &[(); 0], Keep::Idle, cx);
         let followed = pane.agent.as_ref().map(|q| q.observe(cx));
         pane._subscriptions.extend(followed);
         pane.reading.run(
@@ -211,7 +208,7 @@ impl ServerPane {
     }
 
     fn product(&self, cx: &App) -> Arg {
-        let info = self.agent.as_ref().and_then(|q| q.state(cx).data);
+        let info = self.agent.data(cx);
         match info {
             Some(info) => info.product_label.clone().into(),
             None => t(cx, common::ORIGIN_AGENT_LABEL, &[]).into(),

@@ -309,6 +309,13 @@ func TestPostgres_Describe(t *testing.T) {
 	if len(meta.PrimaryKey) == 0 {
 		t.Error("expected a primary key")
 	}
+	// The path's kind is the caller's claim; Describe answers with the catalog's.
+	for name, want := range map[string]string{"order_summary": "view", "customer_totals": "matview"} {
+		got, err := a.Describe(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", name)), adapters.NewOpCtx("op-5v"))
+		if err != nil || got.Kind != want {
+			t.Errorf("%s named as a table: kind = %q, err = %v, want %s", name, got.Kind, err, want)
+		}
+	}
 }
 
 // TestPostgres_SchemaColumns checks one round trip returns every relation's columns, as Describe.

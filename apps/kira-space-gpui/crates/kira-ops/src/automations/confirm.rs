@@ -421,7 +421,7 @@ impl Render for ScheduleConfirm {
         );
         let mut due = row(Space::S2);
         if script.as_ref().is_some_and(|s| s.kind == "smart") {
-            due = due.child(smart_badge());
+            due = due.child(smart_badge(cx));
         }
         let due = due.child(mark(
             "schedule-confirm-due",

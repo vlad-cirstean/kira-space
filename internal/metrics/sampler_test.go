@@ -292,6 +292,15 @@ func TestGroupProcesses(t *testing.T) {
 			wantAgents: []int32{50, 51},
 		},
 		{
+			// The bundle's two executables are App by their path, with no helper needle.
+			name: "bundle shell and backend are app",
+			entries: []procEntry{
+				{pid: 45, ppid: 1, exe: "/Applications/Kira Space.app/Contents/MacOS/Kira Space"},
+				{pid: 46, ppid: 45, exe: "/Applications/Kira Space.app/Contents/MacOS/kira-backend"},
+			},
+			wantApp: []int32{45, 46},
+		},
+		{
 			name: "script tree at depth 2",
 			entries: []procEntry{
 				{pid: 60, ppid: 1, exe: "/bin/sh"}, {pid: 61, ppid: 60, exe: "/bin/sleep"}, {pid: 62, ppid: 61, exe: "/bin/x"},

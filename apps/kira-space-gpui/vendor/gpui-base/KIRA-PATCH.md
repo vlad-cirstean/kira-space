@@ -1,4 +1,4 @@
-gpui-base 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for three changes. `tests/`, `benches/` and the
+gpui-base 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for four changes. `tests/`, `benches/` and the
 `src/dock/fixtures` read only by its own unit tests are not copied.
 
 `src/input/base/element.rs`: the auto-grow field's measure callback does not wrap at a width of
@@ -11,3 +11,6 @@ moves the boundary to the pointer, so a press off the boundary changes the size 
 
 `src/resizable/panel.rs`: a move with the left button up ends the drag. Upstream waits for a mouse
 up, so a lost release left the divider following the pointer.
+
+`src/input/base/state.rs`: `cut` with nothing selected returns early. Upstream writes an empty
+string, which drops what the clipboard held.

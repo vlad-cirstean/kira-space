@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ConnectionFileModel } from '@shared/domain/connectionConfig';
+import { BROWSE_KINDS } from '@shared/domain/dbmcp';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -124,13 +125,16 @@ const LABEL = {
   yaml: () => t('common.yaml.label'),
 } as const satisfies Record<ConnectionSection, () => string>;
 
-const items = computed(() =>
-  SECTIONS.map((id) => ({
+// A kind without masking keeps the Privacy tab only while its file still holds rules.
+const items = computed(() => {
+  const m = draft.model.value;
+  const privacy = !m || BROWSE_KINDS.has(m.kind) || (m.masks?.length ?? 0) > 0;
+  return SECTIONS.filter((id) => id !== 'privacy' || privacy).map((id) => ({
     value: id,
     label: LABEL[id](),
     testid: `connection-tab-${id}`,
-  })),
-);
+  }));
+});
 
 const model = computed(() => draft.model.value);
 const savedSecret = (kind: 'password' | 'uri'): boolean => {

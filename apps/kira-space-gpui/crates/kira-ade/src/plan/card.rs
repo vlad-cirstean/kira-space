@@ -10,7 +10,8 @@ use gpui::{
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{MenuAt, RowMenu as _, double_press, hint};
+use kira_ui::controls::{MenuAt, RowMenu as _, bounds_probe, double_press, hint};
+use kira_ui::controls::{clipped_tip, hint_of};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
@@ -66,7 +67,12 @@ impl PlanView {
                 card.hue.bands().0.hsla()
             })
             .overflow_hidden()
-            .child(head)
+            .child(
+                div()
+                    .relative()
+                    .child(head)
+                    .child(bounds_probe(self.head_anchor(&task_id))),
+            )
             .children(said)
             .children(rows)
             .children(fold)
@@ -140,7 +146,10 @@ impl PlanView {
                     .flex_1()
                     .min_w_0()
                     .line_height(Leading::L14.px())
-                    .child(hint(card.meta.clone()).truncate()),
+                    .child(hint_of(clipped_tip(
+                        format!("ade-card-meta-{}", card.task_id),
+                        card.meta.clone(),
+                    ))),
             ))
             .child(mark(
                 "ade-head-chips",

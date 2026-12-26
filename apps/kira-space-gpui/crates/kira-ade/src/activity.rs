@@ -34,7 +34,9 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, badge, card, clamped,
     error_alert, inline_state, tool_button,
 };
-use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, section_heading, toggle_button};
+use kira_ui::forms::{
+    ToggleSize, ToggleSpec, ToggleVariant, section_heading, toggle_button, toggle_button_tipped,
+};
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{icon, mark, text};
@@ -636,6 +638,7 @@ impl PlanView {
                           glyph: &'static str,
                           label: String,
                           pressed: bool,
+                          tip: Option<String>,
                           cx: &mut Context<Self>| {
             let view = cx.weak_entity();
             let spec = ToggleSpec {
@@ -652,15 +655,20 @@ impl PlanView {
                     view.update(cx, |_, cx| cx.notify()).ok();
                 })),
             };
-            toggle_button(spec, window, cx).into_any_element()
+            match tip {
+                Some(tip) => toggle_button_tipped(spec, tip, window, cx).into_any_element(),
+                None => toggle_button(spec, window, cx).into_any_element(),
+            }
         };
         let label = t(cx, common::TIMELINE_LABEL, &[]);
+        let tip = keyed("space.ade.details.timeline.toggle.tooltip", cx);
         let timeline = toggle(
             "ade-details-timeline-toggle",
             TIMELINE_KEY,
             "history",
             label,
             shows_timeline,
+            Some(tip),
             cx,
         );
         let has_branches = self
@@ -675,6 +683,7 @@ impl PlanView {
                 "eye",
                 label,
                 pressed,
+                None,
                 cx,
             )
         });
@@ -688,12 +697,14 @@ impl PlanView {
             let pressed = Persisted::read::<bool>(DB_AUDIT_KEY, cx).unwrap_or(true);
             let args = [("count", kira_i18n::Arg::Count(total))];
             let label = keyed_with("space.ade.details.dbAudit.toggle.label", &args, cx);
+            let tip = keyed("space.ade.details.dbAudit.toggle.tooltip", cx);
             toggle(
                 "ade-details-dbaudit-toggle",
                 DB_AUDIT_KEY,
                 "database",
                 label,
                 pressed,
+                Some(tip),
                 cx,
             )
         });
@@ -1078,9 +1089,11 @@ impl PlanView {
         };
         if e.kind == "artifact" && !e.url.is_empty() {
             let url = e.url.clone();
+            let label = keyed("space.ade.details.openExternal.tooltip", cx);
             let button = action_button("ade-details-open")
                 .icon("link-external")
-                .name(keyed("space.ade.details.openExternal.tooltip", cx))
+                .name(label.clone())
+                .tooltip(kira_ui::overlay::tooltip_card(label))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::IconSm)
                 .on_press(move |_, cx| {

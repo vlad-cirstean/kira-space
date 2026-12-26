@@ -221,6 +221,7 @@ pub fn clipped_tip(id: impl Into<SharedString>, body: impl Into<SharedString>) -
     ClippedTip {
         id: id.into(),
         body: single_line(body.into()),
+        drawn: None,
     }
 }
 
@@ -228,6 +229,17 @@ pub fn clipped_tip(id: impl Into<SharedString>, body: impl Into<SharedString>) -
 pub struct ClippedTip {
     id: SharedString,
     body: SharedString,
+    drawn: Option<Text>,
+}
+
+impl ClippedTip {
+    /// Draws `words`, one line with its own highlights and marks, in place of the plain text. The
+    /// card still shows the plain `body`.
+    #[must_use]
+    pub fn drawn(mut self, words: Text) -> Self {
+        self.drawn = Some(words);
+        self
+    }
 }
 
 impl RenderOnce for ClippedTip {
@@ -236,6 +248,14 @@ impl RenderOnce for ClippedTip {
         let cut = window.use_keyed_state(id.clone(), cx, |_, _| false);
         let shown = *cut.read(cx);
         let tip = tooltip_of(tooltip_card(self.body.clone()));
+        let whole = match &self.drawn {
+            Some(words) => words.styled().into_any_element(),
+            None => self.body.clone().into_any_element(),
+        };
+        let seen = match self.drawn {
+            Some(words) => div().truncated(Truncate::End).child(words),
+            None => clipped(self.body),
+        };
         div()
             .relative()
             .min_w_0()
@@ -245,13 +265,13 @@ impl RenderOnce for ClippedTip {
                     matches!(&bounds[..], [seen, whole] if whole.size.width > seen.size.width);
                 keep_measured(&cut, now, cx);
             })
-            .child(clipped(self.body.clone()))
+            .child(seen)
             .child(
                 div()
                     .absolute()
                     .invisible()
                     .whitespace_nowrap()
-                    .child(self.body),
+                    .child(whole),
             )
             .id(id)
             .when(shown, |el| el.delayed_tooltip(tip))

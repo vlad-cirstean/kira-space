@@ -6,6 +6,8 @@
 //! border, height and focus colour. What gpui-component lacks is the input group: addons that focus
 //! the control on click and one focus colour for the whole box.
 
+use std::rc::Rc;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
@@ -15,7 +17,8 @@ use gpui::{
 use gpui_base::input::InputBaseState;
 use gpui_base::{Button, NumberInput};
 use gpui_component::input::{
-    Input, InputEvent, InputModeKind, InputState, Textarea, TextareaState,
+    IndentInline, Input, InputEvent, InputModeKind, InputState, OutdentInline, Textarea,
+    TextareaState,
 };
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
@@ -570,6 +573,19 @@ impl RenderOnce for FormInput {
 pub struct CellTextarea {
     testid: SharedString,
     state: Entity<TextareaState>,
+    on_tab: Option<Box<OnTab>>,
+}
+
+/// Told whether Shift was held.
+type OnTab = dyn Fn(&bool, &mut Window, &mut App);
+
+impl CellTextarea {
+    /// Takes Tab and Shift+Tab from the input, which would indent the value.
+    #[must_use]
+    pub fn on_tab(mut self, on_tab: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_tab = Some(Box::new(on_tab));
+        self
+    }
 }
 
 pub fn cell_textarea(
@@ -579,6 +595,7 @@ pub fn cell_textarea(
     CellTextarea {
         testid: testid.into(),
         state: state.clone(),
+        on_tab: None,
     }
 }
 
@@ -592,7 +609,24 @@ impl RenderOnce for CellTextarea {
         let field = mark(self.testid, div().size_full().child(field).child(drawn))
             .focus(&self.state.focus_handle(cx))
             .text_input(self.state.read(cx).value());
-        pair_wrapping(&self.state, field).h_full()
+        let field = pair_wrapping(&self.state, field).h_full();
+        let Some(on_tab) = self.on_tab else {
+            return field.into_any_element();
+        };
+        let on_tab: Rc<OnTab> = on_tab.into();
+        let back = on_tab.clone();
+        div()
+            .size_full()
+            .capture_action(move |_: &IndentInline, window, cx| {
+                cx.stop_propagation();
+                on_tab(&false, window, cx);
+            })
+            .capture_action(move |_: &OutdentInline, window, cx| {
+                cx.stop_propagation();
+                back(&true, window, cx);
+            })
+            .child(field)
+            .into_any_element()
     }
 }
 

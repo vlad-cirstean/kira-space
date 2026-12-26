@@ -27,8 +27,8 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, git, space};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
@@ -38,7 +38,6 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{PANE_GAP, SplitPane, pane_frame, split_panes};
 use kira_ui::tokens::colours;
 use kira_ui::tree::{TreeNode, tree};
-use kira_wire::Method;
 use kira_wire::adewire::BranchArgs;
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_TASK_FILE_OPEN_IN_EDITOR, ADE_TASK_SERVICE_TASK_FILE_REVEAL,
@@ -49,7 +48,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::codeworkspace::FileEntry;
 use kira_wire::filesearch::{FoundPath, FoundPaths};
-use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::search::{Search, SearchEvent};
@@ -60,16 +58,6 @@ use crate::review::sync::hinted;
 /// Wait after typing in the filter before walking the worktree.
 const SEARCH: Duration = Duration::from_millis(150);
 const WIDTH_KEY: &str = "kira.ade.files.paneWidth";
-
-fn query<A, R>(method: Method<(A,), R>, args: A, cx: &mut App) -> Option<Query<R>>
-where
-    A: Serialize + 'static,
-    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
-{
-    Key::new(method, &(args,))
-        .ok()
-        .map(|key| Query::new(&key, Keep::Idle, cx))
-}
 
 /// The nodes drawn and the groups open, rebuilt only when what they come from changes.
 struct Drawn {
@@ -114,16 +102,15 @@ impl TaskFiles {
     ) -> Self {
         let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
-        let status = query(
+        let status = Query::open(
             ADE_TASK_SERVICE_TASK_FILES_STATUS,
-            BranchArgs {
+            &(BranchArgs {
                 branch_id: branch_id.clone(),
-            },
+            },),
+            Keep::Idle,
             cx,
         );
-        let launchers = Key::new(ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, &[])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let launchers = Query::open(ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, &[], Keep::Idle, cx);
         let host_task = !host_id.is_empty();
         let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), window_key.clone(), host_task, cx));
         let search = cx.new(|cx| Search::new(branch_id.clone(), window_key, window, cx));
@@ -198,7 +185,7 @@ impl TaskFiles {
             branch_id: self.branch_id.clone(),
             dir: dir.clone(),
         };
-        let Some(read) = query(ADE_TASK_SERVICE_TASK_FILES, args, cx) else {
+        let Some(read) = Query::open(ADE_TASK_SERVICE_TASK_FILES, &(args,), Keep::Idle, cx) else {
             return;
         };
         let observed = redraw_on(&read, cx);
@@ -220,7 +207,7 @@ impl TaskFiles {
                 branch_id: self.branch_id.clone(),
                 query: wanted,
             };
-            query(ADE_TASK_SERVICE_TASK_FILES_FIND, args, cx).map(|find| {
+            Query::open(ADE_TASK_SERVICE_TASK_FILES_FIND, &(args,), Keep::Idle, cx).map(|find| {
                 let observed = redraw_on(&find, cx);
                 (find, observed)
             })
@@ -234,11 +221,7 @@ impl TaskFiles {
             return (drawn.nodes.clone(), drawn.open.clone());
         }
         let none = Status::new();
-        let status = self
-            .status
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
-            .map_or(&none, |s| &s.status);
+        let status = self.status.data(cx).map_or(&none, |s| &s.status);
         let (nodes, open) = if self.wanted.is_empty() {
             for (dir, (read, _)) in &self.dirs {
                 if let Some(data) = read.state(cx).data {
@@ -381,7 +364,7 @@ impl TaskFiles {
     }
 
     fn reveal_label(&self, cx: &App) -> Option<SharedString> {
-        let launchers = self.launchers.as_ref()?.state(cx).data?;
+        let launchers = self.launchers.data(cx)?;
         let label = match launchers.reveal.as_str() {
             "finder" => space::ADE_FILES_REVEAL_FINDER_LABEL,
             "explorer" => space::ADE_FILES_REVEAL_EXPLORER_LABEL,
@@ -392,10 +375,7 @@ impl TaskFiles {
     }
 
     fn has_editor(&self, cx: &App) -> bool {
-        self.launchers
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
-            .is_some_and(|l| l.editor)
+        self.launchers.data(cx).is_some_and(|l| l.editor)
     }
 
     fn root(&self, cx: &App) -> String {

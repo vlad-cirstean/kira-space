@@ -153,7 +153,7 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
             >
             <Badge :variant="s.action === 'replace' ? 'warn' : 'ok'">{{
               s.action === 'replace'
-                ? t('space.ade.port.replace.status')
+                ? t('common.action.replace.label')
                 : t('common.action.add.label')
             }}</Badge>
           </li>

@@ -137,8 +137,9 @@ fn now_parts(zone: Zone, cx: &gpui::App) -> Option<DateParts> {
 pub(crate) type Opened = (Point<Pixels>, Entity<Calendar>, Subscription);
 
 impl Calendar {
-    /// A calendar at the pointer; `on_pick` gets each picked instant.
+    /// A calendar at `at`; `on_pick` gets each picked instant.
     pub(crate) fn open<V: 'static>(
+        at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<V>,
         on_pick: impl Fn(&mut V, i64, &mut Window, &mut Context<V>) + 'static,
@@ -147,7 +148,7 @@ impl Calendar {
         let picked = cx.subscribe_in(&view, window, move |host, _, event: &Picked, window, cx| {
             on_pick(host, event.0, window, cx);
         });
-        (window.mouse_position(), view, picked)
+        (at, view, picked)
     }
 
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {

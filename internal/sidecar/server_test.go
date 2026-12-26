@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"reflect"
 	"strings"
 	"sync/atomic"
@@ -28,6 +29,7 @@ type Probe struct {
 func (p *Probe) Echo(s string, n int) (string, error) { return fmt.Sprintf("%s:%d", s, n), nil }
 func (p *Probe) Nothing()                             {}
 func (p *Probe) Fail() error                          { return errors.New("broke") }
+func (p *Probe) Reject(string) error                  { return errors.New("broke") }
 func (p *Probe) Boom() (int, error)                   { panic("boom") }
 func (p *Probe) Big() string                          { return strings.Repeat("x", p.big) }
 func (p *Probe) Wait(ctx context.Context) error {
@@ -183,6 +185,33 @@ func TestDispatch(t *testing.T) {
 	}
 	if p.cancelled.Load() != 1 {
 		t.Error("context not cancelled")
+	}
+}
+
+// Call arguments hold secrets, so no way a call can fail may put one in the log.
+func TestFailedCallsLogNoArgument(t *testing.T) {
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	sh, _ := start(t, probeHandlers(t, &Probe{}))
+
+	for i, c := range []struct{ method, args string }{
+		{"Probe.Reject", `["hunter2"]`},
+		{"Probe.Reject", `["hunter2","hunter2"]`},
+		{"Probe.Echo", `["a","hunter2"]`},
+		{"Probe.Take", `[{"name":"a","secretly":"hunter2"}]`},
+		{"Probe.Missing", `["hunter2"]`},
+	} {
+		id := uint64(i + 1)
+		sh.call(id, c.method, c.args)
+		if a := sh.answer(id); a.T != "error" || strings.Contains(a.Error.Message, "hunter2") {
+			t.Errorf("%s %s: %s %+v, want an error without the argument", c.method, c.args, a.T, a.Error)
+		}
+	}
+	// An answer is written after the call's own logging, so the buffer is settled here.
+	if strings.Contains(logged.String(), "hunter2") {
+		t.Errorf("an argument reached the log:\n%s", logged.String())
 	}
 }
 
