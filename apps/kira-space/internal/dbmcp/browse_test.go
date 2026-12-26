@@ -195,3 +195,10 @@ func TestPlanBrowseMongoIDOrderUnderPlainRule(t *testing.T) {
 		t.Fatalf("order by _id under a rule elsewhere: %q %+v", refusal, p)
 	}
 }
+
+func TestMongoPreviewLikeAsTyped(t *testing.T) {
+	p := browsePlan{collection: "people", limit: 5, conditions: []model.Condition{{Column: "name", Op: model.CondLike, Values: []any{"a<b&%"}}}}
+	if got := p.mongoPreview(); !strings.Contains(got, `{"name":{"like":"a<b&%"}}`) {
+		t.Fatalf("preview = %s", got)
+	}
+}
