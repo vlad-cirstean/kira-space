@@ -1299,8 +1299,8 @@ here. **Rewritten for the Wails/Go bundle at P57 M8**: the steps below are a
 re-pointed procedure, not a re-measurement — nothing in this section has been executed on real
 hardware since the migration, and no number in this file changed as a result of the rewrite.
 
-**The bundle these procedures run against.** `bun run package` (`cd apps/kira-space && wails3 task
-darwin:package:dmg`, then `scripts/sign-bundle.sh`; see `docs/PACKAGING.md`) produces both
+**The bundle these procedures run against.** `bun run package` (`scripts/package-app.sh`; see
+`docs/PACKAGING.md`, the GPUI bundle, not the Wails one these notes describe) produces both
 **`apps/kira-space/bin/Kira Space.app`** and, around it, **`Kira Space.dmg`** — the shipped
 artifact as of P10. electron-builder's `dist/mac-arm64/` output, its `app.asar` and its
 `out/main/` entry points no longer exist. As of P58f M10 there's also no `Contents/MacOS/runtime/`
