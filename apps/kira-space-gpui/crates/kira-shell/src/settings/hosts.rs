@@ -19,7 +19,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::{self, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::{HostList, state_dot, state_label};
@@ -102,7 +102,7 @@ impl HostsPane {
         self.acted.run_latest(
             cx,
             |this| &mut this.acted,
-            move |_| call.wait(),
+            move |cx| held(cx, call.wait(), |_, _| {}),
             |_, _, _| {},
         );
         cx.notify();
@@ -569,7 +569,7 @@ impl EditDialog {
         self.saving.run(
             cx,
             |this| &mut this.saving,
-            move |_| call.wait(),
+            move |cx| held(cx, call.wait(), |_, _| {}),
             move |_, _, cx| {
                 run_later(owner, handle, cx, |host, window, cx| host.close(window, cx));
             },

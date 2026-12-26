@@ -17,7 +17,7 @@ use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
@@ -280,7 +280,10 @@ impl DatagripImport {
         self.confirm.run(
             cx,
             |this| &mut this.confirm,
-            |cx| client::call(DATA_GRIP_SERVICE_IMPORT, (args,), cx).wait(),
+            |cx| {
+                let call = client::call(DATA_GRIP_SERVICE_IMPORT, (args,), cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |report, this, _| this.report = Some(report),
         );
     }

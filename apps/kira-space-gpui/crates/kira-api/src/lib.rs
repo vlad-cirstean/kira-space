@@ -52,7 +52,7 @@ pub(crate) fn save_error(win_key: &str, error: Option<String>, cx: &mut App) {
     let host = PerWindow::<Host>::of(win_key, cx, |_| Host::default());
     if let Some(panel) = host.read(cx).0.clone() {
         panel.update(cx, |panel, cx| {
-            panel.error = error;
+            panel.set_error(error);
             cx.notify();
         });
     }
