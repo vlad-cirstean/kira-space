@@ -41,7 +41,7 @@ describe('Rust families', () => {
     ['a.rs', 'fn go() {\n    this.copied = true;\n}', ['gpui-copy-state:go']],
     ['a.rs', 'fn go() {\n    copied.update(cx, Copied::show);\n}', []],
     ['a.rs', 'fn go() {\n    open(Launch { cols: 80, rows: 24 });\n}', ['gpui-start-size:go']],
-    ['a.rs', 'fn go() {\n    store.adopt(entry, START_SIZE);\n}', []],
+    ['a.rs', 'fn go() {\n    store.adopt(entry, START_SIZE);\n}', ['gpui-terminal-claim:go']],
     [
       'a.rs',
       'fn save() {\n    cx.spawn(async move |this, _| this.saving = false);\n}',

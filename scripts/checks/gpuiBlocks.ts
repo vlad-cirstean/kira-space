@@ -196,9 +196,18 @@ function sharedCalls(index: CrateIndex, name: string): { file: SourceFile; at: n
   });
 }
 
+/** `config_pane::frame` is `framed` for a config file dialog of another crate. */
+function paneFrames(index: CrateIndex): { file: SourceFile; at: number }[] {
+  return index.crate.files.flatMap((file) =>
+    [...file.code.matchAll(/(?<![\w.])config_pane::frame\(/g)].map((m) => ({ file, at: m.index })),
+  );
+}
+
 /** The functions that show a dialog or popover opened by `opener`. */
 function overlayRoots(index: CrateIndex, opener: string): Fn[] {
-  const roots = sharedCalls(index, opener).flatMap(({ file, at }) => {
+  const calls = sharedCalls(index, opener);
+  if (opener === 'framed') calls.push(...paneFrames(index));
+  const roots = calls.flatMap(({ file, at }) => {
     const f = enclosing(index, file, at);
     return f ? judged(index, f, DIALOG_RETURN) : [];
   });

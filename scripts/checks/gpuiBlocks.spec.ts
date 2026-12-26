@@ -108,6 +108,14 @@ describe('gpui block guard', () => {
     ).toEqual(['form-submit']);
   });
 
+  test('reads a config pane frame as a dialog', () => {
+    expect(
+      one(`${IMPORT}impl V {
+             fn pane(&self, cx: &App) -> AnyElement { config_pane::frame(ids, t, cx).body(field("n")) }
+           }`),
+    ).toEqual(['form-submit']);
+  });
+
   test('follows fields into other files', () => {
     expect(
       kinds({
