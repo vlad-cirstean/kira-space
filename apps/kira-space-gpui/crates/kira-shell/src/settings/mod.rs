@@ -22,7 +22,7 @@ mod qr;
 mod rows;
 
 use kira_core::dialogs::confirm::Tone as Answer;
-use kira_core::view::dialog_host::primary_button;
+use kira_core::view::dialog_host::{guarded, primary_button};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::forms::error_text;
@@ -62,8 +62,6 @@ use kira_wire::channels::MENU_OPEN_SETTINGS;
 use kira_wire::model::Settings;
 use kira_wire::{Method, NoArgs};
 use serde::de::DeserializeOwned;
-
-use kira_core::view::confirm::ask_discard;
 
 /// A read a pane follows while it lives: the query, or nothing when its key cannot be built.
 struct Followed<T: 'static> {
@@ -448,43 +446,35 @@ impl Render for SettingsView {
             weak.update(cx, |this, cx| this.save(cx)).ok();
         };
         let cancel = close.clone();
-        let weak = cx.weak_entity();
-        let discard = move |window: &mut Window, cx: &mut App| {
-            let weak = weak.clone();
-            ask_discard(window, cx, move |cx| {
-                weak.update(cx, |this, cx| this.close(cx)).ok();
-            });
-        };
-        framed(
+        let surface = framed(
             "settings-dialog",
             t(cx, common::MODULE_SETTINGS_LABEL, &[]),
             cx,
-        )
-        .size(DialogSize::Xl)
-        .fixed_height(true)
-        .dirty(dirty)
-        .top(self.top)
-        .on_close(close)
-        .on_discard(discard)
-        .flush_body()
-        .body(self.nav(cx))
-        .footer(status)
-        .footer(
-            action_button("settings-cancel")
-                .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
-                .variant(ButtonVariant::Dialog)
-                .size(ButtonSize::KiraLg)
-                .on_press(cancel),
-        )
-        .footer(
-            primary_button(
-                "settings-save",
-                t(cx, common::ACTION_SAVE_LABEL, &[]),
-                Answer::Primary,
+        );
+        guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx)
+            .size(DialogSize::Xl)
+            .fixed_height(true)
+            .dirty(dirty)
+            .top(self.top)
+            .flush_body()
+            .body(self.nav(cx))
+            .footer(status)
+            .footer(
+                action_button("settings-cancel")
+                    .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
+                    .on_press(cancel),
             )
-            .disabled(self.saving.pending() || invalid)
-            .on_press(save),
-        )
+            .footer(
+                primary_button(
+                    "settings-save",
+                    t(cx, common::ACTION_SAVE_LABEL, &[]),
+                    Answer::Primary,
+                )
+                .disabled(self.saving.pending() || invalid)
+                .on_press(save),
+            )
     }
 }
 

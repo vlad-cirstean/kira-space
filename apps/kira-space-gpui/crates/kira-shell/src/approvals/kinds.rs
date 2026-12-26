@@ -11,6 +11,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tint;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{Press, pressable};
 use kira_ui::grow;
 use kira_ui::icon::engine_icon;
@@ -1907,15 +1908,9 @@ impl KeptRow {
     ) -> kira_ui::controls::ActionButton {
         let me = cx.weak_entity();
         let label = t(cx, label, &[]);
-        action_button(testid)
-            .icon(icon)
-            .name(label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(label))
-            .on_press(move |window, cx| {
-                me.update(cx, |this, cx| press(this, window, cx)).ok();
-            })
+        tool_button(testid, icon, label).on_press(move |window, cx| {
+            me.update(cx, |this, cx| press(this, window, cx)).ok();
+        })
     }
 
     fn value(&mut self, cx: &mut Context<Self>) -> gpui::Div {

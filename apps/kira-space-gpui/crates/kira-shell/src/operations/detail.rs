@@ -1,9 +1,8 @@
 //! The rows of the list, an expanded one's body, and the panel around them.
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
-    SharedString, Styled as _, Window, div, list, px, relative,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    Role, SharedString, Styled as _, Window, div, list, px, relative,
 };
 use kira_core::actions::{Actions, RunAction, RunVerb};
 use kira_core::clock::Clock;
@@ -25,10 +24,10 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
 };
-use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
@@ -44,7 +43,6 @@ use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::table::column_heads;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
-use std::rc::Rc;
 
 use super::tree::{self, Column};
 use super::{Item, OpsPanel, runs, words};
@@ -209,37 +207,23 @@ impl OpsPanel {
         let focus = self.roving(cx).stop(&id, cx);
         let (pressed, menued) = (cx.weak_entity(), cx.weak_entity());
         let (press, secondary) = (id.clone(), id.clone());
-        let press: Press = Rc::new(move |window, cx| {
+        let press = move |window: &mut Window, cx: &mut App| {
             pressed
                 .update(cx, |this: &mut Self, cx| {
                     this.select(&press, window, cx);
                     this.toggle(&press, cx);
                 })
                 .ok();
-        });
-        let menu: MenuAt = Rc::new(move |at, window, cx| {
+        };
+        let menu = move |at, window: &mut Window, cx: &mut App| {
             menued
                 .update(cx, |this: &mut Self, cx| {
                     this.select(&secondary, window, cx);
                     this.open_menu(Some(secondary.clone()), at, cx);
                 })
                 .ok();
-        });
-        let row_id = SharedString::from(format!("op-row-{id}"));
-        let mut row = pressable(row_id, &focus, false, Some(press))
-            .row_menu(&focus, menu)
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
-            .pad_x(Space::S4)
-            .tall(Height::ControlSm)
-            .w_full()
-            .relative()
-            .group("op-row")
-            .when(record.status == "error", |d| {
-                d.bg(tint(colours::ERROR, TINT))
-            })
-            .when(active && self.picked, |d| d.bg(colours::SELECT.hsla()));
+        };
+        let mut cells = kira_ui::row(Space::S4);
         for column in columns {
             let body = match column {
                 Column::Status => {
@@ -293,7 +277,7 @@ impl OpsPanel {
                 }
                 Column::Command => self.command_cell(&record, item.row.depth, cx),
             };
-            row = row.child(cell(*column).child(body));
+            cells = cells.child(cell(*column).child(body));
         }
         let mut hover = div()
             .absolute()
@@ -341,18 +325,35 @@ impl OpsPanel {
             );
             hover = hover.child(revealed(div(), "op-row").child(button));
         }
-        let row = row.child(hover);
-        let row = mark("op-row", row)
+        let ground = if active && self.picked {
+            Some(colours::SELECT.hsla())
+        } else {
+            (record.status == "error").then(|| tint(colours::ERROR, TINT))
+        };
+        let line = list_row("op-row", id.clone())
+            .focus_key(SharedString::from(format!("op-row-{id}")))
+            .focus_handle(&focus)
+            .height(Height::ControlSm)
+            .group("op-row")
+            .look(RowLook {
+                ground,
+                gap: Some(Space::S4),
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .body(cells)
+            .overlay(hover)
+            .on_press(press)
+            .row_menu(menu)
             .data("status", record.status.clone())
             .data("op-id", id.clone())
             .data("depth", item.row.depth.to_string())
             .data("tabindex", if active { "0" } else { "-1" })
-            .flag("expanded", self.expanded.contains(&id))
-            .focus(&focus);
+            .data("expanded", self.expanded.contains(&id).to_string());
         if active {
-            row.data("tabstop", "true").into_any_element()
+            line.data("tabstop", "true").into_any_element()
         } else {
-            row.into_any_element()
+            line.into_any_element()
         }
     }
 

@@ -365,7 +365,8 @@ export const FAMILIES: readonly Family[] = [
     rs: {
       // `.px()` of a scale value and `tokens.px("..")` are no padding.
       body: /(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\((?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:border_1\(\)|border\(px\(HAIRLINE\)\)|edge\(\)))(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:rounded\w*|round|radius\w*)\()(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:p[trblxy]?_\d\w*\(|p[trblxy]?\((?![)"])|pad(?:_[xy])?\())/,
-      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/surface\.rs$/,
+      // Own `card`, `badge` and `chip`.
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/(?:surface|badge)\.rs$/,
     },
     lib: { rs: /\b(?:card|chip|badge)\(/ },
   },
@@ -657,10 +658,11 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<![\w.]|fn )field\(/ },
   },
   {
-    // A dialog with a form whose file wires no Mod+Enter.
+    // A dialog with a form whose file wires no Mod+Enter: neither `submits` nor, for a prompt that
+    // also answers a deny chord, `chorded` over its box.
     id: 'gpui-form-submit',
     rs: {
-      body: /^(?=[\s\S]*(?<![\w.]|fn )(?:framed|dialog)\()(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*\bsubmits\()/,
+      body: /^(?=[\s\S]*(?<![\w.]|fn )(?:framed|dialog)\()(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*(?:\bsubmits\(|\bchorded\(\s*div\())/,
       notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
       wholeFile: true,
     },
