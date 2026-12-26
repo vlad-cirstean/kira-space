@@ -529,6 +529,23 @@ pub(crate) fn stop_button<H: PageHost>(
     halt_button(id, loading, cx).on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)))
 }
 
+/// The exact-count button of a toolbar: red once a count failed, amber while the count is stale.
+pub(crate) fn count_button(
+    id: &'static str,
+    tip: SharedString,
+    failed: bool,
+    stale: bool,
+) -> ActionButton {
+    let count = tool_button(id, "symbol-number", tip);
+    if failed {
+        count.tone(Tone::Error)
+    } else if stale {
+        count.tone(Tone::Warn)
+    } else {
+        count
+    }
+}
+
 /// The error strips under a toolbar, for the messages there are.
 pub(crate) fn error_strips<const N: usize>(
     errors: [(&'static str, Option<String>); N],

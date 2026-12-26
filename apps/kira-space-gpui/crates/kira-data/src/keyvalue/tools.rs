@@ -19,7 +19,7 @@ use kira_ui::style::TextSize;
 use kira_ui::{Separator, separator};
 
 use super::KeyValuePane;
-use crate::paged::{next_button, press, refresh_button, search_toggle, stop_button};
+use crate::paged::{count_button, next_button, press, refresh_button, search_toggle, stop_button};
 use crate::pager;
 use crate::view::{say, say_with};
 use kira_core::view::run_state::run_state;
@@ -227,10 +227,11 @@ impl KeyValuePane {
                 ))
                 .child(separator(Separator::Gap));
         }
-        let count = tool_button(
+        let count = count_button(
             "keyvalue-count",
-            "symbol-number",
             say(studio::DOCUMENTS_COUNT_RUN_ARIA, cx),
+            false,
+            false,
         )
         .on_press(press(cx, |view, _, cx| view.count(cx)));
         let search = search_toggle("keyvalue-search", self.find.open, cx);

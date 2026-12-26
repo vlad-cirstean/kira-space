@@ -15,16 +15,15 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_studio::{document, path};
-use kira_ui::controls::{ButtonVariant, action_button, badge};
+use kira_ui::controls::badge;
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
 use kira_ui::mark;
-use kira_ui::overlay::tooltip_card;
 use kira_wire::model::SortSpec;
 
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
-use crate::filter_history::{self, HistoryHost as _};
-use crate::paged::{PageHost as _, press, refresh_button, stop_button, toggle_find};
+use crate::filter_history::{self, HistoryHost as _, clear_filters_button, history_button};
+use crate::paged::{PageHost as _, count_button, press, refresh_button, stop_button, toggle_find};
 use crate::pager::{self, Paged as _};
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -261,8 +260,13 @@ impl DocumentView {
             ))
             .child(separator(Separator::Gap))
             .child(
-                tool_button("document-count", "symbol-number", count_tip)
-                    .on_press(press(cx, |view, _, cx| view.count(cx))),
+                count_button(
+                    "document-count",
+                    count_tip,
+                    self.state.count_error.is_some(),
+                    false,
+                )
+                .on_press(press(cx, |view, _, cx| view.count(cx))),
             );
         let shown = self.projection.as_ref().map(Vec::len);
         let tip = match shown {
@@ -339,22 +343,10 @@ impl DocumentView {
         self.filters.sort_box.update(cx, |field, cx| {
             field.set_prefix_active(sorted, cx);
         });
-        let open = cx.entity();
-        let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
-        let history = tool_button("document-filter-history-button", "history", label).on_press(
-            move |window, cx| {
-                open.update(cx, |view, cx| {
-                    view.open_history(window.mouse_position(), cx)
-                });
-            },
-        );
+        let history = history_button("document-filter-history-button", cx);
         let view = cx.entity();
-        let clear = action_button("document-filter-clear")
-            .icon("clear-all")
-            .label(say(common::ACTION_CLEAR_LABEL, cx))
-            .variant(ButtonVariant::Toolbar)
-            .tooltip(tooltip_card(say(studio::COMMON_CLEAR_FILTERS_TOOLTIP, cx)))
-            .on_press(move |window, cx| {
+        let clear =
+            clear_filters_button("document-filter-clear", cx).on_press(move |window, cx| {
                 view.update(cx, |view, cx| {
                     view.apply(None, None, window, cx);
                     view.record_history(cx);

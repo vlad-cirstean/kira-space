@@ -6,7 +6,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button};
 use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
@@ -14,7 +14,9 @@ use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{PageHost as _, next_button, press, refresh_button, search_toggle, stop_button};
+use crate::paged::{
+    PageHost as _, count_button, next_button, press, refresh_button, search_toggle, stop_button,
+};
 use crate::pager;
 use crate::view::{counted, say, say_with};
 use kira_core::view::run_state::run_state;
@@ -125,11 +127,8 @@ impl StreamView {
             .into(),
             None => say(studio::STREAM_COUNT_LABEL, cx),
         };
-        let mut count = tool_button("stream-count", "symbol-number", count_label)
+        let count = count_button("stream-count", count_label, failed.is_some(), false)
             .on_press(press(cx, |view, _, cx| view.count(cx)));
-        if failed.is_some() {
-            count = count.tone(Tone::Error);
-        }
         let status = self.status_line(cx);
         let mut bar = toolbar()
             .child(refresh)
