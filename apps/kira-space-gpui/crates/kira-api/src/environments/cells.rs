@@ -504,9 +504,7 @@ impl EnvironmentsView {
                         ("environment", owner.name.clone().into()),
                     ],
                 );
-                let line = data_of(clipped(value))
-                    .italic()
-                    .text_color(colours::FG_SUBTLE.hsla());
+                let line = data_of(clipped_inked(colours::FG_SUBTLE, value)).italic();
                 let id = part("inherited");
                 content.child(tipped(
                     id,
