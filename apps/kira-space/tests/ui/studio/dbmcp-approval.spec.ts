@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, part, style, studioTest as test, webEvalAll } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -287,7 +287,7 @@ test('contract: a long statement scrolls the body and shows the divider only whi
   await expect(page.locator('[data-testid="approval-origin"]')).toBeInViewport();
 });
 
-test('a long statement wraps inside its editor', { tag: '@web' }, async ({ relaunch }) => {
+test('a long statement wraps inside its editor', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await page.setViewportSize({ width: 1280, height: 900 });
   await pushApprovals(page, [
@@ -295,17 +295,22 @@ test('a long statement wraps inside its editor', { tag: '@web' }, async ({ relau
   ]);
   await page.click('[data-testid="approval-details-toggle"]');
   await scrollBodyToEnd(page);
-  for (const overflow of await editorOverflows(page)) expect(overflow).toBeLessThanOrEqual(1);
+  const overflows = await editorOverflows(page);
+  expect(overflows.length).toBeGreaterThan(0);
+  for (const overflow of overflows) expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test('contract: the statement is syntax highlighted', { tag: '@web' }, async ({ relaunch }) => {
+test('contract: the statement is syntax highlighted', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const tokens = page.locator(
     `[data-testid="db-mcp-approval-statement"] ${part('editor')} ${part('editor-line')} ${part('editor-token-any')}`,
   );
   await expect
-    .poll(async () => new Set(await webEvalAll(tokens, (els) => els.map((e) => e.className))).size)
+    .poll(async () => {
+      const colours = await Promise.all((await tokens.all()).map((t) => style(t, 'color')));
+      return new Set(colours).size;
+    })
     .toBeGreaterThan(1);
 });
 
