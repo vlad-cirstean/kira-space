@@ -48,6 +48,8 @@ type ColumnMeta struct {
 	DefaultExpr  *string `json:"defaultExpr"`
 	IsPrimaryKey bool    `json:"isPrimaryKey"`
 	Comment      *string `json:"comment"`
+	// Nested marks a type that holds values inside itself, so a masked browse cannot mask it by name.
+	Nested bool `json:"nested,omitempty"`
 }
 
 // IndexMeta mirrors domain/tree.ts's indexMetaSchema.
