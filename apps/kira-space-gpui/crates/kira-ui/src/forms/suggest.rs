@@ -15,8 +15,7 @@ use gpui::{
     AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
     ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, fill,
-    point, px,
+    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{

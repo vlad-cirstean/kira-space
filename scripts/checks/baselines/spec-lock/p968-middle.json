@@ -84,6 +84,36 @@
       "old": "c808a2a83e1636887a50bffbfd242759905785e1",
       "new": "8f7767ec082f85fe938cb5c9873c52d4e0f4da5e",
       "reason": "cell editor reuse runs on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts",
+      "old": "1637b5d1c337440aee0e979c6f8e7fdc4fb2f6f3",
+      "new": "2673e7c04911f4114daf6cda4ae7556e1289f391",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "64d861143ab607997b3b126d4e54b793bba8ad8c",
+      "new": "66829edd0c523dfb989f22b25a493a14830b3fdf",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "319ccd5ce3fc2c5c6755c34df62eb46f430cc42e",
+      "new": "413e86bec3152b2b0468772c6c8454fcfd304847",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "d5f75e6b9369bfcbac435f044b3ea220a04922c7",
+      "new": "970ca9150d80570c0378b96e1ceb506c3b1babfb",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "8f7767ec082f85fe938cb5c9873c52d4e0f4da5e",
+      "new": "bb6c204964d8c77561d73db98873a10ffe978e52",
+      "reason": "web halves moved to helpers; middle rows ported"
     }
   ],
   "desktopAdded": 1

@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { onWeb } from '@workbench/testing/ui/driver/web';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, settle, style, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { expectLit } from '../support/twoDrivers';
@@ -444,10 +444,9 @@ test('autocomplete — both popups use the same data font (D8)', async ({ relaun
   // unlike the widget chrome.
   // GPUI draws a row's text straight in the row.
   const row = suggestWidget.locator(part('editor-list-row'));
-  let main = row;
-  await onWeb(page, async () => {
-    main = suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`);
-  });
+  const main = otherDriver(page)
+    ? row
+    : suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`);
   const suggestRowFont = await style(main.first(), 'font-family');
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);
 });

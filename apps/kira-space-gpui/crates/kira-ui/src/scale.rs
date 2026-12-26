@@ -566,6 +566,12 @@ pub const PATHS_MAX_H: f32 = 160.0;
 /// The share of a split cell editor the encoded value takes over its decoded one.
 pub const CELL_ENCODED_SHARE: f32 = 7.0 / 12.0;
 
+/// The line a column resize handle draws while hovered or dragged.
+pub const RESIZE_LINE: f32 = 2.0;
+
+/// A switch's outer focus ring past its track: 2px of gap and the 1px line.
+pub const SWITCH_RING: f32 = 3.0;
+
 /// What an arrow key moves a focused column grip by, the web's `RESIZE_KEY_STEP`.
 pub const COLUMN_KEY_STEP: f32 = 10.0;
 

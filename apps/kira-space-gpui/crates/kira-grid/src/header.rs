@@ -1,7 +1,7 @@
 //! The header row: select zone, name, key badge, sort control, resize handle and the corner.
 
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::{HAIRLINE, SORT_ARROW};
+use kira_ui::scale::{HAIRLINE, RESIZE_LINE, SORT_ARROW};
 use std::ops::Range;
 
 use gpui::{
@@ -18,7 +18,6 @@ use crate::view::{Drag, GUTTER, GridView, Resize, row_height};
 use crate::{GridEvent, KeyMark};
 
 const RESIZE_HANDLE: f32 = lengths::S_3;
-const RESIZE_LINE: f32 = 2.0;
 
 impl GridView {
     pub(crate) fn header(

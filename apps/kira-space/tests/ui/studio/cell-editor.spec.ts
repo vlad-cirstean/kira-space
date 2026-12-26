@@ -2,7 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, stampNode, studioTest as test } from '../fixtures';
+import { expect, part, scroll, stampNode, studioTest as test, type UiLocator } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';
@@ -632,6 +632,9 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(consoleErrors).toEqual([]);
 });
 
+const pinEditor = (editor: UiLocator): Promise<void> =>
+  stampNode(editor, 'data-kira-p81-instance', 'pinned');
+
 test('cell editor — selecting another cell keeps the same editor', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL_1, stream: PORT_1 });
   await connectAndExpand(page, { name: 'Cell Editor DB', color: 'green' });
@@ -655,7 +658,7 @@ test('cell editor — selecting another cell keeps the same editor', async ({ re
 
   // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
   const editor = `[data-testid="cell-editor-encoded"] ${part('editor')}`;
-  await stampNode(panel.locator(editor), 'data-kira-p81-instance', 'pinned');
+  await pinEditor(panel.locator(editor));
   await selectCell(page, 3, 'sample');
   await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
   await expect(panel.locator(`${editor}[data-kira-p81-instance="pinned"]`)).toHaveCount(1);

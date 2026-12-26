@@ -105,6 +105,13 @@ apiTest('monaco sash hover border is grey', { tag: '@web' }, async ({ relaunch }
   expect(['#52525b', '#52525bff']).toContain(value);
 });
 
+// The line is the web handle's `::after`; GPUI marks it inside the handle.
+async function lineColour(page: UiPage, handle: UiLocator): Promise<string> {
+  return otherDriver(page)
+    ? style(handle.locator('[data-testid="grid-resize-line"]'), 'background-color')
+    : webEval(handle, (n) => getComputedStyle(n, '::after').backgroundColor);
+}
+
 studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-resize-colour';
   const control: ControlSnapshot[] = [
@@ -125,18 +132,12 @@ studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }
   await expect(header).toBeVisible();
   const handle = header.locator(part('grid-resize-handle'));
   await expect(handle).toHaveCount(1);
-  // The line is the web handle's `::after`; GPUI marks it inside the handle.
-  const after = async (el: UiLocator) =>
-    otherDriver(page)
-      ? style(el.locator('[data-testid="grid-resize-line"]'), 'background-color')
-      : webEval(el, (n) => getComputedStyle(n, '::after').backgroundColor);
-
   await handle.hover();
-  await expect.poll(() => after(handle)).toBe(HOVER);
+  await expect.poll(() => lineColour(page, handle)).toBe(HOVER);
   const at = await center(handle);
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y, { steps: 4 });
-  await expect.poll(() => after(handle)).toBe(DRAG);
-  expectNeutral(await after(handle));
+  await expect.poll(() => lineColour(page, handle)).toBe(DRAG);
+  expectNeutral(await lineColour(page, handle));
   await page.mouse.up();
 });

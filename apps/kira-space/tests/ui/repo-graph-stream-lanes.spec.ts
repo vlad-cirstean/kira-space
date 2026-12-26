@@ -1,4 +1,4 @@
-import { onWeb, otherDriver } from '@workbench/testing/ui/driver/web';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, part, scroll, test, type UiPage, webEval } from './fixtures';
 import { gitStreamEmit, gitStreamReleaseNext } from './support/gitStreamMock';
 import {
@@ -31,28 +31,7 @@ test('rows never render without their lanes while later chunks keep streaming in
 
   // GPUI has no DOM to watch: its drawn rows are read after each chunk instead.
   const web = !otherDriver(page);
-  await onWeb(page, () =>
-    webEval(page, () => {
-      const w = window as unknown as { __laneless: number; __rowsSeen: number };
-      w.__laneless = 0;
-      w.__rowsSeen = 0;
-      const check = (node: Node): void => {
-        if (!(node instanceof Element)) return;
-        for (const svg of node.matches('[data-testid="graph-svg"]')
-          ? [node]
-          : Array.from(node.querySelectorAll('[data-testid="graph-svg"]'))) {
-          w.__rowsSeen++;
-          if (!svg.querySelector('circle')) w.__laneless++;
-        }
-      };
-      new MutationObserver((records) => {
-        for (const record of records) for (const added of record.addedNodes) check(added);
-      }).observe(document.querySelector('[data-testid="commit-grid"]') as Element, {
-        childList: true,
-        subtree: true,
-      });
-    }),
-  );
+  await watchLanes(page);
 
   const viewport = page.locator(`${grid} ${part('grid-viewport-top')}`).first();
   let height = await scroll(viewport)
@@ -83,13 +62,42 @@ test('rows never render without their lanes while later chunks keep streaming in
 
   await expectAllRenderedRowsHaveLanes(page);
   if (!web) return;
-  const { laneless, seen } = await webEval(page, () => {
-    const w = window as unknown as { __laneless: number; __rowsSeen: number };
-    return { laneless: w.__laneless, seen: w.__rowsSeen };
-  });
+  const { laneless, seen } = await watched(page);
   expect(seen).toBeGreaterThan(0);
   expect(laneless).toBe(0);
 });
+
+/** Browser only: counts every graph cell as it mounts, and those mounted without a circle. */
+async function watchLanes(page: UiPage): Promise<void> {
+  if (otherDriver(page)) return;
+  await webEval(page, () => {
+    const w = window as unknown as { __laneless: number; __rowsSeen: number };
+    w.__laneless = 0;
+    w.__rowsSeen = 0;
+    const check = (node: Node): void => {
+      if (!(node instanceof Element)) return;
+      for (const svg of node.matches('[data-testid="graph-svg"]')
+        ? [node]
+        : Array.from(node.querySelectorAll('[data-testid="graph-svg"]'))) {
+        w.__rowsSeen++;
+        if (!svg.querySelector('circle')) w.__laneless++;
+      }
+    };
+    new MutationObserver((records) => {
+      for (const record of records) for (const added of record.addedNodes) check(added);
+    }).observe(document.querySelector('[data-testid="commit-grid"]') as Element, {
+      childList: true,
+      subtree: true,
+    });
+  });
+}
+
+async function watched(page: UiPage): Promise<{ laneless: number; seen: number }> {
+  return webEval(page, () => {
+    const w = window as unknown as { __laneless: number; __rowsSeen: number };
+    return { laneless: w.__laneless, seen: w.__rowsSeen };
+  });
+}
 
 /** Drawn graph cells without a node; -1 when none is drawn at all. */
 async function lanelessRows(page: UiPage): Promise<number> {

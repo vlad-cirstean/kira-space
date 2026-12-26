@@ -27,7 +27,7 @@ use crate::icon::icon;
 use crate::layout::column;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
-use crate::scale::{HAIRLINE, IconSize, Space};
+use crate::scale::{HAIRLINE, IconSize, SWITCH_RING, Space};
 use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
@@ -645,7 +645,7 @@ impl gpui::RenderOnce for FormSwitch {
                     .w(px(SWITCH_W + 2.0 * SWITCH_RING))
                     .h(px(SWITCH_H + 2.0 * SWITCH_RING))
                     .rounded_full()
-                    .border_1()
+                    .border(px(lengths::BORDER_WIDTH))
                     .border_color(colours::FOCUS.hsla());
                 el.child(mark("switch-ring", ring))
             }));
@@ -678,8 +678,6 @@ const SWITCH_H: f32 = 14.0;
 const SWITCH_KNOB: f32 = 10.0;
 const SWITCH_OFF_X: f32 = 2.0;
 const SWITCH_ON_X: f32 = 12.0;
-/// The ring's outer edge past the track's: 2px of gap and the 1px line.
-const SWITCH_RING: f32 = 3.0;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ToggleVariant {
