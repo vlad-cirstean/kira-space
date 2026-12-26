@@ -415,19 +415,3 @@ func (s Set) RuleFor(column string) (Rule, bool) {
 	r, ok := s.Rules[strings.ToLower(column)]
 	return r, ok
 }
-
-// ApplyColumn masks value by the column's rule (matched=true) or returns it unchanged.
-func (s Set) ApplyColumn(column string, value *string) (out *string, matched bool) {
-	if value == nil {
-		return nil, false
-	}
-	r, ok := s.RuleFor(column)
-	if !ok {
-		return value, false
-	}
-	masker := s.Masker
-	if masker == nil {
-		masker = New(nil)
-	}
-	return masker.MaskNullable(r, value), true
-}

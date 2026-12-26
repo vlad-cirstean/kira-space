@@ -39,21 +39,8 @@ func withConditions(filter bson.D, conds []model.Condition) (bson.D, error) {
 	return bson.D{{Key: "$and", Value: clauses}}, nil
 }
 
-// checkFieldPath refuses a dotted path the server would read as an operator or cut short.
-func checkFieldPath(path string) error {
-	if strings.ContainsRune(path, 0) {
-		return adapters.Contract("a field path holds no NUL", nil)
-	}
-	for segment := range strings.SplitSeq(path, ".") {
-		if segment == "" || strings.HasPrefix(segment, "$") {
-			return adapters.Contract("not a field path: "+path, nil)
-		}
-	}
-	return nil
-}
-
 func conditionClause(c model.Condition) (bson.D, error) {
-	if err := checkFieldPath(c.Column); err != nil {
+	if err := adapters.CheckFieldPath(c.Column); err != nil {
 		return nil, err
 	}
 	if err := adapters.CheckCondition(c); err != nil {

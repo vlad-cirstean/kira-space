@@ -4,6 +4,7 @@ mod grid;
 mod growth;
 mod log;
 mod start;
+mod tabs;
 mod terminal;
 
 use crate::env::Args;

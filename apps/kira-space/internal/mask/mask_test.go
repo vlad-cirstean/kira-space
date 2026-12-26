@@ -281,29 +281,6 @@ func TestStricterFlagsFoldAcrossDifferentKinds(t *testing.T) {
 	}
 }
 
-func TestSetApplyColumnCaseInsensitive(t *testing.T) {
-	s := Set{
-		Masker: New(nil),
-		Rules:  map[string]Rule{"email": {Kind: KindRedact}},
-	}
-	irrelevant := "irrelevant"
-	got, matched := s.ApplyColumn("Email", &irrelevant)
-	if !matched || got == nil || *got != redactLiteral {
-		t.Fatalf("ApplyColumn(case-insensitive match) = (%v, %v), want (%q, true)", got, matched, redactLiteral)
-	}
-
-	passthrough := "value-that-must-pass-through"
-	got, matched = s.ApplyColumn("other_column", &passthrough)
-	if matched || got == nil || *got != passthrough {
-		t.Fatalf("ApplyColumn(no match) = (%v, %v), want the original value unchanged", got, matched)
-	}
-
-	got, matched = s.ApplyColumn("email", nil)
-	if matched || got != nil {
-		t.Fatalf("ApplyColumn(NULL) = (%v, %v), want (nil, false) — NULL bypasses matching entirely", got, matched)
-	}
-}
-
 func TestSetEmpty(t *testing.T) {
 	var s Set
 	if !s.Empty() {

@@ -143,3 +143,17 @@ func RejectConditions(kind string, conds []model.Condition) error {
 	}
 	return nil
 }
+
+// CheckFieldPath refuses a dotted document field path a server would read as an operator or cut
+// short.
+func CheckFieldPath(path string) error {
+	if strings.ContainsRune(path, 0) {
+		return Contract("a field path holds no NUL", nil)
+	}
+	for segment := range strings.SplitSeq(path, ".") {
+		if segment == "" || strings.HasPrefix(segment, "$") {
+			return Contract("not a field path: "+path, nil)
+		}
+	}
+	return nil
+}

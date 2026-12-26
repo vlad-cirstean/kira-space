@@ -163,7 +163,8 @@ func (c *KeysetPageCollector) Finish(
 	return builder.Finish(position), nil
 }
 
-// MarkNested flags columns whose values hold other values, which masking by column name cannot reach.
+// MarkNested flags columns whose values hold other values, which masking by column name cannot
+// reach.
 func MarkNested(columns []model.ColumnMeta, typeClassFor func(string) page.TypeClass) {
 	for i := range columns {
 		switch typeClassFor(columns[i].DataType) {

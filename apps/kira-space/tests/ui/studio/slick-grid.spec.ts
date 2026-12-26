@@ -1558,3 +1558,38 @@ test('P848 — fast vertical scroll keeps the viewport covered and the gutter pi
   await expect(root).not.toHaveClass(/kira-gutter-sticky/);
   expect(consoleErrors).toEqual([]);
 });
+
+test('rows fill the viewport right after each fast vertical scroll, gutter pinned @desktop', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  const rows = page.locator('[data-testid="data-grid"] [data-testid="grid-row"]');
+  await expect(gutterCell(page, 0)).toBeVisible();
+  const box = await viewport.boundingBox();
+  const header = await headerCell(page, 'id').boundingBox();
+  if (!box || !header) throw new Error('grid has no bounding box');
+  const band = {
+    top: header.y + header.height,
+    bottom: box.y + (await scroll(viewport).read()).clientHeight,
+  };
+
+  // No waiting between a scroll and its read: a frame that lags shows as a gap.
+  for (const step of [600, 2000]) {
+    for (let i = 1; i <= 8; i++) {
+      await scroll(viewport).to({ top: i * step });
+      const boxes = [];
+      for (let r = 0; r < (await rows.count()); r++) {
+        const row = await rows.nth(r).boundingBox();
+        if (row) boxes.push(row);
+      }
+      expect(Math.min(...boxes.map((b) => b.y))).toBeLessThanOrEqual(band.top + 1);
+      expect(Math.max(...boxes.map((b) => b.y + b.height))).toBeGreaterThanOrEqual(band.bottom - 1);
+    }
+  }
+
+  await scroll(viewport).to({ top: 2000, left: 300 });
+  const gutter = await page.locator('[data-testid="grid-gutter-cell"]').first().boundingBox();
+  expect(Math.abs((gutter?.x ?? Number.NaN) - box.x)).toBeLessThanOrEqual(1);
+});
