@@ -1,8 +1,9 @@
 import { settle } from '@workbench/testing/ui/driver/web';
 import { expect, test } from '../../ui/fixtures';
-import { adeBoard, adeV2Control, openPlan, openTask, padTasks } from '../../ui/support/adeV2';
+import { adeV2Control, openPlan, openTask } from '../../ui/support/adeV2';
 import { IPC } from '../../ui/support/ipcChannels';
 import { emitWailsEvent } from '../../ui/support/mockRuntime';
+import { pushBoard } from '../support/adePush';
 import { stats, timed } from './timing';
 
 // Bound calls per action, at most what the web app made.
@@ -36,11 +37,7 @@ const PUSHES = 15;
 // does: the test platform draws after every effect flush, a real window once a frame.
 for (const tasks of [20, 200]) {
   test(`ade push: ${tasks} tasks`, async ({ relaunch }) => {
-    const make = (tag: string) =>
-      adeBoard((b) => {
-        padTasks(b, tasks);
-        b.tasks[0].title = `${String(b.tasks[0].title)} ${tag}`;
-      });
+    const make = (tag: string) => pushBoard(tasks, tag);
     const { window: page, control } = await relaunch({
       control: adeV2Control([{ channel: IPC.adeTaskBoard, response: make('push0') }]),
     });

@@ -1,43 +1,14 @@
 import { expect, reviewTest } from '../../ui/fixtures';
-import { GIT, reviewControl, t, webAppRepoControl } from '../../ui/support/reviewHunkDiff';
+import { reviewControl, t, webAppRepoControl } from '../../ui/support/reviewHunkDiff';
+import { bigReviewStream } from '../support/bigReview';
 import { holdScroll, stats, timed, wheeled } from './timing';
-
-const LINES = 400;
-const fileList = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({
-    change: {
-      kind: 'modified',
-      path: `pkg${String(i % 40).padStart(2, '0')}/sub${i % 7}/file${String(i).padStart(4, '0')}.ts`,
-      similarity: 0,
-    },
-    review: { kind: i % 2 ? 'full' : 'none', changedSinceReview: i % 10 === 0 },
-  }));
-const TEXT = Array.from({ length: LINES }, (_, i) => `export const v${i} = ${i};\n`).join('');
 
 type Relaunch = Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'];
 
 async function openReview(relaunch: Relaunch, count: number) {
   const { window: page } = await relaunch({
     control: reviewControl([...webAppRepoControl()]),
-    gitStream: {
-      ...GIT,
-      extraResults: {
-        ...GIT.extraResults,
-        'review.files': { ...GIT.extraResults['review.files'], files: fileList(count) },
-        'file.read': { kind: 'found', content: TEXT },
-        'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
-        'review.fileDiff': {
-          path: 'x',
-          deltaSource: 'noSnapshot',
-          body: { kind: 'text', hunks: [] },
-          reviewedRanges: [],
-          lineCount: LINES,
-          reviewedAtSha: null,
-        },
-        'review.mark': { review: { kind: 'full', changedSinceReview: false } },
-        'review.markMany': { results: [] },
-      },
-    },
+    gitStream: bigReviewStream(count, 400),
   });
   const rows = page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`);
   await expect(rows.first()).toBeVisible();
@@ -75,7 +46,8 @@ reviewTest('review window file list, 3000 files', async ({ relaunch }) => {
   );
 });
 
-// The web recorded 316 ms at 50,000 files, 150 ms of it the input pause, which costs the app nothing.
+// The web recorded 316 ms at 50,000 files, 150 ms of it the input pause, which costs the app
+// nothing.
 reviewTest('review window filter, 50000 files', async ({ relaunch }) => {
   const { page, rows } = await openReview(relaunch, 50_000);
   const fileRows = rows.filter({ hasText: '.ts' });

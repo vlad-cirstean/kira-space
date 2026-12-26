@@ -1,13 +1,8 @@
 import { expect, taskFilesWindowTest, studioTest as test } from '../../ui/fixtures';
-import { connectAndExpand, connectionCreateArgs } from '../../ui/studio/support/connect';
-import { container, openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
+import { connectAndExpand } from '../../ui/studio/support/connect';
+import { openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
 import { openWidgets } from '../../ui/studio/support/mongoFixture';
-import {
-  APP_CHILDREN,
-  APP_PATH,
-  connectAndExpandControl,
-  postgresConnectionSummary,
-} from '../../ui/studio/support/postgresFixture';
+import { APP_PATH } from '../../ui/studio/support/postgresFixture';
 import { findRow, treeContainer } from '../../ui/studio/support/tree';
 import {
   FILES_BRANCH,
@@ -15,8 +10,9 @@ import {
   taskDirSnaps,
   taskFilesControl,
 } from '../../ui/support/adeV2';
-import { IPC } from '../../ui/support/ipcChannels';
-import { CONTROL, FIXTURE, makeDocs, readSnapshot } from '../studio/documentsFixture';
+import { CONTROL, makeDocs, pagedDocsStream } from '../studio/documentsFixture';
+import { containerList } from '../support/dockerList';
+import { largeSchemaControl } from '../support/largeSchema';
 import { holdScroll, stats, timed, wheeled } from './timing';
 
 const DOCS = 5000;
@@ -28,11 +24,7 @@ test('documents list scroll, 5000 documents', async ({ relaunch }) => {
   const docs = makeDocs(DOCS);
   const { window: page } = await relaunch({
     control: CONTROL,
-    stream: [
-      readSnapshot(100, docs, true),
-      readSnapshot(10000, docs, false),
-      ...FIXTURE.port.slice(1),
-    ],
+    stream: pagedDocsStream(docs),
   });
   await openWidgets(page, 'Mongo Perf');
   await page.click('[data-testid="document-page-size-10000"]');
@@ -42,24 +34,7 @@ test('documents list scroll, 5000 documents', async ({ relaunch }) => {
 });
 
 test('docker container list scroll, 400 containers', async ({ relaunch }) => {
-  const grouped = Math.floor(CONTAINERS * 0.4);
-  const origins = ['', 'devcontainer', 'testcontainers', 'kind'];
-  const list = Array.from({ length: CONTAINERS }, (_, i) => {
-    const state = i % 3 === 2 ? 'exited' : 'running';
-    const id = `c-${String(i).padStart(4, '0')}`;
-    const name = `svc-${String(i).padStart(4, '0')}`;
-    if (i < grouped) {
-      const project = `proj-${String(Math.floor(i / 5)).padStart(3, '0')}`;
-      return container(id, name, state, {
-        composeProject: project,
-        composeService: `s${i % 5}`,
-        origin: 'compose',
-        originName: project,
-      });
-    }
-    const origin = origins[i % origins.length] ?? '';
-    return container(id, name, state, { origin, originName: origin ? 'x' : '' });
-  });
+  const list = containerList(CONTAINERS);
   const { page } = await setupDocker(relaunch, { handlers: { Containers: () => list } });
   await openDocker(page);
   await expect(page.locator('[data-testid="docker-row"]').first()).toBeVisible();
@@ -68,31 +43,7 @@ test('docker container list scroll, 400 containers', async ({ relaunch }) => {
 
 test('project tree: cached expand and scroll, 5000 tables', async ({ relaunch }) => {
   const id = 'conn-perf-tree';
-  const nodes = [
-    ...APP_CHILDREN,
-    ...Array.from({ length: TABLES }, (_, i) => ({
-      kind: 'table' as const,
-      name: `bulk_table_${String(i).padStart(5, '0')}`,
-      path: `${APP_PATH}/table:bulk_table_${i}`,
-      hasChildren: false,
-      detail: `~${i} rows`,
-    })),
-  ];
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Perf DB', 'cyan'),
-        response: postgresConnectionSummary(id, 'Perf DB', 'cyan'),
-      },
-      ...connectAndExpandControl(id).map((snap) =>
-        snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
-          ? { ...snap, response: { nodes, source: 'server', truncated: false } }
-          : snap,
-      ),
-    ],
-  });
+  const { window: page } = await relaunch({ control: largeSchemaControl(id, TABLES) });
   await connectAndExpand(page, 'Perf DB', 'cyan');
   const schema = await findRow(page, APP_PATH);
   const box = await schema.locator('[data-testid="tree-twisty"]').boundingBox();

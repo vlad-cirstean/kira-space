@@ -5,34 +5,27 @@ import { editorText } from '../../ui/studio/support/editorText';
 import { gridCellSelector } from '../../ui/studio/support/grid';
 import {
   APP_PATH,
-  BIG_ROWS_META,
   BIG_ROWS_PATH,
   bigRowsFixture,
-  connectAndExpandControl,
   postgresConnectionSummary,
   WIDE_TABLE_PATH,
 } from '../../ui/studio/support/postgresFixture';
 import { findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { wideTableRead } from '../../ui/studio/support/wideTable';
-import { IPC } from '../../ui/support/ipcChannels';
 import { stats, timed } from './timing';
 
 const CONNECTION_ID = 'conn-budgets';
 const SAMPLES = 40;
 
+const FIXTURE = bigRowsFixture(CONNECTION_ID);
 const CONTROL = [
   ...newConnectionControl(
     postgresCreateArgs('Budgets DB'),
     postgresConnectionSummary(CONNECTION_ID, 'Budgets DB', 'cyan'),
   ),
-  ...connectAndExpandControl(CONNECTION_ID),
-  {
-    channel: IPC.treeDescribe,
-    args: { connectionId: CONNECTION_ID, path: BIG_ROWS_PATH, refresh: false, tabId: null },
-    response: { meta: BIG_ROWS_META, source: 'server' },
-  },
+  ...FIXTURE.control,
 ];
-const PORT = [...bigRowsFixture(CONNECTION_ID).port, wideTableRead(CONNECTION_ID)];
+const PORT = [...FIXTURE.port, wideTableRead(CONNECTION_ID)];
 
 async function centre(
   box: Promise<{ x: number; y: number; width: number; height: number } | null>,
