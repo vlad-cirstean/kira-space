@@ -8,7 +8,7 @@ use gpui::Axis;
 use gpui::{App, DragMoveEvent, FocusHandle, IntoElement, Pixels, SharedString, Window, px};
 
 use crate::mark::mark;
-use crate::panel::{GripKey, resize_grip};
+use crate::panel::{GripKey, GripPaint, resize_grip};
 use crate::scale::COLUMN_KEY_STEP;
 
 type OnStep = Rc<dyn Fn(f32, &mut Window, &mut App)>;
@@ -36,7 +36,7 @@ impl ColumnGrip {
     pub(super) fn element(self) -> impl IntoElement {
         let step = self.on_step;
         let grip = resize_grip(
-            Axis::Horizontal,
+            (Axis::Horizontal, GripPaint::Whole),
             self.testid.clone(),
             self.label,
             &self.focus,

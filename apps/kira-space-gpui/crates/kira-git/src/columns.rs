@@ -8,7 +8,7 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
-use kira_ui::panel::{GripKey, drag_fill, line_grip};
+use kira_ui::panel::{GripKey, GripPaint, drag_fill, resize_grip};
 use kira_ui::scale::{
     GRAPH_KEY_STEP, GRAPH_MAX_COLUMN, GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, Space,
 };
@@ -143,8 +143,8 @@ impl RepoGraphView {
         // Pointer target; the line drawn inside it is 2px.
         let hit = Space::S4.px();
         let view = cx.weak_entity();
-        let handle = line_grip(
-            Axis::Horizontal,
+        let handle = resize_grip(
+            (Axis::Horizontal, GripPaint::Line),
             ("column-resize", column.index()),
             t(app, label, &[]),
             focus,
