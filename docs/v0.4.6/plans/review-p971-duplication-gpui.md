@@ -154,6 +154,9 @@ Owner: `kira-core` view, one `choice(id, items, selected, cx, set)` over `toggle
 `core/text.rs`. Size: 70 to 100 lines.
 Guard: `ToggleSize::KiraLg` outside that owner.
 
+State: fixed. `choice` and `framed_pick` in `core/view/choice.rs`, all 13 sites; family
+`gpui-framed-pick`. `rows.rs` and `ops/choice.rs` keep their word mapping only.
+
 ### 8. Checkbox bound to a view flag
 
 `form_checkbox` plus a weak update: `git/dialogs.rs:47`, `git/repo_settings.rs:202`,
@@ -161,6 +164,8 @@ Guard: `ToggleSize::KiraLg` outside that owner.
 
 Owner: beside the helper of finding 7. Size: about 45 lines. Guard: none, `form_checkbox` alone is
 right.
+
+State: fixed. `view_checkbox` in `core/view/choice.rs`, all 5 sites.
 
 ### 9. Redraw each second while something runs
 

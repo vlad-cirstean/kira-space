@@ -2,6 +2,7 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
+use kira_core::view::choice::choice;
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -33,8 +34,8 @@ use kira_query::query::Query;
 use kira_studio::environments::file_form;
 use kira_ui::Fit;
 use kira_ui::forms::{
-    BoxHost, Boxes, Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend,
-    form_checkbox, form_input, single_pick, tags_input,
+    BoxHost, Boxes, Field, ToggleItem, field, field_error, field_legend, form_checkbox, form_input,
+    tags_input,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -423,13 +424,10 @@ impl FileDialog {
             .filter(|v| !v.is_empty())
             .unwrap_or("inherit")
             .to_owned();
-        let view = cx.entity();
         let id = format!("api-agent-review-{class}");
-        let group = single_pick(id, items, chosen, move |value, _, cx| {
-            view.update(cx, |this, cx| this.set_review(class, &value, cx));
-        })
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg);
+        let group = choice(id, items, chosen, cx, move |this: &mut Self, value, cx| {
+            this.set_review(class, &value, cx);
+        });
         let label = if class == "read" {
             workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_READ_LABEL
         } else {

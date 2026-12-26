@@ -1,5 +1,6 @@
 //! The file dialog's frame and its form tabs.
 
+use kira_core::view::choice::{choice, view_checkbox};
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -33,9 +34,8 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
-    form_input, form_textarea, number_stepper, pair_wrapping, secret_input, single_pick,
-    toggle_button,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_input,
+    form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -518,16 +518,10 @@ impl FileDialog {
                 t(cx, studio::PROJECT_CONNECTION_DIALOG_MODE_URI_LABEL, &[]),
             ),
         ];
-        let this = cx.entity().downgrade();
         let selected = if uri { "uri" } else { "fields" };
-        let group = single_pick("mode", items, selected, move |value, _, cx| {
-            this.update(cx, |this, cx| {
-                this.set_leaf(&["mode"], Some(value.to_string().into()), cx);
-            })
-            .ok();
+        let group = choice("mode", items, selected, cx, |this: &mut Self, value, cx| {
+            this.set_leaf(&["mode"], Some(value.to_string().into()), cx);
         })
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
         .read_only(disabled);
         field(t(cx, common::MODE_LABEL, &[]))
             .child(div().flex().child(group))
@@ -764,19 +758,23 @@ impl FileDialog {
         path: &'static [&'static str],
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let this = cx.entity().downgrade();
+        let label = t(cx, label, &[]);
+        let checked = self.flag_of(path);
         div()
             .flex()
             .flex_col()
             .child(
-                form_checkbox(testid, t(cx, label, &[]))
-                    .field_label()
-                    .checked(self.flag_of(path))
-                    .disabled(self.form.undecodable)
-                    .on_change(move |on, _, cx| {
-                        this.update(cx, |this, cx| this.set_leaf(path, Some(on.into()), cx))
-                            .ok();
-                    }),
+                view_checkbox(
+                    testid,
+                    label,
+                    checked,
+                    cx,
+                    move |this: &mut Self, on, _, cx| {
+                        this.set_leaf(path, Some(on.into()), cx);
+                    },
+                )
+                .field_label()
+                .disabled(self.form.undecodable),
             )
             .child(field_help(t(cx, description, &[])).pl(Space::S6.px() + Space::S2.px()))
             .into_any_element()
