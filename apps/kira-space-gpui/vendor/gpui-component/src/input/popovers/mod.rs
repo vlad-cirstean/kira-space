@@ -9,7 +9,7 @@ pub(crate) use caret_anchored::*;
 pub(crate) use code_action_menu::*;
 pub(crate) use completion_menu::*;
 pub(crate) use decorator::decorate;
-pub use decorator::{PopoverPart, set_popover_decorator};
+pub use decorator::{CompletionLook, PopoverPart, set_completion_look, set_popover_decorator};
 pub(crate) use diagnostic_popover::*;
 pub(crate) use hover_popover::*;
 

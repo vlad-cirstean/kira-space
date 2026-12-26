@@ -49,6 +49,7 @@ fn retained_highlight_ranges(
     merged
 }
 
+use super::decorator::CompletionLook;
 use crate::beyond_window::{ExtendBeyondWindow as _, beyond_window_area};
 use crate::{
     ActiveTheme, IndexPath, Selectable, ThemeStyled as _, actions, h_flex,
@@ -149,6 +150,7 @@ impl RenderOnce for CompletionMenuItem {
             item.detail.clone().map(SharedString::from),
             self.selected,
         );
+        let look = cx.try_global::<CompletionLook>().copied();
         let row = MenuItemElement::new(self.ix)
             .aria_label(item.label.clone())
             .selected(self.selected)
@@ -162,13 +164,21 @@ impl RenderOnce for CompletionMenuItem {
                 cx.theme().radius,
                 rems(0.25).to_pixels(window.rem_size()),
             ))
+            .when_some(look, |this, look| {
+                this.h(look.row_height).mb_0().px_0p5().rounded(px(0.))
+            })
             .when(item.deprecated.unwrap_or(false), |this| this.line_through())
             .child(
                 h_flex()
                     .w_full()
                     .gap_3()
                     .justify_between()
-                    .child(StyledText::new(item.label.clone()).with_highlights(highlights))
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .children(look.map(|look| (look.icon)(item.kind)))
+                            .child(StyledText::new(item.label.clone()).with_highlights(highlights)),
+                    )
                     .when_some(item.detail.as_ref(), |this, detail| {
                         this.child(
                             Label::new(detail.clone())
@@ -450,7 +460,11 @@ impl Render for CompletionMenu {
         };
         // The anchor is resolved in the popup's deferred prepaint from the
         // input's current-frame geometry; the content below is built there.
-        let configured_max = editor.read(cx).lsp().completion_menu.max_width;
+        let look = cx.try_global::<CompletionLook>().copied();
+        let configured_max = match look {
+            Some(look) => look.width,
+            None => editor.read(cx).lsp().completion_menu.max_width,
+        };
         let list = self.list.clone();
         let menu = cx.weak_entity();
 
@@ -486,7 +500,13 @@ impl Render for CompletionMenu {
                             .test_support()
                             .max_w(max_width)
                             .min_w(px(120.))
-                            .child(List::new(&list).max_h(MAX_MENU_HEIGHT))
+                            .when_some(look, |this, look| {
+                                this.p_0().w(look.width.min(max_width))
+                            })
+                            .child(List::new(&list).max_h(match look {
+                                Some(look) => look.row_height * look.rows as f32,
+                                None => MAX_MENU_HEIGHT,
+                            }))
                             .into_any_element(),
                         cx,
                     ))

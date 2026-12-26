@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Global, SharedString};
+use gpui::{AnyElement, App, Global, Pixels, SharedString};
+use lsp_types::CompletionItemKind;
 
 /// A part of an input popover the crate draws itself.
 pub enum PopoverPart {
@@ -38,4 +39,22 @@ pub(crate) fn decorate(
         Some(held) => (held.0)(part(), element),
         None => element,
     }
+}
+
+/// The geometry of an editor-like completion menu: a set width, rows of one height with no gap
+/// between them, and a glyph before each label.
+#[derive(Clone, Copy)]
+pub struct CompletionLook {
+    pub width: Pixels,
+    pub row_height: Pixels,
+    /// Rows shown before the list scrolls.
+    pub rows: usize,
+    pub icon: fn(Option<CompletionItemKind>) -> AnyElement,
+}
+
+impl Global for CompletionLook {}
+
+/// Draws the completion menu to `look`; without one the drawing is upstream's.
+pub fn set_completion_look(cx: &mut App, look: CompletionLook) {
+    cx.set_global(look);
 }

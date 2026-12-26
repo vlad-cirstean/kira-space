@@ -1,6 +1,6 @@
 //! The colours the web's Monaco lays over its token colours, which the tree-sitter grammars do
-//! not give: SQL's built-in functions and operators, brackets coloured by nesting depth, and the
-//! underline of a web address.
+//! not give: every SQL token, brackets coloured by nesting depth, and the underline of a web
+//! address.
 
 mod words;
 
@@ -13,7 +13,7 @@ use gpui_component::input::{
     InputHighlighterFactory, Rope,
 };
 use kira_core::external::web_links;
-use kira_ui::tokens::{Colour, lengths, monaco};
+use kira_ui::tokens::{Colour, colours, lengths, monaco};
 
 use crate::EditorLanguage;
 
@@ -23,7 +23,7 @@ pub(crate) type Mark = (Range<usize>, Colour);
 /// What a scan of the text finds.
 #[derive(Default)]
 struct Found {
-    /// Operators and built-in names.
+    /// The coloured tokens.
     words: Vec<Mark>,
     /// Offsets of the brackets outside strings and comments.
     brackets: Vec<usize>,
@@ -139,8 +139,9 @@ fn listed(list: &[&str], word: &[u8]) -> bool {
     list.binary_search_by(|at| at.as_bytes().cmp(&word)).is_ok()
 }
 
-/// Monaco's `sql` rules, in their order. A quoted identifier holds no word or operator, but its
-/// brackets count.
+/// Monaco's `sql` rules, in their order, coloured token by token: a half-typed statement keeps its
+/// colours, which a parser's error recovery does not give. A quoted identifier holds no word or
+/// operator, but its brackets count.
 fn sql(text: &[u8], found: &mut Found) {
     let mut at = 0;
     // The closer of the quoted identifier the scan is in.
@@ -153,63 +154,91 @@ fn sql(text: &[u8], found: &mut Found) {
         }
         if let Some(close) = name {
             if byte == close && next == Some(close) {
-                if close == b']' {
-                    found.brackets.extend([at, at + 1]);
+                match close {
+                    b']' => found.brackets.extend([at, at + 1]),
+                    _ => found.words.push((at..at + 2, colours::SYNTAX_NAME)),
                 }
                 at += 2;
                 continue;
             }
             if byte == close {
-                if close == b']' {
-                    found.brackets.push(at);
-                }
                 name = None;
             }
-            at += 1;
+            let width = match byte {
+                0xf0.. => 4,
+                0xe0.. => 3,
+                0xc0.. => 2,
+                _ => 1,
+            };
+            match byte {
+                b']' if close == b']' => found.brackets.push(at),
+                _ => found.words.push((at..at + width, colours::SYNTAX_NAME)),
+            }
+            at += width;
             continue;
         }
-        at = match byte {
-            b'-' if next == Some(b'-') => line_end(text, at),
-            b'/' if next == Some(b'*') => block_end(text, at + 2, b"*/"),
-            b'\'' => sql_string_end(text, at),
-            b'N' | b'n' if next == Some(b'\'') => sql_string_end(text, at + 1),
+        let (end, colour) = match byte {
+            b'-' if next == Some(b'-') => (line_end(text, at), Some(colours::SYNTAX_COMMENT)),
+            b'/' if next == Some(b'*') => (
+                block_end(text, at + 2, b"*/"),
+                Some(colours::SYNTAX_COMMENT),
+            ),
+            b'\'' => (sql_string_end(text, at), Some(colours::SYNTAX_STRING)),
+            b'N' | b'n' if next == Some(b'\'') => {
+                (sql_string_end(text, at + 1), Some(colours::SYNTAX_STRING))
+            }
             b'[' => {
                 name = Some(b']');
-                at + 1
+                (at + 1, None)
             }
             b'"' => {
                 name = Some(b'"');
-                at + 1
+                (at + 1, Some(colours::SYNTAX_NAME))
             }
             b'$' if next.is_some_and(|b| b.is_ascii_alphabetic() || b == b'_') => {
                 let end = run(text, at + 1, is_word);
-                if listed(words::PSEUDO_COLUMNS, &text[at..end]) {
-                    found.words.push((at..end, monaco::SQL_PREDEFINED));
-                }
-                end
+                let colour = match listed(words::PSEUDO_COLUMNS, &text[at..end]) {
+                    true => monaco::SQL_PREDEFINED,
+                    false => colours::SYNTAX_NAME,
+                };
+                (end, Some(colour))
             }
-            b'0' if matches!(next, Some(b'x' | b'X')) => {
-                run(text, at + 2, |b| b.is_ascii_hexdigit())
+            b'0' if matches!(next, Some(b'x' | b'X')) => (
+                run(text, at + 2, |b| b.is_ascii_hexdigit()),
+                Some(colours::SYNTAX_NUMBER),
+            ),
+            b'$' => (
+                run(text, at + 1, |b| b"+-.".contains(&b) || b.is_ascii_digit()),
+                Some(colours::SYNTAX_NUMBER),
+            ),
+            b'0'..=b'9' => (sql_number_end(text, at), Some(colours::SYNTAX_NUMBER)),
+            b'.' if next.is_some_and(|b| b.is_ascii_digit()) => {
+                (sql_number_end(text, at), Some(colours::SYNTAX_NUMBER))
             }
-            b'$' => run(text, at + 1, |b| b"+-.".contains(&b) || b.is_ascii_digit()),
-            b'0'..=b'9' => sql_number_end(text, at),
-            b'.' if next.is_some_and(|b| b.is_ascii_digit()) => sql_number_end(text, at),
+            b';' | b',' | b'.' => (at + 1, Some(colours::SYNTAX_PUNCTUATION)),
             b if is_word(b) => {
                 let end = run(text, at, is_word);
-                let word = &text[at..end];
-                if listed(words::OPERATORS, word) {
-                    found.words.push((at..end, monaco::SQL_OPERATOR));
-                } else if listed(words::PREDEFINED, word) {
-                    found.words.push((at..end, monaco::SQL_PREDEFINED));
-                }
-                end
+                (end, Some(sql_word(&text[at..end])))
             }
-            b if b"<>=!%&+-*/|~^".contains(&b) => {
-                found.words.push((at..at + 1, monaco::SQL_OPERATOR));
-                at + 1
-            }
-            _ => at + 1,
+            b if b"<>=!%&+-*/|~^".contains(&b) => (at + 1, Some(monaco::SQL_OPERATOR)),
+            _ => (at + 1, None),
         };
+        if let Some(colour) = colour {
+            found.words.push((at..end, colour));
+        }
+        at = end;
+    }
+}
+
+fn sql_word(word: &[u8]) -> Colour {
+    if listed(words::OPERATORS, word) {
+        monaco::SQL_OPERATOR
+    } else if listed(words::PREDEFINED, word) {
+        monaco::SQL_PREDEFINED
+    } else if listed(words::KEYWORDS, word) {
+        colours::SYNTAX_KEYWORD
+    } else {
+        colours::SYNTAX_NAME
     }
 }
 
@@ -638,7 +667,7 @@ mod tests {
     use super::*;
 
     /// Each mark's text and a letter of its colour: the depths 1 to 3, unexpected, operator,
-    /// built-in.
+    /// built-in, keyword, number.
     fn named(language: EditorLanguage, text: &str) -> String {
         let [a, b, c] = monaco::BRACKET_DEPTH;
         let names = [
@@ -648,10 +677,14 @@ mod tests {
             (monaco::BRACKET_UNEXPECTED, 'x'),
             (monaco::SQL_OPERATOR, 'o'),
             (monaco::SQL_PREDEFINED, 'p'),
+            (colours::SYNTAX_KEYWORD, 'k'),
+            (colours::SYNTAX_NUMBER, 'n'),
         ];
         let name = |of| names.iter().find(|(colour, _)| *colour == of).map(|n| n.1);
+        // Names, strings, comments and punctuation take token colours the cases do not list.
         marks(language, text)
             .into_iter()
+            .filter(|(_, colour)| name(*colour).is_some())
             .map(|(range, colour)| format!("{}{}", &text[range], name(colour).unwrap_or('?')))
             .collect::<Vec<_>>()
             .join(" ")
@@ -667,6 +700,12 @@ mod tests {
                 "count(*) a NOT NULL <= 'b(' -- (c)",
                 "countp (1 *o )1 NOTo NULLo <=o",
             ),
+            // A statement the grammar cannot parse keeps every line's colours.
+            (
+                Sql,
+                "select 1 as a,\nselect 2 as b",
+                "selectk 1n ask selectk 2n ask",
+            ),
             (Sql, "{ [ ( ) }", "{1 [x (3 )3 }1"),
             (Sql, "( ) ) ( )", "(1 )1 )x (1 )1"),
             (Sql, "\"n[\" [x (] y )", "[x [2 (x ]2 )x"),
@@ -681,7 +720,12 @@ mod tests {
 
     #[test]
     fn the_word_lists_are_sorted() {
-        for list in [words::OPERATORS, words::PREDEFINED, words::PSEUDO_COLUMNS] {
+        for list in [
+            words::OPERATORS,
+            words::PREDEFINED,
+            words::PSEUDO_COLUMNS,
+            words::KEYWORDS,
+        ] {
             assert!(list.is_sorted());
         }
     }
