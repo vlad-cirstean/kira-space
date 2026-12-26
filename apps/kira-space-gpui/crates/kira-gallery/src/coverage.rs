@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 29] = [
+const NOT_WIDGETS: [(&str, &str); 31] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -51,6 +51,8 @@ const NOT_WIDGETS: [(&str, &str); 29] = [
     ("tint", "colour helper"),
     ("navigate", "key table of a list"),
     ("is_menu_key", "the key test of row_menu"),
+    ("field_error", "error_text under a test id"),
+    ("failure_words", "toned words named for a failure"),
     ("flatten", "tree rows from nodes"),
     ("reveal", "tree path expansion"),
     ("drop_slot", "reorder arithmetic"),

@@ -14,8 +14,8 @@ use kira_i18n::messages::catalog::studio;
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, CacheStats, Frame, Payload};
 use kira_ui::column;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, muted};
-use kira_ui::forms::form_input;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::{field, form_input};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_wire::model::CacheSettings;
@@ -160,13 +160,13 @@ fn readout(
     if input.read(cx).value() != value.as_str() {
         input.update(cx, |input, cx| input.set_value(value, window, cx));
     }
-    column(Space::S1)
-        .child(muted(label.clone()))
+    field(label.clone())
         .child(
             form_input(testid, input)
                 .label(label)
                 .font_data()
-                .disabled(true),
+                .disabled(true)
+                .into_any_element(),
         )
         .into_any_element()
 }

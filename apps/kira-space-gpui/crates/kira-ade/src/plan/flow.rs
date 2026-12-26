@@ -1,5 +1,6 @@
 //! What Send does for each kind of question, and the turns it waits on.
 
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::agent_start::{PREPARE_RETRY, is_preparing};
 use kira_core::view::toasts::toast_error;
 use std::cell::Cell;
@@ -129,16 +130,21 @@ impl PlanView {
         let Some(asking) = self.asking.as_mut() else {
             return;
         };
-        if asking.pending {
+        let instance = asking.instance;
+        if self.sends.get(&instance).is_some_and(AsyncAction::pending) {
             return;
         }
-        asking.pending = true;
         asking.error = None;
-        let instance = asking.instance;
         let id = window.window_handle().window_id();
-        cx.spawn_in(window, async move |this, cx| {
-            let result = work(this.clone(), cx).await;
-            this.update(cx, |this, cx| {
+        self.sends.entry(instance).or_default().run(
+            cx,
+            move |this: &mut Self| this.sends.entry(instance).or_default(),
+            |cx| {
+                let send = cx.spawn_in(window, async move |this, cx| work(this, cx).await);
+                // A send runs to its end even if the window closes.
+                held(cx, async move { Ok(send.await) }, |_, _| {})
+            },
+            move |result, this, cx| {
                 let Some(asking) = this.asking.as_mut().filter(|a| a.instance == instance) else {
                     // Closed while it ran: the failure is still the user's to see.
                     if let Err(Failure::Message(message)) = result
@@ -148,18 +154,13 @@ impl PlanView {
                     }
                     return;
                 };
-                asking.pending = false;
                 match result {
                     Ok(()) => this.close_asking(cx),
                     Err(Failure::Message(message)) => asking.error = Some(message),
                     Err(Failure::Preparing(_)) => this.retry_after_setup(instance, cx),
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     fn retry_after_setup(&mut self, instance: u64, cx: &mut Context<Self>) {

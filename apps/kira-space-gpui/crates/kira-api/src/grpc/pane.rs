@@ -21,9 +21,8 @@ use kira_ui::panel::toolbar;
 
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, picker_trigger, pressed,
-};
+use crate::request::{FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, pressed};
+use kira_ui::controls::picker_trigger;
 
 fn pane_value(pane: RequestPane) -> &'static str {
     match pane {

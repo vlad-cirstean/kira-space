@@ -1,5 +1,6 @@
 //! The Sessions dropdown of a task: every session in scope, Running then Stopped, and Take over.
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space};
 use std::cell::Cell;
@@ -8,8 +9,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, Task, WeakEntity, Window,
-    div, point, prelude::FluentBuilder as _, px,
+    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div,
+    point, prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::query::matches_query;
@@ -48,7 +49,7 @@ pub(crate) struct Menu {
     at: Rc<Cell<Bounds<Pixels>>>,
     trigger: Option<FocusHandle>,
     /// Take overs in flight by session; dropping one cancels its call.
-    taking: HashMap<String, Task<()>>,
+    taking: HashMap<String, AsyncAction>,
     /// The task and filter text of the list an archived task shows in its panel.
     inline: (String, String),
 }
@@ -66,7 +67,9 @@ impl Menu {
     }
 
     pub(crate) fn taking(&self, session_id: &str) -> bool {
-        self.taking.contains_key(session_id)
+        self.taking
+            .get(session_id)
+            .is_some_and(AsyncAction::pending)
     }
 }
 
@@ -441,57 +444,67 @@ impl PlanView {
             .archived_task(&task_id, cx)
             .is_some()
             .then(|| restore_call(&task_id, cx));
-        let task = cx.spawn(async move |this, cx| {
-            if let Some(call) = restored {
-                if let Err(error) = call.await {
+        let taking = self.panel.sessions.menu.taking.entry(session_id);
+        taking.or_default().run(
+            cx,
+            move |this: &mut Self| {
+                this.panel
+                    .sessions
+                    .menu
+                    .taking
+                    .entry(own.clone())
+                    .or_default()
+            },
+            |cx| {
+                let task = cx.spawn(async move |this, cx| {
+                    if let Some(call) = restored {
+                        if let Err(error) = call.await {
+                            this.update(cx, |this, cx| {
+                                this.panel.sessions.set_error(task_id, error_text(&error));
+                                cx.notify();
+                            })
+                            .ok();
+                            return;
+                        }
+                    } else if !ensure_services(&this, &task_id, cx).await {
+                        return;
+                    }
+                    let launched = when_prepared(cx, |cx| {
+                        let args = TakeOverArgs {
+                            session_id: id.clone(),
+                            stop_if_running: true,
+                        };
+                        client::call(bridge::ADE_TASK_SERVICE_TAKE_OVER, (args,), cx).wait()
+                    })
+                    .await;
                     this.update(cx, |this, cx| {
-                        this.panel.sessions.menu.taking.remove(&own);
-                        this.panel.sessions.set_error(task_id, error_text(&error));
+                        match launched {
+                            Ok(launch) => {
+                                if !launch.terminal_id.is_empty() {
+                                    open_agent_terminal(&launch, &this.window_key, cx);
+                                }
+                                this.panel.show_session(&task_id, &launch.session_id);
+                            }
+                            Err(error) => {
+                                let message = error_text(&error);
+                                if task_id.is_empty() {
+                                    kira_core::view::toasts::toast_error(window, message, cx);
+                                } else {
+                                    this.panel.sessions.set_error(task_id, message);
+                                }
+                            }
+                        }
                         cx.notify();
                     })
                     .ok();
-                    return;
+                });
+                async move {
+                    task.await;
+                    Ok(())
                 }
-            } else if !ensure_services(&this, &task_id, cx).await {
-                this.update(cx, |this, cx| {
-                    this.panel.sessions.menu.taking.remove(&own);
-                    cx.notify();
-                })
-                .ok();
-                return;
-            }
-            let launched = when_prepared(cx, |cx| {
-                let args = TakeOverArgs {
-                    session_id: id.clone(),
-                    stop_if_running: true,
-                };
-                client::call(bridge::ADE_TASK_SERVICE_TAKE_OVER, (args,), cx).wait()
-            })
-            .await;
-            this.update(cx, |this, cx| {
-                this.panel.sessions.menu.taking.remove(&own);
-                match launched {
-                    Ok(launch) => {
-                        if !launch.terminal_id.is_empty() {
-                            open_agent_terminal(&launch, &this.window_key, cx);
-                        }
-                        this.panel.show_session(&task_id, &launch.session_id);
-                    }
-                    Err(error) => {
-                        let message = error_text(&error);
-                        if task_id.is_empty() {
-                            kira_core::view::toasts::toast_error(window, message, cx);
-                        } else {
-                            this.panel.sessions.set_error(task_id, message);
-                        }
-                    }
-                }
-                cx.notify();
-            })
-            .ok();
-        });
-        self.panel.sessions.menu.taking.insert(session_id, task);
-        cx.notify();
+            },
+            |(), _, _| {},
+        );
     }
 }
 

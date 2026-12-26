@@ -4,7 +4,6 @@
 use crate::field_error;
 use kira_ui::column;
 use kira_ui::controls::field_help;
-use kira_ui::controls::muted;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -20,7 +19,7 @@ use kira_core::text::{t, toggle_items};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
-use kira_ui::forms::{ToggleSize, ToggleVariant, form_switch, number_stepper, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleVariant, field, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
@@ -185,7 +184,7 @@ pub(crate) fn field_set(legend: impl IntoElement, body: gpui::Div) -> gpui::Div 
     column(Space::S0).child(legend).child(body)
 }
 
-/// A field label beside its reset button, over the control.
+/// A `field` whose label row ends in the reset button.
 pub(crate) fn headed(
     label: String,
     reset_testid: &str,
@@ -194,14 +193,9 @@ pub(crate) fn headed(
     reset: impl Fn(&mut Window, &mut App) + 'static,
     body: impl IntoElement,
 ) -> AnyElement {
-    column(Space::S1)
-        .child(
-            row(Space::S0)
-                .justify_between()
-                .child(muted(label))
-                .child(reset_button(reset_testid.to_owned(), at_default, cx, reset)),
-        )
-        .child(body)
+    field(label)
+        .action(reset_button(reset_testid.to_owned(), at_default, cx, reset))
+        .child(body.into_any_element())
         .into_any_element()
 }
 

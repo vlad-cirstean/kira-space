@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 use anyhow::{Context as _, Result};
 
 use gpui::{
-    AnyWindowHandle, AsyncApp, Keystroke, PlatformInput, ScrollDelta, ScrollEvent, Task, point, px,
+    AnyWindowHandle, AsyncApp, Keystroke, MouseDownEvent, MouseUpEvent, PlatformInput, ScrollDelta,
+    ScrollEvent, Task, point, px,
 };
 use hdrhistogram::Histogram;
 
@@ -69,6 +70,39 @@ fn status_mib(key: &str) -> f64 {
 
 pub(crate) fn rss_mib() -> f64 {
     status_mib("VmRSS:")
+}
+
+/// Bytes in live allocations and bytes freed but kept, over every glibc arena, in MiB.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn heap_mib() -> (f64, f64) {
+    const MIB: f64 = 1024.0 * 1024.0;
+    // SAFETY: takes nothing and only reads the allocator's own counters, under its locks.
+    let info = unsafe { libc::mallinfo2() };
+    (
+        (info.uordblks + info.hblkhd) as f64 / MIB,
+        info.fordblks as f64 / MIB,
+    )
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn heap_mib() -> (f64, f64) {
+    (f64::NAN, f64::NAN)
+}
+
+/// Hands freed heap back to the kernel, to tell what of the RSS it was.
+pub(crate) fn trim_heap() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: releases only free pages; live allocations are untouched.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
+pub(crate) fn footprint(subject: &str, case: &str) {
+    let (used, free) = heap_mib();
+    emit(subject, case, "rss_mib", rss_mib());
+    emit(subject, case, "heap_used_mib", used);
+    emit(subject, case, "heap_free_mib", free);
 }
 
 async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp, redraw: bool) -> Result<()> {
@@ -143,6 +177,24 @@ pub(crate) fn key(
     let begun = now(cx);
     window.update(cx, |_, window, cx| window.dispatch_keystroke(keystroke, cx))?;
     Ok(begun.elapsed())
+}
+
+pub(crate) fn click(window: AnyWindowHandle, cx: &mut AsyncApp, x: f32, y: f32) -> Result<()> {
+    let position = point(px(x), px(y));
+    window.update(cx, |_, window, cx| {
+        let down = MouseDownEvent {
+            position,
+            click_count: 1,
+            ..MouseDownEvent::default()
+        };
+        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        let up = MouseUpEvent {
+            position,
+            click_count: 1,
+            ..MouseUpEvent::default()
+        };
+        window.dispatch_event(PlatformInput::MouseUp(up), cx);
+    })
 }
 
 /// `step` moves the view before each frame; prints the draw times of the measured frames.

@@ -428,6 +428,8 @@ pub const WINDOW_GRIP: f32 = 100.0;
 
 /// Operations screens: `h-32`, `min-h-48`, `max-h-1/2`.
 pub const SCRIPT_EDITOR_H: f32 = 128.0;
+/// The box an agent-facing description is typed in.
+pub const DESCRIPTION_AREA_H: f32 = 96.0;
 pub const LOG_MIN_H: f32 = 192.0;
 pub const RUNS_MAX_SHARE: f32 = 0.5;
 /// What a script row adds to a two-line row, and to hold its third line (`h-4`).

@@ -48,8 +48,8 @@ use super::history::History;
 use super::reveal::Key;
 use super::{ConfigProblems, Focus, dialog_host, focus_of};
 use crate::panel::CollectionsPanel;
-use crate::request::picker_trigger;
 use kira_core::view::reveal::{Ask, GRACE, Revealed, Reveals};
+use kira_ui::controls::picker_trigger;
 use kira_wire::model::VariableScope;
 
 /// Below this the grid shows one column, picked in the toolbar.

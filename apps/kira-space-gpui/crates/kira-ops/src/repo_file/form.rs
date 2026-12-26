@@ -28,10 +28,11 @@ use kira_ui::forms::{
     Field, FormInput, field, field_legend, form_input, form_textarea, sync_placeholder,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
+
+use crate::choice::choice;
 
 use super::RepoFile;
 use super::refs::{Choices, Place, Target};
@@ -183,29 +184,23 @@ impl RepoFile {
         run: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let specs = vec![
-            TabSpec::new("command", t(cx, common::FIELD_COMMAND_LABEL, &[]))
-                .testid(format!("{testid}-mode-command")),
-            TabSpec::new("run", t(cx, common::SCRIPT_LABEL, &[]))
-                .testid(format!("{testid}-mode-run")),
+        let items = [
+            ("command", t(cx, common::FIELD_COMMAND_LABEL, &[])),
+            ("run", t(cx, common::SCRIPT_LABEL, &[])),
         ];
-        let weak = cx.weak_entity();
-        tabs(
+        let toggle = choice(
             format!("{testid}-mode"),
-            specs,
+            &items,
             if run { "run" } else { "command" },
-        )
-        .on_select(move |id, _, cx| {
-            let run = id == "run";
-            weak.update(cx, |this, cx| {
+            move |this: &mut Self, value, cx| {
                 if let Some(mode) = this.modes.get_mut(&mode_key(target)) {
-                    mode.run = run;
+                    mode.run = value == "run";
                     cx.notify();
                 }
-            })
-            .ok();
-        })
-        .into_any_element()
+            },
+            cx,
+        );
+        h_flex().child(toggle).into_any_element()
     }
 
     /// The one-line input under `key`, showing `value`.
@@ -253,7 +248,8 @@ impl RepoFile {
             .label(tooltip.clone())
             .tooltip(kira_ui::overlay::tooltip_card(tooltip))
             .icon("close")
-            .variant(ButtonVariant::Toolbar)
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::KiraIcon)
     }
 
     fn dialog_button(
@@ -279,20 +275,17 @@ impl RepoFile {
             window,
             cx,
         );
-        column(Space::S3)
-            .child(field_legend(t(
-                cx,
-                space::REPO_CONFIG_REPOSITORY_LABEL,
-                &[],
-            )))
-            .child(
+        field_set(
+            t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
+            column(Space::S6).child(
                 field(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
                     .child(input.fit(Fit::Wide(Width::W56)))
                     .description(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[]))
                     .when_some(self.error_for("/nickname"), |field, e| {
                         field.error_at("repo-nick-error", e)
                     }),
-            )
+            ),
+        )
     }
 
     fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Field {
@@ -332,8 +325,11 @@ impl RepoFile {
                 .into_any_element()
         };
         field(t(cx, space::REPO_CONFIG_PREPARE_LABEL, &[]))
-            .child(self.mode_tabs("repo-prepare", Target::Prepare, run, cx))
-            .child(body)
+            .child(
+                column(Space::S4)
+                    .child(self.mode_tabs("repo-prepare", Target::Prepare, run, cx))
+                    .child(body),
+            )
             .description(t(
                 cx,
                 space::REPO_CONFIG_PREPARE_DESCRIPTION,
@@ -379,8 +375,7 @@ impl RepoFile {
             Self::choose_base_path,
             cx,
         );
-        column(Space::S3)
-            .child(field_legend(t(cx, common::MODULE_WORKTREES_LABEL, &[])))
+        let body = column(Space::S6)
             .child(prepare)
             .child(
                 field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
@@ -391,12 +386,13 @@ impl RepoFile {
             )
             .child(
                 field(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
-                    .child(row(Space::S2).child(base.fit(Fit::Grow)).child(choose))
+                    .child(row(Space::S3).child(base.fit(Fit::Grow)).child(choose))
                     .description(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[]))
                     .when_some(self.error_for("/worktree/base_path"), |field, e| {
                         field.error_at("repo-base-path-error", e)
                     }),
-            )
+            );
+        field_set(t(cx, common::MODULE_WORKTREES_LABEL, &[]), body)
     }
 
     fn choose_base_path(&mut self, cx: &mut Context<Self>) {
@@ -441,16 +437,17 @@ impl RepoFile {
             window,
             cx,
         );
-        column(Space::S3)
-            .child(field_legend(t(cx, common::MODULE_BRANCHES_LABEL, &[])))
-            .child(
+        field_set(
+            t(cx, common::MODULE_BRANCHES_LABEL, &[]),
+            column(Space::S6).child(
                 field(t(cx, space::REPO_CONFIG_TARGETS_LABEL, &[]))
                     .child(input)
                     .description(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[]))
                     .when_some(self.error_for("/integration_branches"), |field, e| {
                         field.error_at("repo-targets-error", e)
                     }),
-            )
+            ),
+        )
     }
 
     fn env_row(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -523,15 +520,18 @@ impl RepoFile {
             },
             cx,
         );
-        let body = column(Space::S2)
+        let body = column(Space::S3)
             .child(
-                row(Space::S2)
+                row(Space::S3)
                     .child(name.fit(Fit::Wide(Width::W40)))
                     .child(spacer())
                     .child(remove),
             )
-            .child(self.mode_tabs("repo-env-script", target, run, cx))
-            .child(script);
+            .child(
+                column(Space::S4)
+                    .child(self.mode_tabs("repo-env-script", target, run, cx))
+                    .child(script),
+            );
         div()
             .id(("repo-env-row", at))
             .child(mark("repo-env", body))
@@ -551,17 +551,11 @@ impl RepoFile {
             },
             cx,
         );
-        let mut out = column(Space::S3)
-            .child(field_legend(t(
-                cx,
-                space::REPO_CONFIG_ENVIRONMENTS_TITLE,
-                &[],
-            )))
-            .child(muted(t(
-                cx,
-                space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
-                &[("command", VERSION_EXAMPLE.into())],
-            )));
+        let mut out = column(Space::S6).child(muted(t(
+            cx,
+            space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
+            &[("command", VERSION_EXAMPLE.into())],
+        )));
         out = if rows.is_empty() {
             out.child(mark(
                 "repo-env-empty",
@@ -572,13 +566,16 @@ impl RepoFile {
                 )))),
             ))
         } else {
-            out.children(rows)
+            out.child(column(Space::S5).children(rows))
         };
-        out.children(
-            self.error_for("/environments")
-                .map(|e| error_line("repo-env-error", e)),
-        )
-        .child(h_flex().items_stretch().child(add))
+        let body = out
+            .children(
+                self.error_for("/environments")
+                    .map(|e| error_line("repo-env-error", e)),
+            )
+            .child(h_flex().items_stretch().child(add));
+        let title = t(cx, space::REPO_CONFIG_ENVIRONMENTS_TITLE, &[]);
+        field_set(title, body)
     }
 
     fn service_row(
@@ -611,7 +608,7 @@ impl RepoFile {
             },
             cx,
         );
-        let body = row(Space::S2)
+        let body = row(Space::S3)
             .items_start()
             .child(grow().child(picker))
             .child(remove);
@@ -638,9 +635,8 @@ impl RepoFile {
                 cx,
             )
             .disabled(self.disabled() || self.blank_service);
-        let mut out = column(Space::S3)
-            .child(field_legend(t(cx, common::REQUIRED_SERVICES_TITLE, &[])))
-            .child(muted(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
+        let mut out =
+            column(Space::S6).child(muted(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
         out = if rows.is_empty() {
             out.child(mark(
                 "repo-services-empty",
@@ -651,18 +647,20 @@ impl RepoFile {
                 )))),
             ))
         } else {
-            out.children(rows)
+            out.child(column(Space::S5).children(rows))
         };
-        out.children(
-            self.error_for("/services")
-                .map(|e| error_line("repo-services-error", e)),
-        )
-        .child(h_flex().items_stretch().child(add))
+        let body = out
+            .children(
+                self.error_for("/services")
+                    .map(|e| error_line("repo-services-error", e)),
+            )
+            .child(h_flex().items_stretch().child(add));
+        field_set(t(cx, common::REQUIRED_SERVICES_TITLE, &[]), body)
     }
 
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.choices = Rc::new(Choices::read(cx));
-        let out = column(Space::S4)
+        let out = column(Space::S6)
             .text_color(colours::FG.hsla())
             .child(self.repository(window, cx))
             .child(self.worktrees(window, cx))
@@ -671,6 +669,11 @@ impl RepoFile {
             .child(self.services(window, cx));
         mark("repo-config-form", out).into_any_element()
     }
+}
+
+/// A legend straight over its fields, as an HTML fieldset draws it: no gap between them.
+fn field_set(legend: String, body: gpui::Div) -> gpui::Div {
+    column(Space::S0).child(field_legend(legend)).child(body)
 }
 
 fn mode_key(target: Target) -> String {

@@ -41,7 +41,7 @@ fn is_ident(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-fn param_env(name: &str) -> String {
+pub(crate) fn param_env(name: &str) -> String {
     format!("{PARAM_ENV_PREFIX}{}", name.to_uppercase())
 }
 
