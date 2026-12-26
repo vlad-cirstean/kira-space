@@ -41,6 +41,12 @@
       "old": "572e682fb997e08bf0659b47056a0a77fd479258",
       "new": "2291ffc8d9c3ab434e561e38b4dd46dab8ce8a74",
       "reason": "@desktop: the web fidelity alert never carried data-tone"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-masked.spec.ts",
+      "old": "b57dc24611ef6c677275f1fefd78df3b0612e5c3",
+      "new": "582fd46331305a908b15ec586ad51ac8a21b00c7",
+      "reason": "masking copy names the null tests (a0be691882); the assertion follows the new words"
     }
   ],
   "desktopAdded": 6
