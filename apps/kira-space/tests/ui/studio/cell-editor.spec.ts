@@ -1,5 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, scroll, stampNode, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -631,15 +632,26 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(consoleErrors).toEqual([]);
 });
 
-test('cell editor — selecting another cell keeps the same editor', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('cell editor — selecting another cell keeps the same editor', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL_1, stream: PORT_1 });
   await connectAndExpand(page, { name: 'Cell Editor DB', color: 'green' });
   await (await findRow(page, FORMATS_PATH)).dblclick();
   await selectCell(page, 0, 'sample');
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
+
+  if (otherDriver(page)) {
+    // The open find bar is the editor's own state: a new editor would start without it.
+    const encoded = panel.locator('[data-testid="cell-editor-encoded"]');
+    await encoded.locator(part('editor-lines')).click();
+    await page.keyboard.press('ControlOrMeta+f');
+    const find = encoded.locator(part('find-widget'));
+    await expect(find).toBeVisible();
+    await selectCell(page, 3, 'sample');
+    await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
+    await expect(find).toBeVisible();
+    return;
+  }
 
   // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
   const editor = `[data-testid="cell-editor-encoded"] ${part('editor')}`;

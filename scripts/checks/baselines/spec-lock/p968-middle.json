@@ -1,5 +1,5 @@
 {
-  "webOnlyDropped": 13,
+  "webOnlyDropped": 14,
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
@@ -78,6 +78,12 @@
       "old": "ff3602fed16f024b3f44bd614915fa6e36c646de",
       "new": "36de8bf542d29b69f2782d2a7f29e1c88346c968",
       "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "c808a2a83e1636887a50bffbfd242759905785e1",
+      "new": "8f7767ec082f85fe938cb5c9873c52d4e0f4da5e",
+      "reason": "cell editor reuse runs on GPUI"
     }
   ],
   "desktopAdded": 1
