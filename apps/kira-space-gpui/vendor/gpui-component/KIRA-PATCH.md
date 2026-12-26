@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twenty-one changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twenty-two changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -80,3 +80,6 @@ places rows by proportion once the list scrolls.
 
 `src/diff/mod.rs`: a split diff with `DiffLook` folds each side in a row of its own, its control in the gutter, and
 hatches the side opposite a card.
+
+`src/input/input.rs`: a code editor pads its far side as little as its gutter side (6 px at most, not the size's
+10 px). The engine keeps its own margin there, so text wrapped a word before Monaco's did.
