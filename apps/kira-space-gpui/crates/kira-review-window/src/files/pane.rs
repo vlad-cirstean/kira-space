@@ -1,5 +1,6 @@
 //! The files of one branch row: the tree beside the viewer, the name filter and the launchers.
 
+use kira_ui::Space;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::REVIEW_TREE_MIN_W;
 use kira_ui::scale::REVIEW_TREE_W;
@@ -12,7 +13,7 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, IntoElement,
     ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
-    div,
+    div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -33,7 +34,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::panel::{PANE_GAP, SplitPane, pane_frame, split_panes};
 use kira_ui::tokens::colours;
 use kira_ui::tree::{TreeNode, tree};
 use kira_wire::Method;
@@ -695,18 +696,24 @@ impl Render for TaskFiles {
                 log::warn("files", "cannot save the pane width", Some(&error));
             }
         });
+        let card = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .children((!self.host_id.is_empty()).then(|| pane_notice(&self.host_id, cx)))
+            .child(self.toolbar(main, cx))
+            .children(self.notices(cx))
+            .child(div().flex_1().min_h_0().child(panes));
         mark(
             "ade-files-body",
             div()
-                .flex()
-                .flex_col()
                 .size_full()
                 .min_h_0()
+                .px(px(PANE_GAP))
+                .pb(Space::S1.px())
+                .bg(colours::BG_CHROME.hsla())
                 .text_color(colours::FG.hsla())
-                .children((!self.host_id.is_empty()).then(|| pane_notice(&self.host_id, cx)))
-                .child(self.toolbar(main, cx))
-                .children(self.notices(cx))
-                .child(div().flex_1().min_h_0().child(panes)),
+                .child(pane_frame(card)),
         )
     }
 }

@@ -304,7 +304,7 @@ Low:
 Seen in passing on ADE (not in this check's list, not read in full): `agent-usage*` plan list lacks
 the red and yellow CI dots on PR icons and the branch tree lines; task detail lacks the `Archive`
 label, title wraps to a second line, section headings are not uppercase, ticket card spans the pane.
-The dots and the label are High. `kira-ade`, `kira-ade-task`.
+The dots and the label are High. `kira-ade`, `kira-ade-task`. Fixed (see ADE below).
 
 No differing item seen: `operations-list`, `operations-detail`, `operations-connection-chips`,
 `docker-container`, `docker-images`, `docker-logs`, `runs-panel`, `run-dialog` (row focus outline
@@ -472,51 +472,79 @@ High:
 
 - Task header wraps: chips take their own line, the title moves below, and the "CI running" and "PR awaiting
   merge" chips are missing or clipped. `kira-ade/src/header.rs`, `kira-ade-task/src/lib.rs`.
+  Fixed.
 - `eye:ade-note-composer`: plain editor with a line number and a "Preview" button; web has a rich editor,
   "Notes" toolbar and "Write notes" placeholder. `kira-ade/src/activity.rs`, `draft_editor.rs`. The Add
   popover notes field lacks the toolbar too.
+  Left: GPUI has no rich-text editor; toolbar and placeholder need a new editor component.
 - `eye:ade-add-popover`: opens far right (x about 849, width 286; web 417 and 478), stacks labels, clips
   the repositories placeholder and helper text. `kira-ade/src/plan/add.rs`. Fix: anchor under the input,
   web width, label column.
+  Fixed.
 - `plan-day-bars`, `plan-weekend-band`: Saturday and Sunday have no hatched band. `kira-ade/src/plan.rs`
   (`band`).
+  Fixed.
 - `eye:ade-archived`: notes show an edit pencil; web is read-only with copy only.
   `kira-ade/src/archived.rs`, `activity.rs`.
+  Fixed.
 
 Medium:
 
 - `eye:ade-archived`: no task colour header band; "Notes and proof" sits above Links, not above the notes;
   date field reads "YYYY-MM-DD", web shows a filled date. `kira-ade/src/archived.rs`.
+  Fixed; `Archived` chip sits on the title line. The date text is the empty field's placeholder; web's native input
+  shows today there.
 - `ade-link-target`: popover has the same position and width fault; the result row lacks "Open".
   `kira-ade/src/plan/add_link.rs`.
+  Fixed: title, state over number, one row.
 - Links: extra help line "Enter opens the link in the browser. Space shows its details."; grid order and
   wrapping differ from web's columns (Tickets second, second PR block, Chat, Design and Other drop below);
   single cards span the pane. `kira-ade/src/links.rs`.
+  Help line and card width Fixed. Left, column order: web CSS columns split one category's boxes across columns;
+  GPUI balances whole categories, as specs read each as one `ade-links-section` element.
 - `links-wide-details-10pr`: `Merged`, `Open`, `Pushed`, `Deployed` are all white; web colours them.
   `kira-ade/src/links.rs`. Fix: tone the state label.
+  Fixed.
 - Panes: no rounded card background on the detail pane or Later list; a divider line and a darker fill
   instead. Note bodies add a darker inner box. `kira-ade/src/panel.rs`.
+  Fixed: a flush `Markdown` paints no ground.
 - Task cards: status is a small filled dot, web a ring; stopped session is a square, web a dot; repeat rows
   take the task colour (web neutral). `kira-ade/src/plan/card.rs`, `status.rs`.
+  Fixed.
 - `ade-later-shelf`: title cuts to "Header…", the row adds a "No git tracking" chip, and the selected row
   has no outline. `kira-ade/src/plan/later.rs`.
+  Title and chip Fixed. Left, selected outline: the row's `list_row` move is on an unlanded branch awaiting the user.
 - `plan-branch-tip`, `ade-branch-tip`: popover text 14px (web 12), so much taller; branch, repo, base and
   status are not chips. `kira-ade/src/plan/tip.rs`.
+  Fixed.
 - Estimate and script switches have no border; estimate has no spin control; "Add repository…" is 14px
   (web 12). `kira-ade/src/panel.rs`.
+  Borders and size Fixed. Left, spin control: web's is the browser's own number input.
 - `ade-sessions-menu`: rows always show `…` (web on hover), use the UI font (web mono), menu 10px left.
   `kira-ade/src/sessions_menu.rs`. Sessions tab labels also use the UI font. `sessions.rs`.
+  Fixed; the first row is highlighted on open, as web.
 - `eye:ade-agents-context`, `eye:ade-agents-settings`: editor spans the window (web caps near 896px); byte
   count "32768" (web "32,768"); heading not highlighted; Discard unbordered; section headings not uppercase
   or muted; taller lines cut content; `gh-token` not mono; Delete not red; URL not underlined; `mcp.json` box
   outlined, not filled. `kira-ade/src/agents.rs`, `main_agents.rs`.
+  Fixed, but left: `Secrets` heading case, `gh-token` font and Delete colour are drawn by `kira-core`
+  (`view/config_secrets`), another session's crate.
 - `ade-repos-page`: header buttons print "Hide from Git panel" and "Remove from Kira Space" (web icons);
   paths lack `/tmp/`; values not mono; selected row has no outline. `kira-ade/src/repos.rs`.
+  Buttons, parent path and mono values Fixed. Row outline in progress on `stream/p965-ade2` (row moves to `list_row`).
 - `eye:ade-setup-log`: log panel about 200px tall (web 95), mostly empty. `kira-ade/src/setup.rs`.
+  Fixed: the log takes its lines' height up to 160px.
 - `eye:task-files`: no rounded card or margins; larger tree icons; extra fold chevron on line 1; markdown
   heading not coloured; Source and Reading unbordered. `kira-review-window/src/files/`.
+  Card, margins and heading colour Fixed. Left: fold chevron and Source/Reading border are `kira-review`'s
+  `FileView` (another session); tree icon size belongs to the shared `tree` every panel uses.
 
 Still seen, listed above: CI dots, branch tree lines, `Archive` label, sentence-case section headings.
+Fixed, `Notes and proof` and `Worktree setup` included; `Secrets` is left as above.
+
+In progress elsewhere, not changed here: `stream/p965-ade2` (parent chip, ADE dialogs' Mod+Enter, shape check hits,
+`tags_input` double border, hand rows) and `stream/p965-parity2` (board toolbar refresh position, PR line spacing,
+top bar height, `New playbook` clipping, worktree name truncation, Later title indent).
 
 #### Coverage
 
