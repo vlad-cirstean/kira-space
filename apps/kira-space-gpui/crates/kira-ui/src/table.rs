@@ -6,15 +6,20 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement as _, Pixels,
-    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
-    Window, div, px,
+    AnyElement, App, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
+    ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled, Window, div, px,
 };
+
+mod sizes;
+
+pub use sizes::{ColumnDrag, ColumnGrip, ColumnSizes};
 
 use crate::ScrollThumbs as _;
 use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable};
 use crate::list::Roving;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Mark, Widget, mark, text};
+use crate::scale::Height;
 use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -55,6 +60,7 @@ pub struct TableColumn {
     end: bool,
     wrap: bool,
     gutter: bool,
+    grip: Option<ColumnGrip>,
 }
 
 /// A column headed `title`.
@@ -66,6 +72,7 @@ pub fn table_column(title: impl Into<SharedString>) -> TableColumn {
         end: false,
         wrap: false,
         gutter: false,
+        grip: None,
     }
 }
 
@@ -98,6 +105,14 @@ impl TableColumn {
         self
     }
 
+    /// The head draws `grip` on the column's right edge, and the column takes its width.
+    #[must_use]
+    pub fn sized(mut self, grip: ColumnGrip) -> Self {
+        self.width = ColumnWidth::Fixed(grip.width());
+        self.grip = Some(grip);
+        self
+    }
+
     /// Text cells break onto more lines and their row grows to hold them.
     #[must_use]
     pub fn wrap(mut self) -> Self {
@@ -121,6 +136,9 @@ pub struct Cell {
     ink: Option<Colour>,
     measured: Vec<(SharedString, Pixels)>,
     attrs: Vec<(&'static str, SharedString)>,
+    ground: Option<Hsla>,
+    line: Option<Pixels>,
+    press: Option<(FocusHandle, Press)>,
 }
 
 impl Cell {
@@ -134,6 +152,9 @@ impl Cell {
             ink: None,
             measured: Vec::new(),
             attrs: Vec::new(),
+            ground: None,
+            line: None,
+            press: None,
         }
     }
 
@@ -196,6 +217,32 @@ impl Cell {
     #[must_use]
     pub fn attr(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
         self.attrs.push((name, value.into()));
+        self
+    }
+
+    /// The cell's fill, over the row's hover and selection.
+    #[must_use]
+    pub fn ground(mut self, fill: Hsla) -> Self {
+        self.ground = Some(fill);
+        self
+    }
+
+    /// A box as tall as one line of `height`, centred in its row.
+    #[must_use]
+    pub fn line(mut self, height: Pixels) -> Self {
+        self.line = Some(height);
+        self
+    }
+
+    /// A stop of its own, pressed by click, Enter or Space. `focus` carries the tab order, and
+    /// the cell's mark id is its element id, so one row has no two pressed cells of one mark.
+    #[must_use]
+    pub fn on_press(
+        mut self,
+        focus: &FocusHandle,
+        press: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.press = Some((focus.clone(), Rc::new(press)));
         self
     }
 }
@@ -457,35 +504,121 @@ fn resolve(
         .collect()
 }
 
-/// The head row over rows drawn elsewhere, as by a virtual list, over the same `columns`.
-pub fn table_head(columns: impl IntoIterator<Item = TableColumn>) -> AnyElement {
-    let columns: Vec<TableColumn> = columns.into_iter().collect();
-    let slots = slots(&columns, columns.iter().map(|column| column.width), false);
-    head_element(columns, &slots, Band::ROW, false)
+/// A table whose rows a virtual list draws: the head and every line share its columns and look.
+pub struct ListTable {
+    columns: Vec<TableColumn>,
+    dividers: bool,
+    ruled: bool,
+    strong_heads: bool,
+    head_height: Pixels,
 }
 
-/// One row over `columns` in the box a virtual list gives it. The host adds focus, role and marks.
-/// A `Content` column grows: rows not drawn cannot be measured.
+pub fn list_table(columns: impl IntoIterator<Item = TableColumn>) -> ListTable {
+    ListTable {
+        columns: columns.into_iter().collect(),
+        dividers: false,
+        ruled: false,
+        strong_heads: false,
+        head_height: Band::ROW.height,
+    }
+}
+
+impl ListTable {
+    /// A line right of every cell, the last one included.
+    #[must_use]
+    pub fn dividers(mut self) -> Self {
+        self.dividers = true;
+        self
+    }
+
+    /// A line under the head and every row.
+    #[must_use]
+    pub fn ruled(mut self) -> Self {
+        self.ruled = true;
+        self
+    }
+
+    /// Head titles in the text colour, not the muted one.
+    #[must_use]
+    pub fn strong_heads(mut self) -> Self {
+        self.strong_heads = true;
+        self
+    }
+
+    #[must_use]
+    pub fn head_height(mut self, height: Height) -> Self {
+        self.head_height = height.px();
+        self
+    }
+
+    fn slots(&self) -> Vec<Slot> {
+        let mut slots = slots(
+            &self.columns,
+            self.columns.iter().map(|column| column.width),
+            false,
+        );
+        for slot in &mut slots {
+            slot.divider = self.dividers;
+        }
+        slots
+    }
+
+    /// The head row.
+    pub fn head(self) -> AnyElement {
+        let slots = self.slots();
+        let look = HeadLook {
+            compact: false,
+            ruled: self.ruled,
+            ink: if self.strong_heads {
+                colours::FG
+            } else {
+                colours::FG_MUTED
+            },
+        };
+        let size = Band {
+            height: self.head_height,
+            ..Band::ROW
+        };
+        head_element(self.columns, &slots, size, look)
+    }
+
+    /// One row in the box a virtual list gives it. The host adds focus, role and marks. A
+    /// `Content` column grows: rows not drawn cannot be measured.
+    pub fn line(
+        &self,
+        id: impl Into<ElementId>,
+        cells: impl IntoIterator<Item = Cell>,
+        selected: bool,
+    ) -> Stateful<Div> {
+        let line = div()
+            .id(id.into())
+            .flex()
+            .items_center()
+            .size_full()
+            .when(self.ruled, |el| el.border_b_1().edge())
+            .children(
+                cells
+                    .into_iter()
+                    .zip(self.slots())
+                    .map(|(cell, slot)| cell_element(cell, slot)),
+            );
+        row_fill(line, selected, true)
+    }
+}
+
+/// The head row over rows drawn elsewhere, as by a virtual list, over the same `columns`.
+pub fn table_head(columns: impl IntoIterator<Item = TableColumn>) -> AnyElement {
+    list_table(columns).head()
+}
+
+/// One row over `columns`, as [`ListTable::line`] with the default look.
 pub fn table_line(
     id: impl Into<SharedString>,
     columns: impl IntoIterator<Item = TableColumn>,
     cells: impl IntoIterator<Item = Cell>,
     selected: bool,
 ) -> Stateful<Div> {
-    let columns: Vec<TableColumn> = columns.into_iter().collect();
-    let slots = slots(&columns, columns.iter().map(|column| column.width), false);
-    let line = div()
-        .id(id.into())
-        .flex()
-        .items_center()
-        .size_full()
-        .children(
-            cells
-                .into_iter()
-                .zip(slots)
-                .map(|(cell, slot)| cell_element(cell, slot)),
-        );
-    row_fill(line, selected, true)
+    list_table(columns).line(id.into(), cells, selected)
 }
 
 fn slots(
@@ -523,21 +656,29 @@ fn slots(
         .collect()
 }
 
+#[derive(Clone, Copy)]
+struct HeadLook {
+    compact: bool,
+    ruled: bool,
+    ink: Colour,
+}
+
 fn head_element(
     columns: Vec<TableColumn>,
     slots: &[Slot],
     size: Band,
-    compact: bool,
+    look: HeadLook,
 ) -> AnyElement {
     let size = Band {
         grows: false,
         ..size
     };
     let head = band(div(), size)
-        .when(!compact, |el| {
+        .when(!look.compact, |el| {
             el.bg(colours::BG_ELEVATED.hsla()).text_scale(TextSize::Sm)
         })
-        .text_color(colours::FG_MUTED.hsla())
+        .text_color(look.ink.hsla())
+        .when(look.ruled, |el| el.border_b_1().edge())
         .children(columns.into_iter().zip(slots).map(|(column, at)| {
             let title = div().min_w_0().child(text(column.title));
             let title = if at.cut {
@@ -550,7 +691,12 @@ fn head_element(
                 gutter: false,
                 ..*at
             };
-            mark("table-head", slot(at).child(title))
+            let cell = slot(div(), at).child(title);
+            let cell = match column.grip {
+                Some(grip) => cell.relative().child(grip.element()),
+                None => cell,
+            };
+            mark("table-head", cell)
         }));
     mark("table-header", head).into_any_element()
 }
@@ -584,8 +730,8 @@ struct Slot {
     compact: bool,
 }
 
-fn slot(slot: Slot) -> gpui::Div {
-    let el = div()
+fn slot<E: Styled + FluentBuilder>(base: E, slot: Slot) -> E {
+    let el = base
         .flex()
         .items_center()
         .h_full()
@@ -669,15 +815,58 @@ fn cell_element(cell: Cell, column: Slot) -> AnyElement {
         }
         CellContent::Element(element) => element,
     };
-    let el = slot(column)
-        .when(cell.medium, |el| el.medium())
-        .when_some(cell.tone, |el, tone| el.text_color(tone.colour().hsla()))
-        .when_some(cell.ink, |el, ink| el.text_color(ink.hsla()))
-        .when(data_font, |el| el.font_family(DATA_FONT))
-        .child(content);
     let testid = cell.testid.unwrap_or_else(|| "table-cell".into());
-    let mut marked = mark(testid, el);
-    for (name, value) in cell.attrs {
+    let look = CellLook {
+        column,
+        medium: cell.medium,
+        ink: cell.tone.map(Tone::colour),
+        over: cell.ink,
+        data_font,
+        ground: cell.ground,
+        line: cell.line,
+    };
+    match cell.press {
+        Some((focus, press)) => {
+            let base = pressable(testid.clone(), &focus, false, Some(press)).focus_ring();
+            let el = dress(base, look).child(content);
+            cell_mark(mark(testid, el).focus(&focus), cell.attrs, data_font)
+        }
+        None => {
+            let el = dress(div(), look).child(content);
+            cell_mark(mark(testid, el), cell.attrs, data_font)
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct CellLook {
+    column: Slot,
+    medium: bool,
+    ink: Option<Colour>,
+    over: Option<Colour>,
+    data_font: bool,
+    ground: Option<Hsla>,
+    line: Option<Pixels>,
+}
+
+fn dress<E: Styled + InteractiveElement + FluentBuilder>(base: E, look: CellLook) -> E {
+    slot(base, look.column)
+        .when(look.medium, |el| el.medium())
+        .when_some(look.ink, |el, ink| el.text_color(ink.hsla()))
+        .when_some(look.over, |el, ink| el.text_color(ink.hsla()))
+        .when(look.data_font, |el| el.font_family(DATA_FONT))
+        .when_some(look.ground, |el, fill| el.bg(fill))
+        .when_some(look.line, |el, height| {
+            el.h_auto().self_center().line_height(height)
+        })
+}
+
+fn cell_mark<E: IntoElement + InteractiveElement>(
+    mut marked: Mark<E>,
+    attrs: Vec<(&'static str, SharedString)>,
+    data_font: bool,
+) -> AnyElement {
+    for (name, value) in attrs {
         marked = marked.data(name, value);
     }
     if data_font {
@@ -756,7 +945,12 @@ impl RenderOnce for Table {
             height: self.row_height.unwrap_or(density.row_height()),
             ..size
         };
-        let head = (!self.headless).then(|| head_element(self.columns, &slots, size, compact));
+        let look = HeadLook {
+            compact,
+            ruled: false,
+            ink: colours::FG_MUTED,
+        };
+        let head = (!self.headless).then(|| head_element(self.columns, &slots, size, look));
         let rows: Vec<AnyElement> = self
             .rows
             .into_iter()
