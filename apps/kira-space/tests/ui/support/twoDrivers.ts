@@ -236,3 +236,16 @@ export async function pixelRatio(page: UiPage): Promise<number> {
   });
   return ratio;
 }
+
+/** Whether a label shows the "on" colour: a class on the web, the drawn text colour on GPUI. */
+export async function expectLit(el: UiLocator, lit: boolean): Promise<void> {
+  let web = false;
+  await onWeb(el.page(), async () => {
+    web = true;
+    const assertion = expect(el);
+    await (lit ? assertion : assertion.not).toHaveClass(/text-state-on/);
+  });
+  if (web) return;
+  const assertion = expect.poll(() => style(el, 'color'));
+  await (lit ? assertion : assertion.not).toBe(tokenRgb('--kira-state-on'));
+}

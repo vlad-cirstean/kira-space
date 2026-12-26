@@ -101,6 +101,12 @@
       "old": "4b9f8ab971b43a6f1cfaf90d97cf9fb671412546",
       "new": "51e8b8fc992048687ff679f6c9d93bd757a9898b",
       "reason": "New worktree local name, No repository open error"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "3b0ffffded6e9d417f573715c3a50c05fb5e47ee",
+      "new": "7c477a0a95b8eb71c12d39c2fee7194e0d45c4e6",
+      "reason": "Operations Automations facet"
     }
   ],
   "desktopAdded": 1

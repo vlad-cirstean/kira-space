@@ -343,7 +343,7 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
     } else {
         let args = [
             ("position", Arg::from((host.find().current + 1).to_string())),
-            ("total", Arg::from(total.to_string())),
+            ("total", Arg::Count(total as i64)),
         ];
         let mut line = say_with(common::MATCH_POSITION_STATUS, &args, cx);
         if total > held {

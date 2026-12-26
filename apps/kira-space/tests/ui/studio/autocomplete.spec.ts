@@ -1,6 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, settle, style, studioTest as test, type UiPage, webEval } from '../fixtures';
+import { expectLit } from '../support/twoDrivers';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectFirst,
@@ -231,20 +232,20 @@ test('Mongo filter row — an idle blur is a no-op, Escape reverts', async ({
   expect(consoleErrors).toEqual([]);
 });
 
-test('Mongo filter row — the FILTER label lights up once a filter applies', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('Mongo filter row — the FILTER label lights up once a filter applies', async ({
+  relaunch,
+}) => {
   const { page, filterInput, filterLabel, APPLIED_FILTER } = await openWidgetsFilter(relaunch);
-  await expect(filterLabel).not.toHaveClass(/text-state-on/);
+  await expectLit(filterLabel, false);
 
   await filterInput.fill(APPLIED_FILTER);
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="document-row"]')).toHaveCount(1, { timeout: 10_000 });
-  await expect(filterLabel).toHaveClass(/text-state-on/);
+  await expectLit(filterLabel, true);
 
   await filterInput.click();
   await filterInput.blur();
-  await expect(filterLabel).toHaveClass(/text-state-on/);
+  await expectLit(filterLabel, true);
 });
 
 test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({

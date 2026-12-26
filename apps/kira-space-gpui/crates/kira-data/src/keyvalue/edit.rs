@@ -6,7 +6,7 @@ use gpui_component::input::{InputEvent, InputState, SelectAll, TextareaState};
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
-use kira_core::view::dialog_host::primary_button;
+use kira_core::view::dialog_host::{popover_footer, primary_button};
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
@@ -17,11 +17,10 @@ use kira_studio::engine::EngineError;
 use kira_studio::objects::Upload;
 use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
+use kira_ui::controls::alert;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{InputSize, field_error, form_input, form_textarea};
 use kira_ui::overlay::point_popover;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
@@ -547,25 +546,18 @@ impl KeyValuePane {
             popover = popover.child(strip);
         }
         let save_label = say(common::ACTION_SAVE_LABEL, cx);
-        let buttons = div()
-            .flex()
-            .justify_end()
-            .gap_by(Space::S2)
-            .child(
-                action_button(cancel_id)
-                    .label(say(common::ACTION_CANCEL_LABEL, cx))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .on_press(move |_, cx| cancel.update(cx, Self::close_draft)),
-            )
-            .child(
-                primary_button(save_id, save_label, Tone::Primary)
-                    .pending(self.saving.pending())
-                    .disabled(self.saving.pending())
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| save(view, window, cx));
-                    }),
-            );
+        let action = primary_button(save_id, save_label, Tone::Primary)
+            .pending(self.saving.pending())
+            .disabled(self.saving.pending())
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| save(view, window, cx));
+            });
+        let buttons = popover_footer(
+            cancel_id,
+            action,
+            move |_, cx| cancel.update(cx, Self::close_draft),
+            cx,
+        );
         Some(popover.child(buttons).into_any_element())
     }
 
