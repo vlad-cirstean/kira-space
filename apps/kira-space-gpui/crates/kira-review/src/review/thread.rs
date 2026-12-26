@@ -21,7 +21,7 @@ use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, error_alert,
     muted_sm, quoted, remark,
 };
-use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
+use kira_ui::forms::{ToggleItem, form_textarea, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -446,18 +446,21 @@ impl Thread {
                 t(cx, git::REVIEW_COMMENTS_KIND_HOST_LABEL, &params),
             ));
         }
-        let pick = cx.listener(|this, value: &Option<&'static str>, _, cx| {
-            if let Some(value) = value {
-                this.kind = value;
-                cx.notify();
-            }
+        let pick = cx.listener(|this, value: &&'static str, _, cx| {
+            this.kind = value;
+            cx.notify();
         });
-        let kinds = toggle_group("review-thread-kind", kinds, vec![self.kind.into()]).on_change(
-            move |selected, window, cx| {
+        let kinds = single_pick(
+            "review-thread-kind",
+            kinds,
+            self.kind,
+            move |picked, window, cx| {
                 let value = [QUESTION, CHANGE, HOST]
                     .into_iter()
-                    .find(|value| selected.iter().any(|s| s == value));
-                pick(&value, window, cx);
+                    .find(|value| picked == *value);
+                if let Some(value) = value {
+                    pick(&value, window, cx);
+                }
             },
         );
         let to_host = host.as_ref().filter(|_| self.kind == HOST);

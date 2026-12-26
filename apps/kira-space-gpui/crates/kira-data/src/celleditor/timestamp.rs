@@ -1,7 +1,7 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -11,7 +11,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::scale::TIMESTAMP_FIELD_W;
@@ -186,26 +186,26 @@ impl CellPanel {
             Zone::Local => "local".into(),
             Zone::Utc => "utc".into(),
         };
-        let zone = toggle_group("cell-editor-timestamp-zone", zones, vec![selected])
+        let pick = {
+            let panel = panel.clone();
+            move |value: SharedString, window: &mut Window, cx: &mut App| {
+                let zone = if value == "utc" {
+                    Zone::Utc
+                } else {
+                    Zone::Local
+                };
+                panel
+                    .update(cx, |panel, cx| {
+                        panel.time.zone = zone;
+                        panel.sync(window, cx);
+                        cx.notify();
+                    })
+                    .ok();
+            }
+        };
+        let zone = single_pick("cell-editor-timestamp-zone", zones, selected, pick)
             .variant(ToggleVariant::Outline)
-            .size(ToggleSize::Kira)
-            .on_change({
-                let panel = panel.clone();
-                move |values, window, cx| {
-                    let zone = if values.iter().any(|v| v == "utc") {
-                        Zone::Utc
-                    } else {
-                        Zone::Local
-                    };
-                    panel
-                        .update(cx, |panel, cx| {
-                            panel.time.zone = zone;
-                            panel.sync(window, cx);
-                            cx.notify();
-                        })
-                        .ok();
-                }
-            });
+            .size(ToggleSize::Kira);
         let editable = self.editable();
         let field = form_input("cell-editor-timestamp-field", &self.time.field)
             .label(say(studio::CELL_EDITOR_TIMESTAMP_FIELD_LABEL, cx))

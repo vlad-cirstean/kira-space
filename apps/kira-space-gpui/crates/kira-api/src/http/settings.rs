@@ -20,7 +20,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{error_alert, muted};
-use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, form_checkbox, form_input, single_pick};
 use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
@@ -233,26 +233,26 @@ impl HttpView {
         let view = cx.weak_entity();
         let overridden = own.http_version.is_some();
         let shown = SharedString::from(version);
-        let current = shown.clone();
         let inherited = HTTP_VERSIONS
             .iter()
             .filter(|_| !overridden)
             .map(|v| SharedString::from(*v));
-        let versions = toggle_group("http-settings-httpVersion", items, vec![shown])
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg)
-            .disabled_values(inherited)
-            .on_change(move |values, window, cx| {
-                let Some(picked) = values.iter().find(|v| **v != current).cloned() else {
-                    return;
-                };
+        let versions = single_pick(
+            "http-settings-httpVersion",
+            items,
+            shown,
+            move |picked, window, cx| {
                 view.update(cx, |view, cx| {
                     view.change(window, cx, |state| {
                         state.settings.http_version = Some(picked.to_string());
                     });
                 })
                 .ok();
-            });
+            },
+        )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
+        .disabled_values(inherited);
         let inherit = self.inherit_box(
             "http-settings-httpVersion-inherit",
             own.http_version.is_none(),

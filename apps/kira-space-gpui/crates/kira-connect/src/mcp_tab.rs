@@ -20,7 +20,7 @@ use kira_ui::Width;
 use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
-    number_stepper, pair_wrapping, toggle_group,
+    number_stepper, pair_wrapping, single_pick,
 };
 use kira_wire::Json;
 
@@ -63,21 +63,15 @@ fn choice(
         .collect();
     let this = cx.entity().downgrade();
     // The group takes its own id: the row around it already has `testid`.
-    let group = toggle_group(
-        format!("{testid}-group"),
-        items,
-        vec![current.to_owned().into()],
-    )
+    let id = format!("{testid}-group");
+    let group = single_pick(id, items, current.to_owned(), move |value, _, cx| {
+        this.update(cx, |this, cx| pick(this, path, &value, cx))
+            .ok();
+    })
     .item_prefix(testid.to_owned())
     .variant(ToggleVariant::Outline)
     .size(ToggleSize::KiraLg)
-    .disabled_values(held)
-    .on_change(move |values, _, cx| {
-        // The chosen toggle pressed again leaves it chosen.
-        if let Some(value) = values.first() {
-            this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
-        }
-    });
+    .disabled_values(held);
     div().flex().child(group)
 }
 

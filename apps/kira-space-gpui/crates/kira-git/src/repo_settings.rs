@@ -24,7 +24,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, ToggleVariant, field, form_checkbox, form_select,
-    form_textarea, number_stepper, toggle_group,
+    form_textarea, number_stepper, single_pick,
 };
 use kira_ui::overlay::dialog::DialogSize;
 
@@ -231,20 +231,16 @@ impl RepoSettingsDialog {
     ) -> AnyElement {
         let items = toggle_items(options, cx);
         let this = cx.entity().downgrade();
-        let group = toggle_group(id, items, vec![SharedString::from(chosen.to_owned())])
+        let pick = move |value: SharedString, _: &mut Window, cx: &mut App| {
+            this.update(cx, |this, cx| {
+                set(&mut this.draft, value.to_string());
+                cx.notify();
+            })
+            .ok();
+        };
+        let group = single_pick(id, items, chosen.to_owned(), pick)
             .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg)
-            .on_change(move |chosen, _, cx| {
-                // Pressing the pressed one keeps it.
-                let Some(chosen) = chosen.first().map(ToString::to_string) else {
-                    return;
-                };
-                this.update(cx, |this, cx| {
-                    set(&mut this.draft, chosen);
-                    cx.notify();
-                })
-                .ok();
-            });
+            .size(ToggleSize::KiraLg);
         div().flex().child(group).into_any_element()
     }
 

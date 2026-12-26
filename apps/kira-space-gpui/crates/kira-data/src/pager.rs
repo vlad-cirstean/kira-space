@@ -13,7 +13,7 @@ use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
-use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::mark;
 use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
@@ -295,18 +295,13 @@ pub(crate) fn page_sizes_up_to<V: 'static>(
             icon: None,
         })
         .collect();
-    let group = toggle_group(
-        format!("{prefix}page-size"),
-        items,
-        vec![size.to_string().into()],
-    )
-    .variant(ToggleVariant::Outline)
-    .size(ToggleSize::Kira)
-    .on_change(move |chosen, window, cx| {
-        // Pressing the current size clears a toggle group; a page always has a size.
-        if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
+    let id = format!("{prefix}page-size");
+    let group = single_pick(id, items, size.to_string(), move |value, window, cx| {
+        if let Ok(size) = value.parse() {
             host.update(cx, |view, cx| set(view, size, window, cx));
         }
-    });
+    })
+    .variant(ToggleVariant::Outline)
+    .size(ToggleSize::Kira);
     mark(format!("{prefix}page-size-picker"), div().child(group)).into_any_element()
 }

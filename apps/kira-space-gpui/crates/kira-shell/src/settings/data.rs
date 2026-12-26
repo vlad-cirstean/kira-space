@@ -5,7 +5,7 @@ use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, single_pick};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_wire::model::DataSettings;
@@ -50,21 +50,20 @@ impl Render for DataPane {
             label: size.to_string().into(),
             icon: None,
         });
-        let choice = toggle_group(
+        let choice = single_pick(
             "settings-default-page-size",
             items.into(),
-            vec![current.to_string().into()],
+            current.to_string(),
+            move |value, _, cx| {
+                if let Ok(size) = value.parse() {
+                    edit(&draft, cx, |p| {
+                        p.data.get_or_insert_default().default_page_size = Some(size);
+                    });
+                }
+            },
         )
         .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
-        .on_change(move |chosen, _, cx| {
-            // Pressing the pressed one keeps it.
-            if let Some(size) = chosen.first().and_then(|c| c.parse().ok()) {
-                edit(&draft, cx, |p| {
-                    p.data.get_or_insert_default().default_page_size = Some(size);
-                });
-            }
-        });
+        .size(ToggleSize::KiraLg);
         headed(
             t(cx, studio::SETTINGS_DATA_PAGE_SIZE_LABEL, &[]),
             "settings-reset-data-defaultPageSize",

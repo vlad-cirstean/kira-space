@@ -26,7 +26,7 @@ use kira_studio::api::url;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::SuggestSource;
 use kira_ui::forms::{
-    FieldRow, FieldTable, FieldTableSpec, FieldsChanged, ToggleItem, form_input, toggle_group,
+    FieldRow, FieldTable, FieldTableSpec, FieldsChanged, ToggleItem, form_input, single_pick,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
@@ -470,11 +470,12 @@ fn kind_cell(
         .gap_by(Space::S2)
         // The cell is data text; the toggle's words are not.
         .child(ui_of(
-            toggle_group("http-formdata-kind", items, vec![chosen.into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .on_change(move |values, window, cx| {
-                    let file = values.iter().any(|v| v.as_ref() == "file");
+            single_pick(
+                "http-formdata-kind",
+                items,
+                chosen,
+                move |value, window, cx| {
+                    let file = value == "file";
                     pick.update(cx, |view, cx| {
                         view.set_form_row(row, window, cx, |held| {
                             held.kind = if file {
@@ -485,7 +486,10 @@ fn kind_cell(
                         });
                     })
                     .ok();
-                }),
+                },
+            )
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira),
         ));
     if let Some((input, _)) = types.borrow().get(&row) {
         cell = cell.child(

@@ -1,7 +1,7 @@
 //! One pick among a few values, bound to a view.
 
-use gpui::{AnyElement, Context, IntoElement as _, SharedString};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
+use gpui::{AnyElement, App, Context, IntoElement as _, SharedString, Window};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, single_pick};
 
 /// One value of a framed toggle row.
 pub(crate) fn choice<V: 'static>(
@@ -20,14 +20,12 @@ pub(crate) fn choice<V: 'static>(
         })
         .collect();
     let weak = cx.weak_entity();
-    toggle_group(testid, items, vec![SharedString::from(selected.to_owned())])
+    let pick = move |value: SharedString, _: &mut Window, cx: &mut App| {
+        weak.update(cx, |this, cx| set(this, value.to_string(), cx))
+            .ok();
+    };
+    single_pick(testid, items, selected.to_owned(), pick)
         .variant(ToggleVariant::Outline)
         .size(ToggleSize::KiraLg)
-        .on_change(move |chosen: Vec<SharedString>, _, cx| {
-            // A press on the chosen one keeps it.
-            if let Some(value) = chosen.first().map(ToString::to_string) {
-                weak.update(cx, |this, cx| set(this, value, cx)).ok();
-            }
-        })
         .into_any_element()
 }

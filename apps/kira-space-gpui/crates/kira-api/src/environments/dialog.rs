@@ -37,7 +37,7 @@ use kira_ui::Fit;
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{
     Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend, form_checkbox,
-    form_input, tags_input, toggle_group,
+    form_input, single_pick, tags_input,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -507,19 +507,12 @@ impl FileDialog {
             .unwrap_or("inherit")
             .to_owned();
         let view = cx.entity();
-        let group = toggle_group(
-            format!("api-agent-review-{class}"),
-            items,
-            vec![chosen.into()],
-        )
+        let id = format!("api-agent-review-{class}");
+        let group = single_pick(id, items, chosen, move |value, _, cx| {
+            view.update(cx, |this, cx| this.set_review(class, &value, cx));
+        })
         .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
-        .on_change(move |values, _, cx| {
-            if let Some(value) = values.first() {
-                let value = value.to_string();
-                view.update(cx, |this, cx| this.set_review(class, &value, cx));
-            }
-        });
+        .size(ToggleSize::KiraLg);
         let label = if class == "read" {
             workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_READ_LABEL
         } else {

@@ -10,7 +10,7 @@ use kira_studio::{beautify, data};
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::controls::{InlineKind, inline_state};
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{ToggleItem, single_pick};
 use kira_ui::list::list_box;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving};
 use kira_ui::list::{RowLook, list_row};
@@ -153,21 +153,17 @@ impl DataView {
                 item(CHANGES, say(common::CHANGES_LABEL, cx)),
                 item(SQL, say(studio::CELL_EDITOR_FORMAT_SQL_LABEL, cx)),
             ];
-            let group = toggle_group("preview-command-view", items, vec![tab.into()]).on_change(
-                move |chosen, _, cx| {
-                    let tab = chosen.first().map(SharedString::as_ref);
-                    // Pressing the shown view again clears a toggle group; keep it.
-                    let Some(tab) = [CHANGES, SQL].into_iter().find(|t| Some(*t) == tab) else {
-                        return;
-                    };
-                    view.update(cx, |view, cx| {
-                        if let Some(preview) = &mut view.edit.preview {
-                            preview.tab = tab;
-                        }
-                        cx.notify();
-                    });
-                },
-            );
+            let group = single_pick("preview-command-view", items, tab, move |chosen, _, cx| {
+                let Some(tab) = [CHANGES, SQL].into_iter().find(|t| chosen == *t) else {
+                    return;
+                };
+                view.update(cx, |view, cx| {
+                    if let Some(preview) = &mut view.edit.preview {
+                        preview.tab = tab;
+                    }
+                    cx.notify();
+                });
+            });
             panel = panel.child(div().pad_x(Space::S4).child(group));
         }
         let body = if tab == CHANGES {

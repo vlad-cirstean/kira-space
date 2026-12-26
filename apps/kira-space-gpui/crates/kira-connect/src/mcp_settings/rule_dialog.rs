@@ -20,8 +20,8 @@ use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::hint as hint_line;
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, field, form_checkbox, form_input, tags_input,
-    toggle_group,
+    ToggleItem, ToggleSize, ToggleVariant, field, form_checkbox, form_input, single_pick,
+    tags_input,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -360,22 +360,20 @@ impl Render for RuleDialog {
         let owner = self.owner.clone();
         let weak = cx.weak_entity();
         let items: Vec<ToggleItem> = action_items(cx);
-        let actions = toggle_group(
+        let actions = single_pick(
             "exec-rule-action",
             items,
-            vec![self.draft.action.clone().into()],
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
-        .on_change(move |chosen, _, cx| {
-            if let Some(value) = chosen.first() {
+            self.draft.action.clone(),
+            move |value, _, cx| {
                 weak.update(cx, |this, cx| {
                     this.draft.action = value.to_string();
                     cx.notify();
                 })
                 .ok();
-            }
-        });
+            },
+        )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg);
         let verbs = self.tool.verbs.clone();
         let effects = self.tool.effects.clone();
         let (verb_pick, effect_pick) = (self.draft.verbs.clone(), self.draft.effects.clone());

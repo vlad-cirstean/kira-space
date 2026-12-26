@@ -32,7 +32,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, detail_section, field_help,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, toggle_group,
+    ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, single_pick,
 };
 use kira_ui::list::{ListRow, virtual_list};
 use kira_wire::Json;
@@ -436,28 +436,25 @@ impl FileDialog {
                 .fit(Fit::Grow),
             )
             .child(
-                toggle_group(
+                single_pick(
                     "connection-privacy-review-filter",
                     items,
-                    vec![selected.into()],
+                    selected,
+                    move |value, _, cx| {
+                        let next = if value == "all" {
+                            Filter::All
+                        } else {
+                            Filter::Pending
+                        };
+                        this.update(cx, |this, cx| {
+                            this.privacy.review.filter = Some(next);
+                            cx.notify();
+                        })
+                        .ok();
+                    },
                 )
                 .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .on_change(move |values, _, cx| {
-                    let Some(value) = values.first() else {
-                        return;
-                    };
-                    let next = if value.as_ref() == "all" {
-                        Filter::All
-                    } else {
-                        Filter::Pending
-                    };
-                    this.update(cx, |this, cx| {
-                        this.privacy.review.filter = Some(next);
-                        cx.notify();
-                    })
-                    .ok();
-                }),
+                .size(ToggleSize::Kira),
             )
             .child(
                 action_button("connection-privacy-review-allow-all")

@@ -25,7 +25,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
-use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, toggle_group};
+use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, single_pick};
 use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
 use kira_ui::{mark, text};
@@ -677,18 +677,18 @@ impl PlanView {
         let chosen = SharedString::from(rules::resolved_choice(sessions, target));
         let testid = SharedString::from(format!("ade-dialog-target-{index}"));
         let view = cx.entity();
-        let group = toggle_group(format!("{testid}-group"), items, vec![chosen]).on_change(
+        let group = single_pick(
+            format!("{testid}-group"),
+            items,
+            chosen,
             move |picked, _, cx| {
-                let Some(choice) = picked.first().map(ToString::to_string) else {
-                    return;
-                };
                 view.update(cx, |this, cx| {
                     if let Some(t) = this
                         .asking
                         .as_mut()
                         .and_then(|a| a.spec.targets.get_mut(index))
                     {
-                        t.choice = choice;
+                        t.choice = picked.to_string();
                         cx.notify();
                     }
                 });
