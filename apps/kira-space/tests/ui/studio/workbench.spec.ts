@@ -105,3 +105,23 @@ test('the keep-awake button turns on from a ChannelKeepAwake broadcast with no c
 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the workbench is inset from the window edge on the sides and bottom only @desktop', async ({
+  kira,
+}) => {
+  const { window } = kira;
+  // GPUI marks state no padding: the insets are read off the shell's children.
+  const box = async (id: string) => {
+    const found = await window.locator(`[data-testid="${id}"]`).boundingBox();
+    if (!found) throw new Error(`${id}: no box`);
+    return found;
+  };
+  const shell = await box('workbench-shell');
+  const split = await box('workbench-shell-split-bottom');
+  const bar = await box('status-bar');
+  expect(split.y - shell.y).toBe(0);
+  expect(split.x - shell.x).toBe(6);
+  expect(shell.x + shell.width - (split.x + split.width)).toBe(6);
+  expect(shell.y + shell.height - (bar.y + bar.height)).toBe(2);
+  expect((await box('project-panel')).x - shell.x).toBeGreaterThanOrEqual(6);
+});

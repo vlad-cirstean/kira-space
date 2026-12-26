@@ -325,3 +325,22 @@ test('a mode tab’s icon renders at its own design size, centred in its tab (P2
     expect(centreOffsetY).toBeLessThanOrEqual(2.5);
   }
 });
+
+test('a mode tab’s icon is 16px and centred in its tab @desktop', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: [] });
+  for (const mode of await renderedModes(page)) {
+    const tab = anyModeTab(page, mode);
+    const [outer, icon] = await Promise.all([
+      tab.boundingBox(),
+      tab.locator('[data-testid="mode-tab-icon"]').boundingBox(),
+    ]);
+    if (!outer || !icon) throw new Error(`mode tab "${mode}" has no icon box`);
+    expect([icon.width, icon.height]).toEqual([16, 16]);
+    expect(Math.abs(icon.x + icon.width / 2 - (outer.x + outer.width / 2))).toBeLessThanOrEqual(
+      0.5,
+    );
+    expect(Math.abs(icon.y + icon.height / 2 - (outer.y + outer.height / 2))).toBeLessThanOrEqual(
+      0.5,
+    );
+  }
+});
