@@ -1,8 +1,8 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
-import { assertTooltipShows } from '../../ui/studio/support/tooltip';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
-import type { ControlSnapshot } from '../support/types';
-import { controlSnapshots, portSnapshots } from './kafka.fixture';
+import { controlSnapshots, portSnapshots } from '../../../ipc/kafka/kafka.fixture';
+import type { ControlSnapshot } from '../../../ipc/support/types';
+import { expect, part, studioTest as test } from '../../fixtures';
+import { assertTooltipShows } from '../support/tooltip';
+import { connectionRow, expandRow, findRow, openRowMenu } from '../support/tree';
 
 interface TreeNodeLike {
   name: string;
@@ -34,7 +34,7 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(connRow).toBeVisible();
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-connect"]');
-  const statusDot = connRow.locator('.status-dot');
+  const statusDot = connRow.locator(part('status-dot'));
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
   await assertTooltipShows(page, statusDot, 'Kafka');
 
@@ -87,7 +87,9 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await view.locator('[data-testid="stream-filter-partition"]').click();
   const partitionMenu = page.locator('[data-testid="stream-partition-menu"]');
   await expect(partitionMenu).toBeVisible();
-  await expect(partitionMenu.locator('.partition-option')).toHaveCount(2);
+  await expect(
+    partitionMenu.locator('[data-testid^="stream-filter-partition-option-"]'),
+  ).toHaveCount(2);
   await page.keyboard.press('Escape');
 
   await firstRow.click({ button: 'right' });
@@ -101,7 +103,7 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   const emptyView = page.locator(`[data-testid="stream-view"][data-path="${EMPTY_TOPIC_PATH}"]`);
   await expect(emptyView).toBeVisible();
   await expect(emptyView.locator('[data-testid="stream-row"]')).toHaveCount(0, { timeout: 15_000 });
-  await expect(emptyView.locator('.no-rows')).toContainText('No messages');
+  await expect(emptyView.locator('[data-testid="stream-list"]')).toContainText('No messages');
 
   await openRowMenu(page, CONSUMER_GROUP_PATH);
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
