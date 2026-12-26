@@ -34,7 +34,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, badge, card, clamped,
     error_alert, inline_state,
 };
-use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, section_heading, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{icon, mark, text};
@@ -708,12 +708,14 @@ impl PlanView {
                 .variant(ButtonVariant::Toolbar)
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
-        row(Space::S2)
-            .child(muted_sm(keyed("space.ade.proof.chain.title", cx)).flex_1())
+        let actions = row(Space::S2)
             .child(timeline)
             .children(show_all)
             .children(audit)
-            .children(add)
+            .children(add);
+        section_heading(keyed("space.ade.proof.chain.title", cx))
+            .flush()
+            .action(actions)
     }
 
     /// The editor, its preview and the two buttons of a note being written.

@@ -3,7 +3,7 @@
 use kira_ui::controls::inked;
 use kira_ui::controls::inked_medium;
 use kira_ui::scale::{Space, Width};
-use kira_ui::{column, row};
+use kira_ui::{Side, column, row, ruled};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -14,11 +14,11 @@ use gpui::{
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
 use kira_ade_state::board::rebase::Act;
-use kira_ade_state::board::tags::{Chip, ChipKind};
+use kira_ade_state::board::tags::{Chip, ChipKind, Tone};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{BadgeVariant, ChipVariant, Hue, badge, branch_chip, named_colour_chip};
 use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, mark, text};
@@ -43,9 +43,11 @@ struct Row {
 pub(super) struct BranchTip {
     name: String,
     repo: String,
+    repo_hue: String,
     /// `Forks from <base>` or a review's title, when no base row says it.
     context: String,
     status: String,
+    tone: Option<Tone>,
     status_note: String,
     owner: Option<String>,
     /// The sentence around the base's name, the name, and whether it was inferred.
@@ -58,10 +60,12 @@ pub(super) struct TipInput<'a> {
     pub(super) branch: &'a Branch,
     pub(super) graph: &'a BranchGraph<'a>,
     pub(super) main_name: &'a str,
+    pub(super) repo_hue: &'a str,
     pub(super) name: &'a str,
     pub(super) repo: &'a str,
     pub(super) context: &'a str,
     pub(super) status: String,
+    pub(super) tone: Tone,
     pub(super) status_note: String,
     pub(super) merged: &'a [Chip],
     pub(super) deployed: &'a [Chip],
@@ -368,12 +372,14 @@ impl BranchTip {
         Rc::new(Self {
             name: input.name.to_string(),
             repo: input.repo.to_string(),
+            repo_hue: input.repo_hue.to_string(),
             context: if base.is_some() {
                 String::new()
             } else {
                 input.context.to_string()
             },
             status: input.status,
+            tone: Some(input.tone),
             status_note: input.status_note,
             owner: (branch.kind == "review").then(|| short_branch_name(&branch.owner).to_string()),
             base,
@@ -384,7 +390,7 @@ impl BranchTip {
 
     fn draw(&self, cx: &App) -> AnyElement {
         let line = |label: String, value: AnyElement| {
-            row(Space::S5)
+            row(Space::S3)
                 .items_start()
                 .child(kira_ui::controls::muted(label).flex_none().wide(Width::W24))
                 .child(div().min_w_0().flex_1().child(value))
@@ -393,7 +399,7 @@ impl BranchTip {
             .items_start()
             .child(
                 badge("ade-chip")
-                    .variant(BadgeVariant::Chip)
+                    .variant(self.tone.map_or(BadgeVariant::Chip, tag_variant))
                     .label(self.status.clone()),
             )
             .when(!self.status_note.is_empty(), |el| {
@@ -411,8 +417,11 @@ impl BranchTip {
             list = list.child(line(label, text(owner.clone()).into_any_element()));
         }
         if let Some((before, name, after, inferred)) = &self.base {
-            let chip =
-                mark("ade-branch-tip-base", div().child(text(name.clone()))).data("var", "base");
+            let chip = mark(
+                "ade-branch-tip-base",
+                div().child(branch_chip(name.clone(), ChipVariant::Default)),
+            )
+            .data("var", "base");
             let sentence = chipped(before.clone(), chip, after.clone());
             let note = inferred.then(|| {
                 let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
@@ -431,6 +440,9 @@ impl BranchTip {
             } else {
                 div().child(text(row.value.clone()))
             };
+            let value = value.when(row.testid == Some("ade-branch-tip-changes"), |el| {
+                el.font_data()
+            });
             let value = match row.testid {
                 Some(testid) => mark(testid, value).into_any_element(),
                 None => value.into_any_element(),
@@ -446,22 +458,22 @@ impl BranchTip {
             let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
             mark("ade-branch-tip-agent", kira_ui::controls::muted(hint))
         });
+        let hue = Hue::from_name(&self.repo_hue);
+        let name = named_colour_chip("ade-branch-tip-name", hue, self.name.clone());
+        let repo = named_colour_chip("ade-repo-tag", hue, self.repo.clone()).data_font(false);
         let card = column(Space::S2)
+            .text_scale(TextSize::Sm)
             .max_wide(Width::W90)
             .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .gap_by(Space::S5)
-                    .child(mark(
-                        "ade-branch-tip-name",
-                        div().min_w_0().child(text(self.name.clone())),
-                    ))
-                    .child(kira_ui::controls::muted(self.repo.clone()).flex_none()),
+                row(Space::S3)
+                    .flex_wrap()
+                    .child(name)
+                    .child(div().flex_none().child(repo)),
             )
             .when(!self.context.is_empty(), |el| {
                 el.child(kira_ui::controls::muted(self.context.clone()))
             })
+            .child(ruled(Side::Top, Space::S0, None))
             .child(
                 mark("key-value-list", list)
                     .data("slot", "key-value-list")
@@ -471,6 +483,17 @@ impl BranchTip {
         mark("ade-branch-tip", card)
             .data("slot", "tooltip-content")
             .into_any_element()
+    }
+}
+
+/// The pill that says a board tone; a merged one is `Ok`, as its ink elsewhere.
+fn tag_variant(tone: Tone) -> BadgeVariant {
+    match tone {
+        Tone::Red => BadgeVariant::Error,
+        Tone::Amber => BadgeVariant::Warn,
+        Tone::Blue => BadgeVariant::Info,
+        Tone::Green | Tone::Purple => BadgeVariant::Ok,
+        Tone::Grey => BadgeVariant::Default,
     }
 }
 
