@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _,
+    AnyWindowHandle, App, AppContext as _, Context, Div, Empty, Entity, InteractiveElement as _,
     IntoElement, KeyDownEvent, Modifiers, ParentElement as _, Render, RenderOnce, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div,
 };
@@ -17,6 +17,7 @@ use crate::dialogs::confirm::Tone;
 use crate::shortcuts::{ShortcutId, chord};
 use crate::text::t;
 use kira_i18n::messages::catalog::common;
+use kira_ui::Space;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::chord_latch::{take_action, take_key};
 use kira_ui::overlay::{Dialog, dialog};
@@ -242,6 +243,20 @@ fn footer_button(
         .label(label.into())
         .variant(variant)
         .size(ButtonSize::KiraLg)
+}
+
+/// Cancel and the action of a popover form, at its end.
+pub fn popover_footer(
+    cancel_testid: impl Into<SharedString>,
+    action: ActionButton,
+    cancel: impl Fn(&mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let label = t(cx, common::ACTION_CANCEL_LABEL, &[]);
+    kira_ui::row(Space::S2)
+        .justify_end()
+        .child(footer_button(cancel_testid, label, ButtonVariant::Dialog).on_press(cancel))
+        .child(action)
 }
 
 /// The one primary button of a dialog that [`submits`].
