@@ -16,7 +16,7 @@ use super::documents::{in_grid, no_rows};
 use crate::celleditor::Selected;
 use crate::console::run::Body;
 use crate::keyvalue::{shown_text, value_column};
-use crate::paged::{RowActs, RowStop, found_cell, row_list};
+use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::result_grid;
 
 #[derive(Default)]
@@ -78,8 +78,8 @@ impl ConsoleView {
         let field = Cell::data(shown_text(&page.fields.text(at)));
         let value = Cell::data(shown_text(&page.values.text(at)));
         let cells = [
-            found_cell(field, self.find.matched_cell(at, 0)),
-            found_cell(value, self.find.matched_cell(at, 1)),
+            found(field, self.find.matched_cell(at, 0)),
+            found(value, self.find.matched_cell(at, 1)),
         ];
         let columns = [
             table_column("").width(ColumnWidth::Fixed(px(CONSOLE_FIELD_W))),

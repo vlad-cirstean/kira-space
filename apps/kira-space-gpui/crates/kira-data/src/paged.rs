@@ -554,18 +554,7 @@ impl TabKind for NodeKind {
 }
 
 /// A match cell, tinted for the find bar.
-pub(crate) fn found<E: Styled>(element: E, matched: Option<bool>) -> E {
-    match matched {
-        Some(true) => element
-            .bg(colours::SEARCH_MATCH_CURRENT.hsla())
-            .text_color(colours::BG.hsla()),
-        Some(false) => element.bg(kira_ui::search_match()),
-        None => element,
-    }
-}
-
-/// A match cell, tinted for the find bar.
-pub(crate) fn found_cell(cell: Cell, matched: Option<bool>) -> Cell {
+pub(crate) fn found(cell: Cell, matched: Option<bool>) -> Cell {
     match matched {
         Some(true) => cell
             .ground(colours::SEARCH_MATCH_CURRENT.hsla())

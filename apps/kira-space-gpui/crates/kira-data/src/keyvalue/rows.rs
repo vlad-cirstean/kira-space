@@ -7,11 +7,10 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
 use kira_ui::scale::KEY_FIELD_W;
-use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W};
+use kira_ui::scale::NUMBER_GUTTER_W;
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::table::{Cell, ColumnWidth, ListTable, list_table, table_column};
-use kira_ui::tokens::colours;
 use kira_ui::{Height, Space};
 use kira_ui::{column, row};
 use kira_ui::{mark, text};
@@ -19,7 +18,7 @@ use kira_ui::{mark, text};
 use super::KeyValuePane;
 use crate::find;
 use crate::find::FindHost as _;
-use crate::paged::{RowActs, RowStop, found_cell, row_list};
+use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
@@ -42,42 +41,6 @@ pub(crate) fn value_column(name: String, data_type: String) -> ColumnDescriptor 
         is_primary_key: false,
         generated: false,
     }
-}
-
-pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
-    celled(row(Space::S2), width)
-}
-
-/// The box of a value cell on `base`, which lays its pieces in a row.
-pub(crate) fn celled<E: Styled>(base: E, width: Option<f32>) -> E {
-    let cell = base
-        .pad_x(Space::S4)
-        .h_full()
-        .border_r(px(HAIRLINE))
-        .border_b(px(HAIRLINE))
-        .border_color(colours::BORDER.hsla())
-        .overflow_hidden()
-        .whitespace_nowrap();
-    match width {
-        Some(width) => cell.flex_none().w(px(width)),
-        None => cell.flex_1().min_w_0(),
-    }
-}
-
-/// A row of field and value cells, as a list option.
-pub(crate) fn option_row(
-    id: (&'static str, usize),
-    selected: bool,
-    stop: &RowStop,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .role(Role::ListBoxOption)
-        .aria_selected(selected)
-        .track_focus(&stop.focus)
-        .flex()
-        .size_full()
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
 }
 
 /// Gutter, field and value.
@@ -132,8 +95,8 @@ impl KeyValuePane {
         let selected = self.active == Some(at);
         let cells = [
             Cell::data((at + 1).to_string()),
-            found_cell(field, self.find.matched_cell(at, 0)),
-            found_cell(value, self.find.matched_cell(at, 1)),
+            found(field, self.find.matched_cell(at, 0)),
+            found(value, self.find.matched_cell(at, 1)),
         ];
         let row = list(Some(page), cx)
             .line(("keyvalue-row", at), cells, selected)
