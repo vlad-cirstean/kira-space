@@ -16,6 +16,7 @@ use kira_ade_state::board::timeline::{
     Band, HistoryItem, Timeline, TimelineInput, WINDOW_DAYS, build,
 };
 use kira_ade_state::task_sessions::{TaskSessions, last_said_of, task_sessions_of};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
@@ -182,6 +183,7 @@ impl PlanModel {
 }
 
 pub(super) struct Inputs<'a> {
+    pub(super) reviewing: &'a HashMap<String, AsyncAction>,
     pub(super) board: &'a Board,
     pub(super) sessions: &'a [Session],
     pub(super) history: &'a [HistoryEntry],
@@ -318,6 +320,11 @@ impl Cards<'_> {
                         .sessions
                         .iter()
                         .any(|s| s.branch_id == branch.id),
+                    reviewing: self
+                        .inputs
+                        .reviewing
+                        .get(&branch.id)
+                        .is_some_and(AsyncAction::pending),
                 };
                 Some(BranchLine::new(input, cx))
             })

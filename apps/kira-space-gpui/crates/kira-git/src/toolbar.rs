@@ -1,6 +1,8 @@
 //! The graph toolbar: branch picker, refresh, fetch, pull, push, stash and the view toggles.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, px};
+use gpui::{
+    AnyElement, Bounds, Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, div, px,
+};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
@@ -12,6 +14,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::Width;
+use kira_ui::controls::bounds_probe;
 use kira_ui::controls::clipped;
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
@@ -28,6 +31,8 @@ use kira_ui::{
     tokens::colours,
 };
 use kira_wire::gitpreflight::{PullStrategy, PullStrategySource};
+use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::view::{RepoGraphView, press};
 
@@ -320,6 +325,15 @@ fn pull_items(
     items
 }
 
+/// `button` with its drawn box kept, which its menu hangs under.
+fn anchored(button: impl IntoElement, held: &Rc<Cell<Bounds<Pixels>>>) -> Div {
+    div()
+        .relative()
+        .flex_none()
+        .child(button)
+        .child(bounds_probe(held.clone()))
+}
+
 impl RepoGraphView {
     fn pull(
         &mut self,
@@ -341,7 +355,7 @@ impl RepoGraphView {
         cx: &mut Context<Self>,
     ) {
         let this = cx.entity().downgrade();
-        let at = window.mouse_position();
+        let at = self.pull_anchor.get().bottom_left();
         let resolving = t(cx, git::TOOLBAR_PULL_RESOLVING_LOADING, &[]);
         let items = pull_items(&this, &remote, &branch, resolving, cx);
         overlays::open_menu(window, at, items, cx);
@@ -406,7 +420,8 @@ impl RepoGraphView {
             let (remote, branch) = (remote.clone(), branch.clone());
             drop(ops.update(cx, |ops, cx| ops.run_force_push(remote, branch, cx)));
         });
-        overlays::open_menu(window, window.mouse_position(), vec![force], cx);
+        let at = self.push_anchor.get().bottom_left();
+        overlays::open_menu(window, at, vec![force], cx);
     }
 
     /// Pull and push of the current branch; neither shows on a detached head.
@@ -436,7 +451,7 @@ impl RepoGraphView {
             };
             let (main_remote, main_branch) = (remote.clone(), branch.clone());
             let (menu_remote, menu_branch) = (remote.clone(), branch.clone());
-            bar = bar.child(split_button(
+            let pull = split_button(
                 action_button("pull-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
@@ -453,7 +468,8 @@ impl RepoGraphView {
                     let (remote, branch) = (menu_remote.clone(), menu_branch.clone());
                     this.open_pull_menu(remote, branch, window, cx);
                 }),
-            ));
+            );
+            bar = bar.child(anchored(pull, &self.pull_anchor));
         }
         let push_hint = t(
             cx,
@@ -462,7 +478,7 @@ impl RepoGraphView {
         );
         let branch = transfer.branch.clone().unwrap_or_default();
         let (main_remote, main_branch) = (remote.clone(), branch.clone());
-        bar.child(split_button(
+        let push = split_button(
             action_button("push-button")
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
@@ -480,7 +496,8 @@ impl RepoGraphView {
             press(cx, move |this, window, cx| {
                 this.open_push_menu(remote.clone(), branch.clone(), window, cx);
             }),
-        ))
+        );
+        bar.child(anchored(push, &self.push_anchor))
     }
 
     /// The running remote operation, what it says, and its cancel where one can stop it.

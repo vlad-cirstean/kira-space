@@ -595,7 +595,7 @@ impl PlanView {
                         .label(t(cx, common::ACTION_ATTACH_LABEL, &[]))
                         .variant(ButtonVariant::DialogPrimary)
                         .size(ButtonSize::Kira)
-                        .disabled(mine && self.panel.attach.pending())
+                        .pending(mine && self.panel.attach.pending())
                         .on_press(move |_, cx| attach(&view, args.clone(), cx));
                 mark(
                     "ade-unattached-row",

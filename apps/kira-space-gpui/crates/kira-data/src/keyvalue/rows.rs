@@ -5,15 +5,14 @@ use gpui::{AnyElement, AnyWindowHandle, App, Context, Role, SharedString, Window
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
-use kira_ui::controls::badge;
+use kira_ui::controls::{badge, clipped_tip};
+use kira_ui::mark;
 use kira_ui::scale::KEY_FIELD_W;
 use kira_ui::scale::{LIST_CELL_H, LIST_CELL_SM_H, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
-use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::table::{Cell, ColumnWidth, ListTable, list_table, table_column};
 use kira_ui::{Height, Space};
 use kira_ui::{column, row};
-use kira_ui::{mark, text};
 
 use super::KeyValuePane;
 use crate::find;
@@ -76,15 +75,16 @@ impl KeyValuePane {
         let shown = |chunk: &Chunk| shown_text(&chunk.text(at));
         // The web centres each cell as a box of one line, not the row's height.
         let line = px(LIST_CELL_H);
-        let field = Cell::data(shown(&page.fields))
+        let name = clipped_tip(format!("keyvalue-field-words:{at}"), shown(&page.fields));
+        let field = Cell::element(div().min_w_0().child(name))
+            .data_font()
             .testid("keyvalue-field")
             .line(line);
-        let mut value = row(Space::S2).min_w_0().overflow_hidden().child(
-            div()
-                .min_w_0()
-                .truncated(Truncate::End)
-                .child(text(shown(&page.values))),
-        );
+        let words = clipped_tip(format!("keyvalue-value-words:{at}"), shown(&page.values));
+        let mut value = row(Space::S2)
+            .min_w_0()
+            .overflow_hidden()
+            .child(div().min_w_0().child(words));
         if page.values.is_truncated(at) {
             let id = "keyvalue-truncated";
             value = value.child(truncated_badge(id, at, badge(id), cx));

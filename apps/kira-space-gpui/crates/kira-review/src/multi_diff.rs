@@ -2,7 +2,8 @@
 
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{Tone, toned};
+use kira_ui::controls::Tone;
+use kira_ui::controls::{clipped_tip, toned_of};
 use kira_ui::panel::toolbar;
 use kira_ui::scale::DIFF_EDITOR_SHARE;
 use std::rc::Rc;
@@ -103,10 +104,15 @@ impl MultiDiff {
             ))))
             .child(mark(
                 "multi-diff-path-dir",
-                toned(Tone::Muted, section.path.clone())
-                    .flex_1()
-                    .min_w_0()
-                    .truncate(),
+                toned_of(
+                    Tone::Muted,
+                    clipped_tip(
+                        format!("multi-diff-dir-{}", section.path),
+                        section.path.clone(),
+                    ),
+                )
+                .flex_1()
+                .min_w_0(),
             ))
             .children(
                 section
