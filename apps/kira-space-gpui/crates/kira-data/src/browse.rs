@@ -4,7 +4,6 @@
 mod list;
 mod menu;
 
-use crate::view::Reread;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::refresh::view_refresh_button;
 use kira_ui::panel::ToolbarKind;
@@ -576,23 +575,7 @@ impl BrowseView {
     }
 }
 
-impl Reread for BrowseView {
-    fn connection(&self) -> &str {
-        &self.connection_id
-    }
-
-    fn reconnecting_flag(&mut self) -> &mut bool {
-        &mut self.reconnecting
-    }
-
-    fn reread(&mut self, cx: &mut Context<Self>) {
-        self.load(false, cx);
-    }
-
-    fn refused(&mut self, error: String) {
-        self.error = Some(error);
-    }
-}
+view::reconnect_to_load!(BrowseView);
 
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

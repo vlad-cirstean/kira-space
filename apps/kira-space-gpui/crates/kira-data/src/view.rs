@@ -191,22 +191,23 @@ pub(crate) fn reconnect<V: 'static>(
     });
 }
 
-/// A view that reads its tab once: once its connection is back, it reads again.
-pub(crate) trait Reread: Sized + 'static {
-    fn connection(&self) -> &str;
-    fn reconnecting_flag(&mut self) -> &mut bool;
-    fn reread(&mut self, cx: &mut Context<Self>);
-    fn refused(&mut self, error: String);
-
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection().to_owned();
-        let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
-            Ok(()) => view.reread(cx),
-            Err(error) => view.refused(error),
-        };
-        reconnect(&id, Self::reconnecting_flag, after, self, cx);
-    }
+/// `reconnect` of a view that reads its tab once: once its connection is back, it loads again.
+/// The view has `connection_id`, `reconnecting`, `error` and `load(force, cx)`.
+macro_rules! reconnect_to_load {
+    ($view:ty) => {
+        impl $view {
+            fn reconnect(&mut self, cx: &mut Context<Self>) {
+                let id = self.connection_id.clone();
+                let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
+                    Ok(()) => view.load(false, cx),
+                    Err(error) => view.error = Some(error),
+                };
+                crate::view::reconnect(&id, |view| &mut view.reconnecting, after, self, cx);
+            }
+        }
+    };
 }
+pub(crate) use reconnect_to_load;
 
 /// [`disconnected_panel`] filling the pane, marked `testid`.
 pub(crate) fn disconnected_pane<V: 'static>(

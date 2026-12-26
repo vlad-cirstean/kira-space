@@ -2,7 +2,6 @@
 
 mod sections;
 
-use crate::view::Reread;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Entity, ScrollHandle, SharedString, Subscription,
@@ -469,23 +468,7 @@ impl TextFindHost for DefinitionView {
     }
 }
 
-impl Reread for DefinitionView {
-    fn connection(&self) -> &str {
-        &self.connection_id
-    }
-
-    fn reconnecting_flag(&mut self) -> &mut bool {
-        &mut self.reconnecting
-    }
-
-    fn reread(&mut self, cx: &mut Context<Self>) {
-        self.load(false, cx);
-    }
-
-    fn refused(&mut self, error: String) {
-        self.error = Some(error);
-    }
-}
+view::reconnect_to_load!(DefinitionView);
 
 impl Render for DefinitionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
