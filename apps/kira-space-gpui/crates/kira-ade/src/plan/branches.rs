@@ -327,13 +327,10 @@ impl PlanView {
                 name.into()
             });
             let branch = branch.clone();
-            let mut removal = item(&view, id, entry, move |this, window, cx| {
+            item(&view, id, entry, move |this, window, cx| {
                 this.remove_row(kind, &branch, window, cx);
-            });
-            if let MenuItem::Item { danger, .. } = &mut removal {
-                *danger = true;
-            }
-            removal
+            })
+            .danger()
         };
         let mut items = if branch.name.is_empty() {
             vec![

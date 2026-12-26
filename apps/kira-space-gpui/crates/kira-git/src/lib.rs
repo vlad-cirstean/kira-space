@@ -34,42 +34,20 @@ mod toolbar;
 mod view;
 mod worktree_dialog;
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Global, Window, WindowId};
+use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::commands::Registration;
 use kira_core::log;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_core::tabs::kinds::{LOCAL_FILE, REPO_DIFF, REPO_FILE, REPO_GRAPH, REPO_MULTI_DIFF};
 use kira_core::workspace::RepoRelease;
 use kira_git_state::client::GitWindow;
-use kira_git_state::session::{SessionRelease, forget_window};
+use kira_git_state::session::SessionRelease;
 use kira_i18n::messages::catalog::common;
 use kira_wire::model::TabRecord;
 
 pub struct GitSlice;
-
-/// The windows that hold git state, by the key it is kept under.
-#[derive(Default)]
-struct Held(HashMap<WindowId, String>);
-
-impl Global for Held {}
-
-/// Drops the window's git state when it closes.
-fn hold_window(key: &str, window: &Window, cx: &mut App) {
-    if !cx.has_global::<Held>() {
-        cx.set_global(Held::default());
-        cx.on_window_closed(|cx, id| {
-            if let Some(key) = cx.global_mut::<Held>().0.remove(&id) {
-                forget_window(&key, cx);
-            }
-        })
-        .detach();
-    }
-    let id = window.window_handle().window_id();
-    cx.global_mut::<Held>().0.insert(id, key.to_owned());
-}
 
 impl Slice for GitSlice {
     fn name(&self) -> &'static str {
@@ -79,12 +57,11 @@ impl Slice for GitSlice {
     fn register_commands(
         &self,
         win: &SliceWindow,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut App,
     ) -> Vec<Registration> {
-        // At window start: the backend drops what an earlier load left held, before any git view.
-        hold_window(&win.key, window, cx);
         review_pane::provide(cx);
+        // At window start: the backend drops what an earlier load left held, before any git view.
         let ready = GitWindow::of(&win.key, cx).update(cx, |git, cx| git.when_ready(cx));
         cx.spawn(async move |_| {
             if let Err(error) = ready.await {
@@ -103,26 +80,22 @@ impl Slice for GitSlice {
         cx: &mut App,
     ) -> Option<AnyView> {
         if tab.kind == REPO_FILE || tab.kind == LOCAL_FILE {
-            hold_window(&win.key, window, cx);
             let tabs = win.stores.tabs.clone();
             return file_tab::FileTab::new(tab, &win.key, tabs, window, cx).map(Into::into);
         }
         if tab.kind == REPO_DIFF || tab.kind == REPO_MULTI_DIFF {
-            hold_window(&win.key, window, cx);
             let tabs = win.stores.tabs.clone();
             return diff_tab::view(tab, &win.key, tabs, window, cx);
         }
         if tab.kind != REPO_GRAPH {
             return None;
         }
-        hold_window(&win.key, window, cx);
         view::RepoGraphView::new(tab, &win.key, &win.stores, window, cx).map(Into::into)
     }
 
     fn modules(&self) -> Vec<ModuleDef> {
         let mut module = ModuleDef::new("git", common::MODULE_GIT_LABEL, "source-control");
         module.panel = Some(Rc::new(|win: &SliceWindow, window, cx: &mut App| {
-            hold_window(&win.key, window, cx);
             cx.new(|cx| repo_list::RepoList::new(win, window, cx))
                 .into()
         }));

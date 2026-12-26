@@ -23,6 +23,7 @@ use std::rc::Rc;
 use crate::celleditor::{self, CellPanel, Selected};
 use crate::doc_list::ListState;
 use crate::field_sample::FieldSample;
+use crate::paged::halt_button;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
@@ -565,13 +566,8 @@ impl ConsoleView {
                 .on_press(press(|view, _, cx| view.reconnect(cx))),
             )
             .child(
-                tool_button(
-                    "console-stop",
-                    "debug-stop",
-                    say(common::ACTION_STOP_LABEL, cx),
-                )
-                .disabled(!running)
-                .on_press(press(|view, _, cx| view.stop(cx))),
+                halt_button("console-stop", running, cx)
+                    .on_press(press(|view, _, cx| view.stop(cx))),
             )
             .child(
                 action_button("console-run-statement")

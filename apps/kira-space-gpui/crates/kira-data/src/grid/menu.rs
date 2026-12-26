@@ -7,7 +7,7 @@ use gpui::{App, Context, Pixels, Point, SharedString, Window};
 use kira_core::announce::{self, announce};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_insert, rows_to_json, rows_to_tsv};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -24,27 +24,6 @@ enum Format {
     Csv,
     Json,
     Insert,
-}
-
-fn with(mut item: MenuItem, shortcut: ShortcutId) -> MenuItem {
-    if let MenuItem::Item { shortcut: slot, .. } = &mut item {
-        *slot = Some(shortcut);
-    }
-    item
-}
-
-fn enabled(mut item: MenuItem, on: bool) -> MenuItem {
-    if let MenuItem::Item { entry, .. } = &mut item {
-        entry.disabled = !on;
-    }
-    item
-}
-
-fn danger(mut item: MenuItem) -> MenuItem {
-    if let MenuItem::Item { danger, .. } = &mut item {
-        *danger = true;
-    }
-    item
 }
 
 /// What a copy says: its cut cells when it holds any, `plain` else.
@@ -80,21 +59,6 @@ impl DataView {
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> MenuItem {
         crate::view::view_item(id, label, window.window_handle(), cx, run)
-    }
-
-    pub(super) fn open_menu(
-        &self,
-        at: Point<Pixels>,
-        items: Vec<MenuItem>,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) {
-        let handle = window.window_handle();
-        if let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) {
-            overlays
-                .menu
-                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
-        }
     }
 
     fn cut_cells(&self, rows: &[usize], columns: &[usize]) -> usize {
@@ -177,7 +141,7 @@ impl DataView {
         } else {
             self.cell_items(row, column, window, cx)
         };
-        self.open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     fn cell_items(
@@ -210,12 +174,10 @@ impl DataView {
         let copy = shown.clone();
         let headed = format!("{name}\n{shown}");
         let mut items = vec![
-            with(
-                menu_item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
-                    announce::copy(copy.clone(), cell_said.clone(), cx);
-                }),
-                ShortcutId::GridCopy,
-            ),
+            menu_item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
+                announce::copy(copy.clone(), cell_said.clone(), cx);
+            })
+            .chorded(ShortcutId::GridCopy),
             menu_item(
                 "copy-with-header",
                 say(studio::COPY_WITH_HEADER_LABEL, cx),
@@ -234,10 +196,11 @@ impl DataView {
             cx,
             |view, _, cx| view.paste(cx),
         );
-        items.push(with(
-            enabled(paste, self.can_edit(cx)),
-            ShortcutId::GridPaste,
-        ));
+        items.push(
+            paste
+                .enabled(self.can_edit(cx))
+                .chorded(ShortcutId::GridPaste),
+        );
         items.push(MenuItem::Separator);
         let edit = self.action(
             "edit",
@@ -251,7 +214,7 @@ impl DataView {
                 }
             },
         );
-        items.push(with(enabled(edit, editable), ShortcutId::GridEdit));
+        items.push(edit.enabled(editable).chorded(ShortcutId::GridEdit));
         let null = self.action(
             "set-null",
             say(studio::GRID_MENU_SET_NULL_LABEL, cx),
@@ -259,7 +222,7 @@ impl DataView {
             cx,
             move |view, _, cx| view.set_null(row, column, cx),
         );
-        items.push(enabled(null, editable));
+        items.push(null.enabled(editable));
         let delete = self.action(
             "delete-row",
             counted(studio::GRID_DELETE_ROWS_LABEL, 1, cx),
@@ -267,10 +230,12 @@ impl DataView {
             cx,
             move |view, _, cx| view.delete_rows(&[row], cx),
         );
-        items.push(with(
-            danger(enabled(delete, self.can_delete(cx))),
-            ShortcutId::GridDeleteRows,
-        ));
+        items.push(
+            delete
+                .enabled(self.can_delete(cx))
+                .danger()
+                .chorded(ShortcutId::GridDeleteRows),
+        );
         let filter = self.value_filter(row, column, cx);
         let ready = filter.is_some();
         let narrow = self.action(
@@ -287,7 +252,7 @@ impl DataView {
                 }
             },
         );
-        items.push(enabled(narrow, ready));
+        items.push(narrow.enabled(ready));
         let jumps = self.nav_items(row, &name, window, cx);
         if !jumps.is_empty() {
             items.push(MenuItem::Separator);
@@ -328,7 +293,7 @@ impl DataView {
         })
         .collect();
         if let Some(first) = formats.first_mut() {
-            *first = with(first.clone(), ShortcutId::GridCopy);
+            *first = first.clone().chorded(ShortcutId::GridCopy);
         }
         if !by_rows && let Some(MenuItem::Item { shortcut, .. }) = formats.first_mut() {
             *shortcut = None;
@@ -373,12 +338,14 @@ impl DataView {
                 },
                 items: formats,
             },
-            with(enabled(duplicate, editable), ShortcutId::GridDuplicateRows),
-            enabled(revert, changed),
-            with(
-                danger(enabled(delete, self.can_delete(cx))),
-                ShortcutId::GridDeleteRows,
-            ),
+            duplicate
+                .enabled(editable)
+                .chorded(ShortcutId::GridDuplicateRows),
+            revert.enabled(changed),
+            delete
+                .enabled(self.can_delete(cx))
+                .danger()
+                .chorded(ShortcutId::GridDeleteRows),
         ]
     }
 
@@ -444,7 +411,7 @@ impl DataView {
             cx,
             |view, window, cx| view.set_sort(None, window, cx),
         );
-        items.push(enabled(clear, self.sort.is_some()));
+        items.push(clear.enabled(self.sort.is_some()));
         items.push(MenuItem::Separator);
         let hidden = name.clone();
         items.push(self.action(
@@ -476,10 +443,10 @@ impl DataView {
             cx,
             move |view, _, cx| view.copy_column(column, cx),
         );
-        items.push(with(values, ShortcutId::GridCopy));
+        items.push(values.chorded(ShortcutId::GridCopy));
         items.push(MenuItem::Separator);
         items.push(self.mask_submenu(&name, window, cx));
-        self.open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     /// The value as the grid shows it: what may leave the app.
