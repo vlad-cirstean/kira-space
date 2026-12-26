@@ -13,11 +13,12 @@ use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert,
-    badge, error_alert, subtle,
+    badge, data_text, error_alert, sized_of, subtle,
 };
-use kira_ui::forms::secret_input;
+use kira_ui::forms::{secret_input, section_heading};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize};
+use kira_ui::style::TextSize;
 use kira_ui::tokens::lengths;
 
 use crate::behaviour::action::AsyncAction;
@@ -57,6 +58,7 @@ pub type SecretWrite =
 /// Section `<prefix>s`, rows `<prefix>-<name>`.
 pub struct ConfigSecrets {
     prefix: &'static str,
+    title: Option<SharedString>,
     hint: SharedString,
     list: SecretList,
     write: SecretWrite,
@@ -89,6 +91,7 @@ impl ConfigSecrets {
         .detach();
         Self {
             prefix,
+            title: None,
             hint: hint.into(),
             list: SecretList::default(),
             write,
@@ -101,6 +104,13 @@ impl ConfigSecrets {
             layers: HostLayers::of(window, cx),
             _subscription: subscription,
         }
+    }
+
+    /// The section's heading, where it is not the stock one.
+    #[must_use]
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.title = Some(title.into());
+        self
     }
 
     #[must_use]
@@ -211,13 +221,11 @@ impl ConfigSecrets {
         let body = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_4))
             .child(
-                div()
+                sized_of(TextSize::Sm, data_text(name.clone()).truncate())
                     .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(text(name.clone())),
+                    .min_w_0(),
             )
             .children(unused)
             .child(
@@ -383,12 +391,16 @@ impl SecretEntry<'_> {
 impl Render for ConfigSecrets {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let prefix = self.prefix;
+        let title = self
+            .title
+            .clone()
+            .unwrap_or_else(|| t(cx, common::CONFIG_SECRETS_TITLE, &[]).into());
         let mut section = div()
             .flex()
             .flex_col()
             .min_w_0()
-            .gap(px(lengths::S_2))
-            .child(text(t(cx, common::CONFIG_SECRETS_TITLE, &[])))
+            .gap(px(lengths::S_4))
+            .child(section_heading(title).flush())
             .child(subtle(self.hint.clone()));
         if !self.list.available {
             section = section.child(storage_off(
@@ -403,8 +415,12 @@ impl Render for ConfigSecrets {
                 subtle(t(cx, common::CONFIG_SECRETS_NONE_HINT, &[])),
             ));
         }
-        for row in self.list.rows.clone() {
-            section = section.child(self.row(&row, cx));
+        if !self.list.rows.is_empty() {
+            let mut rows = div().flex().flex_col().gap(px(lengths::S_2));
+            for row in self.list.rows.clone() {
+                rows = rows.child(self.row(&row, cx));
+            }
+            section = section.child(rows);
         }
         let error = self.action.error().filter(|_| self.target.is_none());
         section = section.children(error_alert(

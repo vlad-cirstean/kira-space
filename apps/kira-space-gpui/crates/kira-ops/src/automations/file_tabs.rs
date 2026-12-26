@@ -1,23 +1,27 @@
 //! The Script, Folder and MCP tabs.
 
 use gpui_component::h_flex;
+use gpui_component::input::InputState;
+use kira_i18n::message::Message;
 use kira_ui::Fit;
-use kira_ui::controls::{hint, muted};
+use kira_ui::controls::{ChipVariant, data_text, hint, measured, muted, path_chip, picker_trigger};
 use kira_ui::forms::field;
 use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
-use kira_ui::scale::Space;
+use kira_ui::scale::{DESCRIPTION_AREA_H, Height, Space, Width};
+use kira_ui::style::KiraStyle as _;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    SharedString, Styled as _, Window, div,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _,
+    Pixels, Point, Styled as _, Window, div, px,
 };
 use gpui_component::input::{TextareaMode, TextareaState};
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::overlays::open_named_menu;
+use kira_core::view::overlays::open_named_menu_ending;
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::messages::catalog::{automations as msg, common, workbench};
 use kira_query::client;
@@ -25,14 +29,14 @@ use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, kbd};
-use kira_ui::forms::{
-    FormInput, SuggestField, ToggleItem, form_input, form_textarea, toggle_group,
-};
+use kira_ui::forms::{FormInput, SuggestField, form_input, form_textarea, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::ResolveDirArgs;
+
+use crate::choice::choice;
 
 use super::file_dialog::FileDialog;
 use super::form_parts::BoxHost as _;
@@ -41,38 +45,14 @@ use super::preview::plain_var_chip;
 use super::run_model::{flag_at, is_smart, list_at, strings, text_at};
 use super::vars::{Param, ScriptSource, ScriptVars};
 
+/// The rows of the command box.
+const COMMAND_ROWS: usize = 8;
+
 /// A muted sentence with chips inside it.
 fn muted_line() -> gpui::Div {
     row(Space::S1)
         .flex_wrap()
         .text_color(colours::FG_MUTED.hsla())
-}
-
-/// One value of a toggle row.
-pub(super) fn choice(
-    testid: impl Into<SharedString>,
-    items: &[(&'static str, String)],
-    selected: &str,
-    set: impl Fn(&mut FileDialog, String, &mut Context<FileDialog>) + 'static,
-    cx: &mut Context<FileDialog>,
-) -> AnyElement {
-    let items = items
-        .iter()
-        .map(|(value, label)| ToggleItem {
-            value: (*value).into(),
-            label: label.clone().into(),
-            icon: None,
-        })
-        .collect();
-    let weak = cx.weak_entity();
-    toggle_group(testid, items, vec![SharedString::from(selected.to_owned())])
-        .on_change(move |chosen: Vec<SharedString>, _, cx| {
-            // A press on the chosen one keeps it.
-            if let Some(value) = chosen.first().map(ToString::to_string) {
-                weak.update(cx, |this, cx| set(this, value, cx)).ok();
-            }
-        })
-        .into_any_element()
 }
 
 impl FileDialog {
@@ -83,15 +63,39 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> FormInput {
+        let state = self.text_state(testid, path, window, cx);
+        form_input(testid, &state)
+    }
+
+    /// [`Self::text_line`] with the muted words an empty box shows.
+    pub(super) fn example_line(
+        &mut self,
+        testid: &'static str,
+        path: &'static [&'static str],
+        example: Message,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> FormInput {
+        let state = self.text_state(testid, path, window, cx);
+        sync_placeholder(&state, t(cx, example, &[]).into(), window, cx);
+        form_input(testid, &state)
+    }
+
+    fn text_state(
+        &mut self,
+        testid: &'static str,
+        path: &'static [&'static str],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
         let value = text_at(&self.form.model, path);
-        let state = self.line(
+        self.line(
             testid,
             &value,
             Box::new(move |this, next, cx| this.set(path, Some(Json::String(next)), cx)),
             window,
             cx,
-        );
-        form_input(testid, &state)
+        )
     }
 
     fn binding(&self) -> String {
@@ -118,9 +122,8 @@ impl FileDialog {
         }
     }
 
-    /// Reads the environments, then opens the picker under the pointer.
-    fn pick_environment(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let at = window.mouse_position();
+    /// Reads the environments, then opens the picker under the trigger's end.
+    fn pick_environment(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let call = client::call(b::ENVIRONMENTS_SERVICE_LIST, [], cx);
         cx.spawn_in(window, async move |this, cx| {
             let list = call.wait().await;
@@ -129,7 +132,7 @@ impl FileDialog {
                     this.environments = list;
                 }
                 let items = this.environment_menu(cx);
-                open_named_menu(window, at, "api-environment-menu", items, cx);
+                open_named_menu_ending(window, at, "api-environment-menu", items, cx);
                 cx.notify();
             })
             .ok();
@@ -233,6 +236,7 @@ impl FileDialog {
     ) -> Entity<SuggestField<TextareaMode>> {
         *self.vars.borrow_mut() = self.script_vars(cx);
         let field = self.body.get_or_insert_with(|| {
+            state.update(cx, |state, cx| state.set_rows(COMMAND_ROWS, cx));
             let source = Rc::new(ScriptSource(self.vars.clone()));
             cx.new(|cx| {
                 SuggestField::new("script-dialog-command", state, source, window, cx)
@@ -284,10 +288,11 @@ impl FileDialog {
 
     pub(super) fn script_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let smart = is_smart(&self.form.model);
-        let mut out = column(Space::S3);
-        let mut name = field(t(cx, common::FIELD_NAME_LABEL, &[])).child(self.text_line(
+        let mut out = column(Space::S5);
+        let mut name = field(t(cx, common::FIELD_NAME_LABEL, &[])).child(self.example_line(
             "script-dialog-name",
             &["name"],
+            msg::DIALOG_SCRIPT_NAME_EXAMPLE_EXAMPLE,
             window,
             cx,
         ));
@@ -295,9 +300,10 @@ impl FileDialog {
             name = name.error_at("script-dialog-name-error", error);
         }
         out = out.child(name);
-        let collection = field(t(cx, common::COLLECTION_LABEL, &[])).child(self.text_line(
+        let collection = field(t(cx, common::COLLECTION_LABEL, &[])).child(self.example_line(
             "script-dialog-collection",
             &["collection"],
+            msg::FORM_COLLECTION_PLACEHOLDER,
             window,
             cx,
         ));
@@ -315,8 +321,13 @@ impl FileDialog {
             },
             cx,
         );
+        let swatches = row(Space::S0)
+            .tall(Height::Control)
+            .items_center()
+            .child(swatches);
         out = out.child(
-            row(Space::S2)
+            row(Space::S5)
+                .items_end()
                 .child(collection.fit(Fit::Grow))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[])).child(swatches)),
         );
@@ -324,18 +335,23 @@ impl FileDialog {
         let binding = self.binding();
         let label = self.environment_label(&binding, cx);
         let weak = cx.weak_entity();
-        let picker = action_button("api-environment-select")
-            .label(label)
-            .variant(ButtonVariant::Dialog)
-            .size(ButtonSize::Kira)
+        let trigger = window.use_keyed_state("api-environment-select-bounds", cx, |_, _| {
+            Rc::new(Cell::new(Bounds::<Pixels>::default()))
+        });
+        let trigger = trigger.read(cx).clone();
+        let held = trigger.clone();
+        let picker = picker_trigger("api-environment-select", div().child(text(label)))
             .data("value", binding.clone())
             .on_press(move |window, cx| {
-                weak.update(cx, |this, cx| this.pick_environment(window, cx))
+                let at = held.get().bottom_right();
+                weak.update(cx, |this, cx| this.pick_environment(at, window, cx))
                     .ok();
             });
         let mut environment = field(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])).child(mark(
             "script-dialog-environment",
-            row(Space::S2).child(picker),
+            row(Space::S2)
+                .justify_end()
+                .child(measured(trigger, picker)),
         ));
         if binding == BINDING_ACTIVE {
             environment = environment.child(mark(
@@ -367,6 +383,12 @@ impl FileDialog {
             common::FIELD_COMMAND_LABEL
         };
         let label = t(cx, label, &[]);
+        let example = if smart {
+            msg::SCRIPT_PROMPT_EXAMPLE_EXAMPLE
+        } else {
+            msg::SCRIPT_COMMAND_EXAMPLE_EXAMPLE
+        };
+        sync_placeholder(&state, t(cx, example, &[]).into(), window, cx);
         let suggest = self.body_field(&state, label.clone(), window, cx);
         let mut command = field(label).child(suggest);
         if let Some(error) = self.error_for(if smart { "/prompt" } else { "/command" }) {
@@ -453,9 +475,11 @@ impl FileDialog {
         if fixed {
             let path = text_at(&self.form.model, &["path"]);
             let shown = if path.is_empty() {
-                t(cx, msg::DIALOG_SCRIPT_NO_FOLDER_STATUS, &[])
+                data_text(t(cx, msg::DIALOG_SCRIPT_NO_FOLDER_STATUS, &[]))
+                    .truncate()
+                    .into_any_element()
             } else {
-                path
+                path_chip(path, ChipVariant::Default).into_any_element()
             };
             let weak = cx.weak_entity();
             let choose = action_button("script-dialog-workingdir-choose")
@@ -468,7 +492,7 @@ impl FileDialog {
                 });
             folder = folder.child(
                 row(Space::S2)
-                    .child(mark("script-dialog-workingdir", grow().child(text(shown))))
+                    .child(mark("script-dialog-workingdir", grow().flex().child(shown)))
                     .child(choose),
             );
         } else {
@@ -497,12 +521,12 @@ impl FileDialog {
             |this, on, cx| this.set(&["use_ade_dir"], Some(Json::Bool(on)), cx),
             cx,
         );
-        mark("run-tab-folder", column(Space::S3).child(folder).child(ade)).into_any_element()
+        mark("run-tab-folder", column(Space::S5).child(folder).child(ade)).into_any_element()
     }
 
     pub(super) fn mcp_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let enabled = flag_at(&self.form.model, &["mcp", "enabled"]);
-        let mut out = column(Space::S3)
+        let mut out = column(Space::S5)
             .child(Self::check(
                 "script-mcp-enabled",
                 t(cx, msg::FORM_MCP_ENABLE_LABEL, &[]),
@@ -528,8 +552,14 @@ impl FileDialog {
             window,
             cx,
         );
+        let example = t(cx, msg::FORM_MCP_DESCRIPTION_PLACEHOLDER, &[]);
+        sync_placeholder(&state, example.into(), window, cx);
         let mut block = field(t(cx, common::FIELD_DESCRIPTION_LABEL, &[]))
-            .child(form_textarea("script-mcp-description", &state))
+            .child(
+                column(Space::S0)
+                    .h(px(DESCRIPTION_AREA_H))
+                    .child(form_textarea("script-mcp-description", &state).fill()),
+            )
             .description(t(cx, msg::FORM_MCP_DESCRIPTION_HINT, &[]));
         if let Some(error) = self.error_for("/mcp/description") {
             block = block.error_at("script-mcp-description-error", error);
@@ -575,8 +605,23 @@ impl FileDialog {
         }
         out = out.child(block);
 
+        let example = if long {
+            msg::FORM_MCP_LONG_TIMEOUT_EXAMPLE
+        } else {
+            msg::SCHEDULE_TIMEOUT_EXAMPLE_EXAMPLE
+        };
+        let timeout = self
+            .example_line(
+                "script-mcp-timeout",
+                &["mcp", "timeout"],
+                example,
+                window,
+                cx,
+            )
+            .font_data()
+            .fit(Fit::Wide(Width::W24));
         let mut block = field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
-            .child(self.text_line("script-mcp-timeout", &["mcp", "timeout"], window, cx))
+            .child(timeout)
             .description(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[]));
         if let Some(error) = self.error_for("/mcp/timeout") {
             block = block.error_at("script-mcp-timeout-error", error);

@@ -178,6 +178,7 @@ impl FileDialog {
     ) -> AnyElement {
         let weak = cx.weak_entity();
         form_checkbox(testid, label)
+            .field_label()
             .checked(checked)
             .disabled(disabled)
             .on_change(move |checked, _, cx: &mut App| {

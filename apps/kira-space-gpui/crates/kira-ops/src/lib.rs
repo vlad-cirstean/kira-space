@@ -20,6 +20,7 @@ use kira_wire::model::TabRecord;
 use kira_wire::prompts::Kind;
 
 pub mod automations;
+mod choice;
 mod config_pane;
 pub mod docker;
 mod repo_file;

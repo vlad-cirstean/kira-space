@@ -174,14 +174,17 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-ui` edited by M4, additive: named lengths in `scale.rs`, `Width::W48`.
 - Smart badge now draws as the web's `SmartBadge` (13 px, info colour). Script dialog fields use
   `kira-ui` `field` (muted medium label). No look state draws either. Script dialog compared by eye
-  (temporary states, every tab). Open, `kira-ops` `file_dialog`:
-  - Script tab: environment select sits left as a chevronless button, web right with chevron; command
-    box about 135 px lower.
-  - Folder tab: path plain text, web a data-font chip with folder icon; mode toggle unframed.
-  - Schedule tab: no tinted card around the fields, gaps tighter; timeout full width without the web's
-    "30m" placeholder.
-  - Tab row about 5 px lower than web.
-  - YAML tab: secrets heading "Secrets", web uppercase subtle; secret name in UI font, web mono.
+  (temporary states, every tab). `kira-ops` `file_dialog`, fixed:
+  - Script tab: environment select right with a chevron (`picker_trigger`, moved to `kira-ui`); command box 8 rows.
+    It stays about 13 px shorter than web: the web's relaxed line height.
+  - Folder tab: path chip with a folder icon (`path_chip`); mode toggle framed.
+  - Schedule tab: tinted card, web gaps, narrow timeout with "30m" placeholder.
+  - Tab row level with web (the dialog's `tab_strip`).
+  - YAML tab: secrets heading uppercase subtle, secret name in the data font.
+  - Parameters and MCP tabs, found by the same compare: card per parameter, token, placeholders; description box
+    height, narrow timeout.
+- Repo config form about 65 px shorter than web: fixed. Sections S6 apart, legend straight over its first field,
+  framed Command/Script toggle. Field positions within 10 px.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
   filter: no differing box left in its states. Markdown table: text within 2 px.
 - `automations-script-body.spec.ts` "the command field suggests": fixed. A multi-line grouped field drew its textarea
