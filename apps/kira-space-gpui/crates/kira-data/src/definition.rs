@@ -133,7 +133,6 @@ impl DefinitionView {
             label: say(common::FIELD_SOURCE_LABEL, cx),
             readonly: true,
             flush: true,
-            soft_wrap: false,
             ..EditorOptions::default()
         };
         let source = Editor::new(options, String::new(), window, cx);

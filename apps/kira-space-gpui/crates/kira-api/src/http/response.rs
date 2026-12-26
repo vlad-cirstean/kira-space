@@ -65,7 +65,6 @@ impl ResponseArea {
             label: t(cx, common::BODY_LABEL, &[]).into(),
             readonly: true,
             flush: true,
-            soft_wrap: true,
             ..EditorOptions::default()
         };
         let body = Editor::new(options, "", window, cx);

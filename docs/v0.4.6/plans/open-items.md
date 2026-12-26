@@ -33,16 +33,15 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - SQL highlight colours change from the second line of a statement. `?`
    - Completion menu row height, width, kind icons. `?`
    - JSON key colour `#93c6e8`, web `#9cdcfe`. `?`
+   - Diffs the web wraps (`MonacoDiff`, `wordWrap: 'on'`: preview command, cell editor, port export, config sync,
+     prompt) do not wrap: `DiffView` never sets `soft_wrap`.
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
      RSS is inside the 850 MiB limit.
    - Split diff drops the trailing empty line (`vendor/gpui-component/src/diff/document.rs`, `split_inclusive`)
      and has no overview ruler.
 4. **Git**: none left. The split diff leftovers are in item 3.
 5. **Ops** (`kira-ops`):
-6. **UI kit** (`kira-ui`, `kira-shell` settings). Other Appearance settings reach few places (greps, no run):
-   - Data font reaches only the terminal: `DATA_FONT` is a constant; the web sets `--kira-font-data`.
-   - Word wrap has no GPUI reader; the web wraps its editors by it.
-   - Row density reaches only tree panels (`kira-core/src/view/tree_panel.rs`); the web sets `--kira-row-height`.
+6. **UI kit**: none left.
 7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:

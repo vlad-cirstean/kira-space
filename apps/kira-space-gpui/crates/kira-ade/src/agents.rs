@@ -215,7 +215,7 @@ impl FilePane {
         let options = EditorOptions {
             language,
             label: t(cx, label, &[]).into(),
-            ..EditorOptions::default()
+            ..EditorOptions::code_text()
         };
         Self {
             file,

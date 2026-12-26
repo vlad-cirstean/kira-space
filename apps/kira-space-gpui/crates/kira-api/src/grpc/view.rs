@@ -107,7 +107,6 @@ impl GrpcView {
             language: EditorLanguage::Json,
             label: t(cx, common::BODY_LABEL, &[]).into(),
             flush: true,
-            soft_wrap: true,
             auto_close: true,
             ..EditorOptions::default()
         };

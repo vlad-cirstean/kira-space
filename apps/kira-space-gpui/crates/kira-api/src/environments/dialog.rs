@@ -133,7 +133,7 @@ impl FileDialog {
         let options = EditorOptions {
             language: EditorLanguage::Yaml,
             label: t(cx, workbench::ENVIRONMENTS_FILE_EDITOR_FILE_ARIA, &[]).into(),
-            ..EditorOptions::default()
+            ..EditorOptions::code_text()
         };
         let editor = Editor::new(options, "", window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
