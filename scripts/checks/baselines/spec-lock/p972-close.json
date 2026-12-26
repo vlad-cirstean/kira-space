@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-held.spec.ts",
+      "old": "d196a9e390a878b264b8f21b7157b8bfe2551a1e",
+      "new": "12d3779e6be4e81808d178630c17bc8cb4509e53",
+      "reason": "held note asserted while a file still shows its old query modes"
+    }
+  ]
+}
