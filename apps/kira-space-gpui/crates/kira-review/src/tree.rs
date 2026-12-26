@@ -2,24 +2,24 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
-use kira_ui::controls::{DATA_FONT, clipped, muted_sm, status_dot};
+use kira_ui::controls::{clipped, clipped_inked, muted_sm, status_dot, status_letter};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
+use kira_ui::tree::pick_row;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
     Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _, relative,
+    prelude::FluentBuilder as _,
 };
 
 use kira_ui::forms::form_checkbox;
 use kira_ui::icon::{file_icon, icon};
 use kira_ui::list::{ListHandle, ListRow, row_action, virtual_list};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip;
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
 
 use crate::model::Attention;
@@ -143,7 +143,6 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         rows,
         Height::Row.px(),
         move |at, _, cx| {
-            let data_font = SharedString::from(DATA_FONT);
             // Each row holds the focus itself, the stop alone in the tab order.
             let focus = keys
                 .get(at.index)
@@ -156,15 +155,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
                 let (checked, at) = (checked.clone(), at.index);
                 move |window: &mut Window, cx: &mut App| checked(TreeEvent::Check(at), window, cx)
             };
-            row(
-                &prefix,
-                draw(at.index, cx),
-                tree,
-                shown,
-                focus,
-                data_font,
-                press,
-            )
+            row(&prefix, draw(at.index, cx), tree, shown, focus, press)
         },
     )
     .handle(&handle)
@@ -227,7 +218,6 @@ fn row(
     tree: bool,
     shown: Shown,
     focus: Option<(FocusHandle, bool)>,
-    data_font: SharedString,
     press: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let Shown { selected, active } = shown;
@@ -264,24 +254,11 @@ fn row(
         Kind::Dir { expanded, .. } => Some(*expanded),
         Kind::File { .. } => None,
     };
-    let body = kira_ui::row(Space::S2)
-        .id(path.clone())
+    let body = pick_row(path.clone(), depth, selected, active)
         .role(role)
         .aria_selected(selected)
         .when_some(expanded, |el, open| el.aria_expanded(open))
-        .when(tree, |el| el.aria_level(depth + 1))
-        .size_full()
-        .pl(Space::S4.px() + Space::S5.px() * depth as f32)
-        .pr(Space::S4.px())
-        .cursor_pointer();
-    let body = if selected {
-        body.bg(colours::SELECT.hsla())
-    } else if active {
-        body.bg(colours::BG_ELEVATED.hsla())
-    } else {
-        body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-    };
-    let muted = colours::FG_MUTED.hsla();
+        .when(tree, |el| el.aria_level(depth + 1));
     let body = body.children(check);
     let body = match kind {
         Kind::Dir { expanded, files } => body
@@ -301,33 +278,25 @@ fn row(
                 .flex_1()
                 .min_w_0()
                 .when_some(from, |el, from| {
-                    el.child(div().min_w_0().text_color(muted).child(clipped(from)))
+                    el.child(clipped_inked(colours::FG_MUTED, from).min_w_0())
                         .child(icon("arrow-small-right"))
                 })
                 .child(
-                    div()
-                        .min_w_0()
-                        .when(state == Some(Attention::Changed), |el| {
-                            el.text_color(colours::WARN.hsla())
-                        })
-                        .when(state == Some(Attention::Reviewed), |el| {
-                            el.text_color(muted)
-                        })
-                        .child(clipped(name.clone())),
+                    match state {
+                        Some(Attention::Changed) => clipped_inked(colours::WARN, name.clone()),
+                        Some(Attention::Reviewed) => clipped_inked(colours::FG_MUTED, name.clone()),
+                        _ => clipped(name.clone()),
+                    }
+                    .min_w_0(),
                 )
                 .when_some(dir, |el, dir| el.child(muted_sm(dir).truncate()));
             body.child(file_icon(path.clone()))
                 .child(named)
                 .when_some(status, |el, status| {
-                    let letter = div()
+                    let letter = status_letter(status.letter, status.tone.token())
                         .id("status")
                         .flex_none()
-                        .font_family(data_font)
-                        .text_scale(TextSize::Sm)
-                        .line_height(relative(1.0))
-                        .text_color(status.tone.token().hsla())
-                        .delayed_tooltip(tooltip(status.tip.clone(), None))
-                        .child(text(status.letter));
+                        .delayed_tooltip(tooltip(status.tip.clone(), None));
                     el.child(
                         mark(format!("{testid}-status"), letter)
                             .font_data()

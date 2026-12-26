@@ -698,7 +698,10 @@ impl FileDialog {
             let tags = tags_input(
                 format!("api-agent-hosts-{name}"),
                 hosts,
-                form_input(format!("api-agent-hosts-input-{name}"), &input).label(aria),
+                form_input(format!("api-agent-hosts-input-{name}"), &input)
+                    .label(aria)
+                    .unboxed()
+                    .font_data(),
                 t(cx, common::ACTION_DELETE_LABEL, &[]),
             )
             .invalid(error.is_some())

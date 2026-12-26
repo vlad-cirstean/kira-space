@@ -8,13 +8,14 @@ use kira_ui::controls::clipped_medium;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, ScrollHandle, SharedString, Styled as _, Subscription, Toggled,
-    Window, div,
+    AnyElement, AppContext as _, Context, Entity, FontWeight, HighlightStyle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    Styled as _, Subscription, Toggled, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -49,6 +50,32 @@ const STEP: usize = 500;
 
 fn count(value: usize) -> String {
     value.to_string()
+}
+
+const SHOWN: &str = "\u{1}";
+const TOTAL: &str = "\u{2}";
+
+/// `marked` with each marker replaced by its count, and the bold ranges over the counts.
+fn bolded(marked: &str, counts: &[(&str, usize)]) -> (String, Vec<(Range<usize>, HighlightStyle)>) {
+    let bold = HighlightStyle {
+        font_weight: Some(FontWeight::BOLD),
+        ..HighlightStyle::default()
+    };
+    let mut at: Vec<_> = counts
+        .iter()
+        .filter_map(|&(marker, value)| Some((marked.find(marker)?, marker, value)))
+        .collect();
+    at.sort_unstable_by_key(|&(from, ..)| from);
+    let (mut out, mut ranges, mut done) = (String::new(), Vec::new(), 0);
+    for (from, marker, value) in at {
+        out.push_str(&marked[done..from]);
+        let start = out.len();
+        out.push_str(&count(value));
+        ranges.push((start..out.len(), bold));
+        done = from + marker.len();
+    }
+    out.push_str(&marked[done..]);
+    (out, ranges)
 }
 
 /// The sets compare without their order.
@@ -521,14 +548,13 @@ impl Render for FiltersDialog {
         let kinds = self.kinds(cx);
         let objects = self.objects(cx);
         let (shown, total) = self.derived(cx).preview;
-        let preview = t(
+        // Filled with markers first, so each count is found wherever the sentence puts it.
+        let marked = t(
             cx,
             studio::PROJECT_FILTERS_DIALOG_PREVIEW_BODY,
-            &[
-                ("shown", count(shown).into()),
-                ("total", count(total).into()),
-            ],
+            &[("shown", SHOWN.into()), ("total", TOTAL.into())],
         );
+        let (preview, counts) = bolded(&marked, &[(SHOWN, shown), (TOTAL, total)]);
         let failed = self.load.error().is_some();
         let error = if failed {
             Some(t(cx, studio::PROJECT_FILTERS_DIALOG_LOAD_FAILED_ERROR, &[]))
@@ -553,7 +579,7 @@ impl Render for FiltersDialog {
         view = view
             .body(mark(
                 "filters-preview",
-                alert(AlertVariant::Info).child(text(preview)),
+                alert(AlertVariant::Info).child(text(preview).highlights(counts)),
             ))
             .body(mark(
                 "cached-note",

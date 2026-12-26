@@ -16,10 +16,8 @@ use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::Tone;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
@@ -542,8 +540,10 @@ impl SearchBox {
             let said = error
                 .rsplit_once(": ")
                 .map_or(error.as_str(), |(_, said)| said);
-            let body = toned(Tone::Error, said.to_owned()).pad(Space::S4);
-            return Some(mark("search-error", body).into_any_element());
+            let line = inline_state(InlineKind::Error)
+                .marked("search-error")
+                .child(text(said.to_owned()));
+            return Some(line.into_any_element());
         }
         if !self.visible(cx) {
             return None;

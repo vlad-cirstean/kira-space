@@ -20,8 +20,8 @@ use crate::scale::Space;
 use crate::style::{Density, FocusRing as _, KiraStyle as _};
 use crate::tokens::colours;
 use crate::tree::{
-    RowShell, TreeNode, drag_count, drop_into, matched_text, roomy_row, row_box, row_shell,
-    row_shell_marked, row_surface, tree, twisty_button,
+    RowShell, TreeNode, drag_count, drop_into, matched_text, pick_row, roomy_row, row_box,
+    row_shell, row_shell_marked, row_surface, tree, twisty_button,
 };
 
 /// One page: every list widget in every state.
@@ -125,6 +125,10 @@ fn shell_row() -> impl IntoElement {
         .child(mark(
             "gallery-row-surface",
             surface.child(text("README.md")),
+        ))
+        .child(mark(
+            "gallery-pick-row",
+            pick_row("gallery-pick-row", 1, false, true).child(text("a review tree row")),
         ))
         .child(mark(
             "gallery-row-box",

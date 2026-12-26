@@ -35,10 +35,10 @@ use kira_ui::controls::{
     is_menu_key, save_error,
 };
 use kira_ui::forms::toggle_group;
+use kira_ui::layout::{Ground, pane_root};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
 use kira_ui::style::sr_only;
-use kira_ui::tokens::colours;
 use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 
 use crate::blame::{BlameSource, LineBlame, annotation, byline};
@@ -1003,14 +1003,10 @@ impl Render for FileView {
             .filter_map(|scope| scope.key_context())
             .collect::<Vec<_>>()
             .join(" ");
-        let root = div()
+        let root = pane_root(Ground::Base)
             .id("file-view")
             .key_context(context.as_str())
-            .flex()
-            .flex_col()
-            .size_full()
-            .overflow_hidden()
-            .bg(colours::BG.hsla());
+            .overflow_hidden();
         if !matches!(self.phase, Phase::Loading | Phase::Shown) {
             return root.child(self.unavailable(cx));
         }

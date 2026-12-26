@@ -11,7 +11,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, primary_button};
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
@@ -29,7 +29,7 @@ use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
 
-use crate::dialogs::{branch_choices, closable, close_on_success, keep_latest};
+use crate::dialogs::{branch_choices, closable, close_on_success, keep_latest, submitting};
 use crate::ref_menu::WorktreeSeed;
 use crate::repo_settings::Closed;
 
@@ -487,25 +487,16 @@ impl Render for WorktreeDialog {
                 _ => self.branch != self.seeded_branch,
             };
         let ready = self.ready(cx);
-        let submit = cx.entity().downgrade();
-        closable(
+        let surface = closable(
             framed("worktree-dialog", say(cx, git::DIALOG_WORKTREE_TITLE), cx)
                 .top(self.top)
                 .size(DialogSize::Md)
                 .dirty(dirty),
             cx,
         )
-        .body(body)
-        .footer(
-            primary_button(
-                "worktree-create-confirm",
-                say(cx, common::ACTION_CREATE_LABEL),
-                Tone::Primary,
-            )
-            .disabled(!ready)
-            .on_press(move |_, cx| {
-                submit.update(cx, |this, cx| this.submit(cx)).ok();
-            }),
-        )
+        .body(body);
+        let label = say(cx, common::ACTION_CREATE_LABEL);
+        let button = ("worktree-create-confirm", label, Tone::Primary);
+        submitting(surface, button, ready, Self::submit, cx)
     }
 }

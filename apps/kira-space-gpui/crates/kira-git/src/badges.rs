@@ -184,7 +184,7 @@ pub(crate) fn ref_badges(
         .flex()
         .h(px(metrics.line))
         .font_data()
-        .text_size(px(metrics.font - 1.0))
+        .text_size(px(metrics.badge_font))
         .line_height(px(metrics.font))
         .gap_by(Space::S2)
         .min_w_0();

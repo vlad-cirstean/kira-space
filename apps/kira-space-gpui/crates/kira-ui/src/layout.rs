@@ -5,8 +5,8 @@ use std::f32::consts::SQRT_2;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, fill,
-    pattern_slash, px,
+    ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas,
+    div, fill, pattern_slash, px,
 };
 use gpui_component::{h_flex, v_flex};
 
@@ -17,7 +17,7 @@ use crate::scale::{
     TITLEBAR_INSET_LEFT,
 };
 use crate::style::KiraStyle as _;
-use crate::tokens::colours;
+use crate::tokens::{Colour, colours};
 
 /// A row of centred children.
 pub fn row(gap: Space) -> Div {
@@ -125,10 +125,20 @@ fn hairline(body: Div, side: Side, fill: Option<Hsla>) -> Div {
 
 /// The band a window draws as its title bar, clear of the traffic lights.
 pub fn title_band() -> Div {
+    window_band(true)
+}
+
+/// [`title_band`] that may leave its fill to the box behind it.
+pub fn window_band(filled: bool) -> Div {
     row(Space::S0)
         .tall(Height::TitleBar)
         .pl(px(TITLEBAR_INSET_LEFT))
-        .bg(colours::BG_CHROME.hsla())
+        .when(filled, |el| el.bg(colours::BG_CHROME.hsla()))
+}
+
+/// `body` on a fill of its own, such as the band of a coloured record.
+pub fn backed(fill: Colour, body: impl IntoElement) -> Div {
+    div().bg(fill.hsla()).child(body)
 }
 
 /// A line of pieces that came from data.

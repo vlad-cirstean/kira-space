@@ -1,20 +1,20 @@
 //! The toolbar's run mark and elapsed time, from the tab's operations.
 
-use kira_ui::scale::RUN_STATE_LINE_H;
 use kira_ui::scale::SPINNER_SM;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::{
+    controls::{Tone, note_of},
+    row,
+};
 use std::time::Duration;
 
 use gpui::prelude::*;
-use gpui::{Context, SharedString, Subscription, div, px};
-use gpui_component::ActiveTheme as _;
+use gpui::{Context, SharedString, Subscription};
 use kira_i18n::Translator;
 use kira_i18n::format::duration;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{SpinnerIcon, spinner};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
 use crate::clock::Clock;
@@ -66,21 +66,13 @@ pub fn run_state<V: 'static>(
     } else if tick.is_none() {
         *tick = Some(Interval::new(TICK, cx, |_, cx| cx.notify()));
     }
-    let colour = match (running, failed) {
-        (true, _) => colours::INFO,
-        (false, true) => colours::ERROR,
-        (false, false) => colours::FG_SUBTLE,
+    let tone = match (running, failed) {
+        (true, _) => Tone::Info,
+        (false, true) => Tone::Error,
+        (false, false) => Tone::Muted,
     };
-    let state = div()
-        .ml_auto()
-        .flex()
-        .items_center()
-        .gap_by(Space::S2)
-        .font_family(cx.theme().mono_font_family.clone())
-        .text_size(px(lengths::T_SM))
-        .line_height(px(RUN_STATE_LINE_H))
-        .text_color(colour)
+    let state = row(Space::S2)
         .child(mark("run-state-label", text(label)).font_data())
         .children(running.then(|| spinner(SPINNER_SM, SpinnerIcon::Loading, None)));
-    mark("run-state", state)
+    mark("run-state", note_of(tone, state).ml_auto())
 }

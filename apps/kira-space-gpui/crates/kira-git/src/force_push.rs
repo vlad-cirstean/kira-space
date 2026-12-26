@@ -1,6 +1,7 @@
 //! The question before a force push: the lease by default, a protected branch typed out, plain
 //! `--force` behind its own disclosure.
 
+use crate::dialogs::submitting;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -71,6 +72,12 @@ impl ForcePushDialog {
             plain,
             confirm_token: protected.then(|| typed.to_string()),
         })
+    }
+
+    fn push_with_lease(&mut self, cx: &mut Context<Self>) {
+        if let Some(route) = self.route(false, cx) {
+            self.resolve(Some(route), cx);
+        }
     }
 
     fn resolve(&self, route: Option<ForcePushRoute>, cx: &mut Context<Self>) {
@@ -205,7 +212,6 @@ impl Render for ForcePushDialog {
             ("branch", Arg::from(self.pending.branch.as_str())),
             ("remote", Arg::from(self.pending.remote.as_str())),
         ];
-        let lease = cx.entity().downgrade();
         let dirty = self.understood || !self.branch.read(cx).value().is_empty();
         let surface = framed(
             "force-push-dialog",
@@ -216,24 +222,11 @@ impl Render for ForcePushDialog {
         .size(DialogSize::Md)
         .destructive(true)
         .dirty(dirty)
-        .body(self.body(cx))
-        .footer(
-            primary_button(
-                "force-push-confirm-lease",
-                t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_CONFIRM, &[]),
-                Tone::Danger,
-            )
-            .disabled(self.route(false, cx).is_none())
-            .on_press(move |_, cx| {
-                lease
-                    .update(cx, |this, cx| {
-                        if let Some(route) = this.route(false, cx) {
-                            this.resolve(Some(route), cx);
-                        }
-                    })
-                    .ok();
-            }),
-        );
-        guarded(surface, |this: &mut Self, _, cx| this.resolve(None, cx), cx)
+        .body(self.body(cx));
+        let ready = self.route(false, cx).is_some();
+        let surface = guarded(surface, |this: &mut Self, _, cx| this.resolve(None, cx), cx);
+        let label = t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_CONFIRM, &[]);
+        let button = ("force-push-confirm-lease", label, Tone::Danger);
+        submitting(surface, button, ready, Self::push_with_lease, cx)
     }
 }
