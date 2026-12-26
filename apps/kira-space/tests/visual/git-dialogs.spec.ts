@@ -37,6 +37,28 @@ test('git worktrees popover with a refused removal', async ({ relaunch }) => {
   await look(page, 'git-worktree-refusal.png', { picture: false });
 });
 
+test('git create worktree dialog', async ({ relaunch }) => {
+  const page = await openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
+    results: {
+      ...PICKER_RESULTS,
+      'preflight.worktreeAdd': {
+        path: '/tmp/port-repo-worktree',
+        mode: 'detach',
+        branch: undefined,
+        blockers: [],
+        notes: [],
+        verdict: 'clean',
+        routes: [],
+      },
+    },
+  });
+  await page.locator('[data-testid="message-subject"]').first().click({ button: 'right' });
+  await page.click('[data-testid="menu-item-createWorktreeHere"]');
+  await expect(page.locator('[data-testid="worktree-mode-detach"]')).toBeVisible();
+  await look(page, 'git-worktree-create.png', { picture: false });
+});
+
 test('ade force push dialog', async ({ relaunch }) => {
   const board = adeFixture<{ plan: object }>('board');
   const response = { ...board, plan: { ...board.plan, unpushed: { b_deps: true } } };

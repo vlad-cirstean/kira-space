@@ -39,6 +39,22 @@ test('settings: File types', async ({ relaunch }) => {
   await look(page.locator(t('settings-dialog')), 'settings-file-types.png', { picture: false });
 });
 
+test('settings: File types with a failed status', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [
+      {
+        channel: IPC.fileHandlersStatus,
+        error: { code: 'internal', message: 'the file handler registry did not answer' },
+      },
+    ],
+  });
+  await openPane(page, 'File types');
+  await expect(page.locator(t('file-types-load-error'))).toBeVisible();
+  await look(page.locator(t('settings-dialog')), 'settings-file-types-error.png', {
+    picture: false,
+  });
+});
+
 test('settings: About', async ({ relaunch }) => {
   const about = contract<{ appVersion: string; repoUrl: string }>(
     'settings-about',
