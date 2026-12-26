@@ -1,7 +1,13 @@
-import type { Locator, Page } from '@playwright/test';
 import { controlSnapshots, portSnapshots } from '../../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../../ipc/support/types';
-import { expect, part, type Relaunch, studioTest as test } from '../../fixtures';
+import {
+  expect,
+  part,
+  type Relaunch,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../../fixtures';
 import { connectFirst } from '../support/connect';
 import { acceptConfirm } from '../support/dialogs';
 import { expandRow, findRow, openRowMenu } from '../support/tree';
@@ -35,14 +41,14 @@ const LIST_KEY_PATH = nodePathByName('queue:jobs');
 const SESSION_NS_PATH = nodePathByName('session');
 const DB1_OTHER_NS_PATH = nodePathByName('other-db');
 
-async function setup(relaunch: Relaunch): Promise<Page> {
+async function setup(relaunch: Relaunch): Promise<UiPage> {
   const { window } = await relaunch({ control: controlSnapshots, stream: portSnapshots });
 
   await connectFirst(window);
   return window;
 }
 
-async function openLeaf(row: Locator): Promise<void> {
+async function openLeaf(row: UiLocator): Promise<void> {
   await row.click({ button: 'right' });
   await row.page().click('[data-testid="menu-item-open"]');
 }

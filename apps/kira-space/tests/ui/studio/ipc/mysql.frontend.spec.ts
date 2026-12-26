@@ -1,28 +1,16 @@
 import { controlSnapshots, portSnapshots } from '../../../ipc/mysql/mysql.fixture';
 import type { ControlSnapshot } from '../../../ipc/support/types';
-import { expect, part, studioTest as test } from '../../fixtures';
-import { gridCell } from '../support/grid';
-import { assertTooltipShows } from '../support/tooltip';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../support/tree';
+import { expect, studioTest as test } from '../../fixtures';
+import {
+  capturedPath,
+  connectAndCheckVersion,
+  filterByFirstId,
+  runSelectOne,
+} from '../support/ipcSql';
+import { expandRow, findRow } from '../support/tree';
 
-interface TreeNodeLike {
-  name: string;
-  path: string;
-  kind: string;
-}
-
-function nodePathByName(name: string): string {
-  for (const snap of controlSnapshots as ControlSnapshot[]) {
-    if (snap.channel !== 'kira:tree:children') continue;
-    const nodes = (snap.response as { nodes?: TreeNodeLike[] } | undefined)?.nodes ?? [];
-    const node = nodes.find((n) => n.name === name);
-    if (node) return node.path;
-  }
-  throw new Error(`no captured tree node named ${name} in mysql.fixture.ts`);
-}
-
-const DB_PATH = nodePathByName('kira_test');
-const ORDER_ITEMS_PATH = nodePathByName('order_items');
+const DB_PATH = capturedPath(controlSnapshots as ControlSnapshot[], 'kira_test');
+const ORDER_ITEMS_PATH = capturedPath(controlSnapshots as ControlSnapshot[], 'order_items');
 
 test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, console', async ({
   relaunch,
@@ -33,13 +21,7 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
     stream: portSnapshots,
   });
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  const statusDot = connRow.locator(part('status-dot'));
-  await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  await assertTooltipShows(page, statusDot, /^MySQL 8\.4\./);
+  await connectAndCheckVersion(page, /^MySQL 8\.4\./);
 
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);
@@ -49,17 +31,7 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   const routinesFolder = page.locator('[data-testid="tree-row"]', { hasText: 'Routines' });
   await expect(routinesFolder).toBeVisible();
 
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
-
-  const idCell = gridCell(page, 0, 'id');
-  await expect(idCell).toBeVisible();
-  const idValue = (await idCell.innerText()).trim();
-  await idCell.click({ button: 'right' });
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await page.click('[data-testid="menu-item-filter-by-value"]');
-  await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
+  const { idValue } = await filterByFirstId(page, await findRow(page, ORDER_ITEMS_PATH));
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   // The load-bearing assertion of this adapter split: backtick, not double-quote.
   await expect(whereInput).toHaveValue(`\`id\` = '${idValue}'`);
@@ -75,16 +47,7 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   await whereInput.fill('');
   await whereInput.press('Enter');
 
-  await openRowMenu(page, DB_PATH);
-  await page.click('[data-testid="menu-item-open-console"]');
-  const consoleView = page.locator('[data-testid="console-view"]');
-  await expect(consoleView).toBeVisible();
-  await consoleView.locator(part('editor-lines')).click();
-  await page.keyboard.type('SELECT 1;');
-  await page.click('[data-testid="console-run-statement"]');
-  const results = consoleView.locator('[data-testid="console-result-grid"]');
-  await expect(results).toHaveCount(1);
-  await expect(results.first()).toContainText('1');
+  await runSelectOne(page, DB_PATH);
 
   expect(consoleErrors).toEqual([]);
 });

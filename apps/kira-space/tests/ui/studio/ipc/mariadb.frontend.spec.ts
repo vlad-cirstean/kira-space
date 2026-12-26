@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import { controlSnapshots, portSnapshots } from '../../../ipc/mariadb/mariadb.fixture';
-import { expect, part, scroll, studioTest as test } from '../../fixtures';
+import { expect, part, scroll, studioTest as test, type UiPage } from '../../fixtures';
 import { connectFirst } from '../support/connect';
 import { assertTooltipShows } from '../support/tooltip';
 import { expandRow, findRow } from '../support/tree';
@@ -11,7 +10,7 @@ const DB_PATH = 'database:kira_test';
 const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;
 const BIG_ROWS_PATH = `${DB_PATH}/table:big_rows`;
 
-async function firstGutterNumber(page: Page): Promise<string> {
+async function firstGutterNumber(page: UiPage): Promise<string> {
   const grid = page.locator('[data-testid="data-grid"]');
   await scroll(grid.locator(part('grid-viewport')).first()).to({ top: 0 });
   return (await page.locator('[data-testid="grid-gutter-cell"]').first().innerText()).trim();

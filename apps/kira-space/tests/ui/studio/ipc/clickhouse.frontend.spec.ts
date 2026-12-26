@@ -1,30 +1,23 @@
 import { controlSnapshots, portSnapshots } from '../../../ipc/clickhouse/clickhouse.fixture';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { expect, part, studioTest as test } from '../../fixtures';
-import { gridCell } from '../support/grid';
+import {
+  capturedPath,
+  connectAndCheckVersion,
+  filterByFirstId,
+  runSelectOne,
+} from '../support/ipcSql';
 import { assertTooltipShows } from '../support/tooltip';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../support/tree';
+import { expandRow, findRow, openRowMenu } from '../support/tree';
 
 // Clickhouse's frontend half, same shape as mysql's.
 
-interface TreeNodeLike {
-  name: string;
-  path: string;
-  kind: string;
-}
-
-function nodePathByName(name: string, kind?: string): string {
-  for (const snap of controlSnapshots as ControlSnapshot[]) {
-    if (snap.channel !== 'kira:tree:children') continue;
-    const nodes = (snap.response as { nodes?: TreeNodeLike[] } | undefined)?.nodes ?? [];
-    const node = nodes.find((n) => n.name === name && (!kind || n.kind === kind));
-    if (node) return node.path;
-  }
-  throw new Error(`no captured tree node named ${name} in clickhouse.fixture.ts`);
-}
-
-const DB_PATH = nodePathByName('kira_test', 'database');
-const ORDER_ITEMS_PATH = nodePathByName('order_items', 'table');
+const DB_PATH = capturedPath(controlSnapshots as ControlSnapshot[], 'kira_test', 'database');
+const ORDER_ITEMS_PATH = capturedPath(
+  controlSnapshots as ControlSnapshot[],
+  'order_items',
+  'table',
+);
 
 test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delete gating, definition, console', async ({
   relaunch,
@@ -35,13 +28,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
     stream: portSnapshots,
   });
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  const statusDot = connRow.locator(part('status-dot'));
-  await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  await assertTooltipShows(page, statusDot, /^ClickHouse 2\d\./);
+  await connectAndCheckVersion(page, /^ClickHouse 2\d\./);
 
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);
@@ -58,17 +45,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
     page.locator('[data-testid="tree-row"]').filter({ hasText: 'INFORMATION_SCHEMA' }),
   ).toHaveCount(0);
 
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
-
-  const idCell = gridCell(page, 0, 'id');
-  await expect(idCell).toBeVisible();
-  const idValue = (await idCell.innerText()).trim();
-  await idCell.click({ button: 'right' });
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await page.click('[data-testid="menu-item-filter-by-value"]');
-  await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
+  const { idCell, idValue } = await filterByFirstId(page, await findRow(page, ORDER_ITEMS_PATH));
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   await expect(whereInput).toHaveValue(`\`id\` = '${idValue}'`);
 
@@ -104,16 +81,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(tableSection).toContainText('Sorting key');
   await expect(page.locator(part('grid-header-key'), { hasText: 'PK' })).toHaveCount(0);
 
-  await openRowMenu(page, DB_PATH);
-  await page.click('[data-testid="menu-item-open-console"]');
-  const consoleView = page.locator('[data-testid="console-view"]');
-  await expect(consoleView).toBeVisible();
-  await consoleView.locator(part('editor-lines')).click();
-  await page.keyboard.type('SELECT 1;');
-  await page.click('[data-testid="console-run-statement"]');
-  const results = consoleView.locator('[data-testid="console-result-grid"]');
-  await expect(results).toHaveCount(1);
-  await expect(results.first()).toContainText('1');
+  await runSelectOne(page, DB_PATH);
 
   expect(consoleErrors).toEqual([]);
 });
