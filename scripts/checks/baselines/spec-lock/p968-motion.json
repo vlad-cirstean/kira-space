@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "03dccff41be72c45ab1428c8b2c0491e9816000a",
+      "new": "d1db6ea4541decac8b643d76fcf1c1454843bf3f",
+      "reason": "the test host holds spinners at rest: they now turn under reduced motion, and the host waits for the last frame"
+    }
+  ]
+}
