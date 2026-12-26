@@ -1106,6 +1106,7 @@ pub(super) fn draw_panel(
         .children(landed_chips(row));
     let body = kira_ui::row(Space::S2)
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
+        .min_h(Height::Row.px())
         .pr(Space::S2.px())
         .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
         .child(
