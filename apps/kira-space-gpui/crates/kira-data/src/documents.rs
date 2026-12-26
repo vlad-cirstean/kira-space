@@ -238,6 +238,7 @@ impl DocumentView {
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
         let before = self.page_index;
         self.page_index = to.page_index;
+        self.action_error = None;
         let op_id = self.state.begin();
         let read = Read {
             op_id,

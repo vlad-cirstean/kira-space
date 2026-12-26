@@ -289,6 +289,7 @@ impl DataView {
 
     fn load_then(&mut self, to: Move, then: Option<Then>, cx: &mut Context<Self>) {
         self.after_load.extend(then);
+        self.edit.error = None;
         let before = self.page_index;
         self.page_index = to.page_index;
         let read = Read {
