@@ -18,7 +18,6 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::mark;
 use kira_ui::overlay::{DialogSize, tooltip_card};
@@ -499,7 +498,7 @@ impl PlanView {
         let error = self.hosts_save.error().map(|error| {
             mark(
                 "ade-sandbox-hosts-error",
-                toned(Tone::Error, error.to_string()),
+                div().children(kira_ui::forms::error_text([error.to_string()])),
             )
         });
         let hint = t(

@@ -2,7 +2,7 @@
 //! Secret values never reach this page: a slot shows its name and the mask.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, error_alert, muted, subtle, toned};
+use kira_ui::controls::{error_alert, muted, subtle};
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -486,7 +486,7 @@ impl PortDialog {
                         row.child(badge(format!("ade-port-missing-{}", source.role)).label(label));
                 }
                 if !source.problem.is_empty() {
-                    row = row.child(toned(Tone::Error, source.problem.clone()));
+                    row = row.children(kira_ui::forms::error_text([source.problem.clone()]));
                 }
                 row
             });

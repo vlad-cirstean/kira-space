@@ -213,7 +213,7 @@ impl PlanView {
                 .into_any_element();
         }
         if let Some(error) = state.error.map(kira_query::error::error_text) {
-            let line = toned(Tone::Error, error);
+            let line = div().children(kira_ui::forms::error_text([error]));
             return block.child(mark("ade-link-error", line)).into_any_element();
         }
         let Some(target) = state.data else {

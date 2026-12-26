@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, error_alert, hint, muted, muted_sm, toned};
+use kira_ui::controls::{data_of, error_alert, hint, muted, muted_sm};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
@@ -245,7 +245,7 @@ impl Render for PlaybookPane {
             div().h(Extent::H45.px()).child(self.doc.editor.clone()),
         );
         let problem = self.error.as_ref().map(|e| {
-            let body = toned(Tone::Error, problem_text(e, cx)).font_data();
+            let body = data_of(div().children(kira_ui::forms::error_text([problem_text(e, cx)])));
             mark("ade-wf-md-msg", body)
         });
         let failed = self.doc.failure("ade-wf", cx);
