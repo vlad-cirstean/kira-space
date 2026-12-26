@@ -1,12 +1,7 @@
 //! The only Objective-C calls of the app: what GPUI has no call for.
 
-use std::sync::OnceLock;
-
 use gpui::{App, DisplayId, Pixels, Point, Window, point, px};
-use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::sel;
 use objc2_app_kit::{NSView, NSWindow};
 use objc2_core_graphics::CGDisplayBounds;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -49,62 +44,4 @@ pub(crate) fn display_origin(display: DisplayId) -> Point<Pixels> {
     // The id GPUI gives a display is its `CGDirectDisplayID`.
     let origin = CGDisplayBounds(u64::from(display) as u32).origin;
     point(px(origin.x as f32), px(origin.y as f32))
-}
-
-/// Answers AppKit's question whether the app may end now; a `false` must have asked the backend.
-type Terminate = Box<dyn Fn() -> bool + Send + Sync>;
-
-static TERMINATE: OnceLock<Terminate> = OnceLock::new();
-
-const TERMINATE_CANCEL: usize = 0;
-const TERMINATE_NOW: usize = 1;
-
-extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) -> usize {
-    if TERMINATE.get().is_none_or(|may| may()) {
-        TERMINATE_NOW
-    } else {
-        TERMINATE_CANCEL
-    }
-}
-
-/// Holds Dock Quit and logout while `may` says no: GPUI's delegate has no
-/// `applicationShouldTerminate:`. Call before the app runs. A GPUI change that breaks this is
-/// logged and leaves the app running without the hold.
-pub(crate) fn hold_terminate(may: Terminate) {
-    let Some(class) = AnyClass::get(c"GPUIApplicationDelegate") else {
-        log::error(
-            "quit",
-            "no GPUI application delegate, Dock Quit is not held",
-            None,
-        );
-        return;
-    };
-    let selector = sel!(applicationShouldTerminate:);
-    if class.instance_method(selector).is_some() {
-        log::error(
-            "quit",
-            "GPUI answers applicationShouldTerminate: itself",
-            None,
-        );
-        return;
-    }
-    if TERMINATE.set(may).is_err() {
-        return;
-    }
-    // SAFETY: the function matches the selector's signature, `NSUInteger (id, SEL, id)`, which is
-    // what the type string says, and the class has no method of that name.
-    let added = unsafe {
-        class_addMethod(
-            std::ptr::from_ref(class).cast_mut(),
-            selector,
-            std::mem::transmute::<
-                extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> usize,
-                Imp,
-            >(should_terminate),
-            c"Q@:@".as_ptr(),
-        )
-    };
-    if !added.as_bool() {
-        log::error("quit", "cannot add applicationShouldTerminate:", None);
-    }
 }

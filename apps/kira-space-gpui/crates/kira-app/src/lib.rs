@@ -87,13 +87,3 @@ fn carry_agent_tasks(cx: &mut App) {
     cx.observe_global::<BoardTasks>(|cx| AgentTasks::set_shown(BoardTasks::shown(cx), cx))
         .detach();
 }
-
-/// Asks `may` before macOS ends the app on its own, from the Dock or at logout; `false` holds it,
-/// and `may` has then asked the backend to quit. Call before the app runs. Elsewhere nothing
-/// ends the app behind the backend's back.
-pub fn hold_terminate(may: impl Fn() -> bool + Send + Sync + 'static) {
-    #[cfg(target_os = "macos")]
-    macos::hold_terminate(Box::new(may));
-    #[cfg(not(target_os = "macos"))]
-    drop(may);
-}

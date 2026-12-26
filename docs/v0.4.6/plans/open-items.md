@@ -29,11 +29,6 @@ singing and custom dmg either way". Use `cargo-packager` for the bundle, its own
 `mkdmg` and the custom signing script (`P967-packager.md`). The app must still start on Apple silicon (ad hoc
 signature). This also is P967 packet D (the `package` command, `release.yml`, `install.sh` checks).
 
-Owner, 2026-12-26, unsaved files at quit: "use that hook no need for a confirm dialog". Keep drafts of unsaved file
-edits in app data (written while typing, flushed by GPUI `on_app_quit`, 200 ms limit), restore them on reopen, never
-write the real files. Then remove `hold_terminate` (`kira-app/src/macos.rs`) and the quit-time discard prompt. Closing
-a single tab or window keeps its prompt. Needs a plan first.
-
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
@@ -77,6 +72,11 @@ Mid-chapter review nits left as they are:
 - `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
   page and backend agree; disabling would drop the same press.
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
+
+Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
+updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
+`Persisted` and ends the backend. It runs no `FlushBarriers`, so a tab (1000 ms) or mode (150 ms) save still in its
+quiet moment is lost there too.
 
 ## C. Waiting on other work
 

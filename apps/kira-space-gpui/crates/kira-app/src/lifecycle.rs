@@ -1,7 +1,7 @@
 //! What the host calls, the window and the main loop tell each other about how the app ends.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8};
 
 #[derive(Clone, Default)]
 pub(crate) struct Lifecycle {
@@ -9,14 +9,6 @@ pub(crate) struct Lifecycle {
     pub(crate) exiting: Arc<AtomicBool>,
     /// The exit code the process ends with; 0 until something fails.
     pub(crate) code: Arc<AtomicU8>,
-}
-
-impl Lifecycle {
-    /// Whether the app may end without asking: the backend said so, or the user did once it was
-    /// gone.
-    pub(crate) fn may_end(&self) -> bool {
-        self.exiting.load(Ordering::SeqCst)
-    }
 }
 
 /// macOS ends the process inside the run loop, so a failure's exit code is set from a quit handler.
