@@ -32,7 +32,7 @@ use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, badge, card, clamped,
-    error_alert, inline_state,
+    error_alert, inline_state, tool_button,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, section_heading, toggle_button};
 use kira_ui::scroll::ThumbsOf as _;
@@ -701,11 +701,7 @@ impl PlanView {
             let id = task_id.to_string();
             let view = cx.weak_entity();
             let label = keyed("space.ade.notes.add.tooltip", cx);
-            action_button("ade-note-add")
-                .icon("add")
-                .name(label.clone())
-                .tooltip(kira_ui::overlay::tooltip_card(label))
-                .variant(ButtonVariant::Toolbar)
+            tool_button("ade-note-add", "add", label)
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
         let actions = row(Space::S2)
