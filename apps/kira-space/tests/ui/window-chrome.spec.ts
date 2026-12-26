@@ -1,8 +1,9 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
-import { expect, part, scroll, style, test, webEval } from './fixtures';
+import { expect, part, scroll, style, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
+import { cssColour, interfaceFont } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 const TAB_A = {
@@ -227,33 +228,23 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   expect(gap).toBeGreaterThanOrEqual(3.5);
 });
 
-test('the metrics readout takes the interface font and its tooltip the elevated ground', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the metrics readout takes the interface font and its tooltip the elevated ground', async ({
+  relaunch,
+}) => {
   const { window } = await relaunch();
   await emitWailsEvent(window, IPC.appMetrics, METRICS);
   await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
 
   const family = (selector: string) => style(window.locator(selector).first(), 'font-family');
-  expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await family('body'));
+  expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await interfaceFont(window));
 
   await window.locator('[data-testid="app-metrics"]').hover();
   await expect(window.locator('[data-testid="tooltip-details-title"]')).toBeVisible();
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
-  const ground = await webEval(
-    window,
-    (sel) => {
-      const probe = document.createElement('div');
-      probe.style.backgroundColor = 'var(--kira-bg-elevated)';
-      document.body.appendChild(probe);
-      const elevated = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      const el = document.querySelector(sel);
-      return { elevated, actual: el ? getComputedStyle(el).backgroundColor : '' };
-    },
-    tipSel,
+  await expect(window.locator(tipSel)).toHaveCSS(
+    'background-color',
+    await cssColour(window, '--kira-bg-elevated'),
   );
-  expect(ground.actual).toBe(ground.elevated);
 });
 
 test('kira:menu:openSettings opens the Settings dialog', async ({ relaunch }) => {

@@ -125,8 +125,38 @@
       "old": "fb8f529abf1150476ba5fb067cfd3dd6085eef51",
       "new": "cd463350150409b6c5534c7e3985dba62278145c",
       "reason": "GPUI siblings for the web-only proof grid line and tooltip placement tests; web tests unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "30d1b126e4a3b63f923a0ee185ad885c3ba7895c",
+      "new": "f268cabc5500a0c1606271ab9a0f2ff39ae0fc11",
+      "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mode-switch.spec.ts",
+      "old": "e3d8da19811aa3af60d45c991ebc7265bb48f5fd",
+      "new": "d217aa8d098108426484c21e622ecd0e461ff30f",
+      "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/workbench.spec.ts",
+      "old": "cc6197a9dd094effc9984a48a4c4bf6dcfbdaf10",
+      "new": "f39b47d479ae8fcc42cabde3c996e2afaee9a57a",
+      "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/window-chrome.spec.ts",
+      "old": "9532a36a7fff578df60739bd417fa6361722b15f",
+      "new": "4234d622b8a7e3e2b3f34a1d0125783408135076",
+      "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "3dde5ebbaf3d73e5589cade60400560fb77a3a14",
+      "new": "bff0f449f0a0787cb40a8edb22187658e238446c",
+      "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 26,
-  "desktopAdded": 7
+  "webOnlyDropped": 28,
+  "desktopAdded": 9
 }
