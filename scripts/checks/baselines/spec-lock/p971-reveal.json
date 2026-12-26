@@ -1,0 +1,11 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/secret-reveal-late.spec.ts",
+      "old": null,
+      "new": "278bf83b7d432b864f99d2160857105099662f6d",
+      "reason": "reveal answers that land late show nothing, and copy as curl asks one by one"
+    }
+  ],
+  "desktopAdded": 1
+}
