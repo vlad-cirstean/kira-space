@@ -90,9 +90,9 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
    count is a pointer, not a gate, and CI runs only `--self-check`.
 4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
    `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
-5. P967 row: after the owner Mac check (A2). Packet D landed.
+5. P967 row: packet D landed. The Mac check is not waited for (A2): close the row as not checked on a Mac
+   (`docs/architecture/known-open-items.md`).
 6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
    - pending list empty (B2), H4 (C4), P965 and P966 closed;
    - rollback commit id written in the P968 Result before the first removal commit.
@@ -100,9 +100,11 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-9. P971 delta review, H6, after B1. The whole-app duplication review is committed (`review-duplication.md`).
-10. P972, agent restrictions without SQL parsers: end of chapter. Plan committed (`P972-plan.md`), no code. Its
-    own review and fixes follow.
+9. P971: delta first pass (`review-p971-wire.md`, all findings fixed) and both duplication reviews
+   (`review-duplication.md`, `review-p971-duplication-gpui.md`) are committed. H6 after B1.
+10. P972: code landed, GPUI held prompt included (`b08e216f5c`). The P971 first pass counts as its review
+    (`P972-plan.md` §6). `go mod tidy -diff` is empty in both modules. Open: phase check,
+    `scripts/verify-packaging.sh` on macOS, Result and Done in `SPEC.md`.
 11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
 ## Checked and dropped

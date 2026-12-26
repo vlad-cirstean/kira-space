@@ -5,7 +5,7 @@ Tables for `P968.md` 5.3, 5.6 and 6.2. Reasons why each `@web` test needs a brow
 
 ## 1. `@web` tests (5.3)
 
-158 tests: bench 9, browser 17, covered 18, ported 103, rust 11. Counted per test, including tests inside tagged `describe` blocks.
+158 tests: bench 8, browser 17, covered 18, ported 104, rust 11. Counted per test, including tests inside tagged `describe` blocks.
 
 Verdicts:
 
