@@ -762,6 +762,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A walk of the commit graph read by hand: the shared store copy and the credit loop.
+    id: 'gpui-commit-walk',
+    rs: {
+      body: /\bcredit_message\(/,
+      notIn: /(?:^|\/)crates\/kira-git-state\/src\/(?:walk_reader|graph_stream)\.rs$/,
+    },
+  },
+  {
     // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
     // `data.rs`.
     id: 'gpui-data-request',

@@ -18,10 +18,11 @@ use kira_wire::gitrpc;
 use crate::client::GitWindow;
 use crate::graph::{Frontier, LayoutInput, LayoutStore, layout_append, project_layout_input};
 use crate::graph_order::GraphOrder;
-use crate::graph_stream::{GraphMessage, GraphPlane, credit_message, open_message};
+use crate::graph_stream::GraphPlane;
 use crate::packed_stream::{Applied, PackedStream, Walk};
 use crate::scope::{follows_refs, on_refs_changed};
-use crate::store::CommitStore;
+use crate::store::{CommitStore, PackedChunk};
+use crate::walk_reader::{self, WalkSink, rows_in};
 
 /// On top of the backend's own debounce.
 const REFRESH_COALESCE: Duration = Duration::from_millis(250);
@@ -93,10 +94,6 @@ struct Built {
     layout: LayoutStore,
 }
 
-fn rows_in(chunk: &crate::store::PackedChunk) -> u32 {
-    chunk.to.saturating_sub(chunk.from)
-}
-
 pub struct GraphView {
     window: Entity<GitWindow>,
     streams: Entity<Streams<GraphPlane>>,
@@ -131,6 +128,32 @@ pub struct GraphView {
     request: Option<Task<()>>,
     reveal_done: Option<async_channel::Sender<Revealed>>,
     _changed: Subscription,
+}
+
+impl WalkSink for GraphView {
+    fn packed(&mut self) -> &mut PackedStream {
+        &mut self.packed
+    }
+
+    fn before_append(&mut self, incoming: u32) {
+        self.hold(incoming);
+    }
+
+    fn walk_page(
+        &mut self,
+        walk: Walk,
+        rows: Option<&PackedChunk>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        self.apply(walk, rows, cx)
+    }
+
+    fn walk_done(&mut self, outcome: Result<(), String>, cx: &mut Context<Self>) {
+        match outcome {
+            Ok(()) => self.walk_ended(cx),
+            Err(error) => self.walk_failed(Some(error), cx),
+        }
+    }
 }
 
 impl EventEmitter<Published> for GraphView {}
@@ -264,94 +287,16 @@ impl GraphView {
             self.loading = Loading::Streaming;
             cx.notify();
         }
-        let ready = self.window.update(cx, |window, cx| window.when_ready(cx));
-        let window_key = self.window.read(cx).window_key().to_owned();
-        let streams = self.streams.clone();
         let params = gitrpc::GraphStreamParams {
             repo_id,
             resume_through_row: Some(i64::from(resume)),
             range: None,
         };
-        cx.spawn(async move |this, cx| {
-            let request = match ready.await {
-                Ok(()) => streams
-                    .update(cx, |streams, cx| {
-                        streams.request(|id| open_message(id, &window_key, &params), cx)
-                    })
-                    .map_err(|error| error.to_string()),
-                Err(error) => Err(error.to_string()),
-            };
-            let request = match request {
-                Ok(request) => request,
-                Err(error) => {
-                    this.update(cx, |this, cx| this.walk_failed(Some(error), cx))
-                        .ok();
-                    return;
-                }
-            };
-            let outcome = loop {
-                // A stream that closes ends the walk like its own end does.
-                let Ok(Some(message)) = request.next().await else {
-                    break Ok(());
-                };
-                match message {
-                    GraphMessage::Page(page) => {
-                        let walk = Walk {
-                            remaining: page.chunk.remaining,
-                            exhausted: page.chunk.exhausted,
-                            source: page.chunk.source,
-                        };
-                        // A page appended to a shared store copies it: here, off the UI thread.
-                        let incoming = page.rows.as_ref().map_or(0, rows_in);
-                        let Ok(shared) = this.update(cx, |this, _| {
-                            this.hold(incoming);
-                            this.packed.shared_store()
-                        }) else {
-                            return;
-                        };
-                        let copy = match &shared {
-                            Some(shared) => {
-                                let shared = shared.clone();
-                                let copy = cx.background_spawn(async move {
-                                    let mut copy = (*shared).clone();
-                                    copy.reserve(incoming);
-                                    Arc::new(copy)
-                                });
-                                Some(copy.await)
-                            }
-                            None => None,
-                        };
-                        let applied = this.update(cx, |this, cx| {
-                            if let (Some(of), Some(copy)) = (&shared, copy) {
-                                this.packed.adopt(of, copy);
-                            }
-                            this.apply(walk, page.rows.as_ref(), cx)
-                        });
-                        match applied {
-                            Ok(true) => request.send(credit_message(request.id())),
-                            _ => return,
-                        }
-                    }
-                    GraphMessage::End(None) => break Ok(()),
-                    GraphMessage::End(Some(error)) => break Err(error.message),
-                    GraphMessage::Unreadable(error) => break Err(error),
-                }
-            };
-            this.update(cx, |this, cx| match outcome {
-                Ok(()) => this.walk_ended(cx),
-                Err(error) => this.walk_failed(Some(error), cx),
-            })
-            .ok();
-        })
+        walk_reader::read_walk(&self.window, &self.streams, params, cx)
     }
 
     /// False when the walk is given up and the reader must stop.
-    fn apply(
-        &mut self,
-        walk: Walk,
-        rows: Option<&crate::store::PackedChunk>,
-        cx: &mut Context<Self>,
-    ) -> bool {
+    fn apply(&mut self, walk: Walk, rows: Option<&PackedChunk>, cx: &mut Context<Self>) -> bool {
         self.hold(rows.map_or(0, rows_in));
         match self.packed.apply(walk, rows) {
             Applied::Corrupted => {

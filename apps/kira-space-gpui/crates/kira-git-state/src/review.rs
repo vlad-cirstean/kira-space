@@ -11,10 +11,11 @@ use kira_wire::gitrpc;
 
 use crate::client::GitWindow;
 use crate::commit_detail::Detail;
-use crate::graph_stream::{GraphMessage, GraphPlane, credit_message, open_message};
+use crate::graph_stream::GraphPlane;
 use crate::packed_stream::{Applied, PackedStream, Walk};
 use crate::scope::{follows_refs, on_refs_changed, request};
 use crate::store::{CommitStore, PackedChunk};
+use crate::walk_reader::{self, WalkSink};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Phase {
@@ -66,6 +67,29 @@ pub struct Review {
     loading: Option<Task<()>>,
     checking: Option<Task<()>>,
     _changed: Subscription,
+}
+
+impl WalkSink for Review {
+    fn packed(&mut self) -> &mut PackedStream {
+        &mut self.packed
+    }
+
+    fn walk_page(
+        &mut self,
+        walk: Walk,
+        rows: Option<&PackedChunk>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        self.apply(walk, rows, cx)
+    }
+
+    fn walk_done(&mut self, outcome: Result<(), String>, cx: &mut Context<Self>) {
+        if let Err(error) = outcome {
+            self.phase = Phase::Error(error);
+        }
+        self.reading = None;
+        cx.notify();
+    }
 }
 
 follows_refs!(Review => check_now);
@@ -279,49 +303,12 @@ impl Review {
             resume_through_row: Some(i64::from(resume)),
             range: Some(self.range()?),
         };
-        let ready = self.window.update(cx, |window, cx| window.when_ready(cx));
-        let window_key = self.window.read(cx).window_key().to_owned();
-        let streams = self.streams.clone();
-        Some(cx.spawn(async move |this, cx| {
-            let outcome: Result<(), String> = async {
-                ready.await.map_err(|error| error.to_string())?;
-                let request = streams
-                    .update(cx, |streams, cx| {
-                        streams.request(|id| open_message(id, &window_key, &params), cx)
-                    })
-                    .map_err(|error| error.to_string())?;
-                while let Ok(Some(message)) = request.next().await {
-                    match message {
-                        GraphMessage::Page(page) => {
-                            let walk = Walk {
-                                remaining: page.chunk.remaining,
-                                exhausted: page.chunk.exhausted,
-                                source: page.chunk.source,
-                            };
-                            let go_on = this
-                                .update(cx, |this, cx| this.apply(walk, page.rows.as_ref(), cx));
-                            if !matches!(go_on, Ok(true)) {
-                                return Ok(());
-                            }
-                            request.send(credit_message(request.id()));
-                        }
-                        GraphMessage::End(None) => break,
-                        GraphMessage::End(Some(error)) => return Err(error.message),
-                        GraphMessage::Unreadable(error) => return Err(error),
-                    }
-                }
-                Ok(())
-            }
-            .await;
-            this.update(cx, |this, cx| {
-                if let Err(error) = outcome {
-                    this.phase = Phase::Error(error);
-                }
-                this.reading = None;
-                cx.notify();
-            })
-            .ok();
-        }))
+        Some(walk_reader::read_walk(
+            &self.window,
+            &self.streams,
+            params,
+            cx,
+        ))
     }
 
     /// Whether the walk should go on.
