@@ -13,6 +13,8 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 1. P968 removal: go given. Run it when the look result is in. The Mac list does not gate it.
 2. P967 Mac check (owner, not waited for; record as unchecked on Mac): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
+   Window placement, two screens (one left of and above the primary, different heights): move a window to each,
+   quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
 3. N28: exempt `21ec0ca9c` and `3af7cf879` or name another way. `check-conventions` against `main` still gives 14 hits.
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
@@ -22,10 +24,10 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 
 ## B. Ready for a writer
 
-Owner, 2026-12-26, unsaved files at quit: "use that hook no need for a confirm dialog". Keep drafts of unsaved file
-edits in app data (written while typing, flushed by GPUI `on_app_quit`, 200 ms limit), restore them on reopen, never
-write the real files. Then remove `hold_terminate` (`kira-app/src/macos.rs`) and the quit-time discard prompt. Closing
-a single tab or window keeps its prompt. Needs a plan first.
+Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
+singing and custom dmg either way". Use `cargo-packager` for the bundle, its own signing and its default DMG; drop
+`mkdmg` and the custom signing script (`P967-packager.md`). The app must still start on Apple silicon (ad hoc
+signature). This also is P967 packet D (the `package` command, `release.yml`, `install.sh` checks).
 
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
@@ -76,6 +78,12 @@ Mid-chapter review nits left as they are:
 - `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
   page and backend agree; disabling would drop the same press.
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
+
+Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
+updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
+`Persisted` and ends the backend. It runs no `FlushBarriers`, so a tab (1000 ms) or mode (150 ms) save still in its
+quiet moment is lost there too.
+Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 

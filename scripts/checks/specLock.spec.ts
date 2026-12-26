@@ -18,7 +18,6 @@ const state = (part: Partial<LockState>): LockState => ({
   webOnly: 2,
   desktopOnly: 0,
   bothTags: 0,
-  staged: [`${LOCK_PATH}/a.json`, FILE],
   ...part,
 });
 
@@ -43,7 +42,6 @@ describe('spec lock', () => {
       },
     ],
     ['an empty reason', { lock: { ...head, a: { rows: [row('old', 'new', ' ')] } } }],
-    ['app code beside a row', { staged: [`${LOCK_PATH}/a.json`, 'apps/kira-space/main.go'] }],
     ['more @web tests', { webOnly: 3 }],
     ['an undeclared @desktop test', { desktopOnly: 1 }],
     ['a test tagged both ways', { bothTags: 1 }],

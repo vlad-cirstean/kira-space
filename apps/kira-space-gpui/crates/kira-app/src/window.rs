@@ -6,7 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::{geometry, platform, unsaved};
+use crate::geometry::{self, Screen};
+use crate::{platform, unsaved};
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global,
     IntoElement, KeyBinding, ParentElement as _, Pixels, Render, SharedString, Styled as _,
@@ -198,11 +199,34 @@ fn reported(bounds: Bounds<gpui::Pixels>) -> ReportedBounds {
     }
 }
 
+/// The screens, the primary one first.
+fn screens(cx: &App) -> Vec<Screen> {
+    let primary = cx.primary_display().map(|display| display.id());
+    let mut displays = cx.displays();
+    displays.sort_by_key(|display| Some(display.id()) != primary);
+    displays
+        .iter()
+        .map(|display| {
+            let origin = platform::display_origin(display.id());
+            Screen::new(display.id(), origin, display.visible_bounds())
+        })
+        .collect()
+}
+
+/// The window's rectangle from the primary screen's top left, as the backend stores it.
+fn bounds(window: &Window, cx: &App) -> Bounds<Pixels> {
+    let origin = window
+        .display(cx)
+        .map(|display| platform::display_origin(display.id()))
+        .unwrap_or_default();
+    geometry::global(window.bounds(), origin)
+}
+
 /// Reports the window as open with where it is. A window still opening has nothing to say yet.
 fn report_opened(key: &str, cx: &mut App) {
     let bounds = Registry::handle(key, cx).and_then(|handle| {
         handle
-            .update(cx, |_, window, _| reported(platform::bounds(window)))
+            .update(cx, |_, window, cx| reported(bounds(window, cx)))
             .ok()
     });
     if let Some(bounds) = bounds {
@@ -219,13 +243,11 @@ fn options(args: &WindowOpenArgs, cx: &mut App) -> WindowOptions {
             size(px(b.width as f32), px(b.height as f32)),
         )
     });
-    let focused = cx.active_window().and_then(|handle| {
-        handle
-            .update(cx, |_, window, _| platform::bounds(window))
-            .ok()
-    });
+    let focused = cx
+        .active_window()
+        .and_then(|handle| handle.update(cx, |_, window, cx| bounds(window, cx)).ok());
     let (screen, bounds): (Option<DisplayId>, Bounds<Pixels>) =
-        geometry::place(&args.kind, stored, focused, &platform::screens(cx));
+        geometry::place(&args.kind, stored, focused, &screens(cx));
     let placed = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         display_id: screen,
@@ -365,7 +387,7 @@ pub fn mount(key: &str, window: &mut Window, cx: &mut App) -> AnyView {
     let view = shell(key.to_owned(), boot, window, cx);
     Registry::register(key, window.window_handle(), cx);
     // Not through `report_opened`: the window cannot be updated from inside its own update.
-    let bounds = reported(platform::bounds(window));
+    let bounds = reported(bounds(window, cx));
     report(key, WindowEvent::OPENED, Some(bounds), cx);
     view.into()
 }
@@ -563,7 +585,7 @@ impl Shell {
                 report(
                     &key,
                     WindowEvent::BOUNDS,
-                    Some(reported(platform::bounds(window))),
+                    Some(reported(bounds(window, cx))),
                     cx,
                 );
             })

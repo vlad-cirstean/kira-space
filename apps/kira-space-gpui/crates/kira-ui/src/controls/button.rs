@@ -471,6 +471,13 @@ impl ActionButton {
                 look
             }
         };
+        // The web fills an open ghost or toolbar trigger.
+        if self.expanded == Some(true)
+            && matches!(self.variant, ButtonVariant::Ghost | ButtonVariant::Toolbar)
+        {
+            look.text = colours::FG.hsla();
+            look.fill = field;
+        }
         if let Some(outline) = self.outline {
             let colour = outline.colour();
             match self.variant {

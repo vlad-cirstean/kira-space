@@ -17,12 +17,12 @@ use kira_wire::channels::{
 };
 
 use crate::slices::app_state;
-use crate::{platform, window};
+use crate::window;
 
 actions!(
     kira_menu,
     [
-        /// The system's About panel.
+        /// Settings on its About page.
         About,
         /// Stops the agents of every host, after asking.
         StopAll,
@@ -51,7 +51,7 @@ pub(crate) fn install(cx: &mut App) {
             KeyBinding::new("cmd-m", Minimize, None),
         ]);
     }
-    cx.on_action(|_: &About, cx| platform::about(cx));
+    cx.on_action(|_: &About, cx| about(cx));
     cx.on_action(|_: &StopAll, cx| app_state::stop_all(cx));
     cx.on_action(|_: &HideApp, cx| cx.hide());
     cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
@@ -106,7 +106,11 @@ fn app_wide(action: &Shortcut, cx: &mut App) {
         }
         return;
     }
-    // The frontmost window that serves it, else the first by key.
+    run_in_front(id, cx);
+}
+
+/// Runs `id` in the frontmost window that serves it, else the first by key, and raises it.
+fn run_in_front(id: ShortcutId, cx: &mut App) -> Option<String> {
     let stack = cx.window_stack().unwrap_or_default();
     let front = stack
         .iter()
@@ -115,8 +119,22 @@ fn app_wide(action: &Shortcut, cx: &mut App) {
     for key in keys {
         if Registry::handle(&key, cx).is_some_and(|window| Commands::run(window, id, cx)) {
             window::raise(&key, cx);
-            return;
+            return Some(key);
         }
+    }
+    None
+}
+
+/// Opens Settings as its chord does, then turns it to About.
+fn about(cx: &mut App) {
+    let id = ShortcutId::AppSettings;
+    let active = cx.active_window();
+    let key = match active {
+        Some(window) if Commands::run(window, id, cx) => Registry::key_of(window.window_id(), cx),
+        _ => run_in_front(id, cx),
+    };
+    if let Some(key) = key {
+        kira_shell::settings_dialog(&key, cx).update(cx, |model, cx| model.open_at("About", cx));
     }
 }
 
@@ -590,6 +608,36 @@ mod tests {
         assert!(
             after.is_some() && after != before,
             "the find bar took focus"
+        );
+    }
+
+    #[gpui::test]
+    fn about_opens_settings_on_its_page(cx: &mut TestAppContext) {
+        // A window without a frame mounts no dialog, so the deep link stays to be read.
+        let fake = start(cx);
+        fake.answer_later();
+        open_main(cx);
+        let model = cx.update(|cx| kira_shell::settings_dialog(KEY, cx));
+        // Stands for the title bar, which serves the settings chord.
+        let _held = cx.update(|cx| {
+            let handle = Registry::handle(KEY, cx).expect("the window is open");
+            let model = model.clone();
+            handle
+                .update(cx, |_, window, cx| {
+                    let open = move |_: &mut Window, cx: &mut App| {
+                        model.update(cx, |model, cx| model.open(cx));
+                    };
+                    Commands::register(window, ShortcutId::AppSettings, open, cx)
+                })
+                .expect("the window is open")
+        });
+        activate(KEY, cx);
+        cx.update(|cx| cx.dispatch_action(&About));
+        cx.run_until_parked();
+        assert!(model.read_with(cx, |model, _| model.is_open()));
+        assert_eq!(
+            model.update(cx, |model, _| model.take_section()),
+            Some("About")
         );
     }
 
