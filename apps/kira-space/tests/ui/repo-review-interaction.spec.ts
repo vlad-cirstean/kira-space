@@ -31,6 +31,13 @@ const tabOfKind = (p: UiPage, kind: string) =>
   p.locator(`[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="${kind}"]`);
 const base = (name: string) => name.split('/').pop();
 
+test('the review sidebar names its repository above the base selector', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  await expect(
+    page.locator('[data-testid="repo-review-host"] [data-testid="git-view-head-name"]'),
+  ).toContainText(PORT_REPO.name);
+});
+
 test('clicking a file inside an expanded commit does not collapse the row', async ({
   relaunch,
 }) => {
