@@ -58,7 +58,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      credentials and DataGrip dialogs.
    - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
      editor, file and diff editor.
-   - Git search, worktree, force push and rebase dialogs, Docker volumes and networks, S3 upload.
+   - Git search, worktree, force push and rebase dialogs, S3 upload.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
 10. **Look accepted rows** (`specs/look/accepted.ts`): some name no value or bound (`known-open-items.md`); needs a look run.
