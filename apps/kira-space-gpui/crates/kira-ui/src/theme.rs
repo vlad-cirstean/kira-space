@@ -10,11 +10,11 @@ use serde_json::json;
 
 use crate::scale::BODY_LINE;
 use crate::style::Density;
-use crate::tokens::{Colour, colours, lengths};
+use crate::tokens::{Colour, colours, lengths, monaco};
 
 pub(crate) const UI_FONT: &str = "Inter";
 const MONO_FONT: &str = crate::style::BUNDLED_MONO;
-/// The web editor's colour of a JSON literal: its dark base theme's, not one of the tokens.
+/// The web editor's colour of a JSON value: its dark base theme's, not a token.
 const JSON_LITERAL: &str = "#ce9178";
 
 fn hex(colour: Colour) -> Option<SharedString> {
@@ -91,6 +91,7 @@ pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
             "title": c(colours::SYNTAX_KEYWORD),
             "type": c(colours::SYNTAX_NAME),
             "variable": c(colours::SYNTAX_NAME),
+            "variant": c(monaco::JSON_KEY),
         },
     }))
 }

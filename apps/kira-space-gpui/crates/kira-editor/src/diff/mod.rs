@@ -3,7 +3,8 @@
 mod marks;
 mod probes;
 
-use kira_ui::scale::{DIFF_CARD_ROOM, DIFF_FOLD_INSET, DIFF_SIGN_W};
+use kira_ui::scale::{DIFF_CARD_ROOM, DIFF_FOLD_INSET, DIFF_RULER_LANE_W, DIFF_SIGN_W};
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::ops::Range;
@@ -18,7 +19,7 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 use gpui_component::diff::{
     Diff, DiffDecoration, DiffFile, DiffHunkSeparator, DiffInlineUnit, DiffLinePosition,
-    DiffLineRange, DiffLook, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
+    DiffLineRange, DiffLook, DiffMode, DiffOverview, DiffSide, DiffSpanHighlight, DiffState,
 };
 use kira_ui::controls::{SpinnerIcon, delayed, spinner};
 use kira_ui::mark::mark;
@@ -75,6 +76,10 @@ struct Prepared {
 
 /// Lines kept around each change; the rest folds.
 const CONTEXT_LINES: usize = 3;
+/// The shortest run that folds, as the web's editor.
+const FOLDED_LINES: usize = 3;
+/// Monaco draws its ruler in the changed-text colour, twice as strong.
+const RULER_STRENGTH: f32 = 2.0;
 /// The patch holds every line, so a fold can open.
 const WHOLE_FILE: usize = usize::MAX / 4;
 
@@ -90,9 +95,18 @@ fn context_patch(text: &str) -> String {
     patch
 }
 
+/// Monaco's lines of `text`: one more, and empty, after a final line break.
+fn monaco_lines(text: &str) -> Cow<'_, str> {
+    match text.is_empty() {
+        true => Cow::Borrowed(text),
+        false => Cow::Owned(format!("{text}\n")),
+    }
+}
+
 /// Compares the two texts once. The library reads one unified patch alone.
 fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared {
-    let diff = TextDiff::from_lines(original, modified);
+    let (old, new) = (monaco_lines(original), monaco_lines(modified));
+    let diff = TextDiff::from_lines(old.as_ref(), new.as_ref());
     let patch = if original != modified {
         let patch = diff
             .unified_diff()
@@ -102,12 +116,12 @@ fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared
             .to_string();
         Some(patch)
     } else {
-        (!original.is_empty()).then(|| context_patch(original))
+        (!original.is_empty()).then(|| context_patch(&old))
     };
     let files = patch.and_then(|patch| DiffFile::parse(&patch).ok());
     let name = language.highlighter().name();
     let files = files.map(|files| files.into_iter().map(|f| f.with_language(name)).collect());
-    let last = modified.lines().count().max(1);
+    let last = new.lines().count().max(1);
     let anchors = diff
         .ops()
         .iter()
@@ -188,14 +202,15 @@ fn inked(original: &str, modified: &str, language: EditorLanguage) -> [Vec<Inked
 }
 
 fn drawn(original: &str, modified: &str) -> Vec<String> {
+    let (original, modified) = (monaco_lines(original), monaco_lines(modified));
     let lines = original.lines().count().max(modified.lines().count());
     let numbers = (1..=lines).map(|n| n.to_string());
     let both = original.lines().chain(modified.lines()).map(str::to_owned);
     // The signs, and the digit the number columns are sized by.
     let signs = ["+", "−", "0"].map(str::to_owned);
     let folds = (1..=lines).map(|n| match n {
-        1 => "1 unchanged line".to_owned(),
-        n => format!("{n} unchanged lines"),
+        1 => "1 hidden line".to_owned(),
+        n => format!("{n} hidden lines"),
     });
     signs
         .into_iter()
@@ -208,7 +223,12 @@ fn drawn(original: &str, modified: &str) -> Vec<String> {
 /// The modified lines a host marks, which must not stay folded.
 fn marked(marks: &DiffMarks) -> BTreeSet<usize> {
     let notes = marks.notes.iter().map(|note| note.line);
-    notes.chain(marks.numbers.keys().copied()).collect()
+    // Revealing a comment, Monaco also opens the fold over its caret's first line.
+    let first = (!marks.numbers.is_empty()).then_some(1);
+    notes
+        .chain(marks.numbers.keys().copied())
+        .chain(first)
+        .collect()
 }
 
 /// A match on one line of one side.
@@ -474,6 +494,7 @@ impl DiffView {
                 DiffState::new(files, cx)
                     .with_mode(mode)
                     .with_context_lines(context)
+                    .with_min_collapsed_lines(FOLDED_LINES)
                     // The web diff editor marks changed characters.
                     .with_inline_unit(Some(DiffInlineUnit::Character))
             }),
@@ -669,7 +690,7 @@ impl DiffView {
             DiffSide::Original => &self.original,
             DiffSide::Modified => &self.modified,
         };
-        let last = text.lines().count().max(1);
+        let last = monaco_lines(text).lines().count().max(1);
         let ahead: Box<dyn Iterator<Item = usize>> = if down {
             Box::new(line + 1..=last)
         } else {
@@ -804,6 +825,13 @@ impl DiffView {
             removed_text: colours::DIFF_REMOVED_TEXT.hsla(),
             added_text: colours::DIFF_ADDED_TEXT.hsla(),
             filler: colours::DIFF_FILLER.hsla(),
+            overview: Some(DiffOverview {
+                lane: px(DIFF_RULER_LANE_W),
+                removed: colours::DIFF_REMOVED_TEXT
+                    .alpha_times(RULER_STRENGTH)
+                    .hsla(),
+                added: colours::DIFF_ADDED_TEXT.alpha_times(RULER_STRENGTH).hsla(),
+            }),
         }
     }
 

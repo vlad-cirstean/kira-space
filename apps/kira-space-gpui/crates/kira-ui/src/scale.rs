@@ -389,6 +389,13 @@ pub const GRID_LINE: f32 = 1.32;
 /// The room a diff keeps beside its hover card, its `+`/`-` column and the inset of a fold row.
 pub const DIFF_CARD_ROOM: f32 = 216.0;
 pub const DIFF_SIGN_W: f32 = 10.0;
+/// One lane of the diff's change ruler, Monaco's.
+pub const DIFF_RULER_LANE_W: f32 = 15.0;
+/// Monaco's completion menu: its width, and the rows it shows before it scrolls.
+pub const SUGGEST_W: f32 = 430.0;
+pub const SUGGEST_ROWS: usize = 12;
+/// Monaco's suggest row: the editor font size times its line height.
+pub const SUGGEST_ROW_H: f32 = 18.0;
 pub const DIFF_FOLD_INSET: f32 = 32.0;
 /// The editor: the gap before inline blame, after the gutter, and inside the number column.
 pub const BLAME_GAP: f32 = 24.0;

@@ -1,7 +1,9 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for eighteen changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twenty-one changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
+`set_completion_look` gives the completion menu a set width, its row height and a glyph per row, as
+Monaco's suggest widget has.
 
 `src/table/state.rs`:
 the row context menu builder holds a `WeakEntity` of the table, not an `Entity`. Upstream's `row_menu`
@@ -61,3 +63,7 @@ the heap that work freed.
 
 `src/highlighter`: `after_tree_drops` runs a closure behind the syntax trees queued for the drop
 thread. A release before they are gone left about 160 MB of a 5 MB diff's trees in the heap.
+
+`locales/ui.yml`: a diff fold reads "N hidden lines" in English, as Monaco's.
+
+`src/diff/mod.rs`: `DiffLook::overview` draws Monaco's change ruler beside the rows.
