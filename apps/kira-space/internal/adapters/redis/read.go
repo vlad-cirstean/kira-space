@@ -130,10 +130,6 @@ func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, red
 	}
 
 	builder := page.NewKeyValuePageBuilder(redisType, meta.ttlMs, meta.memoryBytes, false)
-	if pairSize == 1 {
-		// Set Field is a synthetic display index, never matched by a mask rule.
-		builder.SetFieldsAreColumns(false)
-	}
 	rowCount := 0
 	exhausted := false
 
@@ -209,7 +205,6 @@ func readList(ctx context.Context, conn *goredis.Client, key string, meta keyMet
 	}
 
 	builder := page.NewKeyValuePageBuilder("list", meta.ttlMs, meta.memoryBytes, false)
-	builder.SetFieldsAreColumns(false) // list index is positional, not a field identifier
 	for i, value := range elements {
 		builder.Push(strconv.Itoa(offset+i), value)
 	}
@@ -306,8 +301,6 @@ func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyM
 	}
 
 	builder := page.NewKeyValuePageBuilder("stream", meta.ttlMs, meta.memoryBytes, false)
-	// Value is a JSON blob: column rules cannot address fields, so rules are refused.
-	builder.SetFieldsAreColumns(false)
 	var lastID string
 	for _, rawEntry := range kept {
 		id, fields, err := parseStreamEntry(rawEntry)
