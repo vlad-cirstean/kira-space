@@ -22,6 +22,11 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 
 ## B. Ready for a writer
 
+Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
+singing and custom dmg either way". Use `cargo-packager` for the bundle, its own signing and its default DMG; drop
+`mkdmg` and the custom signing script (`P967-packager.md`). The app must still start on Apple silicon (ad hoc
+signature). This also is P967 packet D (the `package` command, `release.yml`, `install.sh` checks).
+
 Owner, 2026-12-26, unsaved files at quit: "use that hook no need for a confirm dialog". Keep drafts of unsaved file
 edits in app data (written while typing, flushed by GPUI `on_app_quit`, 200 ms limit), restore them on reopen, never
 write the real files. Then remove `hold_terminate` (`kira-app/src/macos.rs`) and the quit-time discard prompt. Closing
