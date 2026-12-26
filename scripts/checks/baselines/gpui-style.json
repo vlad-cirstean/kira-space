@@ -1,5 +1,5 @@
 {
-  "base": "35061e14b811bd78b52f5f98566dcca014814591",
+  "base": "c69367f1a1ae91b287205912bbcdea0e8561c646",
   "metrics": {
     "alpha/kira-ui": 6,
     "colour/kira-ui": 36,
@@ -27,7 +27,7 @@
     "look/kira-ops": 26,
     "look/kira-review": 16,
     "look/kira-review-window": 22,
-    "look/kira-shell": 57,
+    "look/kira-shell": 55,
     "mono/kira-ui": 3,
     "num/kira-ui": 29,
     "override-let/kira-git": 1,
