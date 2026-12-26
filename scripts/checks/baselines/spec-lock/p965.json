@@ -50,8 +50,8 @@
     },
     {
       "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
-      "old": "79c1d9cb86399bded10610c97ae6b9068451c926",
-      "new": "d925c12c523d524d31211bf80934e2bb4de4a8eb",
+      "old": "acfff2c75597cd193845fd00d8c8afe3d703c493",
+      "new": "24547c145d4df981de925b1c345a81a023c01033",
       "reason": "look close: long menu and stepper label cases, idle draw count command"
     },
     {
