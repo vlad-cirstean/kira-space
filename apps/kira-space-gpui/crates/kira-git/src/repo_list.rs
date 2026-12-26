@@ -819,12 +819,14 @@ impl RepoList {
         let record = self.repos.read(cx).record(code_repo_id)?;
         let (root, git_id) = (record.root.clone(), record.repo_id.clone());
         let (key, tabs) = (self.window_key.clone(), self.tabs.clone());
+        let repos = self.repos.clone();
         let view = cx.new(|cx| {
             let place = Place {
                 window_key: &key,
                 code_repo_id,
                 known_repo_id: &git_id,
                 root: &root,
+                repos: Some(repos),
             };
             ReviewView::new(place, tabs, None, window, cx)
         });

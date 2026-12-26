@@ -1,6 +1,7 @@
 //! The Review tab of the Git panel: one branch of a repository read against its base.
 
 use gpui_component::v_flex;
+use kira_core::repos::CodeRepos;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
@@ -92,6 +93,8 @@ pub(crate) struct Place<'a> {
     /// The host's git id of the repository, empty when it knows none yet.
     pub(crate) known_repo_id: &'a str,
     pub(crate) root: &'a str,
+    /// The records the view head reads; the locked window shows no head.
+    pub(crate) repos: Option<Entity<CodeRepos>>,
 }
 
 pub(crate) struct ReviewView {
@@ -101,6 +104,7 @@ pub(crate) struct ReviewView {
     pub(crate) comments: Entity<ReviewComments>,
     pub(crate) tabs: Entity<TabsStore>,
     pub(crate) code_repo_id: String,
+    repos: Option<Entity<CodeRepos>>,
     /// The host's git id of the repository, which the sidebar needs no open to know.
     known_repo_id: String,
     pub(crate) list_mode: FileListMode,
@@ -140,6 +144,7 @@ impl ReviewView {
             code_repo_id,
             known_repo_id,
             root,
+            repos,
         } = place;
         let session = GitSessions::of(window_key, code_repo_id, root, cx);
         let git_window = session.read(cx).window().clone();
@@ -168,7 +173,12 @@ impl ReviewView {
                 }
             }),
         ];
+        let mut subscriptions = subscriptions;
+        if let Some(repos) = &repos {
+            subscriptions.push(cx.observe(repos, |_, _, cx| cx.notify()));
+        }
         let mut this = Self {
+            repos,
             session,
             review,
             files,
@@ -909,6 +919,12 @@ impl Render for ReviewView {
             }
             _ => None,
         };
+        // The side panel names its repository; the locked window has its own header.
+        let head = self.repos.as_ref().and_then(|repos| {
+            let record = repos.read(cx).record(&self.code_repo_id)?;
+            Some(crate::chrome::repo_head(record))
+        });
+        let root = root.children(head);
         if let Some(error) = failed {
             let state = query_state(
                 QueryVariant::Pane,
