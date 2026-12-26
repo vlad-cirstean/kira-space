@@ -2,7 +2,7 @@
 
 use crate::request::filter_input;
 use kira_core::dialogs::confirm::Tone as SubmitTone;
-use kira_core::view::dialog_host::{framed, primary_button, submits};
+use kira_core::view::dialog_host::{framed, primary_button, run_later, submits};
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
@@ -11,6 +11,7 @@ use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::overlay::Dialog;
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -58,8 +59,10 @@ use kira_wire::prepared;
 
 use super::send::{Resolved, resolve_request};
 use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
-use crate::environments::{Revealed, Revealer, VariableKey, reveal};
+use crate::environments::VariableKey;
 use crate::tabs;
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::reveal::{Ask, GRACE, Revealed, Reveals, reveal};
 
 pub(super) const PREVIEW_DELAY_MS: u64 = 250;
 
@@ -714,18 +717,31 @@ struct CopyDialog {
     generated: Vec<String>,
     /// Secret names and the variables that hold them, as found so far.
     ids: Vec<(String, String)>,
-    revealed: Revealed,
+    revealed: Revealed<Self>,
+    /// Variables still to reveal, one question at a time.
+    queue: VecDeque<String>,
+    listing: AsyncAction,
     pending: Vec<String>,
     error: Option<String>,
 }
 
-impl Revealer for CopyDialog {
-    fn revealed(&mut self) -> &mut Revealed {
+impl Reveals for CopyDialog {
+    type Key = VariableKey;
+
+    fn revealed(&mut self) -> &mut Revealed<Self> {
         &mut self.revealed
     }
 
-    fn reveal_failed(&mut self, message: String) {
+    fn ask(&self, key: &VariableKey, cx: &App) -> Ask {
+        key.ask(cx)
+    }
+
+    fn failed(&mut self, _: &VariableKey, message: String) {
         self.error = Some(message);
+    }
+
+    fn settled(&mut self, _: &VariableKey, window: &mut Window, cx: &mut Context<Self>) {
+        self.reveal_next(window, cx);
     }
 }
 
@@ -761,7 +777,9 @@ impl CopyDialog {
             source,
             generated,
             ids: Vec::new(),
-            revealed: Revealed::default(),
+            revealed: Revealed::new(GRACE),
+            queue: VecDeque::new(),
+            listing: AsyncAction::default(),
             pending,
             error: None,
         }
@@ -810,9 +828,10 @@ impl CopyDialog {
         )
     }
 
-    /// Finds each masked secret's variable, then asks the backend for it. The environment's row
-    /// wins over the collection's, as the send does.
+    /// Finds each masked secret's variable, then asks the backend for one after another. The
+    /// environment's row wins over the collection's, as the send does.
     fn show_secrets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.hide_secrets();
         self.error = None;
         let scopes = [
             (
@@ -832,22 +851,18 @@ impl CopyDialog {
                 )
             })
             .collect();
-        cx.spawn_in(window, async move |this, cx| {
-            let mut rows = Vec::new();
-            for call in calls {
-                match call.wait().await {
-                    Ok(list) => rows.extend(list),
-                    Err(error) => {
-                        this.update(cx, |this, cx| {
-                            this.error = Some(kira_query::error::error_text(&error));
-                            cx.notify();
-                        })
-                        .ok();
-                        return;
-                    }
+        let handle = window.window_handle();
+        self.listing.run_latest(
+            cx,
+            |this| &mut this.listing,
+            move |_| async move {
+                let mut rows = Vec::new();
+                for call in calls {
+                    rows.extend(call.wait().await?);
                 }
-            }
-            this.update_in(cx, |this, window, cx| {
+                Ok(rows)
+            },
+            move |rows, this, cx| {
                 let masked: Vec<String> = this.masked().iter().map(|n| (*n).to_owned()).collect();
                 for name in masked {
                     let Some(row) = rows.iter().find(|v| v.is_secret && v.name == name) else {
@@ -855,13 +870,23 @@ impl CopyDialog {
                     };
                     this.ids.retain(|(n, _)| n != &name);
                     this.ids.push((name, row.id.clone()));
-                    reveal(VariableKey::Variable(row.id.clone()), false, window, cx);
+                    this.queue.push_back(row.id.clone());
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+                run_later(cx.weak_entity(), handle, cx, Self::reveal_next);
+            },
+        );
+    }
+
+    fn reveal_next(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(id) = self.queue.pop_front() {
+            reveal(self, VariableKey::Variable(id), window, cx);
+        }
+    }
+
+    fn hide_secrets(&mut self) {
+        self.listing.abort();
+        self.queue.clear();
+        self.revealed.forget_all();
     }
 }
 
@@ -924,7 +949,7 @@ impl Render for CopyDialog {
                     .on_press(move |window, cx| {
                         this.update(cx, |this, cx| {
                             if any_shown {
-                                this.revealed = Revealed::default();
+                                this.hide_secrets();
                                 cx.notify();
                             } else {
                                 this.show_secrets(window, cx);
@@ -938,7 +963,8 @@ impl Render for CopyDialog {
             let note = t(cx, studio::API_CURL_DYNAMIC_VALUES_HINT, &[]);
             view = view.body(mark("copy-as-curl-dynamic-note", muted(note)));
         }
-        view = error_alert("copy-as-curl-error", self.error.clone())
+        let error = self.listing.error().map(str::to_owned);
+        view = error_alert("copy-as-curl-error", error.or_else(|| self.error.clone()))
             .into_iter()
             .fold(view, Dialog::body);
         let label = t(cx, common::ACTION_COPY_LABEL, &[]);

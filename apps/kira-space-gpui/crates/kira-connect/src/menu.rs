@@ -10,6 +10,7 @@ use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
+use kira_core::view::reveal::{Outcome, gate};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -20,14 +21,13 @@ use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::{Tree, TreeRow, group_parent};
-use kira_wire::bridge::{
-    CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs, QUERIES_SERVICE_TOUCH, QueriesIdArgs,
-};
+use kira_wire::bridge::{QUERIES_SERVICE_TOUCH, QueriesIdArgs};
 use kira_wire::model::{ConnectionSummary, FilterBody, SavedQuery};
 use std::rc::Rc;
 
 use crate::dialogs::Dialogs;
 use crate::engines::{is_aws, is_file};
+use crate::file_secrets::{SecretKind, stored_secret_ask};
 use crate::recent;
 use crate::uri;
 
@@ -365,50 +365,26 @@ pub(crate) fn collapse_all(tree: &Entity<Tree>, cx: &App) -> MenuItem {
 }
 
 /// The URI of a URI-mode connection is stored sealed, so copying it is a gated reveal.
-fn reveal_uri(at: At, name: String, confirmed: bool, cx: &mut App) {
-    let call = client::call(
-        CONNECTIONS_SERVICE_REVEAL,
-        (ConnectionsRevealArgs {
-            id: at.connection_id.clone(),
-            confirmed,
-        },),
+fn reveal_uri(at: At, name: String, cx: &mut App) {
+    let id = at.connection_id.clone();
+    let ask = stored_secret_ask(SecretKind::Uri, id, name, None, cx);
+    let window = at.ctx.window;
+    gate(
+        ask,
+        window,
         cx,
+        |_| true,
+        move |outcome, cx| match outcome {
+            Outcome::Shown(Some(mut uri)) => {
+                copy(uri.take(), studio::PROJECT_MENU_COPY_URI_ANNOUNCE, cx);
+            }
+            Outcome::Shown(None) => {
+                at.fail(t(cx, studio::PROJECT_MENU_NO_STORED_URI_ERROR, &[]), cx)
+            }
+            Outcome::Cancelled => {}
+            Outcome::Failed(message) => at.fail(message, cx),
+        },
     );
-    cx.spawn(async move |cx| {
-        let result = call.wait().await;
-        cx.update(|cx| match result {
-            Err(error) => at.fail(kira_query::error::error_text(&error), cx),
-            Ok(answer) => match answer.outcome.as_str() {
-                "revealed" => match answer.uri {
-                    Some(uri) => copy(uri, studio::PROJECT_MENU_COPY_URI_ANNOUNCE, cx),
-                    None => at.fail(t(cx, studio::PROJECT_MENU_NO_STORED_URI_ERROR, &[]), cx),
-                },
-                "cancelled" => {}
-                "confirmation-required" if !confirmed => confirm_reveal(at, name, cx),
-                _ => {
-                    let message = answer
-                        .error
-                        .unwrap_or_else(|| t(cx, studio::PROJECT_URI_REVEAL_FAILED_ERROR, &[]));
-                    at.fail(message, cx);
-                }
-            },
-        });
-    })
-    .detach();
-}
-
-fn confirm_reveal(at: At, name: String, cx: &mut App) {
-    let title = t(cx, studio::PROJECT_URI_REVEAL_CONFIRM_TITLE, &[]);
-    let message = t(
-        cx,
-        studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
-        &[("name", name.clone().into())],
-    );
-    let label = t(cx, common::ACTION_REVEAL_LABEL, &[]);
-    let question = Question::plain(title, message, label);
-    ask(question, at.ctx.window, cx, move |cx| {
-        reveal_uri(at, name, true, cx);
-    });
 }
 
 fn confirm_delete(at: At, name: &str, cx: &mut App) {
@@ -570,7 +546,7 @@ fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) ->
         move |cx| {
             let Some(record) = &record else { return };
             if record.mode == "uri" {
-                reveal_uri(copied.clone(), record.name.clone(), false, cx);
+                reveal_uri(copied.clone(), record.name.clone(), cx);
             } else {
                 copy(
                     uri::format(record),
