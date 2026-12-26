@@ -13,6 +13,7 @@ use gpui::{
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone as Ahead;
 use kira_core::text::{t, toggle_items};
 use kira_core::view::dialog_host::{DialogView, framed, submit_footer_without_chip, submits};
@@ -47,8 +48,7 @@ pub(crate) struct RepoSettingsDialog {
     host_names: Vec<SharedString>,
     /// The typed page size is a whole number in range.
     valid: bool,
-    saving: bool,
-    error: Option<String>,
+    saving: AsyncAction,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -147,8 +147,7 @@ impl RepoSettingsDialog {
             host_ids: Vec::new(),
             host_names: Vec::new(),
             valid: true,
-            saving: false,
-            error: None,
+            saving: AsyncAction::default(),
             _subscriptions: subscriptions,
         };
         this.offer_hosts(window, cx);
@@ -182,30 +181,22 @@ impl RepoSettingsDialog {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
-        if !self.valid || self.saving {
+        if !self.valid || self.saving.pending() {
             return;
         }
         let Some(patch) = changed(&self.base, &self.draft) else {
             cx.emit(Closed);
             return;
         };
-        self.saving = true;
         let call = self
             .settings
             .update(cx, |settings, cx| settings.set(patch, cx));
-        cx.spawn(async move |this, cx| {
-            let outcome = call.await;
-            this.update(cx, |this, cx| {
-                this.saving = false;
-                match outcome {
-                    Ok(()) => cx.emit(Closed),
-                    Err(error) => this.error = Some(error.to_string()),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.saving.run(
+            cx,
+            |this: &mut Self| &mut this.saving,
+            |cx| held(cx, call, |_, _| {}),
+            |(), _, cx| cx.emit(Closed),
+        );
     }
 
     fn check(
@@ -390,11 +381,11 @@ impl RepoSettingsDialog {
                         field(say(cx, git::DIALOG_REPO_SETTINGS_STRATEGY_LABEL)).child(strategy),
                     )),
             );
-        if let Some(error) = &self.error {
+        if let Some(error) = self.saving.error() {
             let message = t(
                 cx,
                 git::DIALOG_REPO_SETTINGS_SAVE_ERROR_ERROR,
-                &[("error", Arg::from(error.as_str()))],
+                &[("error", Arg::from(error))],
             );
             body = body.children(error_alert("repo-settings-error", Some(message)));
         }
@@ -425,7 +416,7 @@ impl Render for RepoSettingsDialog {
         .body(self.body(cx));
         let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
         let button = ("repo-settings-save", label, Ahead::Primary);
-        let ready = self.valid && !self.saving;
+        let ready = self.valid && !self.saving.pending();
         let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.save(cx);
         submits(
             submit_footer_without_chip(surface, button, ready, run, cx),
