@@ -345,6 +345,7 @@ impl RepoGraphView {
     /// A branch badge carries its own menu in place of the row's.
     fn ref_slot(
         &self,
+        painted: Cursor,
         decoration: &DecorationRef,
         badge: AnyElement,
         cx: &Context<Self>,
@@ -360,7 +361,7 @@ impl RepoGraphView {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
-                    this.ref_menu_at(&name, remote, event.position, window, cx);
+                    this.ref_menu_at(&painted, &name, remote, event.position, window, cx);
                     cx.stop_propagation();
                 }),
             )
@@ -415,7 +416,7 @@ impl RepoGraphView {
             decorations,
             requests,
             metrics,
-            |d, badge| self.ref_slot(d, badge, cx),
+            |d, badge| self.ref_slot(Cursor::Commit(store.sha(row)), d, badge, cx),
             cx,
         ) {
             cell = cell.child(badges);
