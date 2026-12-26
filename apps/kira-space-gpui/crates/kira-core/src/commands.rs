@@ -9,6 +9,7 @@ use std::rc::Rc;
 use gpui::{AnyWindowHandle, App, Global, Window, WindowId};
 
 use crate::shortcuts::{Scope, Shortcut, ShortcutId};
+use crate::view::overlays::OverlayRegistry;
 
 type Handler = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -97,9 +98,13 @@ impl Commands {
     pub fn install(cx: &mut App) {
         cx.set_global(Self::default());
         cx.on_action(|action: &Shortcut, cx| {
-            let handled = cx
-                .active_window()
-                .is_some_and(|window| Self::run(window, action.id, cx));
+            let handled = cx.active_window().is_some_and(|window| {
+                // The submit chord saves a pane; under an overlay the key is the overlay's.
+                let covered = action.id == ShortcutId::FormSubmit
+                    && OverlayRegistry::of(window.window_id(), cx)
+                        .is_some_and(|o| !o.layers.read(cx).is_empty());
+                !covered && Self::run(window, action.id, cx)
+            });
             if !handled {
                 cx.propagate();
             }
