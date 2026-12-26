@@ -142,7 +142,7 @@ function bootLargeFont(relaunch: Relaunch) {
   });
 }
 
-test('Git graph font size scales grid text', { tag: '@web' }, async ({ relaunch }) => {
+test('Git graph font size scales grid text', async ({ relaunch }) => {
   const page = await bootLargeFont(relaunch);
   await expect(row(page, 1)).toBeVisible();
   const fontSize = await uiStyle(row(page, 0).locator(part('grid-cell-message')), 'font-size');

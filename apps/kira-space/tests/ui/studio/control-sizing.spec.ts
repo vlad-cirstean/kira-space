@@ -323,9 +323,9 @@ test('a raw <button> with no outline utility renders the shared 1px focus ring (
   await expectFocusRing(page.locator('[data-testid="settings-section-Appearance"]'));
 });
 
-test('the page-size picker renders as one connected segmented row (P121 S23, P262)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the page-size picker renders as one connected segmented row (P121 S23, P262)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -450,9 +450,7 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   expect(secondBox.x - (firstBox.x + firstBox.width)).toBeCloseTo(2, 0);
 });
 
-test('console result tabs use the tab-strip type size (P121 T4)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('console result tabs use the tab-strip type size (P121 T4)', async ({ relaunch }) => {
   const resultTabs = await openTwoResultTabs(relaunch);
   expect(await uiStyle(resultTabs.nth(0), 'font-size')).toBe('12px');
 });
