@@ -192,10 +192,14 @@ until removal: the rich toolbar goes with the web UI.
 not listed.
 
 "Module stays" means reached from `frontend/mobile` or `tests/mobile` imports (checked by import
-walk; knip in packet D decides). Three specs plan 5.6 keeps are not reached by that walk
-(`ade-v2-link-groups`, `frame-golden`, `ipc-fixture-sync`): if knip names their module dead, the
-spec goes with it and the Rust holder is `kira-ade-state` `links.rs` tests or `kira-wire`
-`tests/frames.rs` `golden_frames_read_back`.
+walk; knip in packet D decides). Plan 5.6 also keeps three specs that walk does not reach. Checked:
+
+- `ade-v2-link-groups`: `linkGroups.ts` is imported by the old desktop ADE components only. It goes
+  with them; kira-ade-state `links.rs` tests hold its cases.
+- `frame-golden`: `@shared/protocol/frame` is imported by `studio/bridge/port.ts` only. It goes
+  with the old app; kira-wire `tests/frames.rs` `golden_frames_read_back` holds all eight frames.
+- `ipc-fixture-sync`: keep. It reads no old-app module: it compares `tests/ipc/*.fixture.ts`, which
+  UI specs still import on GPUI, with Go's `ipcfixture/testdata`.
 
 `none` means no Rust or Go test found. It does not block unless marked: the plan blocks on parsers
 and boundary arithmetic (diff, hunks, graph lanes, SQL split, curl, paging). Rows marked "add a
@@ -208,7 +212,7 @@ test" are parser-like and recommended for P966.
 | `unit/ade-v2-branch-fold.spec.ts` | kept: module stays for phone |
 | `unit/ade-v2-dialog.spec.ts` | kira-ade-state `turn.rs` `a_stop_counts_only_after_the_delivered_prompt_submits`, `a_terminal_is_over_only_once_seen_live_then_absent` (turn watch only; compose text and override rule: none) |
 | `unit/ade-v2-dropplan.spec.ts` | kira-ade-state `board/drop.rs` `a_move_inserts_before_the_target_or_appends`, `a_shift_lands_before_the_first_task_of_the_day`, `drops_refuse_closed_days_and_move_otherwise` |
-| `unit/ade-v2-link-groups.spec.ts` | kept: plan 5.6 names it (module not reached from phone entry; knip decides, then: see note) |
+| `unit/ade-v2-link-groups.spec.ts` | removed with its module: kira-ade-state `links.rs` tests |
 | `unit/ade-v2-plan-model-memo.spec.ts` | none: web render memo |
 | `unit/ade-v2-refetch-gate.spec.ts` | kept: module stays for phone |
 | `unit/ade-v2-timeline.spec.ts` | kept: module stays for phone |
@@ -267,7 +271,7 @@ test" are parser-like and recommended for P966.
 | `unit/studio/e2e-real-build-lock.spec.ts` | none: goes with `tests/e2e-real` |
 | `unit/studio/ejson.spec.ts` | kira-studio `document/tests.rs` `shell_text_of_every_wrapper`, `relaxed_unwraps_numbers_and_dates_only`, `plain_json_drops_every_annotation` |
 | `unit/studio/find-ranges-memo.spec.ts` | none: web cache, reactivity or worker cost |
-| `unit/studio/frame-golden.spec.ts` | kept: plan 5.6 names it (module not reached from phone entry; knip decides, then: see note) |
+| `unit/studio/frame-golden.spec.ts` | removed with its module: kira-wire `tests/frames.rs` `golden_frames_read_back` |
 | `unit/studio/grid-clipboard-formats-safety.spec.ts` | kira-grid `clipboard.rs` `hostile_values_stay_in_their_cell` |
 | `unit/studio/grid-commit-double-submit.spec.ts` | none (second commit and mid-flight discard) |
 | `unit/studio/grid-menu-projection-empty-guard.spec.ts` | none |
@@ -285,7 +289,7 @@ test" are parser-like and recommended for P966.
 | `unit/studio/hover-value-caption.spec.ts` | kira-studio `beautify/tests.rs` `corpus_matches_the_web_golden`, `extreme_nesting_is_refused` |
 | `unit/studio/http-send-tab-close-leak.spec.ts` | kira-core `behaviour/action.rs` `an_aborted_answer_does_not_touch_the_next_run` (cancel of the send on tab close: none) |
 | `unit/studio/hydrate-then-subscribe.spec.ts` | kept: module stays for phone |
-| `unit/studio/ipc-fixture-sync.spec.ts` | kept: plan 5.6 names it (module not reached from phone entry; knip decides, then: see note) |
+| `unit/studio/ipc-fixture-sync.spec.ts` | kept: it checks test fixtures, no old-app module |
 | `unit/studio/kira-slick-grid.spec.ts` | kira-grid `layout.rs` `a_far_row_keeps_its_precision`, `the_end_shows_the_last_row_at_the_bottom`, `revealing_scrolls_only_as_far_as_needed` (SlickGrid overscan itself does not exist) |
 | `unit/studio/mask-parity.spec.ts` | kept: module stays for phone |
 | `unit/studio/match-index.spec.ts` | none: web cache, reactivity or worker cost |
