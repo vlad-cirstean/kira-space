@@ -144,6 +144,28 @@ test('a connection held for queries says so on both tabs', async ({ relaunch }) 
   await expect(page.locator('[data-testid="connection-mcp-queries-held"]')).toBeVisible();
 });
 
+test('a held file that still shows its old modes gets the held note', async ({ relaunch }) => {
+  const { conn, control } = setup({ kind: 'sqlite', queries: true });
+  // The store says deny; a file Kira could not write still says allow.
+  const value = {
+    name: conn.name,
+    kind: 'sqlite',
+    mcp: { enabled: true, read: 'allow' },
+    masks: [{ column: 'email', kind: 'email' }],
+  };
+  const snapshots = control.map((s) =>
+    s.channel === IPC.connectionConfigForm
+      ? { ...s, response: { problem: null, text: `name: ${conn.name}\nkind: sqlite\n`, value } }
+      : s,
+  );
+  const { window: page } = await relaunch({ control: snapshots });
+  await (await connectionRow(page, conn.name)).click({ button: 'right' });
+  await page.click('[data-testid="menu-item-edit"]');
+  await page.locator('[data-testid="connection-tab-mcp"]').click();
+  await expect(page.locator('[data-testid="connection-mcp-queries-held"]')).toBeVisible();
+  await expect(page.locator('[data-testid="connection-mcp-unrestricted"]')).toHaveCount(0);
+});
+
 test('the settings list marks the held connection', async ({ relaunch }) => {
   const { conn, control } = setup();
   const { window: page } = await relaunch({ control });
