@@ -28,7 +28,7 @@ use super::{DataView, shown_sort};
 use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::paged::{halt_button, press, refresh_button};
+use crate::paged::{PageHost as _, halt_button, press, refresh_button};
 use crate::pager::{self, Paged as _};
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 use kira_core::view::run_state::run_state;
@@ -331,7 +331,7 @@ impl DataView {
             ))
             .child(
                 tool_button("toolbar-count", "symbol-number", self.count_tooltip(cx))
-                    .pending(self.counting.is_some())
+                    .pending(self.chrome.counting.is_some())
                     .on_press(press(cx, |view, _, cx| view.count(cx))),
             )
             .child(
@@ -469,7 +469,12 @@ impl DataView {
                         .on_press(press(cx, |view, window, cx| view.commit(window, cx))),
                 );
         }
-        bar = bar.child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
+        bar = bar.child(run_state(
+            &self.tab_id,
+            &self.chrome.tr,
+            &mut self.chrome.tick,
+            cx,
+        ));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {

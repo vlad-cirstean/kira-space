@@ -7,6 +7,7 @@ use kira_studio::Connections;
 
 use super::DataView;
 use crate::celleditor::{PageStamp, PanelEvent, Selected};
+use crate::paged::PageHost as _;
 use crate::view::say;
 
 impl DataView {

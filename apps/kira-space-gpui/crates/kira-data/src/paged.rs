@@ -48,7 +48,7 @@ pub(crate) struct Chrome {
     pub find_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     pub loading: Option<Task<()>>,
-    counting: Option<Task<()>>,
+    pub counting: Option<Task<()>>,
     pub reconnecting: bool,
     pub tr: Translator,
     pub tick: Option<Interval>,
@@ -122,11 +122,11 @@ macro_rules! page_fields {
 }
 pub(crate) use page_fields;
 
-/// [`PageHost`] over a view that steps from page to page.
+/// [`PageHost`] over a view that steps from page to page and keeps the shown one in `$page`.
 macro_rules! turned_host {
-    () => {
+    ($page:ident) => {
         fn has_page(&self) -> bool {
-            self.shown.is_some()
+            self.$page.is_some()
         }
 
         fn load_if_due(&mut self, cx: &mut Context<Self>) {
@@ -191,8 +191,9 @@ pub(crate) trait PageHost: Sized + 'static {
         self.chrome().loading = Some(cx.spawn(async move |this, cx| {
             let reply = reply.await;
             this.update(cx, |view, cx| {
-                landed(view, reply, cx);
+                // Cleared first: `landed` may start the next read.
                 view.chrome().loading = None;
+                landed(view, reply, cx);
             })
             .ok();
         }));
@@ -284,6 +285,8 @@ pub(crate) trait TurnedPages: PageHost {
         cx: &mut Context<Self>,
     ) -> Result<(), Box<Page>>;
     fn save_view(&mut self, cx: &mut Context<Self>);
+    /// Runs last, with whether the page arrived. A read may start here.
+    fn turned(&mut self, _landed: bool, _cx: &mut Context<Self>) {}
 
     /// Sends `read`; `before` is the page index it leaves.
     fn turn_page(&mut self, read: &Read, before: i64, cx: &mut Context<Self>) {
@@ -294,11 +297,13 @@ pub(crate) trait TurnedPages: PageHost {
                 Ok(Err(other)) => Some(unexpected(&other)),
                 Err(error) => Some(error),
             };
+            let landed = error.is_none();
             if view.settle(&op_id, error) {
                 *view.page_index() = before;
             }
             view.save_view(cx);
             cx.notify();
+            view.turned(landed, cx);
         });
     }
 }

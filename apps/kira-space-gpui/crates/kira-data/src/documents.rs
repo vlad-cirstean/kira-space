@@ -329,7 +329,7 @@ impl PageHost for DocumentView {
         self.shown = None;
     }
 
-    turned_host!();
+    turned_host!(shown);
 }
 
 impl TurnedPages for DocumentView {
@@ -535,13 +535,13 @@ impl Paged for DocumentView {
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.chrome.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
-        self.chrome.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
+        paged::keys(
+            self,
+            true,
             |view: &mut Self, _, cx| view.refresh(cx),
             window,
             cx,
-        ));
+        );
         // Saving has a key only while there is a draft; the new one is saved first.
         let draft = self.creating.is_some() || self.editing.is_some();
         self.save_key = draft.then(|| {

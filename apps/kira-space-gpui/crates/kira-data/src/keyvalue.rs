@@ -445,7 +445,7 @@ impl PageHost for KeyValuePane {
         self.shown = None;
     }
 
-    turned_host!();
+    turned_host!(shown);
 }
 
 impl TurnedPages for KeyValuePane {
