@@ -66,33 +66,41 @@ function markConnected(connectionId: string, caps: Caps): void {
   };
 }
 
+type Runtime = (typeof streamViewStore.runtime)[string];
+
+/** A polled page with nothing picked. */
+function idleRuntime(over: Partial<Runtime>): Runtime {
+  return {
+    status: 'idle',
+    error: null,
+    actionError: null,
+    opId: null,
+    count: null,
+    countOpId: null,
+    countError: null,
+    rowCount: 0,
+    hasMore: false,
+    nextToken: null,
+    visibilityTimeoutSeconds: 30,
+    polled: true,
+    receiveAcknowledged: false,
+    searchOpen: false,
+    selectedRow: null,
+    offsetDraft: null,
+    writes: 0,
+    timestampDraft: null,
+    partitionsDraft: null,
+    ...over,
+  };
+}
+
 describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functional finding 1)', () => {
   test('reload() on a batch-paginated (SQS) tab does not call data.read', async () => {
     const connectionId = 'sqs-conn-1';
     markConnected(connectionId, sqsCaps);
     seedConnectionRecord(connectionsStore, connectionId);
     const { id } = tabsStore.openStreamTab(connectionId, 'queue:orders', { newTab: true })!;
-    streamViewStore.runtime[id] = {
-      status: 'idle',
-      error: null,
-      actionError: null,
-      opId: null,
-      count: null,
-      countOpId: null,
-      countError: null,
-      rowCount: 3,
-      hasMore: false,
-      nextToken: null,
-      visibilityTimeoutSeconds: 30,
-      polled: true,
-      receiveAcknowledged: false,
-      searchOpen: false,
-      selectedRow: 1,
-      offsetDraft: null,
-      writes: 0,
-      timestampDraft: null,
-      partitionsDraft: null,
-    };
+    streamViewStore.runtime[id] = idleRuntime({ rowCount: 3, selectedRow: 1 });
 
     let invalidated = false;
     let readCalled = false;
@@ -123,27 +131,7 @@ describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functio
     const mutatingTab = tabsStore.openStreamTab(connectionId, 'queue:events', { newTab: true })!;
     seedConnectionRecord(connectionsStore, connectionId);
     const siblingTab = tabsStore.openStreamTab(connectionId, 'queue:events', { newTab: true })!;
-    streamViewStore.runtime[siblingTab.id] = {
-      status: 'idle',
-      error: null,
-      actionError: null,
-      opId: null,
-      count: null,
-      countOpId: null,
-      countError: null,
-      rowCount: 5,
-      hasMore: false,
-      nextToken: null,
-      visibilityTimeoutSeconds: 30,
-      polled: true,
-      receiveAcknowledged: false,
-      searchOpen: false,
-      selectedRow: null,
-      offsetDraft: null,
-      writes: 0,
-      timestampDraft: null,
-      partitionsDraft: null,
-    };
+    streamViewStore.runtime[siblingTab.id] = idleRuntime({ rowCount: 5 });
 
     let readCalled = false;
     // biome-ignore lint/suspicious/noExplicitAny: minimal fakes, not the real bridge/data
@@ -169,27 +157,7 @@ describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functio
     markConnected(connectionId, { ...sqsCaps, pagination: 'offsetWindow', canDelete: false });
     seedConnectionRecord(connectionsStore, connectionId);
     const { id } = tabsStore.openStreamTab(connectionId, 'topic:events', { newTab: true })!;
-    streamViewStore.runtime[id] = {
-      status: 'idle',
-      error: null,
-      actionError: null,
-      opId: null,
-      count: null,
-      countOpId: null,
-      countError: null,
-      rowCount: 0,
-      hasMore: false,
-      nextToken: null,
-      visibilityTimeoutSeconds: null,
-      polled: false,
-      receiveAcknowledged: false,
-      searchOpen: false,
-      selectedRow: null,
-      offsetDraft: null,
-      writes: 0,
-      timestampDraft: null,
-      partitionsDraft: null,
-    };
+    streamViewStore.runtime[id] = idleRuntime({ visibilityTimeoutSeconds: null, polled: false });
 
     let readCalled = false;
     // biome-ignore lint/suspicious/noExplicitAny: minimal fakes, not the real bridge/data
