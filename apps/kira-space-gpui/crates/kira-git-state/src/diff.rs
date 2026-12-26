@@ -108,4 +108,41 @@ mod tests {
         assert_eq!(map(22, DiffSide::New), 20);
         assert_eq!(map_line_across_diff(&[], 7, DiffSide::Old), 7);
     }
+
+    fn hunk(old: (i64, i64), new: (i64, i64), lines: &[(Option<i64>, Option<i64>)]) -> DiffHunk {
+        DiffHunk {
+            old_start: old.0,
+            old_lines: old.1,
+            new_start: new.0,
+            new_lines: new.1,
+            lines: lines
+                .iter()
+                .map(|&(old_line, new_line)| DiffLine {
+                    old_line,
+                    new_line,
+                    ..DiffLine::default()
+                })
+                .collect(),
+            ..DiffHunk::default()
+        }
+    }
+
+    #[test]
+    fn a_line_between_hunks_takes_the_shift_of_the_one_before_it() {
+        let first = hunk((10, 3), (10, 5), &[(Some(10), Some(10))]);
+        let second = hunk((30, 5), (32, 4), &[(Some(33), Some(32))]);
+        let hunks = [first, second];
+        assert_eq!(map_line_across_diff(&hunks, 20, DiffSide::Old), 22);
+        assert_eq!(map_line_across_diff(&hunks, 100, DiffSide::Old), 101);
+    }
+
+    #[test]
+    fn an_added_or_deleted_file_clamps_the_missing_side_to_the_first_line() {
+        let added = [hunk((0, 0), (1, 2), &[(None, Some(1)), (None, Some(2))])];
+        assert_eq!(map_line_across_diff(&added, 1, DiffSide::New), 1);
+        assert_eq!(map_line_across_diff(&added, 2, DiffSide::New), 1);
+        let deleted = [hunk((1, 2), (0, 0), &[(Some(1), None), (Some(2), None)])];
+        assert_eq!(map_line_across_diff(&deleted, 1, DiffSide::Old), 1);
+        assert_eq!(map_line_across_diff(&deleted, 2, DiffSide::Old), 1);
+    }
 }

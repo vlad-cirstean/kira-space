@@ -1,12 +1,14 @@
 //! The handle on a column's right edge or a row's lower edge: a drag, or arrow keys while it holds
 //! the focus.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, AppContext as _, Axis, Div, ElementId, Empty, FocusHandle, InteractiveElement as _,
-    KeyDownEvent, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Window, div,
+    IntoElement, KeyDownEvent, ParentElement as _, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
+use crate::mark::mark;
 use crate::scale::Space;
 use crate::tokens::colours;
 
@@ -39,7 +41,44 @@ pub fn on_reset(
 ///
 /// `axis` is the one a drag moves along: [`Axis::Horizontal`] sits on a column head's right edge
 /// and takes Left and Right, [`Axis::Vertical`] on a row's lower edge and takes Up and Down.
+///
+/// Grey under the pointer, a step lighter while dragged, as the web's handle.
 pub fn resize_grip<T: Clone + 'static>(
+    axis: Axis,
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    focus: &FocusHandle,
+    drag: T,
+    on_key: impl Fn(GripKey, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let fill = drag_fill(focus);
+    line_grip(axis, id, label, focus, drag, on_key)
+        .hover(|style| style.bg(colours::RESIZE_HOVER.hsla()))
+        .active(|style| style.bg(colours::RESIZE_ACTIVE.hsla()))
+        .child(fill)
+}
+
+/// The drag paint over its parent, for the grip that holds the focus. A drag ends the hover and
+/// active styles, and the pointer need not stay on the grip.
+pub fn drag_fill(focus: &FocusHandle) -> impl IntoElement + use<> {
+    DragFill(focus.clone())
+}
+
+#[derive(IntoElement)]
+struct DragFill(FocusHandle);
+
+impl RenderOnce for DragFill {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let dragged = cx.has_active_drag() && self.0.is_focused(window);
+        div().absolute().inset_0().when(dragged, |fill| {
+            let paint = div().size_full().bg(colours::RESIZE_ACTIVE.hsla());
+            fill.child(mark("resize-grip-drag", paint))
+        })
+    }
+}
+
+/// [`resize_grip`] with no pointer paint, for a caller that draws a narrower line of its own.
+pub fn line_grip<T: Clone + 'static>(
     axis: Axis,
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
