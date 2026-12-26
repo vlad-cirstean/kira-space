@@ -35,6 +35,55 @@ const TICK: Duration = Duration::from_millis(5);
 /// Logical px one wheel detent stands for.
 const DETENT: f32 = 40.0;
 
+/// CPU time of the calling thread so far.
+fn thread_cpu() -> Duration {
+    let stat = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+    let ns = stat.split_whitespace().next().and_then(|v| v.parse().ok());
+    Duration::from_nanos(ns.unwrap_or(0))
+}
+
+/// The longest the main thread was unavailable to a ticking task (`worst`), and the most CPU it
+/// used in one such stretch (`busy`), the harness's own reply apart.
+struct Gap {
+    since: Cell<(Instant, Duration)>,
+    worst: Cell<Duration>,
+    busy: Cell<Duration>,
+}
+
+impl Gap {
+    fn new() -> Self {
+        Self {
+            since: Cell::new((Instant::now(), thread_cpu())),
+            worst: Cell::default(),
+            busy: Cell::default(),
+        }
+    }
+
+    fn mark(&self) {
+        let now = (Instant::now(), thread_cpu());
+        let since = self.since.replace(now);
+        self.worst.set(self.worst.get().max(now.0 - since.0));
+        self.busy
+            .set(self.busy.get().max(now.1.saturating_sub(since.1)));
+    }
+
+    /// Leaves `work` out: the app never draws it. Both run on the main thread, so `work` falls
+    /// between two app tasks and never splits a stall of the app's.
+    fn without<T>(&self, work: impl FnOnce() -> T) -> T {
+        self.mark();
+        let out = work();
+        self.since.set((Instant::now(), thread_cpu()));
+        out
+    }
+
+    fn take(&self) -> (Duration, Duration) {
+        (
+            self.worst.replace(Duration::ZERO),
+            self.busy.replace(Duration::ZERO),
+        )
+    }
+}
+
 pub(crate) fn run(backend: PathBuf) -> ExitCode {
     let data_dir = desktop::data_dir([]);
     let desktop = match Desktop::launch(desktop::VERSION, Some(backend), &data_dir) {
@@ -81,11 +130,9 @@ fn serve(mut driver: Driver, cx: &mut App) {
     });
     let gap = driver.gap.clone();
     cx.spawn(async move |cx| {
-        let mut last = Instant::now();
         loop {
             cx.background_executor().timer(TICK).await;
-            gap.set(gap.get().max(last.elapsed()));
-            last = Instant::now();
+            gap.mark();
         }
     })
     .detach();
@@ -117,7 +164,7 @@ struct Driver {
     seen: Vec<WindowId>,
     /// The keys a mouse button is held down with.
     held: Vec<u8>,
-    gap: Rc<Cell<Duration>>,
+    gap: Rc<Gap>,
 }
 
 struct Open {
@@ -177,7 +224,7 @@ impl Driver {
             backend,
             seen: Vec::new(),
             held: Vec::new(),
-            gap: Rc::default(),
+            gap: Rc::new(Gap::new()),
         }
     }
 
@@ -470,14 +517,26 @@ impl Driver {
                 }
             }
             Command::Stats {} => {
-                let gap = self.gap.replace(Duration::ZERO);
+                let open = target(self, cx)?;
+                let software = open
+                    .handle
+                    .update(cx, |_, window, _| window.gpu_specs())
+                    .context("window gone")
+                    .map_err(failed)?
+                    .is_some_and(|gpu| gpu.is_software_emulated);
+                let (gap, busy) = self.gap.take();
                 let status = std::fs::read_to_string("/proc/self/status")
                     .map_err(|e| Error::bad(e.to_string()))?;
                 let rss = status
                     .lines()
                     .find_map(|line| line.strip_prefix("VmRSS:"))
                     .and_then(|rest| rest.trim().trim_end_matches(" kB").parse::<u64>().ok());
-                Ok(Some(json!({ "rssKb": rss, "maxGapMs": gap.as_millis() })))
+                Ok(Some(json!({
+                    "rssKb": rss,
+                    "maxGapMs": gap.as_millis(),
+                    "maxBusyMs": busy.as_millis(),
+                    "softwareGpu": software,
+                })))
             }
             Command::Storage {} => Ok(Some(
                 cx.update(|cx| json!(written(&*cx.global::<Persisted>().0))),
@@ -540,9 +599,12 @@ impl Driver {
             Ok(result) => reply.result = result,
             Err(error) => reply.error = Some(error),
         }
+        let gap = self.gap.clone();
         cx.update(|cx| {
-            reply.tree = self.draw(n, cx);
-            reply.windows = Some(self.list(cx));
+            gap.without(|| {
+                reply.tree = self.draw(n, cx);
+                reply.windows = Some(self.list(cx));
+            });
         });
         reply
     }

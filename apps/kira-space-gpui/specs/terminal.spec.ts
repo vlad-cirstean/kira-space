@@ -388,10 +388,14 @@ test('50 MB of output: no long stall, input survives, memory stays bounded', asy
     const after = await app.stats();
     console.log(
       `run ${run}: ${Math.round(done - began)} ms, largest gap ${after.maxGapMs} ms, ` +
+        `busy ${after.maxBusyMs} ms, software GPU ${after.softwareGpu}, ` +
         `key echoed ${Math.round(echoed - done)} ms after the end, ` +
         `rss ${startRss} -> ${after.rssKb} KiB`,
     );
-    expect(after.maxGapMs).toBeLessThanOrEqual(100);
+    // A software GPU rasterizes on the CPU and holds the main thread in the frame's submit, so
+    // only there the gap gets room for that; CPU the app burns itself keeps the 100 ms.
+    expect(after.maxGapMs).toBeLessThanOrEqual(after.softwareGpu ? 150 : 100);
+    expect(after.maxBusyMs).toBeLessThanOrEqual(100);
     expect(echoed - done).toBeLessThanOrEqual(100);
   }
   // Scrollback holds 5,000 lines of the window's width.
