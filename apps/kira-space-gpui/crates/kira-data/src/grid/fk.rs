@@ -8,6 +8,7 @@ use gpui::{
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
 use kira_core::view::dialog_host::run_later;
+use kira_core::view::overlays::open_menu;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::view::tree_panel::density;
 use kira_grid::{NavKind, Selection, SqlWriter as _};
@@ -267,7 +268,7 @@ impl DataView {
                 return;
             }
             let items = self.inbound_items(row, &name, window, cx);
-            self.open_menu(at, items, window, cx);
+            open_menu(window, at, items, cx);
             return;
         }
         let targets: Vec<(String, Target)> = edges
@@ -301,7 +302,7 @@ impl DataView {
                 })
             })
             .collect();
-        self.open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     /// The first column of the first row that is not part of the key.

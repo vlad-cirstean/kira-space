@@ -786,6 +786,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A menu item edited in place, or a menu opened past `open_menu`.
+    id: 'gpui-menu-item',
+    rs: {
+      body: /if let MenuItem::Item \{[^}]*\}\s*=\s*&mut|\bmenu\.open_at\(/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+  },
+  {
     // A walk of the commit graph read by hand: the shared store copy and the credit loop.
     id: 'gpui-commit-walk',
     rs: {

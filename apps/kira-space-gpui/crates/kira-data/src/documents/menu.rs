@@ -31,12 +31,8 @@ impl DocumentView {
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> MenuItem {
-        let disabled = off.is_some();
-        let mut entry = crate::view::view_item(id, off.unwrap_or(label), self.window, cx, run);
-        if let MenuItem::Item { entry, .. } = &mut entry {
-            entry.disabled = disabled;
-        }
-        entry
+        let on = off.is_none();
+        crate::view::view_item(id, off.unwrap_or(label), self.window, cx, run).enabled(on)
     }
 
     pub(super) fn row_menu(&self, row: usize, cx: &mut Context<Self>) -> Vec<MenuItem> {
