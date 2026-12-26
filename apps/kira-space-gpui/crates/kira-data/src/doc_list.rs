@@ -153,6 +153,8 @@ impl ListState {
 pub(crate) trait DocList: Render + Sized {
     /// The test id of a row.
     const ROW: &'static str;
+    /// Rows are ruled off with the grid line, as the proof window's results are.
+    const LINED: bool = false;
 
     fn docs(&self) -> Option<Rc<Vec<Doc>>>;
     fn list_state(&self) -> Option<&ListState>;
@@ -516,6 +518,7 @@ fn draw_row<V: DocList>(
         .child(head)
         .children(body)
         .children(preview)
+        .when(V::LINED, |el| el.grid_rule_bottom())
         // The row being edited keeps the focus in its editor.
         .when(!editing, |el| el.row_menu(&held, open_menu));
     mark(V::ROW, element)
