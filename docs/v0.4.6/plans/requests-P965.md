@@ -868,8 +868,8 @@ File types and About still have no mocks for their reads, so only their error st
 
 Left:
 
-- Scrolling panes are 12 px wider than web: web keeps a scrollbar gutter once a pane overflows.
-  `kira-ui` has a gutter seam for `virtual_list` only, none for a plain scroll column.
+- Fixed: scrolling panes were 12 px wider than web, which keeps a scrollbar gutter once a pane overflows.
+  A plain scroll column now asks for it with `Thumbs::gutter`.
 - Row density preview lacks the web's 1 px right edge: `kira-ui` `table` draws no edge after the last cell.
 - About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
   the shared part.

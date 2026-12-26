@@ -400,7 +400,8 @@ impl SettingsView {
                     .filter(|(pane, _)| pane.section == self.section)
                     .filter_map(|(_, view)| view.clone()),
             )
-            .thumbs_of(&self.scroll);
+            .thumbs_of(&self.scroll)
+            .gutter();
         let content = mark("settings-pane-scroll", content).scroll(&self.scroll);
         // The prompts pane scrolls its two columns itself.
         let content = match &self.prompts {

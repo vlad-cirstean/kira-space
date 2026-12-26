@@ -520,7 +520,7 @@ impl LlmPane {
             }
             nav = nav.child(section);
         }
-        nav.thumbs().into_any_element()
+        nav.thumbs().gutter().into_any_element()
     }
 
     fn tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -778,7 +778,8 @@ impl LlmPane {
             .track_scroll(&self.detail_scroll)
             .pl(Space::S3.px())
             .child(marked)
-            .thumbs_of(&self.detail_scroll);
+            .thumbs_of(&self.detail_scroll)
+            .gutter();
         mark("llm-prompt-scroll", scroller)
             .scroll(&self.detail_scroll)
             .into_any_element()
