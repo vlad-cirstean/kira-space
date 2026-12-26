@@ -70,6 +70,11 @@ colour `#1b1b1e` on GPUI (6), likely copies stated for specs and drawn elsewhere
 - 11 new states: 981, unchanged.
 - Gallery states: 1,930, not addressed.
 
+Latest run, after merging origin (157 states, 10,594 unaccepted, 0 dead rows, 0 dumps missing): 138 old states 7,372
+(origin's approval card, data font and row density fixes took about 2,000), gallery 1,930, the 11 states above 981,
+8 new `approval-kinds` states 311 (db exemption 169, script run 55, task create 56, worktree prepare 31; not
+triaged).
+
 Left, seen while fixing:
 - ADE day band: the web puts history and warnings inside `ade-band-drop`, GPUI puts them above it. Moving them changes
   drag geometry.
