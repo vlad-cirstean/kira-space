@@ -257,3 +257,11 @@ Two fixers (20 findings), file-disjoint by crate.
    to D16, D19, then its rows of D3, D4, D5.
 
 Shared files: spec-lock rows only, one file per stream.
+
+## Choices (fixer B)
+
+- D2: `Badge::truncate` shows the full words only when cut; a badge with its own `tip` keeps that.
+- D3: a tooltip shows the whole text as one line, multi-line commands included.
+- D4: a menu hangs from its button's bottom-left, whether pointer or keyboard opened it.
+- D8: "Set a default" shows on cell hover, and stays while the cell has focus.
+- D10: a failed preview draws the failed query state with Retry; web offers no Retry.
