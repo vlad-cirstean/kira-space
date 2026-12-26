@@ -1,7 +1,7 @@
 //! The Schedule tab: when, where and how a run starts.
 
 use kira_ui::Fit;
-use kira_ui::controls::{CardVariant, card, muted, picker_trigger};
+use kira_ui::controls::{CardVariant, card, hint, muted, picker_trigger};
 use kira_ui::forms::{InputSize, field, form_checkbox};
 use kira_ui::layout::{column, row};
 use kira_ui::scale::{Space, Width};
@@ -301,7 +301,7 @@ impl FileDialog {
                 .join(", ");
             repeat = repeat.child(mark(
                 "schedule-next",
-                muted(t(cx, msg::SCHEDULE_NEXT_LABEL, &[("times", times.into())])),
+                hint(t(cx, msg::SCHEDULE_NEXT_LABEL, &[("times", times.into())])),
             ));
         } else {
             repeat = repeat.description(t(cx, msg::SCHEDULE_CRON_HINT_HINT, &[]));

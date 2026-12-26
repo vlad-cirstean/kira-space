@@ -26,7 +26,7 @@ use crate::controls::{
 use crate::icon::icon;
 use crate::mark::{Mark, Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
-use crate::scale::BODY_LINE;
+use crate::scale::{BODY_LINE, RELAXED_LINE};
 use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{EDITOR_LINE, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
@@ -665,9 +665,11 @@ impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let prefixed_field = self.prefix.is_some();
         let fill = self.look.fill;
-        // The web's textarea takes the body's line, a growing one its own.
+        // The web's textarea takes the body's line; a growing one and a suggesting one their own.
         let leading = if self.look.size == InputSize::Fluid {
             GROW_LINE
+        } else if self.look.suggests {
+            RELAXED_LINE
         } else {
             BODY_LINE
         };

@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use super::input::error_text;
-use crate::controls::{Tone, focus_for, pressable, status_dot};
+use crate::controls::{Tone, focus_for, pressable, status_dot, text_with_data};
 use crate::icon::icon;
 use crate::layout::{row, spacer};
 use crate::mark::{caps, mark, text};
@@ -204,6 +204,7 @@ pub struct Field {
     data_label: bool,
     required: bool,
     description: Option<SharedString>,
+    description_data: Option<SharedString>,
     errors: Vec<SharedString>,
     errors_testid: Option<SharedString>,
     orientation: Orientation,
@@ -221,6 +222,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         data_label: false,
         required: false,
         description: None,
+        description_data: None,
         errors: Vec::new(),
         errors_testid: None,
         orientation: Orientation::Vertical,
@@ -287,6 +289,13 @@ impl Field {
     #[must_use]
     pub fn description(mut self, description: impl Into<SharedString>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    /// Draws the description's `word` in the data font, as the web's `<code>` in it is.
+    #[must_use]
+    pub fn description_data(mut self, word: impl Into<SharedString>) -> Self {
+        self.description_data = Some(word.into());
         self
     }
 
@@ -364,10 +373,14 @@ impl RenderOnce for Field {
             .gap(px(lengths::S_2))
             .children(self.children)
             .children(self.description.map(|description| {
+                let words = match &self.description_data {
+                    Some(word) => text_with_data(description, word),
+                    None => text(description),
+                };
                 div()
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(description))
+                    .child(words)
             }))
             .children(errors);
         let side_by_side = match self.orientation {
