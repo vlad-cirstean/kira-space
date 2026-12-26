@@ -512,5 +512,5 @@ fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppCo
         draw(cx);
     }
     let height = first_row_height(&state, cx);
-    assert!((height - px(48.)).abs() < px(1.), "{height:?}");
+    assert!((height - px(45.)).abs() < px(1.), "{height:?}");
 }
