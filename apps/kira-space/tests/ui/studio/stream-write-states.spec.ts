@@ -91,3 +91,27 @@ test('a delete leaves the send form usable', async ({ relaunch }) => {
   await submit.click();
   await expect.poll(async () => (await sentMutates(stream)).length).toBe(2);
 });
+
+test('a late send answer leaves a newer form as typed', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: sqsControl as ControlSnapshot[],
+    stream: [INVALIDATE, POLL, { ...SEND, hold: true }],
+  });
+  await pollAndSelect(page);
+  await compose(page);
+  await page.click('[data-testid="stream-add-message-submit"]');
+  // The web's Cancel carries no test id.
+  const panel = '[data-testid="stream-add-message-panel"]';
+  await page.click(`[data-testid="stream-add-message-cancel"], ${panel} [data-dialog-dismiss]`);
+  await expect(page.locator(panel)).toHaveCount(0);
+  await page.click('[data-testid="stream-add-message"]');
+  const body = page.locator('[data-testid="stream-add-message-body"]');
+  await body.fill('next');
+  await stream.release();
+
+  await expect
+    .poll(async () => (await stream.ops()).some((o) => o.op === DATA_OP.invalidate))
+    .toBe(true);
+  await expect(page.locator('[data-testid="stream-add-message-submit"]')).toBeEnabled();
+  await expect(body).toHaveValue('next');
+});

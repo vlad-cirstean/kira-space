@@ -15,6 +15,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_studio::api::template::encode_component;
+use kira_studio::committed;
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_studio::objects::{Upload, Uploads};
@@ -27,7 +28,6 @@ use kira_ui::{Space, column};
 use kira_wire::bridge::{ChosenFile, FilesChooseOpenArgs};
 use kira_wire::model::MutationRowOp;
 
-use crate::committed;
 use crate::view::{self, row_values, say};
 
 /// Asks where to save the object at `path`, then streams it there. `failed` gets the outcome.
@@ -228,14 +228,9 @@ impl UploadDialog {
         };
         self.error = None;
         let container = self.upload.container.clone();
-        let reply = data::mutate(
-            "",
-            &connection_id,
-            &container,
-            std::slice::from_ref(&op),
-            cx,
-        );
         let by = cx.entity_id();
+        let ops = std::slice::from_ref(&op);
+        let reply = committed::mutate(by, "", &connection_id, &container, ops, None, cx);
         let tabs = self.tabs.clone();
         // The object is there whether or not the dialog still is.
         let landed = move |reply: &Result<Result<i64, EngineError>, CallError>, cx: &mut App| {
@@ -246,7 +241,7 @@ impl UploadDialog {
         self.saving.run(
             cx,
             |view: &mut Self| &mut view.saving,
-            |cx| held(cx, async move { Ok(reply.await) }, landed),
+            |cx| held(cx, reply, landed),
             |reply, view, cx| match reply {
                 Ok(_) => view.uploads.update(cx, Uploads::close),
                 Err(error) => view.error = Some(error.message),
@@ -264,9 +259,11 @@ fn uploaded(
     tabs: &Entity<TabsStore>,
     cx: &mut App,
 ) {
-    committed::announce_by(by, connection_id, container, cx);
     let bucket = container.split('/').next().unwrap_or(container);
     let path = format!("{bucket}/object:{}", encode_component(key));
+    // An upload may overwrite an object a tab already shows.
+    let (at, object) = (connection_id.to_owned(), vec![path.clone()]);
+    committed::changed(by, at, object, None, cx);
     crate::view::open_tab(
         tabs,
         crate::keyvalue::KIND.to_owned(),

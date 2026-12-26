@@ -21,6 +21,7 @@ use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{format, studio};
 use kira_query::client;
 use kira_studio::Connections;
+use kira_studio::committed;
 use kira_studio::data::Read;
 use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, StreamPage};
@@ -142,6 +143,11 @@ impl StreamView {
                 }
             }),
             cx.observe(&visibility_input, |view, _, cx| view.visibility_typed(cx)),
+            committed::observe(
+                cx,
+                |view: &Self| (&view.connection_id, &view.path),
+                Self::committed_elsewhere,
+            ),
         ]);
         let saved = tab.state.get("columnWidths").and_then(Json::as_object);
         let widths = saved

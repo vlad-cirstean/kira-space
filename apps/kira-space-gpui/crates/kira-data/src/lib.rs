@@ -7,7 +7,6 @@ use serde as _;
 mod browse;
 mod calendar;
 mod celleditor;
-mod committed;
 pub mod console;
 mod definition;
 mod dirty;

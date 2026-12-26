@@ -1,10 +1,7 @@
 //! Adding, replacing and deleting documents. A write goes to the server at once.
 
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, App, Context, Entity, EntityId, SharedString, Subscription, Window, div, px,
-};
-use kira_core::behaviour::action::AsyncAction;
+use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
 use kira_core::behaviour::answer::answered_in;
 use kira_core::dialogs::confirm::Question;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
@@ -13,6 +10,7 @@ use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::beautify::{self, Mode};
+use kira_studio::committed;
 use kira_studio::data::{self, Scope};
 use kira_studio::document;
 use kira_studio::engine::EngineError;
@@ -26,10 +24,10 @@ use kira_ui::{column, row};
 use kira_wire::model::MutationRowOp;
 
 use crate::celleditor::reason;
+use crate::dirty;
 use crate::documents::DocumentView;
 use crate::paged::PageHost as _;
 use crate::view::{self, detail, row_values, say, say_with};
-use crate::{committed, dirty};
 
 const NEW_DOCUMENT: &str = "{\n  \n}";
 pub(super) const EDITOR_HEIGHT: f32 = kira_ui::scale::DOCUMENT_BODY_H;
@@ -217,8 +215,10 @@ impl DocumentView {
     ) {
         let (tab_id, at) = (self.tab_id.clone(), self.connection_id.clone());
         let (target, sent) = (self.path.clone(), op.clone());
+        let by = cx.entity_id();
         let send = move |cx: &mut Context<Self>| {
-            data::mutate(&tab_id, &at, &target, std::slice::from_ref(&sent), cx)
+            let (ops, scope) = (std::slice::from_ref(&sent), Some(Scope::Pages));
+            committed::mutate(by, &tab_id, &at, &target, ops, scope, cx)
         };
         let answered = move |view: &mut Self,
                              reply: Result<i64, EngineError>,
@@ -227,15 +227,9 @@ impl DocumentView {
             Ok(_) => view.written(closes, cx),
             Err(error) => view.write_failed(error, op, closes, window, cx),
         };
-        let (connection_id, path) = (self.connection_id.clone(), self.path.clone());
-        let gone = move |by: EntityId, cx: &mut App| {
-            let target = path.clone();
-            committed::announce_dropped(by, connection_id, &path, Some(Scope::Pages), target, cx);
-        };
         // Only a save holds the button: each confirmed delete goes out on its own.
         if closes.is_none() {
-            let reply = view::outliving(send(cx), cx, gone);
-            answered_in(reply, window, cx, move |view, reply, window, cx| {
+            answered_in(send(cx), window, cx, move |view, reply, window, cx| {
                 // `Err` only when the app is on its way out.
                 if let Ok(reply) = reply {
                     answered(view, reply, window, cx);
@@ -244,8 +238,13 @@ impl DocumentView {
             .detach();
             return;
         }
-        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
-        view::write_in(&mut self.saving, saving, send, gone, window, cx, answered);
+        self.saving.run_in(
+            window,
+            cx,
+            |view: &mut Self| &mut view.saving,
+            send,
+            move |reply, view, window, cx| answered(view, reply, window, cx),
+        );
     }
 
     fn written(&mut self, closes: Option<bool>, cx: &mut Context<Self>) {
@@ -258,10 +257,7 @@ impl DocumentView {
             // The cached page would answer the read, so it must be gone first.
             let dropped = dropped.await;
             this.update(cx, |view, cx| match dropped {
-                Ok(_) => {
-                    view.load(Move::to(view.page_index, view.page_size), cx);
-                    committed::announce(&view.connection_id, &view.path, cx);
-                }
+                Ok(_) => view.load(Move::to(view.page_index, view.page_size), cx),
                 Err(error) => view.action_error = Some(error.message),
             })
             .ok();

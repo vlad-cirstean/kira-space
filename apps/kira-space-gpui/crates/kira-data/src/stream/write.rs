@@ -5,13 +5,14 @@ use gpui::{
     AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::primary_button;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::committed;
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_ui::Space;
@@ -25,7 +26,7 @@ use kira_wire::model::MutationRowOp;
 
 use super::StreamView;
 use crate::paged::PageHost as _;
-use crate::view::{row_values, say, say_with};
+use crate::view::{self, row_values, say, say_with};
 
 const HEADERS_EXAMPLE: &str = r#"{"source": "manual"}"#;
 
@@ -56,13 +57,8 @@ impl StreamView {
         let example = say(studio::STREAM_COMPOSE_BODY_PLACEHOLDER, cx);
         let body = cx.new(|cx| TextareaState::new(window, cx).placeholder(example));
         let headers = cx.new(|cx| TextareaState::new(window, cx).placeholder(HEADERS_EXAMPLE));
-        let mut subscriptions = vec![cx.subscribe(&body, |_, _, _: &InputEvent, cx| cx.notify())];
+        let subscriptions = vec![cx.subscribe(&body, |_, _, _: &InputEvent, cx| cx.notify())];
         if let Some(key) = &key {
-            subscriptions.push(cx.subscribe_in(key, window, |view, _, event, _, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    view.send(cx);
-                }
-            }));
             key.update(cx, |key, cx| key.focus(window, cx));
         } else {
             body.update(cx, |body, cx| body.focus(window, cx));
@@ -114,16 +110,22 @@ impl StreamView {
             values: Some(RowValues(values.into_iter().collect())),
             ..MutationRowOp::default()
         };
+        // The form may be closed and opened again before the answer.
+        let form = compose.body.entity_id();
         self.commit(
             op,
             |view| &mut view.writing,
             cx,
-            |view, sent, _| match sent {
-                Ok(()) => view.compose = None,
-                Err(error) => {
-                    if let Some(compose) = &mut view.compose {
-                        compose.error = Some(error.message);
-                    }
+            move |view, sent, _| {
+                let same = view
+                    .compose
+                    .as_ref()
+                    .is_some_and(|c| c.body.entity_id() == form);
+                match (sent, &mut view.compose) {
+                    (Ok(()), _) if same => view.compose = None,
+                    (Err(error), Some(compose)) if same => compose.error = Some(error.message),
+                    (Ok(()), _) => {}
+                    (Err(error), _) => view.action_error = Some(error.message),
                 }
             },
         );
@@ -139,17 +141,17 @@ impl StreamView {
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Context<Self>) + 'static,
     ) {
         let (tab_id, connection_id) = (self.tab_id.clone(), self.connection_id.clone());
-        let path = self.path.clone();
+        let (path, by) = (self.path.clone(), cx.entity_id());
         select(self).run(
             cx,
             select,
             |cx| {
-                let reply = data::mutate(&tab_id, &connection_id, &path, &[op], cx);
-                held(cx, async move { Ok(reply.await.map(drop)) }, |_, _| {})
+                let ops = std::slice::from_ref(&op);
+                committed::mutate(by, &tab_id, &connection_id, &path, ops, None, cx)
             },
             move |reply, view, cx| {
                 let landed = reply.is_ok();
-                then(view, reply, cx);
+                then(view, reply.map(drop), cx);
                 if landed {
                     view.after_write(cx);
                 }
@@ -165,6 +167,20 @@ impl StreamView {
         }
         data::invalidate(&self.connection_id, &self.path, None, cx).detach();
         self.drop_page();
+    }
+
+    /// Another view wrote to this topic or queue. A queue drops what it showed and never polls; a
+    /// poll still out is left to answer, as its messages are hidden from the queue either way.
+    pub(super) fn committed_elsewhere(&mut self, cx: &mut Context<Self>) {
+        let due = if self.batch() {
+            self.state.op_id.is_none()
+        } else {
+            self.shown.is_some() && view::connected(&self.connection_id, cx)
+        };
+        if due {
+            self.after_write(cx);
+            cx.notify();
+        }
     }
 
     /// The message a delete would remove.

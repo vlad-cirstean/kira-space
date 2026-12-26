@@ -35,7 +35,7 @@ use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
-use kira_studio::data;
+use kira_studio::committed;
 use kira_studio::glossary::node_icon;
 use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
@@ -56,7 +56,6 @@ use kira_wire::bridge::{
 use kira_wire::model::{MutationRowOp, TabRecord, TreeNode};
 use serde_json::json;
 
-use crate::committed;
 use crate::keyvalue::{Host, KeyValuePane};
 use crate::view::{self, patch_tab, say};
 
@@ -523,9 +522,11 @@ impl BrowseView {
             ..MutationRowOp::default()
         };
         let ops = std::slice::from_ref(&op);
-        let reply = data::mutate(&self.tab_id, &self.connection_id, path, ops, cx);
+        let (by, tab_id, at) = (cx.entity_id(), &self.tab_id, &self.connection_id);
+        let reply = committed::mutate(by, tab_id, at, path, ops, None, cx);
         cx.spawn(async move |this, cx| {
-            let reply = reply.await;
+            // `Err` only when the app is on its way out.
+            let Ok(reply) = reply.await else { return };
             this.update(cx, |view, cx| match reply {
                 Ok(_) => view.load(true, cx),
                 Err(error) => {
