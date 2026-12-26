@@ -27,7 +27,7 @@ use kira_wire::bridge::*;
 use kira_wire::proof::{Detail, StepDetail, ViewState};
 
 use super::super::saved::{self, ViewStates};
-use super::super::step::{self, StepView};
+use super::super::step::{self, DocsOpen, StepView};
 use super::frame::{Dock, Inks, Query, Shot, Step, Tab};
 use super::{encode, frame};
 use crate::celleditor::{Selected, auto_label};
@@ -86,6 +86,8 @@ struct Job {
     svg: SvgRenderer,
     /// The cell the dock of the tab on screen holds.
     cell: Option<(Selected, SharedString)>,
+    /// What the tab on screen has closed.
+    docs: Option<DocsOpen>,
 }
 
 impl ShotRun {
@@ -162,6 +164,7 @@ impl ShotRun {
     }
 
     pub(super) fn dismiss(&mut self, cx: &mut Context<Self>) {
+        self.hide.cancel();
         self.outcome = None;
         cx.notify();
     }
@@ -184,6 +187,7 @@ impl ShotRun {
     }
 
     fn fail(&mut self, why: String, cx: &mut Context<Self>) {
+        self.hide.cancel();
         announce(why.clone(), cx);
         self.outcome = Some(Outcome::Failed(why));
         cx.notify();
@@ -204,15 +208,17 @@ impl ShotRun {
             self.fail(why, cx);
             return;
         }
-        let (_, cell) = source.view.update(cx, |view, cx| view.settle(cx));
+        let (cell, docs) = source.view.update(cx, |view, cx| view.settle(cx));
         let job = Job {
             source,
             scale: window.scale_factor(),
             system: cx.text_system().clone(),
             svg: cx.svg_renderer(),
             cell,
+            docs,
         };
         self.running = true;
+        self.hide.cancel();
         self.outcome = None;
         cx.notify();
         // Detached: a window closed mid-run still drops what it opened in the backend.
@@ -406,6 +412,9 @@ async fn shoot(job: &Job, index: usize, cx: &mut AsyncApp) -> Result<Vec<u8>, St
             Ok(step) => Ok(Step {
                 query: query(&step, &saved, cx),
                 dock: dock(job, &step, &saved, cx),
+                docs: (step.ordinal == job.source.active)
+                    .then(|| job.docs.clone())
+                    .flatten(),
                 detail: step,
                 saved,
             }),

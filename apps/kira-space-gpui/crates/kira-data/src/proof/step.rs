@@ -8,6 +8,7 @@ use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, roving};
 use kira_ui::scale::{PROOF_QUERY_LINE, PROOF_QUERY_MAX_H};
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -47,6 +48,13 @@ use crate::result_grid;
 use crate::view::say;
 
 type Entries = Rc<Vec<(String, String)>>;
+
+/// What a document tab differs in from all open, documents by id and fields by row.
+#[derive(Clone, Default)]
+pub(super) struct DocsOpen {
+    pub(super) closed: HashSet<String>,
+    pub(super) folded: HashMap<usize, HashSet<String>>,
+}
 
 enum Body {
     Grid(Entity<GridView>, Rc<TabularPage>),
@@ -165,17 +173,22 @@ impl StepView {
         }
     }
 
-    /// Writes a view still waiting to rest, and gives the cell the dock shows.
+    /// Writes a view still waiting to rest, and gives what a picture of this tab takes from it:
+    /// the cell the dock shows and what its documents have closed.
     pub(super) fn settle(
         &mut self,
         cx: &mut Context<Self>,
-    ) -> (i64, Option<(Selected, SharedString)>) {
+    ) -> (Option<(Selected, SharedString)>, Option<DocsOpen>) {
         self.saver.write(cx);
         let words = self.panel.read(cx).format_words(cx);
-        (
-            self.args.ordinal,
-            self.cell.clone().map(|cell| (cell, words)),
-        )
+        let docs = match &self.body {
+            Some(Body::Documents(_, list)) => Some(DocsOpen {
+                closed: list.toggled.clone(),
+                folded: list.opened.clone(),
+            }),
+            _ => None,
+        };
+        (self.cell.clone().map(|cell| (cell, words)), docs)
     }
 
     fn read(args: ProofStepArgs, cx: &mut Context<Self>) {
