@@ -22,6 +22,11 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 
 ## B. Ready for a writer
 
+Owner, 2026-12-26, unsaved files at quit: "use that hook no need for a confirm dialog". Keep drafts of unsaved file
+edits in app data (written while typing, flushed by GPUI `on_app_quit`, 200 ms limit), restore them on reopen, never
+write the real files. Then remove `hold_terminate` (`kira-app/src/macos.rs`) and the quit-time discard prompt. Closing
+a single tab or window keeps its prompt. Needs a plan first.
+
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
