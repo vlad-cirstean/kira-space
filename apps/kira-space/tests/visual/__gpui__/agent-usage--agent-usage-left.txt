@@ -1,0 +1,18 @@
+"(root)" {"box":[0,0,172,18],"bg":"#131315"}
+  "status-environment" {"box":[0,0,26,18],"bg":"#131315"}
+    "icon" {"attrs":{"data-icon":"server-environment"},"box":[7,3,12,12],"bg":"#131315","ink":"#a1a1aa"}
+  "agent-usage-lead-divider" {"box":[32,2,1,14],"bg":"#515156~","painted":true}
+    "toolbar-separator" {"box":[32,2,1,14],"bg":"#707077~","painted":true}
+  "agent-usage-status" {"box":[39,0,133,18],"bg":"#131315"}
+    "icon" {"attrs":{"data-icon":"dashboard"},"box":[46,3,12,12],"bg":"#131315","ink":"#a1a1aa"}
+    "agent-usage-text" {"box":[62,0.5,103,16.5],"bg":"#131315"}
+      "agent-usage-window" {"box":[62,0.5,45,16.5],"bg":"#131315"}
+        "agent-usage-label" {"box":[62,0.5,14,16.5],"bg":"#131315"}
+          text "5h" {"x":62,"right":75.19,"cy":8.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+        "agent-usage-value" {"box":[82,0.5,25,16.5],"bg":"#131315"}
+          text "85%" {"x":82,"right":106.29,"cy":8.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+      "agent-usage-window" {"box":[123,0.5,42,16.5],"bg":"#131315"}
+        "agent-usage-label" {"box":[123,0.5,13,16.5],"bg":"#131315"}
+          text "7d" {"x":123,"right":135.4,"cy":8.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+        "agent-usage-value" {"box":[142,0.5,23,16.5],"bg":"#131315"}
+          text "41%" {"x":142,"right":164.17,"cy":8.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}

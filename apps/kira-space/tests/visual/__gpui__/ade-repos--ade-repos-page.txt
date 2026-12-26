@@ -1,0 +1,93 @@
+"(root)" {"box":[0,0,1388,722],"bg":"#131315","painted":true}
+  "ade-repos-nav" {"box":[0,0,300,722],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+    "ade-repos-nav-title" {"box":[6,8.5,79,16.5],"bg":"#1b1b1e"}
+      text "REPOSITORIES" {"x":6,"right":84.5,"cy":16.75,"runs":[[0,12,"#a1a1aa",11,500,"ui"]]}
+    "ade-repos-import" {"box":[139,6,155,22],"bg":"#1b1b1e"}
+      text "Import repository…" {"x":171,"right":280.32,"cy":17,"runs":[[0,18,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"repo"},"box":[152,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "ade-repos-repos" {"box":[4,40,292,611],"bg":"#1b1b1e"}
+      "ade-repos-repo" {"box":[4,40,292,28],"bg":"#0a223e","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]},"radius":[4,4,4,4]}
+        text "web-app" {"x":10,"right":60.9,"cy":54,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
+      "ade-repos-repo" {"box":[4,68,292,28],"bg":"#071f3a","painted":true}
+        text "api" {"x":10,"right":26.99,"cy":82,"runs":[[0,3,"#d4d4d8",12,400,"ui"]]}
+        "ade-repos-repo-problem" {"box":[260,78,8,8],"bg":"#e66e68","painted":true,"radius":[4,4,4,4]}
+        "icon" {"attrs":{"data-icon":"eye-closed"},"box":[274,74,16,16],"bg":"#071f3a","ink":"#d4d4d8"}
+    "ade-repos-tab-folders" {"box":[4,663,118,26],"bg":"#1b1b1e"}
+      text "Scan folders" {"x":36,"right":108.1,"cy":676,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"folder"},"box":[17,669.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "ade-repos-tab-files" {"box":[4,690,126,26],"bg":"#1b1b1e"}
+      text "Other settings" {"x":36,"right":116.89,"cy":703,"runs":[[0,14,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"file"},"box":[17,696.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "ade-repos-section" {"box":[302,0,1086,722],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+    "ade-repos-section-title" {"box":[308,8.5,269,16.5],"bg":"#1b1b1e"}
+      text "ACME-CUSTOMER-DASHBOARD-WEB-FRONTEND" {"x":308,"right":576.9,"cy":16.75,"runs":[[0,36,"#a1a1aa",11,500,"ui"]]}
+    "ade-repos-scroll" {"box":[302,34,1086,688],"bg":"#1b1b1e"}
+      "ade-repos-detail" {"box":[302,34,1086,1103],"cut":[302,34,1086,688],"bg":"#1b1b1e"}
+        "ade-repos-repo-head" {"box":[302,34,1086,32],"bg":"#071f3a","painted":true}
+          text "/tmp/" {"x":326,"right":356.43,"cy":50,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"repo"},"box":[306,42,16,16],"bg":"#071f3a","ink":"#d4d4d8"}
+          "ade-repos-selected" {"box":[357,41,239,18],"bg":"#071f3a"}
+            text "acme-customer-dashboard-web-frontend" {"x":357,"right":595.83,"cy":50,"runs":[[0,36,"#d4d4d8",12,400,"ui"]]}
+          "ade-repos-repo-source" {"box":[600,41,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "acme" {"x":604,"right":632.51,"cy":49.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+          "ade-repos-repo-hide" {"box":[1324,36,28,28],"bg":"#071f3a"}
+            "icon" {"attrs":{"data-icon":"eye-closed"},"box":[1331.5,43.5,13,13],"bg":"#071f3a","ink":"#a1a1aa"}
+          "ade-repos-repo-remove" {"box":[1356,36,28,28],"bg":"#071f3a"}
+            "icon" {"attrs":{"data-icon":"close"},"box":[1363.5,43.5,13,13],"bg":"#071f3a","ink":"#a1a1aa"}
+        "repo-config" {"box":[314,78,1062,118],"bg":"#1b1b1e"}
+          text "Colour" {"x":314,"right":351.68,"cy":87,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+          text "Repository" {"x":314,"right":374.78,"cy":143,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+          text "Path" {"x":314,"right":339.42,"cy":165,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+          text "Source" {"x":314,"right":354.16,"cy":187,"runs":[[0,6,"#a1a1aa",12,400,"ui"]]}
+          "repo-color" {"box":[314,102,1062,16],"bg":"#1b1b1e"}
+            "color-none" {"box":[314,102,16,16],"bg":"#1b1b1e","borders":{"top":[1.5,"#a1a1aa"],"right":[1.5,"#a1a1aa"],"bottom":[1.5,"#a1a1aa"],"left":[1.5,"#a1a1aa"]},"radius":[8,8,8,8]}
+            "color-red" {"box":[334,102,16,16],"bg":"#3e1818","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-orange" {"box":[354,102,16,16],"bg":"#3b1d04","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-amber" {"box":[374,102,16,16],"bg":"#271c02","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-lime" {"box":[394,102,16,16],"bg":"#232600","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-green" {"box":[414,102,16,16],"bg":"#092a11","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-teal" {"box":[434,102,16,16],"bg":"#012926","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-sky" {"box":[454,102,16,16],"bg":"#002835","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-blue" {"box":[474,102,16,16],"bg":"#071f3a","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-violet" {"box":[494,102,16,16],"bg":"#271d3f","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-magenta" {"box":[514,102,16,16],"bg":"#311125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+            "color-grey" {"box":[534,102,16,16],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[8,8,8,8]}
+          "repo-full" {"box":[386,134,260,18],"bg":"#1b1b1e"}
+            text "acme-customer-dashboard-web-frontend" {"x":386,"right":645.2,"cy":143,"runs":[[0,36,"#d4d4d8",12,400,"data"]]}
+          "repo-path" {"box":[386,156,346,18],"bg":"#1b1b1e"}
+            text "~/code/acme/acme-customer-dashboard-web-frontend" {"x":386,"right":731.6,"cy":165,"runs":[[0,48,"#d4d4d8",12,400,"data"]]}
+          "repo-source" {"box":[386,178,318,18],"bg":"#1b1b1e"}
+            text "Imported from ~/code/acme · Used by tasks on the plan" {"x":386,"right":703.34,"cy":187,"runs":[[0,53,"#d4d4d8",12,400,"ui"]]}
+        "repo-file" {"box":[314,212,896,913],"cut":[314,212,896,510],"bg":"#1b1b1e"}
+          "repo-file-tabs" {"box":[314,212,896,22],"bg":"#1b1b1e"}
+            "repo-file-tab-form" {"box":[314,212,46,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+              text "Form" {"x":322,"right":351.34,"cy":223,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
+            "repo-file-tab-yaml" {"box":[362,212,50,22],"bg":"#1b1b1e"}
+              text "YAML" {"x":370,"right":403.7,"cy":223,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+          "repo-config-form" {"box":[314,246,896,841],"cut":[314,246,896,476],"bg":"#1b1b1e"}
+            text "REPOSITORY" {"x":314,"right":382.6,"cy":258.25,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
+            text "WORKTREES" {"x":314,"right":382.18,"cy":357.25,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
+            text "BRANCHES" {"x":314,"right":374.03,"cy":728.75,"cut":[314,720.5,60.03,1.5],"runs":[[0,8,"#8e8e97",11,400,"ui"]]}
+            "field" {"box":[314,266.5,896,62.5],"bg":"#1b1b1e"}
+              text "Nickname" {"x":314,"right":371.47,"cy":272.5,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+              text "Shown everywhere instead of the repository name." {"x":314,"right":579.11,"cy":320.75,"runs":[[0,48,"#8e8e97",11,400,"ui"]]}
+              "repo-nick" {"box":[314,282.5,224,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "field" {"box":[314,365.5,896,198.5],"bg":"#1b1b1e"}
+              text "Prepare worktree" {"x":314,"right":413.3,"cy":371.5,"runs":[[0,16,"#a1a1aa",12,500,"ui"]]}
+              text "Setup script. Runs in the root of every new worktree of this repository, before any agent starts, for example pnpm install. A non-zero exit marks setup as failed." {"x":314,"right":1155.25,"cy":555.75,"runs":[[0,162,"#8e8e97",11,400,"ui"]]}
+              "repo-prepare-mode" {"box":[314,381.5,128,26],"bg":"#1b1b1e"}
+                "repo-prepare-mode-command" {"box":[314,381.5,77,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+                  text "Command" {"x":323,"right":381.82,"cy":394.5,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+                "repo-prepare-mode-run" {"box":[391,381.5,51,26],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+                  text "Script" {"x":399,"right":433,"cy":394.5,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+              "repo-prepare" {"box":[314,415.5,896,128],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "field" {"box":[314,580,896,42],"bg":"#1b1b1e"}
+              text "Timeout" {"x":314,"right":361.12,"cy":586,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+              "repo-timeout" {"box":[314,596,96,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "field" {"box":[314,638,896,62.5],"bg":"#1b1b1e"}
+              text "Worktree base path" {"x":314,"right":426.73,"cy":644,"runs":[[0,18,"#a1a1aa",12,500,"ui"]]}
+              text "Pre-fills the path in the Git module’s new worktree dialog. Task worktrees always go to ~/kira-space-wts." {"x":314,"right":858.13,"cy":692.25,"runs":[[0,105,"#8e8e97",11,400,"ui"]]}
+              "repo-base-path" {"box":[314,654,809,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                text "Default location" {"x":323,"right":438.2,"cy":667,"runs":[[0,16,"#a1a1aa",12,400,"data"]]}
+              "repo-base-path-choose" {"box":[1129,654,81,26],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                text "Choose…" {"x":1142,"right":1196.95,"cy":667,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}

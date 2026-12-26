@@ -1,0 +1,54 @@
+"(root)" {"box":[0,0,600,373.5],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  text "Kira stopped while these were running. Nothing starts until you confirm." {"x":13,"right":385.66,"cy":38.75,"runs":[[0,72,"#a1a1aa",11,400,"ui"]]}
+  "restore-dialog-title" {"box":[13,9,540,19.5],"bg":"#141416"}
+    text "Restore what was running" {"x":13,"right":172.19,"cy":18.75,"runs":[[0,24,"#d4d4d8",13,400,"ui"]]}
+  "restore-close" {"box":[559,14,28,28],"bg":"#141416","borders":{"top":[1,"#a1a1aa"],"right":[1,"#a1a1aa"],"bottom":[1,"#a1a1aa"],"left":[1,"#a1a1aa"]},"radius":[4,4,4,4]}
+    "icon" {"attrs":{"data-icon":"close"},"box":[566.5,21.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,55,598,275.5],"bg":"#141416"}
+    "restore-selection" {"box":[13,70,78,16.5],"bg":"#141416"}
+      text "3 of 3 selected" {"x":13,"right":90.76,"cy":78.25,"runs":[[0,15,"#a1a1aa",11,400,"ui"]]}
+    "restore-select-all" {"box":[375,67,97,22],"bg":"#141416","opacity":0.5}
+      text "Select all" {"x":407,"right":458.94,"cy":78,"runs":[[0,10,"#5b5b60~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"check-all"},"box":[388,71.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+    "restore-select-none" {"box":[474,67,113,22],"bg":"#141416"}
+      text "Select none" {"x":506,"right":573.82,"cy":78,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"clear-all"},"box":[487,71.5,13,13],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-group" {"box":[13,101,574,70.5],"bg":"#141416"}
+      text "SCRIPTS" {"x":19,"right":65.31,"cy":110.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+      "restore-row" {"box":[13,119,574,52.5],"bg":"#141416"}
+        text "/home/test/.kira-space/automations/plain" {"x":63,"right":327,"cy":155.25,"runs":[[0,40,"#a1a1aa",11,400,"data"]]}
+        "restore-row-toggle" {"box":[25,129,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[47,130,28,12],"bg":"#141416"}
+          text "plain" {"x":47,"right":74.5,"cy":136,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+        "icon" {"attrs":{"data-icon":"folder"},"box":[47,149.5,12,12],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-group" {"box":[13,183.5,574,135],"bg":"#141416"}
+      text "AGENTS" {"x":19,"right":63.48,"cy":192.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
+      "restore-row" {"box":[13,201.5,574,58.5],"bg":"#141416"}
+        text "Resume" {"x":533,"right":574.69,"cy":218.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "restore-row-toggle" {"box":[25,211.5,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[47,212.5,61,12],"bg":"#141416"}
+          text "Busy work" {"x":47,"right":107.2,"cy":218.5,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
+        "restore-badge" {"box":[114,209.5,45,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Claude" {"x":118,"right":154.53,"cy":218.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "restore-badge" {"box":[165,209.5,78,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "feat/api-busy" {"x":169,"right":238.87,"cy":218.75,"runs":[[0,13,"#a1a1aa",11,400,"ui"]]}
+        "restore-badge" {"box":[249,209.5,76,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Was working" {"x":253,"right":320.02,"cy":218.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+        "restore-option-toggle" {"box":[47,237,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[69,235.5,47,16.5],"bg":"#141416"}
+          text "Continue" {"x":69,"right":115.81,"cy":243.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+      "restore-row" {"box":[13,260,574,58.5],"bg":"#141416"}
+        text "Resume" {"x":533,"right":574.69,"cy":277.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "restore-row-toggle" {"box":[25,270,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[47,271,53,12],"bg":"#141416"}
+          text "Idle work" {"x":47,"right":99.49,"cy":277,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
+        "restore-badge" {"box":[106,268,45,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Claude" {"x":110,"right":146.53,"cy":277.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "restore-badge" {"box":[157,268,72,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "feat/api-idle" {"x":161,"right":224.12,"cy":277.25,"runs":[[0,13,"#a1a1aa",11,400,"ui"]]}
+        "restore-option-toggle" {"box":[47,295.5,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[69,294,47,16.5],"bg":"#141416"}
+          text "Continue" {"x":69,"right":115.81,"cy":302.25,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+  "dialog-footer" {"box":[1,330.5,598,42],"bg":"#141416"}
+    "restore-submit" {"box":[506,338.5,81,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Restore 3" {"x":519,"right":573.52,"cy":351.5,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}

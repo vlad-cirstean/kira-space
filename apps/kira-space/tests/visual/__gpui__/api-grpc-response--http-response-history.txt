@@ -1,0 +1,49 @@
+"(root)" {"box":[0,0,1162,499],"bg":"#1b1b1e"}
+  "response-status-row" {"box":[0,0,1162,34],"bg":"#1b1b1e"}
+    "http-response-pane-toggle" {"box":[938,6,216,22],"bg":"#1b1b1e"}
+      "http-response-pane-body" {"box":[938,6,46,22],"bg":"#1b1b1e"}
+        text "Body" {"x":946,"right":975.53,"cy":17,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+      "http-response-pane-headers" {"box":[986,6,65,22],"bg":"#1b1b1e"}
+        text "Headers" {"x":994,"right":1042.49,"cy":17,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+      "http-response-pane-history" {"box":[1053,6,58,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "History" {"x":1061,"right":1102.37,"cy":17,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+      "http-response-pane-raw" {"box":[1113,6,41,22],"bg":"#1b1b1e"}
+        text "Raw" {"x":1121,"right":1145.48,"cy":17,"runs":[[0,3,"#a1a1aa",12,500,"ui"]]}
+  "http-history-list" {"box":[0,34,1162,465],"bg":"#1b1b1e"}
+    text "2 responses" {"x":8,"right":71.84,"cy":50.75,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
+    "http-history-compare" {"box":[931,40,98,22],"bg":"#1b1b1e","opacity":0.5}
+      text "Compare" {"x":963,"right":1015.52,"cy":51,"runs":[[0,7,"#5e5e64~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"diff"},"box":[944,44.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}
+    "http-history-clear" {"box":[1035,40,119,22],"bg":"#1b1b1e"}
+      text "Clear history" {"x":1067,"right":1140.29,"cy":51,"runs":[[0,13,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"clear-all"},"box":[1048,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "http-history-filter-group" {"box":[0,68,1162,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      "input-group-addon" {"box":[9,72.5,21,13],"bg":"#27272c"}
+        "icon" {"attrs":{"data-icon":"search"},"box":[17,72.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+      "http-history-filter" {"box":[34,68,1119,22],"bg":"#27272c"}
+        text "Filter history" {"x":43,"right":113.56,"cy":79,"runs":[[0,14,"#a1a1aa",12,400,"ui"]]}
+    "http-history-row" {"box":[0,90,1162,48.5],"bg":"#1b1b1e"}
+      text "50ms" {"x":216,"right":245.07,"cy":104.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+      text "36 B" {"x":250,"right":273.91,"cy":104.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+      text "https://api.example.com/orders/1" {"x":18,"right":189.35,"cy":126.25,"runs":[[0,32,"#8e8e97",11,400,"ui"]]}
+      "http-history-checkbox" {"box":[0,94,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+      "relative-time" {"box":[18,96.5,64,16.5],"bg":"#1b1b1e"}
+        text "2y ago" {"x":18,"right":53.5,"cy":104.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+      "badge" {"box":[86,96,28,18],"bg":"#1b1b1e"}
+        text "GET" {"x":90,"right":109.8,"cy":104.75,"runs":[[0,3,"#81a9d2",11,400,"data"]]}
+      "http-history-status-chip" {"box":[118,96,94,18],"bg":"#392729~","painted":true,"radius":[4,4,4,4]}
+        text "404 Not Found" {"x":122,"right":207.8,"cy":104.75,"runs":[[0,13,"#e66e68",11,400,"data"]]}
+      "http-history-delete" {"box":[1134,94,22,22],"bg":"#1b1b1e"}
+        "icon" {"attrs":{"data-icon":"trash"},"box":[1138.5,98.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "http-history-row" {"box":[0,138.5,1162,30],"bg":"#1b1b1e"}
+      text "50ms" {"x":170,"right":199.07,"cy":153.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+      text "36 B" {"x":204,"right":227.91,"cy":153.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+      "http-history-checkbox" {"box":[0,142.5,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+      "relative-time" {"box":[18,145,64,16.5],"bg":"#1b1b1e"}
+        text "2y ago" {"x":18,"right":53.5,"cy":153.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+      "badge" {"box":[86,144.5,28,18],"bg":"#1b1b1e"}
+        text "GET" {"x":90,"right":109.8,"cy":153.25,"runs":[[0,3,"#81a9d2",11,400,"data"]]}
+      "http-history-status-chip" {"box":[118,144.5,48,18],"bg":"#24332e~","painted":true,"radius":[4,4,4,4]}
+        text "200 OK" {"x":122,"right":161.6,"cy":153.25,"runs":[[0,6,"#57bc8a",11,400,"data"]]}
+      "http-history-delete" {"box":[1134,142.5,22,22],"bg":"#1b1b1e"}
+        "icon" {"attrs":{"data-icon":"trash"},"box":[1138.5,147,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}

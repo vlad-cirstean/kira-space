@@ -1,0 +1,7 @@
+"(root)" {"box":[0,0,988,38],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
+  "ade-task-band" {"box":[0,0,988,38],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
+    "host-badge" {"box":[18,12,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      "host-badge-panel" {"box":[18,12,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Local" {"x":22,"right":50.05,"cy":20.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+    "ade-panel-title" {"box":[61,8,915,26],"bg":"#232600"}
+      text "Usage alerts by email" {"x":70,"right":193.08,"cy":21,"runs":[[0,21,"#d4d4d8",12,500,"ui"]]}

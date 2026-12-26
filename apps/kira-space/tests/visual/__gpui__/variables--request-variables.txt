@@ -1,0 +1,31 @@
+"(root)" {"box":[0,0,480,184],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  text "Variables in this request" {"x":13,"right":148.74,"cy":18,"runs":[[0,25,"#d4d4d8",12,400,"ui"]]}
+  text "Resolved with No environment" {"x":308,"right":466.3,"cy":17.75,"runs":[[0,28,"#a1a1aa",11,400,"ui"]]}
+  text "Click a value to edit it in its file." {"x":13,"right":173.36,"cy":165.75,"runs":[[0,37,"#8e8e97",11,400,"ui"]]}
+  "request-var-missing_key" {"box":[1,38,478,36],"bg":"#212125"}
+    text "missing_key" {"x":13,"right":92.2,"cy":56,"runs":[[0,11,"#d5b449",12,400,"data"]]}
+    "request-var-fix-input" {"box":[161,45,128,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#a1a1aa"],"right":[1,"#a1a1aa"],"bottom":[1,"#a1a1aa"],"left":[1,"#a1a1aa"]},"radius":[4,4,4,4]}
+      text "Value in Orders API" {"x":170,"right":280,"cy":56,"truncated":true,"runs":[[0,19,"#a1a1aa",12,400,"data"]]}
+    "request-var-fix-add" {"box":[293,45,148,22],"bg":"#212125","opacity":0.5}
+      text "Add to Orders API" {"x":325,"right":427.72,"cy":56,"runs":[[0,17,"#616168~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"add"},"box":[306,49.5,13,13],"bg":"#212125","opacity":0.5,"ink":"#616168~"}
+    "request-var-fix-target" {"box":[445,45,22,22],"bg":"#212125"}
+      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[449.5,49.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "request-var-base_url" {"box":[1,74,478,36],"bg":"#212125"}
+    text "base_url" {"x":13,"right":70.6,"cy":92,"runs":[[0,8,"#d4d4d8",12,400,"data"]]}
+    text "Orders API" {"x":410,"right":466.13,"cy":91.75,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
+    "request-var-value-base_url" {"box":[161,83,231,18],"bg":"#212125"}
+      text "api.example.com" {"x":161,"right":269,"cy":92,"runs":[[0,15,"#a1a1aa",12,400,"data"]]}
+    "icon" {"attrs":{"data-icon":"library"},"box":[396,86,12,12],"bg":"#212125","ink":"#8e8e97"}
+  "request-var-page_size" {"box":[1,110,478,36],"bg":"#212125"}
+    text "page_size" {"x":13,"right":77.8,"cy":128,"runs":[[0,9,"#d4d4d8",12,400,"data"]]}
+    text "Orders API" {"x":410,"right":466.13,"cy":127.75,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
+    "request-var-value-page_size" {"box":[161,119,231,18],"bg":"#212125"}
+      text "20" {"x":161,"right":175.4,"cy":128,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
+    "icon" {"attrs":{"data-icon":"library"},"box":[396,122,12,12],"bg":"#212125","ink":"#8e8e97"}
+  "request-variables-all" {"box":[283,155,184,22],"bg":"#212125"}
+    text "All variables" {"x":315,"right":384.97,"cy":166,"runs":[[0,13,"#a1a1aa",12,500,"ui"]]}
+    text " " {"x":374.5,"right":375.5,"cy":174.5,"cut":[374.5,165.5,1,1],"runs":[[0,1,"#212125~",12,500,"ui"]]}
+    "icon" {"attrs":{"data-icon":"variable-group"},"box":[296,159.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+    "request-variables-all-shortcut" {"box":[391,158,63,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      text "Ctrl+Alt+E" {"x":395,"right":449.23,"cy":165.75,"runs":[[0,10,"#a1a1aa",11,500,"ui"]]}

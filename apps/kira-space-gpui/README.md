@@ -126,12 +126,12 @@ bun apps/kira-space-gpui/specs/look/compare.ts --baseline      # after a run of 
 
 A run checks the states it draws; the last command also finds a listed state no spec drew, and a
 dump of a state no longer listed. The limits are those above, with no accepted rows. Read each
-rewritten dump beside its GPUI render (`KIRA_LOOK_PICTURES=1`) before committing it. No dump is
-committed yet.
+rewritten dump beside its GPUI render (`KIRA_LOOK_PICTURES=1`) before committing it. The dumps do
+not hold the colour of a code editor's default text or line numbers.
 
 ### Before and after
 
-Until dumps are committed, a change that must not alter a look is checked between two GPUI runs:
+To compare two GPUI runs without the committed dumps:
 
 ```sh
 export KIRA_LOOK=$PWD/node_modules/.cache/kira-look

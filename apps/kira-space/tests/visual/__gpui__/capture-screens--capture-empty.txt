@@ -1,0 +1,7 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "capture-window" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+    "capture-empty" {"box":[12,12,1416,24.5],"bg":"#131315"}
+      "inline-state" {"box":[12,12,1416,24.5],"bg":"#131315"}
+        text "The clipboard has no text." {"x":18,"right":153.28,"cy":24.25,"runs":[[0,26,"#8e8e97",11,400,"ui"]]}
+    "capture-dismiss" {"box":[1357,922,71,26],"bg":"#131315","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Dismiss" {"x":1370,"right":1414.75,"cy":935,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}

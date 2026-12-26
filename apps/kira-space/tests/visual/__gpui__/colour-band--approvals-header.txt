@@ -1,0 +1,7 @@
+"(root)" {"box":[0,0,898,55.5],"bg":"#012926","painted":true}
+  "approvals-dialog-title" {"box":[12,8,840,19.5],"bg":"#012926"}
+    text "Awaiting your approval" {"x":12,"right":152.1,"cy":17.75,"runs":[[0,22,"#d4d4d8",13,400,"ui"]]}
+  "approvals-position" {"box":[12,29.5,37,18],"bg":"#27272c","painted":true,"radius":[9,9,9,9]}
+    text "1 of 3" {"x":16,"right":44.12,"cy":38.25,"runs":[[0,6,"#d4d4d8",11,400,"ui"]]}
+  "approvals-dialog-close" {"box":[858,13.5,28,28],"bg":"#012926"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[865.5,21,13,13],"bg":"#012926","ink":"#d4d4d8"}

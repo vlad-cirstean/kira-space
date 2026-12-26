@@ -1,0 +1,33 @@
+"(root)" {"box":[0,0,192,195],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "menu-item-open" {"box":[5,5,182,22],"bg":"#212125"}
+    text "Open" {"x":33,"right":63.61,"cy":16,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"folder-opened"},"box":[12.5,9.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+    "menu-item-open-shortcut" {"box":[153,7.5,28,16.5],"bg":"#212125"}
+      text "Enter" {"x":153,"right":180.16,"cy":15.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+  "menu-item-copy-path" {"box":[5,27,182,22],"bg":"#212125"}
+    text "Copy path" {"x":33,"right":91.42,"cy":38,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"copy"},"box":[12.5,31.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-open-terminal" {"box":[5,49,182,22],"bg":"#212125"}
+    text "Open terminal" {"x":33,"right":112.65,"cy":60,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"terminal-bash"},"box":[12.5,53.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-configure" {"box":[5,71,182,22],"bg":"#212125"}
+    text "Configure repository…" {"x":33,"right":159.58,"cy":82,"runs":[[0,21,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"settings-gear"},"box":[12.5,75.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-color" {"box":[5,93,182,22],"bg":"#212125"}
+    text "Colour" {"x":33,"right":70.68,"cy":104,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"symbol-color"},"box":[12.5,97.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+    "icon" {"attrs":{"data-icon":"chevron-right"},"box":[165,96,16,16],"bg":"#212125","ink":"#d4d4d8"}
+  "menu-item-hide" {"box":[5,115,182,22],"bg":"#212125"}
+    text "Hide" {"x":33,"right":59.17,"cy":126,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"eye-closed"},"box":[12.5,119.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-separator" {"box":[1,141,190,1],"bg":"#323237","painted":true}
+  "menu-item-rename" {"box":[5,146,182,22],"bg":"#212125"}
+    text "Rename" {"x":33,"right":78.88,"cy":157,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"edit"},"box":[12.5,150.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+    "menu-item-rename-shortcut" {"box":[167,148.5,14,16.5],"bg":"#212125"}
+      text "F2" {"x":167,"right":180.2,"cy":156.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+  "menu-item-remove" {"box":[5,168,182,22],"bg":"#212125"}
+    text "Remove" {"x":33,"right":78.52,"cy":179,"runs":[[0,6,"#e66e68",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"trash"},"box":[12.5,172.5,13,13],"bg":"#212125","ink":"#e66e68"}
+    "menu-item-remove-shortcut" {"box":[147,170.5,34,16.5],"bg":"#212125"}
+      text "Delete" {"x":147,"right":180.33,"cy":178.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}

@@ -1,0 +1,14 @@
+"(root)" {"box":[0,0,1122,34],"bg":"#002835","painted":true}
+  "kind-icon" {"box":[9.5,10.5,13,13],"bg":"#002835"}
+  "hue-icon-sky" {"box":[30,9,16,16],"bg":"#002835"}
+    "icon" {"attrs":{"data-icon":"table"},"box":[31.5,10.5,13,13],"bg":"#002835","ink":"#39c1ef"}
+  "grid-target" {"box":[52,8,228,18],"bg":"#002835"}
+    text "Orders DB / kira_test / app / order_items" {"x":52,"right":279.33,"cy":17,"runs":[[0,30,"#8e8e97",12,400,"ui"],[30,41,"#d4d4d8",12,400,"ui"]]}
+  "grid-kind-badge" {"box":[286,8,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+    text "Table" {"x":290,"right":318.28,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+  "grid-column-count-badge" {"box":[329,8,63,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+    text "4 columns" {"x":333,"right":387.19,"cy":16.75,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+  "grid-writable-badge" {"box":[398,8,66,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+    text "Read-write" {"x":402,"right":459.29,"cy":16.75,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
+  "grid-pk-chip" {"box":[1073,8,41,18],"bg":"#103a50~","painted":true,"radius":[4,4,4,4]}
+    text "PK id" {"x":1077,"right":1110,"cy":16.75,"runs":[[0,5,"#69a1e8",11,400,"data"]]}

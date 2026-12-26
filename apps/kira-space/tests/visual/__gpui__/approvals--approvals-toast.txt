@@ -1,0 +1,6 @@
+"(root)" {"box":[0,0,274,62],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "approvals-toast-count" {"box":[13,13,178,18],"bg":"#212125"}
+    text "3 things awaiting your approval" {"x":13,"right":190.47,"cy":22,"runs":[[0,31,"#d4d4d8",12,400,"ui"]]}
+  "approvals-toast-expires" {"masked":true}
+  "approvals-toast-review" {"box":[203,18,58,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "Show" {"x":216,"right":247.97,"cy":31,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

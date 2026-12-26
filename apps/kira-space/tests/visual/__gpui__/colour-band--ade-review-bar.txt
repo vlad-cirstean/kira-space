@@ -1,0 +1,25 @@
+"(root)" {"box":[0,0,1400,34],"bg":"#012926","painted":true}
+  "title-drag" {"box":[0,0,1400,34],"bg":"#012926"}
+    "ade-review-header" {"box":[84,0,1310,34],"bg":"#012926"}
+      "window-identity" {"box":[84,8,114,18],"bg":"#012926"}
+        "icon" {"attrs":{"data-icon":"git-compare"},"box":[84,9,16,16],"bg":"#012926","ink":"#a1a1aa"}
+        "window-kind" {"box":[106,8.5,38,16.5],"bg":"#012926"}
+          text "Review" {"x":106,"right":143.18,"cy":16.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "window-title" {"box":[150,8,48,18],"bg":"#012926"}
+          "ade-review-title" {"box":[150,8,48,18],"bg":"#012926"}
+            text "PAY-102" {"x":150,"right":197.52,"cy":17,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+      "window-meta" {"box":[210,6,1100,22],"bg":"#012926"}
+        "ade-review-repo" {"box":[210,8,46,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "cr_web" {"x":214,"right":251.39,"cy":16.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+        "ade-review-branch" {"box":[262,8.5,146,16.5],"bg":"#012926"}
+          text "feat/billing-dashboard" {"x":262,"right":407.2,"cy":16.75,"runs":[[0,22,"#d4d4d8",11,400,"data"]]}
+        "ade-review-base" {"box":[414,8.5,54,16.5],"bg":"#012926"}
+          text "Base main" {"x":414,"right":467.66,"cy":16.75,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+        "ade-review-sync" {"box":[474,6,22,22],"bg":"#012926"}
+          "ade-review-sync-fetch" {"box":[474,6,22,22],"bg":"#012926"}
+            "icon" {"attrs":{"data-icon":"refresh"},"box":[478.5,10.5,13,13],"bg":"#012926","ink":"#a1a1aa"}
+      "window-actions" {"box":[1322,6,72,22],"bg":"#012926"}
+        "ade-review-actions" {"box":[1322,6,72,22],"bg":"#012926"}
+          "ade-review-open-files" {"box":[1322,6,72,22],"bg":"#012926"}
+            text "Files" {"x":1354,"right":1380.63,"cy":17,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"list-tree"},"box":[1335,10.5,13,13],"bg":"#012926","ink":"#a1a1aa"}

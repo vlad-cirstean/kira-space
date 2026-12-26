@@ -1,0 +1,50 @@
+"(root)" {"box":[0,0,600,369],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  text "These were running when Kira Space closed. Nothing starts until you confirm." {"x":13,"right":418.18,"cy":38.75,"runs":[[0,76,"#a1a1aa",11,400,"ui"]]}
+  "restore-dialog-title" {"box":[13,9,540,19.5],"bg":"#141416"}
+    text "Restart scripts" {"x":13,"right":101.72,"cy":18.75,"runs":[[0,15,"#d4d4d8",13,400,"ui"]]}
+  "restore-close" {"box":[559,14,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[566.5,21.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,55,598,271],"bg":"#141416"}
+    "restore-selection" {"box":[13,69.5,78,16.5],"bg":"#141416"}
+      text "2 of 2 selected" {"x":13,"right":90.59,"cy":77.75,"runs":[[0,15,"#a1a1aa",11,400,"ui"]]}
+    "restore-select-all" {"box":[375,67,97,22],"bg":"#141416","opacity":0.5}
+      text "Select all" {"x":407,"right":458.94,"cy":78,"runs":[[0,10,"#5b5b60~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"check-all"},"box":[388,71.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+    "restore-select-none" {"box":[474,67,113,22],"bg":"#141416"}
+      text "Select none" {"x":506,"right":573.82,"cy":78,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"clear-all"},"box":[487,71.5,13,13],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-row" {"box":[13,101,574,52.5],"bg":"#141416"}
+      text "sleep 60" {"x":47,"right":99.8,"cy":137.25,"runs":[[0,8,"#a1a1aa",11,400,"data"]]}
+      text "/home/test/.kira-space/automations/plain" {"x":128,"right":392,"cy":137.25,"runs":[[0,40,"#a1a1aa",11,400,"data"]]}
+      "restore-row-toggle" {"box":[25,111,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+      "checkbox-label" {"box":[47,112,28,12],"bg":"#141416"}
+        text "plain" {"x":47,"right":74.5,"cy":118,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"folder"},"box":[112,131,12,12],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-row" {"box":[13,153.5,574,52.5],"bg":"#141416"}
+      text "Say hi" {"x":47,"right":86.6,"cy":189.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
+      text "/home/test/.kira-space/automations/smart" {"x":115,"right":379,"cy":189.75,"runs":[[0,40,"#a1a1aa",11,400,"data"]]}
+      "restore-row-toggle" {"box":[25,163.5,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+      "checkbox-label" {"box":[47,164.5,33,12],"bg":"#141416"}
+        text "smart" {"x":47,"right":79.87,"cy":170.5,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+      "restore-badge" {"box":[86,161.5,72,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Smart script" {"x":90,"right":153.28,"cy":170.25,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+      "restore-badge" {"box":[164,161.5,44,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "sonnet" {"x":168,"right":203.41,"cy":170.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+      "restore-badge" {"box":[214,161.5,146,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Continues its conversation" {"x":218,"right":355.84,"cy":170.25,"runs":[[0,26,"#a1a1aa",11,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"folder"},"box":[99,183.5,12,12],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-unavailable" {"box":[13,218,574,96],"bg":"#141416"}
+      "restore-unavailable-toggle" {"box":[13,218,574,22],"bg":"#141416"}
+        text "Not restored (2)" {"x":45,"right":136.07,"cy":229,"runs":[[0,16,"#d4d4d8",12,500,"ui"]]}
+        "icon" {"attrs":{"data-icon":"chevron-down"},"box":[26,222.5,13,13],"bg":"#141416","ink":"#a1a1aa"}
+      "restore-row" {"box":[37,244,550,33],"bg":"#141416"}
+        text "param" {"x":37,"right":69.97,"cy":252.25,"runs":[[0,5,"#d4d4d8",11,400,"ui"]]}
+        text "param is already running." {"x":37,"right":168.91,"cy":268.75,"runs":[[0,25,"#a1a1aa",11,400,"ui"]]}
+      "restore-row" {"box":[37,281,550,33],"bg":"#141416"}
+        text "secret" {"x":37,"right":69.47,"cy":289.25,"runs":[[0,6,"#d4d4d8",11,400,"ui"]]}
+        text "Needs values for: token. Save the secret values in the script, or start it yourself." {"x":37,"right":448.91,"cy":305.75,"runs":[[0,84,"#a1a1aa",11,400,"ui"]]}
+  "dialog-footer" {"box":[1,326,598,42],"bg":"#141416"}
+    "restore-dismiss" {"box":[399,334,101,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Don’t restore" {"x":412,"right":486.22,"cy":347,"runs":[[0,13,"#d4d4d8",12,500,"ui"]]}
+    "restore-submit" {"box":[506,334,81,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Restore 2" {"x":519,"right":573.39,"cy":347,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
