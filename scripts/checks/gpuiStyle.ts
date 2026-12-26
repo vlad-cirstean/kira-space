@@ -10,6 +10,9 @@
  *   bare to a style setter, held in a `let` a style reads, or in a constant only a setter reads or
  *   that holds several. Arithmetic (see `arithmetic`) is no value.
  * - `preset`: library size names (`rounded_sm`, `border_1`, `shadow_md`, `text_xs`, font weights).
+ * - `weight`: a typed number as a font weight (`weight: 500`, `FontWeight(600.)`).
+ * - `shape`: a shape picked by name outside `kira-ui`: `rounded_full`, `h_px`, `w_px`,
+ *   `border_dashed`.
  * - `font`: typed `font_family("..")` names. `mono`: the theme's font read in place of a named one.
  * - `override`: a `kira-ui`, `core` or `widget` component restyled on its chain, outside `kira-ui`.
  * - `override-let`: the same restyle written later on the component's `let`.
@@ -17,8 +20,9 @@
  * - `colour`: a raw colour: `rgb`, `rgba`, `hsla`, a named gpui colour, an `Hsla`/`Rgba` literal, a
  *   six or eight digit hex number or a `"#.."` string.
  * - `alpha`: a typed transparency in `tint`, `faded`, `opacity`, `alpha` or `fade_out`.
- * - `literal`: any other typed non-zero float in a screen, arithmetic left out, so a size passed
- *   indirectly (an argument, array, match arm or unread constant) counts.
+ * - `literal`: any other typed non-zero float in a screen, `kira-core` or `kira-review`,
+ *   arithmetic left out, so a size passed indirectly (an argument, array, match arm or unread
+ *   constant) counts.
  * - `look`: each screen's own-look sites in parts per thousand of its shared and own-look sites.
  * - `floor`: how far a screen's `look` stands above 100 (under a 90 % component share). A screen
  *   without an entry is held to 90 %; an entry goes away once the screen reaches it.
@@ -65,6 +69,8 @@ export type Kind =
   | 'step'
   | 'num'
   | 'preset'
+  | 'weight'
+  | 'shape'
   | 'font'
   | 'mono'
   | 'override'
@@ -91,6 +97,8 @@ const CONST =
   /\bconst\s+([A-Z_][A-Z0-9_]*)\s*:\s*(f32|Pixels|\([^=;]*\b(?:f32|Pixels)\b[^=;]*\)|\[\s*(?:f32|Pixels)\s*;[^\]]*\])\s*=\s*([^;]*);/g;
 const PRESET =
   /(?:\.|::)(?:rounded(?:_(?:t|b|l|r|tl|tr|bl|br))?_(?:2xs|xs|sm|md|lg|xl|2xl|3xl)|border(?:_[trblxy])?_[1-9]\d*|shadow_(?:2xs|xs|sm|md|lg|xl|2xl)|text_(?:2xs|xs|sm|base|lg|xl|2xl|3xl)|font_(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black))\b|\bfont_weight\(\s*(?:gpui::)?FontWeight::/g;
+const WEIGHT = /(?:(?<![\w.])weight:[^,;\n]*?|\bFontWeight\(\s*)(?<![\w.])[1-9]00(?![\d_])/g;
+const SHAPE = /(?:\.|::)(?:rounded_full|h_px|w_px|border_dashed)\s*\(/g;
 const THEME_FONT = /\btheme(?:\(\))?\s*\.\s*(?:mono_)?font_family\b/g;
 /** Calls whose arguments are lengths. */
 const LENGTH_CALL =
@@ -321,6 +329,7 @@ function fileHits(code: string, token: (value: number) => string): Hit[] {
     ...all('font', FONT, () => NAMED_FONT),
     ...all('mono', THEME_FONT, () => NAMED_FONT),
     ...all('preset', PRESET, () => 'a component variant, or a named value in kira-ui'),
+    ...all('weight', WEIGHT, () => 'a named weight in kira-ui'),
     ...typedNumbers(code).map((index): Hit => ({ kind: 'num', index, hint: NAMED })),
     ...all('colour', COLOUR, () => NAMED_COLOUR),
     ...alphaNumbers(code).map((index): Hit => ({ kind: 'alpha', index, hint: NAMED_ALPHA })),
@@ -340,11 +349,11 @@ function overrides(crate: Crate, shared: Shared) {
   ];
 }
 
-/** Typed floats of `screens` on lines that no other size or alpha site of `sites` stands on. */
+/** Typed floats of screens and view owners, on lines no other size or alpha site stands on. */
 function literals(screens: readonly Crate[], sites: readonly Site[]) {
   const shown = new Set(
     sites
-      .filter((s) => ['px', 'const', 'num', 'alpha'].includes(s.kind))
+      .filter((s) => ['px', 'const', 'num', 'alpha', 'weight'].includes(s.kind))
       .map((s) => `${s.file}:${s.line}`),
   );
   return screens.flatMap((c) =>
@@ -378,6 +387,9 @@ export function styleSites(
       for (const { kind, index, hint } of fileHits(file.code, token))
         add(kind, c.name, file, index, hint);
       for (const index of hexStrings(file)) add('colour', c.name, file, index, NAMED_COLOUR);
+      if (c.name !== UI_CRATE)
+        for (const m of file.code.matchAll(SHAPE))
+          add('shape', c.name, file, m.index, 'a component of kira-ui');
       if (!isScreen(c)) continue;
       for (const m of file.code.matchAll(TOKEN))
         add('token', c.name, file, m.index, 'a scale of kira-ui/src/scale.rs, or a component');
@@ -399,7 +411,7 @@ export function styleSites(
       k.index,
       NAMED,
     );
-  for (const { crate, file, index } of literals(scoped.filter(isScreen), sites))
+  for (const { crate, file, index } of literals(screensOf(scoped), sites))
     add('literal', crate, file, index, NAMED);
   return sites;
 }

@@ -12,6 +12,7 @@ use kira_core::text::t;
 use kira_core::view::config_secrets::{
     SecretEntry, secret_delete_button, secret_set_button, secret_value_input, storage_off,
 };
+use kira_core::view::dialog_host::submits;
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Keep};
@@ -168,7 +169,7 @@ impl SecretsSection {
     }
 
     fn set_dialog(&self, target: &Target, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        SecretEntry {
+        let dialog = SecretEntry {
             prefix: "api-secret",
             name: &target.name,
             input: &self.value,
@@ -177,7 +178,8 @@ impl SecretsSection {
             blocked: self.saving,
             pending: false,
         }
-        .dialog(|this| &mut this.visible, Self::close, Self::submit, cx)
+        .dialog(|this| &mut this.visible, Self::close, Self::submit, cx);
+        submits(dialog, Self::submit, cx)
     }
 }
 

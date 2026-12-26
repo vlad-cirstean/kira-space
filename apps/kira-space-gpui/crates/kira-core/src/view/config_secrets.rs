@@ -13,18 +13,18 @@ use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert,
-    badge, error_alert,
+    badge, error_alert, subtle,
 };
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 
 use crate::behaviour::action::AsyncAction;
 use crate::dialogs::confirm::Question;
 use crate::text::t;
 use crate::view::confirm::ask_view;
-use crate::view::dialog_host::{framed, guarded};
+use crate::view::dialog_host::{framed, guarded, submits};
 use crate::view::layers::{HostLayers, LayerSlot};
 use crate::work::git_credential::Secret;
 
@@ -131,7 +131,8 @@ impl ConfigSecrets {
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let value = Secret::from(self.value.read(cx).value().to_string());
-        let Some(name) = self.target.clone().filter(|_| !value.is_empty()) else {
+        let ready = !value.is_empty() && !self.action.pending();
+        let Some(name) = self.target.clone().filter(|_| ready) else {
             return;
         };
         let write = self.write.clone();
@@ -246,15 +247,17 @@ impl ConfigSecrets {
             cx,
         )
         .top(self.layers.is_top(&self.slot, cx));
-        if !self.guard {
-            return view;
-        }
-        let dirty = !self.value.read(cx).value().is_empty();
-        guarded(
-            view.dirty(dirty),
-            |this, window, cx| this.open(None, window, cx),
-            cx,
-        )
+        let view = if self.guard {
+            let dirty = !self.value.read(cx).value().is_empty();
+            guarded(
+                view.dirty(dirty),
+                |this, window, cx| this.open(None, window, cx),
+                cx,
+            )
+        } else {
+            view
+        };
+        submits(view, Self::submit, cx)
     }
 }
 
@@ -319,7 +322,7 @@ pub struct SecretEntry<'a> {
 }
 
 impl SecretEntry<'_> {
-    /// `visible` is the owner's flag the eye toggles.
+    /// `visible` is the owner's flag the eye toggles. The caller wraps the dialog in `submits`.
     pub fn dialog<V: 'static>(
         self,
         visible: fn(&mut V) -> &mut bool,
@@ -354,11 +357,7 @@ impl SecretEntry<'_> {
             common::CONFIG_SECRETS_DIALOG_TITLE,
             &[("name", self.name.to_owned().into())],
         );
-        let hint = div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-            cx,
-            common::CONFIG_SECRETS_DIALOG_HINT,
-            &[],
-        )));
+        let hint = subtle(t(cx, common::CONFIG_SECRETS_DIALOG_HINT, &[]));
         let mut surface = framed(format!("{prefix}-dialog"), title, cx)
             .close_testid(format!("{prefix}-close"))
             .size(DialogSize::Sm)
@@ -383,14 +382,13 @@ impl SecretEntry<'_> {
 impl Render for ConfigSecrets {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let prefix = self.prefix;
-        let muted = colours::FG_SUBTLE.hsla();
         let mut section = div()
             .flex()
             .flex_col()
             .min_w_0()
             .gap(px(lengths::S_2))
             .child(text(t(cx, common::CONFIG_SECRETS_TITLE, &[])))
-            .child(div().text_color(muted).child(text(self.hint.clone())));
+            .child(subtle(self.hint.clone()));
         if !self.list.available {
             section = section.child(storage_off(
                 format!("{prefix}s-storage-off"),
@@ -401,9 +399,7 @@ impl Render for ConfigSecrets {
         if self.list.rows.is_empty() {
             section = section.child(mark(
                 format!("{prefix}s-none"),
-                div()
-                    .text_color(muted)
-                    .child(text(t(cx, common::CONFIG_SECRETS_NONE_HINT, &[]))),
+                subtle(t(cx, common::CONFIG_SECRETS_NONE_HINT, &[])),
             ));
         }
         for row in self.list.rows.clone() {
