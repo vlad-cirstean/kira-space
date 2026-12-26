@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "03dccff41be72c45ab1428c8b2c0491e9816000a",
+      "new": "d927fc1203ddc5d4a1f352d0d9f11aa976448926",
+      "reason": "the GPUI host reports the app's busy time per request (busyMs) for the timed specs; no assertion or reply a UI spec reads changes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "8f04b21f548b24a3fbf0a55a49be3c32264f730b",
+      "new": "cead40164e88764eb1dd2522d6ee76816fde7190",
+      "reason": "the GPUI host reports the app's busy time per request (busyMs) for the timed specs; no assertion or reply a UI spec reads changes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "651bbca6410136df6b042fd19292b83205b2ef7f",
+      "new": "beb957612a3a00fbd9b27510338604dc0b12ac44",
+      "reason": "the GPUI host reports the app's busy time per request (busyMs) for the timed specs; no assertion or reply a UI spec reads changes"
+    }
+  ]
+}

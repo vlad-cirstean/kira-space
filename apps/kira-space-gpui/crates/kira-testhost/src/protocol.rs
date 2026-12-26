@@ -239,4 +239,8 @@ pub(crate) struct Reply {
     pub(crate) errors: Vec<Fault>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) raw_text: Vec<String>,
+    /// How long the app took over this request: its dispatch, tasks and the draws they caused,
+    /// without the host's forced draw. The timed specs read it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) busy_ms: Option<f64>,
 }
