@@ -337,7 +337,8 @@ jobs:
   app-macos:
     name: app (macOS)
     runs-on: macos-26
-    timeout-minutes: 60
+    # release.yml gives the packaging alone 90; clippy follows it here.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -358,7 +359,8 @@ jobs:
   app-stage:
     name: app-stage (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # A cold release build, cargo-packager's own included.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
