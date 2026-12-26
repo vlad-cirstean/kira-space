@@ -170,17 +170,22 @@ impl PlanView {
         self.write_plan(shift_args(&model.plan, &model.today, ids, to), cx);
     }
 
-    fn band_label(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    /// Opens the menu of `band`'s day.
+    pub(super) fn day_menu_opener(&self, band: &BandModel, cx: &mut Context<Self>) -> MenuAt {
         let day = Day {
             key: band.key,
             label: band.label.clone(),
             starts: band.starts.clone(),
         };
-        let focus = self.stop(format!("day:{}", band.key), cx);
         let view = cx.entity();
-        let open: MenuAt = Rc::new(move |at, window, cx| {
+        Rc::new(move |at, window, cx| {
             view.update(cx, |this, cx| this.open_day_menu(&day, at, window, cx));
-        });
+        })
+    }
+
+    fn band_label(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let focus = self.stop(format!("day:{}", band.key), cx);
+        let open = self.day_menu_opener(band, cx);
         let body = pressable(("ade-band-label", band.key as u64), &focus, false, None)
             .row_menu(&focus, open)
             .child(text(band.label.clone()));

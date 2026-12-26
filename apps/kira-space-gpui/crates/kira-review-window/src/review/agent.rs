@@ -26,8 +26,7 @@ use kira_core::windows::{FlushBarriers, FlushHandle};
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::mark::mark;
@@ -76,9 +75,7 @@ impl AgentPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let sessions = Key::new(ADE_TASK_SERVICE_SESSIONS, &[])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let sessions = Query::open(ADE_TASK_SERVICE_SESSIONS, &[], Keep::Idle, cx);
         let mut subscriptions: Vec<Subscription> = board.iter().map(|q| q.observe(cx)).collect();
         subscriptions.extend(sessions.iter().map(|q| q.observe(cx)));
         let repos = queries::repos(cx).ok();
@@ -154,7 +151,7 @@ impl AgentPane {
 
     /// The orchestrator's terminal id and directory, once the sessions are read.
     fn orchestrator(&self, cx: &App) -> Option<(String, String)> {
-        let sessions = self.sessions.as_ref()?.state(cx).data?;
+        let sessions = self.sessions.data(cx)?;
         running_orchestrator(&sessions.sessions, &self.task_id)
             .filter(|s| !s.terminal_id.is_empty())
             .map(|s| (s.terminal_id.clone(), s.cwd.clone()))
@@ -226,7 +223,7 @@ impl AgentPane {
     }
 
     fn off(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let board = self.board.as_ref().and_then(|q| q.state(cx).data);
+        let board = self.board.data(cx);
         let startable = board.is_some_and(|board| {
             board
                 .tasks
@@ -305,7 +302,7 @@ fn hand_back(pane: &WeakEntity<AgentPane>, cx: &mut App) -> Pin<Box<dyn Future<O
 
 impl ServiceNames for AgentPane {
     fn task_title(&self, task_id: &str, cx: &Context<Self>) -> String {
-        let board = self.board.as_ref().and_then(|q| q.state(cx).data);
+        let board = self.board.data(cx);
         board
             .and_then(|board| {
                 kira_core::view::hue::task_face(board, task_id, &header::untitled(cx))
@@ -315,15 +312,14 @@ impl ServiceNames for AgentPane {
     }
 
     fn branch_name(&self, branch_id: &str, cx: &Context<Self>) -> Option<String> {
-        let board = self.board.as_ref()?.state(cx).data?;
+        let board = self.board.data(cx)?;
         let found = board.branches.iter().find(|b| b.id == branch_id)?;
         Some(found.name.clone())
     }
 
     fn repo_name(&self, code_repo_id: &str, cx: &Context<Self>) -> String {
         self.repos
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .and_then(|repos| repo_label(&repos.repos, code_repo_id))
             .unwrap_or_else(|| code_repo_id.to_owned())
     }

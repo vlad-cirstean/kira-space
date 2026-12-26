@@ -20,8 +20,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, muted_sm};
 use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip, tooltip_card};
@@ -81,12 +81,8 @@ impl SyncStrip {
         let args = BranchArgs {
             branch_id: target.branch_id.clone(),
         };
-        let sync = Key::new(ADE_TASK_SERVICE_REVIEW_SYNC, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let requests = Key::new(ADE_TASK_SERVICE_CHANGE_REQUESTS, &[])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let sync = Query::open(ADE_TASK_SERVICE_REVIEW_SYNC, &(args,), Keep::Idle, cx);
+        let requests = Query::open(ADE_TASK_SERVICE_CHANGE_REQUESTS, &[], Keep::Idle, cx);
         let mut subscriptions: Vec<Subscription> = sync.iter().map(|q| q.observe(cx)).collect();
         subscriptions.extend(requests.iter().map(|q| q.observe(cx)));
         let me = cx.weak_entity();
@@ -125,7 +121,7 @@ impl SyncStrip {
 
     /// The base shown is the remote's, as fresh as the last fetch.
     pub(super) fn remote_base(&self, cx: &App) -> bool {
-        let sync = self.sync.as_ref().and_then(|q| q.state(cx).data);
+        let sync = self.sync.data(cx);
         sync.is_some_and(|sync| sync.base.state == "remote")
     }
 
@@ -238,7 +234,7 @@ impl SyncStrip {
 
     /// The line a request's target shows when it is not the base the review follows.
     fn request_base(&self, sync: &ReviewSync, cx: &App) -> Option<(SharedString, SharedString)> {
-        let requests = self.requests.as_ref()?.state(cx).data?;
+        let requests = self.requests.data(cx)?;
         let request = requests.branches.get(&self.target.branch_id)?;
         if request.state != "open"
             || request.base_ref.is_empty()
@@ -305,7 +301,7 @@ fn diverged(testid: &'static str, side: &RefSync, cx: &App) -> impl IntoElement 
 
 impl Render for SyncStrip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some(sync) = self.sync.as_ref().and_then(|q| q.state(cx).data).cloned() else {
+        let Some(sync) = self.sync.data(cx).cloned() else {
             return div().into_any_element();
         };
         let mut strip = row(Space::S3).flex_none().min_w_0();

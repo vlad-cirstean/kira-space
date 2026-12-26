@@ -9,8 +9,7 @@ use kira_core::slices::RoutedPrompt;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client::Keep;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
     MASK_RULES_SERVICE_REVIEW_PENDING, MaskReviewPending, MaskReviewPendingArgs,
@@ -33,10 +32,8 @@ impl MaskingPrompt {
             let args = MaskReviewPendingArgs {
                 id: prompt.prompt.r#ref.clone(),
             };
-            let pending = Key::new(MASK_RULES_SERVICE_REVIEW_PENDING, &(args,))
-                .ok()
-                .map(|key| Query::new(&key, Keep::Idle, cx));
-            let watch = pending.as_ref().map(|q| q.observe(cx));
+            let (pending, watch) =
+                Query::watched(MASK_RULES_SERVICE_REVIEW_PENDING, &(args,), Keep::Idle, cx);
             Self {
                 prompt,
                 dialogs,
@@ -49,11 +46,7 @@ impl MaskingPrompt {
 
 impl Render for MaskingPrompt {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let count = self
-            .pending
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
-            .map_or(0, |p| p.count);
+        let count = self.pending.data(cx).map_or(0, |p| p.count);
         let body = mark(
             "masking-review-body",
             div().child(text(t(

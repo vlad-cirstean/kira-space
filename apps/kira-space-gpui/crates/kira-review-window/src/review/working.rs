@@ -18,8 +18,8 @@ use kira_git_state::review_repaint::{MarkScope, Repaint, ReviewRepaint};
 use kira_i18n::messages::catalog::space;
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
 use kira_wire::adewire::{
@@ -74,9 +74,7 @@ impl Uncommitted {
         let args = BranchArgs {
             branch_id: target.branch_id.clone(),
         };
-        let query = Key::new(ADE_TASK_SERVICE_REVIEW_WORKING, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let query = Query::open(ADE_TASK_SERVICE_REVIEW_WORKING, &(args,), Keep::Idle, cx);
         let mut subscriptions = vec![cx.observe_self(Self::apply)];
         subscriptions.extend(query.iter().map(|q| q.observe(cx)));
         let me = cx.weak_entity();
@@ -162,7 +160,7 @@ impl Uncommitted {
 
     /// Hands a new answer to the list.
     fn apply(&mut self, cx: &mut Context<Self>) {
-        let Some(data) = self.query.as_ref().and_then(|q| q.state(cx).data) else {
+        let Some(data) = self.query.data(cx) else {
             return;
         };
         if self.shown.as_ref() == Some(data) {

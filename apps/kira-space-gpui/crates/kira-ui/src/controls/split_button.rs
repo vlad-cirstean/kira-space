@@ -1,7 +1,8 @@
 //! A button and the chevron that lists its variants.
 
 use gpui::{
-    App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div,
+    App, Bounds, IntoElement, ParentElement as _, Pixels, RenderOnce, SharedString, Styled as _,
+    Window, div,
 };
 
 use super::button::{ActionButton, ButtonSize, action_button};
@@ -34,6 +35,18 @@ pub fn split_button(
         .disabled(off)
         .on_press(on_menu);
     SplitButton { main, chevron }
+}
+
+/// [`split_button`] whose `on_menu` is handed the chevron's bounds, so the list hangs under it.
+pub fn split_button_at(
+    main: ActionButton,
+    testid: impl Into<SharedString>,
+    name: impl Into<SharedString>,
+    on_menu: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+) -> SplitButton {
+    let mut split = split_button(main, testid, name, |_, _| {});
+    split.chevron = split.chevron.on_press_at(on_menu);
+    split
 }
 
 impl RenderOnce for SplitButton {

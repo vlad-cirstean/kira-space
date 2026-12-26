@@ -12,6 +12,8 @@ use kira_ui::controls::{MenuAt, RowMenu as _, measured};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::tooltip::tipped;
+use kira_ui::row;
 use kira_ui::scale::MATRIX_COLUMN_MIN;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -219,7 +221,7 @@ impl EnvironmentsView {
                 "history",
                 &weak,
                 variable.is_none(),
-                move |this, window, cx| this.open_history(&history_at.0, &history_at.1, window, cx),
+                move |this, _, cx| this.open_history(&history_at.0, &history_at.1, cx),
             ),
         ]
     }
@@ -321,9 +323,9 @@ impl EnvironmentsView {
             "history",
             &weak,
             none,
-            move |this, window, cx| {
+            move |this, _, cx| {
                 if let Some(owner) = &history {
-                    this.open_history(owner, &past, window, cx);
+                    this.open_history(owner, &past, cx);
                 }
             },
         ));
@@ -759,21 +761,31 @@ impl EnvironmentsView {
                 if owner.is_environment() {
                     let (id, activate) = (owner.id.clone(), view.clone());
                     let active = owner.is_active;
-                    cell = cell.child(
-                        form_radio(
-                            format!("matrix-activate-{}", owner.id),
-                            t(
-                                cx,
-                                workbench::ENVIRONMENTS_ACTIVE_ARIA,
-                                &[("name", owner.name.clone().into())],
-                            ),
-                            active,
-                        )
-                        .on_press(move |_, cx| {
-                            let id = id.clone();
-                            activate.update(cx, |this, cx| this.set_active(id, cx));
-                        }),
-                    );
+                    let radio = form_radio(
+                        format!("matrix-activate-{}", owner.id),
+                        t(
+                            cx,
+                            workbench::ENVIRONMENTS_ACTIVE_ARIA,
+                            &[("name", owner.name.clone().into())],
+                        ),
+                        active,
+                    )
+                    .on_press(move |_, cx| {
+                        let id = id.clone();
+                        activate.update(cx, |this, cx| this.set_active(id, cx));
+                    });
+                    let hint = if active {
+                        workbench::ENVIRONMENTS_ACTIVE_TOOLTIP
+                    } else {
+                        workbench::ENVIRONMENTS_VARIABLES_COLUMN_MAKE_ACTIVE_TOOLTIP
+                    };
+                    cell = cell.child(tipped(
+                        SharedString::from(format!("matrix-activate-tip-{}", owner.id)),
+                        "matrix-activate-tip",
+                        t(cx, hint, &[]),
+                        div(),
+                        radio,
+                    ));
                     cell = cell.child(owner_chip(owner));
                     if active {
                         cell = cell.child(badge("badge").label(t(
@@ -783,23 +795,41 @@ impl EnvironmentsView {
                         )));
                     }
                 } else {
-                    cell = cell
-                        .text_scale(TextSize::Md)
+                    let title = row(Space::S2)
+                        .min_w_0()
                         .child(
                             kira_ui::icon("library")
                                 .sized(IconSize::Sm)
                                 .ink(colours::FG_MUTED),
                         )
                         .child(mark("matrix-col-name", muted(owner.name.clone())));
+                    cell = cell.text_scale(TextSize::Md).child(tipped(
+                        SharedString::from(format!("matrix-default-tip-{}", owner.id)),
+                        "matrix-default-tip",
+                        t(
+                            cx,
+                            workbench::ENVIRONMENTS_VARIABLES_COLUMN_DEFAULT_TOOLTIP,
+                            &[],
+                        ),
+                        div().min_w_0(),
+                        title,
+                    ));
                 }
                 if owner.broken {
-                    cell = cell.child(
-                        div().child(
-                            kira_ui::icon("warning")
-                                .sized(IconSize::Xs)
-                                .ink(colours::WARN),
+                    let warning = kira_ui::icon("warning")
+                        .sized(IconSize::Xs)
+                        .ink(colours::WARN);
+                    cell = cell.child(tipped(
+                        SharedString::from(format!("matrix-broken-tip-{}", owner.id)),
+                        "matrix-broken-tip",
+                        t(
+                            cx,
+                            workbench::ENVIRONMENTS_VARIABLES_COLUMN_BROKEN_TOOLTIP,
+                            &[],
                         ),
-                    );
+                        div(),
+                        warning,
+                    ));
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
                 cell = cell.child(div().flex_1()).child(actions_button(

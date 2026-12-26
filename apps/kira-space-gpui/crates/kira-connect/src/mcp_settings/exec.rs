@@ -14,7 +14,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -82,9 +82,12 @@ pub(super) struct ExecPane {
 
 impl ExecPane {
     pub(super) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let tools = Key::new(DB_MCP_SERVICE_EXEC_TOOLS, &(ExecToolsArgs {},))
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let tools = Query::open(
+            DB_MCP_SERVICE_EXEC_TOOLS,
+            &(ExecToolsArgs {},),
+            Keep::Idle,
+            cx,
+        );
         // Installs change outside the app: read again on each visit.
         client::invalidate(&Prefix::method(DB_MCP_SERVICE_EXEC_TOOLS), cx);
         let editor = cx.new(|cx| DialogHost::new(window, cx));

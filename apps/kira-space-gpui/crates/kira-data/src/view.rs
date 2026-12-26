@@ -27,7 +27,8 @@ use kira_studio::engine::EngineError;
 use kira_studio::glossary::{Described, describe};
 use kira_studio::path;
 use kira_ui::controls::{
-    AlertVariant, Badge, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
+    AlertVariant, Badge, ButtonSize, ButtonVariant, EmptyState, action_button, alert, clipped_tip,
+    empty_state,
 };
 use kira_ui::icon::engine_icon;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -404,9 +405,11 @@ pub(crate) fn view_head(
         color: Some(colours::FG_SUBTLE.hsla()),
         ..HighlightStyle::default()
     };
-    let shown = text(format!("{prefix}{}", title.name)).highlights([(0..prefix.len(), subtle)]);
+    let whole = format!("{prefix}{}", title.name);
+    let shown = text(whole.clone()).highlights([(0..prefix.len(), subtle)]);
+    let shown = clipped_tip("view-head-title", whole).drawn(shown);
     head = head
-        .child(mark(title.testid, div().min_w_0().truncate().child(shown)))
+        .child(mark(title.testid, div().min_w_0().child(shown)))
         .children(rest);
     for action in actions {
         head = head.end(action);

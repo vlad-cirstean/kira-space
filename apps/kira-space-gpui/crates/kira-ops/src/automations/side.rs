@@ -4,10 +4,10 @@ use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::inline_edit::applied_edit;
-use kira_ui::controls::failure_words;
 use kira_ui::controls::glyph_line_sm;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned_icon;
+use kira_ui::controls::{clipped_tip, failure_words};
 use kira_ui::layout;
 use kira_ui::layout::grow;
 use kira_ui::list::{row_action, row_press};
@@ -1219,7 +1219,7 @@ fn script_row(
     );
     let mut title = layout::row(Space::S1);
     if script.kind == "smart" {
-        title = title.child(smart_badge());
+        title = title.child(smart_badge(cx));
     }
     title = title.child(mark(
         "script-row-name",
@@ -1228,13 +1228,29 @@ fn script_row(
             .child(text(script.name.clone())),
     ));
     if script.mcp.as_ref().is_some_and(|m| m.enabled) {
-        title = title.child(mark("script-mcp-badge", icon("plug").sized(IconSize::Xs)));
+        let plug = div()
+            .id("script-mcp-badge")
+            .flex_none()
+            .child(icon("plug").sized(IconSize::Xs))
+            .delayed_tooltip(tooltip_of(tooltip_card(t(
+                cx,
+                msg::SCRIPT_MCP_TOOLTIP,
+                &[],
+            ))));
+        title = title.child(mark("script-mcp-badge", plug));
     }
     if row.problem {
-        title = title.child(mark(
-            "script-row-problem",
-            toned_icon(kira_ui::controls::Tone::Error, "error", IconSize::Xs),
-        ));
+        let why = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+        let glyph = div()
+            .id("script-row-problem")
+            .flex_none()
+            .child(toned_icon(
+                kira_ui::controls::Tone::Error,
+                "error",
+                IconSize::Xs,
+            ))
+            .delayed_tooltip(tooltip_of(tooltip_card(why)));
+        title = title.child(mark("script-row-problem", glyph));
     }
     let mut lines = v_flex()
         .flex_1()
@@ -1321,7 +1337,10 @@ fn broken_row(
             v_flex()
                 .flex_1()
                 .min_w_0()
-                .child(div().truncated(Truncate::End).child(text(name)))
+                .child(clipped_tip(
+                    SharedString::from(format!("script-broken-name:{file}")),
+                    name,
+                ))
                 .child(
                     failure_words(t(cx, msg::FILE_BROKEN_STATUS, &[]))
                         .text_scale(TextSize::Sm)
@@ -1376,6 +1395,7 @@ fn group_row(
                 .child(editor),
         ),
         None => {
+            let key_name = key.clone();
             let (panel, key) = (panel.clone(), key.to_string());
             row_press(el, move |_, cx| {
                 panel
@@ -1385,7 +1405,10 @@ fn group_row(
             .child(
                 mark(
                     "script-group-toggle",
-                    grow().truncated(Truncate::End).child(text(name.to_owned())),
+                    grow().min_w_0().child(clipped_tip(
+                        SharedString::from(format!("script-group-name:{key_name}")),
+                        name.to_owned(),
+                    )),
                 )
                 .role(Role::Button, name.to_owned()),
             )
@@ -1455,8 +1478,8 @@ impl Render for SidePanel {
                 None,
                 cx,
             )
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |drawn, window, cx| {
+                let at = drawn.bottom_left();
                 panel
                     .update(cx, |this, cx| {
                         let items = this.new_items("", window, cx);

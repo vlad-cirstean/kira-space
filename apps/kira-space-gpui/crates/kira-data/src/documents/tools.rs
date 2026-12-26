@@ -18,6 +18,7 @@ use kira_studio::{document, path};
 use kira_ui::controls::badge;
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, narrow};
 use kira_ui::mark;
+use kira_ui::overlay::tooltip::tipped;
 use kira_wire::model::SortSpec;
 
 use crate::doc_list::DocList as _;
@@ -286,8 +287,8 @@ impl DocumentView {
             tool_button("document-toolbar-projection", "list-selection", tip)
                 .name(say(studio::COMMON_FIELDS_LABEL, cx))
                 .pressed(shown.is_some())
-                .on_press(move |window, cx| {
-                    open.update(cx, |view, cx| view.open_fields(window.mouse_position(), cx));
+                .on_press_at(move |drawn, _, cx| {
+                    open.update(cx, |view, cx| view.open_fields(drawn.bottom_left(), cx));
                 }),
         );
         if let Some(count) = &self.state.count {
@@ -355,13 +356,20 @@ impl DocumentView {
         let bar = toolbar()
             .testid("document-filter-toolbar")
             .child(history)
-            .child(div().flex_1().child(self.filters.search_box.clone()))
-            .child(
-                div()
-                    .wide(Width::W72)
-                    .flex_none()
-                    .child(self.filters.sort_box.clone()),
-            )
+            .child(tipped(
+                "document-search-tip",
+                "document-search-tip",
+                say(studio::DOCUMENTS_FILTER_TOOLTIP, cx),
+                div().flex_1(),
+                self.filters.search_box.clone(),
+            ))
+            .child(tipped(
+                "document-sort-tip",
+                "document-sort-tip",
+                say(studio::DOCUMENTS_SORT_TOOLTIP, cx),
+                div().wide(Width::W72).flex_none(),
+                self.filters.sort_box.clone(),
+            ))
             .child(clear);
         let keys = div()
             .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {

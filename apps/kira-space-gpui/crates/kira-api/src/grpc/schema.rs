@@ -3,7 +3,7 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
-use kira_ui::controls::clipped;
+use kira_ui::controls::clipped_tip;
 use kira_ui::controls::close_button;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{inked, muted};
@@ -411,7 +411,10 @@ impl GrpcView {
                 div()
                     .flex()
                     .items_center()
-                    .child(clipped(path.clone()).flex_1().min_w_0())
+                    .child(div().flex_1().min_w_0().child(clipped_tip(
+                        format!("grpc-import-path-words:{i}"),
+                        path.clone(),
+                    )))
                     .child(
                         close_button(
                             format!("grpc-import-path-{i}"),

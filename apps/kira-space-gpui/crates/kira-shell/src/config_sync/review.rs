@@ -27,7 +27,7 @@ use gpui::{
 };
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::{t, toggle_items};
-use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
@@ -401,8 +401,16 @@ impl Render for ReviewWindow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.preview.as_ref().map(|q| q.state(cx));
         let preview = state.as_ref().and_then(|s| s.data).cloned();
+        // A read with nothing to show is the whole content; over a read one, only an alert.
+        let unread = match (&preview, state.as_ref().and_then(|s| s.error)) {
+            (None, Some(error)) => Some(query_failed(error, |_, cx| {
+                client::invalidate(&Prefix::method(CONFIG_SYNC_SERVICE_PREVIEW), cx);
+            })),
+            _ => None,
+        };
         let failure = state
             .as_ref()
+            .filter(|_| unread.is_none())
             .and_then(|s| s.error)
             .map(error_text)
             .or_else(|| self.pulling.error().map(str::to_owned))
@@ -426,7 +434,8 @@ impl Render for ReviewWindow {
             .label(t(cx, common::ACTION_PULL_LABEL, &[]))
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::KiraLg)
-            .disabled(token.is_none() || self.pulling.pending())
+            .disabled(token.is_none())
+            .pending(self.pulling.pending())
             .on_press(move |_, cx| {
                 if let Some((token, rows)) = &token {
                     weak.update(cx, |this, cx| this.pull(token.clone(), rows, cx))
@@ -437,7 +446,12 @@ impl Render for ReviewWindow {
             "config-sync-title",
             div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
         ));
-        let content = self.content(preview, cx);
+        let content = match unread {
+            Some(state) => query_state(QueryVariant::Pane, state, cx)
+                .error_testid("config-sync-error")
+                .element(),
+            None => self.content(preview, cx),
+        };
         let mut view = pane_root(Ground::Base).child(title);
         if let Some(failure) = failure {
             view = view.child(

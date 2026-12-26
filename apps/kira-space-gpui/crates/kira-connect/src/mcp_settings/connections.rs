@@ -14,8 +14,7 @@ use kira_core::text::t;
 use kira_core::windows::Windows;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::Connections;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::{mark, text};
@@ -52,9 +51,7 @@ fn review_status(conn: &ConnectionSummary, cx: &App) -> Option<String> {
 impl ConnectionsPane {
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
         let connections = Connections::shared(cx);
-        let masked = Key::new(MASK_RULES_SERVICE_COUNTS, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let masked = Query::open(MASK_RULES_SERVICE_COUNTS, &[(); 0], Keep::Idle, cx);
         let mut subscriptions: Vec<Subscription> =
             masked.as_ref().map(|q| q.observe(cx)).into_iter().collect();
         subscriptions.push(cx.observe(&connections, |_, _, cx| cx.notify()));
@@ -135,11 +132,7 @@ impl ConnectionsPane {
 
 impl Render for ConnectionsPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let counts = self
-            .masked
-            .as_ref()
-            .and_then(|q| q.state(cx).data.cloned())
-            .unwrap_or_default();
+        let counts = self.masked.data(cx).cloned().unwrap_or_default();
         let records = self.connections.read(cx).records().to_vec();
         let body = column(Space::S6)
             .min_w_0()
