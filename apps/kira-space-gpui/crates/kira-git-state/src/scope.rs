@@ -1,6 +1,7 @@
 //! What the state entities share: a call on the window, latest-wins reloads on repo changes, and
 //! flows that finish whether or not anyone waits for them.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 
 use gpui::{Context, Subscription, Task};
@@ -197,7 +198,7 @@ pub(crate) fn reading<V: 'static, T: 'static>(
     apply: impl FnOnce(&mut V, Result<T, String>, &mut Context<V>) + 'static,
 ) -> Task<()> {
     answered(call, cx, move |this, read, cx| {
-        apply(this, read.map_err(|error| error.to_string()), cx);
+        apply(this, read.map_err(|error| error_text(&error)), cx);
     })
 }
 

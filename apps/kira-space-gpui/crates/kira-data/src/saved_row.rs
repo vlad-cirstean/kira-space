@@ -209,7 +209,7 @@ pub(crate) fn update_saved<V: 'static>(
                             cx.spawn(async move |this, cx| {
                                 let outcome = match call.wait().await {
                                     Ok(_) => Guarded::Written,
-                                    Err(error) => Guarded::Failed(error.to_string()),
+                                    Err(error) => Guarded::Failed(error_text(&error)),
                                 };
                                 this.update(cx, |view, cx| report(view, outcome, cx)).ok();
                             })
@@ -221,7 +221,7 @@ pub(crate) fn update_saved<V: 'static>(
                     report(view, Guarded::Failed(message), cx);
                 }
             }
-            Err(error) => report(view, Guarded::Failed(error.to_string()), cx),
+            Err(error) => report(view, Guarded::Failed(error_text(&error)), cx),
         })
         .ok();
     })

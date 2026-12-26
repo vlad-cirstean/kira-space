@@ -16,7 +16,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_studio::{document, path};
 use kira_ui::controls::badge;
-use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
+use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, narrow};
 use kira_ui::mark;
 use kira_wire::model::SortSpec;
 
@@ -116,11 +116,7 @@ impl SuggestSource for FieldSource {
             }));
         }
         let from = word_start(text, caret);
-        let offers = if all {
-            offers
-        } else {
-            rank(offers, &text[from..caret])
-        };
+        let offers = narrow(offers, &text[from..caret], all);
         Some(Offers { from, offers })
     }
 }

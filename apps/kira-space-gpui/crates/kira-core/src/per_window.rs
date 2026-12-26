@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use gpui::{App, AppContext as _, Context, Entity, Global};
+use gpui::{App, AppContext as _, Context, Entity, Global, Window};
 
 pub struct PerWindow<T: 'static>(HashMap<String, Entity<T>>);
 
@@ -56,6 +56,22 @@ impl<T: 'static> PerWindow<T> {
 /// when that state is first made.
 pub fn on_forget(forget: fn(&str, &mut App), cx: &mut App) {
     cx.default_global::<Forgetters>().0.push(forget);
+}
+
+/// [`PerWindow`] for an entity that needs the window to be made, at first use.
+pub fn in_window<T: 'static>(
+    window_key: &str,
+    window: &mut Window,
+    cx: &mut App,
+    make: impl FnOnce(&mut Window, &mut Context<T>) -> T,
+) -> Entity<T> {
+    let slot = PerWindow::<Option<Entity<T>>>::of(window_key, cx, |_| None);
+    if let Some(held) = slot.read(cx) {
+        return held.clone();
+    }
+    let made = cx.new(|cx| make(window, cx));
+    slot.update(cx, |slot, _| *slot = Some(made.clone()));
+    made
 }
 
 /// `of(window_key, cx)` for a type one default entity per window holds.

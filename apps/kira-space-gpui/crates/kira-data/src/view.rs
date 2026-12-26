@@ -1,5 +1,6 @@
 //! What the data views share.
 
+use kira_query::error::{error_text, has_code};
 use kira_ui::{Space, row};
 use std::future::Future;
 
@@ -111,8 +112,7 @@ pub(crate) fn rail_colour(tab: &TabRecord, cx: &App) -> Option<SharedString> {
 
 /// The call failed because the connection or the engine is gone.
 pub(crate) fn is_disconnect(error: &CallError) -> bool {
-    matches!(error, CallError::Remote(wire)
-        if wire.code == "E_ENGINE_DOWN" || wire.code == "E_CONNECT")
+    has_code(error, "E_ENGINE_DOWN") || has_code(error, "E_CONNECT")
 }
 
 /// Why a write is off; `None` when the connection takes it.
@@ -358,7 +358,7 @@ pub(crate) fn connect<V: 'static>(
 ) {
     let done = Connections::shared(cx).update(cx, |all, cx| all.connect(connection_id, cx));
     cx.spawn(async move |this, cx| {
-        let result = done.await.map_err(|error| error.to_string());
+        let result = done.await.map_err(|error| error_text(&error));
         this.update(cx, |view, cx| {
             then(view, result, cx);
             cx.notify();

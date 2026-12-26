@@ -17,6 +17,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data::{self, Read};
 use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, TabularPage, TypeClass};
+use kira_studio::path::qualified_name;
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
@@ -30,7 +31,6 @@ use kira_ui::{KiraStyle as _, Space, Truncate, Width, column, row, text};
 use kira_wire::model::ForeignKeyMeta;
 
 use super::source::column_kind;
-use super::sql::qualified_name;
 use super::{DataView, KIND, state_of};
 use crate::view::{say, say_with};
 

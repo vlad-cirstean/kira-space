@@ -1,6 +1,7 @@
 //! The Repositories page: the repo list, each repo's identity and settings file, and the scan
 //! folders.
 
+use kira_core::folder::choose_folder;
 use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
@@ -31,6 +32,7 @@ use kira_core::workspace::WorkspaceStore;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{
     client::{self, Keep},
+    error::error_text,
     key::Key,
     query::Query,
 };
@@ -43,7 +45,7 @@ use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{FolderArgs, FolderHiddenArgs, PathArgs, Repo, ReposResult};
-use kira_wire::bridge::{self, CodeWorkspaceImportArgs, FilesChooseFolderArgs};
+use kira_wire::bridge::{self, CodeWorkspaceImportArgs};
 use kira_wire::model::CodeRepo;
 use kira_wire::repocfg;
 
@@ -287,11 +289,10 @@ impl ReposPage {
         then: impl FnOnce(String, &mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
-        let args = FilesChooseFolderArgs { title };
         self.write(
-            move |cx| client::call(bridge::FILES_SERVICE_CHOOSE_FOLDER, (args,), cx).wait(),
+            move |cx| choose_folder(title, cx),
             move |chosen, _this, cx| {
-                if let Some(path) = kira_core::folder::picked(chosen) {
+                if let Some(path) = chosen {
                     // The dialog's run is over, so the follow-up gets a run of its own.
                     let page = cx.weak_entity();
                     cx.defer(move |cx| {
@@ -963,7 +964,7 @@ impl Render for ReposPage {
         };
         let error = self.action.error().map(|e| e.to_owned()).or_else(|| {
             let queries = self.queries.as_ref()?;
-            queries.repos.state(cx).error.map(|e| e.to_string())
+            queries.repos.state(cx).error.map(error_text)
         });
         let error = error_alert("ade-repos-error", error).strip();
         let (testid, content) = match self.tab {

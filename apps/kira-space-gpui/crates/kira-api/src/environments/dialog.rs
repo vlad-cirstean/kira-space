@@ -160,7 +160,7 @@ impl FileDialog {
             hosts: HashMap::new(),
             reread: Debounce::new(DECODE_DELAY),
             apply: Debounce::new(APPLY_DELAY),
-            secrets: cx.new(|cx| SecretsSection::new(window, cx)),
+            secrets: cx.new(SecretsSection::new),
             error: None,
             top: true,
             _subscriptions: subscriptions,
@@ -882,7 +882,7 @@ impl Render for FileDialog {
             save_testid: "api-variables-save",
             dirty: self.draft.dirty(),
             can_save: self.can_save(cx),
-            saving: false,
+            saving: self.draft.saving(),
         };
         let surface = footer.on(surface, Self::discard, Self::save, cx);
         submits(surface, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()

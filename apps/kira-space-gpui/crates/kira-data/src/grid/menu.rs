@@ -1,5 +1,6 @@
 //! The cell, row and header menus, their copy formats, and the command preview.
 
+use kira_studio::path::qualified_name;
 use std::collections::HashSet;
 
 use gpui::{App, Context, Pixels, Point, SharedString, Window};
@@ -13,7 +14,6 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TypeClass;
 
 use super::DataView;
-use super::sql::qualified_name;
 use super::tools::sort_by;
 use crate::view::menu_item;
 use crate::view::{counted, say};

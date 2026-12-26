@@ -1,5 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
+use kira_query::error::error_text;
 use kira_ui::controls::{clipped_medium, data_of, error_alert, hint, muted, muted_sm};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
@@ -490,7 +491,7 @@ impl WorkflowsPage {
         });
         let failure = self.action.error().map(ToString::to_string).or_else(|| {
             let (query, _) = self.list.as_ref()?;
-            query.state(cx).error.map(ToString::to_string)
+            query.state(cx).error.map(error_text)
         });
         let failure = error_alert("ade-wf-error", failure);
         let listed = self

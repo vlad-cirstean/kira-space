@@ -19,7 +19,7 @@ use kira_studio::api::grpc::{REQUEST_METADATA, metadata_value_completions};
 use kira_studio::api::headers::{REQUEST_HEADERS, value_completions};
 use kira_studio::api::reference::{ReferenceKind, Transform, classify, parse_reference, spans};
 use kira_studio::api::template::{Values, apply_pipeline};
-use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, rank};
+use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, narrow};
 use kira_wire::environments::EffectiveVariable;
 
 const HOVER_VALUE_MAX: usize = 200;
@@ -220,11 +220,7 @@ impl Scope {
             })
             .collect();
         let word = &text[from..caret];
-        let offers = if word.is_empty() {
-            offers
-        } else {
-            rank(offers, word)
-        };
+        let offers = narrow(offers, word, word.is_empty());
         Some(Offers { from, offers })
     }
 }
@@ -283,11 +279,7 @@ impl SuggestSource for FieldSource {
                     .collect()
             }
         };
-        let offers = if all && word.is_empty() {
-            offers
-        } else {
-            rank(offers, word)
-        };
+        let offers = narrow(offers, word, all && word.is_empty());
         Some(Offers { from: 0, offers })
     }
 

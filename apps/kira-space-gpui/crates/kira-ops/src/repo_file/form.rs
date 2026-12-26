@@ -3,6 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
+use kira_core::folder::ask_folder;
 use kira_ui::controls::{hint, hint_of, text_with_data};
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
@@ -18,8 +19,6 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client;
-use kira_query::error::error_text;
 use kira_ui::Fit;
 use kira_ui::controls::{
     ActionButton, ButtonSize, ButtonVariant, InlineKind, action_button, inline_state,
@@ -30,7 +29,6 @@ use kira_ui::forms::{
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
-use kira_wire::bridge as b;
 
 use crate::choice::choice;
 
@@ -400,23 +398,10 @@ impl RepoFile {
         let title = t(cx, space::REPO_CONFIG_BASE_PATH_CHOOSE_TITLE_TITLE, &[]);
         self.error = None;
         cx.notify();
-        let args = b::FilesChooseFolderArgs { title };
-        let call = client::call(b::FILES_SERVICE_CHOOSE_FOLDER, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| match result.map(kira_core::folder::picked) {
-                Ok(Some(path)) => {
-                    this.write_at(&["worktree", "base_path"], Some(Json::from(path)), cx);
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    this.error = Some(error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        ask_folder(title, cx, |this, chosen, cx| match chosen {
+            Ok(path) => this.write_at(&["worktree", "base_path"], Some(Json::from(path)), cx),
+            Err(error) => this.error = Some(error),
+        });
     }
 
     fn branches(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {

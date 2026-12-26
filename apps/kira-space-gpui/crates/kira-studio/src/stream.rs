@@ -1,5 +1,6 @@
 //! [`Engine`] over the `engine` named stream: one JSON request, one FlatBuffers reply.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -97,7 +98,7 @@ impl Engine for StreamEngine {
                     details: error.details,
                 }));
             }
-            Err(error) => return Task::ready(Err(failed(error.to_string()))),
+            Err(error) => return Task::ready(Err(failed(error_text(&error)))),
         };
         if !has_timeout(op) {
             return cx.spawn(async move |_| reply(request).await);
@@ -125,12 +126,7 @@ impl Engine for StreamEngine {
 
 /// The page cache's last reported usage, `None` until the engine says. Observe to follow reports.
 pub fn page_usage(cx: &mut App) -> Entity<Option<CacheStats>> {
-    if let Some(usage) = Shared::try_get(cx) {
-        return usage;
-    }
-    let usage = cx.new(|_| None);
-    Shared::install(usage.clone(), cx);
-    usage
+    Shared::get_or_new(cx, |_| None)
 }
 
 pub fn set_page_usage(stats: CacheStats, cx: &mut App) {

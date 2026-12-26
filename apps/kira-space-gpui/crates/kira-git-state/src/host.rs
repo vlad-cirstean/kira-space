@@ -1,6 +1,7 @@
 //! What the graph asks of the app around it: editor tabs, links and the kept review session.
 
 use kira_core::text::short_sha;
+use kira_query::error::error_text;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -59,7 +60,7 @@ pub(crate) fn open_page(
         cx
     );
     cx.spawn(async move |cx| {
-        let Some(url) = found.await.map_err(|error| error.to_string())?.url else {
+        let Some(url) = found.await.map_err(|error| error_text(&error))?.url else {
             return Ok(());
         };
         cx.update(|cx| {
@@ -70,7 +71,7 @@ pub(crate) fn open_page(
             )
         })
         .await
-        .map_err(|error| error.to_string())
+        .map_err(|error| error_text(&error))
     })
 }
 
@@ -170,7 +171,7 @@ impl Host {
             let mut detail = cx
                 .update(|cx| host.detail(&sha, file.parent_index, cx))
                 .await
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| error_text(&error))?;
             if find_change(&detail, &file.path).is_none()
                 && let Some(fallback) = &file.fallback_sha
             {
@@ -178,7 +179,7 @@ impl Host {
                 detail = cx
                     .update(|cx| host.detail(&sha, file.parent_index, cx))
                     .await
-                    .map_err(|error| error.to_string())?;
+                    .map_err(|error| error_text(&error))?;
             }
             let Some((_, base)) = find_change(&detail, &file.path) else {
                 return Err(format!(
@@ -210,7 +211,7 @@ impl Host {
         let detail = self.detail(sha, parent_index, cx);
         let (host, sha) = (self.clone(), sha.to_owned());
         cx.spawn(async move |cx| {
-            let detail = detail.await.map_err(|error| error.to_string())?;
+            let detail = detail.await.map_err(|error| error_text(&error))?;
             let base = usize::try_from(detail.parent_index)
                 .ok()
                 .and_then(|i| detail.parents.get(i));
@@ -290,7 +291,7 @@ impl Host {
         };
         let (host, path) = (self.clone(), path.to_owned());
         cx.spawn(async move |cx| {
-            let target = target.await.map_err(|error| error.to_string())?;
+            let target = target.await.map_err(|error| error_text(&error))?;
             let open = |path: &str, line: i64, rev: Option<String>, cx: &mut App| {
                 let opts = OpenRepoFile {
                     preview: true,
@@ -311,7 +312,7 @@ impl Host {
                     match route {
                         Some(route) => {
                             let call = cx.update(|cx| (route.open_live)(&path, line, cx));
-                            call.await.map_err(|error| error.to_string())?;
+                            call.await.map_err(|error| error_text(&error))?;
                         }
                         None => cx.update(|cx| open(&path, line, None, cx)),
                     }

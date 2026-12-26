@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
+use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -105,16 +106,16 @@ impl ConsoleView {
     }
 
     /// Runs a write of the list, then reads it again.
-    fn written<R: 'static, E: std::fmt::Display + 'static>(
+    fn written<R: 'static>(
         &mut self,
-        write: impl std::future::Future<Output = Result<R, E>> + 'static,
+        write: impl std::future::Future<Output = Result<R, CallError>> + 'static,
         cx: &mut Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
             let reply = write.await;
             this.update(cx, |view, cx| match reply {
                 Ok(_) => view.saved_ok(cx),
-                Err(error) => view.saved_failed(error, cx),
+                Err(error) => view.saved_failed(error_text(&error), cx),
             })
             .ok();
         })

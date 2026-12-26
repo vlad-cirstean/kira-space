@@ -1,5 +1,6 @@
 //! A step's JSON payload as the pages the console's grid and document list draw.
 
+use kira_core::approvals::json_cell;
 use kira_studio::page::{
     Chunk, ColumnDescriptor, DocumentPage, PagePosition, Strategy, TabularPage, TypeClass,
 };
@@ -39,14 +40,6 @@ impl Column {
             self.offsets.push(0);
         }
         Chunk::new(self.data, self.offsets, self.nulls, Vec::new(), Vec::new()).ok()
-    }
-}
-
-fn cell(value: &Value) -> Option<String> {
-    match value {
-        Value::Null => None,
-        Value::String(text) => Some(text.clone()),
-        other => Some(other.to_string()),
     }
 }
 
@@ -114,7 +107,7 @@ pub(crate) fn table(data: &Value) -> Option<TabularPage> {
     for row in rows {
         let row = row.as_array()?;
         for (i, column) in cells.iter_mut().enumerate() {
-            column.push(row.get(i).and_then(cell).as_deref());
+            column.push(row.get(i).and_then(json_cell).as_deref());
         }
     }
     tabular(columns, cells, rows.len())
@@ -126,7 +119,7 @@ pub(super) fn entries(data: &Value) -> Option<Vec<(String, String)>> {
         .as_array()?
         .iter()
         .map(|entry| {
-            let value = cell(&entry["value"]).unwrap_or_default();
+            let value = json_cell(&entry["value"]).unwrap_or_default();
             Some((entry["field"].as_str()?.to_owned(), value))
         })
         .collect()
@@ -137,7 +130,7 @@ pub(super) fn documents(data: &Value) -> Option<DocumentPage> {
     let documents = data["documents"].as_array()?;
     let (mut ids, mut bodies) = (Column::default(), Column::default());
     for document in documents {
-        ids.push(Some(&cell(&document["id"]).unwrap_or_default()));
+        ids.push(Some(&json_cell(&document["id"]).unwrap_or_default()));
         bodies.push(Some(&document["body"].to_string()));
     }
     Some(DocumentPage {

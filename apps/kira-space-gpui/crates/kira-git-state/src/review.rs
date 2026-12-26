@@ -1,6 +1,7 @@
 //! One branch under review: the base it is read against, its commits, and whether either moved
 //! since they were shown.
 
+use kira_query::error::error_text;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{AppContext as _, Context, Entity, Subscription, Task};
@@ -282,7 +283,7 @@ impl Review {
             this.update(cx, |this, cx| {
                 match resolved {
                     Ok(resolved) => this.show(resolved, cx),
-                    Err(error) => this.phase = Phase::Error(error.to_string()),
+                    Err(error) => this.phase = Phase::Error(error_text(&error)),
                 }
                 cx.notify();
             })

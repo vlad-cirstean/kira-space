@@ -1,6 +1,7 @@
 //! The shown commit graph of one repository: the walk, the rows' plan and layout, and the loads
 //! and refreshes that move it.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -619,7 +620,7 @@ impl GraphView {
             }
         });
         self.request = Some(cx.spawn(async move |_, _| {
-            done.try_send(call.await.map_err(|error| error.to_string()))
+            done.try_send(call.await.map_err(|error| error_text(&error)))
                 .ok();
         }));
         answer

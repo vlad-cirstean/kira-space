@@ -2,6 +2,7 @@
 
 use gpui::{Context, Entity, Subscription, Task};
 use kira_core::behaviour::answer::listed;
+use kira_query::error::error_text;
 use kira_wire::gitrpc;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
@@ -122,7 +123,7 @@ impl Stashes {
             this.update(cx, |this, cx| {
                 match shown {
                     Ok(shown) => this.changes = Some(shown.changes),
-                    Err(error) => this.error = Some(error.to_string()),
+                    Err(error) => this.error = Some(error_text(&error)),
                 }
                 cx.notify();
             })

@@ -28,6 +28,6 @@ pub use input::{
 };
 pub use save_bar::{SaveBar, save_bar};
 pub use suggest::{
-    MAX_VISIBLE, Offer, Offers, SuggestField, SuggestMode, SuggestSource, Tint, closing,
+    MAX_VISIBLE, Offer, Offers, SuggestField, SuggestMode, SuggestSource, Tint, closing, narrow,
     pair_wrapping, rank, tint_layer,
 };
