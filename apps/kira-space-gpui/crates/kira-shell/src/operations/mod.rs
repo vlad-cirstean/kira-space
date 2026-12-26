@@ -7,13 +7,14 @@ mod tree;
 mod words;
 
 use kira_ui::scale;
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyWindowHandle, AppContext as _, ClipboardItem, Context, Entity, Focusable as _,
-    ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
+    AnyWindowHandle, AppContext as _, Bounds, ClipboardItem, Context, Entity, FocusHandle,
+    Focusable as _, ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::actions::{Actions, OpenRun, RerunStatements, RunAction, RunVerb};
@@ -70,6 +71,9 @@ pub(crate) struct OpsPanel {
     /// The expandable rows, as the list's keys walk them.
     nav: Rc<Vec<ListRow>>,
     stops: ListHandle,
+    /// The facet button: its menu opens under it and gives the focus back.
+    facet_focus: FocusHandle,
+    facet_bounds: Rc<Cell<Bounds<Pixels>>>,
     /// The row holding the tab stop.
     active: Option<String>,
     /// Whether the user chose the active row: until then it only holds the tab stop, unfilled.
@@ -125,6 +129,8 @@ impl OpsPanel {
             picked: false,
             nav: Rc::default(),
             stops: ListHandle::new(),
+            facet_focus: cx.focus_handle().tab_stop(true),
+            facet_bounds: Rc::default(),
             width: 0.0,
             gutter: false,
             menu: None,
@@ -566,8 +572,10 @@ impl OpsPanel {
     }
 
     fn close_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.menu.take().is_some() {
-            if let Some(active) = &self.active {
+        if let Some(menu) = self.menu.take() {
+            if menu.row.is_none() {
+                window.focus(&self.facet_focus, cx);
+            } else if let Some(active) = &self.active {
                 let focus = self.stops.row_focus(active, true, cx);
                 window.focus(&focus, cx);
             }

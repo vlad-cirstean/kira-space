@@ -27,7 +27,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip;
-use kira_ui::panel::panel;
+use kira_ui::panel::{detail_header, pane_frame, panel};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -242,7 +242,7 @@ impl Render for PlaybookPane {
         )));
         let editor = mark(
             "ade-wf-md",
-            div().h(Extent::H72.px()).child(self.doc.editor.clone()),
+            div().h(Extent::H45.px()).child(self.doc.editor.clone()),
         );
         let problem = self.error.as_ref().map(|e| {
             let body = toned(Tone::Error, problem_text(e, cx)).font_data();
@@ -423,14 +423,18 @@ impl WorkflowsPage {
                 div().truncate().child(text(name.clone())),
             )))
             .children(failed);
+        // An empty line would still take its height; the web's empty one takes none.
+        let steps = (!steps.is_empty()).then(|| {
+            mark(
+                "ade-wf-row-steps",
+                kira_ui::controls::muted_sm(steps).truncate(),
+            )
+        });
         let body = column(Space::S1)
             .w_full()
             .pad_y(Space::S4)
             .child(head)
-            .child(mark(
-                "ade-wf-row-steps",
-                kira_ui::controls::muted_sm(steps).truncate(),
-            ));
+            .children(steps);
         let file = entry.file_name.clone();
         let view = cx.weak_entity();
         let mut playbook = list_row("ade-wf-row", name);
@@ -587,13 +591,19 @@ impl Render for WorkflowsPage {
             .id("ade-wf-detail")
             .size_full()
             .overflow_y_scroll()
-            .pad(Space::S3)
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
             .children(self.pane.clone())
             .thumbs();
-        let section = div()
-            .flex_1()
-            .min_w_0()
-            .child(panel("ade-wf-section", title).body(detail));
+        let section = div().flex_1().min_w_0().child(mark(
+            "ade-wf-section",
+            pane_frame(
+                column(Space::S0)
+                    .size_full()
+                    .child(detail_header("ade-wf-head", title).title_testid("ade-wf-section-title"))
+                    .child(div().flex_1().min_h_0().child(detail)),
+            ),
+        ));
         let list = self.list_pane(file.as_deref(), cx);
         mark(
             "ade-workflows",

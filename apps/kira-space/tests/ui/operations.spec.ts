@@ -415,6 +415,27 @@ test('contract: a child op renders under its MCP parent, indented', async ({ rel
   await expect(childRow).toContainText('Via agent.spawn');
 });
 
+test('the module facet opens, picks and closes by keyboard', async ({ relaunch }) => {
+  const { window } = await openDock(relaunch, [
+    opRecord({ id: 'op-git' }),
+    opRecord({ id: 'op-ade', module: 'ade', kind: 'worktreeAdd', source: 'Kira Space ade board' }),
+  ]);
+  const rows = window.locator('[data-testid="op-row"]');
+  await expect(rows).toHaveCount(2);
+  const facet = window.locator('[data-testid="ops-facet"]');
+  await facet.focus();
+  await window.keyboard.press('Enter');
+  await expect(window.locator('[data-testid="ops-facet-ade"]')).toBeVisible();
+  await window.keyboard.press('End');
+  await expect(window.locator('[data-testid="ops-facet-ade"]')).toBeFocused();
+  await window.keyboard.press('Enter');
+  await expect(window.locator('[data-testid="ops-facet-count"]')).toHaveText('1');
+  await window.keyboard.press('Escape');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute('data-op-id', 'op-ade');
+  await expect(facet).toBeFocused();
+});
+
 test('status tabs, the module facet and Clear filters narrow and restore the list', async ({
   relaunch,
 }) => {

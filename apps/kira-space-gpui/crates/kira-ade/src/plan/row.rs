@@ -3,8 +3,8 @@
 use kira_ui::controls::filled_mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
-    ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, Height, IconSize, LEAD_INDENT, Leading,
-    PR_GLYPH, Space, TAG_CELL_W, Width,
+    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
+    LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
 };
 use std::rc::Rc;
 
@@ -50,6 +50,8 @@ use crate::text::count;
 pub(super) struct Base {
     /// The base without its first path segment, empty inside the same task.
     name: String,
+    /// Someone else's branch.
+    foreign: bool,
     pending: bool,
 }
 
@@ -102,6 +104,7 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
     if let Some(parent) = parent.and_then(|p| graph.by_branch.get(p)) {
         let outside = parent.task_id != branch.task_id;
         return Some(Base {
+            foreign: parent.kind == "review",
             name: if outside {
                 short_branch_name(&parent.name).to_string()
             } else {
@@ -112,6 +115,7 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
     }
     if branch.base.is_empty() || branch.base == main_name {
         return pending.then(|| Base {
+            foreign: false,
             name: if branch.base.is_empty() {
                 main_name.to_string()
             } else {
@@ -121,6 +125,7 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
         });
     }
     Some(Base {
+        foreign: !branch.base_owner.is_empty(),
         name: short_branch_name(&branch.base).to_string(),
         pending,
     })
@@ -277,12 +282,12 @@ impl BranchLine {
 
 pub(super) fn tone_colour(tone: Tone) -> Colour {
     match tone {
-        Tone::Red => colours::ERROR,
-        Tone::Amber => colours::WARN,
-        Tone::Blue => colours::ACCENT,
-        Tone::Grey => colours::FG_SUBTLE,
-        Tone::Green => colours::OK,
-        Tone::Purple => colours::STATUS_PURPLE,
+        Tone::Red => colours::STATUS_RED,
+        Tone::Amber => colours::STATUS_AMBER,
+        Tone::Blue => colours::STATUS_BLUE,
+        Tone::Grey => colours::STATUS_GREY,
+        Tone::Green => colours::STATUS_GREEN,
+        Tone::Purple => colours::STATUS_VIOLET,
     }
 }
 
@@ -763,8 +768,18 @@ fn landed_chips(row: &BranchLine) -> impl Iterator<Item = gpui::AnyElement> + '_
         .deployed
         .iter()
         .map(|c| chip_line("ade-branch-deployed", c));
+    // A rule splits where the work merged from where it runs.
+    let divider = (!row.merged.is_empty() && !row.deployed.is_empty()).then(|| {
+        let rule = kira_ui::column(Space::S0)
+            .w(px(HAIRLINE))
+            .h(px(CHIP_RULE_H));
+        kira_ui::layout::backed(colours::BORDER, rule)
+            .flex_none()
+            .self_center()
+    });
     merged
         .map(IntoElement::into_any_element)
+        .chain(divider.map(IntoElement::into_any_element))
         .chain(deployed.map(IntoElement::into_any_element))
 }
 
@@ -776,6 +791,8 @@ fn base_text(row: &BranchLine) -> Option<AnyElement> {
         .filter(|b| !b.name.is_empty() || b.pending)?;
     let colour = if base.pending {
         colours::STATUS_AMBER
+    } else if base.foreign {
+        colours::STATUS_BLUE
     } else {
         colours::FG_SUBTLE
     };
@@ -801,6 +818,8 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
         .filter(|b| unnamed || !b.name.is_empty() || b.pending)?;
     let variant = if base.pending {
         BadgeVariant::Warn
+    } else if base.foreign {
+        BadgeVariant::Info
     } else {
         BadgeVariant::Default
     };
@@ -836,9 +855,7 @@ fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
 fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
     let mut out = Vec::new();
     if let Some(owner) = row.owner.clone() {
-        let pill = badge("ade-owner-pill")
-            .variant(BadgeVariant::Info)
-            .label(owner);
+        let pill = badge("ade-owner-pill").label(owner);
         out.push(pill.into_any_element());
     }
     if row.agent {

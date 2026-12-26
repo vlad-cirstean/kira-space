@@ -9,7 +9,7 @@ use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{InlineKind, inline_state};
-use kira_ui::controls::{badge, data_of, hint, inked, sized, toned};
+use kira_ui::controls::{badge, data_of, hint, sized, toned};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::BODY_MAX_H;
 use std::collections::HashMap;
@@ -43,7 +43,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
 use kira_wire::configfs::{Edit, FormResult};
@@ -653,7 +652,7 @@ impl FileDialog {
         let mut head = div()
             .flex()
             .items_center()
-            .gap_by(Space::S2)
+            .gap_by(Space::S4)
             .child(
                 form_checkbox(format!("api-agent-available-{name}"), available)
                     .bare()
@@ -670,7 +669,7 @@ impl FileDialog {
                 &[],
             ))));
         }
-        let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
+        let mut block = div().flex().flex_col().gap_by(Space::S2).child(head);
         if secret && agent {
             let hosts: Vec<String> = row["agentHosts"]
                 .as_array()
@@ -721,6 +720,7 @@ impl FileDialog {
                     .pl(Width::W8.px())
                     .flex()
                     .flex_col()
+                    .gap_by(Space::S2)
                     .child(tags)
                     .children(error.map(|error| {
                         mark(
@@ -730,11 +730,8 @@ impl FileDialog {
                     })),
             );
             block = block.child(
-                inked(
-                    colours::FG_SUBTLE,
-                    t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]),
-                )
-                .pl(Width::W8.px()),
+                hint(t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]))
+                    .pl(Width::W8.px()),
             );
         }
         mark(format!("api-agent-row-{name}"), block).into_any_element()
@@ -851,10 +848,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-last-good",
-                    inked(
-                        colours::FG_SUBTLE,
-                        t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
-                    ),
+                    hint(t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[])),
                 )
                 .into_any_element(),
             );
@@ -867,7 +861,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-read-only",
-                    text(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
+                    hint(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
                 )
                 .into_any_element(),
             );
@@ -1013,7 +1007,11 @@ trait Body {
 
 impl Body for kira_ui::overlay::Dialog {
     fn children_body(mut self, tabs: Option<AnyElement>, body: Vec<AnyElement>) -> Self {
-        for child in tabs.into_iter().chain(body) {
+        if let Some(tabs) = tabs {
+            // The web's tab bar is its own strip under the header, which the body scrolls below.
+            self = self.pinned(div().flex().items_center().tall(Height::Bar).child(tabs));
+        }
+        for child in body {
             self = self.body(child);
         }
         self

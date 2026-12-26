@@ -9,8 +9,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, Div, ElementId, InteractiveElement as _,
     IntoElement, ParentElement as _, PathBuilder, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, pulsating_between,
-    px, relative,
+    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, px, relative,
 };
 
 use super::tone::{Tone, tint};
@@ -23,6 +22,12 @@ use crate::tokens::{Colour, colours, lengths};
 const PULSE: Duration = Duration::from_millis(2000);
 const SLASH: f32 = 1.5;
 
+/// The web's `animate-pulse`: full at both ends, half in the middle. Reduced motion rests at an
+/// end, so a pulsing mark stays solid.
+fn pulse_alpha(delta: f32) -> f32 {
+    0.75 + 0.25 * (delta * std::f32::consts::TAU).cos()
+}
+
 /// One 8 px status dot. `pulse` marks a transitional state; `label` names it for a spec.
 pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<AnyElement> {
     let dot = div()
@@ -33,9 +38,7 @@ pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<
     let drawn = if pulse {
         dot.with_animation(
             "status-pulse",
-            Animation::new(PULSE)
-                .repeat()
-                .with_easing(pulsating_between(0.5, 1.0)),
+            Animation::new(PULSE).repeat().with_easing(pulse_alpha),
             |dot, alpha| dot.opacity(alpha),
         )
         .into_any_element()
@@ -129,9 +132,7 @@ pub fn skeleton(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
             .bg(colours::BG_INPUT.hsla())
             .with_animation(
                 "skeleton-pulse",
-                Animation::new(PULSE)
-                    .repeat()
-                    .with_easing(pulsating_between(0.5, 1.0)),
+                Animation::new(PULSE).repeat().with_easing(pulse_alpha),
                 |block, alpha| block.opacity(alpha),
             ),
     )

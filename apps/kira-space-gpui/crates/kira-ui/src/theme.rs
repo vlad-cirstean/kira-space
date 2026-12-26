@@ -81,10 +81,13 @@ pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
             "preproc": c(colours::SYNTAX_META),
             "property": c(colours::SYNTAX_NAME),
             "punctuation": c(colours::SYNTAX_PUNCTUATION),
+            // Monaco draws a Markdown heading whole, markers included, as a keyword.
+            "punctuation.special": c(colours::SYNTAX_KEYWORD),
             "string": c(colours::SYNTAX_STRING),
             "string.escape": c(colours::SYNTAX_STRING),
             "string.special": c(colours::SYNTAX_STRING),
             "tag": c(colours::SYNTAX_TAG),
+            "title": c(colours::SYNTAX_KEYWORD),
             "type": c(colours::SYNTAX_NAME),
             "variable": c(colours::SYNTAX_NAME),
         },
