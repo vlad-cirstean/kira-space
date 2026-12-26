@@ -15,8 +15,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::muted_of;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, error_alert,
     inline_state, kbd,
@@ -28,6 +28,7 @@ use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     CAPTURE_SERVICE_CONFIRM, CAPTURE_SERVICE_DISMISS, CAPTURE_SERVICE_READY,
@@ -235,19 +236,19 @@ impl CaptureWindow {
         if item.truncated {
             body = body.child(mark(
                 "capture-truncated",
-                muted(t(cx, space::CAPTURE_TRUNCATED_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_TRUNCATED_BODY, &[])),
             ));
         }
         body = body.child(form_input("capture-title", &self.title).disabled(pending));
         if change_request && pending {
             body = body.child(mark(
                 "capture-pending",
-                muted(t(cx, space::CAPTURE_FETCHING_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_FETCHING_BODY, &[])),
             ));
         } else if change_request && self.notice.is_empty() {
             body = body.child(mark(
                 "capture-review",
-                muted(t(cx, space::CAPTURE_REVIEW_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_REVIEW_BODY, &[])),
             ));
         }
         body = body.children(error_alert(
@@ -262,7 +263,11 @@ impl CaptureWindow {
         }
         let enter = || t(cx, common::KEY_ENTER_LABEL, &[]);
         let close = t(cx, common::ACTION_CLOSE_LABEL, &[]);
-        let mut hints = div().flex().justify_end().gap_by(Space::S5);
+        let mut hints = div()
+            .flex()
+            .justify_end()
+            .gap_by(Space::S5)
+            .text_scale(TextSize::Sm);
         if self.notice.is_empty() {
             hints = hints
                 .child(mark(
