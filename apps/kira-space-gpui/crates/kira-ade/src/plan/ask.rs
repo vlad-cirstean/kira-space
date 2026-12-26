@@ -20,7 +20,7 @@ use kira_ade_state::dialog::{
 };
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, guarded, primary_button, submits};
+use kira_core::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
@@ -483,17 +483,12 @@ impl PlanView {
                     })
             });
             let label = t(cx, space::ADE_AGENT_DIALOG_MESSAGE_LABEL, &names);
-            body = body.child(
-                column(Space::S2)
-                    .child(
-                        div()
-                            .flex()
-                            .justify_between()
-                            .child(text(label.clone()))
-                            .children(reset),
-                    )
-                    .child(form_textarea("ade-dialog-message", &asking.area).label(label)),
-            );
+            let mut message = field(label.clone())
+                .child(form_textarea("ade-dialog-message", &asking.area).label(label));
+            if let Some(reset) = reset {
+                message = message.action(reset);
+            }
+            body = body.child(message);
         }
         body = body
             .children(error_alert("ade-dialog-preview-error", preview_error))
@@ -505,7 +500,6 @@ impl PlanView {
         } else {
             send_label(spec, overridden, noop, &names, cx)
         };
-        let view = cx.entity();
         let tone = if overridden {
             SubmitTone::Danger
         } else {
@@ -517,13 +511,6 @@ impl PlanView {
             .get(&asking.instance)
             .is_some_and(AsyncAction::pending);
         let sendable = ready && !pending;
-        let footer_send = primary_button("ade-dialog-send", send, tone)
-            .disabled(!ready)
-            .pending(pending)
-            .focus_key("ade-dialog-send")
-            .on_press(move |window, cx| {
-                view.update(cx, |this, cx| this.send_asking(window, cx));
-            });
         let delete = (spec.kind == Kind::Archive).then(|| {
             let view = cx.entity();
             action_button("ade-dialog-delete")
@@ -546,24 +533,23 @@ impl PlanView {
             .close_testid("ade-dialog-close")
             .instance(asking.instance)
             .body(body)
-            .footer(
-                div()
-                    .flex()
-                    .w_full()
-                    .justify_between()
-                    .child(div().children(delete))
-                    .child(footer_send),
-            );
-        let shell = guarded(shell, |this, _, cx| this.close_asking(cx), cx);
-        let shell = submits(
+            // Delete stands at the footer's start.
+            .footer(div().mr_auto().children(delete));
+        let send_now = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            if sendable {
+                this.send_asking(window, cx);
+            }
+        };
+        let shell = submit_footer_without_chip(
             shell,
-            move |this, window, cx| {
-                if sendable {
-                    this.send_asking(window, cx);
-                }
-            },
+            ("ade-dialog-send", send, tone),
+            ready,
+            pending,
+            send_now,
             cx,
         );
+        let shell = guarded(shell, |this, _, cx| this.close_asking(cx), cx);
+        let shell = submits(shell, send_now, cx);
         Some(shell.into_any_element())
     }
 

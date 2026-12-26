@@ -17,8 +17,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    canvas, div, px,
+    SharedString, Stateful, Styled as _, Subscription, Window, canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
 use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
@@ -33,10 +32,11 @@ use kira_i18n::format::date_time;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_state, skeleton};
+use kira_ui::controls::{DATA_FONT, LinkLook, Press, is_popup_key, link_words};
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::list::{RowLook, list_row};
+use kira_ui::overlay::nav::{Step, step};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -428,14 +428,13 @@ impl PlanView {
         // An archived task's links take no change.
         let changes = !self.panel.links.archived;
         let target = match stroke.key.as_str() {
-            "down" if stroke.modifiers.alt => {
+            _ if is_popup_key(stroke) => {
                 self.open_card(&key, cx);
                 None
             }
-            "down" | "right" => Some((at + 1) % count),
-            "up" | "left" => Some((at + count - 1) % count),
-            "home" => Some(0),
-            "end" => Some(count - 1),
+            key if Step::of_key(key).is_some() => {
+                Step::of_key(key).and_then(|to| step(&vec![true; count], Some(at), to))
+            }
             "enter" => {
                 self.open_link(&key, cx);
                 None
@@ -1126,22 +1125,23 @@ impl PlanView {
             item.title.clone()
         };
         let url = item.url.clone();
-        let mut heading = div()
-            .id("ade-links-card-title")
-            .flex_1()
-            .min_w_0()
-            .line_clamp(2)
-            .medium()
-            .child(text(title));
-        if !url.is_empty() {
-            let open = url.clone();
-            heading = heading
-                .text_color(colours::INFO.hsla())
-                .cursor_pointer()
-                .on_click(move |_, _, cx| {
-                    external::open_url(&open, cx);
-                });
-        }
+        let heading = if url.is_empty() {
+            div()
+                .flex_1()
+                .min_w_0()
+                .line_clamp(2)
+                .child(text(title))
+                .into_any_element()
+        } else {
+            let key = format!("ade-links-card-title:{url}");
+            let focus = self.stop(key.clone(), cx);
+            let opened = url.clone();
+            let open: Press = Rc::new(move |_, cx| {
+                external::open_url(&opened, cx);
+            });
+            let look = LinkLook::Heading;
+            link_words("ade-links-card-open", key, title, look, &focus, open).into_any_element()
+        };
         let status = (!item.status.is_empty()).then(|| {
             let (words, tone) = status_face(&item.status, cx);
             badge("ade-links-card-status")

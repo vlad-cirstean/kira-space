@@ -15,7 +15,7 @@ use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::forms::{form_checkbox, search_field};
 use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use serde_json::json;
@@ -262,7 +262,12 @@ impl DataView {
         let mut popover = point_popover("columns-menu", draft.at).on_close(move |window, cx| {
             close.update(cx, |view, cx| view.close_columns(window, cx));
         });
-        popover = popover.child(form_input("columns-menu-search", &self.filters.search));
+        popover = popover.child(search_field(
+            "columns-menu-search",
+            &self.filters.search,
+            say(studio::GRID_COLUMNS_SEARCH_ARIA, cx),
+            say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
+        ));
         let bar = div()
             .flex()
             .gap_by(Space::S2)

@@ -4,13 +4,13 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{MenuAt, RowMenu as _, hint};
+use kira_ui::controls::{MenuAt, RowMenu as _, double_press, hint};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
@@ -239,13 +239,11 @@ impl PlanView {
             .text_scale(TextSize::Lg)
             .medium()
             .delayed_tooltip(tooltip(card.title.clone(), None))
-            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
-                if event.click_count() == 2 {
-                    cx.stop_propagation();
-                    this.begin_rename(task_id.clone(), cx);
-                }
-            }))
             .child(text(card.title.clone()));
+        let view = cx.entity();
+        let body = double_press(body, move |_, cx| {
+            view.update(cx, |this, cx| this.begin_rename(task_id.clone(), cx));
+        });
         mark("ade-card-title", body).into_any_element()
     }
 }

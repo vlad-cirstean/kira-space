@@ -6,6 +6,7 @@ use lsp_types as _;
 use regex as _;
 use similar as _;
 
+mod deferred;
 mod diff;
 mod edit;
 mod find;

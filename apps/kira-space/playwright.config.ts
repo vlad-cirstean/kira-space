@@ -28,6 +28,8 @@ export default defineConfig({
         'studio/perf.spec.ts',
         'studio/slick-grid-layers.spec.ts',
         'ade-v2-retention.spec.ts',
+        // `ipc-frontend` runs these.
+        'studio/ipc/**',
       ],
       grepInvert: [wallClockBudgetTitles, DESKTOP_TAG],
       use: { browserName: 'webkit' },
@@ -78,7 +80,7 @@ export default defineConfig({
     },
     {
       name: 'ipc-frontend',
-      testDir: './tests/ipc',
+      testDir: './tests/ui/studio/ipc',
       testMatch: '**/*.frontend.spec.ts',
       fullyParallel: true,
       workers: '100%',

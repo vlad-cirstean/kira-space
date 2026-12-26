@@ -19,8 +19,8 @@ use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Listed, Pick, SelectSize, form_select};
-use kira_ui::mark::{mark, text};
+use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select};
+use kira_ui::mark::mark;
 use kira_wire::Json;
 use kira_wire::scripts::{CustomScript, Param};
 
@@ -331,22 +331,21 @@ impl RepoFile {
         let at = items.iter().position(|(value, ..)| *value == picked);
         let state = self.picker(testid, target, &items, picked, window, cx);
         let label = t(cx, space::REPO_CONFIG_SCRIPT_REF_SCRIPT_LABEL, &[]);
-        let mut group = column(Space::S2)
-            .child(text(label.clone()))
-            .child(form_select(
-                format!("{testid}-run-script"),
-                &state,
-                label,
-                SelectSize::KiraLg,
-                false,
-                self.disabled(),
-                Listed {
-                    picks: &picks,
-                    picked: at,
-                    groups: &choices.groups,
-                    ..Listed::default()
-                },
-            ));
+        let script = field(label.clone()).child(form_select(
+            format!("{testid}-run-script"),
+            &state,
+            label,
+            SelectSize::KiraLg,
+            false,
+            self.disabled(),
+            Listed {
+                picks: &picks,
+                picked: at,
+                groups: &choices.groups,
+                ..Listed::default()
+            },
+        ));
+        let mut group = column(Space::S2).child(script);
         let Some(reference) = reference else {
             return group.into_any_element();
         };

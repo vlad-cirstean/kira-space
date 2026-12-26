@@ -22,7 +22,7 @@ use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::capped::CappedList;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, primary_button, submits};
+use kira_core::view::dialog_host::{framed, submit_footer_without_chip, submits};
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
 use kira_studio::Connections;
@@ -564,7 +564,6 @@ impl Render for FiltersDialog {
         } else {
             self.save.error().map(str::to_owned)
         };
-        let save = cx.listener(|this, _: &(), _, cx| this.submit(cx));
         let view = framed("filters-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Lg)
@@ -599,25 +598,26 @@ impl Render for FiltersDialog {
         // The connection's name is data text, as the web's `font-data` span.
         let at = scope.find(&name).filter(|_| !name.is_empty());
         let scope = text(scope).data_ranges(at.map(|at| at..at + name.len()));
-        let view = view
-            .footer(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(scope),
-            )
-            .footer(
-                primary_button(
-                    "filters-save",
-                    t(cx, common::ACTION_SAVE_LABEL, &[]),
-                    Tone::Primary,
-                )
-                .disabled(failed)
-                .pending(self.load.pending() || self.save.pending())
-                .on_press(move |window, cx| save(&(), window, cx)),
-            );
+        let view = view.footer(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(scope),
+        );
+        let view = submit_footer_without_chip(
+            view,
+            (
+                "filters-save",
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                Tone::Primary,
+            ),
+            !failed,
+            self.load.pending() || self.save.pending(),
+            |this: &mut Self, _, cx| this.submit(cx),
+            cx,
+        );
         submits(view, |this: &mut Self, _, cx| this.submit(cx), cx)
     }
 }

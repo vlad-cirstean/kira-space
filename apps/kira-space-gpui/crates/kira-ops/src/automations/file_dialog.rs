@@ -3,27 +3,31 @@
 
 use super::strip::smart_badge;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
-use kira_ui::controls::Tone;
-use kira_ui::controls::{hint, toned};
+use kira_ui::controls::{BadgeVariant, badge, hint};
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::future::Future;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription,
+    WeakEntity, Window,
 };
 use gpui_component::input::TextareaMode;
+use kira_core::behaviour::action::held;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
 use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded, submits};
+use kira_core::view::toasts::toast_lost;
+use kira_core::work::git_credential::Secret;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client::{self, Call};
+use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
@@ -59,6 +63,40 @@ fn publish_file(view: &FileView, cx: &App) {
         file: view.file.clone(),
     };
     client::set_answer(b::CUSTOM_SCRIPTS_SERVICE_FILE, (args,), view.clone(), cx);
+}
+
+/// Typed values by param name; `None` clears the saved one.
+type TypedSecrets = BTreeMap<String, Option<Secret>>;
+
+/// Sends the typed secrets to the store; runs to its end whoever still waits. A failure after
+/// `dialog` closed is a toast.
+fn send_secrets(
+    id: String,
+    values: &TypedSecrets,
+    dialog: WeakEntity<FileDialog>,
+    name: String,
+    cx: &App,
+) -> impl Future<Output = Result<(), CallError>> + use<> {
+    let values = values
+        .iter()
+        .map(|(name, value)| {
+            let value = value.as_ref().map(|secret| secret.expose().to_owned());
+            (name.clone(), value)
+        })
+        .collect();
+    let args = SetSecretsArgs { id, values };
+    let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_SET_SECRETS, (args,), cx);
+    let work = async move {
+        call.wait().await?;
+        Ok(())
+    };
+    held(cx, work, move |result, cx| {
+        if let Err(error) = result
+            && dialog.upgrade().is_none()
+        {
+            toast_lost(format!("{name}: {}", error_text(error)), cx);
+        }
+    })
 }
 
 pub(crate) struct FileDialog {
@@ -187,7 +225,7 @@ impl FileDialog {
     }
 
     /// The typed secrets whose param is still a secret text.
-    fn live_secrets(&self) -> BTreeMap<String, Option<String>> {
+    fn live_secrets(&self) -> TypedSecrets {
         let live: Vec<String> = run_model::list_at(&self.form.model, &["params"])
             .iter()
             .filter(|p| {
@@ -198,7 +236,7 @@ impl FileDialog {
         self.secrets
             .iter()
             .filter(|(name, _)| live.contains(name))
-            .map(|(name, value)| (name.clone(), value.clone()))
+            .map(|(name, value)| (name.clone(), value.clone().map(Secret::from)))
             .collect()
     }
 
@@ -225,6 +263,10 @@ impl FileDialog {
 
     fn write(&mut self, cx: &mut Context<Self>) {
         let file = self.file.clone();
+        // Taken now: the store gets them even when the dialog is gone by the time the file lands.
+        let secrets = self.live_secrets();
+        let this = cx.weak_entity();
+        let name = config_name(&self.file).to_owned();
         config_draft::write(
             self,
             b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE,
@@ -233,11 +275,16 @@ impl FileDialog {
                 text,
                 base_hash,
             },
-            |saved, cx| {
+            move |saved: FileView, cx| {
                 publish_file(&saved, cx);
+                if !secrets.is_empty() && !saved.id.is_empty() {
+                    let sent = send_secrets(saved.id, &secrets, this.clone(), name, cx);
+                    this.update(cx, |_, cx| Self::follow_flush(secrets, sent, cx))
+                        .ok();
+                }
                 saved.hash
             },
-            |this, cx| this.flush_secrets(cx),
+            |_, _| {},
             cx,
         );
     }
@@ -250,17 +297,27 @@ impl FileDialog {
         if values.is_empty() || id.is_empty() {
             return;
         }
-        let sent = values.clone();
-        let args = SetSecretsArgs { id, values };
-        let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_SET_SECRETS, (args,), cx);
+        let name = config_name(&self.file).to_owned();
+        let sent = send_secrets(id, &values, cx.weak_entity(), name, cx);
+        Self::follow_flush(values, sent, cx);
+    }
+
+    fn follow_flush(
+        values: TypedSecrets,
+        sent: impl Future<Output = Result<(), CallError>> + 'static,
+        cx: &mut Context<Self>,
+    ) {
         cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
+            let result = sent.await;
             this.update(cx, |this, cx| {
                 match result {
-                    Ok(_) => {
+                    Ok(()) => {
                         // One typed while the call ran is still to be saved.
-                        this.secrets
-                            .retain(|name, value| sent.get(name) != Some(value));
+                        this.secrets.retain(|name, value| {
+                            values.get(name).is_none_or(|sent| {
+                                sent.as_ref().map(Secret::expose) != value.as_deref()
+                            })
+                        });
                         this.error = None;
                     }
                     Err(error) => this.error = Some(error_text(&error)),
@@ -384,10 +441,11 @@ impl FileDialog {
         for &id in &sections {
             let count = self.error_count(id, cx);
             if count > 0 {
-                badges = badges.child(mark(
-                    format!("run-file-tab-{id}-errors"),
-                    toned(Tone::Error, count.to_string()),
-                ));
+                badges = badges.child(
+                    badge(format!("run-file-tab-{id}-errors"))
+                        .variant(BadgeVariant::Error)
+                        .label(count.to_string()),
+                );
             }
         }
         row(Space::S2).child(bar).child(badges).into_any_element()

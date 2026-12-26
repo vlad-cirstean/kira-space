@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
-    div, px,
+    Window, div, px,
 };
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
@@ -29,7 +29,7 @@ use kira_ui::{
 use super::{Row, RowState};
 use crate::dialogs::confirm::Tone;
 use crate::text::t;
-use crate::view::dialog_host::{framed, primary_button, submits};
+use crate::view::dialog_host::{framed, submit_footer_without_chip, submits};
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -135,8 +135,11 @@ pub fn restore_dialog<V: RestoreDialog>(
 
     let close = cx.listener(|this: &mut V, (), _, cx| this.close(cx));
     let ready_to_submit = chosen > 0 && !sheet.pending;
-    let chord = confirmed.clone();
-    let submit = cx.listener(move |this: &mut V, (), _, cx| this.confirm(confirmed.clone(), cx));
+    let submit = move |this: &mut V, _: &mut Window, cx: &mut Context<V>| {
+        if ready_to_submit {
+            this.confirm(confirmed.clone(), cx);
+        }
+    };
     let count = i64::try_from(chosen).unwrap_or(i64::MAX);
     let label = t(
         cx,
@@ -173,22 +176,15 @@ pub fn restore_dialog<V: RestoreDialog>(
                 .on_press(move |w, cx| dismiss(&(), w, cx)),
         );
     }
-    let out = out.footer(
-        primary_button("restore-submit", label, Tone::Primary)
-            .pending(sheet.pending)
-            .disabled(chosen == 0)
-            .on_press(move |w, cx| submit(&(), w, cx)),
-    );
-    submits(
+    let out = submit_footer_without_chip(
         out,
-        move |this: &mut V, _, cx| {
-            if ready_to_submit {
-                this.confirm(chord.clone(), cx);
-            }
-        },
+        ("restore-submit", label, Tone::Primary),
+        chosen > 0,
+        sheet.pending,
+        submit.clone(),
         cx,
-    )
-    .into_any_element()
+    );
+    submits(out, submit, cx).into_any_element()
 }
 
 fn selection_bar<V: RestoreDialog>(
