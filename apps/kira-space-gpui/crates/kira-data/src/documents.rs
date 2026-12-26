@@ -486,6 +486,8 @@ impl DocumentView {
         let press = |f: fn(&mut Self, usize, &mut Window, &mut Context<Self>)| {
             let view = view.clone();
             move |window: &mut Window, cx: &mut App| {
+                // The head under the button would select the row too.
+                cx.stop_propagation();
                 view.update(cx, |view, cx| f(view, row, window, cx));
             }
         };
