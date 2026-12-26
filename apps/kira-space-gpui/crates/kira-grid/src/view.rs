@@ -885,6 +885,18 @@ impl GridView {
 }
 
 #[cfg(test)]
+pub(crate) fn test_columns(names: [&str; 2]) -> Vec<crate::GridColumn> {
+    names
+        .map(|name| crate::GridColumn {
+            key: name.to_owned().into(),
+            title: name.to_owned().into(),
+            type_name: "int4".into(),
+            tip: Default::default(),
+        })
+        .to_vec()
+}
+
+#[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
 
@@ -914,13 +926,8 @@ mod tests {
     /// A larger Appearance font widens measured columns and keeps the dragged one.
     #[gpui::test]
     fn a_font_change_measures_again(cx: &mut TestAppContext) {
-        let columns = ["a_long_column_name", "another_long_column"].map(|name| GridColumn {
-            key: name.into(),
-            title: name.into(),
-            type_name: "int4".into(),
-            tip: Default::default(),
-        });
-        let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));
+        let columns = test_columns(["a_long_column_name", "another_long_column"]);
+        let mut grid = GridView::new(Rc::new(Million(columns.clone())));
         grid.restore_widths([(columns[1].key.clone(), 500.0)].into());
         grid.follow_font_size();
         let before = grid.widths.clone();
@@ -934,14 +941,9 @@ mod tests {
     /// Keys reach the far end of a large source, and the view follows the cursor there.
     #[gpui::test]
     fn keys_move_the_selection_and_the_view(cx: &mut TestAppContext) {
-        let columns = ["a", "b"].map(|name| GridColumn {
-            key: name.into(),
-            title: name.into(),
-            type_name: "int4".into(),
-            tip: Default::default(),
-        });
+        let columns = test_columns(["a", "b"]);
         let (grid, cx) = cx.add_window_view(|window, cx| {
-            let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));
+            let mut grid = GridView::new(Rc::new(Million(columns.clone())));
             grid.take_focus(window, cx);
             grid
         });

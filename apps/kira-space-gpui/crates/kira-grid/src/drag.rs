@@ -2,7 +2,8 @@
 
 use std::time::Duration;
 
-use gpui::{Context, Pixels, Point, Task};
+use gpui::{Context, Pixels, Point};
+use kira_ui::timer::Interval;
 
 use crate::selection::{Pos, Selection};
 use crate::view::{GUTTER, GridView, row_height};
@@ -14,7 +15,7 @@ const MAX_STEP: u64 = 10;
 /// The left button is down on a cell or the gutter.
 pub(crate) struct Selecting {
     pointer: Point<Pixels>,
-    scroll: Option<Task<()>>,
+    scroll: Option<Interval>,
 }
 
 impl GridView {
@@ -36,14 +37,7 @@ impl GridView {
         if !outside {
             selecting.scroll = None;
         } else if selecting.scroll.is_none() {
-            selecting.scroll = Some(cx.spawn(async move |this, cx| {
-                loop {
-                    cx.background_executor().timer(TICK).await;
-                    if this.update(cx, |grid, cx| grid.auto_scroll(cx)).is_err() {
-                        return;
-                    }
-                }
-            }));
+            selecting.scroll = Some(Interval::new(TICK, cx, Self::auto_scroll));
         }
     }
 
@@ -148,6 +142,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::view::test_columns;
     use crate::{Cell, GridColumn, GridEvent, RowSource};
 
     struct Long(Vec<GridColumn>);
@@ -176,13 +171,7 @@ mod tests {
     }
 
     fn open(cx: &mut TestAppContext) -> (Entity<GridView>, &mut VisualTestContext) {
-        let columns = ["a", "b"].map(|name| GridColumn {
-            key: name.into(),
-            title: name.into(),
-            type_name: "int4".into(),
-            tip: Default::default(),
-        });
-        let grid = cx.new(|_| GridView::new(Rc::new(Long(columns.to_vec()))));
+        let grid = cx.new(|_| GridView::new(Rc::new(Long(test_columns(["a", "b"])))));
         let held = grid.clone();
         let (_, cx) = cx.add_window_view(|_, _| Host(held));
         // A second frame: the header is hit tested against the measured body.
