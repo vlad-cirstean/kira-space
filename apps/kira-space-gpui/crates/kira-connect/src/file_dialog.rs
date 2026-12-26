@@ -20,12 +20,12 @@ use kira_core::view::config_secrets::send_typed;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
 use kira_core::work::git_credential::Secret;
-use kira_editor::config_pane::{self, ConfigPane};
+use kira_editor::config_pane::{self, ConfigPane, SecretPane};
 use kira_editor::{Editor, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::connections::mcp::{TIMEOUT_DEFAULT, TIMEOUT_MAX};
@@ -235,14 +235,10 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let args = (ConnectionFileArgs { file: file.clone() },);
-        let stored = Key::new(CONNECTION_CONFIG_SERVICE_FILE, &args)
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let storage = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let mut subscriptions = Vec::new();
-        subscriptions.extend(storage.as_ref().map(|q| q.observe(cx)));
+        let stored = Query::open(CONNECTION_CONFIG_SERVICE_FILE, &args, Keep::Idle, cx);
+        let (storage, watch) =
+            Query::watched(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0], Keep::Idle, cx);
+        let mut subscriptions: Vec<Subscription> = watch.into_iter().collect();
         let inputs = Self::inputs(&mut subscriptions, window, cx);
         let password = SecretField::new(window, cx);
         let uri = SecretField::new(window, cx);
@@ -509,10 +505,6 @@ impl FileDialog {
         }
         config_pane::save(self, self.section == Section::Yaml, Self::commit, cx);
         cx.notify();
-    }
-
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        config_pane::commit(self, Self::write, Self::flush_secrets, cx);
     }
 
     fn write(&mut self, cx: &mut Context<Self>) {
@@ -943,6 +935,8 @@ impl ConfigPane for FileDialog {
         self.show(Section::Yaml, cx);
     }
 }
+
+kira_editor::secret_pane!(FileDialog);
 
 impl ConfigFormHost for FileDialog {
     kira_core::form_parts!();

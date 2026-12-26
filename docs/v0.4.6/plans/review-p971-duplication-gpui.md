@@ -23,9 +23,8 @@ two or more owners. Low is a small helper or shape.
 
 ### 1. Connection file dialog beside the config pane (carried, earlier finding 2)
 
-Done. The connect dialog is a `ConfigPane`; the API variables dialog uses the pane's `error_at` and
-`unclaimed`. Guard `gpui-config-error`. Left for after parity push: `ops/automations/file_dialog.rs`
-could take `load`, `commit`, `text_savable` and `revert`.
+State: fixed. The connect dialog is a `ConfigPane`; the run file and API variables dialogs use the
+pane's `load`, `SecretPane`, `text_savable`, `revert` and `error_at`. Guard `gpui-config-error`.
 
 - `connect/file_dialog.rs` implements no `ConfigPane`. It has its own `pointer_error` (476),
   `unclaimed` (485), `can_save` (502), `follow` (508), `save` (535), `cancel_form_waits` (642),
@@ -80,8 +79,7 @@ Guard: `.map(|key| Query::new(&key` outside `kira-query`.
 State: fixed. `Query::open`, `Query::watched` and `Answer::data` in `query/query.rs`; family
 `gpui-query-open`. Left for after parity push, named as guard exceptions: `connect/panel.rs:95`,
 `api/environments/status.rs:43` (the second read of the environment list), `shell/config_sync/review.rs:112`,
-`shell/settings/hosts.rs:707`. `connect/file_dialog.rs:241,244` is an exception too: another fixer
-owns it. Reads left in the forbidden `kira-ade` and `connect` files keep `state(cx).data`.
+`shell/settings/hosts.rs:707`. `connect/file_dialog.rs` moved with finding 1. Reads left in the forbidden `kira-ade` and `connect` files keep `state(cx).data`.
 
 ### 3. Text box that follows a model value
 

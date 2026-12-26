@@ -136,18 +136,30 @@ pub fn text_savable(draft: &GuardedDraft<String>, form: &ConfigForm, yaml: bool)
     !draft.saving() && draft.dirty() && (yaml || form.problem.is_none())
 }
 
-/// The file first, then the typed secrets: `write` sends them once the file lands, and secrets
-/// alone leave the file as it is.
-pub fn commit<H: ConfigPane>(
-    host: &mut H,
-    write: fn(&mut H, &mut Context<H>),
-    flush_secrets: fn(&mut H, &mut Context<H>),
-    cx: &mut Context<H>,
-) {
-    if host.form_parts().1.dirty() {
-        write(host, cx);
-    } else {
-        flush_secrets(host, cx);
+/// [`SecretPane`] over the view's `write` and `flush_secrets`.
+#[macro_export]
+macro_rules! secret_pane {
+    ($view:ty) => {
+        impl $crate::config_pane::SecretPane for $view {
+            const WRITE: fn(&mut Self, &mut gpui::Context<Self>) = Self::write;
+            const FLUSH_SECRETS: fn(&mut Self, &mut gpui::Context<Self>) = Self::flush_secrets;
+        }
+    };
+}
+
+/// A pane whose Save also stores typed secrets: [`SecretPane::WRITE`] sends them once the file
+/// lands.
+pub trait SecretPane: ConfigPane {
+    const WRITE: fn(&mut Self, &mut Context<Self>);
+    const FLUSH_SECRETS: fn(&mut Self, &mut Context<Self>);
+
+    /// The file first, then the typed secrets; secrets alone leave the file as it is.
+    fn commit(&mut self, cx: &mut Context<Self>) {
+        if self.form_parts().1.dirty() {
+            (Self::WRITE)(self, cx);
+        } else {
+            (Self::FLUSH_SECRETS)(self, cx);
+        }
     }
 }
 
