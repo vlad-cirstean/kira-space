@@ -555,6 +555,39 @@ impl GridView {
         true
     }
 
+    /// Tab's step, Shift+Tab's when `back`: along the row, then through the next gutter, which
+    /// selects that row. False at either end of the grid.
+    pub fn step_cell(&mut self, back: bool, cx: &mut Context<Self>) -> bool {
+        let rows = self.source.row_count();
+        let columns = self.source.columns().len();
+        let Some(head) = self.selection.head().filter(|_| columns > 0) else {
+            return false;
+        };
+        // `None` is the row's gutter.
+        let column = match self.selection {
+            Selection::Rows { .. } => None,
+            _ => Some(head.column),
+        };
+        let to = match (column, back) {
+            (None, false) => (head.row, Some(0)),
+            (Some(c), false) if c + 1 < columns => (head.row, Some(c + 1)),
+            (Some(_), false) if head.row + 1 < rows => (head.row + 1, None),
+            (Some(0), true) => (head.row, None),
+            (Some(c), true) => (head.row, Some(c - 1)),
+            (None, true) if head.row > 0 => (head.row - 1, Some(columns - 1)),
+            _ => return false,
+        };
+        let (row, column) = to;
+        let next = match column {
+            Some(column) => Selection::cell(Pos { row, column }),
+            None => Selection::None.click_row(row, false, false),
+        };
+        self.select(next, cx);
+        let column = column.unwrap_or(0);
+        self.reveal(Pos { row, column }, cx);
+        true
+    }
+
     pub(crate) fn press_cell(&mut self, at: Pos, event: &MouseDownEvent, cx: &mut Context<Self>) {
         match event.button {
             MouseButton::Right => {

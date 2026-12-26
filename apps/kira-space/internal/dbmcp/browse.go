@@ -240,6 +240,10 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 		}
 		return p, "browse_table reads " + what + ". Use run_query where read is allowed."
 	}
+	// system.profile and its like hold other queries' values under paths no mask rule names.
+	if mongo && !mk.Empty() && strings.HasPrefix(sh.name, "system.") {
+		return p, "browse_table does not read system.* collections on a connection with masking: they can hold masked values. Use run_query where read is allowed."
+	}
 	var r browseRules = newSQLRules(sh.relation, meta, mk)
 	if mongo {
 		r = docRules{relation: sh.relation, mk: mk}

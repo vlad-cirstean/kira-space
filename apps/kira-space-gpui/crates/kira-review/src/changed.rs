@@ -13,6 +13,7 @@ use gpui::{
 };
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectState};
+use kira_core::behaviour::query::Needle;
 use kira_core::text::{t, toggle_items};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
@@ -201,10 +202,10 @@ impl ChangedFiles {
 
     /// Whether a shown file is still to be read. Asked on every draw, so it builds no rows.
     pub fn any_unread(&self) -> bool {
-        let needle = model::needle(self.filter_text());
+        let needle = Needle::new(self.filter_text());
         self.files.iter().any(|file| {
             let state = self.reviewed.as_ref().and_then(|s| s.get(&file.path));
-            state != Some(&Attention::Reviewed) && model::matches(&file.path, &needle)
+            state != Some(&Attention::Reviewed) && needle.matches(&file.path)
         })
     }
 
