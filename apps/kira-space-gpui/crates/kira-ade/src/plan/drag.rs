@@ -290,7 +290,7 @@ impl PlanView {
         let geometry = self.drag.geometry.clone();
         let key = band.key;
         let empty = band.cards.is_empty() && band.spans.is_empty() && band.history.is_empty();
-        let list = column(Space::S2)
+        let list = column(Space::S4)
             .min_h(px(DRAG_END_H))
             .when(!empty, |el| el.pb(Space::S3.px()))
             .relative()

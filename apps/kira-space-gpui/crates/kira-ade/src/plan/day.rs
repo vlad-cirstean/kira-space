@@ -2,7 +2,7 @@
 //! when it is taken off.
 
 use kira_ui::row;
-use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Leading, Space};
+use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Height, Leading, Space};
 use kira_ui::scale::{DAY_RULE_SHARE, MIDWEEK_RULE_ALPHA, TODAY_RULE_SHARE};
 use std::rc::Rc;
 
@@ -110,7 +110,7 @@ impl PlanView {
         };
         let body = row(Space::S4)
             .pad_x(Space::S2)
-            .pad_y(Space::S2)
+            .tall(Height::Row)
             .text_scale(TextSize::Sm)
             .child(
                 div()

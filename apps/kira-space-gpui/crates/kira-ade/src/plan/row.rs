@@ -538,7 +538,7 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
             cx.stop_propagation();
             external::open_url(&url, cx);
         })
-        .child(icon(look.icon))
+        .child(icon(look.icon).sized(IconSize::Sm))
         .children(checks_dot);
     let mut glyph = mark(testid, body)
         .data("pr-state", look.state.clone())
@@ -1008,7 +1008,9 @@ pub(super) fn draw(
                 .flex()
                 .flex_row()
                 .justify_end()
-                .pl(px(LEAD_INDENT))
+                .ml(px(LEAD_INDENT))
+                .h(Leading::L18.px())
+                .items_center()
                 .gap_by(Space::S3)
                 .children(landed_chips(row)),
         )
@@ -1043,7 +1045,7 @@ pub(super) fn draw(
         ))
         .body(mark(
             "ade-branch-grid",
-            kira_ui::column(Space::S0)
+            kira_ui::column(Space::S1)
                 .flex_1()
                 .min_w_0()
                 .child(main)

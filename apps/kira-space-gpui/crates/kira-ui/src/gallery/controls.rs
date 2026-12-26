@@ -216,7 +216,10 @@ fn buttons() -> impl IntoElement {
         ))
         .child(section(
             "picker_trigger",
-            vec![picker_trigger("button-picker", div().child("No environment")).into_any_element()],
+            vec![
+                picker_trigger("button-picker", div().child(text("No environment")))
+                    .into_any_element(),
+            ],
         ))
         .child(section(
             "action_button: sizes",

@@ -1021,15 +1021,23 @@ impl PlanView {
             .map(|item| self.history_row(item, cx))
             .collect();
         let cards = self.band_cards(band, slot, cx);
-        let body = column(Space::S2)
+        // The head, the cards and the spans touch; what stands between them keeps the cards' gap.
+        let warnings = self.band_warnings(band, cx);
+        let above = (!history.is_empty() || !warnings.is_empty()).then(|| {
+            column(Space::S4)
+                .pb(Space::S4.px())
+                .children(history)
+                .children(warnings)
+        });
+        let below =
+            (!spans.is_empty()).then(|| column(Space::S4).pb(Space::S3.px()).children(spans));
+        let body = column(Space::S0)
             .relative()
-            .pb(Space::S4.px())
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
-            .children(history)
-            .children(self.band_warnings(band, cx))
+            .children(above)
             .child(cards)
-            .children(spans);
+            .children(below);
         let key = if band.key == LATER {
             LATER.to_string()
         } else {

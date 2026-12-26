@@ -117,6 +117,7 @@ impl PlanView {
                 adding,
             ));
         let title = kira_ui::row(Space::S3)
+            .h(Leading::L18.px())
             .child(named)
             .when(!card.key.is_empty(), |line| {
                 line.child(
@@ -130,7 +131,7 @@ impl PlanView {
                     .font_data(),
                 )
             });
-        let second = kira_ui::row(Space::S4)
+        let second = kira_ui::row(Space::S3)
             .child(self.status_cell(card, CellPlace::Card, cx))
             .child(mark(
                 "ade-card-meta",
@@ -208,7 +209,7 @@ impl PlanView {
             ))
             .body(mark(
                 "ade-head-lines",
-                kira_ui::column(Space::S0)
+                kira_ui::column(Space::S1)
                     .flex_1()
                     .min_w_0()
                     .child(mark("ade-head-title", title))
