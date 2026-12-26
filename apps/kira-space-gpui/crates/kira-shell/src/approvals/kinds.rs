@@ -27,6 +27,7 @@ use kira_ui::scale;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{ColumnDrag, ColumnSizes};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -2705,11 +2706,6 @@ struct RowDrag {
     row: usize,
 }
 
-#[derive(Clone, Copy)]
-struct ColumnDrag {
-    column: usize,
-}
-
 struct RowState {
     focus: FocusHandle,
     toggle: FocusHandle,
@@ -2733,10 +2729,8 @@ struct Preview {
     unreadable: bool,
     show_raw: bool,
     rows: Vec<RowState>,
-    widths: Vec<f32>,
-    measured: Vec<f32>,
-    /// The keyboard's hold on each column's resize grip.
-    grips: Vec<FocusHandle>,
+    /// By column index; the measured content width until the reader sets one.
+    sizes: ColumnSizes,
     hover: Option<(usize, usize)>,
     /// The row under the pointer.
     over: Option<usize>,
@@ -2813,17 +2807,28 @@ impl Preview {
             scroll: ScrollHandle::new(),
             show_raw: false,
             rows,
-            measured: widths.clone(),
-            grips: (0..widths.len())
-                .map(|_| cx.focus_handle().tab_stop(true))
-                .collect(),
-            widths,
+            sizes: ColumnSizes::new(
+                widths
+                    .into_iter()
+                    .enumerate()
+                    .map(|(at, width)| (at.to_string(), width)),
+                scale::ARGV_CHEVRON,
+                scale::RESULT_COLUMN_W.0,
+                BTreeMap::new(),
+                cx,
+            )
+            .up_to(scale::RESULT_COLUMN_DRAGGED_W)
+            .key_step(scale::RESULT_KEY_STEP),
             hover: None,
             over: None,
             shown: None,
             bounds: Rc::default(),
             drag_from: None,
         }
+    }
+
+    fn width(&self, at: usize) -> f32 {
+        self.sizes.width(&at.to_string())
     }
 
     fn toggle_row(&mut self, at: usize, cx: &mut Context<Self>) {
@@ -2906,60 +2911,42 @@ impl Preview {
             }
             let aria = [("column", label.into())];
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
-            let view = cx.weak_entity();
-            let grip = resize_grip(
-                (Axis::Horizontal, GripPaint::Whole),
-                ("db-mcp-preview-column-grip", at),
-                aria.clone(),
-                &self.grips[at],
-                ColumnDrag { column: at },
-                move |key, _, cx| {
+            let (view, reset) = (cx.weak_entity(), cx.weak_entity());
+            let id = at.to_string();
+            let (stepped, cleared) = (id.clone(), id.clone());
+            let grip = self.sizes.grip(
+                &id,
+                "db-mcp-preview-column-resize",
+                aria,
+                move |by, _, cx| {
                     view.update(cx, |this, cx| {
-                        let (min, max) = (scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W);
-                        let width = match key {
-                            GripKey::Back => this.widths[at] - scale::RESULT_KEY_STEP,
-                            GripKey::On => this.widths[at] + scale::RESULT_KEY_STEP,
-                            GripKey::Home => min,
-                            GripKey::End => max,
-                        };
-                        this.widths[at] = width.clamp(min, max);
+                        this.sizes.step(&stepped, by);
                         cx.notify();
                     })
                     .ok();
                 },
-            )
-            .w(px(scale::COLUMN_GRIP))
-            .on_mouse_down(
-                gpui::MouseButton::Left,
-                cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
-                    this.drag_from = Some((event.position, this.widths[at]));
-                }),
-            )
-            .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
-                if event.click_count() == 2 {
-                    this.widths[at] = this.measured[at];
-                    cx.notify();
-                }
-            }));
+            );
+            let grip = grip.map(|grip| {
+                grip.thickness(scale::COLUMN_GRIP)
+                    .on_reset(move |_, cx| {
+                        reset
+                            .update(cx, |this, cx| {
+                                this.sizes.reset(&cleared);
+                                cx.notify();
+                            })
+                            .ok();
+                    })
+                    .element()
+            });
             // The padded header cell, apart from the label inside it.
             let cell = div()
                 .relative()
                 .flex_none()
-                .w(px(self.widths[at]))
+                .w(px(self.width(at)))
                 .px(px(scale::ARGV_CELL_PAD))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(name)
-                .child(
-                    mark("db-mcp-preview-column-resize", grip)
-                        .focus(&self.grips[at])
-                        .role(gpui::Role::Splitter, aria)
-                        .data("valuenow", self.widths[at].round().to_string())
-                        .data("valuemin", scale::RESULT_COLUMN_W.0.round().to_string())
-                        .data(
-                            "valuemax",
-                            scale::RESULT_COLUMN_DRAGGED_W.round().to_string(),
-                        ),
-                );
+                .children(grip);
             mark("db-mcp-preview-column-cell", cell)
         });
         div()
@@ -2981,7 +2968,7 @@ impl Preview {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let state = &self.rows[row];
-        let width = self.widths[at];
+        let width = self.width(at);
         let store = self.bounds.clone();
         let mut out = div()
             .id(("db-mcp-preview-cell-box", at))
@@ -3221,7 +3208,8 @@ impl Preview {
     }
 
     fn table(&self, grid: &Grid, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let width = scale::ARGV_CHEVRON + self.widths.iter().sum::<f32>();
+        let columns = 0..grid.columns.len();
+        let width = scale::ARGV_CHEVRON + columns.map(|at| self.width(at)).sum::<f32>();
         let rows: Vec<AnyElement> = grid
             .rows
             .iter()
@@ -3230,6 +3218,14 @@ impl Preview {
             .collect();
         let body = column(Space::S0)
             .min_w(px(width))
+            // On the content, whose box moves with the sideways scroll.
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<ColumnDrag>, _, cx| {
+                    if this.sizes.drag(event, cx) {
+                        cx.notify();
+                    }
+                }),
+            )
             .child(self.header(grid, cx))
             .children(rows);
         let scroll = div()
@@ -3245,17 +3241,6 @@ impl Preview {
                     cx.notify();
                 }
             }))
-            .on_drag_move::<ColumnDrag>(cx.listener(
-                |this, event: &DragMoveEvent<ColumnDrag>, _, cx| {
-                    let at = event.drag(cx).column;
-                    if let Some((from, width)) = this.drag_from {
-                        let width = width + f32::from(event.event.position.x - from.x);
-                        this.widths[at] =
-                            width.clamp(scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W);
-                        cx.notify();
-                    }
-                },
-            ))
             .track_scroll(&self.scroll)
             .child(body)
             .thumbs_of(&self.scroll);

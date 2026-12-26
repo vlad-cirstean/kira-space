@@ -120,6 +120,9 @@ Guard: `FindOption::WholeWord =>` outside `kira-ui`.
 
 ### 5. Column sizing of the approval preview table
 
+State: fixed. The preview sizes its columns with `ColumnSizes`, which gained an upper bound, a key
+step, `reset` and string ids. Guard `gpui-column-drag`.
+
 - `shell/approvals/kinds.rs`: own `ColumnDrag` (2709), widths and grip handles in `Preview` (2726),
   grip with key steps and reset (2910), drag handler (3248).
 - Owner today: `ui/table/sizes.rs:19-145` (`ColumnDrag`, `ColumnSizes`), used by `data/stream/rows.rs`.
