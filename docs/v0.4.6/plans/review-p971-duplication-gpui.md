@@ -225,6 +225,9 @@ rename `field_error`.
 Owner: `field_error`, plus a form without a test id. Size: 10 to 15 lines.
 Guard: `div().children(error_text([` outside `kira-ui`. A path before `error_text` must match too.
 
+State: fixed. `error_block` beside `field_error` in `ui/forms/input.rs`; family `gpui-error-line`.
+`add.rs` keeps its padded block.
+
 ### 14. Remove button of a form row
 
 `ops/automations/file_params.rs:620` and `ops/repo_file/form.rs:238` (adds tooltip and disabled). In

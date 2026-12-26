@@ -1331,7 +1331,12 @@ pub fn error_text(
 
 /// [`error_text`] of one message under `testid`, for a control outside a `field`.
 pub fn field_error(testid: impl Into<SharedString>, message: impl Into<SharedString>) -> Mark<Div> {
-    mark(testid, div().children(error_text([message])))
+    mark(testid, error_block(message))
+}
+
+/// [`field_error`] with no test id, for a caller that marks or places it itself.
+pub fn error_block(message: impl Into<SharedString>) -> Div {
+    div().children(error_text([message.into()]))
 }
 
 #[cfg(all(test, feature = "record"))]

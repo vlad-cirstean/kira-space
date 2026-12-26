@@ -5,6 +5,7 @@ use kira_core::clock::Clock;
 use kira_i18n::format::count;
 use kira_ui::controls::sized_of;
 use kira_ui::controls::{code_block, data_of, error_alert, subtle};
+use kira_ui::forms::error_block;
 use kira_ui::forms::section_heading;
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
@@ -280,7 +281,7 @@ impl FilePane {
                 File::Context(_) => space::ADE_CONTEXT_OVER_SIZE_ERROR,
                 File::Settings { .. } => space::ADE_SETTINGS_OVER_SIZE_ERROR,
             };
-            div().children(kira_ui::forms::error_text([t(cx, key, &[("max", max)])]))
+            error_block(t(cx, key, &[("max", max)]))
         } else {
             let used = Arg::Text(grouped(self.doc.draft.draft().len(), cx));
             let words = t(

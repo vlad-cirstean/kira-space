@@ -365,6 +365,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\beach_second\(/ },
   },
   {
+    // A form's error line is `field_error`, or `error_block` without a test id.
+    id: 'gpui-error-line',
+    rs: {
+      body: /\bdiv\(\)[^;{}]{0,40}?\.children\(\s*(?:\w+::)*error_text\(\s*\[/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\b(?:field_error|error_block)\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
