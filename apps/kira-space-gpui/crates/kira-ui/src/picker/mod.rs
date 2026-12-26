@@ -12,8 +12,8 @@ mod rank;
 pub use combobox::{Combobox, ComboboxLabels, combobox};
 pub use popover::{PickerClose, PickerPopover, picker_popover};
 pub use presets::{
-    BranchItem, ProjectItem, branch_options, branch_picker, inline_picker, project_options,
-    project_picker,
+    BranchItem, ProjectItem, branch_options, branch_picker, branch_popover, inline_picker,
+    project_options, project_picker,
 };
 pub use rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, Section, rank_options, sectionize,

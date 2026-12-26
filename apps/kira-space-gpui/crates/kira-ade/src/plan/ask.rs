@@ -25,9 +25,9 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
-use kira_ui::forms::{ToggleItem, form_checkbox, form_textarea, toggle_group};
+use kira_ui::forms::{ToggleItem, field, form_checkbox, form_textarea, toggle_group};
 use kira_ui::overlay::{DialogSize, tooltip_card};
-use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
+use kira_ui::picker::{PickerGroup, PickerOption, branch_popover, combobox};
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     BaseChoice, Board, BranchRisk, OntoArgs, RebasePreview, RepoBranches, RepoBranchesArgs,
@@ -721,7 +721,7 @@ impl PlanView {
         let options = Rc::new(options.into_iter().map(|(o, _)| o).collect::<Vec<_>>());
         let labels = combobox_labels(cx);
         let view = cx.entity();
-        let picker = picker_popover(
+        let picker = branch_popover(
             "ade-base-picker",
             chosen.unwrap_or_else(|| label.clone()),
             move |close, _, _| {
@@ -739,10 +739,7 @@ impl PlanView {
                     .into_any_element()
             },
         );
-        row(Space::S4)
-            .child(text(label))
-            .child(picker)
-            .into_any_element()
+        field(label).child(picker).into_any_element()
     }
 
     /// A new base starts from its own template again.

@@ -11,7 +11,8 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{
-    ComboboxLabels, PickerOption, PickerPopover, branch_picker, combobox, picker_popover,
+    ComboboxLabels, PickerOption, PickerPopover, branch_picker, branch_popover, combobox,
+    picker_popover,
 };
 use kira_wire::scriptruns::{Needs, RunAde};
 
@@ -147,7 +148,7 @@ pub(crate) fn ade_fields<V: 'static>(
         let search = SharedString::from(t(cx, common::PICKER_FIND_BRANCH_PLACEHOLDER, &[]));
         let empty = SharedString::from(t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[]));
         let view = cx.weak_entity();
-        let picker = picker_popover("run-branch", label, move |close, _, _| {
+        let picker = branch_popover("run-branch", label, move |close, _, _| {
             let (close, view) = (close.clone(), view.clone());
             let list = branch_picker(
                 "run-branch",
