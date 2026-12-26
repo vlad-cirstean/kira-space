@@ -1,15 +1,18 @@
 import {
   expect,
   part,
+  type Relaunch,
   scroll,
   settle,
   style,
   studioTest as test,
+  type UiLocator,
   type UiPage,
   webEval,
 } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { selectedText } from '../support/selection';
 import { pixelRatio } from '../support/twoDrivers';
 import { installClipboardSpy } from './support/clipboard';
 import { editorText } from './support/editorText';
@@ -52,6 +55,84 @@ const setViewStates = (log: { channel: string; args: unknown }[]) =>
 
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
+
+const locationControl = () =>
+  proofControl([
+    ...threeSteps(),
+    { channel: IPC.proofShotLocation, response: shotLocation() },
+    {
+      channel: IPC.proofChooseShotLocation,
+      response: { canceled: false, location: shotLocation(true) },
+    },
+    { channel: IPC.proofResetShotLocation, response: shotLocation() },
+  ]);
+
+async function scrollResultAndLeave(relaunch: Relaunch, url: string) {
+  const { window: page, control: log } = await relaunch({
+    control: proofControl([
+      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
+      stepSnapshot(SESSION_ID, 1, 2, 'document'),
+    ]),
+  });
+  await openProofWindow(page, url);
+  await stepsReady(page);
+
+  const viewport = page.locator(RESULT_VIEWPORT);
+  // Inside (0, 800]: a seed taken before the restore write reads this jump as a fling.
+  await scroll(viewport).to({ top: 400 });
+  await expect.poll(() => setViewStates(log.log()).at(-1)?.state.resultScrollTop).toBe(400);
+  await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
+  await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
+  return { page, viewport };
+}
+
+async function returnToResult(page: UiPage, viewport: UiLocator): Promise<void> {
+  await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
+  await expect
+    .poll(() =>
+      scroll(viewport)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBe(400);
+}
+
+async function expectRowsDrawn(page: UiPage): Promise<void> {
+  const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
+  await expect
+    .poll(async () => Number(await rows.last().getAttribute('data-row')))
+    .toBeGreaterThan(5);
+}
+
+async function openLocationWindow(relaunch: Relaunch, url: string) {
+  const { window: page, control } = await relaunch({ control: locationControl() });
+  await openProofWindow(page, url);
+  await stepsReady(page);
+  const more = page.locator('[data-testid="proof-shot-more"]');
+  const location = page.locator('[data-testid="proof-shot-location"]');
+  return { page, control, more, location };
+}
+
+async function pickLocation(
+  page: UiPage,
+  control: { log(): { channel: string }[] },
+  item: 'choose' | 'reset',
+  channel: string,
+): Promise<void> {
+  await page.locator(`[data-testid="proof-shot-location-${item}"]`).click();
+  await expect.poll(() => control.log().filter((c) => c.channel === channel)).toHaveLength(1);
+}
+
+async function openDocValue(relaunch: Relaunch, url: string) {
+  const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
+  await openProofWindow(page, url);
+  await stepsReady(page);
+  await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
+  const value = page
+    .locator('[data-testid="proof-step-result"] [data-testid="document-tree-value"]')
+    .first();
+  return { page, value };
+}
 
 test('the explanation and summary show in full at the larger size', async ({
   relaunch,
@@ -176,6 +257,18 @@ test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
   await stepListByKeys(page, rows);
 });
 
+test('proof header and step text select @desktop', async ({ relaunch, uiServer }) => {
+  const { window: page } = await relaunch({ control: explainedControl() });
+  await openProofWindow(page, uiServer.url);
+  await stepsReady(page);
+  for (const id of ['proof-summary', 'proof-step-description']) {
+    const target = page.locator(`[data-testid="${id}"]`);
+    const text = ((await target.textContent()) ?? '').trim();
+    await target.click({ clickCount: 3 });
+    await expect.poll(() => selectedText(page)).toContain(text);
+  }
+});
+
 test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: explainedControl() });
   await openProofWindow(page, uiServer.url);
@@ -189,16 +282,17 @@ test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
 });
 
 test('proof document text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
-  const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-  await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
-  const value = page
-    .locator('[data-testid="proof-step-result"] [data-testid="document-tree-value"]')
-    .first();
+  const { page, value } = await openDocValue(relaunch, uiServer.url);
   await value.click({ clickCount: 3 });
   const text = ((await value.textContent()) ?? '').trim();
   expect(await webEval(page, () => window.getSelection()?.toString() ?? '')).toContain(text);
+});
+
+test('proof document values select @desktop', async ({ relaunch, uiServer }) => {
+  const { page, value } = await openDocValue(relaunch, uiServer.url);
+  const text = ((await value.textContent()) ?? '').trim();
+  await value.click({ clickCount: 3 });
+  await expect.poll(() => selectedText(page)).toContain(text);
 });
 
 test('the header shows the proof folder; open, reveal and delete reach the backend', async ({
@@ -330,45 +424,30 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   await expectRestored(reloaded);
 });
 
+// The fling half is the web list's velocity runway; the GPUI grid has none.
+test('a restored result scroll returns with its rows drawn @desktop', async ({
+  relaunch,
+  uiServer,
+}) => {
+  const { page, viewport } = await scrollResultAndLeave(relaunch, uiServer.url);
+  await returnToResult(page, viewport);
+  await expectRowsDrawn(page);
+});
+
 test('a restored result scroll renders at rest, not as a fling', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
-  const { window: page, control: log } = await relaunch({
-    control: proofControl([
-      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
-      stepSnapshot(SESSION_ID, 1, 2, 'document'),
-    ]),
-  });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-
-  const viewport = page.locator(RESULT_VIEWPORT);
-  // Inside (0, 800]: a seed taken before the restore write reads this jump as a fling.
-  await scroll(viewport).to({ top: 400 });
-  await expect.poll(() => setViewStates(log.log()).at(-1)?.state.resultScrollTop).toBe(400);
-
-  await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
-  await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
+  const { page, viewport } = await scrollResultAndLeave(relaunch, uiServer.url);
   await webEval(page, () => window.__kiraScrollTrace?.start());
-  await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
-  await expect
-    .poll(() =>
-      scroll(viewport)
-        .read()
-        .then((s) => s.top),
-    )
-    .toBe(400);
+  await returnToResult(page, viewport);
   await settle(page, 'the scroll trace records the frames after the restore', 300);
   const result = await webEval(page, () => window.__kiraScrollTrace?.stop());
   expect(result).not.toBeNull();
   // No gesture happened: any runway velocity is the restore jump.
   expect(result?.summary.runwayVelocity.max).toBe(0);
 
-  const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
-  await expect
-    .poll(async () => Number(await rows.last().getAttribute('data-row')))
-    .toBeGreaterThan(5);
+  await expectRowsDrawn(page);
 });
 
 test('the copied screenshot matches the screen, scroll and highlight included', {
@@ -488,26 +567,32 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
   ).toMatchObject({ folderId: 'shot_test' });
 });
 
+test('the menu shows and changes where screenshots go @desktop', async ({ relaunch, uiServer }) => {
+  const { page, control, more, location } = await openLocationWindow(relaunch, uiServer.url);
+  // The block keeps the path's case, and does not overprint the item below it.
+  const expectLocation = async (path: string): Promise<void> => {
+    await expect(location).toContainText(path);
+    const block = await location.boundingBox();
+    const choose = await page.locator('[data-testid="proof-shot-location-choose"]').boundingBox();
+    expect(block?.height ?? 0).toBeGreaterThan(30);
+    expect((block?.y ?? 0) + (block?.height ?? 0)).toBeLessThanOrEqual(choose?.y ?? 0);
+  };
+  await more.click();
+  await expectLocation(String(shotLocation().path));
+  await expect(location).toContainText('Default');
+  await expect(page.locator('[data-testid="proof-shot-location-reset"]')).toHaveCount(0);
+
+  await pickLocation(page, control, 'choose', IPC.proofChooseShotLocation);
+  await more.click();
+  await expectLocation(String(shotLocation(true).path));
+  await pickLocation(page, control, 'reset', IPC.proofResetShotLocation);
+});
+
 test('the menu shows and changes the save location', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
-  const { window: page, control } = await relaunch({
-    control: proofControl([
-      ...threeSteps(),
-      { channel: IPC.proofShotLocation, response: shotLocation() },
-      {
-        channel: IPC.proofChooseShotLocation,
-        response: { canceled: false, location: shotLocation(true) },
-      },
-      { channel: IPC.proofResetShotLocation, response: shotLocation() },
-    ]),
-  });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-
-  const more = page.locator('[data-testid="proof-shot-more"]');
-  const location = page.locator('[data-testid="proof-shot-location"]');
+  const { page, control, more, location } = await openLocationWindow(relaunch, uiServer.url);
   // Block must not clip, uppercase, or overprint the item below it.
   const expectLocationLayout = async (): Promise<void> => {
     const layout = await webEval(location, (el) => {
@@ -529,17 +614,11 @@ test('the menu shows and changes the save location', { tag: '@web' }, async ({
   await expect(location).toContainText('Default');
   await expect(page.locator('[data-testid="proof-shot-location-reset"]')).toHaveCount(0);
 
-  await page.locator('[data-testid="proof-shot-location-choose"]').click();
-  await expect
-    .poll(() => control.log().filter((c) => c.channel === IPC.proofChooseShotLocation))
-    .toHaveLength(1);
+  await pickLocation(page, control, 'choose', IPC.proofChooseShotLocation);
   await more.click();
   await expect(location).toContainText(String(shotLocation(true).path));
   await expectLocationLayout();
-  await page.locator('[data-testid="proof-shot-location-reset"]').click();
-  await expect
-    .poll(() => control.log().filter((c) => c.channel === IPC.proofResetShotLocation))
-    .toHaveLength(1);
+  await pickLocation(page, control, 'reset', IPC.proofResetShotLocation);
 });
 
 test('a missing location shows the error and saves nothing', async ({ relaunch, uiServer }) => {

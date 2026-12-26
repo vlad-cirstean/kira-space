@@ -458,3 +458,122 @@ pub(super) fn draw(shot: &Shot, system: Arc<TextSystem>, svg: SvgRenderer) -> St
     }
     pen.canvas.finish()
 }
+
+// The copied screenshot is drawn again from the window's state, not read off the screen, so what
+// it shows is asserted on the drawing.
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use kira_i18n::format::system_locale;
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    fn step(view: &str, data: Value, saved: Value, dock: Option<Dock>) -> Step {
+        let detail = json!({
+            "ordinal": 1, "id": "s1", "description": "Orders before", "language": "sql",
+            "source": "postgres", "view": view, "bytes": 1, "diff": "", "originOrdinal": null,
+            "query": "", "data": data,
+        });
+        Step {
+            detail: serde_json::from_value(detail).expect("step"),
+            saved: serde_json::from_value(saved).expect("view state"),
+            query: None,
+            dock,
+            docs: None,
+        }
+    }
+
+    fn table() -> Value {
+        let columns: Vec<Value> = (0..12)
+            .map(|c| json!({ "name": format!("column_{c}"), "type": "text" }))
+            .collect();
+        let rows: Vec<Vec<String>> = (1..=160)
+            .map(|r| (0..12).map(|c| format!("value {r}.{c}")).collect())
+            .collect();
+        json!({ "columns": columns, "rows": rows })
+    }
+
+    fn state(top: f64, left: f64, selection: Value) -> Value {
+        json!({
+            "queryScrollTop": 0.0, "resultScrollTop": top, "resultScrollLeft": left,
+            "selection": selection, "selectedRow": null, "expanded": [], "columnWidths": {},
+        })
+    }
+
+    fn drawn(step: Step, cx: &mut TestAppContext) -> String {
+        let (system, svg) = cx.update(|cx| (cx.text_system().clone(), cx.svg_renderer()));
+        let shot = Shot {
+            size: (900.0, 600.0),
+            text_size: 13.0,
+            locale: system_locale(),
+            stale: None,
+            summary: String::new(),
+            tabs: vec![Tab {
+                label: "#1 Orders before".into(),
+                icon: "table",
+            }],
+            active: 0,
+            step: Ok(step),
+        };
+        draw(&shot, system, svg)
+    }
+
+    fn fill(colour: Hsla) -> String {
+        let mut probe = Canvas::new(1.0, 1.0);
+        probe.rect(Rect::new(0.0, 0.0, 1.0, 1.0), colour);
+        let svg = probe.finish();
+        let from = svg.find("rx=\"0\"").expect("rect") + "rx=\"0\"".len();
+        svg[from..from + svg[from..].find("/>").expect("end")].to_owned()
+    }
+
+    #[gpui::test]
+    fn the_scroll_and_the_selected_cell_are_drawn(cx: &mut TestAppContext) {
+        let selection = json!({ "kind": "cell", "row": 40, "col": 3 });
+        let svg = drawn(
+            step("table", table(), state(900.0, 220.0, selection), None),
+            cx,
+        );
+        assert!(svg.contains(">value 41.3<"));
+        assert!(
+            !svg.contains(">value 1.3<"),
+            "the rows above are scrolled off"
+        );
+        assert!(
+            !svg.contains(">value 41.0<"),
+            "the first column is scrolled off"
+        );
+        assert_eq!(svg.matches(&fill(colours::SELECT.hsla())).count(), 1);
+    }
+
+    #[gpui::test]
+    fn an_open_cell_editor_is_drawn_under_the_result(cx: &mut TestAppContext) {
+        let dock = Dock {
+            height: 160.0,
+            target: ".column_1, row 1".into(),
+            data_type: "text".into(),
+            status: "9 B".into(),
+            format: "Text".into(),
+            value: Some("docked value".into()),
+        };
+        let svg = drawn(
+            step("table", table(), state(0.0, 0.0, Value::Null), Some(dock)),
+            cx,
+        );
+        assert!(svg.contains(">.column_1, row 1<"));
+        assert!(svg.contains(">docked value<"));
+        assert!(svg.contains(">value 1.1<"));
+    }
+
+    #[gpui::test]
+    fn a_markdown_step_is_drawn_with_its_table(cx: &mut TestAppContext) {
+        let data = json!({ "text": "# Queue\n\n| name |\n| --- |\n| worker |\n" });
+        let svg = drawn(
+            step("markdown", data, state(0.0, 0.0, Value::Null), None),
+            cx,
+        );
+        assert!(svg.contains(">Queue<"));
+        assert!(svg.contains(">name<"));
+        assert!(svg.contains(">worker<"));
+    }
+}

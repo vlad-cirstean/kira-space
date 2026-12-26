@@ -91,6 +91,10 @@ pub fn entries(items: &[MenuItem], cx: &App) -> Vec<MenuEntry> {
                 item
             }
             MenuItem::Label(text) => MenuEntry::Label(text.clone()),
+            MenuItem::Note { testid, lines } => MenuEntry::Note {
+                testid: testid.clone(),
+                lines: lines.clone(),
+            },
         })
         .collect()
 }
