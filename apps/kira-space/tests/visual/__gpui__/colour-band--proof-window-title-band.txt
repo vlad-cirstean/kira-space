@@ -1,0 +1,30 @@
+"(root)" {"box":[0,0,1400,34],"bg":"#3e1818","painted":true}
+  "title-drag" {"box":[0,0,1400,34],"bg":"#3e1818"}
+    "proof-header" {"box":[84,0,1310,34],"bg":"#3e1818"}
+      "window-identity" {"box":[84,8,130,18],"bg":"#3e1818"}
+        "icon" {"attrs":{"data-icon":"beaker"},"box":[84,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}
+        "window-kind" {"box":[106,8.5,29,16.5],"bg":"#3e1818"}
+          text "Proof" {"x":106,"right":134.25,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+        "window-title" {"box":[141,8,73,18],"bg":"#3e1818"}
+          "proof-title" {"box":[141,8,73,18],"bg":"#3e1818"}
+            text "Checkout fix" {"x":141,"right":213.48,"cy":17,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+      "window-meta" {"box":[226,8.5,924,16.5],"bg":"#3e1818"}
+        text "Jan 2, 2026, 3:04 AM" {"x":443,"right":554.62,"cy":16.75,"runs":[[0,20,"#a1a1aa",11,400,"ui"]]}
+        "proof-task" {"box":[226,8.5,166,16.5],"bg":"#3e1818"}
+          text "Cart total test fails intermittently" {"x":226,"right":391.51,"cy":16.75,"runs":[[0,36,"#a1a1aa",11,400,"ui"]]}
+        "proof-steps" {"box":[398,8.5,39,16.5],"bg":"#3e1818"}
+          text "3 steps" {"x":398,"right":436.14,"cy":16.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+        "proof-path" {"box":[561,8.5,126,16.5],"bg":"#3e1818"}
+          text "proofs/checkout-fix" {"x":561,"right":686.4,"cy":16.75,"runs":[[0,19,"#a1a1aa",11,400,"data"]]}
+      "window-actions" {"box":[1162,6,232,22],"bg":"#3e1818"}
+        "proof-shot" {"box":[1162,6,132,22],"bg":"#3e1818"}
+          text "Save screenshots" {"x":1187,"right":1288.78,"cy":17,"runs":[[0,16,"#a1a1aa",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"device-camera"},"box":[1167,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}
+        "proof-shot-more" {"box":[1294,6,22,22],"bg":"#3e1818"}
+          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1298.5,10.5,13,13],"bg":"#3e1818","ink":"#a1a1aa"}
+        "proof-folder-open" {"box":[1320,6,22,22],"bg":"#3e1818"}
+          "icon" {"attrs":{"data-icon":"folder-opened"},"box":[1323,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}
+        "proof-folder-reveal" {"box":[1346,6,22,22],"bg":"#3e1818"}
+          "icon" {"attrs":{"data-icon":"folder"},"box":[1349,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}
+        "proof-delete" {"box":[1372,6,22,22],"bg":"#3e1818"}
+          "icon" {"attrs":{"data-icon":"trash"},"box":[1375,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}

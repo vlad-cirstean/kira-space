@@ -1,0 +1,84 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "app-root" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+    "titlebar" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+      "titlebar-app-title" {"box":[84,8,85,18],"bg":"#131315"}
+        text "Kira Space" {"x":106,"right":168.1,"cy":17,"runs":[[0,10,"#d4d4d8",12,500,"ui"]]}
+      "mode-switcher" {"box":[637,4,166,26],"bg":"#131315"}
+        "mode-tab" {"box":[637,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[642,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"robot"},"box":[642,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[665,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[670,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"run-all"},"box":[670,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[693,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[698,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"database"},"box":[698,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[721,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[726,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"globe"},"box":[726,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[749,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[754,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"vm"},"box":[754,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[777,4,26,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "mode-tab-icon" {"box":[782,9,16,16],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"source-control"},"box":[782,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+      "titlebar-actions" {"box":[1316,6,118,22],"bg":"#131315"}
+        "toggle-project-panel" {"box":[1316,6,22,22],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "icon" {"attrs":{"data-icon":"layout-sidebar-left"},"box":[1319,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+        "toggle-operations-panel" {"box":[1340,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"layout-panel-off"},"box":[1343,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "open-settings" {"box":[1364,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"settings-gear"},"box":[1367,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "toggle-keep-awake" {"box":[1388,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"coffee"},"box":[1391,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "new-window" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"empty-window"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+    "workbench-shell" {"box":[0,34,1440,926],"bg":"#131315","painted":true}
+      "workbench-shell-split-bottom" {"box":[6,34,1428,896],"bg":"#131315"}
+        "workbench-shell-split-bottom-pane-0" {"box":[6,34,1428,896],"bg":"#131315"}
+          "workbench-shell-split-side" {"box":[6,34,1428,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-0" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "project-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "git-panel-tab-repos" {"box":[12,40,86,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                  text "Repositories" {"x":19,"right":90.36,"cy":51,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+                "git-panel-tab-review" {"box":[102,40,56,22],"bg":"#1b1b1e"}
+                  text "Review" {"x":109,"right":150.15,"cy":51,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+                "toggle-search" {"box":[238,40,22,22],"bg":"#1b1b1e"}
+                  "icon" {"attrs":{"data-icon":"search"},"box":[242.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                "repo-section" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                  "tree-background" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                    "repo-list" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                      "repo-row" {"box":[6,68,260,28],"bg":"#36363c","painted":true}
+                        text "panels-repo" {"x":43,"right":111.91,"cy":82,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+                        "repo-row-expand" {"box":[12,75,14,14],"bg":"#36363c"}
+                          "icon" {"attrs":{"data-icon":"chevron-right"},"box":[12.5,75.5,13,13],"bg":"#36363c","ink":"#a1a1aa"}
+                        "icon" {"attrs":{"data-icon":"source-control"},"box":[28,75.5,13,13],"bg":"#36363c","ink":"#d4d4d8"}
+            "workbench-shell-split-side-handle-0" {"box":[271,34,1,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-1" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "main-panel" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "tab-strip-wrapper" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                  "tab-strip" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                    "tab-strip-pinned" {"box":[272,38,27,26],"bg":"#131315"}
+                      "tab" {"box":[276,38,23,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+                        "tab-activate" {"box":[281,44.5,13,13],"bg":"#212125"}
+                          "icon" {"attrs":{"data-icon":"source-control"},"box":[281,44.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+                    "tab-strip-row" {"box":[299,34,8,34],"bg":"#131315"}
+                    "tab-strip-actions" {"box":[307,34,26,34],"bg":"#131315"}
+                      "tab-strip-new" {"box":[309,40,22,22],"bg":"#131315"}
+                        "icon" {"attrs":{"data-icon":"add"},"box":[313.5,44.5,13,13],"bg":"#131315","ink":"#d4d4d8"}
+                "main-view" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                  "repo-graph-host" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                    "connection-state" {"box":[272,68,1,1],"bg":"#1b1b1e"}
+                      text "connected" {"x":272,"right":273,"cy":77,"cut":[272,68,1,1],"runs":[[0,9,"#1b1b1e~",12,400,"ui"]]}
+                    "live-announcements" {"box":[272,68,1,1],"bg":"#1b1b1e"}
+                      text "" {"x":272,"right":272,"cy":77,"cut":[272,68,0,1],"runs":[]}
+                    "git-blocked-panel" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                      "empty-state" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                        text "Git is not usable" {"x":807.61,"right":898.39,"cy":494.5,"runs":[[0,17,"#a1a1aa",12,400,"ui"]]}
+                        text "/home/test/work/not-git can’t be used: could not parse `git --version` output: not-git" {"x":661,"right":1045,"cy":528,"runs":[[0,86,"#8e8e97",11,400,"ui"]]}
+                        "empty-icon" {"box":[841,453.5,24,24],"bg":"#1b1b1e"}
+                          "icon" {"attrs":{"data-icon":"warning"},"box":[841,453.5,24,24],"bg":"#1b1b1e","ink":"#8e8e97"}
+      "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
+        "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
+          "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"server-environment"},"box":[21,941,12,12],"bg":"#131315","ink":"#a1a1aa"}

@@ -1,0 +1,25 @@
+"(root)" {"box":[0,0,480,206],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "stash-dialog-title" {"box":[13,13,420,19.5],"bg":"#141416"}
+    text "Stash changes" {"x":13,"right":103.67,"cy":22.75,"runs":[[0,13,"#d4d4d8",13,400,"ui"]]}
+  "stash-dialog-close" {"box":[439,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[446.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,478,118],"bg":"#141416"}
+    "field" {"box":[13,57,454,42],"bg":"#141416"}
+      text "Message (optional)" {"x":13,"right":123.31,"cy":63,"runs":[[0,18,"#a1a1aa",12,500,"ui"]]}
+      "stash-message-input" {"box":[13,73,454,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "Git’s default message" {"x":22,"right":153.19,"cy":86,"runs":[[0,21,"#a1a1aa",12,400,".SystemUIFont"]]}
+    "stash-untracked" {"box":[13,111,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+    "checkbox-label" {"box":[33,112,159,12],"bg":"#141416"}
+      text "Include untracked files (" {"x":33,"right":171.05,"cy":118,"runs":[[0,25,"#a1a1aa",12,500,"ui"]]}
+      text ")" {"x":187,"right":191.42,"cy":118,"runs":[[0,1,"#a1a1aa",12,500,"ui"]]}
+      "checkbox-code" {"box":[172,112,15,12],"bg":"#141416"}
+        text "-u" {"x":172,"right":186.4,"cy":118,"runs":[[0,2,"#a1a1aa",12,500,"data"]]}
+    "stash-keep-index" {"box":[13,137,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+    "checkbox-label" {"box":[33,138,267,12],"bg":"#141416"}
+      text "Keep staged changes staged (" {"x":33,"right":207.28,"cy":144,"runs":[[0,28,"#a1a1aa",12,500,"ui"]]}
+      text ")" {"x":295,"right":299.42,"cy":144,"runs":[[0,1,"#a1a1aa",12,500,"ui"]]}
+      "checkbox-code" {"box":[208,138,87,12],"bg":"#141416"}
+        text "--keep-index" {"x":208,"right":294.4,"cy":144,"runs":[[0,12,"#a1a1aa",12,500,"data"]]}
+  "dialog-footer" {"box":[1,163,478,42],"bg":"#141416"}
+    "stash-confirm" {"box":[408,171,59,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Stash" {"x":421,"right":453.39,"cy":184,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}

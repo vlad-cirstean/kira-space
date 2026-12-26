@@ -1,0 +1,27 @@
+"(root)" {"box":[0,0,1162,828],"bg":"#1b1b1e","painted":true}
+  "diff-editor" {"box":[0,0,1162,828],"bg":"#1b1b1e","painted":true}
+    "editor" {"box":[0,0,1162,828],"bg":"#1b1b1e","painted":true}
+      "diff-modified" {"box":[0,0,1162,828],"bg":"#1b1b1e","painted":true}
+        "editor-lines" {"box":[82,18,1080,72],"bg":"#1b1b1e"}
+          "editor-line" {"box":[82,18,1080,18],"bg":"#353b29~","painted":true}
+            text "export const c = 2;" {"x":82,"right":189.09,"cy":27,"runs":[[0,19,"#353b29~",12,400,"ui"]]}
+          "editor-line" {"box":[82,36,1080,18],"bg":"#1b1b1e"}
+            text "export const d = 2;" {"x":82,"right":189.58,"cy":45,"runs":[[0,19,"#1b1b1e~",12,400,"ui"]]}
+          "editor-line" {"box":[82,54,1080,18],"bg":"#353e21~","painted":true}
+            text "export const e = 3;" {"x":82,"right":189.32,"cy":63,"runs":[[0,19,"#353e21~",12,400,"ui"]]}
+          "editor-line" {"box":[82,72,1080,18],"bg":"#1b1b1e"}
+            text "" {"x":82,"right":82,"cy":81,"runs":[]}
+        "editor-lines" {"box":[82,0,1080,18],"bg":"#491618~","painted":true}
+          "editor-line" {"box":[82,0,1080,18],"bg":"#6d1213~","painted":true}
+            text "export const c = 1;" {"x":82,"right":186.65,"cy":9,"runs":[[0,19,"#6d1213~",12,400,"ui"]]}
+        "diff-char-delete" {"box":[82,0,1080,18],"bg":"#491618~","painted":true}
+        "editor-line-numbers" {"box":[36,18,36,18],"bg":"#1b1b1e"}
+          text "1" {"x":36,"right":40.88,"cy":27,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+        "diff-line" {"box":[82,18,1080,18],"bg":"#353b29~","painted":true}
+        "editor-line-numbers" {"box":[36,36,36,18],"bg":"#1b1b1e"}
+          text "2" {"x":36,"right":43.32,"cy":45,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+        "editor-line-numbers" {"box":[36,54,36,18],"bg":"#1b1b1e"}
+          text "3" {"x":36,"right":43.41,"cy":63,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+        "diff-line" {"box":[82,54,1080,18],"bg":"#353e21~","painted":true}
+        "editor-line-numbers" {"box":[36,72,36,18],"bg":"#1b1b1e"}
+          text "4" {"x":36,"right":43.75,"cy":81,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}

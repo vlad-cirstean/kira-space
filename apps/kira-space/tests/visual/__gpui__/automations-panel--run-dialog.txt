@@ -1,0 +1,27 @@
+"(root)" {"box":[0,0,600,220],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "run-dialog-title" {"box":[13,13,540,19.5],"bg":"#141416"}
+    text "Run Nightly build" {"x":13,"right":117.32,"cy":22.75,"runs":[[0,17,"#d4d4d8",13,400,"ui"]]}
+  "run-close" {"box":[559,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[566.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,598,132],"bg":"#141416"}
+    "run-params" {"box":[13,57,574,42],"bg":"#141416"}
+      "run-param-topic" {"box":[13,57,574,42],"bg":"#141416"}
+        "field" {"box":[13,57,574,42],"bg":"#141416"}
+          text "topic" {"x":13,"right":49,"cy":63,"runs":[[0,5,"#a1a1aa",12,500,"data"]]}
+          "run-param-input-topic" {"box":[13,73,574,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    "run-preview" {"box":[13,111,574,54],"bg":"#27272c","painted":true,"radius":[6,6,6,6]}
+      "card" {"box":[13,111,574,54],"bg":"#27272c","painted":true,"radius":[6,6,6,6]}
+        "run-folder" {"box":[21,117,558,18],"bg":"#27272c"}
+          text "Kira scripts folder at " {"x":21,"right":138.92,"cy":126,"runs":[[0,23,"#d4d4d8",12,400,"ui"]]}
+          "var-chip" {"box":[139,117,176,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            "path-chip" {"box":[139,117,176,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+              text "/kira/automations/rec-1" {"x":159,"right":310.8,"cy":125.75,"runs":[[0,23,"#a1a1aa",11,400,"data"]]}
+              "icon" {"attrs":{"data-icon":"folder"},"box":[143,120,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+        "run-command" {"box":[21,141,558,18],"bg":"#27272c"}
+          text "make build" {"x":21,"right":93,"cy":150,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
+  "dialog-footer" {"box":[1,177,598,42],"bg":"#141416"}
+    "run-start" {"box":[470,185,117,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Run" {"x":483,"right":505.21,"cy":198,"runs":[[0,3,"#d4d4d8",12,500,"ui"]]}
+      text " " {"x":528,"right":529,"cy":206.5,"cut":[528,197.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+      "run-start-shortcut" {"box":[512,190,62,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Ctrl+Enter" {"x":516,"right":569.95,"cy":197.75,"runs":[[0,10,"#a1a1aa",11,500,"ui"]]}

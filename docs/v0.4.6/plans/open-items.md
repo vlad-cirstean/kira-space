@@ -66,7 +66,6 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 4. P966 row: H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on `b85b507cbb`:
    2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
 5. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
    - H4 (C4) and P966 closed;
    - rollback commit id written in the P968 Result before the first removal commit.
    Unit spec rows do not block.

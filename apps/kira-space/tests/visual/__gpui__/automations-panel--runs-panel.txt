@@ -1,0 +1,29 @@
+"(root)" {"box":[0,0,260,836],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+  "automations-panel-title" {"box":[6,8.5,31,16.5],"bg":"#1b1b1e"}
+    text "RUNS" {"x":6,"right":36.7,"cy":16.75,"runs":[[0,4,"#a1a1aa",11,500,"ui"]]}
+  "toggle-search" {"box":[206,6,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"search"},"box":[210.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "automations-add" {"box":[232,6,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"add"},"box":[236.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "automations-body" {"box":[0,34,260,715],"bg":"#1b1b1e"}
+    "script-list" {"box":[0,34,260,715],"bg":"#1b1b1e"}
+      "virtual-list" {"box":[0,34,260,715],"bg":"#1b1b1e"}
+        "script-rec-1" {"box":[0,34,260,42.5],"bg":"#071f3a","painted":true}
+          text "make build {topic}" {"x":6,"right":100.53,"cy":64.25,"runs":[[0,18,"#a1a1aa",11,400,"ui"]]}
+          "script-row-name" {"box":[6,38,72,18],"bg":"#071f3a"}
+            text "Nightly build" {"x":6,"right":77.02,"cy":47,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+          "script-run-slot" {"box":[232,44,22,22],"bg":"#071f3a"}
+            "script-play" {"box":[232,44,22,22],"bg":"#071f3a"}
+              "icon" {"attrs":{"data-icon":"play"},"box":[236.5,48.5,13,13],"bg":"#071f3a","ink":"#a1a1aa"}
+  "runs-section" {"box":[0,749,260,87],"bg":"#1b1b1e"}
+    "runs-toggle" {"box":[0,749,260,18],"bg":"#1b1b1e"}
+      text "0" {"x":247,"right":253.94,"cy":757.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
+      "disclosure-trigger" {"box":[6,749.5,68,16.5],"bg":"#1b1b1e"}
+        text "RUNNING" {"x":22,"right":73.29,"cy":757.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+        "icon" {"attrs":{"data-icon":"chevron-down"},"box":[6,752,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+    "runs-empty" {"box":[0,767,260,41],"bg":"#1b1b1e"}
+      "inline-state" {"box":[0,767,260,41],"bg":"#1b1b1e"}
+        text "No script is running. Finished runs are in the operations panel." {"x":6,"right":254,"cy":787.5,"runs":[[0,64,"#8e8e97",11,400,"ui"]]}
+    "runs-show-history" {"box":[6,808,120,22],"bg":"#1b1b1e"}
+      text "Show history" {"x":38,"right":112.82,"cy":819,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"history"},"box":[19,812.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
