@@ -8,8 +8,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::Keep;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
@@ -39,9 +38,12 @@ fn named(file: &ApiConfigFile) -> String {
 
 impl ConfigProblems {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let config = Key::new(bridge::API_CONFIG_SERVICE_VIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let config = Query::open(
+            bridge::API_CONFIG_SERVICE_VIEW,
+            &[(); 0],
+            Keep::WhileOpen,
+            cx,
+        );
         let mut subscriptions: Vec<Subscription> = follow(cx).into();
         subscriptions.extend(config.as_ref().map(|q| q.observe(cx)));
         Self {
@@ -71,8 +73,7 @@ impl Render for ConfigProblems {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let files: Vec<ApiConfigFile> = self
             .config
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .map(|v| v.files.clone())
             .unwrap_or_default();
         let broken: Vec<_> = files.iter().filter(|f| f.problem.is_some()).collect();
