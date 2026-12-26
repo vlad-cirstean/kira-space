@@ -14,8 +14,8 @@ use crate::controls::{
 use crate::forms::section_heading;
 use crate::icon::icon;
 use crate::layout::{
-    Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
-    title_band,
+    Ground, Separator, Side, body_box, column, data_column, data_line, pane_root, row, ruled,
+    ruled_row, separator, title_band,
 };
 use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
@@ -187,6 +187,16 @@ fn bands() -> impl IntoElement {
                     .child(mark(id, pane_root(ground).child(text("A pane"))))
             }),
         )
+        .child(mark(
+            "gallery-data-column",
+            data_column(Space::S0)
+                .child(text("PATH=/usr/bin"))
+                .child(text("HOME=/root")),
+        ))
+        .child(mark(
+            "gallery-body-box",
+            body_box().child(text("Words on the body line")),
+        ))
         .child(mark(
             "gallery-data-line",
             data_line(Space::S2)

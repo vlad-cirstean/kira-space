@@ -8,12 +8,12 @@ use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
 use kira_ui::Space;
+use kira_ui::controls::muted_of;
 use kira_ui::controls::{EmptyState, empty_state};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -167,12 +167,7 @@ impl GrpcView {
                 cx,
             ))
             .child(data_of(clipped(entry.method.clone())))
-            .child(
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(at.clone()),
-            )
+            .child(muted_of(at.clone()).flex_none())
             .child(div().flex_1())
             .child(row_action(self.entry_delete(&entry.id, cx)));
         self.entry_row(&entry.id, entry.method.clone(), line, keys, cx)

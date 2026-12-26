@@ -20,8 +20,10 @@ use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{inked, muted};
+use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::scale::BODY_LINE;
@@ -197,26 +199,17 @@ impl CompareDialog {
         let side =
             |testid: &'static str, entry: &ResponseHistoryEntry, at: &Entity<RelativeTime>| {
                 let status = format!("{} {}", entry.status, entry.status_text);
-                let quiet = colours::FG_MUTED.hsla();
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_by(Space::S1)
-                    .text_scale(TextSize::Sm)
-                    .text_color(quiet)
-                    .child(at.clone())
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_by(Space::S2)
+                muted_sm_of(
+                    column(Space::S1).child(at.clone()).child(
+                        row(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))
                             .child(muted(format::duration(
                                 &translator,
                                 entry.elapsed_ms as f64,
                             )))
                             .child(muted(format::bytes(entry.body_bytes as f64))),
-                    )
+                    ),
+                )
             };
         mark(
             "http-diff-summary",

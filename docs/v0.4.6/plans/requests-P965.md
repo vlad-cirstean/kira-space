@@ -2,17 +2,25 @@
 
 One line each: need, wanted owner, blocked slice, status. Only the owner edits a frozen crate.
 
+Sweep of the `kira-ui`, `kira-core`, `kira-shell`, `kira-api`, `kira-connect`, terminal and notes
+lines: web `visual` beside GPUI `look` on the tree at `138da2a81b`. A line of another crate is left as
+it was.
+
 ## L4 API and variables
 
-- `kira-ui` `SuggestField`, `form_input`, `search_field`: data font and placeholder size and inset as the web's; placeholder of the matrix new-name and filter inputs draws 1.5 px smaller and 10 px right. Looks `*variables*`, `http-request-view`. Open.
-- `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Open.
-- `kira-ui` `FieldTable`: cells mark the bordered box where the web marks the inner textarea under `field-box`. Look `http-request-view`. Open (row height, data font fixed).
-- `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
+- `kira-ui` `SuggestField`, `form_input`, `search_field`: data font and placeholder size and inset as the web's; placeholder of the matrix new-name and filter inputs draws 1.5 px smaller and 10 px right. Looks `*variables*`, `http-request-view`. Fixed (`77d6abe77e`): the variables pictures match.
+- `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Fixed (`b1380d5344`).
+- `kira-ui` `FieldTable`: cells mark the bordered box where the web marks the inner textarea under `field-box`. Look `http-request-view`. Row height and
+  data font fixed. Open: where the test mark sits, nothing visible.
+- `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Fixed (`62f3c2d4e2`).
 - L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
   matrix env picker and column chips, request view root 3 px taller than web (shell).
+  Fixed: history rows, env picker, column chips and root match. The diff editor's overview ruler stays
+  (`kira-editor`).
 - L4 pictures: all 16 states read. Further open differences, by owner:
   variables view target picker (caret before label, no border). The `kira-api` gRPC metadata pane and
   the compare-responses dialog match the web in the N3 eye check.
+  Fixed: the target picker is bordered, caret after the label.
 
 ## L1 data
 
@@ -27,15 +35,18 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
   search icon and clear button; a failed read gives the web's filter box a red border (`studio-tabs-hover`).
   **Fixed**: shares are the web's 2/5 and 3/5, result chip, find icon and clear, red border (read from code, not re-pictured).
 - `kira-connect` privacy tab: review labels are muted with a 6 px gap on the web. Rule checkboxes use
-  `field_label`.
+  `field_label`. Fixed (`451a3291bf`, `17b5601a7c`): `connection-privacy-*` match.
 - `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
 - `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
-  disabled toolbar buttons report opacity 1.
-  Open: GPUI tooltips open below by default, web above; changing the default moves every tooltip. Toggle border and disabled opacity not re-measured.
+  disabled toolbar buttons report opacity 1. Tooltip fixed (`00051baf62`):
+  it opens above where there is room. Border fixed (`b1380d5344`).
+  Open: the reported opacity is a test mark; the buttons draw dimmed.
 - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its
   Control-click activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read
-  alike.
-- Shell chrome and tree rows in page dumps: shell.
+  alike. Open: a test harness
+  limit, no difference to a user.
+- Shell chrome and tree rows in page dumps: shell. Fixed (M2 shell work). The sidebar
+  Repositories and Review switch still sits about 6 px higher (`kira-git`).
 
 ## L5 operations and special windows
 
@@ -46,11 +57,12 @@ counts, operations dock and detail, proof tabs, frame, header and grid, files mo
 Open:
 
 - Restore dialog (`restore-*`): row heights, y places, "Not restored" row width. Shell closure. **Fixed** (see M2).
-- Shell chrome in page dumps (window, title bar, status bar, panes, module start view). Shell closure.
+- Shell chrome in page dumps (window, title bar, status bar, panes, module start view). Shell closure. Fixed (M2 shell work;
+  module start `d536fd77c8`).
 - `kira-data` proof window: no "Save screenshots" button. **Fixed**: `proof/shot` draws from the step's data and adds the title bar button and menu.
 - Compose group rows: `uniform_list` has one row height, so they are 44 px where the web's are 28 px. **Fixed**: the panel list takes per-row heights.
-- Engine brand mark: the approvals list does not draw it (shell's).
-- Title band, start view, status bar and pane radius differences in these page dumps: shell.
+- Engine brand mark: the approvals list does not draw it (shell's). Fixed (`0349829527`).
+- Title band, start view, status bar and pane radius differences in these page dumps: shell. Fixed (M2 shell work).
 
 ## L2 git
 
@@ -61,23 +73,26 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
 ### kira-ui (L6 / writer 1)
 
 - `picker/popover.rs`: trigger lacks border, branch icon, caret, 12px text; popover keeps a fixed
-  height instead of fitting its rows. **Fixed**.
+  height instead of fitting its rows. **Fixed** (`5e709a3cf1`, `ad45d3b841`,
+  `5db73c192b`).
 - `forms/choice.rs`: `toggle_button` always prints its label. Web review list-mode and diff-mode
-  toggles are icon only with a hidden label; need an icon-only option. **Fixed**.
+  toggles are icon only with a hidden label; need an icon-only option. **Fixed** (`20ab52a73e`).
 - `forms/choice.rs`: recording builds draw the `-option-N` marks over the select, so the value looks
-  doubled. Hide them. **Fixed**.
+  doubled. Hide them. **Fixed** (`67fdba605a`, `54554927a2`).
 - `forms/input.rs`, `number_stepper`: textarea padding cuts the second line; the stepper shows no
-  value and draws `- +` where web has spin arrows. **Fixed**.
+  value and draws `- +` where web has spin arrows. **Fixed** (`564cb8c4aa`,
+  `c79e0efbb9`).
 
 - Section headings (settings legends, picker sections): web is uppercase by CSS. Need a text
-  transform that keeps the mark's text. **Fixed**.
-- `tree/row.rs`: a leaf always keeps the twisty column. Worktree rows need none (text 18px right). **Fixed**.
-- Module start (all modules): web title is `text-kira-xl`, icon 24px; `empty_state` draws smaller. **Fixed**.
+  transform that keeps the mark's text. **Fixed** (`51ef69f9ec`).
+- `tree/row.rs`: a leaf always keeps the twisty column. Worktree rows need none (text 18px right). **Fixed**: worktree rows align as the web's.
+- Module start (all modules): web title is `text-kira-xl`, icon 24px; `empty_state` draws smaller. **Fixed** (`d536fd77c8`).
 
 ### kira-shell (L6)
 
 - Git graph tab: web is pinned and icon only; GPUI prints the title, and on file tabs keeps wider
-  chrome. Tab underline, status bar height and head bottom borders differ.
+  chrome. Tab underline, status bar height and head bottom borders differ. Fixed (`16de65d2b6`), with no connection
+  colour on a pinned tab.
 
 ### kira-editor (L1)
 
@@ -143,11 +158,12 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 ## P965 Part 2 M3 (`kira-api`, `kira-connect`)
 
 - `kira-ui` `FormCheckbox`: a muted label at body size and medium weight with a 6 px gap (masking rule options, look
-  `connection-privacy-tab`). `secondary()` is 11 px regular, so it was not used. Open.
+  `connection-privacy-tab`). `secondary()` is 11 px regular, so it was not used. Fixed (`965289dbb1`): `field_label`.
 - `kira-ui` `scale.rs`: no value for `w-30` (120: connection form port and timeout fields, MCP tab, paste panel), `w-48`
   (192: variables filter), `max-h-40` (160: compare headers), `max-h-50` (200: project
   error), `max-h-56` (224: filter lists), `max-h-105` (420: import dialog), `h-60` (240: raw exchange), `w-105` (420:
-  start view), `min-w-16`, `w-36` of the variable popover. Open.
+  start view), `min-w-16`, `w-36` of the variable popover. Fixed
+  (`8fb3bad319`, `ca07312511`, `adc7d07d05`): `scale.rs` names them.
 
 ## M4 operations and Markdown
 
@@ -169,7 +185,7 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 ## M2 shell and app
 
 - `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.
-- `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Open.
+- `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Fixed (`16de65d2b6` for the pinned tint).
 - `kira-shell`: share 75.5 % (93.0 % without layout-only), from 63.8 %. Target 75 % met. Done.
 - `kira-ui` additive edits of the share move: `layout.rs` `ruled`, `title_band`, `data_line`; `inked_medium`, `inked_semibold`; table `compact`, `ruled`, `row_height`, `gutter`, `column_heads`; toolbar `Footer`, `WindowFooter`; banded section heading; icon `ink`; `checkbox-label` mark. Done.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Done.
@@ -198,11 +214,13 @@ The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a 
 used to hide. `own/kira-shell` is back within its baseline. Done.
 
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
-  `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open: both still hand-built.
+  `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Engine tile fixed (`e78c5abcd6`). Open:
+  the tab is inside the shared widget, nothing visible.
 - `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
-  `status.rs`. Open.
+  `status.rs`. Fixed (`a65a2bab71`): the two
+  `spacer()` calls left in these files hold no child.
 
 ## M4 follow-up: Docker tables and panel rows
 
@@ -368,7 +386,8 @@ Low:
 - `data-grid*`, `document-view`: the page field has no spin arrows (`number_stepper`, listed under L2). Open: the web arrows are native; a GPUI stepper needs page-jump handling.
 - `stream-view`: cut cells end in `…`; web clips them. **Fixed**.
 - `workbench-shell`: the first-run block is centred in the pane; web pins it to the top, though its `Empty`
-  asks for centring. Owner decides which to keep. `kira-connect/src/start.rs`.
+  asks for centring. Owner decides which to keep. `kira-connect/src/start.rs`. Fixed
+  (`d536fd77c8`): pinned to the top, as the web draws it.
 - `http-request-view-at-rest`: unsaved dot and blue `true`, both listed above. Fixed.
 
 Not covered:
@@ -447,12 +466,14 @@ Low:
 
 - Branch trigger text is 14px (web 12) and about 13px wider; "Search message bodies" is centred (web left);
   the Both, Commits, Refs group has no border; detail pane adds a divider line. **Fixed**.
-- Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`. Open: shared icon sizes, not re-measured.
+- Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`. `kira-ui` tree rows and the row menu
+  match. Open: the commit file tree (`kira-review` `tree.rs`) draws 16 px icons, web 13.
 - Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`. **Fixed**.
 - Loading footer lacks the double-chevron icon; compare file label sits 9px further right; split diff lacks
   the trailing empty line and the overview ruler. `kira-git`, `kira-review`. Footer icon **Fixed**; compare label, trailing line and overview ruler open, not re-measured.
-- Sidebar Repositories and Review switch differs in spacing and fill. Open: not re-measured.
-- Still seen: picker trigger without border, 12px text, fixed popover height (L2). **Fixed**.
+- Sidebar Repositories and Review switch differs in spacing and fill. Open: `kira-git` `repo_list.rs`, about 6 px higher than the web's.
+- Still seen: picker trigger without border, 12px text, fixed popover height (L2). **Fixed** (`5e709a3cf1`,
+  `ad45d3b841`).
 
 #### Terminal
 
@@ -461,7 +482,10 @@ Colours, bold, italic, underline, inverse, backgrounds, box drawing and link tex
 Low:
 
 - `eye:terminal-window`: cell width about 7.0px, web 7.23px. `kira-terminal/src/view.rs`.
-- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded.
+  Open, owner decision: cells are floored to whole device pixels so block glyphs join without seams.
+- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded. Fixed (`849e59057c`): a terminal
+  without the keyboard draws the outline, as xterm did. Open: no blink while focused (a timer repaint at rest;
+  owner decision).
 
 #### ADE
 
@@ -580,15 +604,16 @@ Medium:
 - Disabled or read-only inputs (cache usage and hit rate, capture shortcut) are filled; web draws no
   fill. Fixed.
 
-Low (all Open):
+Low:
 
-- YAML editor 288 high, web 252.
-- Filters preview counts not bold.
-- Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`.
-- "Read masked data" label sits about 3 low.
-- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high.
+- YAML editor 288 high, web 252. Open: both ask for 288 in code; no look state draws the tab.
+- Filters preview counts not bold. Fixed (`5237eda50e`).
+- Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`. Fixed (`77d6abe77e`):
+  both 18 apart now.
+- "Read masked data" label sits about 3 low. Open: 3 px, no look state draws it.
+- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`78254c242f`).
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
-  indented.
+  indented. Fixed (`8bc032c486`).
 
 No difference found: new connection dialog, privacy tab and review, approvals dialogs, exec review,
 operations list and detail, Advanced settings. Start view centring is the recorded `workbench-shell`
@@ -658,9 +683,9 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. The repo row (`k
 
 - `kira-ui` `list_row` check rows: a disabled state, a slot before the box (depth and twisty), and the
   square reporting its checked state. Filter object rows and MCP table rows keep their own box and name
-  click until then. Open.
-- `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Open.
-- `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Open.
+  click until then. Fixed (`a0f93bb16d`, `bbe9042115`).
+- `kira-ui` `list_box`: a way to track a scroll handle. The filter object list keeps its own box. Fixed (`a0f93bb16d`, `bbe9042115`).
+- `kira-ui` `Height`: a 256 px list step, the web's `max-h-64`. Privacy review list is 224 px. Fixed (`a0f93bb16d`, `bbe9042115`).
 
 ## kira-data and kira-ops: style steps left
 
@@ -698,10 +723,10 @@ hint; disabled number field (web draws no spin control at rest, so none added); 
 fill; dialog subtitle; tab close cross; named UI font for the form data toggle; edit raw URL
 underline.
 
-Open, not `kira-api`:
+Not `kira-api`:
 
-- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Owner
-  decision.
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Fixed
+  (`d536fd77c8`).
 
 ## P965 Part 2 audit, `kira-api` (seams still missing)
 
@@ -710,11 +735,12 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
 
 ## P965 Part 2: kira-shell, kira-app
 
-- `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open.
+- `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open: a test id only, nothing visible.
 - `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
-  only split the held-key latch. One hit stays. Open.
+  only split the held-key latch. One hit stays. Open: accepted, no behaviour difference.
 - `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
-  The operations row stays (`gpui-hand-row`). Open.
+  The operations row stays (`gpui-hand-row`). Open: internal duplication, nothing visible; a new shared
+  block is too large for this sweep.
 
 ## API and shell dialog look check
 

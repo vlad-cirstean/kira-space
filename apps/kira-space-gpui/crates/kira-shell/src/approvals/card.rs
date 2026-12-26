@@ -207,7 +207,7 @@ impl Approvals {
                 })
                 .label(t(cx, common::DETAILS_TITLE, &[]))
                 .variant(ButtonVariant::LinkMeta)
-                .size(ButtonSize::Status)
+                .size(ButtonSize::Inline)
                 .on_press(move |_, cx| {
                     let id = id.clone();
                     me.update(cx, |this, cx| {

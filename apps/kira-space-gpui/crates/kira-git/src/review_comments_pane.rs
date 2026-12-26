@@ -14,6 +14,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::Tone;
+use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -231,14 +232,15 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
     );
     let head = kira_ui::row(Space::S2)
         .child(
-            div().font_data().child(
+            data_of(
                 action_button(format!("review-comment-open-{}", comment.id))
                     .variant(ButtonVariant::LinkMuted)
                     .size(ButtonSize::Inline)
                     .label(line)
                     .name(opens)
                     .on_press(move |window, cx| open(&(), window, cx)),
-            ),
+            )
+            .flex_none(),
         )
         .when(comment.origin == "working", |el| {
             el.child(mark(

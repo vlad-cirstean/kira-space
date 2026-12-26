@@ -1,6 +1,7 @@
 //! The response area: status line, messages, metadata and history of a call.
 
 use kira_ui::Space;
+use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::{
     InlineKind, KeyValueColumns, KeyValueDensity, hint, inked, inline_state, key_value_list, muted,
 };
@@ -32,7 +33,7 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{Alert, AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, painted, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::history::pairs;
@@ -286,8 +287,6 @@ impl GrpcView {
         let view = cx.weak_entity();
         let mut head = row(Space::S3)
             .w_full()
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
             .child(mark("grpc-message-offset", muted(offset)))
             .child(div().child(text(size)));
         if message.truncated {
@@ -307,7 +306,7 @@ impl GrpcView {
         let head = list_row("grpc-message-head", number)
             .focus_key(format!("grpc-message-{seq}"))
             .inset(Space::S3)
-            .body(head)
+            .body(muted_sm_of(head).w_full())
             .on_press(move |_, cx| {
                 view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
                     .ok();
