@@ -11,7 +11,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 
 use super::PRODUCT;
-use super::dialog_host::{SubmitFooter, framed, submits};
+use super::dialog_host::{SubmitFooter, framed, primary_button, submits};
 use super::layers::{LayerHost, Opens};
 use crate::dialogs::confirm::Tone;
 use crate::stores::Shared;
@@ -195,10 +195,10 @@ impl Render for UpdateView {
             }
             Step::CheckFailed => {
                 view = view.footer(
-                    button(
+                    primary_button(
                         "update-dialog-retry",
-                        t(cx, common::ACTION_RETRY_LABEL, &[]).into(),
-                        ButtonVariant::DialogPrimary,
+                        t(cx, common::ACTION_RETRY_LABEL, &[]),
+                        Tone::Primary,
                     )
                     .on_press(move |_, cx| dialog.update(cx, |d, cx| d.check_for_updates(cx))),
                 );

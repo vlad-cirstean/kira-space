@@ -1,23 +1,20 @@
 //! The values a request card asks the person to type.
 
 use kira_ui::column;
-use kira_ui::controls::data_text;
-use kira_ui::grow;
-use kira_ui::row;
 use kira_ui::scale::MONO_ADVANCE;
 use kira_ui::scale::{Space, Width};
 use std::collections::HashSet;
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::approvals::ApprovalsView;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, disclosure};
-use kira_ui::forms::secret_input;
+use kira_ui::forms::{field, secret_input};
 use kira_ui::mark::mark;
 
 use super::kinds::{Input, manage_kept};
@@ -141,15 +138,15 @@ impl InputsPanel {
         })
     }
 
-    fn row(&self, field: &Typed, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let (panel, name) = (cx.weak_entity(), field.name.clone());
+    fn row(&self, typed: &Typed, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (panel, name) = (cx.weak_entity(), typed.name.clone());
         let input = secret_input(
-            format!("api-input-{}", field.name),
-            &field.input,
+            format!("api-input-{}", typed.name),
+            &typed.input,
             t(cx, common::SECRET_SHOW_LABEL, &[]),
         )
-        .visible(self.shown.contains(&field.name))
-        .invalid(field.blank)
+        .visible(self.shown.contains(&typed.name))
+        .invalid(typed.blank)
         .on_toggle(move |_, cx| {
             panel
                 .update(cx, |panel, cx| {
@@ -160,16 +157,11 @@ impl InputsPanel {
                 })
                 .ok();
         });
-        let row = row(Space::S3)
-            .child(mark(
-                "field-label",
-                data_text(field.name.clone())
-                    .flex_none()
-                    .w(px(self.label_width()))
-                    .overflow_hidden(),
-            ))
-            .child(grow().child(input));
-        mark(format!("api-approval-input-{}", field.name), row)
+        let row = field(typed.name.clone())
+            .data_label()
+            .label_column(self.label_width())
+            .child(input);
+        mark(format!("api-approval-input-{}", typed.name), row)
     }
 }
 

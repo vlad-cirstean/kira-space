@@ -21,7 +21,7 @@ use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, primary_button, submits};
+use kira_core::view::dialog_host::{framed, submit_footer_without_chip, submits};
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
@@ -601,9 +601,9 @@ impl Render for DatagripImport {
                     .on_press(move |window, cx| choose(&(), window, cx)),
             );
         }
-        let import = cx.listener(|this, _: &(), _, cx| this.import(cx));
-        let view = view.footer(
-            primary_button(
+        let view = submit_footer_without_chip(
+            view,
+            (
                 "datagrip-import-confirm",
                 t(
                     cx,
@@ -611,10 +611,11 @@ impl Render for DatagripImport {
                     &[("count", count_arg(self.selected.len()))],
                 ),
                 Tone::Primary,
-            )
-            .disabled(self.selected.is_empty())
-            .pending(self.confirm.pending())
-            .on_press(move |window, cx| import(&(), window, cx)),
+            ),
+            !self.selected.is_empty(),
+            self.confirm.pending(),
+            |this: &mut Self, _, cx| this.import(cx),
+            cx,
         );
         submits(view, |this: &mut Self, _, cx| this.import(cx), cx)
     }

@@ -10,6 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
+import { exceptions } from '../checks/gpuiExceptions';
 import { type Baseline, lowerBaseline, type Metrics, raisedMetrics } from '../checks/ratchet';
 import {
   DUPL_THRESHOLD,
@@ -172,15 +173,19 @@ async function dupl(files: string[]): Promise<Instance[]> {
 
 function familyMembers(files: readonly string[]): Map<string, { file: string; start: number }[]> {
   const out = new Map<string, { file: string; start: number }[]>();
+  const except = exceptions();
   for (const file of files) {
     if (!/\.(?:go|rs|ts|mts|mjs|js|vue)$/.test(file)) continue;
     const units = extractUnits(file, readFileSync(join(ROOT, file), 'utf8'));
     for (const m of matchFamilies(units)) {
+      if (except.excepted(m.family, m.unit.file, m.unit.name)) continue;
       const list = out.get(m.family) ?? [];
       list.push({ file: m.unit.file, start: m.unit.start });
       out.set(m.family, list);
     }
   }
+  const stale = except.stale((id) => id.startsWith('gpui-'));
+  if (stale.length > 0) throw new Error(`exceptions match nothing: ${stale.join(', ')}`);
   return out;
 }
 

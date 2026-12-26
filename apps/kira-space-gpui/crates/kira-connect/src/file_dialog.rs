@@ -6,7 +6,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, Render, SharedString, Subscription, Window,
+    AppContext as _, Context, Entity, IntoElement, Render, SharedString, Subscription, WeakEntity,
+    Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::{AsyncAction, held};
@@ -17,11 +18,13 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
+use kira_core::view::toasts::toast_lost;
 use kira_core::work::git_credential::Secret;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
+use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
@@ -157,9 +160,12 @@ struct TypedSecret {
     value: Secret,
 }
 
-/// Sends the secrets to the store; runs to its end whoever still waits.
+/// Sends the secrets to the store; runs to its end whoever still waits. A failure after `dialog`
+/// closed is a toast.
 fn send_secrets(
     secrets: &[TypedSecret],
+    dialog: WeakEntity<FileDialog>,
+    name: String,
     cx: &gpui::App,
 ) -> impl Future<Output = Result<(), CallError>> + use<> {
     let calls: Vec<_> = secrets
@@ -179,10 +185,12 @@ fn send_secrets(
         }
         Ok(())
     };
-    held(cx, work, |result, cx| {
-        if result.is_ok() {
-            client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+    held(cx, work, move |result, cx| match result {
+        Ok(()) => client::invalidate(&Prefix::service("ConnectionConfigService"), cx),
+        Err(error) if dialog.upgrade().is_none() => {
+            toast_lost(format!("{name}: {}", error_text(error)), cx);
         }
+        Err(_) => {}
     })
 }
 
@@ -553,6 +561,7 @@ impl FileDialog {
         // Taken now: the store gets them even when the dialog is gone by the time the file lands.
         let secrets = self.typed_secrets(cx);
         let this = cx.weak_entity();
+        let name = self.name(cx);
         config_draft::write(
             self,
             CONNECTION_CONFIG_SERVICE_SAVE_FILE,
@@ -564,7 +573,8 @@ impl FileDialog {
             move |detail: FileDetail, cx| {
                 let hash = detail.hash.clone();
                 let seen = (hash.clone(), detail.text.clone());
-                let sent = (!secrets.is_empty()).then(|| send_secrets(&secrets, cx));
+                let sent =
+                    (!secrets.is_empty()).then(|| send_secrets(&secrets, this.clone(), name, cx));
                 this.update(cx, |this, cx| {
                     this.seen = Some(seen);
                     if let Some(sent) = sent {
@@ -599,7 +609,8 @@ impl FileDialog {
         if secrets.is_empty() {
             return;
         }
-        let sent = send_secrets(&secrets, cx);
+        let name = self.name(cx);
+        let sent = send_secrets(&secrets, cx.weak_entity(), name, cx);
         self.follow_flush(secrets, sent, cx);
     }
 

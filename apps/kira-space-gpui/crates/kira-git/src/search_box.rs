@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Render, Role, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, deferred, div, px,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::v_flex;
@@ -24,13 +24,12 @@ use kira_ui::forms::{ToggleSize, ToggleVariant, search_field, single_pick};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
-use kira_ui::overlay::surface::Surface as _;
+use kira_ui::overlay::surface::drop_panel;
 use kira_ui::scale::Height;
 use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::numbers;
 use kira_ui::tree::pick_row;
 
 /// Rows a section draws; the rest is counted.
@@ -592,18 +591,9 @@ impl SearchBox {
 impl Render for SearchBox {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let row = self.row(cx);
-        let panel = self.panel(cx).map(|panel| {
-            div().absolute().top_full().left(Space::S4.px()).child(
-                deferred(
-                    div()
-                        .wide(Width::W120)
-                        .floating_surface()
-                        .occlude()
-                        .child(panel),
-                )
-                .with_priority(numbers::Z_POPOVER as usize),
-            )
-        });
+        let panel = self
+            .panel(cx)
+            .map(|panel| drop_panel(Space::S4, Width::W120, panel));
         div()
             .id("search-row")
             .relative()

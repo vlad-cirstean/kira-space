@@ -25,7 +25,7 @@ use kira_ui::{mark, text};
 use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
 use kira_wire::bridge;
 
-use super::dialog_host::{framed, primary_button, submits};
+use super::dialog_host::{framed, submit_footer_without_chip, submits};
 use super::layers::{HostLayers, LayerSlot};
 use crate::actions::{Actions, RunAutomation};
 use crate::dialogs::confirm::Tone;
@@ -331,13 +331,7 @@ pub fn services_dialog<N: ServiceNames>(
                 .map(|(ix, service)| service_row(ix, service, gate, names, cx)),
         )
         .child(mark("ade-services-gate-hint", muted(t(cx, hint, &[]))));
-    let (close, pass) = (gate.clone(), gate.clone());
-    let button = primary_button(
-        "ade-services-gate-continue",
-        t(cx, common::CONTINUE_LABEL, &[]),
-        Tone::Primary,
-    )
-    .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
+    let close = gate.clone();
     let surface = framed(
         "ade-services-gate",
         t(cx, common::REQUIRED_SERVICES_TITLE, &[]),
@@ -346,13 +340,22 @@ pub fn services_dialog<N: ServiceNames>(
     .size(DialogSize::Sm)
     .top(state.layers.is_top(&state.layer, cx))
     .on_close(move |_, cx| close.update(cx, |this, cx| this.close(cx)))
-    .body(body)
-    .footer(button);
+    .body(body);
     let pass = gate.clone();
-    let shell = submits(
+    let pass = move |_: &mut N, _: &mut Window, cx: &mut Context<N>| {
+        pass.update(cx, |this, cx| this.pass(cx));
+    };
+    let surface = submit_footer_without_chip(
         surface,
-        move |_: &mut N, _, cx| pass.update(cx, |this, cx| this.pass(cx)),
+        (
+            "ade-services-gate-continue",
+            t(cx, common::CONTINUE_LABEL, &[]),
+            Tone::Primary,
+        ),
+        true,
+        false,
+        pass.clone(),
         cx,
     );
-    Some(shell.into_any_element())
+    Some(submits(surface, pass, cx).into_any_element())
 }

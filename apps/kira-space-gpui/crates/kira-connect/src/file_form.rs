@@ -15,9 +15,8 @@ use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Window, div, px,
 };
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, submits};
+use kira_core::view::dialog_host::{SaveFooter, framed, submits};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::format::{count, system_locale};
@@ -109,14 +108,16 @@ impl FileDialog {
         if let Some(tabs) = tabs {
             view = view.pinned(tabs);
         }
-        let (left, right) = self.footer_view(cx);
+        let (left, save) = self.footer_view(cx);
         for item in left {
             view = view.footer(item);
         }
-        view = view.footer(spacer());
-        for item in right {
-            view = view.footer(item);
-        }
+        let view = save.on(
+            view.footer(spacer()),
+            |this: &mut Self, _, cx| this.discard(cx),
+            Self::save,
+            cx,
+        );
         submits(view, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 
@@ -285,7 +286,7 @@ impl FileDialog {
         Some(view.into_any_element())
     }
 
-    fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, Vec<AnyElement>) {
+    fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, SaveFooter) {
         let detail = self.detail(cx);
         let loaded = detail.is_some();
         let saved = self.connection_id(cx).is_some();
@@ -353,20 +354,14 @@ impl FileDialog {
                     .into_any_element(),
             );
         }
-        let actions = vec![
-            button("connection-file-discard", common::ACTION_DISCARD_LABEL, cx)
-                .disabled(!dirty)
-                .on_press(press(Self::discard))
-                .into_any_element(),
-            button("connection-file-save", common::ACTION_SAVE_LABEL, cx)
-                .variant(ButtonVariant::DialogPrimary)
-                .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .disabled(!self.can_save(cx))
-                .pending(self.saving())
-                .on_press(press(Self::save))
-                .into_any_element(),
-        ];
-        (items, actions)
+        let footer = SaveFooter {
+            discard_testid: "connection-file-discard",
+            save_testid: "connection-file-save",
+            dirty,
+            can_save: self.can_save(cx),
+            saving: self.saving(),
+        };
+        (items, footer)
     }
 
     fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {

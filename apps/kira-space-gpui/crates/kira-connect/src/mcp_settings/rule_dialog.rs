@@ -11,7 +11,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{
-    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
+    DialogHost, DialogView, discard_and_close, framed, submit_footer_without_chip, submits,
 };
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -395,7 +395,6 @@ impl Render for RuleDialog {
         );
         let targets = self.targets(cx);
         let label = |message: Message| t(cx, message, &[]);
-        let weak = cx.weak_entity();
         let mut view = framed("exec-rule-dialog", title, cx)
             .close_testid("exec-rule-close")
             .size(DialogSize::Lg)
@@ -419,17 +418,17 @@ impl Render for RuleDialog {
         for error in error_alert("exec-rule-error", self.saving.error().map(str::to_owned)) {
             view = view.body(error);
         }
-        let view = view.footer(
-            primary_button(
+        let view = submit_footer_without_chip(
+            view,
+            (
                 "exec-rule-save",
                 label(studio::SETTINGS_EXEC_RULE_SAVE_LABEL),
                 Tone::Primary,
-            )
-            .pending(self.saving.pending())
-            .disabled(!self.valid())
-            .on_press(move |window, cx| {
-                weak.update(cx, |this, cx| this.save(window, cx)).ok();
-            }),
+            ),
+            self.valid(),
+            self.saving.pending(),
+            |this: &mut Self, window, cx| this.save(window, cx),
+            cx,
         );
         submits(
             view,

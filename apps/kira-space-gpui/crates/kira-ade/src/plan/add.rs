@@ -19,8 +19,10 @@ use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::clock::Clock;
+use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::prompts::picker_recents::PickerRecents;
 use kira_core::text::t;
+use kira_core::view::dialog_host::primary_button;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
@@ -31,7 +33,7 @@ use kira_query::{
     key::{Key, Prefix},
     query::Query,
 };
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
 use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
@@ -525,13 +527,16 @@ impl PlanView {
             .child(
                 kira_ui::row(Space::S5)
                     .child(
-                        action_button("ade-nw-add")
-                            .label(t(cx, space::ADE_ADD_ADD_TO_TODAY_LABEL, &[]))
-                            .variant(ButtonVariant::DialogPrimary)
-                            .disabled(self.cant_create(add, cx))
-                            .on_press(move |_, cx| {
-                                view.update(cx, |this, cx| this.create_from_form(cx));
-                            }),
+                        primary_button(
+                            "ade-nw-add",
+                            t(cx, space::ADE_ADD_ADD_TO_TODAY_LABEL, &[]),
+                            SubmitTone::Primary,
+                        )
+                        .size(ButtonSize::Kira)
+                        .disabled(self.cant_create(add, cx))
+                        .on_press(move |_, cx| {
+                            view.update(cx, |this, cx| this.create_from_form(cx));
+                        }),
                     )
                     .child(kira_ui::controls::subtle(t(
                         cx,

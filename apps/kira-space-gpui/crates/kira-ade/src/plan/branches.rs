@@ -3,7 +3,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::icon_button;
-use kira_ui::controls::{Press, Tone, error_alert, link_words, subtle, toned};
+use kira_ui::controls::{LinkLook, Press, Tone, error_alert, link_words, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, Height, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
@@ -257,6 +257,7 @@ impl PlanView {
                 "ade-task-branch-pr-link",
                 id,
                 pr.title.clone(),
+                LinkLook::Line,
                 &focus,
                 open,
             );
