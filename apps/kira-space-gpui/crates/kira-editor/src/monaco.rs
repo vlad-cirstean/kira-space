@@ -4,15 +4,20 @@
 
 mod words;
 
+use std::cell::RefCell;
 use std::ops::Range;
+use std::rc::Rc;
+use std::time::Duration;
 
-use gpui::{Context, HighlightStyle, SharedString, UnderlineStyle, Window, px};
+use gpui::{Context, HighlightStyle, SharedString, Task, UnderlineStyle, Window, px};
 use gpui_component::highlighter::input_highlighter_factory;
 use gpui_component::input::{
     EditorState, FoldRange, HighlightStyleResolver, InputEdit, InputHighlighter,
     InputHighlighterFactory, Rope,
 };
+use kira_core::background;
 use kira_core::external::web_links;
+use kira_ui::timer::Debounce;
 use kira_ui::tokens::{Colour, colours, lengths, monaco};
 
 use crate::EditorLanguage;
@@ -545,19 +550,115 @@ fn over<T>(
     out
 }
 
+/// Above this a scan is too slow for a keystroke, so it runs off the UI thread. The library's
+/// highlighter stops parsing in place at the same size.
+const SYNC_SCAN_MAX_BYTES: usize = 256 * 1024;
+const SCAN_DEBOUNCE: Duration = Duration::from_millis(150);
+
+/// What lies over the library's colours.
+#[derive(Default)]
+struct Overlay {
+    marks: Vec<Mark>,
+    links: Vec<(Range<usize>, ())>,
+    /// A scan has landed: the next large one waits for typing to rest.
+    scanned: bool,
+}
+
+impl Overlay {
+    fn of(language: EditorLanguage, text: &str) -> Self {
+        Self {
+            marks: marks(language, text),
+            links: web_links(text).into_iter().map(|at| (at, ())).collect(),
+            scanned: true,
+        }
+    }
+
+    /// Keeps each mark on its text until the next scan lands.
+    fn shift(&mut self, edit: InputEdit) {
+        shift(&mut self.marks, edit);
+        shift(&mut self.links, edit);
+    }
+}
+
+/// Moves `marks` from the text before `edit` to the text after it. A mark around the edit
+/// stretches with it, and one whose text the edit replaced goes. They stay ordered, apart, and on
+/// character boundaries.
+fn shift<T>(marks: &mut Vec<(Range<usize>, T)>, edit: InputEdit) {
+    let (from, old, new) = (edit.start_byte, edit.old_end_byte, edit.new_end_byte);
+    let untouched = marks.partition_point(|(range, _)| range.end <= from);
+    let moved = |at: usize| at - old + new;
+    let mut index = 0;
+    marks.retain_mut(|(range, _)| {
+        index += 1;
+        if index <= untouched {
+            return true;
+        }
+        // Text typed where a mark starts goes before it.
+        range.start = match range.start {
+            at if at >= old => moved(at),
+            at if at <= from => at,
+            _ => new,
+        };
+        range.end = match range.end {
+            at if at >= old => moved(at),
+            _ => from,
+        };
+        range.start < range.end
+    });
+}
+
 /// The library's highlighter of a language with the overlay on it.
 struct Marked {
     inner: Box<dyn InputHighlighter>,
     language: EditorLanguage,
-    marks: Vec<Mark>,
-    links: Vec<(Range<usize>, ())>,
+    overlay: Rc<RefCell<Overlay>>,
+    /// The next scan of a large text, and the one running. An edit drops both, so that neither
+    /// lays an older text's marks over a newer one.
+    rest: Debounce<EditorState>,
+    running: Rc<RefCell<Option<Task<()>>>>,
 }
 
 impl Marked {
-    fn scan(&mut self, text: &Rope) {
-        let text = text.to_string();
-        self.marks = marks(self.language, &text);
-        self.links = web_links(&text).into_iter().map(|at| (at, ())).collect();
+    fn new(inner: Box<dyn InputHighlighter>, language: EditorLanguage) -> Self {
+        Self {
+            inner,
+            language,
+            overlay: Rc::default(),
+            rest: Debounce::new(SCAN_DEBOUNCE),
+            running: Rc::default(),
+        }
+    }
+
+    fn rescan(
+        &mut self,
+        edits: impl Iterator<Item = InputEdit>,
+        text: &Rope,
+        cx: &mut Context<EditorState>,
+    ) {
+        let language = self.language;
+        self.running.borrow_mut().take();
+        if text.len() <= SYNC_SCAN_MAX_BYTES {
+            self.rest.cancel();
+            *self.overlay.borrow_mut() = Overlay::of(language, &text.to_string());
+            return;
+        }
+        let mut overlay = self.overlay.borrow_mut();
+        edits.for_each(|edit| overlay.shift(edit));
+        let wait = if overlay.scanned {
+            SCAN_DEBOUNCE
+        } else {
+            Duration::ZERO
+        };
+        let (shown, running) = (self.overlay.clone(), self.running.clone());
+        let text = text.clone();
+        self.rest.call_after(wait, cx, move |_, cx| {
+            let work =
+                background::spawn(cx, async move { Overlay::of(language, &text.to_string()) });
+            *running.borrow_mut() = Some(cx.spawn(async move |editor, cx| {
+                *shown.borrow_mut() = work.await;
+                editor.update(cx, |_, cx| cx.notify()).ok();
+            }));
+        });
     }
 }
 
@@ -575,7 +676,11 @@ impl InputHighlighter for Marked {
         cx: &mut Context<EditorState>,
     ) {
         self.inner.update(edit, text, folding, window, cx);
-        self.scan(text);
+        // Without an edit there is nothing to move the marks by.
+        if edit.is_none() {
+            *self.overlay.borrow_mut() = Overlay::default();
+        }
+        self.rescan(edit.into_iter(), text, cx);
     }
 
     fn update_batch(
@@ -587,7 +692,7 @@ impl InputHighlighter for Marked {
     ) {
         self.inner.update_batch(edits, folding, window, cx);
         if let Some((_, text)) = edits.last() {
-            self.scan(text);
+            self.rescan(edits.iter().map(|(edit, _)| *edit), text, cx);
         }
     }
 
@@ -596,8 +701,9 @@ impl InputHighlighter for Marked {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        let inked = lay(self.inner.styles(range, resolver), &self.marks);
-        underlined(inked, &self.links)
+        let overlay = self.overlay.borrow();
+        let inked = lay(self.inner.styles(range, resolver), &overlay.marks);
+        underlined(inked, &overlay.links)
     }
 
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
@@ -647,18 +753,13 @@ impl InputHighlighter for Bare {
 /// What an editor of `language` highlights with: the library's highlighter, under the overlay.
 pub(crate) fn factory(language: EditorLanguage) -> InputHighlighterFactory {
     let library = input_highlighter_factory();
-    std::rc::Rc::new(move |name| {
+    Rc::new(move |name| {
         let plain = || {
             (language == EditorLanguage::Text).then(|| Box::new(Bare) as Box<dyn InputHighlighter>)
         };
-        library(name).or_else(plain).map(|inner| {
-            Box::new(Marked {
-                inner,
-                language,
-                marks: Vec::new(),
-                links: Vec::new(),
-            }) as Box<dyn InputHighlighter>
-        })
+        library(name)
+            .or_else(plain)
+            .map(|inner| Box::new(Marked::new(inner, language)) as Box<dyn InputHighlighter>)
     })
 }
 
@@ -716,6 +817,94 @@ mod tests {
         ] {
             assert_eq!(named(language, text), want, "{text}");
         }
+    }
+
+    /// The offsets the overlay keeps while a large text's scan is still out.
+    #[test]
+    fn a_mark_follows_its_text_through_an_edit() {
+        // `select` keyword, `1` number, `'ab'` string.
+        let text = "select 1, 'ab'";
+        let marked = [0..6, 7..8, 10..14];
+        for (from, old, typed, want) in [
+            (0, 0, "-- ", vec!["select", "1", "'ab'"]),
+            (6, 6, "x", vec!["select", "1", "'ab'"]),
+            (12, 12, "é", vec!["select", "1", "'aéb'"]),
+            (10, 11, "", vec!["select", "1", "ab'"]),
+            (4, 9, "é", vec!["sele", "'ab'"]),
+            (5, 12, "", vec!["selec", "b'"]),
+            (0, 14, "new", vec![]),
+        ] {
+            let mut marks: Vec<_> = marked.clone().into_iter().map(|at| (at, ())).collect();
+            let after = format!("{}{typed}{}", &text[..from], &text[old..]);
+            let point = gpui_component::input::Point::new(0, 0);
+            let edit = InputEdit {
+                start_byte: from,
+                old_end_byte: old,
+                new_end_byte: from + typed.len(),
+                start_position: point,
+                old_end_position: point,
+                new_end_position: point,
+            };
+            shift(&mut marks, edit);
+            let got: Vec<_> = marks.iter().map(|(at, ())| &after[at.clone()]).collect();
+            assert_eq!(got, want, "{from}..{old} {typed:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_large_text_is_scanned_off_the_edit(cx: &mut gpui::TestAppContext) {
+        use gpui::AppContext as _;
+
+        cx.update(gpui_component::init);
+        let cx = cx.add_empty_window();
+        let state = cx.update(|window, cx| cx.new(|cx| EditorState::new(window, cx)));
+        let mut marked = Marked::new(Box::new(Bare), EditorLanguage::Sql);
+        let large = "select 1;\n".repeat(SYNC_SCAN_MAX_BYTES / 10 + 1);
+        let mut feed = |edit, text: &str, cx: &mut gpui::VisualTestContext| {
+            cx.update(|window, cx| {
+                state.update(cx, |_, cx| {
+                    marked.update(edit, &Rope::from(text), false, window, cx);
+                });
+            });
+            marked.overlay.clone()
+        };
+        let insert = |typed: &str| {
+            let point = gpui_component::input::Point::new(0, 0);
+            Some(InputEdit {
+                start_byte: 0,
+                old_end_byte: 0,
+                new_end_byte: typed.len(),
+                start_position: point,
+                old_end_position: point,
+                new_end_position: point,
+            })
+        };
+        let of = |text: &str| Overlay::of(EditorLanguage::Sql, text).marks;
+
+        let overlay = feed(insert(&large), &large, cx);
+        assert!(overlay.borrow().marks.is_empty());
+        cx.run_until_parked();
+        assert!(overlay.borrow().marks == of(&large));
+
+        // Until the scan lands the old marks sit on their own text. A later edit drops it.
+        let first = format!("x {large}");
+        feed(insert("x "), &first, cx);
+        let second = format!("-- {first}");
+        feed(insert("-- "), &second, cx);
+        assert_eq!(overlay.borrow().marks[0].0, 5..11);
+        cx.run_until_parked();
+        assert_eq!(overlay.borrow().marks[0].0, 5..11);
+        cx.executor().advance_clock(SCAN_DEBOUNCE);
+        cx.run_until_parked();
+        assert!(overlay.borrow().marks == of(&second));
+
+        // A text back under the cap is scanned within the edit.
+        feed(insert("x "), &first, cx);
+        feed(insert(""), "select 2", cx);
+        assert!(overlay.borrow().marks == of("select 2"));
+        cx.executor().advance_clock(SCAN_DEBOUNCE);
+        cx.run_until_parked();
+        assert!(overlay.borrow().marks == of("select 2"));
     }
 
     #[test]
