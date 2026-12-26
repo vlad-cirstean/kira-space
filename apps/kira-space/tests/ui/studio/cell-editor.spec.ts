@@ -562,7 +562,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await page.keyboard.type('after');
   await page.locator('[data-testid="cell-editor-format"]').focus();
   await diffToggle.click();
-  const numberTop = async (side: string, line: string): Promise<number> => {
+  const numberTop = async (side: 'original' | 'modified', line: string): Promise<number> => {
     const number = diffPane
       .locator(`${part(`diff-${side}`)} ${part('editor-line-numbers')}`)
       .filter({ hasText: new RegExp(`^${line}$`) });
