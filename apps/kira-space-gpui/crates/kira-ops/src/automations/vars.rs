@@ -253,7 +253,11 @@ impl SuggestSource for ScriptSource {
         let offers = vars.candidates(text, from, caret, cx);
         let word = &text[from..caret];
         let offers = narrow(offers, word, word.is_empty());
-        Some(Offers { from, offers })
+        Some(Offers {
+            from,
+            to: caret,
+            offers,
+        })
     }
 
     fn tints(&self, text: &str, _: &App) -> Vec<Tint> {

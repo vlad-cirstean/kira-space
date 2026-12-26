@@ -729,6 +729,23 @@ mod tests {
         );
     }
 
+    /// The web skips a dialog's entrance under reduced motion; this one has none to skip.
+    #[gpui::test]
+    fn a_dialog_opens_at_rest(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let (_, cx) = cx.add_window_view(|_, _| Host {
+            top: true,
+            dirty: false,
+            closed: Rc::default(),
+            asked: Rc::default(),
+        });
+        cx.run_until_parked();
+        assert_eq!(cx.update(|window, app| window.simulate_next_frame(app)), 0);
+    }
+
     #[cfg(feature = "record")]
     struct Covered {
         open: bool,

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { expect, type Relaunch, test } from '../../ui/fixtures';
 import { openProofWindow } from '../../ui/studio/support/proof';
 import type { ControlSnapshot } from '../../ui/support/types';
@@ -37,7 +38,7 @@ test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
   await shoot(win, 'build-proof-markdown', consoleErrors);
 
   await tab(win, 'Export flow').click();
-  await expect(win.locator(`${t('proof-diagram')} svg`)).toBeVisible();
+  await expect(win.locator(`${t('proof-diagram')} ${part('diagram-svg')}`)).toBeVisible();
   await ready(win);
   await shoot(win, 'build-proof-diagram', consoleErrors);
 });

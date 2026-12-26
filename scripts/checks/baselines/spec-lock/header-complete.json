@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "1573ba4899a9e72f8d92b5704aed22b1cf868a79",
+      "new": "08ea8bd797a7afa66b16d54634cf54a8eb5e7f8d",
+      "reason": "drop unused style import"
+    }
+  ]
+}
