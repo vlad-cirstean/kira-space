@@ -12,6 +12,7 @@ use gpui::{
 };
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
+use kira_core::terminals::START_SIZE;
 use kira_core::terminals::{Launch, TerminalStore};
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
@@ -30,10 +31,6 @@ use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreStat
 use super::dialogs::Dialogs;
 use super::flow::{self, TabKey, Win};
 use super::host::{Slot, close, lost};
-
-/// The grid a terminal starts at before any view has measured one.
-const COLS: i64 = 80;
-const ROWS: i64 = 24;
 
 fn offer_query<V: 'static>(
     cx: &mut Context<V>,
@@ -195,8 +192,8 @@ impl RestoreSheet {
         // Every restored script starts now: a tab's view would only start it once shown.
         let start = Launch {
             cwd: terminal.cwd.clone(),
-            cols: COLS,
-            rows: ROWS,
+            cols: START_SIZE.0,
+            rows: START_SIZE.1,
             window_key: self.win.key.clone(),
             command: launch.command.clone(),
             launch_kind: "script".into(),

@@ -17,10 +17,10 @@ use gpui::{
 use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
 use kira_core::log;
-use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore, hand_over};
+use kira_core::terminals::{START_SIZE, Status, TerminalSession, TerminalStore, hand_over};
 use kira_core::text::t;
 use kira_core::view::agent_start::{
-    self, ServiceNames, ServicesGate, ensure_services, when_prepared,
+    self, ServiceNames, ServicesGate, ensure_services, open_agent_terminal, when_prepared,
 };
 use kira_core::windows::{FlushBarriers, FlushHandle};
 use kira_i18n::messages::catalog::{common, space};
@@ -191,7 +191,7 @@ impl AgentPane {
                 let window_key = self.window_key.clone();
                 cx.defer(move |cx| {
                     store.update(cx, |store, cx| {
-                        store.adopt(entry, (80, 24), "", &window_key, true, cx);
+                        store.adopt(entry, START_SIZE, "", &window_key, true, cx);
                     });
                 });
             }
@@ -239,17 +239,7 @@ impl AgentPane {
 
     fn open(&mut self, launch: &AgentLaunch, cx: &mut Context<Self>) {
         self.claimed.clone_from(&launch.terminal_id);
-        let terminal = Launch {
-            tab_id: launch.terminal_id.clone(),
-            cwd: launch.cwd.clone(),
-            cols: 80,
-            rows: 24,
-            window_key: self.window_key.clone(),
-            command: launch.command.clone(),
-            launch_kind: "agent".to_owned(),
-            ..Launch::default()
-        };
-        TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
+        open_agent_terminal(launch, &self.window_key, cx);
     }
 
     fn off(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

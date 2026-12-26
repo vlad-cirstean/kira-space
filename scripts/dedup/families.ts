@@ -622,6 +622,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
   },
   {
+    // A terminal's start grid typed by hand: `START_SIZE`; an agent's terminal: `open_agent_terminal`.
+    id: 'gpui-start-size',
+    rs: {
+      body: /\bcols:\s*80\b|\(80,\s*24\)|\bconst (?:COLS|ROWS)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/terminals|kira-terminal)\//,
+    },
+    lib: { rs: /\bSTART_SIZE\b|(?<!fn )\bopen_agent_terminal\(/ },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
