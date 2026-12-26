@@ -870,7 +870,8 @@ Left:
 
 - Fixed: scrolling panes were 12 px wider than web, which keeps a scrollbar gutter once a pane overflows.
   A plain scroll column now asks for it with `Thumbs::gutter`.
-- Row density preview lacks the web's 1 px right edge: `kira-ui` `table` draws no edge after the last cell.
+- Fixed: row density preview lacked the web's 1 px right edge. Its table now asks `Table::end_edge`;
+  `Table::dividers` still leaves the last cell open, as the web's `Table columns` does.
 - About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
   the shared part.
 - Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
