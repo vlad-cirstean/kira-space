@@ -11,9 +11,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{
-    ActionButton, ButtonSize, ButtonVariant, ROW_CONTROL, action_button, tool_button,
-};
+use kira_ui::controls::{ActionButton, ROW_CONTROL, icon_button, tool_button};
 use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
@@ -300,12 +298,7 @@ impl<V: 'static> SearchField<V> {
         } else {
             common::ACTION_SEARCH_LABEL
         };
-        action_button("toggle-search")
-            .icon("search")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .pressed(self.shown)
-            .label(t(cx, label, &[]))
+        icon_button("toggle-search", "search", t(cx, label, &[])).pressed(self.shown)
     }
 }
 
