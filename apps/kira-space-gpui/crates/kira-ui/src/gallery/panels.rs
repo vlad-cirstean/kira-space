@@ -9,7 +9,7 @@ use gpui_component::input::InputState;
 use crate::controls::{
     TINT, Tone, clipped, close_button, copy_button, cut, data_of, data_text, field_help, focus_for,
     glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note,
-    reset_button, show_more, sized, tint, toned, toned_icon, tool_button,
+    reset_button, show_more, sized, text_with_data, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -134,7 +134,7 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-data-of", data_of(text("A value"))))
         .child(mark(
             "gallery-hint-of",
-            hint_of(text("A hint").data_ranges(std::iter::once(2..6))),
+            hint_of(text_with_data("A hint", "hint")),
         ))
         .child(mark(
             "gallery-inked-medium",

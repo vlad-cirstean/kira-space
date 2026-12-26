@@ -332,6 +332,8 @@ pub const RESTORE_GONE_INDENT: f32 = 24.0;
 pub const APP_ICON_CORNER: f32 = 0.2237;
 /// `leading-normal`.
 pub const BODY_LINE: f32 = 1.5;
+/// `leading-relaxed`: a multi-line field that suggests.
+pub const RELAXED_LINE: f32 = 1.625;
 /// `gap-y-0.75`.
 pub const CELL_GAP: f32 = 3.0;
 /// `w-1.25`: the grip between two columns.
