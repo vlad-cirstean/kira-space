@@ -77,8 +77,44 @@
       "old": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
       "new": "c10b30282545e131ae1442d45cadaf5d873bb3fe",
       "reason": "toggle radius and type scale tests run on GPUI; toggles are pressed so GPUI paints their box; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-notes.spec.ts",
+      "old": "c9870892035e9b033b17d271d71b312a025905d3",
+      "new": "d3df31d199e78c858ce7617536c45c8976aa3d3e",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "73e1d5f77af1da1d190ed27727163635ddc3087e",
+      "new": "4b05eb5accfb569f5ca00069a1b604fd919180ca",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-layout.spec.ts",
+      "old": "958362d5b1d3a5362fda5a05f1808914147670bb",
+      "new": "177fd18bcecaf0e9629d564639dd70ef0ef41ca2",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "b743b00541e3b312f13c94c4413ef371aff0cc7d",
+      "new": "98d3af914ba7be688b93eca9d3ea414e31532899",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "83b67504e38acdea1917c1cc7ea0d6a71718f47f",
+      "new": "022c4c934b217bf8d98f40c771c0266710a4eef4",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "c10b30282545e131ae1442d45cadaf5d873bb3fe",
+      "new": "3dde5ebbaf3d73e5589cade60400560fb77a3a14",
+      "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 22,
+  "webOnlyDropped": 26,
   "desktopAdded": 2
 }

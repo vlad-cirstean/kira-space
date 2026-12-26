@@ -1,6 +1,8 @@
 //! The proof window: one closed proof, its steps as tabs, and whether it changed since.
 
 mod page;
+#[cfg(test)]
+pub(crate) use page::table;
 mod saved;
 mod shot;
 mod step;

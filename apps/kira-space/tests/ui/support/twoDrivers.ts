@@ -185,3 +185,16 @@ export async function typeScale(page: UiPage): Promise<{ sm: number; md: number;
   });
   return sizes;
 }
+
+/** The top padding of `el`. A GPUI mark states no padding for a card, so there it is the gap
+ * from its top to `first`, the tallest thing on its first line. */
+export async function paddingTop(el: UiLocator, first: UiLocator): Promise<number> {
+  let px: number | null = null;
+  await onWeb(el.page(), async () => {
+    px = Number.parseFloat(await style(el, 'padding-top'));
+  });
+  if (px !== null) return px;
+  const [outer, inner] = await Promise.all([el.boundingBox(), first.boundingBox()]);
+  if (!outer || !inner) throw new Error('paddingTop: no box');
+  return inner.y - outer.y;
+}

@@ -30,7 +30,7 @@ until removal: the rich toolbar goes with the web UI.
 | `ade-v2-last-said-layout.spec.ts`:27 | the Main tab box is two lines for short, long, empty and placeholder text | ported | the same test runs on GPUI |
 | `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port | plan card clamps at two lines and keeps its height |
 | `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
-| `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | port | note entry padding 6px (`style` reads `padding-left`) |
+| `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | ported | the same test runs on GPUI; found the inset card padded 8px, fixed |
 | `ade-v2-plan.spec.ts`:126 | weekend bands carry the hatched pattern; workdays do not | ported | the same test runs on GPUI (hatch mark) |
 | `ade-v2-plan.spec.ts`:244 | a long card title is cut to one line with an ellipsis | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:510 | a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour | ported | the same test runs on GPUI |
@@ -85,7 +85,7 @@ until removal: the rich toolbar goes with the web UI.
 | `repo-graph-paging.spec.ts`:328 | columns resized wide never push the graph out of view | port | columns resized wide never push the graph out of view |
 | `repo-graph-paging.spec.ts`:363 | a resized graph column keeps every node after Load more | port | resized graph column keeps every node after Load more |
 | `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | port | rows never draw without their lanes while chunks stream in |
-| `repo-workspace.spec.ts`:880 | the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) | port | Git panel top-level tabs: 4px radius, normal letter spacing |
+| `repo-workspace.spec.ts`:880 | the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) | ported | the same test runs on GPUI (letter spacing: GPUI text has none to set) |
 | `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | port | line handle: grey idle divider, grey hover, grey drag |
 | `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | port | diff editor divider hover is grey |
 | `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | port | grid column handle: grey hover, grey drag |
@@ -110,7 +110,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | port | resolved {{variable}} in the request body has its own colour |
 | `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | port | {{variable}} hover card is not clipped by the editor pane |
 | `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port | placeholder is muted and elapsed caption is secondary text, never disabled |
-| `studio/approvals-exec-layout.spec.ts`:260 | the raw command toggle is not upper-cased by style | port | raw command toggle label is not upper-cased |
+| `studio/approvals-exec-layout.spec.ts`:260 | the raw command toggle is not upper-cased by style | ported | the same test runs on GPUI |
 | `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | port | opened stored row lays out as a grid |
 | `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | port | Mongo FILTER label lights up once a filter applies |
 | `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
@@ -147,7 +147,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/proof-markdown.spec.ts`:129 | contract: the drawn svg holds no script, image or outside link | rust | kira-markdown `render.rs` `an_svg_reaching_outside_is_refused`; `source.rs` `nothing_that_loads_or_leaves_survives` |
 | `studio/proof-markdown.spec.ts`:151 | contract: a remote image node is never fetched | rust | kira-markdown `source.rs` `nothing_that_loads_or_leaves_survives`; `render.rs` `a_diagram_cannot_load_files_or_override_the_theme` |
 | `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | port | copied screenshot holds the markdown |
-| `studio/proof-window.spec.ts`:55 | the explanation and summary show in full at the larger size | port | explanation and summary show in full at the larger size |
+| `studio/proof-window.spec.ts`:55 | the explanation and summary show in full at the larger size | ported | the same test runs on GPUI |
 | `studio/proof-window.spec.ts`:178 | proof text selects | port | proof text selects |
 | `studio/proof-window.spec.ts`:190 | proof document text selects | port | proof document text selects |
 | `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | port | restored result scroll renders at rest, not as a fling |
@@ -291,11 +291,11 @@ test" are parser-like and recommended for P966.
 | `unit/studio/match-index.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/mongo-sort-document-roundtrip.spec.ts` | kira-studio `document/tests.rs` `sort_text_round_trips` |
 | `unit/studio/mongo-srv-uri.spec.ts` | none (Go `datagrip/jdbc_test.go` holds JDBC import only) |
-| `unit/studio/page-navigation-in-flight-guard.spec.ts` | **none (blocks removal)**: paging; `view_op.rs` tests hold latest-wins, not the in-flight no-op |
+| `unit/studio/page-navigation-in-flight-guard.spec.ts` | ported: kira-studio `view_op.rs` `a_press_while_a_page_loads_is_a_no_op` |
 | `unit/studio/page-store-cell-cache.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/paint-spans-merge.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/parse-worker-client.spec.ts` | none: web cache, reactivity or worker cost |
-| `unit/studio/resolve-column-order.spec.ts` | **none (blocks removal)**: stored column order merged with page columns |
+| `unit/studio/resolve-column-order.spec.ts` | ported: kira-data `grid/source.rs` `a_stored_order_is_merged_with_the_page_columns` (memo claims are web reference stability) |
 | `unit/studio/row-range-bounds.spec.ts` | kira-grid `layout.rs` `a_far_row_keeps_its_precision`, `the_end_shows_the_last_row_at_the_bottom`, `revealing_scrolls_only_as_far_as_needed` (SlickGrid overscan itself does not exist) |
 | `unit/studio/row-values-visible-span.spec.ts` | kira-grid `view.rs` `keys_move_the_selection_and_the_view` (rows of a range or disjoint selection: none) |
 | `unit/studio/run-state.spec.ts` | none |
