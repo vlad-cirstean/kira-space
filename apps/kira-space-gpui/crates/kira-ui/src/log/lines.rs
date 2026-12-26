@@ -94,6 +94,7 @@ pub struct LogLines {
     line_height: Pixels,
     needle: SharedString,
     flush: bool,
+    fit: Option<Pixels>,
 }
 
 /// A log of `lines`. `empty` is the line shown without any, `jump_label` the button that returns to
@@ -122,6 +123,7 @@ pub fn log_lines(
         line_height: px(lengths::ROW_HEIGHT - lengths::S_3),
         needle: SharedString::default(),
         flush: false,
+        fit: None,
     }
 }
 
@@ -190,6 +192,13 @@ impl LogLines {
     #[must_use]
     pub fn flush(mut self) -> Self {
         self.flush = true;
+        self
+    }
+
+    /// As tall as its lines, up to `max`, rather than filling its parent. Wrapped logs only.
+    #[must_use]
+    pub fn fit(mut self, max: Pixels) -> Self {
+        self.fit = Some(max);
         self
     }
 
@@ -622,7 +631,10 @@ impl RenderOnce for LogLines {
             .relative()
             .flex()
             .flex_col()
-            .size_full()
+            .map(|el| match self.fit {
+                Some(max) => el.w_full().max_h(max),
+                None => el.size_full(),
+            })
             .overflow_hidden()
             .font_family(cx.theme().mono_font_family.clone())
             .text_scale(TextSize::Sm)
@@ -655,9 +667,16 @@ impl RenderOnce for LogLines {
                     f(event.is_following_tail, window, cx);
                 }
             });
+            let sizing = match self.fit {
+                Some(_) => gpui::ListSizingBehavior::Infer,
+                None => gpui::ListSizingBehavior::Auto,
+            };
             list(wrapped.clone(), move |index, _, _| rows.row(index))
-                .with_sizing_behavior(gpui::ListSizingBehavior::Auto)
-                .flex_1()
+                .with_sizing_behavior(sizing)
+                .map(|el| match self.fit {
+                    Some(_) => el.min_h_0(),
+                    None => el.flex_1(),
+                })
                 .thumbs_of(wrapped)
                 .into_any_element()
         } else {

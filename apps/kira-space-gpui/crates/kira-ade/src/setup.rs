@@ -1,13 +1,12 @@
 //! A branch's worktree setup: the prepare script's state, its log and Retry.
 
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::scale::{Extent, Space};
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window,
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Task,
+    Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
@@ -23,6 +22,7 @@ use kira_query::hub;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, ScriptState, action_button, error_alert, script_progress,
 };
+use kira_ui::forms::section_heading;
 use kira_ui::mark;
 use kira_wire::adewire::{BranchArgs, LogChunk, ReadLogArgs};
 use kira_wire::bridge;
@@ -201,11 +201,11 @@ impl Render for Setup {
             );
         }
         if state != ScriptState::Ready {
-            block = block.child(kira_ui::column(Space::S0).h(Extent::H40.px()).child(log));
+            block = block.child(log.fit(Extent::H40.px()));
         }
         let error = error_alert("ade-setup-error", self.retry.error().map(|e| e.to_string()));
         let progress = column(Space::S2).child(block).children(error);
-        let heading = muted(t(cx, space::ADE_SETUP_TITLE_LABEL, &[]));
+        let heading = section_heading(t(cx, space::ADE_SETUP_TITLE_LABEL, &[])).flush();
         let body = column(Space::S1)
             .child(heading)
             .child(mark("ade-setup-progress", progress).data("branch-id", self.branch_id.clone()));

@@ -93,7 +93,7 @@ impl Markdown {
         }
     }
 
-    /// Drops the padding around the document, for one that sits in a box of its own.
+    /// Drops the padding and ground of the document, for one that sits in a box of its own.
     #[must_use]
     pub fn flush(mut self) -> Self {
         self.flush = true;
@@ -335,9 +335,8 @@ impl Render for Markdown {
         let pane = v_flex()
             .id(SharedString::from(format!("{}-pane", self.prefix)))
             .w_full()
-            .when(!self.flush, |el| el.pad(Space::S5))
+            .when(!self.flush, |el| el.pad(Space::S5).bg(colours::BG.hsla()))
             .line_height(relative(BODY_LINE))
-            .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
             .track_scroll(&self.scroll)
             .on_scroll(cx.listener(|_, _, _, cx| cx.emit(MarkdownEvent::Scrolled)))
