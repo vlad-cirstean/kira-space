@@ -248,6 +248,11 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 	} else {
 		resp, err = s.cfg.Query.Execute(ctx, req)
 	}
+	if rv.mode != modeRead {
+		// The statement may have added a column, and a failed one may have committed part of
+		// itself: check again before the next browse.
+		s.cfg.ColumnReview.MarkStale(args.ConnectionID)
+	}
 	if err != nil {
 		if hits := s.execHits(args, rv, ex, err, time.Since(started)); len(hits) > 0 {
 			res, out, err = s.refuseByLimits(rv.summary, ex, hits, args)
@@ -259,10 +264,6 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 		}
 		res, out, err = toolError(err)
 		return res, out, err, true
-	}
-	if rv.mode != modeRead {
-		// The statement may have added a column: check again before the next browse.
-		s.cfg.ColumnReview.MarkStale(args.ConnectionID)
 	}
 	if len(resp.Pages) == 0 {
 		res, out, err = jsonResult(map[string]any{"kind": "empty", "rowCount": 0})

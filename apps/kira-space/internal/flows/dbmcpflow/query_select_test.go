@@ -281,15 +281,19 @@ func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
 	wait(t, pending)
 }
 
-// select reads masked rows, never stored values; the held review view is in TestE2EDbSelectChain.
-func TestDbMcpQuerySelectMasked(t *testing.T) {
+// A mask rule covers browsing: select on run_query reads stored values, browse_table does not.
+func TestDbMcpQuerySelectUnderMaskRule(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.maskColumn(t, "notes", "body")
 
 	res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rows", nil))
-	if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Contains(text(res), "one") || strings.Contains(text(res), "two") {
-		t.Fatalf("masked select = %q, want redacted cells only", text(res))
+	if res.IsError || !strings.Contains(text(res), `"one"`) || strings.Contains(text(res), "[redacted]") {
+		t.Fatalf("select = %q, want the real cells", text(res))
+	}
+	r := browseTableOf(t, sess, f.connID, "notes", nil)
+	if r.IsError || !strings.Contains(text(r), "[redacted]") || strings.Contains(text(r), `"one"`) || strings.Contains(text(r), `"two"`) {
+		t.Fatalf("browse_table = %q, want redacted cells only", text(r))
 	}
 }
 

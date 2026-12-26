@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/contract/dbmcp-preview.json",
+      "old": "fc2bffec97c810254745fae39be93e7e8f65c8f9",
+      "new": "fdbd86594dafe07397f75024e3adb0e23585aa58",
+      "reason": "table list and masks cover browsing only: the held read is a masked browse, and the select+mask result no longer exists"
+    },
+    {
+      "path": "apps/kira-space/tests/contract/e2e-db-select-chain.json",
+      "old": "dbf894c07156795bf3752f62063c1f418501e4ff",
+      "new": "1b00049904a9c35cb587399b1c9e02376d76124d",
+      "reason": "table list and masks cover browsing only: the held read is a masked browse, and the select+mask result no longer exists"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/e2e-db-select-chain.spec.ts",
+      "old": "855740dcdc5b2409de0fb3c03c2d0491e3017b5a",
+      "new": "93d75a6f164a5ff8b9b6675b7fbcc86f9e1653c7",
+      "reason": "table list and masks cover browsing only: the held read is a masked browse, and the select+mask result no longer exists"
+    }
+  ]
+}

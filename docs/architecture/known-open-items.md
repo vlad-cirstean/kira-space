@@ -55,7 +55,9 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 
 - Masked browse (P535): a filter value containing `;` fails the statement classifier and is refused while the plan check is on. An unfiltered browse of a table past the row threshold is refused as expensive, as `run_query` is. Masking matches by column name, as everywhere. Paging is offset only, to offset 100000. ClickHouse and tables with no primary or unique NOT NULL key page without a stable order (`stableOrder` false). A masked browse adds no order of its own, but with no sort an engine often returns rows in stored order, which can be the order of a masked key.
-- Column review (P534) checks at most every 30 s, so a column another client adds can reach a browse until the next check. Withholding matches by name, so a renamed column counts as new and a reviewed column also withholds a new one of the same name. `run_query`, scripts and ops are not checked.
+- Column review (P534) withholds by name, so a renamed column counts as new and a reviewed column also withholds a new one of the same name. `run_query`, scripts and ops are not checked.
+- A masked browse cannot see JSON kept in a plain text column, on any engine: a rule matches the column's own name only.
+- A MongoDB browse under a plain-name mask rule, or one reaching into `_id`, has no order: `_id` can be a document holding that field and nothing says whether it is. Pages can repeat or skip documents.
 - **External approval origin names the MCP client only (P520).** The origin line shows the client name for external clients; session steps carry their own identity (P548). The working directory is not sent, so it cannot be shown or verified. Delete once the CLI reports it.
 - **Audit trail covers session servers only (P547).** The external `kira-studio` server and ad hoc sessions without a task record nothing. Delete once external clients carry a task identity.
 - **Mermaid syntax is checked only in the proof window (P541, P794).** Go checks each fence header and the safety rules, not the grammar. The agent learns of a parse error only if the user reports it. Image nodes (`@{ img: ... }`) are accepted and stored but not drawn: the window shows "Loading error." and the source.
@@ -217,38 +219,6 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 - **`apps/kira-space/internal/ipcfixture`'s fixture connection rows carry no MCP mode columns** (v1.7 M3). The committed `testdata/*.fixture.json` hold no `mcp_read_mode`/`mcp_write_mode`/`mcp_ddl_mode`, so each fixture connection logs "coercing connection row: unrecognised MCP ... mode". The `keyTypes` gap this item once named is fixed. Not rerun here for lack of Docker: whether the on-demand suite still diffs against the committed JSON is unconfirmed. Closing it needs the suite's own regeneration path (`KIRA_IPC_FIXTURES=write`) against the current schema.
 
-- **`maskedColumnRenamedOrHidden`'s outer-statement scan can't see into a pre-existing view
-  definition** (M7 round 2, finding #1). A view that itself renames a masked column
-  (`CREATE VIEW v AS SELECT email AS e FROM customers; SELECT e FROM v`) mentions the masked
-  column's real name nowhere in the statement `run_query` actually sees, so the
-  refusal that catches an inline alias (`SELECT email AS e FROM customers`) can't fire here — `e`
-  renders unmasked. Closing this needs the view's own definition visible to the scanner (a
-  per-adapter catalog lookup resolving a view name back to its defining query), out of proportion
-  to a text-scanning heuristic that deliberately does no real SQL parsing elsewhere either.
-
-- **M5's correlation tag doesn't verify a masked value's provenance** (M6 round 1, architecture/
-  functional-correctness findings). The tag lets an AI client tell two masked cells apart or match
-  them (same real value → same tag) without seeing the real value — but it's computed from whatever
-  text lands in a result column matching a masked column's name, with no check that the value
-  actually came from a real table row. A query like `SELECT 'Maria Gonzalez' AS name` gets tagged
-  the same as a real row holding that name, so a client that deliberately probes with guessed values
-  can build a tag-to-value lookup table. **Accepted, not a defect to fix**: this app's threat model
-  for masking is accidental exposure to an AI client, not an adversarial client trying to exfiltrate
-  data on purpose — by explicit decision. Fixing it for real would need per-adapter SQL parsing to
-  confirm a column is a genuine table reference rather than a literal/expression, which is out of
-  proportion to a threat this app doesn't defend against. Noted here so a future review doesn't
-  re-flag it as new.
-
-- **A legitimate JSON/array column is over-refused on a masked connection** (F1, P108 Part 7).
-  `renderPage`'s fail-closed rule refuses any `TabularPage` column whose `TypeClass` is JSON or
-  Other on a masked connection outright, with no attempt to tell a genuinely unrelated JSON/array
-  column apart from one carrying a masked value through `row_to_json`/`json_agg`/a whole-row
-  composite. The stronger fix — resolving an output column back to its real source column via
-  Postgres's own `FieldDescription.TableOID`/`TableAttributeNumber` provenance — was declined as out
-  of proportion to this finding: it would span the adapter's `OpCtx`/statement-execution path and
-  `render.go`'s matching logic, a materially larger structural change than the finding itself.
-  Closing this needs that provenance wiring.
-
 - **Response bodies and gRPC response messages reach `kira.db` history unmasked**
   (F16, P108 Part 8). `apps/kira-space/internal/bridge/http.go`'s `maskSecrets` masks headers, redirect/final URLs and the
   rendered `Wire` exchange, but never `resp.Body` — `apps/kira-space/internal/httpclient/options.go`'s own
@@ -376,3 +346,6 @@ Performance:
 - **GPUI test host: an unmarked one-character label can go unseen (P970).** `width_probe` in `kira-testhost/src/shaped.rs`
   accepts a lone character that any recorded line holds: GPUI's line wrapper measures characters through the same
   `layout_line` call, once per font and size, and the text system gets no flag telling a measurement from a label.
+- **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
+  after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
+  (`connfiles/upgrade.go`). Delete at v0.5.0.

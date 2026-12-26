@@ -175,13 +175,6 @@
       }
     }
   ],
-  "DbMcpService.PendingResponse#masked": {
-    "isError": false,
-    "keep": [],
-    "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"rowCount\":2}",
-    "requestId": "<id:1>",
-    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":159,\"truncated\":false},\"output\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
-  },
   "DbMcpService.PendingResponse#review": {
     "isError": false,
     "keep": [

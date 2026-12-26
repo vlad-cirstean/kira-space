@@ -238,12 +238,19 @@ impl PlanView {
             .into_any_element();
         let focus = self.focus_mark(format!("panel-row:{}", row.id), cx);
         let line = row::draw_panel(row, menu, focus, &view, cx).into_any_element();
-        let indent = Space::S4.px() + Space::S5.px() * (row.depth + 1) as f32;
+        let indent = row::panel_indent(row.depth + 1);
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
             let note = t(cx, space::ADE_BRANCH_CHECKOUT_MISSING_LABEL, &args);
-            let body = toned(Tone::Warn, note).pl(indent);
-            mark("ade-task-branch-missing", body).data("branch-id", row.id.clone())
+            let body = kira_ui::row(Space::S2)
+                .min_h(Height::Row.px())
+                .pl(indent)
+                .child(row::panel_lead(div()))
+                .child(toned(Tone::Warn, note));
+            mark("ade-task-branch-missing", body)
+                .data("slot", "ade-row")
+                .data("depth", (row.depth + 1).to_string())
+                .data("branch-id", row.id.clone())
         });
         let setup = self.panel.setups.get(&row.id).cloned();
         let request = row.pr.as_ref().map(|pr| {
@@ -269,15 +276,18 @@ impl PlanView {
             let body = kira_ui::row(Space::S4)
                 .min_h(Height::Row.px())
                 .pl(indent)
-                .child(row::pr_glyph(
+                .child(row::panel_lead(div().child(row::pr_glyph(
                     "ade-task-branch-pr-state",
                     &row.id,
                     pr,
                     &self.stop(format!("panel-pr:{}", row.id), cx),
-                ))
+                ))))
                 .child(link)
                 .children(base);
-            mark("ade-task-branch-pr", body).data("branch-id", row.id.clone())
+            mark("ade-task-branch-pr", body)
+                .data("slot", "ade-row")
+                .data("depth", (row.depth + 1).to_string())
+                .data("branch-id", row.id.clone())
         });
         let body = kira_ui::column(Space::S0)
             .child(line)

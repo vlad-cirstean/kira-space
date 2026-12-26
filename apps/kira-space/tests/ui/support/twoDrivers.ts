@@ -272,9 +272,12 @@ export async function drawnPixels(page: UiPage, el: UiLocator, name: string): Pr
 }
 
 /** A label cut at 20 characters: a class on the web; both drivers cut it with an ellipsis. */
-export async function expectCutAt20ch(el: UiLocator): Promise<void> {
+export async function expectCutAt20ch(el: UiLocator, tenDigits: UiLocator): Promise<void> {
   await onWeb(el.page(), () => expect(el).toHaveClass(/max-w-\[20ch\]/));
   await expect(el).toHaveCSS('text-overflow', 'ellipsis');
+  const width = async (of: UiLocator) => (await of.boundingBox())?.width ?? Number.NaN;
+  // `ch` is a digit's width: ten digits drawn in the same type are half the cut.
+  expect(Math.abs((await width(el)) - 2 * (await width(tenDigits)))).toBeLessThanOrEqual(2);
 }
 
 /** A long value in a text box: a browser scrolls it and draws an ellipsis; a GPUI input cuts it at
