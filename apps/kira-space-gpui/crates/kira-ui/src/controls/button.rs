@@ -73,6 +73,8 @@ pub enum ButtonSize {
     IconSm,
     #[default]
     Kira,
+    /// `Kira` with the web's `px-1.5`, for a narrow pane's header.
+    KiraSnug,
     KiraLg,
     KiraIcon,
     Status,
@@ -93,7 +95,7 @@ impl ButtonSize {
     pub fn name(self) -> &'static str {
         match self {
             Self::IconSm => "icon-sm",
-            Self::Kira => "kira",
+            Self::Kira | Self::KiraSnug => "kira",
             Self::KiraLg => "kira-lg",
             Self::KiraIcon => "kira-icon",
             Self::Status => "status",
@@ -513,6 +515,10 @@ impl RenderOnce for ActionButton {
                 .h(px(lengths::CONTROL_H))
                 .gap(px(lengths::S_3))
                 .px(px(lengths::S_5)),
+            ButtonSize::KiraSnug => el
+                .h(px(lengths::CONTROL_H))
+                .gap(px(lengths::S_3))
+                .px(px(lengths::S_3)),
             ButtonSize::KiraLg => el
                 .h(px(lengths::CONTROL_H_LG))
                 .gap(px(lengths::S_3))

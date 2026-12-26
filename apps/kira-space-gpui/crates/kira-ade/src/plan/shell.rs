@@ -2,7 +2,7 @@
 
 use kira_ui::controls::muted;
 use kira_ui::row;
-use kira_ui::scale::{Radius, Space, Width};
+use kira_ui::scale::{Height, Radius, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
@@ -174,6 +174,8 @@ impl PlanView {
         let bar = row(Space::S1)
             .flex_wrap()
             .justify_between()
+            .items_center()
+            .min_h(Height::TabBar.px())
             .pad_x(Space::S2)
             .pad_y(Space::S1)
             .bg(colours::BG_CHROME.hsla())

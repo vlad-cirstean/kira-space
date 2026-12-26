@@ -779,11 +779,13 @@ impl PlanView {
         div()
             .flex()
             .flex_row()
+            .items_center()
             .gap_by(Space::S4)
-            .pad(Space::S4)
+            .h(Height::Row.px())
+            .pad_x(Space::S5)
             .child(load)
             .children(self.finder_control(cx))
-            .child(self.refresh_button(model, cx))
+            .child(div().ml_auto().child(self.refresh_button(model, cx)))
     }
 
     /// "Load all" and "Collapse" below the bands.
@@ -1109,6 +1111,7 @@ impl Render for PlanView {
                             .track_scroll(&self.scroll)
                             // Room for the day bar, which hangs 10px left of its band.
                             .pad_x(Space::S5)
+                            .pt(Space::S2.px())
                             .children(self.plan_error(cx))
                             .child(bands)
                             .child(self.footer(model, cx))
