@@ -1,4 +1,3 @@
-import { DATA_OP } from '@shared/protocol/dataOps';
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
@@ -8,6 +7,7 @@ import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-KV-010, UI half of TestRedisEditKeepsTTLAndNeverResurrects: the popover sends the same ops and
 // shows the engine's messages.
@@ -44,17 +44,9 @@ const readOf = (redisType: 'string' | 'hash', values: string[]): PortSnapshot =>
       strategy: 'offset',
     },
   });
-const mutateOf = (reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: KEY_PATH, ops: UI_OPS },
-    ...reply,
-  }) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: CONNECTION_ID, path: KEY_PATH },
-  response: { kind: 'invalidate' },
-};
+const mutateOf = (reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(CONNECTION_ID, KEY_PATH, UI_OPS, reply);
+const INVALIDATE = invalidateSnapshot(CONNECTION_ID, KEY_PATH);
 
 async function openKey(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await openRedisBrowse(page);
@@ -85,8 +77,7 @@ test('editing a string sends the contract ops and reloads the key', async ({ rel
   await page.fill('[data-testid="keyvalue-edit-input"]', UI_VALUE);
   await page.click('[data-testid="keyvalue-edit-save"]');
   await expect(page.locator('[data-testid="keyvalue-edit-popover"]')).toHaveCount(0);
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([UI_OPS]);
+  expect(await sentOps(stream)).toEqual([UI_OPS]);
   await expect(page.locator('[data-testid="keyvalue-row"]').first()).toContainText('ünï');
 });
 
@@ -124,7 +115,7 @@ test('a key of another type has its edit disabled and sends nothing', async ({ r
   });
   await openKey(page);
   await expect(page.locator('[data-testid="keyvalue-edit"]')).toBeDisabled();
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(0);
+  expect(await sentMutates(stream)).toHaveLength(0);
 });
 
 async function openRowMenu(page: import('@workbench/testing/ui/driver/api').UiPage) {

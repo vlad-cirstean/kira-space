@@ -7,6 +7,7 @@ use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::DecodePaddingMode;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, STANDARD};
+use kira_core::percent::decode_strict;
 
 use super::reference::{ReferenceKind, Transform, classify, spans};
 
@@ -49,23 +50,6 @@ fn encode_with(text: &str, safe: &str) -> String {
     out
 }
 
-/// `decodeURIComponent`; `None` on a malformed escape or invalid UTF-8.
-pub fn decode_component(text: &str) -> Option<String> {
-    let mut out = Vec::with_capacity(text.len());
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        if byte != b'%' {
-            out.push(byte);
-            continue;
-        }
-        let digit = |b: Option<u8>| b.and_then(|b| char::from(b).to_digit(16));
-        let high = digit(bytes.next())?;
-        let low = digit(bytes.next())?;
-        out.push(u8::try_from(high * 16 + low).ok()?);
-    }
-    String::from_utf8(out).ok()
-}
-
 fn apply(transform: Transform, text: &str) -> Option<String> {
     Some(match transform {
         Transform::Base64 => STANDARD.encode(text),
@@ -73,7 +57,7 @@ fn apply(transform: Transform, text: &str) -> Option<String> {
         Transform::Upper => text.to_uppercase(),
         Transform::Lower => text.to_lowercase(),
         Transform::UrlEncode => query_escape(text),
-        Transform::UrlDecode => decode_component(&text.replace('+', " "))?,
+        Transform::UrlDecode => decode_strict(&text.replace('+', " "))?,
     })
 }
 

@@ -22,7 +22,6 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::offline_banner;
 use kira_core::stores::Shared;
 use kira_core::terminals::mobile::{MobileTerminals, reclaim};
-use kira_core::terminals::registry::{Status, TerminalSession};
 use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
@@ -172,18 +171,8 @@ impl PlanView {
         if store.read(cx).session(&terminal).is_none() && self.panel.sessions.claimed != terminal {
             self.panel.sessions.claimed.clone_from(&terminal);
             let window_key = self.window_key.clone();
-            let entry = TerminalSession {
-                tab_id: terminal.clone(),
-                code_repo_id: String::new(),
-                cwd: current.cwd.clone(),
-                command: String::new(),
-                status: Status::Running,
-                exit_code: None,
-                error: None,
-                shell: String::new(),
-            };
             store.update(cx, |store, cx| {
-                store.adopt(entry, CLAIM_SIZE, "", &window_key, true, cx);
+                store.claim(&terminal, &current.cwd, CLAIM_SIZE, &window_key, cx);
             });
         }
         let held = store.read(cx).session(&terminal).is_some();

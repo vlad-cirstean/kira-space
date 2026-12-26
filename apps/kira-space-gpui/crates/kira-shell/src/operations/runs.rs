@@ -2,11 +2,9 @@
 
 use gpui::App;
 use jiff::Timestamp;
-use kira_core::clock::Clock;
-use kira_core::runs::{is_live, run_trigger_words, state_label};
+use kira_core::runs::{is_live, outcome_lines, run_trigger_words, state_label};
 use kira_core::text::t;
-use kira_i18n::format;
-use kira_i18n::messages::catalog::{automations as msg, common, space};
+use kira_i18n::messages::catalog::{common, space};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::Run;
 
@@ -90,23 +88,10 @@ pub(super) fn detail_lines(run: &Run, cx: &App) -> Vec<(String, bool)> {
     let Some(out) = run.outcome.as_ref() else {
         return Vec::new();
     };
-    let mut lines = Vec::new();
-    if !out.summary.is_empty() {
-        lines.push((out.summary.clone(), false));
-    }
-    if let Some(usd) = out.cost_usd {
-        let cost = format::currency(Clock::locale(cx), usd);
-        lines.push((t(cx, common::COST_LABEL, &[("value", cost.into())]), false));
-    }
-    if !out.permission_denials.is_empty() {
-        let tools = out.permission_denials.join(", ");
-        let tools = [("tools", tools.into())];
-        lines.push((t(cx, msg::RUN_OUTCOME_DENIED_LABEL, &tools), false));
-    }
-    if let Some(code) = out.exit_code {
-        let code = [("code", code.into())];
-        lines.push((t(cx, msg::RUN_OUTCOME_EXIT_CODE_LABEL, &code), false));
-    }
+    let mut lines: Vec<(String, bool)> = outcome_lines(out, cx)
+        .into_iter()
+        .map(|(_, line)| (line, false))
+        .collect();
     lines.extend(
         out.output_tail
             .split('\n')

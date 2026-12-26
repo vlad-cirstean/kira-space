@@ -49,6 +49,8 @@ export async function pushCacheStats(
 
 export interface MockStreamHandle {
   ops(): Promise<SeenPortRequest[]>;
+  /** Sends every reply a `hold` snapshot is keeping back. */
+  release(): Promise<void>;
 }
 
 interface EncodedFrameJSON {
@@ -65,6 +67,7 @@ interface PreparedPortSnapshot {
    */
   frame: EncodedFrameJSON;
   delayMs?: number;
+  hold?: boolean;
   untilCancel?: true;
 }
 
@@ -169,6 +172,7 @@ function prepareSnapshot(snap: StudioPortSnapshot): PreparedPortSnapshot {
     payload: snap.payload,
     frame: toJSON(frame),
     delayMs: snap.delayMs,
+    hold: snap.hold,
     untilCancel: snap.untilCancel,
   };
 }
@@ -222,6 +226,10 @@ export async function installMockStream(
       inMockPage(
         page,
         () => (globalThis as unknown as { __kiraStreamSeen: SeenPortRequest[] }).__kiraStreamSeen,
+      ),
+    release: () =>
+      inMockPage(page, () =>
+        (globalThis as unknown as { __kiraReleaseHeld(): void }).__kiraReleaseHeld(),
       ),
   };
 }

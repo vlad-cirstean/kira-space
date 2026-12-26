@@ -26,6 +26,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
+use kira_core::view::inline_edit::applied_edit;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
@@ -38,7 +39,7 @@ use kira_ui::tokens::colours;
 use super::actions;
 use super::data::refresh;
 use super::dialog::open_file;
-use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
+use super::view::{EnvironmentsView, RowEdit, RowMode};
 
 pub(super) const NAME_WIDTH: Width = Width::W56;
 const MENU_WIDTH: Width = Width::W10;
@@ -647,12 +648,12 @@ impl EnvironmentsView {
         };
         let label = t(cx, label, &[("name", name.to_owned().into())]);
         let (target, kept) = (name.to_owned(), name.to_owned());
-        let field = inline_field(
+        let field = applied_edit(
             ("matrix-row-input", label),
             &start,
             mode == RowMode::Describe,
             move |this, value, cx| this.commit_row_edit(&target, mode, value, cx),
-            move |this| this.close_row_edit(&kept, mode),
+            move |this, _| this.close_row_edit(&kept, mode),
             window,
             cx,
         );

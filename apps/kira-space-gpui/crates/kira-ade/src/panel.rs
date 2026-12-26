@@ -9,13 +9,14 @@ use std::collections::HashMap;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
+    AnyElement, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
     WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
+use kira_core::view::inline_edit::inline_edit;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text, key::Prefix};
@@ -70,20 +71,18 @@ impl StoredText<'_> {
             allow_empty,
             strong,
         } = self;
-        cx.new(|cx| {
-            let field = InlineEdit::new(
-                testid,
-                label,
-                value,
-                move |text, _, cx| update(task_id.clone(), patch(text.to_string()), cx),
-                |_, _| {},
-                window,
-                cx,
-            )
-            .once(false)
-            .allow_empty(allow_empty);
-            if strong { field.strong() } else { field }
-        })
+        inline_edit(
+            (testid, label),
+            value,
+            move |text, cx| update(task_id.clone(), patch(text), cx),
+            |_, _, _| {},
+            |field| {
+                let field = field.once(false).allow_empty(allow_empty);
+                if strong { field.strong() } else { field }
+            },
+            window,
+            cx,
+        )
     }
 }
 

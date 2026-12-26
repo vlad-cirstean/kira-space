@@ -43,6 +43,8 @@ interface StreamViewRuntime extends PagedViewRuntime {
    * reloads.
    */
   selectedRow: number | null;
+  /** Sends and deletes still out; Delete is held while any is. */
+  writes: number;
   /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch. */
   offsetDraft: string | null;
   timestampDraft: string | null;
@@ -57,6 +59,7 @@ function defaultRuntime(): StreamViewRuntime {
     polled: false,
     receiveAcknowledged: false,
     selectedRow: null,
+    writes: 0,
     offsetDraft: null,
     timestampDraft: null,
     partitionsDraft: null,
@@ -283,8 +286,19 @@ export const useStreamViewStore = defineStore('streamView', () => {
     if (draft.partitions !== undefined) rt.partitionsDraft = draft.partitions;
   }
 
+  async function trackWrite(tabId: string, write: () => Promise<unknown>): Promise<void> {
+    const rt = ensureRuntime(tabId);
+    rt.writes += 1;
+    try {
+      await write();
+    } finally {
+      rt.writes -= 1;
+    }
+  }
+
   return {
     runtime,
+    trackWrite,
     isStale,
     setFilterDraft,
     load,

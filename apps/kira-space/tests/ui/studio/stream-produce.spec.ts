@@ -10,6 +10,7 @@ import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectFirst } from './support/connect';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-STR-011, UI half. The composer needs a non-empty body; empty and absent bodies are engine-only.
 
@@ -24,18 +25,10 @@ const MALFORMED = contract<{ Code: string; Message: string }>(
 );
 const values = (op: unknown) => (op as { values: Record<string, string | null> }).values;
 
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: 'test-kafka', path: TOPIC_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot('test-kafka', TOPIC_PATH, ops, reply);
 
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: 'test-kafka', path: TOPIC_PATH },
-  response: { kind: 'invalidate' },
-};
+const INVALIDATE = invalidateSnapshot('test-kafka', TOPIC_PATH);
 const READ = kafkaPorts.find(
   (s) => s.op === DATA_OP.read && (s.payload as { path: string }).path === TOPIC_PATH,
 ) as PortSnapshot;
@@ -92,8 +85,7 @@ test('composing a message with repeated headers sends the contract insert', asyn
   await page.click('[data-testid="stream-add-message-submit"]');
   await expect(page.locator('[data-testid="stream-add-message-panel"]')).toHaveCount(0);
 
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([SEND, SEND_NO_KEY]);
+  expect(await sentOps(stream)).toEqual([SEND, SEND_NO_KEY]);
 });
 
 test('a malformed headers object is refused with the engine text and nothing is sent twice', async ({
@@ -117,7 +109,7 @@ test('a malformed headers object is refused with the engine text and nothing is 
     MALFORMED.Message,
   );
   await expect(page.locator('[data-testid="stream-add-message-body"]')).toHaveValue('b');
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });
 
 test('a bracket or quote typed over a selection wraps it in the composer fields', async ({
