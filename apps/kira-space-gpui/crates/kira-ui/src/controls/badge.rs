@@ -13,6 +13,7 @@ use gpui::{
 };
 
 use super::press::{Press, focus_for, pressable};
+use super::quiet::clipped_tip;
 use super::tone::{DATA_FONT, TINT, Tone, tint};
 use crate::{
     icon::icon,
@@ -107,6 +108,8 @@ pub struct Badge {
     tip: Option<SharedString>,
     remove: Option<(SharedString, Press)>,
     key: Option<SharedString>,
+    /// The words of `label`, and how many children come before them.
+    words: Option<(usize, SharedString)>,
     children: Vec<AnyElement>,
 }
 
@@ -128,6 +131,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         tip: None,
         remove: None,
         key: None,
+        words: None,
         children: Vec::new(),
     }
 }
@@ -233,7 +237,8 @@ impl Badge {
         self
     }
 
-    /// The pill shrinks below its content, which then ends with an ellipsis.
+    /// The pill shrinks below its content, which then ends with an ellipsis. A cut `label` shows
+    /// whole on hover, unless the pill has a [`Badge::tip`] of its own.
     #[must_use]
     pub fn truncate(mut self, truncate: bool) -> Self {
         self.truncate = truncate;
@@ -241,8 +246,13 @@ impl Badge {
     }
 
     #[must_use]
-    pub fn label(self, label: impl Into<SharedString>) -> Self {
-        self.child(text(label))
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        let label = label.into();
+        if self.words.is_some() {
+            return self.child(text(label));
+        }
+        self.words = Some((self.children.len(), label));
+        self
     }
 }
 
@@ -322,7 +332,7 @@ impl RenderOnce for Badge {
             el = el.font_family(DATA_FONT);
         }
         if self.truncate {
-            el = el.truncated(Truncate::End);
+            el = el.truncated(Truncate::End).flex_shrink(1.0);
         }
         if let Some(name) = self.icon {
             let size = if self.large {
@@ -337,7 +347,16 @@ impl RenderOnce for Badge {
         let remove = self
             .remove
             .map(|(label, press)| remove_control(&self.testid, &key, label, press, window, cx));
-        let el = el.children(self.children).children(remove);
+        let mut children = self.children;
+        if let Some((at, words)) = self.words {
+            let shown = if self.truncate && self.tip.is_none() {
+                clipped_tip(format!("{key}-words:{words}"), words).into_any_element()
+            } else {
+                text(words).into_any_element()
+            };
+            children.insert(at, shown);
+        }
+        let el = el.children(children).children(remove);
         // A tooltip needs an id; an untipped pill stays a plain box.
         let el = match self.tip {
             Some(tip) => el

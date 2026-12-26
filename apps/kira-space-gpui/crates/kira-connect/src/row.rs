@@ -282,7 +282,7 @@ pub(crate) fn render(
     } else if let Some(message) = connect_error {
         el = el.child(mark(
             "connection-error-detail",
-            row_error(message.to_owned()),
+            row_error(format!("{}-error", row.key), message.to_owned()),
         ));
     } else if let Some(detail) = &row.detail {
         el = el.child(meta(detail).ml_auto().min_w_0().truncate());

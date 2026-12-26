@@ -31,7 +31,7 @@ pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{
     LinkLook, MenuAt, Press, RowMenu, bounds_probe, double_press, focus_for, inner_press,
-    is_menu_key, is_popup_key, link_words, measured, pointer_menu, press_face, pressable,
+    is_menu_key, is_popup_key, link_words, measured, pointer_menu, press_at, press_face, pressable,
     reorder_step, value_button,
 };
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
