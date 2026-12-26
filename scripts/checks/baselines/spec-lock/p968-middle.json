@@ -1,5 +1,5 @@
 {
-  "webOnlyDropped": 6,
+  "webOnlyDropped": 9,
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
@@ -42,6 +42,18 @@
       "old": "2ccee5beb9926c34a4a910c244f2ca17711e042e",
       "new": "d5f75e6b9369bfcbac435f044b3ea220a04922c7",
       "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "e97186e12945f07af0b8a478445bda8e5c70872a",
+      "new": "8d2c491c00794d6d96b8346faf491aa066e9c769",
+      "reason": "graph paging and streaming lane tests run on GPUI, reading marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts",
+      "old": "2e1b6214c850dd405efaa0197d4520aff098de3d",
+      "new": "1637b5d1c337440aee0e979c6f8e7fdc4fb2f6f3",
+      "reason": "graph paging and streaming lane tests run on GPUI, reading marks"
     }
   ]
 }

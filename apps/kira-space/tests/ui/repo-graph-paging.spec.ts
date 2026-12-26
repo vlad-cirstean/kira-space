@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
@@ -121,6 +122,19 @@ async function openRepo(p: UiPage, errors: string[]): Promise<void> {
  * centred.
  */
 async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<void> {
+  if (otherDriver(p)) {
+    // Steers by the drawn rows, as the in-page loop below does.
+    const viewport = viewportOf(p);
+    const target = rowAt(p, row).locator('[data-testid="graph-svg"]');
+    for (let i = 0; i < 30 && (await target.count()) === 0; i++) {
+      const drawn = p.locator(`${GRID} ${part('grid-row')}`);
+      const mid = Number(await drawn.nth((await drawn.count()) >> 1).getAttribute('data-row'));
+      const { top, height } = await scroll(viewport).read();
+      await scroll(viewport).to({ top: Math.max(0, top + ((row - mid) * height) / loadedRows) });
+    }
+    await expect(target.first()).toBeVisible();
+    return;
+  }
   await webEval(
     p.locator(VIEWPORT),
     async (vp, args) => {
@@ -153,7 +167,36 @@ async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<
 }
 
 /** Per visible row: node x's the row SVG clips, full-height runs' x's, node x's. */
+/** The same facts off GPUI's marks: a node whose box runs past its cell is clipped. */
+async function drawnReports(p: UiPage): Promise<RowReport[]> {
+  const out: RowReport[] = [];
+  const viewport = await viewportOf(p).boundingBox();
+  if (!viewport) throw new Error('no commit grid');
+  for (const row of await p.locator(`${GRID} ${part('grid-row')}`).all()) {
+    const rect = await row.boundingBox();
+    if (!rect || rect.y + rect.height <= viewport.y || rect.y >= viewport.y + viewport.height) {
+      continue;
+    }
+    const svg = row.locator('[data-testid="graph-svg"]');
+    if ((await svg.count()) === 0) continue;
+    const cell = (await svg.first().boundingBox())!;
+    const clipped: number[] = [];
+    const nodes: number[] = [];
+    for (const node of await svg.first().locator(part('graph-node')).all()) {
+      const box = (await node.boundingBox())!;
+      const x = box.x + box.width / 2 - cell.x;
+      nodes.push(x);
+      if (x + box.width / 2 > cell.width) clipped.push(x);
+    }
+    // A row the layout has not reached draws no node: that is a lost node too.
+    if (nodes.length === 0) clipped.push(-1);
+    out.push({ row: Number(await row.getAttribute('data-row')), clipped, runs: [], nodes });
+  }
+  return out;
+}
+
 async function visibleReports(p: UiPage): Promise<RowReport[]> {
+  if (otherDriver(p)) return drawnReports(p);
   return webEval(
     p,
     ({ viewportSel, gridSel }) => {
@@ -325,9 +368,7 @@ async function diagonalWheel(p: UiPage): Promise<void> {
   await settle(p, 'the grid applies wheel deltas over two frames');
 }
 
-test('columns resized wide never push the graph out of view', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('columns resized wide never push the graph out of view', async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
@@ -360,9 +401,7 @@ test('columns resized wide never push the graph out of view', { tag: '@web' }, a
   expect(errors).toEqual([]);
 });
 
-test('a resized graph column keeps every node after Load more', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('a resized graph column keeps every node after Load more', async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
