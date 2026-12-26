@@ -9,7 +9,7 @@ use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{InlineKind, inline_state};
-use kira_ui::controls::{badge, data_of, hint, inked, sized, toned};
+use kira_ui::controls::{badge, data_of, hint, sized, toned};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::BODY_MAX_H;
 use std::collections::HashMap;
@@ -43,7 +43,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
 use kira_wire::configfs::{Edit, FormResult};
@@ -849,10 +848,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-last-good",
-                    inked(
-                        colours::FG_SUBTLE,
-                        t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[]),
-                    ),
+                    hint(t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[])),
                 )
                 .into_any_element(),
             );
@@ -865,7 +861,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-read-only",
-                    text(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
+                    hint(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
                 )
                 .into_any_element(),
             );

@@ -46,10 +46,7 @@ use kira_core::view::tree_panel::{SearchField, header_button, rename_field, row_
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{
-    ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, empty_state, inline_state,
-    spinner,
-};
+use kira_ui::controls::{InlineKind, SpinnerIcon, empty_state, icon_button, inline_state, spinner};
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
@@ -1271,14 +1268,9 @@ fn script_row(
     };
     let (panel, id) = (panel.clone(), script.id.clone());
     slot = slot.child(
-        action_button("script-play")
-            .icon("play")
-            .label(t(cx, play_label, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |_, cx| {
-                panel.update(cx, |this, cx| this.run(&id, cx)).ok();
-            }),
+        icon_button("script-play", "play", t(cx, play_label, &[])).on_press(move |_, cx| {
+            panel.update(cx, |this, cx| this.run(&id, cx)).ok();
+        }),
     );
     el = el.child(row_action(mark("script-run-slot", slot)));
     let command = script.command.clone();

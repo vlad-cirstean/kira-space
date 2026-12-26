@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    Anchor, AnyElement, App, ClickEvent, Entity, FocusHandle, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, Toggled, Window, anchored, canvas, deferred, div,
     point, px,
@@ -1006,7 +1006,11 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         }
     });
     if !disabled && !opens {
-        el = el.on_click(move |_, window, cx| {
+        el = el.on_click(move |event, window, cx| {
+            // GPUI also clicks on the key's release; the menu's key handler already ran the row.
+            if matches!(event, ClickEvent::Keyboard(_)) {
+                return;
+            }
             if closes {
                 click_ctx.close(window, cx);
             }
