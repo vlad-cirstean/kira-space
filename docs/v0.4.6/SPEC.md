@@ -308,10 +308,12 @@ rows are P966's.
 
 ### P969 Part 1: CI that can land with the old UI (Open)
 
-N2 to N7 landed: `gpui-window` gets GTK headers, a Go cache and every spec in `specs/`; `app (macOS)` lints the shipped
-crates; new `app-stage (Linux)` starts the staged bundle; cache warm and docs level. No CI run has proven any of it:
-F2's fix, macOS clippy findings, the packaged start on a runner, disk and time limits.
+N1 to N7 landed. N1: the separate-commit rule is gone (`211e725537`); `conventions` is green against the merge base
+with `main`. `gpui-window` provides what `real-docker`, `real-db` and `real-repo` specs need: `dbus-daemon`, the
+server and bash images pulled through the mirror before the specs run, their Go programs prebuilt. Every check the
+git hooks no longer run has a job (`plans/P969-ci-checks.md`). No CI run has proven any of it: the `gtk` fix, macOS
+clippy findings, the packaged start on a runner, docker specs on a runner, disk and time limits.
 
-Open: N1. `check-conventions` against the merge base with `main` still gives 14 N28 hits (commits `21ec0ca9c` and
-`3af7cf879`); exempting them is the owner's decision (`plans/P969-plan.md` section 5). The required-check list on
-GitHub also stays the owner's step.
+Open: packaging. The `cargo-packager` commits (`836cbd4cd3`, `935e75b6db`, `4729c7e84c`) were not on the chapter
+branch at this check, so their lines were not touched or checked. After they land, check `app (macOS)`,
+`app-stage (Linux)` and `release.yml` against them. The required-check list on GitHub stays the owner's step.
