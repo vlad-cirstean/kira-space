@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone;
@@ -50,7 +50,8 @@ pub(crate) struct WorktreeDialog {
     seeded_branch: String,
     suggested_path: String,
     preflight: Option<WorktreeAddPreflight>,
-    preview: u64,
+    /// The preview in flight.
+    previewing: Option<Task<()>>,
     _typed: [Subscription; 2],
 }
 
@@ -100,7 +101,7 @@ impl WorktreeDialog {
             start_point,
             suggested_path: String::new(),
             preflight: None,
-            preview: 0,
+            previewing: None,
             _typed: typed,
         };
         dialog.suggest(window, cx);
@@ -155,7 +156,7 @@ impl WorktreeDialog {
     }
 
     fn preview(&mut self, cx: &mut Context<Self>) {
-        self.preview += 1;
+        self.previewing = None;
         cx.notify();
         let params = self.params(cx);
         if params.path.is_empty() {
@@ -166,13 +167,11 @@ impl WorktreeDialog {
         let Some(task) = worktrees.update(cx, |w, cx| w.preview_add(params, cx)) else {
             return;
         };
-        keep_latest(
+        self.previewing = Some(keep_latest(
             task,
-            self.preview,
-            |this: &Self| this.preview,
-            |this, answer| this.preflight = answer,
+            |this: &mut Self, answer| this.preflight = answer,
             cx,
-        );
+        ));
     }
 
     fn name_error(&self, cx: &Context<Self>) -> Option<String> {

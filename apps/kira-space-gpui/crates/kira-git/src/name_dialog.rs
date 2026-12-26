@@ -2,7 +2,7 @@
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _, Render,
-    Subscription, Window,
+    Subscription, Task, Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::dialogs::confirm::Tone;
@@ -40,7 +40,8 @@ pub(crate) struct NameDialog {
     annotated: bool,
     force: bool,
     preflight: Option<StashBranchPreflight>,
-    preview: u64,
+    /// The preview in flight.
+    previewing: Option<Task<()>>,
     _typed: [Subscription; 2],
 }
 
@@ -88,7 +89,7 @@ impl NameDialog {
             annotated: false,
             force: false,
             preflight: None,
-            preview: 0,
+            previewing: None,
             _typed: typed,
         }
     }
@@ -97,7 +98,7 @@ impl NameDialog {
         let Ask::StashBranch(entry) = &self.ask else {
             return;
         };
-        self.preview += 1;
+        self.previewing = None;
         self.preflight = None;
         let name = self.name.read(cx).value().trim().to_owned();
         if name.is_empty() {
@@ -109,13 +110,11 @@ impl NameDialog {
         else {
             return;
         };
-        keep_latest(
+        self.previewing = Some(keep_latest(
             task,
-            self.preview,
-            |this: &Self| this.preview,
-            |this, answer| this.preflight = answer,
+            |this: &mut Self, answer| this.preflight = answer,
             cx,
-        );
+        ));
     }
 
     fn verdict(&self, cx: &Context<Self>) -> Verdict {

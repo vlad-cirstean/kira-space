@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, WeakEntity, Window, div,
+    SharedString, Styled as _, Subscription, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
@@ -117,7 +117,8 @@ pub struct DiffPane {
     failed: Option<SharedString>,
     shown: Option<DiffContent>,
     /// Numbers the reads; only the newest one's answer counts.
-    turn: u64,
+    /// The read in flight; a newer one drops it.
+    loading: Option<Task<()>>,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
     layer: Option<(Entity<ReviewLayer>, [Subscription; 2])>,
@@ -178,7 +179,7 @@ impl DiffPane {
             state: State::Loading,
             failed: None,
             shown: None,
-            turn: 0,
+            loading: None,
             translator: Translator::new(Clock::locale(cx).clone()),
             blame: None,
             layer: None,
@@ -192,13 +193,8 @@ impl DiffPane {
     }
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.turn += 1;
-        let turn = self.turn;
         let read = self.io.read(cx);
-        answered_in(read, window, cx, move |this, answer, window, cx| {
-            if turn != this.turn {
-                return;
-            }
+        self.loading = Some(answered_in(read, window, cx, |this, answer, window, cx| {
             match answer {
                 Ok(diff) => {
                     this.failed = None;
@@ -207,9 +203,7 @@ impl DiffPane {
                 // The view stays, and with it an open draft.
                 Err(error) => this.failed = Some(error_text(&error).into()),
             }
-            cx.notify();
-        })
-        .detach();
+        }));
     }
 
     fn show(&mut self, diff: DiffContent, window: &mut Window, cx: &mut Context<Self>) {
