@@ -197,7 +197,6 @@ pub fn run_trigger_words(run: &Run, cx: &App) -> String {
     t(cx, message, &[])
 }
 
-/// Plain-text report to paste to an agent. `tail` is the live terminal's; the stored output tail
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutcomeLine {
     Summary,
@@ -230,6 +229,7 @@ pub fn outcome_lines(out: &Outcome, cx: &App) -> Vec<(OutcomeLine, String)> {
     lines
 }
 
+/// Plain-text report to paste to an agent. `tail` is the live terminal's; the stored output tail
 /// stands in once the tab is gone.
 pub fn run_report(run: &Run, tail: &str, cx: &App) -> String {
     let value = |message, value: &str| t(cx, message, &[("value", value.into())]);
