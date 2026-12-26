@@ -96,8 +96,9 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
    On `67b761cdca` the console, document and mongo specs plus the spec files changed since `b85b507cbb`: 245 passed.
    No second full run; later commits are covered by their own specs only.
 6. `check:phase` and GPUI suite for commits after `ff56fc2fad` and `27eba6f40e`: after C5's writers land.
-7. P962 row Done, with `console-large-result` load sensitivity and the `ConfirmDialog` leak report either
-   reproduced or dropped: after C6.
+7. P962 row Done: after C6. `console-large-result` documents failure settled by `67b761cdca` (C5); huge cells stays
+   load-sensitive. `ConfirmDialog` leak report dropped, not reproduced (`e7c1f7cadf`). Request entries checked
+   (`requests-P962.md` "Phase close check"). Only `check:phase` from `bca85ca9` is left.
 8. P967 packet D and row: after owner Mac check (A2).
 9. P968: after A1, P965 and P967.
 10. P969 Part 2 and P970 part (b) (docs, primitives, guards for the post-removal tree): after P968. P970 part (a) landed.

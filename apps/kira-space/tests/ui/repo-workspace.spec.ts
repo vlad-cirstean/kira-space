@@ -397,6 +397,33 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
   }
 });
 
+test('a repo workspace: a HEAD-vs-worktree diff reads again when its tab returns', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      DIFF_SNAP,
+      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
+    ],
+    gitStream: blameDiffStream([]),
+  });
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
+  );
+  await expect(modified).toContainText('export const c = 2;');
+
+  const first = DIFF_SNAP.response as { worktree: object };
+  control.respond(IPC.codeWorkspaceReadDiff, {
+    ...first,
+    worktree: { ...first.worktree, text: 'export const c = 7;\n' },
+  });
+  await repoTab(page, 'repo-graph').click();
+  await repoTab(page, 'repo-diff').click();
+
+  await expect(modified).toContainText('export const c = 7;');
+});
+
 test('a repo workspace: a multi-diff section blames its own file at the diff revision', async ({
   relaunch,
 }) => {
