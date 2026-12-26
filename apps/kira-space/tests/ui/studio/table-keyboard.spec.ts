@@ -172,7 +172,7 @@ test('console key-value rows are selected by the keys', async ({ relaunch }) => 
   if (!exec) throw new Error('redis fixture has no execute snapshot');
   const reply = exec.response as { pages: object[] };
   const page0 = { ...reply.pages[0], fields: ['alpha', 'bravo'], values: ['1', '2'] };
-  const two = { ...exec, response: { ...reply, pages: [page0] } };
+  const two = { ...exec, response: { ...reply, pages: [page0] } } as typeof exec;
   const ports = redisPorts.map((p) => (p === exec ? two : p));
   const { window: page } = await relaunch({ control: redisControl, stream: ports });
   await connectFirst(page);

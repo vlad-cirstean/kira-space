@@ -11,6 +11,12 @@
       "old": "bcb3072db2f05065ecaeaf2a9649627e3556148e",
       "new": "4c7b017ce949f749a7a9a51d5ca1bedc757decba",
       "reason": "share one selection-move helper in the new list table spec"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/table-keyboard.spec.ts",
+      "old": "4c7b017ce949f749a7a9a51d5ca1bedc757decba",
+      "new": "d3aeb54ce8d70fdf04907457066cd16d11d2ac62",
+      "reason": "type the reshaped console snapshot"
     }
   ]
 }
