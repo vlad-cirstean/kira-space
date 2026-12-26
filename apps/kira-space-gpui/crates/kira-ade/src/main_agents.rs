@@ -79,7 +79,10 @@ impl PlanView {
                     .child(
                         mark(
                             "ade-session-name",
-                            div().flex_1().min_w_0().truncate().child(text(name)),
+                            kira_ui::layout::data_line(Space::S0)
+                                .flex_1()
+                                .truncate()
+                                .child(text(name)),
                         )
                         .font_data(),
                     )
