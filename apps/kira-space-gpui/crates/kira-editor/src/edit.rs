@@ -92,39 +92,6 @@ pub(crate) fn toggle_comment(text: &str, selection: Range<usize>, token: &str) -
     })
 }
 
-/// Swaps the selected lines with the line above or below.
-pub(crate) fn move_lines(text: &str, selection: Range<usize>, up: bool) -> Option<Edit> {
-    let block = lines(text, &selection);
-    if up {
-        if block.start == 0 {
-            return None;
-        }
-        let above = line_start(text, block.start - 1);
-        let by = block.start - above;
-        Some(Edit {
-            range: above..block.end,
-            text: format!(
-                "{}\n{}",
-                &text[block.clone()],
-                &text[above..block.start - 1]
-            ),
-            select: selection.start - by..selection.end - by,
-        })
-    } else {
-        if block.end == text.len() {
-            return None;
-        }
-        let below = line_end(text, block.end + 1);
-        let by = below - block.end;
-        let len = text.len();
-        Some(Edit {
-            range: block.start..below,
-            text: format!("{}\n{}", &text[block.end + 1..below], &text[block.clone()]),
-            select: selection.start + by..(selection.end + by).min(len),
-        })
-    }
-}
-
 /// What Copy and Cut take with nothing selected: the caret lines, each with its line feed.
 pub(crate) fn line_text(text: &str, carets: &[usize]) -> String {
     let mut starts: Vec<usize> = carets.iter().map(|&at| line_start(text, at)).collect();
@@ -153,16 +120,16 @@ struct Group {
     members: Vec<usize>,
 }
 
-/// The lines of every selection, in text order. Selections on one line share a group, and with
-/// `adjacent` so do neighbouring lines.
-fn line_groups(text: &str, selections: &[Range<usize>], adjacent: bool) -> Vec<Group> {
+/// The lines of every selection, in text order. Selections on one line or on neighbouring lines
+/// share a group.
+fn line_groups(text: &str, selections: &[Range<usize>]) -> Vec<Group> {
     let mut order: Vec<usize> = (0..selections.len()).collect();
     order.sort_by_key(|&i| selections[i].start);
     let mut groups: Vec<Group> = Vec::new();
     for i in order {
         let block = lines(text, &selections[i]);
         match groups.last_mut() {
-            Some(last) if block.start <= last.lines.end + usize::from(adjacent) => {
+            Some(last) if block.start <= last.lines.end + 1 => {
                 last.lines.end = last.lines.end.max(block.end);
                 last.members.push(i);
             }
@@ -184,7 +151,7 @@ pub(crate) fn delete_lines(text: &str, selections: &[Range<usize>]) -> Option<Li
     let mut out = String::new();
     let mut carets = Vec::new();
     let (mut first, mut end, mut removed) = (0, 0, 0);
-    for (i, group) in line_groups(text, selections, true).into_iter().enumerate() {
+    for (i, group) in line_groups(text, selections).into_iter().enumerate() {
         let block = group.lines;
         let after = (block.end + 1).min(text.len());
         let last = after == block.end;
@@ -231,39 +198,6 @@ fn floor_boundary(text: &str, mut at: usize) -> usize {
         at -= 1;
     }
     at
-}
-
-/// Copies the lines of every selection above or below themselves, a shared line once; with `down`
-/// the selections follow the copy below. `selections` has the active one first.
-pub(crate) fn duplicate_lines(
-    text: &str,
-    selections: &[Range<usize>],
-    down: bool,
-) -> Option<LineEdit> {
-    let groups = line_groups(text, selections, false);
-    let range = groups.first()?.lines.start..groups.last()?.lines.end;
-    let mut moved = selections.to_vec();
-    let mut out = String::new();
-    let (mut end, mut added) = (range.start, 0);
-    for group in groups {
-        let block = group.lines;
-        out.push_str(&text[end..block.start]);
-        let held = &text[block.clone()];
-        out.push_str(held);
-        out.push('\n');
-        out.push_str(held);
-        let by = added + if down { block.len() + 1 } else { 0 };
-        for i in group.members {
-            moved[i] = selections[i].start + by..selections[i].end + by;
-        }
-        added += block.len() + 1;
-        end = block.end;
-    }
-    Some(LineEdit {
-        range,
-        text: out,
-        selections: moved,
-    })
 }
 
 /// The indentation a text uses, as Monaco guesses it: tabs, else the step most lines move by.
@@ -394,27 +328,6 @@ pub(crate) fn word_at(text: &str, offset: usize) -> Option<Range<usize>> {
     (start < end).then_some(start..end)
 }
 
-/// The next occurrence of the active selection's text that no selection covers, wrapping; with
-/// `whole`, a whole word only.
-pub(crate) fn next_occurrence(
-    text: &str,
-    active: &Range<usize>,
-    selected: &[Range<usize>],
-    whole: bool,
-) -> Option<Range<usize>> {
-    let needle = text
-        .get(active.clone())
-        .filter(|needle| !needle.is_empty())?;
-    let from = selected.iter().map(|range| range.end).max()?;
-    let free = |found: &Range<usize>| !selected.iter().any(|range| range.start == found.start);
-    text[from..]
-        .match_indices(needle)
-        .map(|(at, _)| from + at..from + at + needle.len())
-        .filter(|found| !whole || is_whole_word(text, found))
-        .chain(matches(text, needle, whole))
-        .find(free)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,44 +351,12 @@ mod tests {
         assert_eq!(toggle_comment("\n", 0..0, "#"), None);
     }
 
-    #[test]
-    fn lines_move_with_their_selection() {
-        let text = "one\ntwo\nthree";
-        let (up, select) = apply(text, move_lines(text, 5..6, true).expect("room"));
-        assert_eq!((up.as_str(), select), ("two\none\nthree", 1..2));
-        let (down, select) = apply(text, move_lines(text, 5..6, false).expect("room"));
-        assert_eq!((down.as_str(), select), ("one\nthree\ntwo", 11..12));
-        assert_eq!(move_lines(text, 0..0, true), None);
-        assert_eq!(move_lines(text, 9..9, false), None);
-    }
-
-    #[test]
-    fn next_occurrence_skips_selected_and_wraps() {
-        let text = "id, id2, id";
-        assert_eq!(word_at(text, 1), Some(0..2));
-        assert_eq!(word_at(text, 3), None);
-        let mut selected: Vec<_> = std::iter::once(0..2).collect();
-        for expected in [4..6, 9..11] {
-            let next = next_occurrence(text, &(0..2), &selected, false).expect("another");
-            assert_eq!(next, expected);
-            selected.push(next);
-        }
-        assert_eq!(next_occurrence(text, &(0..2), &selected, false), None);
-        assert_eq!(
-            next_occurrence(text, &(9..11), std::slice::from_ref(&(9..11)), false),
-            Some(0..2)
-        );
-        // A whole word passes over `id2`.
-        let first = std::slice::from_ref(&(0..2));
-        assert_eq!(next_occurrence(text, &(0..2), first, true), Some(9..11));
-    }
-
     fn caret(at: usize) -> Range<usize> {
         at..at
     }
 
     #[test]
-    fn delete_and_duplicate_keep_the_carets() {
+    fn delete_keeps_the_carets() {
         let apply = |text: &str, edit: LineEdit| {
             let mut out = text.to_owned();
             out.replace_range(edit.range, &edit.text);
@@ -487,9 +368,6 @@ mod tests {
         assert_eq!(gone(4..4), ("ab\nef".to_owned(), vec![caret(4)]));
         assert_eq!(gone(10..10), ("ab\ncdé".to_owned(), vec![caret(5)]));
         assert_eq!(gone(1..1), ("cdé\nef".to_owned(), vec![caret(1)]));
-        let twice = |down| apply(text, duplicate_lines(text, one(&(1..1)), down).unwrap());
-        assert_eq!(twice(true), ("ab\nab\ncdé\nef".to_owned(), vec![caret(4)]));
-        assert_eq!(twice(false).1, vec![caret(1)]);
         assert_eq!(line_text(text, &[1, 2, 9]), "ab\nef\n");
 
         // Several carets: the active one first, neighbouring lines deleted as one.
@@ -502,18 +380,6 @@ mod tests {
         assert_eq!(
             gone(&[1..1, 4..4]),
             ("c3\nd4\ne5".to_owned(), vec![caret(1)])
-        );
-        // Two carets on one line copy it once; neighbouring lines copy apart.
-        let copied = apply(
-            text,
-            duplicate_lines(text, &[3..3, 0..0, 1..1], true).unwrap(),
-        );
-        assert_eq!(
-            copied,
-            (
-                "a1\na1\nb2\nb2\nc3\nd4\ne5".to_owned(),
-                vec![9..9, 3..3, 4..4]
-            )
         );
     }
 

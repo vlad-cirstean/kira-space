@@ -3,7 +3,7 @@
 - Base: `0b01b41b99`. Tip: `619d227e94`.
 - Method: raw diff and source, `codegraph_explore` for callers and reuse, `primitives.md`, `families.ts`. Nothing was
   built, linted or run, so no finding is reproduced by a run.
-- Counts: High 0, Medium 1, Low 2. No security, performance or duplication finding.
+- Counts: High 0, Medium 1, Low 1. No security, performance or duplication finding.
 
 ## Commits
 
@@ -36,17 +36,6 @@ Excluded, duplication fixes: `e4fa63fcb9`, `2fdcbd1915`, `39869961dd`, `303231d4
   not depend on it. Add a foreign partition to the Postgres adapter test.
 
 ## Low
-
-### L1. Add Next Occurrence after Select All Occurrences picks parts of other words
-
-- Dimension: correctness. Rest of final review M1, from `384d10cabf`.
-- Where: `apps/kira-space-gpui/crates/kira-editor/src/view.rs:771` (`select_all_occurrences`).
-- Fact: whole-word matching carries on only while `word_run` equals the current selections. `add_next` sets it,
-  `select_all_occurrences` reads it and never sets it. After it the selection is not empty and the run does not match,
-  so `whole` is false. Monaco keeps the session, whole word included, after either action.
-- Scenario: text `id idx id`, caret in `id`, Ctrl+Shift+L selects both `id`. Ctrl+D, or Ctrl+Shift+L again, also selects
-  the `id` in `idx`. Typing then rewrites `idx`.
-- Fix: set `word_run` from the new selections when `whole`, as `add_next` does. Extend `keys_act_at_every_caret`.
 
 ### L2. Masking copy names one of the two allowed filters
 

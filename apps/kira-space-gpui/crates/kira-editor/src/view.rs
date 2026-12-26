@@ -48,20 +48,7 @@ const LINT_DELAY: Duration = Duration::from_millis(250);
 
 actions!(
     kira_editor,
-    [
-        ToggleComment,
-        MoveLineUp,
-        MoveLineDown,
-        AddNextOccurrence,
-        SelectAllOccurrences,
-        DeleteLine,
-        CopyLineUp,
-        CopyLineDown,
-        Find,
-        FindNext,
-        FindPrevious,
-        FindReplace
-    ]
+    [ToggleComment, Find, FindNext, FindPrevious, FindReplace]
 );
 
 /// The key context of the wrapper around the library's "Input".
@@ -77,12 +64,12 @@ const BLAME_GAP: Pixels = px(scale::BLAME_GAP);
 /// Between a line number and its line, as on web.
 const GUTTER_GAP: Pixels = px(scale::GUTTER_GAP);
 
-/// Find, comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new`
+/// Find, comment and redo under the platform's main modifier. `KeyBinding::new`
 /// reads no `secondary-`.
-const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
-    ["cmd-f", "cmd-/", "cmd-d", "cmd-shift-z"]
+const MAIN_KEYS: [&str; 3] = if cfg!(target_os = "macos") {
+    ["cmd-f", "cmd-/", "cmd-shift-z"]
 } else {
-    ["ctrl-f", "ctrl-/", "ctrl-d", "ctrl-shift-z"]
+    ["ctrl-f", "ctrl-/", "ctrl-shift-z"]
 };
 
 /// Monaco's gutter: the numbers end five characters from the edge and the text starts
@@ -206,17 +193,11 @@ pub(crate) fn init(cx: &mut App) {
         },
     );
     let context = Some("KiraEditor > Input");
-    let [find, comment, next, redo] = MAIN_KEYS;
-    let (replace, delete, every) = if cfg!(target_os = "macos") {
-        ("cmd-alt-f", "cmd-shift-k", "cmd-shift-l")
+    let [find, comment, redo] = MAIN_KEYS;
+    let replace = if cfg!(target_os = "macos") {
+        "cmd-alt-f"
     } else {
-        ("ctrl-h", "ctrl-shift-k", "ctrl-shift-l")
-    };
-    // Monaco's own on Linux, where Shift+Alt with an arrow adds a cursor.
-    let (up, down) = if cfg!(target_os = "linux") {
-        ("ctrl-shift-alt-up", "ctrl-shift-alt-down")
-    } else {
-        ("shift-alt-up", "shift-alt-down")
+        "ctrl-h"
     };
     let finds = [
         context,
@@ -236,19 +217,12 @@ pub(crate) fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new(replace, FindReplace, context),
         KeyBinding::new(replace, FindReplace, Some(find_panel::CONTEXT)),
-        KeyBinding::new(delete, DeleteLine, context),
-        KeyBinding::new(every, SelectAllOccurrences, context),
-        KeyBinding::new(up, CopyLineUp, context),
-        KeyBinding::new(down, CopyLineDown, context),
         KeyBinding::new(find, Find, context),
         KeyBinding::new(find, Find, Some(find_panel::CONTEXT)),
         KeyBinding::new(find, Find, Some(crate::diff::CONTEXT)),
         KeyBinding::new("up", crate::diff::CaretUp, Some(crate::diff::CONTEXT)),
         KeyBinding::new("down", crate::diff::CaretDown, Some(crate::diff::CONTEXT)),
         KeyBinding::new(comment, ToggleComment, context),
-        KeyBinding::new("alt-up", MoveLineUp, context),
-        KeyBinding::new("alt-down", MoveLineDown, context),
-        KeyBinding::new(next, AddNextOccurrence, context),
         KeyBinding::new(redo, Redo, context),
         KeyBinding::new("ctrl-space", ShowCompletions, context),
     ]);
@@ -304,8 +278,6 @@ pub struct EditorOptions {
 
 /// Marks clipboard text taken as whole lines.
 const WHOLE_LINE: &str = "kira-editor-line";
-/// Monaco's `multiCursorLimit`.
-const MOST_CARETS: usize = 10_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorEvent {
@@ -389,9 +361,6 @@ pub struct Editor {
     around: RangeDecorationCollection,
     /// The selection `around` was drawn for.
     marked: Option<Range<usize>>,
-    /// The selections Add Next Occurrence left when it started at a bare caret: while they stand,
-    /// only whole words match, as in Monaco.
-    word_run: Option<Vec<(Range<usize>, bool)>>,
     /// A replace waits for the change it made, to show the next match.
     follow: bool,
     /// The lines whose matches are decorated.
@@ -490,7 +459,6 @@ impl Editor {
                 found,
                 around,
                 marked: None,
-                word_run: None,
                 follow: false,
                 decorated: Default::default(),
                 blame: None,
@@ -517,7 +485,6 @@ impl Editor {
         match event {
             InputEvent::Change => {
                 self.text = state.read(cx).value();
-                self.word_run = None;
                 if self.synced.take().as_ref() != Some(&self.text) {
                     cx.emit(EditorEvent::Changed);
                 }
@@ -748,52 +715,6 @@ impl Editor {
         self.edit(window, cx, |text, caret| {
             Some(edit::paste_lines(text, caret.start, line))
         });
-    }
-
-    fn delete_line(&mut self, _: &DeleteLine, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit_all(window, cx, edit::delete_lines);
-    }
-
-    fn copy_up(&mut self, _: &CopyLineUp, window: &mut Window, cx: &mut Context<Self>) {
-        self.duplicate(false, window, cx);
-    }
-
-    fn copy_down(&mut self, _: &CopyLineDown, window: &mut Window, cx: &mut Context<Self>) {
-        self.duplicate(true, window, cx);
-    }
-
-    fn duplicate(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit_all(window, cx, |text, selections| {
-            edit::duplicate_lines(text, selections, down)
-        });
-    }
-
-    fn select_all_occurrences(
-        &mut self,
-        _: &SelectAllOccurrences,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some((text, held)) = self.held_or_word(cx) else {
-            return;
-        };
-        let whole = self.selection(cx).is_empty() || self.in_word_run(cx);
-        let others = edit::matches(&text, &text[held.clone()], whole)
-            .filter(|found| found.start != held.start)
-            .take(MOST_CARETS - 1);
-        let every = std::iter::once(held.clone())
-            .chain(others)
-            .map(|range| (range, false))
-            .collect();
-        // One call: adding them one by one merges the whole set each time.
-        self.state
-            .update(cx, |state, cx| state.set_selections(every, cx));
-    }
-
-    fn in_word_run(&self, cx: &App) -> bool {
-        self.word_run
-            .as_ref()
-            .is_some_and(|run| *run == self.state.read(cx).selections())
     }
 
     fn reveal(&mut self, cx: &mut Context<Self>) {
@@ -1368,18 +1289,6 @@ impl Editor {
         });
     }
 
-    fn move_up(&mut self, _: &MoveLineUp, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit(window, cx, |text, selection| {
-            edit::move_lines(text, selection, true)
-        });
-    }
-
-    fn move_down(&mut self, _: &MoveLineDown, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit(window, cx, |text, selection| {
-            edit::move_lines(text, selection, false)
-        });
-    }
-
     /// Tab accepts from an open menu: the library routes only Enter, Escape and the arrows to it.
     fn accept_completion(&mut self, _: &IndentInline, window: &mut Window, cx: &mut Context<Self>) {
         let enter = Enter {
@@ -1402,28 +1311,6 @@ impl Editor {
                 state.route_overlay_action(Box::new(Escape), window, cx);
             }
         });
-    }
-
-    /// Selects the word at the caret, then each next occurrence of the selection.
-    fn add_next(&mut self, _: &AddNextOccurrence, _: &mut Window, cx: &mut Context<Self>) {
-        let bare = self.selection(cx).is_empty();
-        let whole = bare || self.in_word_run(cx);
-        let left = self.state.update(cx, |state, cx| {
-            let text = state.value();
-            let active = state.selected_range();
-            if bare {
-                if let Some(word) = edit::word_at(&text, active.start) {
-                    state.set_selected_range(word, cx);
-                }
-            } else {
-                let selected: Vec<_> = state.selections().into_iter().map(|(r, _)| r).collect();
-                if let Some(next) = edit::next_occurrence(&text, &active, &selected, whole) {
-                    state.add_selection(next, cx);
-                }
-            }
-            state.selections()
-        });
-        self.word_run = whole.then_some(left);
     }
 
     /// A bracket or quote typed over a selection wraps it, except over the whole document.
@@ -1546,18 +1433,11 @@ impl Render for Editor {
             .min_h_0()
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::toggle_comment))
-            .on_action(cx.listener(Self::move_up))
-            .on_action(cx.listener(Self::move_down))
-            .on_action(cx.listener(Self::add_next))
             .capture_action(cx.listener(Self::accept_completion))
             .capture_action(cx.listener(Self::close_completion))
             .capture_action(cx.listener(Self::copy_line))
             .capture_action(cx.listener(Self::cut_line))
             .capture_action(cx.listener(Self::paste_line))
-            .on_action(cx.listener(Self::delete_line))
-            .on_action(cx.listener(Self::copy_up))
-            .on_action(cx.listener(Self::copy_down))
-            .on_action(cx.listener(Self::select_all_occurrences))
             .capture_key_down(cx.listener(Self::wrap_selection))
             .capture_key_down(cx.listener(Self::escape))
             .child(editor);
