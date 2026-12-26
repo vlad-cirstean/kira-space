@@ -199,6 +199,15 @@ impl ChangedFiles {
             .collect()
     }
 
+    /// Whether a shown file is still to be read. Asked on every draw, so it builds no rows.
+    pub fn any_unread(&self) -> bool {
+        let needle = model::needle(self.filter_text());
+        self.files.iter().any(|file| {
+            let state = self.reviewed.as_ref().and_then(|s| s.get(&file.path));
+            state != Some(&Attention::Reviewed) && model::matches(&file.path, &needle)
+        })
+    }
+
     fn filter_text(&self) -> &str {
         self.embedded.as_deref().unwrap_or_default()
     }

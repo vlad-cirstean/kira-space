@@ -54,6 +54,9 @@ Every field but `id` is omitted when empty. `calls`, `cancelled`, `streams` and 
 last reply; each entry is reported once. `tree` is present only when it differs from the last one sent. `method` is
 the `kira-wire` method name; `args` is the argument array (the carrier takes element 0).
 
+`busyMs` is the time the app took over one request (dispatch, tasks, the draws they caused); the host's forced
+draw is left out. The timed specs (`tests/perf/gpui`, `scripts/bench-gpui.sh ui`) read it.
+
 `rawText` lists strings the text system laid out that no mark recorded: text a spec could never see.
 
 A panic is caught, reported and ends the context. A logged error is reported; the driver fails the test.

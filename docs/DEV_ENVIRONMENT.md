@@ -1193,7 +1193,8 @@ KIRA_SPACE_HOME=/path/to/scratch "$target/kira-app"
   Spec rules: [`gpui-testing.md`](architecture/gpui-testing.md).
 - Real-window specs: below. Spec typecheck: `bun run typecheck:gpui`.
 - Performance: `sh scripts/bench-gpui.sh [subject...]` runs `kira-bench` under Xvfb and judges medians against
-  `apps/kira-space-gpui/bench/limits.json`.
+  `apps/kira-space-gpui/bench/limits.json`. The `ui` subject times `apps/kira-space/tests/perf/gpui/*.spec.ts` on a
+  release `kira-testhost`; those specs hold their own budgets.
 - Packaging: `scripts/package-app.sh` (macOS arm64 app, signature, DMG); `--stage` builds the same tree on any OS
   (unsigned off macOS), then `scripts/package-smoke.sh` starts it. The first run builds the pinned `cargo-packager`
   under `.tools/` (`scripts/install-cargo-packager.sh`).

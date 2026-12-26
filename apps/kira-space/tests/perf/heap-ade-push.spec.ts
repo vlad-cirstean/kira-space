@@ -1,6 +1,7 @@
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, adeV2Control, padTasks } from '../ui/support/adeV2';
+import { adeV2Control } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
+import { pushBoard } from './support/adePush';
 
 // Chromium (matches the `heap` project: CDP-capable). Prints `ADEPUSH` lines, asserts nothing:
 // one board push on a board of N tasks, N from `KIRA_PUSH_TASKS` (default 20 and 200). With a
@@ -15,12 +16,7 @@ const PUSHES = 15;
 
 for (const tasks of SIZES) {
   test(`ade push: ${tasks} tasks`, async ({ relaunch }) => {
-    const make = (tag: string) =>
-      adeBoard((b) => {
-        padTasks(b, tasks);
-        // The push changes one task, as a real one does.
-        b.tasks[0].title = `${String(b.tasks[0].title)} ${tag}`;
-      });
+    const make = (tag: string) => pushBoard(tasks, tag);
     const { window: page, control } = await relaunch({
       control: adeV2Control([{ channel: IPC.adeTaskBoard, response: make('0') }]),
     });
