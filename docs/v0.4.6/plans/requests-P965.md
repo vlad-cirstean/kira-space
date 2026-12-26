@@ -77,7 +77,8 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
 ### kira-shell (L6)
 
 - Git graph tab: web is pinned and icon only; GPUI prints the title, and on file tabs keeps wider
-  chrome. Tab underline, status bar height and head bottom borders differ.
+  chrome. Tab underline, status bar height and head bottom borders differ. Fixed, with no connection
+  colour on a pinned tab.
 
 ### kira-editor (L1)
 
