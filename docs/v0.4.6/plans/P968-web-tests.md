@@ -115,7 +115,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | ported | the same test runs on GPUI |
 | `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port (middle) | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
 | `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | port (middle) | both completion popups use the data font |
-| `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port |
+| `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port (taken: stream p968-bench) |
 | `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | port (middle) | selecting another cell keeps the editor state (no rebuild) |
 | `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port (upper) | Docker origin icons are codicons |
 | `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
@@ -397,17 +397,17 @@ test" are parser-like and recommended for P966.
 | Web subject (`tests/perf`) | Bench subject (`kira-bench`) | Gap |
 |---|---|---|
 | `studio/grid-scroll` | `grid` | none |
-| `studio/grid-axis-scroll` | `grid` | no horizontal or wide-table case: port or owner accepts loss |
+| `studio/grid-axis-scroll` | `grid` | no horizontal or wide-table case: port or owner accepts loss (taken: stream p968-bench) |
 | `studio/console-grid-scroll` | `grid` (same view) | none |
-| `studio/documents-scroll`, `studio/documents-flick` | none | port or owner accepts loss |
-| `studio/docker-scroll` | none | port or owner accepts loss |
-| `studio/tree-scroll`, `tree-lists` | none | port or owner accepts loss |
+| `studio/documents-scroll`, `studio/documents-flick` | none | port or owner accepts loss (taken: stream p968-bench) |
+| `studio/docker-scroll` | none | port or owner accepts loss (taken: stream p968-bench) |
+| `studio/tree-scroll`, `tree-lists` | none | port or owner accepts loss (taken: stream p968-bench) |
 | `studio/http-response`, `studio/http-response-body` | `response-large` `block_ms` <= 50 | none |
 | `studio/parse-callers` | none: web worker cost | owner accepts loss |
 | `graph-scroll` | `graph-repo`, `graph-busy` | none |
-| `review-window` | `diff-split`, `diff-unified` (diff only) | file list and comments of review window: port or owner accepts loss |
-| `ade-calls` | none | calls per ADE action are not counted: port or owner accepts loss |
-| `heap-ade-push` | none | port or owner accepts loss |
+| `review-window` | `diff-split`, `diff-unified` (diff only) | file list and comments of review window: port or owner accepts loss (taken: stream p968-bench) |
+| `ade-calls` | none | calls per ADE action are not counted: port or owner accepts loss (taken: stream p968-bench) |
+| `heap-ade-push` | none | port or owner accepts loss (taken: stream p968-bench) |
 | `heap-ram` graph, repo-file, diff, terminal | `rss_mib` of `graph-*`, `editor-*`, `diff-*`, `terminal` | idle modes and ADE shapes: no bench limit |
 | `heap-startup` | `start` `first_frame_ms` <= 450 | heap after reload has no meaning natively |
 | `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5 | none |
