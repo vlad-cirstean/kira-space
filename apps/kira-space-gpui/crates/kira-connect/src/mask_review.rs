@@ -176,15 +176,13 @@ impl FileDialog {
         let Some(key) = columns_key(&id) else {
             return;
         };
-        let call = client::call(
-            MASK_RULES_SERVICE_REVIEW_COLUMNS,
-            (columns_args(&id, true),),
-            cx,
-        );
         self.privacy.review.refresh.run(
             cx,
             |this| &mut this.privacy.review.refresh,
-            |_| call.wait(),
+            |cx| {
+                let args = (columns_args(&id, true),);
+                client::call(MASK_RULES_SERVICE_REVIEW_COLUMNS, args, cx).wait()
+            },
             move |listing, _, cx| client::set(&key, listing, cx),
         );
     }

@@ -1,6 +1,7 @@
 //! One connection file as a form and as YAML over one draft. Save sends the hash the text was read
 //! with; a file changed elsewhere is refused.
 
+use std::future::Future;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -16,6 +17,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
+use kira_core::work::git_credential::Secret;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
@@ -146,6 +148,42 @@ fn absent_number(path: &[&str]) -> Option<f64> {
         ["explain_threshold_rows"] => None,
         _ => Some(0.0),
     }
+}
+
+/// A password or URI the user typed, and the name it is stored under.
+struct TypedSecret {
+    kind: SecretKind,
+    name: String,
+    value: Secret,
+}
+
+/// Sends the secrets to the store; runs to its end whoever still waits.
+fn send_secrets(
+    secrets: &[TypedSecret],
+    cx: &gpui::App,
+) -> impl Future<Output = Result<(), CallError>> + use<> {
+    let calls: Vec<_> = secrets
+        .iter()
+        .map(|secret| {
+            let args = ConnectionSecretArgs {
+                kind: secret.kind.key().to_owned(),
+                name: secret.name.clone(),
+                value: secret.value.expose().to_owned(),
+            };
+            client::call(CONNECTION_CONFIG_SERVICE_SET_SECRET, (args,), cx)
+        })
+        .collect();
+    let work = async move {
+        for call in calls {
+            call.wait().await?;
+        }
+        Ok(())
+    };
+    held(cx, work, |result, cx| {
+        if result.is_ok() {
+            client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+        }
+    })
 }
 
 pub(crate) struct FileDialog {
@@ -450,9 +488,7 @@ impl FileDialog {
     }
 
     pub(crate) fn typed_any(&self, cx: &gpui::App) -> bool {
-        SecretKind::ALL
-            .iter()
-            .any(|&kind| self.typed(kind, cx).is_some())
+        SecretKind::ALL.iter().any(|&kind| self.has_typed(kind, cx))
     }
 
     pub(crate) fn saving(&self) -> bool {
@@ -510,91 +546,82 @@ impl FileDialog {
             self.flush_secrets(cx);
             return;
         }
-        let args = ConnectionSaveFileArgs {
-            file: self.file.clone(),
-            text: self.draft.draft().clone(),
-            base_hash: self
-                .seen
-                .as_ref()
-                .map(|(hash, _)| hash.clone())
-                .unwrap_or_default(),
-        };
-        let call = client::call(CONNECTION_CONFIG_SERVICE_SAVE_FILE, (args,), cx);
-        let written: std::rc::Rc<std::cell::RefCell<Option<FileDetail>>> = Default::default();
-        let kept = written.clone();
-        self.draft.save(
-            cx,
-            |this| &mut this.draft,
-            move |_, _| async move {
-                call.wait().await.map(|detail| {
-                    let hash = detail.hash.clone();
-                    *kept.borrow_mut() = Some(detail);
-                    hash
-                })
-            },
-            move |this, cx| {
-                if let Some(detail) = written.borrow_mut().take() {
-                    this.adopt_saved(detail, cx);
-                }
-                this.flush_secrets(cx);
-            },
-        );
-    }
-
-    fn adopt_saved(&mut self, detail: FileDetail, cx: &mut Context<Self>) {
-        self.seen = Some((detail.hash.clone(), detail.text.clone()));
+        let file = self.file.clone();
         let args = (ConnectionFileArgs {
             file: self.file.clone(),
         },);
-        client::set_answer(CONNECTION_CONFIG_SERVICE_FILE, args, detail, cx);
-        client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_VIEW), cx);
+        // Taken now: the store gets them even when the dialog is gone by the time the file lands.
+        let secrets = self.typed_secrets(cx);
+        let this = cx.weak_entity();
+        config_draft::write(
+            self,
+            CONNECTION_CONFIG_SERVICE_SAVE_FILE,
+            move |text, base_hash| ConnectionSaveFileArgs {
+                file,
+                text,
+                base_hash,
+            },
+            move |detail: FileDetail, cx| {
+                let hash = detail.hash.clone();
+                let seen = (hash.clone(), detail.text.clone());
+                let sent = (!secrets.is_empty()).then(|| send_secrets(&secrets, cx));
+                this.update(cx, |this, cx| {
+                    this.seen = Some(seen);
+                    if let Some(sent) = sent {
+                        this.follow_flush(secrets, sent, cx);
+                    }
+                })
+                .ok();
+                client::set_answer(CONNECTION_CONFIG_SERVICE_FILE, args, detail, cx);
+                client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_VIEW), cx);
+                hash
+            },
+            |_, _| {},
+            cx,
+        );
+    }
+
+    /// The typed password and URI, under the names the file points at.
+    fn typed_secrets(&self, cx: &gpui::App) -> Vec<TypedSecret> {
+        SecretKind::ALL
+            .into_iter()
+            .filter_map(|kind| {
+                let value = self.typed(kind, cx)?;
+                let name = secret_name(self.text_of(&[kind.key()]))?.to_owned();
+                Some(TypedSecret { kind, name, value })
+            })
+            .collect()
     }
 
     /// Writes the typed password and URI to the store; the file only names them.
     fn flush_secrets(&mut self, cx: &mut Context<Self>) {
-        let mut kinds = Vec::new();
-        let mut calls = Vec::new();
-        for kind in SecretKind::ALL {
-            let Some(value) = self.typed(kind, cx) else {
-                continue;
-            };
-            let Some(name) = secret_name(self.text_of(&[kind.key()])) else {
-                continue;
-            };
-            let args = ConnectionSecretArgs {
-                kind: kind.key().to_owned(),
-                name: name.to_owned(),
-                value,
-            };
-            kinds.push(kind);
-            calls.push(client::call(
-                CONNECTION_CONFIG_SERVICE_SET_SECRET,
-                (args,),
-                cx,
-            ));
-        }
-        if calls.is_empty() {
+        let secrets = self.typed_secrets(cx);
+        if secrets.is_empty() {
             return;
         }
+        let sent = send_secrets(&secrets, cx);
+        self.follow_flush(secrets, sent, cx);
+    }
+
+    fn follow_flush(
+        &mut self,
+        secrets: Vec<TypedSecret>,
+        sent: impl Future<Output = Result<(), CallError>> + 'static,
+        cx: &mut Context<Self>,
+    ) {
         self.flush.run(
             cx,
             |this| &mut this.flush,
-            |cx| {
-                let work = async move {
-                    for call in calls {
-                        call.wait().await?;
+            |_| sent,
+            move |(), this, cx| {
+                for secret in &secrets {
+                    // Text typed while the call ran is still to be saved.
+                    let same = this
+                        .typed(secret.kind, cx)
+                        .is_some_and(|now| now.expose() == secret.value.expose());
+                    if same {
+                        this.secret(secret.kind).written = true;
                     }
-                    Ok(())
-                };
-                held(cx, work, |result, cx| {
-                    if result.is_ok() {
-                        client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
-                    }
-                })
-            },
-            move |(), this, _| {
-                for &kind in &kinds {
-                    this.secret(kind).written = true;
                 }
             },
         );
@@ -668,11 +695,14 @@ impl FileDialog {
         let Some(id) = self.connection_id(cx).filter(|_| !self.draft.dirty()) else {
             return;
         };
-        let copy = self.connections.update(cx, |c, cx| c.duplicate(&id, cx));
+        let connections = self.connections.clone();
         self.lifecycle.run(
             cx,
             |this| &mut this.lifecycle,
-            |cx| held(cx, copy, |_, _| {}),
+            move |cx| {
+                let copy = connections.update(cx, |c, cx| c.duplicate(&id, cx));
+                held(cx, copy, |_, _| {})
+            },
             |created, this, cx| {
                 this.dialogs
                     .update(cx, |d, cx| d.open_file(&created.file, cx));
@@ -696,20 +726,21 @@ impl FileDialog {
     }
 
     fn delete(&mut self, cx: &mut Context<Self>) {
-        let pending = match self.connection_id(cx) {
-            Some(id) => self.connections.update(cx, |c, cx| c.delete(&id, cx)),
-            None => {
-                let args = (ConnectionFileArgs {
-                    file: self.file.clone(),
-                },);
-                let call = client::call(CONNECTION_CONFIG_SERVICE_DELETE_FILE, args, cx);
-                cx.spawn(async move |_, _| call.wait().await)
-            }
-        };
+        let id = self.connection_id(cx);
+        let connections = self.connections.clone();
+        let file = self.file.clone();
         self.lifecycle.run(
             cx,
             |this| &mut this.lifecycle,
-            |cx| {
+            move |cx| {
+                let pending = match id {
+                    Some(id) => connections.update(cx, |c, cx| c.delete(&id, cx)),
+                    None => {
+                        let args = (ConnectionFileArgs { file },);
+                        let call = client::call(CONNECTION_CONFIG_SERVICE_DELETE_FILE, args, cx);
+                        cx.spawn(async move |_, _| call.wait().await)
+                    }
+                };
                 held(cx, pending, |result, cx| {
                     if result.is_ok() {
                         client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
@@ -724,12 +755,13 @@ impl FileDialog {
         let Some(id) = self.connection_id(cx).filter(|_| !self.draft.dirty()) else {
             return;
         };
-        self.tested = None;
-        let call = client::call(CONNECTIONS_SERVICE_TEST, (ConnectionsIdArgs { id },), cx);
         self.test.run(
             cx,
             |this| &mut this.test,
-            |_| call.wait(),
+            |cx| {
+                self.tested = None;
+                client::call(CONNECTIONS_SERVICE_TEST, (ConnectionsIdArgs { id },), cx).wait()
+            },
             |result, this, _| {
                 this.tested = Some(if result.ok {
                     (true, result.server_version.unwrap_or_default())
@@ -835,7 +867,7 @@ impl FileDialog {
 
     /// A first typed value names the secret the file will point at.
     fn typed_secret(&mut self, kind: SecretKind, cx: &mut Context<Self>) {
-        if self.typed(kind, cx).is_some() && self.text_of(&[kind.key()]).is_empty() {
+        if self.has_typed(kind, cx) && self.text_of(&[kind.key()]).is_empty() {
             let reference = format!("${{secret:{}.{}}}", self.stem(), kind.key());
             self.set_leaf(&[kind.key()], Some(reference.into()), cx);
         }
