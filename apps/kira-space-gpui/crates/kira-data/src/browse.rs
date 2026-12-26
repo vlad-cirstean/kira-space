@@ -311,15 +311,6 @@ impl BrowseView {
         }
     }
 
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        let reread = |view: &mut Self, result, cx: &mut Context<Self>| match result {
-            Ok(()) => view.load(false, cx),
-            Err(error) => view.error = Some(error),
-        };
-        view::reconnect(&id, |view| &mut view.reconnecting, reread, self, cx);
-    }
-
     fn node(&self, path: &str) -> Option<&TreeNode> {
         self.nodes.iter().find(|n| n.path == path)
     }
@@ -584,6 +575,8 @@ impl BrowseView {
     }
 }
 
+view::reconnect_to_load!(BrowseView);
+
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
@@ -603,13 +596,13 @@ impl Render for BrowseView {
         }
         root = root.children(self.strips(cx));
         let body = if !view::connected(&self.connection_id, cx) && self.nodes.is_empty() {
-            let panel = view::disconnected_panel(
+            view::disconnected_pane(
+                "browse-reconnect",
                 "browse-reconnect-load",
                 self.reconnecting,
                 Self::reconnect,
                 cx,
-            );
-            mark("browse-reconnect", div().size_full().child(panel)).into_any_element()
+            )
         } else {
             let view = cx.entity().downgrade();
             let panes = vec![

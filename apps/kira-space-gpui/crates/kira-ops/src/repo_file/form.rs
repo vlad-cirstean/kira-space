@@ -4,6 +4,8 @@ use gpui::prelude::FluentBuilder as _;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_core::folder::ask_folder;
+use kira_i18n::message::Message;
+use kira_ui::controls::remove_button;
 use kira_ui::controls::{hint, hint_of, text_with_data};
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
@@ -243,12 +245,35 @@ impl RepoFile {
         press: impl Fn(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) -> ActionButton {
-        self.button(testid, press, cx)
-            .label(tooltip.clone())
+        let weak = cx.weak_entity();
+        remove_button(testid, "close", tooltip.clone())
             .tooltip(kira_ui::overlay::tooltip_card(tooltip))
-            .icon("close")
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraIcon)
+            .disabled(self.disabled())
+            .on_press(move |_, cx| {
+                weak.update(cx, |this, cx| press(this, cx)).ok();
+            })
+    }
+
+    /// The body of a section that lists things: what it is for, the rows or that there are
+    /// none, why the list was refused, and the button that adds one.
+    fn list_section(
+        &self,
+        intro: impl IntoElement,
+        rows: Vec<AnyElement>,
+        empty: (&'static str, Message),
+        error: (&str, &'static str),
+        add: ActionButton,
+        cx: &Context<Self>,
+    ) -> gpui::Div {
+        let mut out = column(Space::S6).child(intro);
+        out = if rows.is_empty() {
+            let line = inline_state(InlineKind::Empty).child(text(t(cx, empty.1, &[])));
+            out.child(mark(empty.0, div().child(line)))
+        } else {
+            out.child(column(Space::S5).children(rows))
+        };
+        out.children(self.error_for(error.0).map(|e| error_line(error.1, e)))
+            .child(h_flex().items_stretch().child(add))
     }
 
     fn dialog_button(
@@ -543,25 +568,14 @@ impl RepoFile {
             space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
             &[("command", VERSION_EXAMPLE.into())],
         );
-        let mut out = column(Space::S6).child(hint_of(text_with_data(intro, VERSION_EXAMPLE)));
-        out = if rows.is_empty() {
-            out.child(mark(
-                "repo-env-empty",
-                div().child(inline_state(InlineKind::Empty).child(text(t(
-                    cx,
-                    common::NO_ENVIRONMENTS_EMPTY,
-                    &[],
-                )))),
-            ))
-        } else {
-            out.child(column(Space::S5).children(rows))
-        };
-        let body = out
-            .children(
-                self.error_for("/environments")
-                    .map(|e| error_line("repo-env-error", e)),
-            )
-            .child(h_flex().items_stretch().child(add));
+        let body = self.list_section(
+            hint_of(text_with_data(intro, VERSION_EXAMPLE)),
+            rows,
+            ("repo-env-empty", common::NO_ENVIRONMENTS_EMPTY),
+            ("/environments", "repo-env-error"),
+            add,
+            cx,
+        );
         let title = t(cx, space::REPO_CONFIG_ENVIRONMENTS_TITLE, &[]);
         field_set(title, body)
     }
@@ -623,26 +637,14 @@ impl RepoFile {
                 cx,
             )
             .disabled(self.disabled() || self.blank_service);
-        let mut out =
-            column(Space::S6).child(hint(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
-        out = if rows.is_empty() {
-            out.child(mark(
-                "repo-services-empty",
-                div().child(inline_state(InlineKind::Empty).child(text(t(
-                    cx,
-                    space::REPO_CONFIG_SERVICES_EMPTY,
-                    &[],
-                )))),
-            ))
-        } else {
-            out.child(column(Space::S5).children(rows))
-        };
-        let body = out
-            .children(
-                self.error_for("/services")
-                    .map(|e| error_line("repo-services-error", e)),
-            )
-            .child(h_flex().items_stretch().child(add));
+        let body = self.list_section(
+            hint(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])),
+            rows,
+            ("repo-services-empty", space::REPO_CONFIG_SERVICES_EMPTY),
+            ("/services", "repo-services-error"),
+            add,
+            cx,
+        );
         field_set(t(cx, common::REQUIRED_SERVICES_TITLE, &[]), body)
     }
 

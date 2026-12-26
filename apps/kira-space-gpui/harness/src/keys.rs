@@ -1,23 +1,10 @@
-//! Keystroke lists shared by the editor's `--keys` script and the automation hook.
+//! Keystroke parsing for the automation hook and the test host.
 
 use anyhow::{Result, anyhow};
 use gpui::Keystroke;
 
 /// A label for output and the keystroke to dispatch.
 pub type Steps = Vec<(String, Keystroke)>;
-
-/// Space-separated keystrokes; `text:<word>` types one character at a time.
-pub fn parse(list: &str) -> Result<Steps> {
-    let mut steps = Vec::new();
-    for entry in list.split_whitespace() {
-        if let Some(word) = entry.strip_prefix("text:") {
-            steps.extend(text(word)?);
-        } else {
-            steps.push((entry.to_owned(), keystroke(entry)?));
-        }
-    }
-    Ok(steps)
-}
 
 /// One keystroke per character, so typing goes through the keymap and text input.
 pub fn text(text: &str) -> Result<Steps> {

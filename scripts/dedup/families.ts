@@ -422,6 +422,18 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
   },
   {
+    id: 'gpui-find-option',
+    // A find toggle flips through `FindOption::flip`, `FindOptions::toggle` or a `FindField`.
+    rs: { body: /\bFindOption::WholeWord\s*=>/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:flip|FindField::new)\(/ },
+  },
+  {
+    id: 'gpui-column-drag',
+    // A dragged column width is `ColumnSizes`'; the data grid resizes its own.
+    rs: { body: /\bstruct ColumnDrag\b/, notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\// },
+    lib: { rs: /\bColumnSizes::new\(/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {

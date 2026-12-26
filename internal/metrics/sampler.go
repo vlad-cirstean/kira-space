@@ -162,15 +162,9 @@ type procEntry struct {
 	exe  string
 }
 
-// AppProcessSet splits helpers from anchors because a webview's helpers are not ppid children
-// (WKWebView's reparent to launchd), so a plain substring over-matches.
-func AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error) {
-	set, err := ProcessSets(anchorNeedles, helperNeedles, nil, nil)
-	return set.App, err
-}
-
 // ProcessSets gives precedence Agents > Scripts > App: a sandbox helper in an agent tree counts
-// once, as an agent.
+// once, as an agent. It splits helpers from anchors because a webview's helpers are not ppid
+// children (WKWebView's reparent to launchd), so a plain substring over-matches.
 func ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error) {
 	entries, err := listProcesses()
 	if err != nil {
@@ -240,7 +234,7 @@ func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, 
 	return ProcessSet{App: app, Agents: agents, Scripts: scripts}
 }
 
-// includeHelper is AppProcessSet's inclusion rule, pure so both branches test everywhere.
+// includeHelper is ProcessSets' inclusion rule, pure so both branches test everywhere.
 func includeHelper(tracked, isAnchor bool) bool {
 	if !tracked {
 		return true
