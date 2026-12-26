@@ -10,6 +10,7 @@ import {
 } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { pixelRatio } from '../support/twoDrivers';
 import { installClipboardSpy } from './support/clipboard';
 import { editorText } from './support/editorText';
 import { stepListByKeys } from './support/menu';
@@ -437,9 +438,10 @@ test('the copied screenshot includes an open cell editor', { tag: '@web' }, asyn
   expect(diff.mean).toBeLessThan(6);
 });
 
-test('save screenshots writes every tab into a new Desktop folder with no picker', {
-  tag: '@web',
-}, async ({ relaunch, uiServer }) => {
+test('save screenshots writes every tab into a new Desktop folder with no picker', async ({
+  relaunch,
+  uiServer,
+}) => {
   test.setTimeout(180_000);
   const { window: page, control } = await relaunch({
     control: proofControl([
@@ -461,7 +463,7 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
     '02-Doc-hit.png',
     '03-Stats.png',
   ]);
-  const dpr = await webEval(page, () => window.devicePixelRatio);
+  const dpr = await pixelRatio(page);
   for (const f of files) {
     expect(f.folderId).toBe('shot_test');
     expect(f.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
