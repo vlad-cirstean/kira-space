@@ -307,6 +307,7 @@ pub fn submit_footer_without_chip<V: 'static>(
     surface: Dialog,
     (testid, label, tone): (&'static str, String, Tone),
     ready: bool,
+    pending: bool,
     submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
     cx: &Context<V>,
 ) -> Dialog {
@@ -315,7 +316,7 @@ pub fn submit_footer_without_chip<V: 'static>(
         label: label.into(),
         tone,
         ready,
-        pending: false,
+        pending,
     };
     surface.footer(footer.button(submit, cx))
 }

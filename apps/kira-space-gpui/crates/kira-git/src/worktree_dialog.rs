@@ -498,7 +498,7 @@ impl Render for WorktreeDialog {
         let button = ("worktree-create-confirm", label, Tone::Primary);
         let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.submit(cx);
         submits(
-            submit_footer_without_chip(surface, button, ready, run, cx),
+            submit_footer_without_chip(surface, button, ready, false, run, cx),
             run,
             cx,
         )
