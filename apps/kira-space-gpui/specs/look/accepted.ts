@@ -143,7 +143,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^(automations|docker-restore)/,
     testid:
-      /^(run-dialog-title|run-param-label|run-start-shortcut|var-chip|card|dialog-body|restore-badge|restore-dialog-title|automations-panel-title|script-row-name|disclosure-trigger|inline-state)$/,
+      /^(run-dialog-title|run-start-shortcut|var-chip|card|dialog-body|restore-badge|restore-dialog-title|automations-panel-title|script-row-name|disclosure-trigger|inline-state)$/,
     web: /^no$/,
     gpui: /^yes$/,
     prop: /^present$/,
