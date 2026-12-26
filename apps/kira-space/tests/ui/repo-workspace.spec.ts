@@ -6,6 +6,7 @@ import {
   gitStreamParams,
   gitStreamRequests,
   installGitStreamMock,
+  openedRepo,
   repoOpenOk,
 } from './support/gitStreamMock';
 import {
@@ -20,6 +21,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
+import { webStyle } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Proves what a unit test cannot reach: a repo workspace's pinned-plus-preview tab strip, and that
@@ -877,16 +879,17 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   await assertCentred(repoTab(page, 'repo-file'));
 });
 
-test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, gitStream: openedRepo(REPO) });
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
   const repos = page.locator('[data-testid="git-panel-tab-repos"]');
   expect(await style(repos, 'border-radius')).toBe('4px');
-  const reposSpacing = await style(repos, 'letter-spacing');
+  // GPUI text has no letter spacing to set.
+  const reposSpacing = await webStyle(repos, 'letter-spacing', 'normal');
 
   expect(reposSpacing).toBe('normal');
 });

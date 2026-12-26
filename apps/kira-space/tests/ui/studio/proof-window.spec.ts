@@ -52,7 +52,7 @@ const setViewStates = (log: { channel: string; args: unknown }[]) =>
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
 
-test('the explanation and summary show in full at the larger size', { tag: '@web' }, async ({
+test('the explanation and summary show in full at the larger size', async ({
   relaunch,
   uiServer,
 }) => {

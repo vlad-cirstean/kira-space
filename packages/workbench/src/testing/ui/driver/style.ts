@@ -14,6 +14,7 @@ const SUPPORTED = [
   'border-radius',
   'font-family',
   'text-overflow',
+  'text-transform',
   'width',
   'height',
   'opacity',
@@ -89,6 +90,19 @@ function boxStyleOf(mark: MarkNode, property: string): string | undefined {
   return undefined;
 }
 
+/** What the mark's text says about itself; `undefined` for another property. */
+function textStyleOf(mark: MarkNode, property: string): string | undefined {
+  if (property === 'text-overflow') {
+    return textsOf(mark).some((text) => text.truncated) ? 'ellipsis' : 'clip';
+  }
+  if (property === 'text-align') return alignOf(mark);
+  if (property === 'text-transform') {
+    const capped = textsOf(mark).some((text) => text.shown !== undefined);
+    return capped ? 'uppercase' : 'none';
+  }
+  return undefined;
+}
+
 export function styleOf(mark: MarkNode, property: string): string {
   checkStyleProperty(property);
   if (property === 'opacity') return String(mark.opacity ?? 1);
@@ -104,10 +118,8 @@ export function styleOf(mark: MarkNode, property: string): string {
       .join(' ');
   }
   if (property in FONT_KEYS) return fontOf(mark, property as keyof typeof FONT_KEYS);
-  if (property === 'text-overflow') {
-    return textsOf(mark).some((text) => text.truncated) ? 'ellipsis' : 'clip';
-  }
-  if (property === 'text-align') return alignOf(mark);
+  const typed = textStyleOf(mark, property);
+  if (typed !== undefined) return typed;
   if (property === 'padding-left') {
     // The app states it from the element's own style; a mark without it cannot answer.
     const stated = mark.attrs?.['data-padding-left'];
