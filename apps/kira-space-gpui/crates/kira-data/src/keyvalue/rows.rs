@@ -9,8 +9,8 @@ use kira_ui::controls::badge;
 use kira_ui::scale::KEY_FIELD_W;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::table::column_heads;
+use kira_ui::style::{KiraStyle as _, Truncate};
+use kira_ui::table::{Cell, ColumnWidth, ListTable, list_table, table_column};
 use kira_ui::tokens::colours;
 use kira_ui::{Height, Space};
 use kira_ui::{column, row};
@@ -19,10 +19,9 @@ use kira_ui::{mark, text};
 use super::KeyValuePane;
 use crate::find;
 use crate::find::FindHost as _;
-use crate::paged::{RowActs, RowStop, found, row_list};
+use crate::paged::{RowActs, RowStop, found_cell, row_list};
 use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
-const GUTTER: f32 = NUMBER_GUTTER_W;
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
 const SHOWN_CHARS: usize = 2_000;
 
@@ -81,7 +80,8 @@ pub(crate) fn option_row(
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
 }
 
-fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
+/// Gutter, field and value.
+fn list(page: Option<&KeyValuePage>, cx: &App) -> ListTable {
     let kind = page.map(|p| p.redis_type);
     let field = match kind {
         Some(RedisType::String) => SharedString::default(),
@@ -92,13 +92,16 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
         Some(RedisType::Zset) => say(studio::KEY_VALUE_COLUMN_SCORE_LABEL, cx),
         _ => say(common::FIELD_VALUE_LABEL, cx),
     };
-    let head_cell = |width| cell(width).text_color(colours::FG.hsla());
-    column_heads()
-        .items_stretch()
-        .tall(Height::ControlLg)
-        .child(head_cell(Some(GUTTER)))
-        .child(head_cell(Some(KEY_FIELD_W)).child(text(field)))
-        .child(head_cell(None).child(text(value)))
+    let fixed = |width| ColumnWidth::Fixed(px(width));
+    list_table([
+        table_column("").width(fixed(NUMBER_GUTTER_W)).gutter(),
+        table_column(field).width(fixed(KEY_FIELD_W)),
+        table_column(value),
+    ])
+    .dividers()
+    .ruled()
+    .strong_heads()
+    .head_height(Height::ControlLg)
 }
 
 impl KeyValuePane {
@@ -106,39 +109,37 @@ impl KeyValuePane {
         let Some(page) = &self.shown else {
             return div().into_any_element();
         };
-        let line = |chunk: &Chunk| shown_text(&chunk.text(at));
-        let data_cell = |width| cell(width).font_data();
-        let field = found(data_cell(Some(KEY_FIELD_W)), self.find.matched_cell(at, 0));
-        let value = found(data_cell(None), self.find.matched_cell(at, 1));
-        let number = data_cell(Some(GUTTER))
-            .justify_end()
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_SUBTLE.hsla());
-        let mut value = value.child(text(line(&page.values)));
+        let shown = |chunk: &Chunk| shown_text(&chunk.text(at));
+        // The web centres the two cells as one line of text each, not the row's height.
+        let line = Height::ControlSm.px();
+        let field = Cell::data(shown(&page.fields))
+            .testid("keyvalue-field")
+            .line(line);
+        let mut value = row(Space::S2).min_w_0().overflow_hidden().child(
+            div()
+                .min_w_0()
+                .truncated(Truncate::End)
+                .child(text(shown(&page.values))),
+        );
         if page.values.is_truncated(at) {
             let id = "keyvalue-truncated";
             value = value.child(truncated_badge(id, at, badge(id), cx));
         }
-        // The web centres the two cells as one line of text each, not the row's height.
-        let (field, value) = (
-            field
-                .h_auto()
-                .self_center()
-                .line_height(Height::ControlSm.px()),
-            value
-                .h_auto()
-                .self_center()
-                .line_height(Height::ControlSm.px()),
-        );
-        let selected = self.selected == Some(at);
-        let row = option_row(("keyvalue-row", at), selected, stop)
-            .child(number.child(text((at + 1).to_string())))
-            .child(mark(
-                "keyvalue-field",
-                field.child(text(line(&page.fields))),
-            ))
-            .child(mark("keyvalue-value", value));
+        let value = Cell::element(value)
+            .data_font()
+            .testid("keyvalue-value")
+            .line(line);
+        let selected = self.active == Some(at);
+        let cells = [
+            Cell::data((at + 1).to_string()),
+            found_cell(field, self.find.matched_cell(at, 0)),
+            found_cell(value, self.find.matched_cell(at, 1)),
+        ];
+        let row = list(Some(page), cx)
+            .line(("keyvalue-row", at), cells, selected)
+            .role(Role::ListBoxOption)
+            .aria_selected(selected)
+            .track_focus(&stop.focus);
         stop.mark(mark("keyvalue-row", row))
             .data("row", at.to_string())
             .selected(selected)
@@ -232,8 +233,8 @@ impl KeyValuePane {
     }
 
     pub(super) fn table(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut table = column(Space::S0).size_full();
-        table = table.child(header(self.shown.as_deref(), cx));
+        let head = list(self.shown.as_deref(), cx).head();
+        let table = column(Space::S0).size_full().child(head);
         let drawn = self.drawn_rows();
         let loaded = self.shown.as_ref().map_or(0, |p| p.row_count);
         let body = if loaded == 0 {
@@ -244,6 +245,7 @@ impl KeyValuePane {
             let acts = RowActs {
                 draw: |view: &Self, at, stop, _, cx| view.row(at, stop, cx),
                 select: Self::select_row,
+                moved: Self::activate_row,
                 menu: Self::row_menu,
             };
             row_list("keyvalue-rows", "keyvalue-row", drawn, &self.list, acts, cx)

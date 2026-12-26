@@ -343,6 +343,7 @@ impl StreamView {
         let acts = RowActs {
             draw: Self::row,
             select: Self::select_row,
+            moved: Self::select_row,
             menu: Self::row_menu,
         };
         let list = row_list("stream-rows", "stream-row", drawn, &self.list, acts, cx);
