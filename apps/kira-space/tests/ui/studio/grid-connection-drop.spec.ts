@@ -3,7 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, type Relaunch, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { pressMenuKey } from '../support/mockRuntime';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -151,15 +151,13 @@ test('a connect that answers with an error keeps the page and its strip', async 
   expect(await reads()).toBe(1);
 });
 
-// F5 is the window's own key on GPUI and a native menu accelerator on the web.
 const REFRESH_BY: [string, (page: UiPage) => Promise<void>][] = [
   ['Refresh', (page) => page.click('[data-testid="toolbar-refresh"]')],
   [
     'F5',
     async (page) => {
       await gridCell(page, 0, 'name').click();
-      if (process.env.KIRA_UI_DRIVER === 'gpui') await page.keyboard.press('F5');
-      else await emitWailsEvent(page, IPC.viewRefresh, undefined);
+      await pressMenuKey(page, 'F5', IPC.viewRefresh);
     },
   ],
 ];

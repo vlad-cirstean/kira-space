@@ -914,3 +914,9 @@ async function emulateAdeTaskPush(
 
 export const emitWailsEvent = sharedEmitWailsEvent;
 export const waitForWailsListener = sharedWaitForWailsListener;
+
+/** A key the web's native menu takes, sending `channel`, and the GPUI app binds itself. */
+export async function pressMenuKey(page: UiPage, key: string, channel: string): Promise<void> {
+  if (process.env.KIRA_UI_DRIVER === 'gpui') await page.keyboard.press(key);
+  else await emitWailsEvent(page, channel, undefined);
+}

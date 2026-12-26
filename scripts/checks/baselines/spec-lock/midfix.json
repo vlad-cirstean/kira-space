@@ -44,7 +44,7 @@
     },
     {
       "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
-      "old": "ce48505ef75cd247a92ec08f99818939b650dc13",
+      "old": "a0cc04a8596f71d10f0228f19dd3b21921db4567",
       "new": "8758ba6ba93d851e4469d9293747db69c4a093ab",
       "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
     },
@@ -131,6 +131,24 @@
       "old": "466deec4ac7ad24ffd96b39de65f6eb4a717d7c2",
       "new": "fd20c17344fe92ac23da592814154caac5110f88",
       "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "857d16bb24b107f2b71a5dd9f2905494fe050900",
+      "new": "791ab8ffe5b00a798e36f8fa3cded5e7dfb08a9e",
+      "reason": "native menu keys go through one support helper; records the merge of the shared queue setup into the held-reply spec"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
+      "old": "8758ba6ba93d851e4469d9293747db69c4a093ab",
+      "new": "34acdeac034516489e08d2c1266a6adc1a62c0ac",
+      "reason": "native menu keys go through one support helper; records the merge of the shared queue setup into the held-reply spec"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "d7bc3df56c10180194a0b77f39c20aa4340a9fd3",
+      "new": "916c969a933ea14434e3bf14f96cb8fc0b405da0",
+      "reason": "native menu keys go through one support helper; records the merge of the shared queue setup into the held-reply spec"
     }
   ]
 }
