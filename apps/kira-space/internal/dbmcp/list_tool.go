@@ -59,7 +59,7 @@ type listedConnection struct {
 	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
 	// ExpensiveRows is the row estimate above which a statement is planned first; omitted when off.
 	ExpensiveRows int `json:"expensiveRows,omitempty"`
-	// Tables is the only tables MCP may touch; nil means all, empty means none.
+	// Tables is the only tables browse_table and describe serve; nil means all, empty means none.
 	Tables          []string `json:"tables,omitzero"`
 	TablesMore      int      `json:"tablesMore,omitempty"`
 	MaskedColumns   []string `json:"maskedColumns,omitempty"`
@@ -87,8 +87,7 @@ func paramSyntaxOf(kind string) string {
 
 func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection {
 	state := s.cfg.Conns.StateOf(c.ID)
-	g := s.gate(c)
-	access := accessOf(g)
+	access := accessOf(c)
 	v := listedConnection{
 		ID: c.ID, Name: c.Name, Kind: c.Kind, Description: c.McpDescription, Status: state.Status,
 		ReadOnly: c.ReadOnly, Access: access.Summary, Enforcement: enforcementOf(c.Kind),
@@ -99,7 +98,7 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 		held bool
 		name string
 	}{{rv.Read, modeRead}, {rv.Write, modeWrite}, {rv.DDL, modeDDL}, {rv.Masked, "browse"}} {
-		if m.held && (!g.restricted || m.name == "browse") {
+		if m.held {
 			v.Review = append(v.Review, m.name)
 		}
 	}
@@ -119,9 +118,6 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 	}
 	if access.Masked.Allowed {
 		v.Can = append(v.Can, "browse")
-	}
-	if g.restricted {
-		return v
 	}
 	if queryplan.Supported(c.Kind) {
 		v.Can = append(v.Can, "explain")

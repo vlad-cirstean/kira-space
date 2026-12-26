@@ -78,7 +78,7 @@ func (s *Server) checkLimits(ctx context.Context, args runQueryArgs, rv queryRes
 		}
 		hit, cerr := pl.Check(ctx, s.limitCall(args, rv, false))
 		if cerr != nil {
-			res, out, err = s.limitFailure(args.ConnectionID, cerr)
+			res, out, err = s.limitFailure(args, cerr)
 			return res, out, err, true
 		}
 		if hit != nil {
@@ -92,13 +92,13 @@ func (s *Server) checkLimits(ctx context.Context, args runQueryArgs, rv queryRes
 	return res, out, err, true
 }
 
-// limitFailure fails the call for a limit's error, withholding text on masked connections.
-func (s *Server) limitFailure(connectionID string, cerr error) (*mcp.CallToolResult, any, error) {
+// limitFailure fails the call for a limit's error, withholding text on a masked browse.
+func (s *Server) limitFailure(args runQueryArgs, cerr error) (*mcp.CallToolResult, any, error) {
 	var pce *planCheckError
 	if errors.As(cerr, &pce) {
 		return errResult(pce.Error())
 	}
-	if s.maskedConnection(connectionID) {
+	if args.Mode == modeMasked && s.maskedConnection(args.ConnectionID) {
 		return maskedToolError(cerr)
 	}
 	return toolError(cerr)

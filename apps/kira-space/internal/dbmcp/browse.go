@@ -218,7 +218,7 @@ func unknownColumnMessage(relation, column string, meta model.ObjectMeta) string
 func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.ObjectMeta, args browseTableArgs, mk maskset) (browsePlan, string) {
 	p := browsePlan{relation: sh.relation, limit: sh.limit, offset: sh.offset, count: sh.count}
 	if (meta.Kind == "view" || meta.Kind == "matview") && !mk.Empty() {
-		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column."
+		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column. Use run_query where read is allowed."
 	}
 	r := browseRules{relation: sh.relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns)), nested: map[string]bool{}}
 	for _, c := range meta.Columns {
@@ -308,7 +308,7 @@ func (r browseRules) filter(p *browsePlan, filters []browseFilter) string {
 			return unknownColumnMessage(r.relation, f.Column, r.meta)
 		}
 		if r.withheld(f.Column) {
-			return newColumnUnreviewedRefusedError(f.Column, false).Error()
+			return newColumnUnreviewedRefusedError(f.Column)
 		}
 		nullTest := f.Op == model.CondIsNull || f.Op == model.CondNotNull
 		if r.nested[f.Column] && !nullTest {
@@ -340,7 +340,7 @@ func (r browseRules) order(p *browsePlan, order []browseOrder) string {
 			return unknownColumnMessage(r.relation, o.Column, r.meta)
 		}
 		if r.withheld(o.Column) {
-			return newColumnUnreviewedRefusedError(o.Column, false).Error()
+			return newColumnUnreviewedRefusedError(o.Column)
 		}
 		if r.masked(o.Column) {
 			return fmt.Sprintf("column %s on %s is masked and cannot be sorted on; the order would reveal its values' order.", o.Column, r.relation)
@@ -591,20 +591,15 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 		res, out, err = errResult(err.Error())
 		return rv, sh, res, out, err, true
 	}
-	g := s.gate(rv.summary)
 	if !HasBrowse(rv.summary.Kind) {
-		msg := fmt.Sprintf("connection %q (%s) has no structured browse", rv.summary.Name, rv.summary.Kind)
-		if accessOf(g).Read.Allowed {
-			msg += "; use run_query (mode read)"
-		}
-		res, out, err = errResult(msg)
+		res, out, err = errResult(fmt.Sprintf("connection %q (%s) has no structured browse; use run_query (mode read) where read is allowed", rv.summary.Name, rv.summary.Kind))
 		return rv, sh, res, out, err, true
 	}
 	rv.mode, rv.class = modeMasked, adapters.ClassRead
-	rv.verdict = modeVerdict(g, modeMasked)
+	rv.verdict = modeVerdict(rv.summary, modeMasked)
 	if rv.verdict == "deny" {
-		msg := fmt.Sprintf("connection %q does not allow masked reads over MCP. Allowed: %s", rv.summary.Name, accessOf(g).Summary)
-		if accessOf(g).Read.Allowed {
+		msg := fmt.Sprintf("connection %q does not allow masked reads over MCP. Allowed: %s", rv.summary.Name, accessOf(rv.summary).Summary)
+		if modesOf(rv.summary).read != "deny" {
 			msg += ". Use run_query (mode read)"
 		}
 		res, out, err = errResult(msg)

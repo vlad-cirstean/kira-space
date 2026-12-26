@@ -338,17 +338,6 @@ func StripSQLComments(s string, d SQLDialect) string {
 	return out
 }
 
-// SQLQuotingHazard reports the first construct a quote-unaware scanner misjudges (`/*!`,
-// `/*!50000`) under both dialects.
-func SQLQuotingHazard(s string) (reason string, found bool) {
-	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
-		if _, reason = lexSQLComments(s, d); reason != "" {
-			return reason, true
-		}
-	}
-	return "", false
-}
-
 // lexSQLComments is StripSQLComments's scan; hazard names the first quoting hazard.
 func lexSQLComments(s string, d SQLDialect) (stripped, hazard string) {
 	r := []rune(s)

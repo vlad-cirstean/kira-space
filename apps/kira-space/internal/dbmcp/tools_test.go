@@ -69,7 +69,7 @@ func isErrorResult(t *testing.T, res *mcp.CallToolResult) string {
 func TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T) {
 	conns := &fakeConnsList{summaries: []model.ConnectionSummary{mcpEnabledSummary("c1", "deny")}}
 	tr := &fakeTree{}
-	s := &Server{cfg: Config{Conns: conns, Tree: tr, MaskRules: fakeMaskRulesNone{}}}
+	s := &Server{cfg: Config{Conns: conns, Tree: tr}}
 	ctx := context.Background()
 
 	t.Run("describe without path", func(t *testing.T) {
@@ -100,7 +100,7 @@ func TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T) {
 func TestSchemaBrowsingToolsAllowWhenReadModeAllow(t *testing.T) {
 	conns := &fakeConnsList{summaries: []model.ConnectionSummary{mcpEnabledSummary("c1", "allow")}}
 	tr := &fakeTree{}
-	s := &Server{cfg: Config{Conns: conns, Tree: tr, MaskRules: fakeMaskRulesNone{}}}
+	s := &Server{cfg: Config{Conns: conns, Tree: tr}}
 	ctx := context.Background()
 
 	if _, _, err := s.describe(ctx, nil, describeArgs{ConnectionID: "c1"}); err != nil {

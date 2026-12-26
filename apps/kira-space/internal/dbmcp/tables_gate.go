@@ -1,28 +1,15 @@
 package dbmcp
 
 import (
-	"context"
 	"fmt"
-	"sort"
-	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// statementTabler is the optional QueryRunner half that names a statement's tables
-// (*adapterhost.Router).
-type statementTabler interface {
-	StatementTables(ctx context.Context, connectionID, path, statement string) (adapterhost.TablesResult, error)
-}
-
-const (
-	unlistedMaxShown = 10
-	tablesViewMax    = 200
-)
+const tablesViewMax = 200
 
 // allowListOf parses summary.McpTables: nil means all; a bad entry errors, so callers refuse.
 func allowListOf(summary model.ConnectionSummary) (*tableref.Set, error) {
@@ -37,67 +24,7 @@ func badListResult(summary model.ConnectionSummary) (*mcp.CallToolResult, any, e
 }
 
 func limitedPrefix(summary model.ConnectionSummary) string {
-	return fmt.Sprintf("connection %q limits MCP to listed tables", summary.Name)
-}
-
-// checkStatementTables refuses statements touching unlisted tables or uncheckable under a non-all
-// list; nil, nil passes.
-func (s *Server) checkStatementTables(ctx context.Context, summary model.ConnectionSummary, path, sql string) (*mcp.CallToolResult, any, error) {
-	set, err := allowListOf(summary)
-	if err != nil {
-		return badListResult(summary)
-	}
-	if set == nil {
-		return nil, nil, nil
-	}
-	tabler, ok := s.cfg.Query.(statementTabler)
-	if !ok {
-		return errResult(limitedPrefix(summary) + ", and this server cannot check statements against them")
-	}
-	tr, err := tabler.StatementTables(ctx, summary.ID, path, sql)
-	if err != nil {
-		if s.maskedConnection(summary.ID) {
-			return maskedToolError(err)
-		}
-		return toolError(err)
-	}
-	if tr.Refusal != "" {
-		return errResult(tablesRefusal(summary, tr.Refusal))
-	}
-	var unlisted []string
-	seen := map[string]bool{}
-	for _, r := range tr.Refs {
-		if set.Allows(r) {
-			continue
-		}
-		name := tableref.Format(summary.Kind, r)
-		if !seen[name] {
-			seen[name] = true
-			unlisted = append(unlisted, name)
-		}
-	}
-	if len(unlisted) == 0 {
-		return nil, nil, nil
-	}
-	sort.Strings(unlisted)
-	shown := unlisted
-	more := ""
-	if len(shown) > unlistedMaxShown {
-		more = fmt.Sprintf(" and %d more", len(shown)-unlistedMaxShown)
-		shown = shown[:unlistedMaxShown]
-	}
-	return errResult(fmt.Sprintf("%s; not listed: %s%s. list shows the tables field.", limitedPrefix(summary), strings.Join(shown, ", "), more))
-}
-
-func tablesRefusal(summary model.ConnectionSummary, refusal string) string {
-	if msg, ok := strings.CutPrefix(refusal, "parse error: "); ok {
-		text := fmt.Sprintf("%s, and this statement could not be parsed to check them: %s. Rewrite it in plain statements, or ask the user to allow all tables.", limitedPrefix(summary), msg)
-		if summary.Kind == "mariadb" {
-			text += " MariaDB-only syntax cannot be checked."
-		}
-		return text
-	}
-	return fmt.Sprintf("%s; refused: %s (it can reach tables the list cannot check). Use plain statements on listed tables.", limitedPrefix(summary), refusal)
+	return fmt.Sprintf("connection %q limits browsing to listed tables", summary.Name)
 }
 
 // allowedPath reports whether a tree path may be read under set; at or below a relation needs it
