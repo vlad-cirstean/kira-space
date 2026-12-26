@@ -181,7 +181,9 @@ test('contract: Alt+Up and Alt+Down move a row within its shelf', async ({ relau
   expect(shelved()[1]).toEqual({ taskId: idOf('planned'), shelf: 'later', beforeId: '' });
 });
 
-test('contract: Enter opens a shelf row and Shift+F10 its menu', async ({ relaunch }) => {
+test('contract: Enter opens a shelf row and Shift+F10 its menu', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await openLater(relaunch);
   await row(page, 'one').press('Enter');
   await expect(row(page, 'one')).toHaveAttribute('data-selected', 'true');

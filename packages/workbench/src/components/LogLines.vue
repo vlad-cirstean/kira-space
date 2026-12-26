@@ -124,13 +124,14 @@ const gutterStyle = computed(() =>
 </script>
 
 <template>
+  <!-- The line box is whole pixels, so rows sit exactly where the virtualizer puts them. -->
   <div
     ref="scrollEl"
     :class="
       cn(
         cardVariants(),
         'min-h-0 flex-1 cursor-text select-text gap-0 overflow-auto font-data',
-        lineHeight ? 'text-kira-md' : 'text-kira-sm leading-relaxed',
+        lineHeight ? 'text-kira-md' : 'text-kira-sm leading-[round(up,1.625em,1px)]',
         !maxHeight && 'max-h-60',
       )
     "
