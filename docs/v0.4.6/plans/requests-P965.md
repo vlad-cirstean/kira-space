@@ -462,7 +462,9 @@ Colours, bold, italic, underline, inverse, backgrounds, box drawing and link tex
 Low:
 
 - `eye:terminal-window`: cell width about 7.0px, web 7.23px. `kira-terminal/src/view.rs`.
-- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded.
+- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded. Fixed: a terminal
+  without the keyboard draws the outline, as xterm did. Open: no blink while focused (a timer repaint at rest;
+  owner decision).
 
 #### ADE
 
