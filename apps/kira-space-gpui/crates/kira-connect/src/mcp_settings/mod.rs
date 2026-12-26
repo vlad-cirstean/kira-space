@@ -7,12 +7,12 @@ mod rule_dialog;
 mod scripts;
 mod server;
 
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, ParentElement as _, Styled as _};
 use kira_core::slices::SettingsPane;
+use kira_core::view::tree_panel;
 
 pub(crate) fn panes() -> Vec<SettingsPane> {
     vec![
@@ -40,10 +40,9 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
 }
 
 /// One exposure row: what it is at the left, its state and controls at the right.
-fn row(words: gpui::Div, controls: gpui::Div) -> gpui::Div {
-    kira_ui::row(Space::S2)
+fn row(words: gpui::Div, controls: gpui::Div, cx: &App) -> gpui::Div {
+    kira_ui::dialog_row(Space::S3, tree_panel::density(cx))
         .justify_between()
-        .pad_y(Space::S1)
         .child(words.flex_1().min_w_0())
-        .child(controls.flex().flex_none().items_center().gap_by(Space::S2))
+        .child(controls.flex_none())
 }
