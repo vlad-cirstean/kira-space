@@ -741,6 +741,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // Offers kept whole or ranked, chosen by hand.
+    id: 'gpui-suggest-narrow',
+    rs: {
+      body: /else \{\s*(?:\w+::)*rank\(\w+, /,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/forms\/suggest\.rs$/,
+    },
+  },
+  {
     // An app-wide store's first use written by hand.
     id: 'gpui-shared-store',
     rs: {

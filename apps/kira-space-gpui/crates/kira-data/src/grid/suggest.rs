@@ -3,7 +3,7 @@
 use crate::view::word_start;
 use gpui::{App, Context, SharedString, WeakEntity};
 use kira_studio::sql::{SqlDialect, ident_needs_quoting, quote_ident};
-use kira_ui::forms::{Offer, Offers, SuggestSource, rank};
+use kira_ui::forms::{Offer, Offers, SuggestSource, narrow};
 
 use crate::grid::DataView;
 
@@ -44,11 +44,7 @@ impl SuggestSource for QuerySource {
             .update(cx, |view, cx| view.offers(field, cx))
             .ok()?;
         let from = word_start(text, caret);
-        let offers = if all {
-            offers
-        } else {
-            rank(offers, &text[from..caret])
-        };
+        let offers = narrow(offers, &text[from..caret], all);
         Some(Offers { from, offers })
     }
 }
