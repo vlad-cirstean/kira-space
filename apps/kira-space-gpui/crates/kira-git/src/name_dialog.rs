@@ -324,7 +324,7 @@ impl Render for NameDialog {
         let button = ("ref-name-confirm", t(cx, confirm, &[]), Tone::Primary);
         let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.submit(cx);
         submits(
-            submit_footer_without_chip(surface, button, verdict.ready, run, cx),
+            submit_footer_without_chip(surface, button, verdict.ready, false, run, cx),
             run,
             cx,
         )

@@ -142,7 +142,7 @@ fn load(
         let [a, b] = texts;
         cx.new(|cx| {
             // The web's Monaco falls back to inline under 900 px, which the dialog always is.
-            let mut view = DiffView::new(a, b, language, cx);
+            let mut view = DiffView::new(a, b, language, cx).with_fixed_font();
             view.set_inline(true, cx);
             view
         })

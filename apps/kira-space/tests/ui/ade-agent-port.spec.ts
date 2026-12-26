@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, scroll, settle, test, type UiLocator } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
@@ -169,7 +170,9 @@ test('a preview that went stale offers Preview again', async ({ relaunch }) => {
   ]);
   await page.locator(t('ade-port-import')).click();
   const dialog = page.locator(t('ade-port-import-dialog'));
-  await dialog.locator(t('ade-port-apply')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  if (otherDriver(page)) await page.keyboard.press('Control+Enter');
+  else await dialog.locator(t('ade-port-apply')).click();
   await expect(dialog.locator(t('ade-port-error'))).toContainText('changed since the preview');
   await dialog.locator(t('ade-port-retry')).click();
   await expect.poll(() => calls(control, IPC.agentPortImportPreview)).toHaveLength(2);

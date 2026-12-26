@@ -39,7 +39,7 @@ pub use service::{
 };
 pub use view::{
     AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp, Tints,
-    ToggleComment,
+    ToggleComment, Wrap,
 };
 
 /// One highlighter per grammar: building one compiles its queries, too slow to repeat per draw.

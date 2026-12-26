@@ -1,5 +1,6 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
+use kira_ui::controls::filled_mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
     CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
@@ -28,13 +29,13 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
-    clipped, inked, named_colour_chip,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, Press, RowMenu as _, action_button,
+    badge, clipped, inked, named_colour_chip, pressable,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
-use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
+use kira_ui::style::{FocusRing as _, KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -239,7 +240,7 @@ impl BranchLine {
             branch_url: input.branch_url,
             pr: input.request.map(|request| {
                 let look = pr_look(request);
-                let tip = PrTip::new(request, &look, tone_colour(look.tone).hsla(), cx);
+                let tip = PrTip::new(request, &look, tone_colour(look.tone), cx);
                 Pr {
                     base_ref: request.base_ref.clone(),
                     look,
@@ -511,7 +512,12 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
     }
 }
 
-pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
+pub(super) fn pr_glyph(
+    testid: &'static str,
+    row_id: &str,
+    pr: &Pr,
+    focus: &FocusHandle,
+) -> impl IntoElement + use<> {
     let look = &pr.look;
     let url = pr.url.clone();
     let checks_dot = look.checks.as_ref().map(|(_, dot)| {
@@ -523,8 +529,15 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
         let dot = status_dot(tone, matches!(dot, CheckDot::Warn), None);
         div().absolute().right_0().bottom_0().child(dot)
     });
-    let body = kira_ui::row(Space::S0)
-        .id(SharedString::from(format!("{testid}-{row_id}")))
+    let press: Press = Rc::new(move |_, cx| {
+        cx.stop_propagation();
+        external::open_url(&url, cx);
+    });
+    let id = SharedString::from(format!("{testid}-{row_id}"));
+    let body = pressable(id, focus, false, Some(press))
+        .flex()
+        .items_center()
+        .focus_ring()
         .flex_none()
         .relative()
         .justify_center()
@@ -534,13 +547,10 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
         .aria_label(SharedString::from(pr.title.clone()))
         .text_color(tone_colour(look.tone).hsla())
         .delayed_tooltip(pr_tip::builder(&pr.tip))
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            external::open_url(&url, cx);
-        })
         .child(icon(look.icon).sized(IconSize::Sm))
         .children(checks_dot);
     let mut glyph = mark(testid, body)
+        .focus(focus)
         .data("pr-state", look.state.clone())
         .data("tone", look.tone.name());
     if let Some((checks, _)) = &look.checks {
@@ -916,25 +926,20 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
 fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
     let tip = tag_tip(&row.tag, cx);
     let (glyph, urgent) = (tag_glyph(&row.tag), is_urgent(&row.tag));
-    let body = div()
-        .id(SharedString::from(format!("ade-tag-{}", row.id)))
-        .flex_none()
-        .role(Role::Image)
-        .aria_label(SharedString::from(tag_label(&row.tag, cx)))
-        .delayed_tooltip(tooltip(tip, None))
-        .child(icon(glyph).sized(IconSize::Sm));
+    let mark_glyph = icon(glyph).sized(IconSize::Sm);
     // An urgent state fills its circle; the rest only colour the glyph.
     let body = if urgent {
-        body.size(px(TAG_CELL_W))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .bg(solid_colour(row.tag.tone()).hsla())
-            .text_color(colours::BG_CHROME.hsla())
+        filled_mark(px(TAG_CELL_W), solid_colour(row.tag.tone())).child(mark_glyph)
     } else {
-        body.text_color(tone_colour(row.tag.tone()).hsla())
+        div()
+            .flex_none()
+            .child(mark_glyph.ink(tone_colour(row.tag.tone()).hsla()))
     };
+    let body = body
+        .id(SharedString::from(format!("ade-tag-{}", row.id)))
+        .role(Role::Image)
+        .aria_label(SharedString::from(tag_label(&row.tag, cx)))
+        .delayed_tooltip(tooltip(tip, None));
     let mut tag = mark("ade-tag", body)
         .kind(row.tag.kind())
         .tone(row.tag.tone().name())
@@ -948,6 +953,7 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
 pub(super) fn draw(
     row: &BranchLine,
     focus: FocusHandle,
+    pr_focus: &FocusHandle,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
@@ -995,7 +1001,7 @@ pub(super) fn draw(
             "ade-branch-pr-slot",
             row.pr
                 .as_ref()
-                .map(|pr| pr_glyph("ade-branch-pr", &row.id, pr).into_any_element()),
+                .map(|pr| pr_glyph("ade-branch-pr", &row.id, pr, pr_focus).into_any_element()),
         ))
         .child(slot("ade-branch-tag-slot", (!redundant).then_some(tag)));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();

@@ -4,6 +4,7 @@
 use kira_ui::row;
 use kira_ui::scale::{DAY_RAIL_OUT, DAY_RAIL_TODAY_W, DAY_RAIL_W, Height, Leading, Space};
 use kira_ui::scale::{DAY_RULE_SHARE, MIDWEEK_RULE_ALPHA, TODAY_RULE_SHARE};
+use kira_ui::{rail_bar, rule_line};
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -59,14 +60,12 @@ fn rule_colour(today: bool) -> Fill {
 
 /// The bar beside a day, wider on today.
 pub(super) fn day_bar(today: bool) -> impl IntoElement {
-    let body = div()
+    let width = if today { DAY_RAIL_TODAY_W } else { DAY_RAIL_W };
+    let body = rail_bar(width, rule_colour(today))
         .absolute()
         .left(px(-DAY_RAIL_OUT))
         .top(Space::S2.px())
-        .bottom(Space::S2.px())
-        .w(px(if today { DAY_RAIL_TODAY_W } else { DAY_RAIL_W }))
-        .rounded_full()
-        .bg(rule_colour(today));
+        .bottom(Space::S2.px());
     mark("ade-day-bar", body)
 }
 
@@ -125,7 +124,7 @@ impl PlanView {
             .when(!sub.is_empty(), |el| {
                 el.child(inked(sub_colour, sub.clone()))
             })
-            .child(mark("ade-band-rule", div().h_px().flex_1().bg(rule)));
+            .child(mark("ade-band-rule", rule_line(rule)));
         mark("ade-band-head", body)
     }
 

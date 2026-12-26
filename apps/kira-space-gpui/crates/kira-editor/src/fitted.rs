@@ -38,7 +38,8 @@ impl FittedCode {
             label: label.into(),
             readonly: true,
             flush: true,
-            soft_wrap: true,
+            wrap: crate::Wrap::On,
+            fixed_font: false,
             auto_close: false,
         };
         let value: SharedString = value.into();

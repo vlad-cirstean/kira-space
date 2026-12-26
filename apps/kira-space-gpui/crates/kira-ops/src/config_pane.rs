@@ -142,7 +142,7 @@ where
     let options = EditorOptions {
         language: EditorLanguage::Yaml,
         label: t(cx, label, &[]).into(),
-        ..EditorOptions::default()
+        ..EditorOptions::code_text()
     };
     let editor = Editor::new(options, "", window, cx);
     let stored = Key::new(method, &(args,))

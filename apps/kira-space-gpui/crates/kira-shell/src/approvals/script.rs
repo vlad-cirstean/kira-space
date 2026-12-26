@@ -7,12 +7,11 @@ use gpui::{
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, WherePart};
 use kira_core::text::t;
-use kira_core::view::approval::data_pair;
 use kira_core::view::approval::detail_row;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::column;
 use kira_ui::controls::data_text;
-use kira_ui::controls::muted;
+use kira_ui::controls::{KeyValueColumns, KeyValueDensity, key_value_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
 use kira_wire::approvals::Item;
@@ -90,8 +89,9 @@ impl Render for Command {
 
 struct Details(Payload);
 
+/// Name and value rows, the names as wide as the widest.
 fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> gpui::Div {
-    let lines = values.iter().map(|v| {
+    let pairs = values.iter().map(|v| {
         let shown = if !v.secret {
             v.value.clone()
         } else if v.saved {
@@ -103,16 +103,19 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
                 &[],
             )
         };
-        let line = data_pair(muted(v.name.clone()), text(shown));
-        mark(format!("{row}-{}", v.name), line)
+        (v.name.clone(), shown)
     });
-    div().child(mark(testid, column(Space::S0).children(lines)))
+    let list = key_value_list(KeyValueDensity::Approval, KeyValueColumns::Auto, pairs)
+        .data_keys()
+        .data_values()
+        .row_marks(values.iter().map(|v| format!("{row}-{}", v.name)));
+    div().child(mark(testid, list))
 }
 
 impl Render for Details {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = &self.0;
-        let mut column = column(Space::S1);
+        let mut column = column(Space::S3);
         if !p.description.is_empty() {
             let description = div().child(text(p.description.clone()));
             column = column.child(detail_row(

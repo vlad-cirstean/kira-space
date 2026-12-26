@@ -8,7 +8,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{BadgeVariant, CardVariant, badge, card, clamped, sized};
-use kira_ui::controls::{Tone, toned};
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::TextSize;
 use kira_ui::{column, row};
@@ -103,7 +103,9 @@ impl PlanView {
         if !e.error.is_empty() {
             body = body.child(mark(
                 "ade-details-dbaudit-error",
-                toned(Tone::Error, e.error.clone()),
+                inline_state(InlineKind::Error)
+                    .flush()
+                    .child(text(e.error.clone())),
             ));
         }
         if !e.statement.is_empty() {

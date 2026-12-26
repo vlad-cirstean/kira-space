@@ -12,6 +12,7 @@ use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::inked;
+use kira_ui::controls::ring_mark;
 use kira_ui::controls::{BadgeVariant, badge, progress};
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -199,18 +200,12 @@ impl PlanView {
                 .overflow_hidden()
                 .child(text(keyed(face.label, cx))),
         );
-        let marker = kira_ui::row(Space::S0)
-            .flex_none()
-            .justify_center()
-            .size(px(if level.depth == 0 {
-                STEP_MARK
-            } else {
-                SUB_STEP_MARK
-            }))
-            .rounded_full()
-            .framed()
-            .border_color(face.colour.hsla())
-            .text_color(face.colour.hsla())
+        let size = px(if level.depth == 0 {
+            STEP_MARK
+        } else {
+            SUB_STEP_MARK
+        });
+        let marker = ring_mark(size, face.colour, false)
             .children((step.mark != "pending").then(|| icon(face.glyph).sized(IconSize::Xs)))
             .child(state);
         let name = mark("ade-step-rail-name", inked(name_colour, step.name.clone()));

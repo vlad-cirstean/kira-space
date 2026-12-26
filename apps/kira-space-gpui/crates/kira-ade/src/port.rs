@@ -2,7 +2,7 @@
 //! Secret values never reach this page: a slot shows its name and the mask.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, error_alert, muted, subtle, toned};
+use kira_ui::controls::{error_alert, muted, subtle};
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -21,7 +21,7 @@ use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::{
-    DialogHost, DialogView, discard_and_close, framed, primary_button,
+    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
 };
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
@@ -404,6 +404,21 @@ impl PortDialog {
         )
     }
 
+    /// Mod+Enter applies, as the footer's button does.
+    fn chorded(&self, shell: Dialog, something: bool, cx: &mut Context<Self>) -> AnyElement {
+        let ready = something && !self.busy();
+        submits(
+            shell,
+            move |this, _, cx| {
+                if ready {
+                    this.submit(cx);
+                }
+            },
+            cx,
+        )
+        .into_any_element()
+    }
+
     /// The hint and the failure with its retry, above the body of the two preview dialogs.
     fn head(&self, hint: String, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut head = vec![subtle(hint).into_any_element()];
@@ -486,7 +501,7 @@ impl PortDialog {
                         row.child(badge(format!("ade-port-missing-{}", source.role)).label(label));
                 }
                 if !source.problem.is_empty() {
-                    row = row.child(toned(Tone::Error, source.problem.clone()));
+                    row = row.children(kira_ui::forms::error_text([source.problem.clone()]));
                 }
                 row
             });
@@ -777,7 +792,7 @@ impl PortDialog {
                 };
                 let diff = self.diffs.entry(role.clone()).or_insert_with(|| {
                     let (before, after) = (file.before.clone(), file.after.clone());
-                    cx.new(|cx| DiffView::new(before, after, language, cx))
+                    cx.new(|cx| DiffView::new(before, after, language, cx).with_fixed_font())
                 });
                 toggle = toggle.child(div().h(Extent::H60.px()).child(diff.clone()));
             }
@@ -902,9 +917,16 @@ impl DialogView for PortDialog {
 impl Render for PortDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.kind {
-            PortKind::Import => self.import_dialog(window, cx),
-            PortKind::Export => self.export_dialog(cx),
-            PortKind::Backups => self.backups_dialog(cx),
+            PortKind::Import => {
+                let shell = self.import_dialog(window, cx);
+                self.chorded(shell, !self.picked.is_empty(), cx)
+            }
+            PortKind::Export => {
+                let shell = self.export_dialog(cx);
+                let something = !self.roles.is_empty() || self.servers;
+                self.chorded(shell, something, cx)
+            }
+            PortKind::Backups => self.backups_dialog(cx).into_any_element(),
         }
     }
 }

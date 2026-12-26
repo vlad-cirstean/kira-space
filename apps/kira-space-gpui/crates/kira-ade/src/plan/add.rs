@@ -4,7 +4,7 @@ use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
 use kira_ui::controls::icon_button;
-use kira_ui::controls::{Tone, clipped, error_alert, subtle, toned};
+use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -145,7 +145,7 @@ impl PlanView {
         let options = EditorOptions {
             language: EditorLanguage::Markdown,
             label: t(cx, space::COMMON_NOTES_LABEL, &[]).into(),
-            soft_wrap: true,
+            wrap: kira_editor::Wrap::On,
             ..EditorOptions::default()
         };
         let notes = Editor::new(options, &draft.notes, window, cx);
@@ -699,7 +699,9 @@ impl PlanView {
         let error = self.adding.error().map(|error| {
             mark(
                 "ade-add-error",
-                toned(Tone::Error, error.to_string()).pad(Space::S4),
+                div()
+                    .pad(Space::S4)
+                    .children(kira_ui::forms::error_text([error.to_string()])),
             )
         });
         let view = cx.entity();
