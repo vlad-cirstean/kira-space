@@ -200,6 +200,8 @@ State: fixed. `popover_list` in `shell/status.rs`, both popovers.
 Owner: `query/hydrate.rs`. Size: 20 to 30 lines. Guard: none, single value
 holders use `Option<Hydrated<` rightly.
 
+State: fixed. `Held` and `HeldList` in `query/hydrate.rs`; `follow` stays one `hydrate` call.
+
 ### 12. Refresh button (carried, earlier finding 16, part done)
 
 Data views share `data/paged.rs:505,513`. Others draw the same tool button with the refresh chord tip:
