@@ -189,6 +189,8 @@ family `gpui-second-tick`.
 
 Owner: one helper in `kira-shell`. Size: about 30 lines. Guard: none, two sites.
 
+State: fixed. `popover_list` in `shell/status.rs`, both popovers.
+
 ### 11. List kept from a hydrated push
 
 `core/terminals/mobile.rs:14` and `core/work/git_credential.rs:51`: same `Option<Hydrated<Vec<T>>>`,
