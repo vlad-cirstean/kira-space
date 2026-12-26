@@ -807,6 +807,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A view that takes Tab from the window root by hand. `claim_tab` binds it once per app.
+    id: 'gpui-tab-claim',
+    rs: {
+      body: /\bKeyBinding::new\(\s*"(?:shift-)?tab",\s*NoAction\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/shortcuts\/mod\.rs$/,
+    },
+  },
+  {
     // A terminal taken by a hand-built entry. `TerminalStore::claim` builds it.
     id: 'gpui-terminal-claim',
     rs: {

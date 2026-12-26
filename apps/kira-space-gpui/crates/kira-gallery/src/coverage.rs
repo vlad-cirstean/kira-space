@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 40] = [
+const NOT_WIDGETS: [(&str, &str); 42] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -84,6 +84,14 @@ const NOT_WIDGETS: [(&str, &str); 40] = [
     (
         "drag_fill",
         "drag paint of a grip, drawn through resize_grip",
+    ),
+    (
+        "inner_press",
+        "click of a part of a pressable row, kept off the row",
+    ),
+    (
+        "find_row",
+        "band of a find bar's row, drawn through find_bar",
     ),
 ];
 

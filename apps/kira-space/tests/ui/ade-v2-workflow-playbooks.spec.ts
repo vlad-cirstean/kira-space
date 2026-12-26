@@ -65,6 +65,17 @@ test('a playbook opens in the markdown editor; typing then Cmd+S saves the text'
   });
 });
 
+test('Cmd+Enter saves a playbook too', async ({ relaunch }) => {
+  const { window: page, control } = await openWorkflows(relaunch, [withPlaybooks]);
+  await page.locator(row('alpha.md')).click();
+  const area = page.locator(t('ade-wf-md'));
+  await expect.poll(() => codeEditorText(area)).not.toBe('');
+  await replaceCodeEditorText(page, area, 'replaced');
+  await area.getByRole('textbox', { name: 'Playbook markdown' }).focus();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
+});
+
 test('a save refused for a changed file offers Reload and Overwrite', async ({ relaunch }) => {
   const error = refused('AdeTaskService.SavePlaybook#conflict');
   const { window: page, control } = await openWorkflows(relaunch, [

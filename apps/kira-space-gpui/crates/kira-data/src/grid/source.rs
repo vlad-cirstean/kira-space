@@ -186,6 +186,9 @@ impl RowSource for PageSource {
     }
 
     fn gutter(&self, row: u64) -> SharedString {
+        if self.insert_id(row).is_some() {
+            return "+".into();
+        }
         (self.meta.first_row + self.record(row) + 1)
             .to_string()
             .into()
@@ -236,7 +239,8 @@ impl RowSource for PageSource {
             }
             _ => self.value(row, column),
         };
-        let null = text.is_none();
+        // An untouched insert cell is a blank input, not NULL.
+        let null = loaded && text.is_none();
         let mut text = text.unwrap_or_default();
         let mask = (!staged).then(|| self.masked(column, &text)).flatten();
         let masked = mask.is_some() && !null;

@@ -38,6 +38,7 @@ decision to drop it. The rest are small differences to fix or leave.
   the start.
 - Effect: open a cell with `42`, type `7`: web gives `7`, GPUI `742`.
 - Fix: `select_all` after focus, as `kira-ui/src/forms/inline_edit.rs:227`.
+- Fixed.
 
 ### G3 Medium: Refresh and commit jump to the top and drop the selection
 
@@ -48,6 +49,7 @@ decision to drop it. The rest are small differences to fix or leave.
   and `reload_after_mutation` (`grid/edit.rs:592`) both go through it.
 - Effect: commit an edit on row 400 and the grid shows row 1.
 - Fix: `replace_source` when page, filter and sort are unchanged. Keep `set_source` for another page.
+- Fixed. A read for the same page index, size, filter, sort and projection keeps scroll and selection.
 
 ### G4 Medium: Dragging a selection past the edge does not scroll
 
@@ -56,6 +58,7 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: a drag selects only the rows in view. Shift+click still reaches further.
 - Known before as a gap to build (`P956.md:187`, `review-P961-e.md:16`), never as a decision to drop.
 - Fix: a timer while the button is down and the pointer is past the body's edge.
+- Fixed (`kira-grid/src/drag.rs`).
 
 ### Grid, Low
 
@@ -66,6 +69,12 @@ decision to drop it. The rest are small differences to fix or leave.
 | G7 | Untouched insert cells: blank inputs, all open at once, in web. GPUI draws italic NULL and opens one at a time | `SlickGridHost.vue` insert row | `grid/source.rs`, `grid/edit.rs` | Draw them blank. One open at a time is fine once G1 lands |
 | G8 | Cmd/Ctrl+D duplicates for any selection. With a column selected, every row of the page becomes a staged insert | `SlickGridHost.vue:1431`, row selection only | `kira-grid/src/view.rs:499`, `kira-data/src/grid.rs:526` | Ask for a row selection |
 | G9 | A column resize released outside the grid is not saved: the width stays on screen and is gone after reopening | SlickGrid binds the drag to the document | `kira-grid/src/view.rs:583,601`: `Resized` only on the grid's own mouse-up | Follow the pointer over the window, as `scrollbar.rs` does |
+
+G5 to G9 fixed.
+
+- G5: Tab follows web through the next row's gutter, which selects the row.
+- G7: untouched cells are blank; one still opens at a time.
+- G9: the resize press also redraws now, so the window listeners exist before the pointer leaves.
 
 ## Graph
 
@@ -78,6 +87,7 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: the click selects the row and opens the detail pane. The detail pane has the link, so the
   request stays reachable.
 - Fix: a pressable badge calling `open_change_request`, with `stop_propagation`.
+- **Fixed.** Spec: `repo-graph-change-request-badge.spec.ts`.
 
 ### R2 Medium: Row badges have no tooltip
 
@@ -87,13 +97,14 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: a cut branch name, the names behind `+N`, and a change request's title and state cannot be
   read from the row.
 - Fix: `delayed_tooltip` with the same text, in `badges.rs`.
+- **Fixed.** Specs: `repo-graph-change-request-badge.spec.ts`, `repo-graph-columns.spec.ts`.
 
 ### Graph, Low
 
 | Id | Difference | Web | GPUI | Fix |
 |---|---|---|---|---|
-| R3 | The date column can shrink under an absolute date, which is then cut | `CommitGrid.vue:102`, `P/git-ui/src/lib/dateFormat.ts`: floor measured from the widest date | `kira-git/src/list.rs:110-126`: floor `GRAPH_MIN_COLUMN` | Floor from the shaped width of a sample date |
-| R4 | Under 600 px of width the detail pane lies over the graph and closes on an outside click. GPUI always splits, so the graph is squeezed | `P/git-ui/src/App.vue:968-974,1105,1377` | `kira-git/src/view.rs:1620-1677` | Overlay below 600 px, or leave |
+| R3 | The date column can shrink under an absolute date, which is then cut | `CommitGrid.vue:102`, `P/git-ui/src/lib/dateFormat.ts`: floor measured from the widest date | `kira-git/src/list.rs:110-126`: floor `GRAPH_MIN_COLUMN` | Floor from the shaped width of a sample date **Fixed.** |
+| R4 | Under 600 px of width the detail pane lies over the graph and closes on an outside click. GPUI always splits, so the graph is squeezed | `P/git-ui/src/App.vue:968-974,1105,1377` | `kira-git/src/view.rs:1620-1677` | Overlay below 600 px, or leave **Fixed: overlay.** |
 
 ## Editor
 
@@ -107,6 +118,7 @@ decision to drop it. The rest are small differences to fix or leave.
   file edit.
 - Fix: a replace row in `FindPanel` for an editable host, over the matches `Walk` already holds. Replace
   all is one undo step.
+- **Fixed.** Replace row, replace one and all. Spec: `repo-file-edit.spec.ts`.
 
 ### E2 Medium: Cut with nothing selected empties the clipboard
 
@@ -118,6 +130,7 @@ decision to drop it. The rest are small differences to fix or leave.
   the code editor the line also stays.
 - Fix: return early in `cut` when all selections are empty. In `kira-editor`, take the caret's line for
   both Copy and Cut.
+- **Fixed**, vendored `cut` and the editor's line copy, cut and paste back as a line.
 
 ### E3 Medium: Tab always inserts two spaces
 
@@ -129,20 +142,21 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: editing a Go file or Makefile in a repo tab, Tab writes spaces into tab-indented code. A
   4-space file gets 2-space steps.
 - Fix: detect from the text in `Editor::new`, for repo files at least. Keep 2 for `code_text`.
+- **Fixed.** Detected from the text, else 4; 2 for `code_text`.
 
 ### Editor, Low
 
 | Id | Difference | Web | GPUI | Fix |
 |---|---|---|---|---|
-| E4 | Brackets and quotes close themselves in config file editors, not in the document editor and not in repo file edit, where typing one over a selection replaces it. GPUI has the first two reversed, and wraps the selection in repo files too | `CodeTextEditor.vue` (Monaco default), `W/studio/views/documents/DocumentEditor.vue:30`, `W/views/repo/useReadonlyFileViewer.ts:54-58` | `kira-editor/src/view.rs:218` `code_text`, `:1045` `wrap_selection`; `kira-data/src/documents/edit.rs:109` | `auto_close` on in `code_text`; no wrap for `file_viewer`. The document editor may stay |
-| E5 | Cmd/Ctrl+Enter also saves in agent file, workflow and repo file panes | `W/ade/v2/agents/AdeAgentFilePane.vue:100`, `W/ade/v2/workflows/AdeFilePane.vue:107`, `W/repo/RepoFilePane.vue:133` | `kira-ade/src/draft_editor.rs:113-120`, `kira-ops/src/repo_file/mod.rs:369`: `FormSave` only | Register `FormSubmit` beside it |
-| E6 | The bracket matching the caret's and other occurrences of the selection are marked | Monaco defaults, not turned off | No such mark in `kira-editor` or the library | Leave, or range decorations as for find |
-| E7 | Keys: F3 and Shift+F3 (Cmd+G) step matches; delete line, copy line up or down, insert line below, select all occurrences | Monaco | `kira-editor/src/view.rs:201-213` binds none | F3, Cmd+G and delete line; leave the rest |
-| E8 | Hover on the inline blame shows author and absolute date. The line itself shows only the age | `W/views/repo/blameAnnotation.ts:30-36`, `blameLine.ts:80` | `kira-editor/src/view.rs:610-651` paints it, no hover | `tooltip_card` over the painted bounds, in the file view |
+| E4 | Brackets and quotes close themselves in config file editors, not in the document editor and not in repo file edit, where typing one over a selection replaces it. GPUI has the first two reversed, and wraps the selection in repo files too | `CodeTextEditor.vue` (Monaco default), `W/studio/views/documents/DocumentEditor.vue:30`, `W/views/repo/useReadonlyFileViewer.ts:54-58` | `kira-editor/src/view.rs:218` `code_text`, `:1045` `wrap_selection`; `kira-data/src/documents/edit.rs:109` | `auto_close` on in `code_text`; no wrap for `file_viewer`. The document editor may stay **Fixed.** |
+| E5 | Cmd/Ctrl+Enter also saves in agent file, workflow and repo file panes | `W/ade/v2/agents/AdeAgentFilePane.vue:100`, `W/ade/v2/workflows/AdeFilePane.vue:107`, `W/repo/RepoFilePane.vue:133` | `kira-ade/src/draft_editor.rs:113-120`, `kira-ops/src/repo_file/mod.rs:369`: `FormSave` only | Register `FormSubmit` beside it **Fixed.** |
+| E6 | The bracket matching the caret's and other occurrences of the selection are marked | Monaco defaults, not turned off | No such mark in `kira-editor` or the library | Leave, or range decorations as for find **Fixed.** |
+| E7 | Keys: F3 and Shift+F3 (Cmd+G) step matches; delete line, copy line up or down, insert line below, select all occurrences | Monaco | `kira-editor/src/view.rs:201-213` binds none | F3, Cmd+G and delete line; leave the rest **Fixed: F3, Cmd+G, delete line, copy line up and down, select all occurrences. Left: insert line below, its Ctrl/Cmd+Enter is the submit and run chord.** |
+| E8 | Hover on the inline blame shows author and absolute date. The line itself shows only the age | `W/views/repo/blameAnnotation.ts:30-36`, `blameLine.ts:80` | `kira-editor/src/view.rs:610-651` paints it, no hover | `tooltip_card` over the painted bounds, in the file view **Fixed.** |
 
 A half-typed regular expression shows "0/0" with no error look, where Monaco marks the input. `FindBar`
 has `invalid` and `no_matches` (`kira-ui/src/panel/frames.rs:663,670`) and `find_panel.rs` calls neither.
-Fix with E1.
+Fix with E1. **Fixed.**
 
 ## Nothing found
 
@@ -180,3 +194,20 @@ Fix with E1.
 One fixer, 21 small items. Order: G1 with G2 and G7 (`grid/edit.rs`), G3 to G6, G8, G9, then R1 with R2
 (`badges.rs`), R3, then E2 (vendored, own commit), E3, E4, E5, E8. E1 and E7 wait for the owner's word on
 replace. R4 and E6 may stay.
+
+## Timing specs after the grid fixes
+
+Some `console-large-result` and `slick-grid` select-all specs failed under parallel load. No record
+names which, so all 12 candidates ran, each alone (`--workers=1 --trace off`, under
+`build-gate.sh batch`, load 1.7 to 2.2 on 4 cores). All passed.
+
+- `console-large-result`, 9 of 9: document console arrival and remount; document console page lands
+  unmounted; tabular console arrival, scroll and remount; tabular console pages land unmounted; data
+  grid huge cells; key/value huge values; stream huge bodies; held console run cancels on Stop;
+  documents tab 10,000-document page.
+- `slick-grid`, 3 of 3: select-all with 10,000 search matches; select-all wide and tall; select-all
+  under a row filter.
+
+Largest freeze gap against the 500 ms budget: 280 ms (tabular arrival). Select-all peaked at 83 ms
+against 150 ms. Both files also passed twice together with 4 workers (26 of 26). No time limit
+changed.

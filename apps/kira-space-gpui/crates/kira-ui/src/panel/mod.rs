@@ -16,7 +16,7 @@ mod toolbar;
 pub use detail_header::{DetailHeader, detail_header};
 pub use frames::{
     FindBar, FindLabels, FindOption, FindOptions, PANE_GAP, Panel, SettingsEntry, SettingsFrame,
-    StatusBar, WorkbenchFrame, find_bar, pane_frame, panel, settings_frame, status_bar,
+    StatusBar, WorkbenchFrame, find_bar, find_row, pane_frame, panel, settings_frame, status_bar,
     workbench_frame,
 };
 pub use grip::{GripKey, GripPaint, drag_fill, on_reset, resize_grip};

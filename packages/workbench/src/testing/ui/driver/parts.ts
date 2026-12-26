@@ -185,6 +185,21 @@ const PARTS = {
   'ansi-span': { web: 'span', mark: 'ansi-span' },
   'api-approval-token': { web: 'span', mark: 'api-approval-token' },
   'method-label': { web: '.method', mark: 'method-label' },
+  'find-input': { web: '.find-widget .find-part textarea', mark: 'editor-find-input' },
+  'find-replace-input': {
+    web: '.find-widget .replace-part textarea',
+    mark: 'editor-find-replace-input',
+  },
+  'find-replace-one': {
+    web: '.find-widget .codicon-find-replace',
+    mark: 'editor-find-replace-one',
+  },
+  'find-replace-all': {
+    web: '.find-widget .codicon-find-replace-all',
+    mark: 'editor-find-replace-all',
+  },
+  'editor-blame-hit': { web: '.kira-blame-inline', mark: 'editor-blame-hit' },
+  'editor-blame-card': { web: '.monaco-hover:not(.hidden)', attr: '[data-slot="tooltip-content"]' },
   'find-widget-open': {
     web: '.find-widget.visible',
     mark: 'find-widget',

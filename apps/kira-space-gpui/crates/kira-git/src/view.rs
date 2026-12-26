@@ -3,8 +3,11 @@
 use gpui_component::v_flex;
 use kira_core::text::short_sha;
 use kira_query::error::error_text;
+use kira_ui::overlay::surface::side_sheet;
 use kira_ui::scale::Space;
-use kira_ui::scale::{GRAPH_DETAIL_MAX_W, GRAPH_DETAIL_MIN_W, GRAPH_WIDE_W};
+use kira_ui::scale::{
+    GRAPH_DETAIL_MAX_W, GRAPH_DETAIL_MIN_W, GRAPH_OVERLAY_DETAIL_W, GRAPH_OVERLAY_W, GRAPH_WIDE_W,
+};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::{Ground, pane_root};
@@ -68,7 +71,7 @@ use crate::badges::open_change_request;
 use crate::columns;
 use crate::detail_pane::CommitPane;
 use crate::force_push::ForcePushDialog;
-use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::list::{Fit, date_floor, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
 use crate::pane::PaneFiles;
@@ -113,7 +116,11 @@ pub(crate) struct RepoGraphView {
     /// The graph column follows the lane count until a drag or a kept width says otherwise.
     pub(crate) graph_auto: bool,
     pub(crate) fit: Fit,
+    /// The narrowest the date column draws, measured in the row's font.
+    pub(crate) date_floor: f32,
     pub(crate) width: f32,
+    /// The whole view's width, while it is too narrow for the pane beside the graph.
+    overlaid: Option<f32>,
     /// The whole view is at least `GRAPH_WIDE_W` across.
     wide: bool,
     column_focus: [FocusHandle; 3],
@@ -436,8 +443,10 @@ impl RepoGraphView {
                 view,
                 graph_auto,
                 fit: Fit::default(),
+                date_floor: 0.0,
                 wide: true,
                 width: 0.0,
+                overlaid: None,
                 column_focus: std::array::from_fn(|_| cx.focus_handle()),
                 translator: Translator::new(Clock::locale(cx).clone()),
                 sizes: ((0, 0, 0, 0, 0), Rc::default()),
@@ -906,6 +915,10 @@ impl RepoGraphView {
 
     /// Leaving the wide layout with nothing selected closes the pane; widening leaves it.
     fn resized(&mut self, width: f32, cx: &mut Context<Self>) {
+        let overlaid = (width < GRAPH_OVERLAY_W).then_some(width);
+        if std::mem::replace(&mut self.overlaid, overlaid) != overlaid {
+            cx.notify();
+        }
         let wide = width >= GRAPH_WIDE_W;
         if std::mem::replace(&mut self.wide, wide)
             && !wide
@@ -1338,7 +1351,7 @@ impl RepoGraphView {
         }
     }
 
-    fn open_change_request(&mut self, number: i64, cx: &mut Context<Self>) {
+    pub(crate) fn open_change_request(&mut self, number: i64, cx: &mut Context<Self>) {
         let session = self.session.read(cx);
         let Some(repo_id) = session.repo_id() else {
             return;
@@ -1617,8 +1630,8 @@ impl RepoGraphView {
     }
 
     /// The graph, with the detail pane beside it while open.
-    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let graph = self.graph_region(cx);
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(window, cx);
         if !self.view.detail_open {
             return graph;
         }
@@ -1629,7 +1642,7 @@ impl RepoGraphView {
                 .update(cx, |this, cx| this.set_detail_open(false, cx))
                 .ok();
         });
-        let detail = SplitPane::new(mark(
+        let region = mark(
             "detail-region",
             div()
                 .size_full()
@@ -1645,10 +1658,14 @@ impl RepoGraphView {
                 } else {
                     self.pane.clone().into_any_element()
                 }),
-        ))
-        .size(self.view.detail_width)
-        .range(GRAPH_DETAIL_MIN_W, GRAPH_DETAIL_MAX_W)
-        .divider_label(t(cx, git::DETAIL_RESIZE_HANDLE_LABEL, &[]));
+        );
+        if let Some(width) = self.overlaid {
+            return self.overlaid_detail(width, graph, region, escape, cx);
+        }
+        let detail = SplitPane::new(region)
+            .size(self.view.detail_width)
+            .range(GRAPH_DETAIL_MIN_W, GRAPH_DETAIL_MAX_W)
+            .divider_label(t(cx, git::DETAIL_RESIZE_HANDLE_LABEL, &[]));
         let split = split_panes(
             "repo-graph-split",
             Axis::Horizontal,
@@ -1676,7 +1693,35 @@ impl RepoGraphView {
             .into_any_element()
     }
 
-    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    /// A narrow view keeps the graph whole and lays the pane over it, closed by a press beside it.
+    fn overlaid_detail(
+        &mut self,
+        width: f32,
+        graph: AnyElement,
+        region: impl IntoElement,
+        escape: impl IntoElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let view = cx.weak_entity();
+        let sheet = side_sheet(GRAPH_OVERLAY_DETAIL_W, width, region, move |window, cx| {
+            view.update(cx, |this, cx| {
+                this.set_detail_open(false, cx);
+                window.focus(&this.focus, cx);
+            })
+            .ok();
+        });
+        v_flex()
+            .flex_1()
+            .min_h_0()
+            .relative()
+            .child(graph)
+            .child(sheet)
+            .child(escape)
+            .into_any_element()
+    }
+
+    fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.date_floor = date_floor(window, cx);
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let widths = &self.view.column_widths;
@@ -1684,6 +1729,7 @@ impl RepoGraphView {
             graph_width(widths.graph, lanes, self.graph_auto),
             widths.author,
             widths.date,
+            self.date_floor,
             available,
             self.view.detail_open,
         );
@@ -1833,7 +1879,7 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.body(cx)),
+                None => root.child(self.body(window, cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {

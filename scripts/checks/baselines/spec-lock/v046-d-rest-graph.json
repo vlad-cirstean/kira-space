@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts",
+      "old": "b3aa761f896ddec7097d412e809da11d5d580137",
+      "new": "7513cbae898166cb3f1b16ee5e30f813f87c135e",
+      "reason": "UI specs for the graph findings: request badge press and tooltip, date column floor, narrow detail pane"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "5aecfd297cd02f9c8f46c31bdd0d1852123523eb",
+      "new": "de8d0ebfa8a978c396b09245db6b0cf2110ca37b",
+      "reason": "UI specs for the graph findings: request badge press and tooltip, date column floor, narrow detail pane"
+    }
+  ]
+}

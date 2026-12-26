@@ -3724,6 +3724,9 @@ impl<M: InputModeKind> InputBaseState<M> {
         if !self.is_copyable() {
             return;
         }
+        if self.selections.iter().all(|sel| sel.is_empty()) {
+            return;
+        }
 
         let texts = self.selected_texts();
 
