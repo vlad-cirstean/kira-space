@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::messages::catalog::workbench;
 use kira_ui::mark::mark;
@@ -83,12 +84,12 @@ impl FindPanel {
     }
 }
 
-/// The names of a find bar's buttons and option toggles.
-pub fn find_labels(cx: &App) -> FindLabels {
+/// The names of a find bar's buttons and option toggles; a host names its own close button.
+pub fn find_labels(close: Message, cx: &App) -> FindLabels {
     FindLabels::new(
         t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
         t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        t(cx, close, &[]),
         t(cx, common::ACTION_FIND_LABEL, &[]),
         t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
     )
@@ -101,7 +102,7 @@ pub fn find_labels(cx: &App) -> FindLabels {
 
 impl Render for FindPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let labels = find_labels(cx);
+        let labels = find_labels(common::ACTION_CLOSE_LABEL, cx);
         let options = FindOptions {
             match_case: self.query.match_case,
             whole_word: self.query.whole_word,

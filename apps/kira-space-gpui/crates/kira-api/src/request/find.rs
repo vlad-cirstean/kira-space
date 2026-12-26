@@ -220,7 +220,7 @@ pub(crate) trait FindHost: RequestView {
             ];
             t(cx, common::MATCH_POSITION_STATUS, &args)
         };
-        let labels = kira_editor::find_labels(cx);
+        let labels = kira_editor::find_labels(common::ACTION_CLOSE_LABEL, cx);
         let state = self.find_state(side);
         let options = FindOptions {
             match_case: state.match_case,
