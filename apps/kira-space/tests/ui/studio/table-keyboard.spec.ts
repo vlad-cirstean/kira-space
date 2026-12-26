@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import type { Locator } from '@workbench/testing/ui/driver/api';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -9,29 +9,42 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
-import { connectFirst } from './support/connect';
+import { connectFirst, openConsoleFromMenu } from './support/connect';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
+import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 // The list tables: the column grip, the cell stops of a stream row, and selection by the keys.
 
 const REDIS_USER1_NS = `${REDIS_DB0}/namespace:user/namespace:1`;
 const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
 const EDITOR = '[data-testid="cell-editor-panel"]';
+const QUEUE = 'queue:orders-queue';
+
+/** Presses each key and expects its row to hold the focus and alone be selected. */
+async function movesSelect(page: UiPage, rows: UiLocator, moves: [key: string, at: number][]) {
+  let was = 0;
+  for (const [key, at] of moves) {
+    await page.keyboard.press(key);
+    await expect(rows.nth(at)).toBeFocused();
+    await expect(rows.nth(at)).toHaveAttribute('aria-selected', 'true');
+    await expect(rows.nth(was)).toHaveAttribute('aria-selected', 'false');
+    was = at;
+  }
+}
 
 async function openQueue(relaunch: Relaunch) {
   const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
   await connectFirst(page);
   await expandRow(page, '');
-  await (await findRow(page, 'queue:orders-queue')).dblclick();
-  const view = page.locator('[data-testid="stream-view"][data-path="queue:orders-queue"]');
+  await (await findRow(page, QUEUE)).dblclick();
+  const view = page.locator(`[data-testid="stream-view"][data-path="${QUEUE}"]`);
   await view.locator('[data-testid="stream-poll"]').click();
   const rows = view.locator('[data-testid="stream-row"] [role="option"][data-nav-key]');
   await expect(rows).toHaveCount(5, { timeout: 15_000 });
   return { page, view, rows };
 }
 
-async function widthOf(cell: Locator): Promise<number> {
+async function widthOf(cell: UiLocator): Promise<number> {
   return (await cell.boundingBox())?.width ?? 0;
 }
 
@@ -113,15 +126,11 @@ test('stream rows are selected by the keys after a column step', async ({ relaun
 
   await rows.first().focus();
   await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('ArrowDown');
-  await expect(rows.nth(1)).toBeFocused();
-  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(rows.first()).toHaveAttribute('aria-selected', 'false');
-  await page.keyboard.press('End');
-  await expect(rows.nth(4)).toBeFocused();
-  await expect(rows.nth(4)).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Home');
-  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  await movesSelect(page, rows, [
+    ['ArrowDown', 1],
+    ['End', 4],
+    ['Home', 0],
+  ]);
   await expect(view.locator('[data-testid="stream-row"] [data-nav-key][tabindex="0"]')).toHaveCount(
     1,
   );
@@ -134,26 +143,24 @@ test('key-value rows are selected by the keys and only Space opens the editor', 
   const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
   await openRedisBrowse(page);
   const browse = page.locator('[data-testid="browse-view"]');
-  await browse
-    .locator(`[data-testid="browse-row"][data-path="${REDIS_DB0}/namespace:user"]`)
-    .dblclick();
-  await browse.locator(`[data-testid="browse-row"][data-path="${REDIS_USER1_NS}"]`).dblclick();
+  for (const path of [`${REDIS_DB0}/namespace:user`, REDIS_USER1_NS]) {
+    await browse.locator(`[data-testid="browse-row"][data-path="${path}"]`).dblclick();
+  }
   await openBrowseLeaf(page, REDIS_BIGHASH);
   const view = page.locator(`[data-testid="keyvalue-view"][data-path="${REDIS_BIGHASH}"]`);
   const rows = view.locator('[data-testid="keyvalue-row"]');
-  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
-  await expect(rows.first().locator('[data-testid="keyvalue-field"]')).toBeVisible();
+  await expect(rows.first().locator('[data-testid="keyvalue-field"]')).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(rows.first().locator('[data-testid="keyvalue-value"]')).toBeVisible();
 
   await rows.first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(rows.nth(1)).toBeFocused();
-  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(rows.first()).toHaveAttribute('aria-selected', 'false');
-  await page.keyboard.press('End');
-  await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Home');
-  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  const last = (await rows.count()) - 1;
+  await movesSelect(page, rows, [
+    ['ArrowDown', 1],
+    ['End', last],
+    ['Home', 0],
+  ]);
   await expect(view.locator('[data-testid="keyvalue-row"][tabindex="0"]')).toHaveCount(1);
   await expect(page.locator(EDITOR)).toHaveCount(0);
   await page.keyboard.press('Space');
@@ -161,17 +168,16 @@ test('key-value rows are selected by the keys and only Space opens the editor', 
 });
 
 test('console key-value rows are selected by the keys', async ({ relaunch }) => {
-  const ports = structuredClone(redisPorts);
-  const exec = ports.find((p) => p.op === DATA_OP.execute);
+  const exec = redisPorts.find((p) => p.op === DATA_OP.execute);
   if (!exec) throw new Error('redis fixture has no execute snapshot');
-  const reply = (exec.response as { pages: { fields: string[]; values: string[] }[] }).pages[0];
-  reply.fields = ['alpha', 'bravo'];
-  reply.values = ['1', '2'];
+  const reply = exec.response as { pages: object[] };
+  const page0 = { ...reply.pages[0], fields: ['alpha', 'bravo'], values: ['1', '2'] };
+  const two = { ...exec, response: { ...reply, pages: [page0] } };
+  const ports = redisPorts.map((p) => (p === exec ? two : p));
   const { window: page } = await relaunch({ control: redisControl, stream: ports });
   await connectFirst(page);
   await expandRow(page, '');
-  await openRowMenu(page, REDIS_DB0);
-  await page.click('[data-testid="menu-item-open-console"]');
+  await openConsoleFromMenu(page, REDIS_DB0);
   const view = page.locator('[data-testid="console-view"]');
   await view.locator(part('editor-lines')).click();
   await page.keyboard.type('DBSIZE');
@@ -180,8 +186,5 @@ test('console key-value rows are selected by the keys', async ({ relaunch }) => 
   await expect(rows).toHaveCount(2);
 
   await rows.first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(rows.nth(1)).toBeFocused();
-  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(rows.first()).toHaveAttribute('aria-selected', 'false');
+  await movesSelect(page, rows, [['ArrowDown', 1]]);
 });

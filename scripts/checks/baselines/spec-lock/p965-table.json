@@ -5,6 +5,12 @@
       "old": null,
       "new": "bcb3072db2f05065ecaeaf2a9649627e3556148e",
       "reason": "new spec for the list tables: column grip, stream cell stops, selection by the keys"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/table-keyboard.spec.ts",
+      "old": "bcb3072db2f05065ecaeaf2a9649627e3556148e",
+      "new": "4c7b017ce949f749a7a9a51d5ca1bedc757decba",
+      "reason": "share one selection-move helper in the new list table spec"
     }
   ]
 }
