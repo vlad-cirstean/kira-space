@@ -37,9 +37,10 @@ use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 use crate::host_indicator::HostIndicator;
 use crate::settings_dialog;
 
-/// The app icon the web title bar shows.
-const APP_ICON: &[u8] =
-    include_bytes!("../../../../kira-space/build/appicon-xmas.icon/Assets/kira_icon_vector.svg");
+/// The app icon the web title bar shows, pre-rendered from `appicon-xmas.icon`'s SVG by Chromium
+/// at twice the drawn size: gpui rasterises that SVG at 2048 px on every start. Render it again
+/// when the SVG changes.
+const APP_ICON: &[u8] = include_bytes!("../assets/appicon-xmas-32.png");
 
 /// The modules in switcher order, each with its name and codicon.
 const MODES: [(&str, Message, &str); 6] = [
@@ -111,7 +112,7 @@ impl TitleBar {
             layout,
             awake_watch: None,
             title_scroll: ScrollHandle::new(),
-            icon: Arc::new(Image::from_bytes(ImageFormat::Svg, APP_ICON.to_vec())),
+            icon: Arc::new(Image::from_bytes(ImageFormat::Png, APP_ICON.to_vec())),
             hosts: cx.new(|cx| HostIndicator::new(win.key.clone(), cx)),
             _subscriptions: subscriptions,
             _commands: commands,
