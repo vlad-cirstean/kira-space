@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
-use kira_ui::controls::muted;
+use kira_ui::controls::{hint, hint_of, text_with_data};
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, grow};
@@ -335,6 +335,7 @@ impl RepoFile {
                 space::REPO_CONFIG_PREPARE_DESCRIPTION,
                 &[("command", SETUP_EXAMPLE.into())],
             ))
+            .description_data(SETUP_EXAMPLE)
             .when_some(self.error_for("/worktree/prepare_script"), |field, e| {
                 field.error_at("repo-prepare-error", e)
             })
@@ -551,11 +552,12 @@ impl RepoFile {
             },
             cx,
         );
-        let mut out = column(Space::S6).child(muted(t(
+        let intro = t(
             cx,
             space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
             &[("command", VERSION_EXAMPLE.into())],
-        )));
+        );
+        let mut out = column(Space::S6).child(hint_of(text_with_data(intro, VERSION_EXAMPLE)));
         out = if rows.is_empty() {
             out.child(mark(
                 "repo-env-empty",
@@ -636,7 +638,7 @@ impl RepoFile {
             )
             .disabled(self.disabled() || self.blank_service);
         let mut out =
-            column(Space::S6).child(muted(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
+            column(Space::S6).child(hint(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])));
         out = if rows.is_empty() {
             out.child(mark(
                 "repo-services-empty",

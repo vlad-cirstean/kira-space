@@ -5,7 +5,7 @@ use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
-use crate::mark::text;
+use crate::mark::{Text, text};
 use crate::scale::{IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
 use crate::tokens::{Colour, colours, lengths};
@@ -13,6 +13,13 @@ use crate::tokens::{Colour, colours, lengths};
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
     muted_of(text(body.into()))
+}
+
+/// A sentence with its first `word`, a command or name, in the data font.
+pub fn text_with_data(body: impl Into<SharedString>, word: &str) -> Text {
+    let body = body.into();
+    let at = body.find(word);
+    text(body).data_ranges(at.map(|at| at..at + word.len()))
 }
 
 /// The muted name over a value or a choice that is no field.
