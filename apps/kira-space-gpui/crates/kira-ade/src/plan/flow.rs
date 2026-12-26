@@ -9,6 +9,7 @@ use std::rc::Rc;
 use gpui::{App, AsyncWindowContext, Context, WeakEntity, Window, WindowId};
 use kira_ade_state::dialog::{Kind, NEW_SESSION, Spec, resolved_choice};
 use kira_ade_state::turn::{Hook, Outcome, Watch};
+use kira_core::terminals::START_SIZE;
 use kira_core::terminals::registry::Status;
 use kira_core::terminals::store::{Launch, TerminalStore};
 use kira_core::text::t;
@@ -467,8 +468,8 @@ pub(crate) fn open_agent_terminal(launch: &AgentLaunch, window_key: &str, cx: &m
     let terminal = Launch {
         tab_id: launch.terminal_id.clone(),
         cwd: launch.cwd.clone(),
-        cols: 80,
-        rows: 24,
+        cols: START_SIZE.0,
+        rows: START_SIZE.1,
         window_key: window_key.to_string(),
         command: launch.command.clone(),
         launch_kind: "agent".to_string(),

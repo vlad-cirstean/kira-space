@@ -4,7 +4,7 @@ use std::f32::consts::SQRT_2;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    App, ClickEvent, Div, ElementId, Fill, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas,
     div, fill, pattern_slash, px, relative,
 };
@@ -162,6 +162,26 @@ pub fn body_box() -> Div {
 /// A line of pieces that came from data.
 pub fn data_line(gap: Space) -> Div {
     row(gap).min_w_0().font_data()
+}
+
+/// A rounded upright bar, such as the rail beside a day; the caller places it.
+pub fn rail_bar(width: f32, fill: impl Into<Fill>) -> Div {
+    div().w(px(width)).rounded_full().bg(fill)
+}
+
+/// A hairline over the rest of a row, after the words that head it.
+pub fn rule_line(fill: impl Into<Fill>) -> Div {
+    div().h_px().flex_1().bg(fill)
+}
+
+/// The dashed outline where a dragged card would land.
+pub fn drop_slot(height: f32) -> Div {
+    div()
+        .h(px(height))
+        .round(Radius::Sm)
+        .framed()
+        .border_dashed()
+        .border_color(colours::ACCENT.hsla())
 }
 
 /// The diagonal stripes of a day off, under its parent's other children: the web's 135 degree

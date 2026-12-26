@@ -14,7 +14,6 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
 use kira_ui::overlay::point_popover;
@@ -397,9 +396,12 @@ impl PlanView {
             EstSlot::Popover => &self.estimate,
             EstSlot::Panel => &self.panel.estimating,
         };
-        action
-            .error()
-            .map(|error| mark("ade-estimate-error", toned(Tone::Error, error.to_string())))
+        action.error().map(|error| {
+            mark(
+                "ade-estimate-error",
+                div().children(kira_ui::forms::error_text([error.to_string()])),
+            )
+        })
     }
 
     pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

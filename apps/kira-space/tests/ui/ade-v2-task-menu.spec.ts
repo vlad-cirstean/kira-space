@@ -1,5 +1,6 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, test, type UiPage } from './fixtures';
-import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
+import { adeBoard, adeCard as card, menuItem as item, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -129,4 +130,14 @@ test('Shift+F10 on the card head and the panel More button open it', async ({ re
 
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(item('ade-task-sessions'))).toBeVisible();
+});
+
+test('the panel head opens the task menu from a focused control', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await selectTask(page, 'T_cart');
+  const title = page.locator(t('ade-panel-title'));
+  // A browser turns the menu keys into its right-click event itself; a synthetic press does not.
+  if (otherDriver(page)) await title.press('Shift+F10');
+  else await title.click({ button: 'right' });
+  await expect(page.locator(item('ade-task-archive'))).toBeVisible();
 });
