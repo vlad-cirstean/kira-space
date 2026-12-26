@@ -203,6 +203,7 @@ impl ConsoleView {
         let mut strip = row(Space::S1)
             .id("console-result-strip")
             .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .min_w_0()
             .overflow_x_scroll();
         for (at, &seq) in items.iter().enumerate() {

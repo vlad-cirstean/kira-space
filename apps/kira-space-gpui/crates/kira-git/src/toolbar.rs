@@ -1,6 +1,6 @@
 //! The graph toolbar: branch picker, refresh, fetch, pull, push, stash and the view toggles.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, px};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
@@ -12,6 +12,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::Width;
+use kira_ui::controls::clipped;
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::picker::picker_popover;
@@ -23,7 +24,7 @@ use kira_ui::{
         ActionButton, ButtonSize, ButtonVariant, SpinnerIcon, Tone, action_button, spinner,
         split_button, tool_button,
     },
-    mark::{mark, text},
+    mark::mark,
     tokens::colours,
 };
 use kira_wire::gitpreflight::{PullStrategy, PullStrategySource};
@@ -529,12 +530,7 @@ impl RepoGraphView {
         let row = kira_ui::row(Space::S2)
             .text_color(colours::FG_MUTED.hsla())
             .child(spinner(SPINNER, SpinnerIcon::Loading, None))
-            .child(
-                div()
-                    .max_w(px(REMOTE_LINE_MAX_W))
-                    .truncate()
-                    .child(text(line)),
-            )
+            .child(clipped(line).max_w(px(REMOTE_LINE_MAX_W)))
             .child(
                 action_button("remote-cancel")
                     .size(ButtonSize::KiraIcon)

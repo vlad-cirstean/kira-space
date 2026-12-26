@@ -826,3 +826,52 @@ Review window toolbar 4px shorter than web: **Fixed**, the send bar's gap and pa
 
 Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
 force push and rebase dialogs, Docker volumes and networks, S3 upload.
+
+## List table eye check
+
+Web against GPUI, read by eye: stream (Kafka, SQS, cell open), Redis key-value with a row picked,
+console key-value, documents, Docker engine overview. Console key-value, SQS stream and engine
+overview have no `visual` spec; a temporary one, not committed, dumped them.
+
+Fixed:
+
+- stream and key-value cells lost the box of one line with its own bottom rule, and the row number
+  filled the whole row. The list table rules a `line` cell box; key-value rows have no row line
+  (`open_rows`).
+- stream cells cut one character early: text now clips at the cell's edge (`unbroken`).
+- console key-value drew dividers and row rules the web lacks, a bright field name and a fill across
+  the row. The web fills the picked field alone.
+- console result strip lacked 4 px above and below, so every result sat 8 px high.
+- Docker overview container table: fixed column widths. Name, Image and Ports now share as the web's
+  `1.2fr 1.4fr 0.8fr`; the card is flush; running names are medium; dashes are body size.
+- Docker `Measure` button lacked its icon.
+
+Kept:
+
+- Docker overview image and ports cells clip without an ellipsis, as other shared-width cells do:
+  one is shaped at every width a share is tried at.
+- key-value: GPUI fills the picked row. The web sets `aria-selected` and draws no fill.
+
+Documents: no difference in the head line.
+
+Open, outside the table:
+
+- Docker engine overview: stat and disk cards a few px shorter than web, so the container table starts
+  about 15 px higher.
+- Docker panel section counts draw a round chip; web draws a plain count.
+
+## Settings panes compare
+
+All 20 sections pictured on both sides. Fixed: missing Data pane, switch and field label look, Studio MCP
+panes, agent select width and indent, reset button ink, select text position, font preview size. CLI tools,
+File types and About still have no mocks for their reads, so only their error state was compared.
+
+Left:
+
+- Scrolling panes are 12 px wider than web: web keeps a scrollbar gutter once a pane overflows.
+  `kira-ui` has a gutter seam for `virtual_list` only, none for a plain scroll column.
+- Row density preview lacks the web's 1 px right edge: `kira-ui` `table` draws no edge after the last cell.
+- About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
+  the shared part.
+- Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
+- Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.

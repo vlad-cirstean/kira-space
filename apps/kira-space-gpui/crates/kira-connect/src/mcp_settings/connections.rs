@@ -2,7 +2,8 @@
 
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::muted;
+use kira_ui::controls::{CardVariant, InlineKind, card, hint, inline_state};
+use kira_ui::forms::field_legend;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -75,22 +76,22 @@ impl ConnectionsPane {
         } else {
             studio::SETTINGS_DB_MCP_MODES_STATUS
         };
-        let mut words = column(Space::S0)
+        let mut words = column(Space::S1)
             .child(text(conn.name.clone()))
-            .child(muted(t(cx, message, &modes)).min_w_0());
+            .child(hint(t(cx, message, &modes)).min_w_0());
         if let Some(review) = review_status(conn, cx) {
             let testid = format!("db-mcp-connection-review-{}", conn.id);
-            words = words.child(mark(testid, muted(review).min_w_0()));
+            words = words.child(mark(testid, hint(review).min_w_0()));
         }
         let first = conn.mcp_description.split('\n').next().unwrap_or_default();
         if !first.is_empty() {
-            words = words.child(muted(first.to_owned()).min_w_0());
+            words = words.child(hint(first.to_owned()).min_w_0());
         }
         if masked > 0 {
             let count = [("count", kira_i18n::Arg::Count(masked))];
             let testid = format!("db-mcp-connection-masked-{}", conn.id);
             let status = t(cx, studio::SETTINGS_DB_MCP_MASKED_STATUS, &count);
-            words = words.child(mark(testid, muted(status).min_w_0()));
+            words = words.child(mark(testid, hint(status).min_w_0()));
         }
         let (variant, status) = if conn.mcp_enabled {
             (BadgeVariant::Ok, studio::SETTINGS_DB_MCP_EXPOSED_STATUS)
@@ -129,22 +130,25 @@ impl Render for ConnectionsPane {
             .and_then(|q| q.state(cx).data.cloned())
             .unwrap_or_default();
         let records = self.connections.read(cx).records().to_vec();
-        let body = column(Space::S2)
+        let body = column(Space::S6)
             .min_w_0()
-            .child(text(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_LABEL, &[])))
-            .child(muted(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_DESCRIPTION, &[])).min_w_0())
-            .child(muted(t(cx, studio::SETTINGS_DB_MCP_DEFAULTS_HINT, &[])).min_w_0());
-        if records.is_empty() {
-            let empty = muted(t(cx, studio::SETTINGS_DB_MCP_EMPTY_EMPTY, &[])).min_w_0();
-            return body.child(mark("db-mcp-connections-empty", empty));
-        }
-        let rows = records.iter().map(|conn| {
-            let masked = counts.get(&conn.id).copied().unwrap_or_default();
-            self.record(conn, masked, cx)
-        });
-        body.child(mark(
-            "db-mcp-connections-list",
-            column(Space::S0).children(rows),
-        ))
+            .child(hint(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_DESCRIPTION, &[])).min_w_0())
+            .child(hint(t(cx, studio::SETTINGS_DB_MCP_DEFAULTS_HINT, &[])).min_w_0());
+        let body = if records.is_empty() {
+            let words = t(cx, studio::SETTINGS_DB_MCP_EMPTY_EMPTY, &[]);
+            let empty = inline_state(InlineKind::Empty)
+                .marked("db-mcp-connections-empty")
+                .child(text(words));
+            body.child(empty)
+        } else {
+            let rows = records.iter().map(|conn| {
+                let masked = counts.get(&conn.id).copied().unwrap_or_default();
+                self.record(conn, masked, cx)
+            });
+            let list = mark("db-mcp-connections-list", column(Space::S0).children(rows));
+            body.child(card(CardVariant::List).child(list))
+        };
+        let legend = field_legend(t(cx, studio::SETTINGS_DB_MCP_EXPOSED_LABEL, &[]));
+        column(Space::S0).min_w_0().child(legend).child(body)
     }
 }

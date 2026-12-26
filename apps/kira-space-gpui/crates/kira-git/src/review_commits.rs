@@ -3,7 +3,7 @@
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
-use kira_ui::controls::muted;
+use kira_ui::controls::{clipped, muted};
 use kira_ui::scale::REVIEW_HEAD_H;
 use kira_ui::scale::REVIEW_NOTE_H;
 use kira_ui::scale::Space;
@@ -496,7 +496,7 @@ impl ReviewView {
         let lines = v_flex()
             .flex_1()
             .min_w_0()
-            .child(div().truncate().child(text(subject.clone())))
+            .child(clipped(subject.clone()))
             .child(
                 muted(name)
                     .flex()

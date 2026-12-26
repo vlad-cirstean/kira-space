@@ -5,7 +5,7 @@ use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
-use crate::mark::text;
+use crate::mark::{Text, text};
 use crate::scale::{IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
 use crate::tokens::{Colour, colours, lengths};
@@ -13,6 +13,13 @@ use crate::tokens::{Colour, colours, lengths};
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
     muted_of(text(body.into()))
+}
+
+/// A sentence with its first `word`, a command or name, in the data font.
+pub fn text_with_data(body: impl Into<SharedString>, word: &str) -> Text {
+    let body = body.into();
+    let at = body.find(word);
+    text(body).data_ranges(at.map(|at| at..at + word.len()))
 }
 
 /// The muted name over a value or a choice that is no field.
@@ -198,13 +205,17 @@ pub fn clipped(body: impl Into<SharedString>) -> Div {
         .child(text(single_line(body.into())))
 }
 
+/// One line that the box around it clips, such as a cell that cuts at its own edge.
+pub fn unbroken(body: impl Into<SharedString>) -> Div {
+    div()
+        .whitespace_nowrap()
+        .child(text(single_line(body.into())))
+}
+
 /// One line cut at its box's edge with no ellipsis: the web's `truncate` on a flex box, whose text
 /// overflows as an anonymous item.
 pub fn cut(body: impl Into<SharedString>) -> Div {
-    div()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .child(text(single_line(body.into())))
+    unbroken(body).overflow_hidden()
 }
 
 /// [`clipped`] in a colour of its own.

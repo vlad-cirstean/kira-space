@@ -1390,11 +1390,17 @@ where
     let testid = testid.into();
     let label = label.into();
     let listed = listed.into();
+    let height = match size {
+        SelectSize::Kira => lengths::CONTROL_H,
+        SelectSize::KiraLg => lengths::CONTROL_H_LG,
+    };
     // The default chevron is larger than the web's picker icon.
     let select = framed(Select::new(state), TextSize::Md)
         .icon(IconName::ChevronDown)
-        .px(px(lengths::S_1))
-        .h_full()
+        .pl_0()
+        .pr(px(lengths::S_1))
+        // The select's own wrapper is as tall as its content, so a percent height sits on top.
+        .h(px(height - HAIRLINE - HAIRLINE))
         .appearance(false)
         .accessibility_label(label.clone())
         .disabled(disabled);

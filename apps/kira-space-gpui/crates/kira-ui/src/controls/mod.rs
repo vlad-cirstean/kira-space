@@ -36,8 +36,8 @@ pub use quiet::{
     clipped, clipped_inked, clipped_medium, cut, data_of, data_text, failure_words, field_help,
     glyph_line, glyph_line_sm, hint, hint_of, inked, inked_medium, inked_of, inked_semibold,
     medium_of, muted, muted_label, muted_label_noted, muted_of, muted_sm, muted_sm_of, muted_xs_of,
-    note, note_of, path_line, quoted, remark, sized, sized_of, status_letter, subtle, toned,
-    toned_icon, toned_of, ui_of,
+    note, note_of, path_line, quoted, remark, sized, sized_of, status_letter, subtle,
+    text_with_data, toned, toned_icon, toned_of, ui_of, unbroken,
 };
 pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};
