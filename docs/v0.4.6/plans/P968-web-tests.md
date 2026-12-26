@@ -118,12 +118,12 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port |
 | `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | port | selecting another cell keeps the editor state (no rebuild) |
 | `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port | Docker origin icons are codicons |
-| `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | port | control heights hold the reference sizes |
-| `studio/control-sizing.spec.ts`:262 | the SQL filter input renders the reference 1px focus ring (P122) | port | SQL filter input shows the 1px focus ring |
-| `studio/control-sizing.spec.ts`:277 | a stock Input renders the shared 1px focus ring, not the old halo (P122) | port | Input shows the 1px focus ring |
-| `studio/control-sizing.spec.ts`:287 | the InputGroup default box renders the shared 1px focus ring, not the old halo (P122) | port | InputGroup box shows the 1px focus ring |
-| `studio/control-sizing.spec.ts`:303 | a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122) | port | Button shows the 1px focus ring on keyboard focus |
-| `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | port | plain button shows the 1px focus ring |
+| `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
+| `studio/control-sizing.spec.ts`:262 | the SQL filter input renders the reference 1px focus ring (P122) | ported | the same test runs on GPUI |
+| `studio/control-sizing.spec.ts`:277 | a stock Input renders the shared 1px focus ring, not the old halo (P122) | ported | the same test runs on GPUI |
+| `studio/control-sizing.spec.ts`:287 | the InputGroup default box renders the shared 1px focus ring, not the old halo (P122) | ported | the same test runs on GPUI |
+| `studio/control-sizing.spec.ts`:303 | a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122) | ported | the same test runs on GPUI |
+| `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | port | HTTP request pane toggles are rounded |
 | `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port | row-density toggle group: connected outline, 4px outer corners |
