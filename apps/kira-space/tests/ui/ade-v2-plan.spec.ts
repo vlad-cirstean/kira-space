@@ -8,7 +8,6 @@ import {
   type UiPage,
   style as uiStyle,
   webEval,
-  webEvalAll,
 } from './fixtures';
 import {
   adeBoard,
@@ -24,6 +23,15 @@ import {
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+import {
+  dateGutters,
+  ellipsisLine,
+  expectHatch,
+  rowGap,
+  token,
+  tokenRgb,
+  webStyle,
+} from './support/twoDrivers';
 
 interface BoardFx {
   plan: {
@@ -123,22 +131,15 @@ test('a task archived today stays hidden until History opens, name first', async
   await expect(rows).toHaveCount(0);
 });
 
-test('weekend bands carry the hatched pattern; workdays do not', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('weekend bands carry the hatched pattern; workdays do not', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const weekend = page.locator('[data-testid="ade-day-band"][data-weekend]');
   expect(await weekend.count()).toBeGreaterThan(0);
-  const image = (band: ReturnType<UiPage['locator']>) =>
-    uiStyle(band.locator('[data-testid="ade-band-drop"]'), 'background-image');
-  expect(await image(weekend.first())).toContain('repeating-linear-gradient');
-  expect(await image(weekend.first())).toContain('rgb(50, 50, 55)');
-  expect(await image(bandOf(page, 0))).toBe('none');
-  const rowHeight = await webEval(page, () =>
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--kira-row-height'),
-    ),
-  );
+  const dropOf = (band: ReturnType<UiPage['locator']>) =>
+    band.locator('[data-testid="ade-band-drop"]');
+  await expectHatch(dropOf(weekend.first()), true);
+  await expectHatch(dropOf(bandOf(page, 0)), false);
+  const rowHeight = Number.parseFloat(token('--kira-row-height'));
   const emptyDrop = weekend
     .filter({ hasNot: page.locator('[data-task-id]') })
     .first()
@@ -241,19 +242,12 @@ test('a card shows its step, progress, span and title with the full text in its 
   );
 });
 
-test('a long card title is cut to one line with an ellipsis', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('a long card title is cut to one line with an ellipsis', async ({ relaunch }) => {
   const { window: page } = await openLongTitlePlan(relaunch);
   const title = card(page, 'T_push').locator('[data-testid="ade-card-title"]');
-  const inner = title.locator(':scope > :first-child');
-  const { width: scrollWidth, clientWidth } = await scroll(inner).read();
-  const line = {
-    textOverflow: await uiStyle(inner, 'text-overflow'),
-    whiteSpace: await uiStyle(inner, 'white-space'),
-    cut: scrollWidth > clientWidth,
-  };
-  expect(line).toEqual({ textOverflow: 'ellipsis', whiteSpace: 'nowrap', cut: true });
+  await title.scrollIntoViewIfNeeded();
+  await expect(title).toBeVisible();
+  expect(await ellipsisLine(title)).toEqual({ textOverflow: 'ellipsis', oneLine: true, cut: true });
 });
 
 test('the Plan shows 7 days; later work sits in Later with its date; no date control', async ({
@@ -507,9 +501,9 @@ test('the menu key on a day label opens its menu', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
 });
 
-test('a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch);
   const box = card(page, 'T_search');
   const style = {
@@ -534,17 +528,8 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
   expect([style.rightColor, style.bottomColor]).toEqual([style.topColor, style.topColor]);
   expect(style.topColor).toBe(style.leftColor);
   expect(style.topColor).toBe(bandOfTask('T_search').rest);
-  const [chrome, plan] = await Promise.all([
-    webEval(page, () => {
-      const span = document.createElement('span');
-      span.style.color = 'var(--kira-bg-chrome)';
-      document.body.appendChild(span);
-      const color = getComputedStyle(span).color;
-      span.remove();
-      return color;
-    }),
-    uiStyle(page.locator('[data-testid="ade-plan"]'), 'background-color'),
-  ]);
+  const plan = await uiStyle(page.locator('[data-testid="ade-plan"]'), 'background-color');
+  const chrome = tokenRgb('--kira-bg-chrome');
   expect(plan).toBe(chrome);
   expect(style.bg).toBe(plan);
   const head = await box.locator('[data-testid="ade-card-head"]').boundingBox();
@@ -590,10 +575,12 @@ test('the task open in the panel is marked on its card and spans; a branch row o
   await expect(span).toHaveAttribute('data-selected', 'true');
 });
 
-test('the open task is framed by its border colour alone, on cards and spans', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the open task is framed by its border colour alone, on cards and spans', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch);
+  // Every card on screen: GPUI paints no frame for one below the fold.
+  await page.setViewportSize({ width: 1440, height: 2400 });
   const fgColor = 'rgb(212, 212, 216)'; // --kira-fg
   const widthsOf = async (loc: ReturnType<typeof card>) => [
     await uiStyle(loc, 'border-top-width'),
@@ -604,7 +591,7 @@ test('the open task is framed by its border colour alone, on cards and spans', {
   const frame = async (loc: ReturnType<typeof card>) => ({
     widths: await widthsOf(loc),
     color: await uiStyle(loc, 'border-top-color'),
-    outline: await uiStyle(loc, 'outline-style'),
+    outline: await webStyle(loc, 'outline-style', 'none'),
   });
   const unselected = await frame(card(page, 'T_push'));
 
@@ -628,7 +615,7 @@ test('the open task is framed by its border colour alone, on cards and spans', {
   await expect(span).toHaveAttribute('data-selected', 'true');
   const spanFrame = {
     widths: await widthsOf(span),
-    outline: await uiStyle(span, 'outline-style'),
+    outline: await webStyle(span, 'outline-style', 'none'),
   };
   expect(spanFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
   expect(spanFrame.outline).toBe('none');
@@ -791,9 +778,56 @@ test('the branch tooltip shows the chip, the base and a compact list', async ({ 
   await expect(list).toHaveAttribute('data-density', 'compact');
 });
 
-test('the branch tooltip list rows sit 2px apart', { tag: '@web' }, async ({ relaunch }) => {
+test('the branch tooltip list rows sit 2px apart', async ({ relaunch }) => {
   const tip = await openBranchTip(relaunch);
-  await expect(tip.locator('[data-slot="key-value-list"]')).toHaveCSS('row-gap', '2px');
+  const list = tip.locator('[data-slot="key-value-list"]');
+  await expect(list).toBeVisible();
+  expect(await rowGap(list)).toBe('2px');
+});
+
+test('pressing a card shows no ring; keyboard focus rings @desktop', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  const task = page.locator('[data-testid="ade-task"]').first();
+  const cardEl = task.locator('[data-testid="ade-card"]');
+  const head = task.locator('[data-testid="ade-card-head"]');
+  const focusColor = tokenRgb('--kira-focus');
+  const edges = async (el: UiLocator) => [
+    await uiStyle(el, 'border-top-width'),
+    await uiStyle(el, 'border-top-color'),
+  ];
+  await head.click();
+  const before = await edges(cardEl);
+  expect(before[0]).toBe('1px');
+  for (const target of [
+    head,
+    task.locator('[data-testid="ade-card-title"]'),
+    task.locator('[data-testid="ade-branch-row"]').first(),
+  ]) {
+    await target.hover();
+    await page.mouse.down();
+    expect(await edges(head)).not.toContain(focusColor);
+    expect(await edges(cardEl)).toEqual(before);
+    await page.mouse.up();
+    expect(await edges(head)).not.toContain(focusColor);
+  }
+  await page.keyboard.press('Tab');
+  await head.focus();
+  await expect(head).toBeFocused();
+  await expect(head).toHaveCSS('border-top-color', focusColor);
+  await expect(head).toHaveCSS('border-top-width', '1px');
+});
+
+test('plan card colour is on the edge, head band, status, problems and repo chip only @desktop', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  const tags = page.locator('[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])');
+  await expect(tags.first()).toBeVisible();
+  for (const tag of await tags.all()) {
+    await expect(tag).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  const repo = page.locator('[data-testid="ade-branch-repo"]').first();
+  await expect(repo).toHaveCSS('color', tokenRgb('--kira-fg'));
 });
 
 function boardWithStates(phase: 'before' | 'after'): BoardFx {
@@ -872,7 +906,7 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   expect(lum(todayRule)).toBeGreaterThan(lum(otherRule));
 });
 
-test("a day's left bar has rounded ends", { tag: '@web' }, async ({ relaunch }) => {
+test("a day's left bar has rounded ends", async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 2400 });
   const bars = page.locator('[data-testid="ade-day-bar"]');
@@ -927,17 +961,9 @@ test("each day has a left bar from its heading to its last row; today's is wider
   for (const d of info) expect(d.bg).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('no element draws a date gutter', { tag: '@web' }, async ({ relaunch }) => {
+test('no element draws a date gutter', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  // One read: a style read per node outlasts the test timeout.
-  const gutters = await webEvalAll(
-    page.locator('[data-testid="ade-plan"] *'),
-    (els) =>
-      els.filter((e) => {
-        const cs = getComputedStyle(e);
-        return cs.width === '60px' && cs.borderRightWidth === '2px';
-      }).length,
-  );
+  const gutters = await dateGutters(page.locator('[data-testid="ade-plan"]'));
   expect(gutters).toBe(0);
 });
 

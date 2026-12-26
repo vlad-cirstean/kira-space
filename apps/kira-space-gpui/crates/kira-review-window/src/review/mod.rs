@@ -14,7 +14,7 @@ mod working;
 
 use gpui_component::v_flex;
 use kira_review::review::{WindowReview, clear_window_review, set_window_review};
-use kira_ui::controls::{Tone, clipped_tip, failure_words, toned_of};
+use kira_ui::controls::{clipped_tip, failure_words, failure_words_of};
 use kira_ui::scale::HEADER_PICKER_MAX_W;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::rc::Rc;
@@ -58,7 +58,7 @@ fn error_line(error: &str) -> Div {
 
 /// [`error_line`] that offers the whole message on hover while cut.
 fn tipped_error_line(id: &'static str, error: &str) -> Div {
-    toned_of(Tone::Error, clipped_tip(id, error.to_owned()))
+    failure_words_of(clipped_tip(id, error.to_owned()))
         .text_scale(TextSize::Sm)
         .max_w(px(HEADER_PICKER_MAX_W))
         .min_w_0()

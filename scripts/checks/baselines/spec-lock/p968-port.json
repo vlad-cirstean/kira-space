@@ -1,0 +1,84 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-last-said-layout.spec.ts",
+      "old": "a4f5a1d431dbeab1eacb51498fde26c6c8b5f344",
+      "new": "fd4f131d4e94e0abaa9700c48692adbee6f74c59",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-file.spec.ts",
+      "old": "08bd035e6ebff91ada299abc0b0455dca7de0eae",
+      "new": "8e701b318a77e4c8b1e0d0d0d9f22156e5671660",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-form.spec.ts",
+      "old": "4cd7e535aee042694f53d98ad02cf37fb56d200f",
+      "new": "005122c592ba4f3ccd2f45e441ce8c8075989a24",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "7dd36d7a968a7775ed148cbf7e79043169d0c111",
+      "new": "9a20e19590688dacdefeb9d8376dd293da191490",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "08db6ebc1d89908881f124d9abdcd66e94035ad3",
+      "new": "cba0b97b9c65b040a0ce48a8760197149264e4cd",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "b19cea3817ec60a35cdea7288420550e85cb2857",
+      "new": "683af6af783a51f6a65cdc711d048412384c8dad",
+      "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "d9c4c71c0fa6336933a0e1424f5db2ef14539c2f",
+      "new": "98df6c05275f5866dabcd6a798a5955398b99f3a",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "1c54e639b0c73aca269016080b80d9b2c6a9fb0c",
+      "new": "83b67504e38acdea1917c1cc7ea0d6a71718f47f",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": null,
+      "new": "5e192205c46402472e73200400177a0312a6a26e",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "683af6af783a51f6a65cdc711d048412384c8dad",
+      "new": "06b981991400f768b2a7e2e57b29885f0b91fca6",
+      "reason": "focus ring tests run on GPUI: the ring is the box's own 1px border there; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "5e192205c46402472e73200400177a0312a6a26e",
+      "new": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
+      "reason": "focus ring tests run on GPUI: the ring is the box's own 1px border there; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "06b981991400f768b2a7e2e57b29885f0b91fca6",
+      "new": "2e7cf074be7d1c8f0cb8a1dd6c37fb66fc9aae51",
+      "reason": "toggle radius and type scale tests run on GPUI; toggles are pressed so GPUI paints their box; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
+      "new": "c10b30282545e131ae1442d45cadaf5d873bb3fe",
+      "reason": "toggle radius and type scale tests run on GPUI; toggles are pressed so GPUI paints their box; web assertions unchanged"
+    }
+  ],
+  "webOnlyDropped": 22,
+  "desktopAdded": 2
+}

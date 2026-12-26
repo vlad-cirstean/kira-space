@@ -40,7 +40,7 @@ use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::repocfg::{FileArgs, FileView, FormArgs, SaveArgs};
 
 use crate::automations::{Boxes, observe_scripts};
-use crate::config_pane::{self, ConfigPane};
+use kira_editor::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(150);
 
@@ -154,7 +154,7 @@ impl RepoFile {
         }
     }
 
-    config_pane::stored_view!(FileView);
+    kira_editor::stored_view!(FileView);
 
     /// Takes a read file in while the draft is untouched.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -335,7 +335,7 @@ impl RepoFile {
 }
 
 impl ConfigPane for RepoFile {
-    config_pane::pane_parts!();
+    kira_editor::pane_parts!();
 
     fn show_yaml(&mut self, cx: &mut Context<Self>) {
         self.show_tab(Tab::Yaml, cx);
@@ -412,13 +412,7 @@ impl Render for RepoFile {
         }
         let copy = error_alert("repo-file-copy-shared-error", self.copy.error());
         out.extend(copy.into_iter().map(gpui::IntoElement::into_any_element));
-        let error = self.draft.save_error().map(str::to_owned);
-        out.extend(config_pane::save_failure(
-            "repo-file",
-            error.or_else(|| self.error.clone()),
-            self.draft.conflict(),
-            cx,
-        ));
+        out.extend(config_pane::failure(self, "repo-file", cx));
         mark(
             "repo-file",
             column(Space::S5).max_w(px(FORM_MAX_W)).children(out),

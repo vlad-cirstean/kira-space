@@ -1,8 +1,8 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
-import { connectFirst } from '../../ui/studio/support/connect';
-import { expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
-import type { ControlSnapshot } from '../support/types';
-import { controlSnapshots, portSnapshots } from './sqs.fixture';
+import { controlSnapshots, portSnapshots } from '../../../ipc/sqs/sqs.fixture';
+import type { ControlSnapshot } from '../../../ipc/support/types';
+import { expect, studioTest as test } from '../../fixtures';
+import { connectFirst } from '../support/connect';
+import { expandRow, findRow, openRowMenu } from '../support/tree';
 
 interface TreeNodeLike {
   name: string;
@@ -39,7 +39,7 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   const drainRow = await findRow(page, DRAIN_QUEUE_PATH);
   await expect(drainRow).toBeVisible();
   await expect(drainRow).toHaveAttribute('data-kind', 'queue');
-  await expect(drainRow.locator('[data-testid="tree-twisty"]')).toHaveClass(/invisible/);
+  await expect(drainRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
   const emptyQueueRow = await findRow(page, EMPTY_QUEUE_PATH);
   await expect(emptyQueueRow).toBeVisible();
   const ordersQueueRow = await findRow(page, ORDERS_QUEUE_PATH);
@@ -53,7 +53,7 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(view.locator('[data-testid="stream-poll-warning"]')).toContainText(
     'consumes messages',
   );
-  await expect(view.locator('.no-rows')).toContainText('Poll to fetch messages');
+  await expect(view.locator('[data-testid="stream-list"]')).toContainText('Poll to fetch messages');
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(0);
 
   await expect(view.locator('[data-testid="stream-refresh"]')).toBeDisabled();

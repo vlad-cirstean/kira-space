@@ -8,7 +8,7 @@ use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
-use kira_core::work::blame::{BlameLine, UNCOMMITTED_SHA, clamp_subject};
+use kira_core::work::blame::{self, BlameLine, UNCOMMITTED_SHA, clamp_subject};
 use kira_git_state::client::{GitWindow, RepoHold};
 use kira_git_state::on_repo_changed;
 use kira_i18n::messages::catalog::{common, space};
@@ -104,13 +104,7 @@ pub(crate) fn byline(translator: &Translator, shown: &BlameLine, cx: &App) -> Op
     else {
         return annotation(translator, shown, cx);
     };
-    let now = Clock::now(cx).as_millisecond();
-    let age = format::age_compact(translator, *author_time_seconds, now);
-    Some(t(
-        cx,
-        common::COMMA_PAIR_LABEL,
-        &[("first", author.as_str().into()), ("second", age.into())],
-    ))
+    Some(blame::byline(translator, author, *author_time_seconds, cx))
 }
 
 /// `<author>, <age> · <subject>`.

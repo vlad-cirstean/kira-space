@@ -2,7 +2,6 @@
 
 use gpui::{App, AppContext as _, Context, Entity, Window};
 use kira_core::view::dialog_host::{DialogHost, DialogView};
-use kira_core::view::toasts::toast_error;
 
 use super::dialogs::Dialogs;
 use super::flow::Win;
@@ -15,12 +14,7 @@ pub(crate) trait Slot: DialogView + Sized + 'static {
     fn build(key: Self::Key, win: &Win, window: &mut Window, cx: &mut Context<Self>) -> Self;
 }
 
-/// Reports a failure whose dialog is gone.
-pub(crate) fn lost(message: String, cx: &mut App) {
-    if let Some(window) = cx.active_window() {
-        toast_error(window.window_id(), message, cx);
-    }
-}
+pub(crate) use kira_core::view::toasts::toast_lost as lost;
 
 /// Empties `V`'s slot, which closes the dialog.
 pub(crate) fn close<V: Slot>(dialogs: &Entity<Dialogs>, cx: &mut App) {

@@ -210,6 +210,7 @@ pub struct Field {
     errors_testid: Option<SharedString>,
     orientation: Orientation,
     narrow: bool,
+    label_column: Option<f32>,
     changed: Option<SharedString>,
     key: Option<SharedString>,
     action: Option<AnyElement>,
@@ -229,6 +230,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         errors_testid: None,
         orientation: Orientation::Vertical,
         narrow: false,
+        label_column: None,
         changed: None,
         key: None,
         action: None,
@@ -264,6 +266,13 @@ impl Field {
     #[must_use]
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// The label beside the control in a column this wide, for rows that line up as a grid.
+    #[must_use]
+    pub fn label_column(mut self, width: f32) -> Self {
+        self.label_column = Some(width);
         self
     }
 
@@ -397,13 +406,21 @@ impl RenderOnce for Field {
             .children(self.children)
             .children(description)
             .children(errors);
-        let side_by_side = match self.orientation {
-            Orientation::Vertical => false,
-            Orientation::Horizontal => true,
-            Orientation::Responsive => !self.narrow,
-        };
+        let column = self.label_column;
+        let side_by_side = column.is_some()
+            || match self.orientation {
+                Orientation::Vertical => false,
+                Orientation::Horizontal => true,
+                Orientation::Responsive => !self.narrow,
+            };
         let el = div().flex().text_scale(TextSize::Md);
-        let el = if side_by_side {
+        let el = if let Some(width) = column {
+            el.items_center().gap(px(lengths::S_3)).children(
+                label.map(|label| {
+                    slot_label(label.w(px(width)).flex_none().overflow_hidden(), data)
+                }),
+            )
+        } else if side_by_side {
             let el = el.gap(px(if self.orientation == Orientation::Horizontal {
                 lengths::S_3
             } else {

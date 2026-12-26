@@ -6,6 +6,7 @@ mod tests;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kira_core::percent::decode_strict;
 use kira_core::text::base_name as path_base_name;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -559,22 +560,7 @@ fn key_value(piece: &str) -> Option<(&str, &str)> {
 /// `decodeURIComponent` after `+` as a space, so a re-send does not encode twice. A malformed
 /// escape or bytes that are not UTF-8 keep the text as it was.
 fn decode_query(text: &str) -> String {
-    fn strict(text: &str) -> Option<String> {
-        let mut bytes = text.bytes();
-        let mut out = Vec::with_capacity(text.len());
-        while let Some(byte) = bytes.next() {
-            out.push(match byte {
-                b'+' => b' ',
-                b'%' => {
-                    let mut digit = || char::from(bytes.next()?).to_digit(16);
-                    (digit()? * 16 + digit()?) as u8
-                }
-                other => other,
-            });
-        }
-        String::from_utf8(out).ok()
-    }
-    strict(text).unwrap_or_else(|| text.to_owned())
+    decode_strict(&text.replace('+', " ")).unwrap_or_else(|| text.to_owned())
 }
 
 /// `-d` pieces are wire-ready, so `&` separates fields; a `--data-urlencode` value is literal.

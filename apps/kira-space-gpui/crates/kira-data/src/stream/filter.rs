@@ -355,13 +355,12 @@ impl StreamView {
         let (at, list) = self.filter_row.partitions.as_ref()?;
         let view = cx.entity();
         let close = view.clone();
-        let mut popover =
-            point_popover("stream-filter-partition-menu", *at).on_close(move |_, cx| {
-                close.update(cx, |view, cx| {
-                    view.filter_row.partitions = None;
-                    cx.notify();
-                });
+        let mut popover = point_popover("stream-partition-menu", *at).on_close(move |_, cx| {
+            close.update(cx, |view, cx| {
+                view.filter_row.partitions = None;
+                cx.notify();
             });
+        });
         match list {
             None => {
                 let state = query_state(QueryVariant::Inline, QueryState::Loading, cx);

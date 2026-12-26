@@ -301,6 +301,9 @@
       "github.com/go-sql-driver/mysql": {
         "reviewed": "baseline"
       },
+      "github.com/godbus/dbus/v5": {
+        "reviewed": "2026-12-26"
+      },
       "github.com/google/flatbuffers": {
         "reviewed": "baseline"
       },
@@ -333,9 +336,6 @@
       },
       "github.com/kirathecat/kira-studio": {
         "reviewed": "baseline"
-      },
-      "github.com/leaanthony/dmg": {
-        "reviewed": "2026-12-24"
       },
       "github.com/matoous/go-nanoid/v2": {
         "reviewed": "baseline"

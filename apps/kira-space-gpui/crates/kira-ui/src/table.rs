@@ -136,6 +136,7 @@ pub struct Cell {
     ink: Option<Colour>,
     measured: Vec<(SharedString, Pixels)>,
     attrs: Vec<(&'static str, SharedString)>,
+    named: Option<(Role, SharedString)>,
     ground: Option<Hsla>,
     line: Option<Pixels>,
     press: Option<(FocusHandle, Press)>,
@@ -152,6 +153,7 @@ impl Cell {
             ink: None,
             measured: Vec::new(),
             attrs: Vec::new(),
+            named: None,
             ground: None,
             line: None,
             press: None,
@@ -217,6 +219,13 @@ impl Cell {
     #[must_use]
     pub fn attr(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
         self.attrs.push((name, value.into()));
+        self
+    }
+
+    /// The role and accessible name of the cell's mark.
+    #[must_use]
+    pub fn role(mut self, role: Role, label: impl Into<SharedString>) -> Self {
+        self.named = Some((role, label.into()));
         self
     }
 
@@ -857,11 +866,16 @@ fn cell_element(cell: Cell, column: Slot) -> AnyElement {
         Some((focus, press)) => {
             let base = pressable(testid.clone(), &focus, false, Some(press)).focus_ring();
             let el = dress(base, look).child(content);
-            cell_mark(mark(testid, el).focus(&focus), cell.attrs, data_font)
+            cell_mark(
+                mark(testid, el).focus(&focus),
+                cell.attrs,
+                cell.named,
+                data_font,
+            )
         }
         None => {
             let el = dress(div(), look).child(content);
-            cell_mark(mark(testid, el), cell.attrs, data_font)
+            cell_mark(mark(testid, el), cell.attrs, cell.named, data_font)
         }
     }
 }
@@ -895,8 +909,12 @@ fn dress<E: Styled + InteractiveElement + FluentBuilder>(base: E, look: CellLook
 fn cell_mark<E: IntoElement + InteractiveElement>(
     mut marked: Mark<E>,
     attrs: Vec<(&'static str, SharedString)>,
+    named: Option<(Role, SharedString)>,
     data_font: bool,
 ) -> AnyElement {
+    if let Some((role, label)) = named {
+        marked = marked.role(role, label);
+    }
     for (name, value) in attrs {
         marked = marked.data(name, value);
     }

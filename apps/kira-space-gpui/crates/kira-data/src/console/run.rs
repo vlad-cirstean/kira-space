@@ -4,14 +4,13 @@
 use std::rc::Rc;
 
 use crate::doc_list::{self, Doc};
-use gpui::{App, Task};
-use kira_studio::engine::{self, EngineError};
-use kira_studio::frame::{self, Frame, Payload, Transaction};
+use kira_studio::data::Executed;
+use kira_studio::engine::EngineError;
+use kira_studio::frame::Transaction;
 use kira_studio::page::{DocumentPage, KeyValuePage, Page, TabularPage};
 use kira_studio::sql::{LexOptions, RunOutcome, SqlDialect, split_statements, statement_at_cursor};
 use kira_studio::view_op::{Failed, PagedState, Status};
 use kira_wire::queryplan;
-use serde_json::json;
 
 /// A parsed `EXPLAIN` of one statement, under the threshold its verdict used.
 pub struct PlanResult {
@@ -93,51 +92,6 @@ pub fn run_all(text: &str, kind: &str) -> Vec<String> {
         .into_iter()
         .map(|s| s.text)
         .collect()
-}
-
-/// What an `execute` answers.
-pub struct Executed {
-    pub pages: Vec<Page>,
-    pub transaction: Option<Transaction>,
-}
-
-/// Runs `statements` as one operation: the adapter is all or nothing.
-pub fn execute(
-    op_id: &str,
-    tab_id: &str,
-    connection_id: &str,
-    path: &str,
-    statements: &[String],
-    cx: &mut App,
-) -> Task<Result<Executed, EngineError>> {
-    fn broken(message: impl Into<String>) -> EngineError {
-        EngineError {
-            code: String::new(),
-            message: message.into(),
-            details: None,
-        }
-    }
-    let Some(engine) = engine::engine(cx) else {
-        return Task::ready(Err(broken("the engine stream is not available")));
-    };
-    let payload = json!({
-        "opId": op_id,
-        "tabId": tab_id,
-        "connectionId": connection_id,
-        "path": path,
-        "statements": statements,
-    });
-    let reply = engine.request("data:execute", payload, cx);
-    cx.spawn(async move |_| {
-        let bytes = reply.await?;
-        match frame::decode(&bytes).map_err(|error| broken(error.to_string()))? {
-            Frame::Response { result, .. } => match result? {
-                Payload::Execute { pages, transaction } => Ok(Executed { pages, transaction }),
-                _ => Err(broken("data:execute: unexpected reply")),
-            },
-            Frame::Event { .. } => Err(broken("data:execute: answered by an event")),
-        }
-    })
 }
 
 /// What a run tells the transaction tracker: the server's own state wins over the statements.

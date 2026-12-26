@@ -28,7 +28,7 @@ use kira_core::timer::Interval;
 use kira_core::view::confirm::ask;
 use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{
-    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
+    DialogHost, DialogView, discard_and_close, framed, submit_footer_without_chip, submits,
 };
 use kira_core::view::overlays::open_menu;
 use kira_i18n::format::join_sentences;
@@ -659,18 +659,20 @@ impl Render for EditDialog {
             .on_press(move |_, cx| {
                 announce::copy(example.clone(), copied.clone(), cx);
             });
-        let this = cx.weak_entity();
-        let save = primary_button(
-            "host-edit-save",
-            label(common::ACTION_SAVE_LABEL),
-            confirm::Tone::Primary,
-        )
-        .disabled(!ready)
-        .on_press(move |window, cx| {
-            this.update(cx, |this, cx| this.save(window, cx)).ok();
-        });
         // The link stands at the footer's start.
-        let view = view.footer(div().mr_auto().child(copy)).footer(save);
+        let view = view.footer(div().mr_auto().child(copy));
+        let view = submit_footer_without_chip(
+            view,
+            (
+                "host-edit-save",
+                label(common::ACTION_SAVE_LABEL),
+                confirm::Tone::Primary,
+            ),
+            ready,
+            false,
+            Self::save,
+            cx,
+        );
         submits(view, Self::save, cx)
     }
 }

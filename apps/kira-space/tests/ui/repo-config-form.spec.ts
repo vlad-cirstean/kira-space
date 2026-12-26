@@ -59,7 +59,7 @@ test('contract: a form edit lands in the YAML tab with its comments', async ({ r
   expect(form('rename').text).toContain('# shown in the board');
 });
 
-test('the YAML tab stays highlighted after a form edit', { tag: '@web' }, async ({ relaunch }) => {
+test('the YAML tab stays highlighted after a form edit', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, [formCall('rename')]);
   await page.locator(t('repo-nick')).fill('Web app');
   await page.locator(t('repo-file-tab-yaml')).click();

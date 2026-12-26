@@ -1,10 +1,16 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, type Relaunch, studioTest as test } from '../../ui/fixtures';
-import { connectFirst } from '../../ui/studio/support/connect';
-import { acceptConfirm } from '../../ui/studio/support/dialogs';
-import { expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
-import type { ControlSnapshot } from '../support/types';
-import { controlSnapshots, portSnapshots } from './redis.fixture';
+import { controlSnapshots, portSnapshots } from '../../../ipc/redis/redis.fixture';
+import type { ControlSnapshot } from '../../../ipc/support/types';
+import {
+  expect,
+  part,
+  type Relaunch,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../../fixtures';
+import { connectFirst } from '../support/connect';
+import { acceptConfirm } from '../support/dialogs';
+import { expandRow, findRow, openRowMenu } from '../support/tree';
 
 // The redis split's frontend half: real Vue and bridge, both wire protocols mocked.
 
@@ -35,14 +41,14 @@ const LIST_KEY_PATH = nodePathByName('queue:jobs');
 const SESSION_NS_PATH = nodePathByName('session');
 const DB1_OTHER_NS_PATH = nodePathByName('other-db');
 
-async function setup(relaunch: Relaunch): Promise<Page> {
+async function setup(relaunch: Relaunch): Promise<UiPage> {
   const { window } = await relaunch({ control: controlSnapshots, stream: portSnapshots });
 
   await connectFirst(window);
   return window;
 }
 
-async function openLeaf(row: Locator): Promise<void> {
+async function openLeaf(row: UiLocator): Promise<void> {
   await row.click({ button: 'right' });
   await row.page().click('[data-testid="menu-item-open"]');
 }
@@ -56,10 +62,10 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expandRow(page, '');
   const db0Row = await findRow(page, DB0_PATH);
   await expect(db0Row).toHaveAttribute('data-kind', 'database');
-  await expect(db0Row.locator('[data-testid="tree-twisty"]')).toHaveClass(/invisible/);
+  await expect(db0Row.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
   const db1Row = await findRow(page, DB1_PATH);
   await expect(db1Row).toBeVisible();
-  await expect(db1Row.locator('[data-testid="tree-twisty"]')).toHaveClass(/invisible/);
+  await expect(db1Row.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
 
   const browseView = page.locator('[data-testid="browse-view"]');
 
@@ -178,7 +184,7 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');
   await expect(consoleView).toBeVisible();
-  await consoleView.locator('.view-lines').click();
+  await consoleView.locator(part('editor-lines')).click();
   await page.keyboard.type('DBSIZE');
   await page.click('[data-testid="console-run-statement"]');
   const consoleResult = consoleView.locator('[data-testid="console-result-grid"]');

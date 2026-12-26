@@ -44,7 +44,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('the file text is highlighted as YAML', { tag: '@web' }, async ({ relaunch }) => {
+test('the file text is highlighted as YAML', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, [
     { channel: IPC.repoConfigFile, response: saved() },
   ]);

@@ -5,8 +5,6 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::body_box;
-use kira_ui::layout::column;
-use kira_ui::scale::Space;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
@@ -24,7 +22,7 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::form_textarea;
+use kira_ui::forms::{field, form_textarea};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
@@ -289,7 +287,7 @@ impl RunDialog {
     }
 
     fn prompt(&mut self, preview: &Preview, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut block = column(Space::S1).child(text(t(cx, common::PROMPT_LABEL, &[])));
+        let mut block = field(t(cx, common::PROMPT_LABEL, &[]));
         block = match &self.one_off {
             None => {
                 let mut words = h_flex().items_stretch().flex_wrap();

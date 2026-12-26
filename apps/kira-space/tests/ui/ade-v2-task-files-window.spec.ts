@@ -19,6 +19,8 @@ import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 // A task's Files window opened from the task panel header icon, and its boot state. Backend half:
 // adeflow TestTaskFilesWindow.
 
+const CONTROL_H = 22;
+
 test('contract: the header icon opens the task Files window once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskOpenFilesWindow, response: true },
@@ -37,9 +39,13 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   // The labelled toolbar buttons share one component, variant and size.
   const review = page.locator(t('ade-panel-review'));
   for (const name of ['data-slot', 'data-variant', 'data-size']) {
-    expect(await review.getAttribute(name)).toBe(await icon.getAttribute(name));
+    const value = await icon.getAttribute(name);
+    expect(value).toBeTruthy();
+    expect(await review.getAttribute(name)).toBe(value);
   }
-  expect((await review.boundingBox())?.height).toBe((await icon.boundingBox())?.height);
+  for (const button of [review, icon]) {
+    expect((await button.boundingBox())?.height).toBeCloseTo(CONTROL_H, 0);
+  }
   await expect(review).toHaveText('Review code');
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);

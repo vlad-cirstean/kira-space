@@ -1292,6 +1292,56 @@ What changed: `repoCandidates` reads `porcelain.BranchListFormat` through `RepoE
 cache, dropped with the refs snapshot) and finds main in the same list (`MainRefFromList`), instead of
 `BranchInventory`, a worktree-list spawn and a refs snapshot per call.
 
+### 2.22 Web UI numbers kept for comparison with `kira-bench` (P968)
+
+Last run of `tests/perf` against the web UI: Linux sandbox, shared with other work, headless WebKit
+(heap specs: Chromium), one spec at a time under `scripts/build-gate.sh batch`. Probes assert
+nothing; compare orders of magnitude, not single ms. Not run to the end: `heap-ram` (stopped; its
+numbers are in §2.15 and §2.17), `studio/parse-callers` (fails at its first case:
+`http-request-view` never shows), and two `heap-tabs` cases (10 min timeout).
+
+| Flick scroll spec | fps | frame p50 ms | p95 ms | max ms | peak RSS MB |
+|---|---|---|---|---|---|
+| `grid-scroll` (10000 rows) | 61-62 | 16 | 17-18 | 22-57 | 609-634 |
+| `console-grid-scroll` (10000 x 12, rows visible 380 ms after run) | 60-62 | 16 | 17-25 | 17-42 | 705-723 |
+| `documents-flick` (documents) | 52-62 | 16 | 17-37 | 21-65 | 698-758 |
+| `docker-scroll` (28 rows mounted) | 54-62 | 16-17 | 17-29 | 17-46 | 532-567 |
+| `graph-scroll` (10000 commits, first rows 1199 ms) | 47-55 | 17-21 | 32-41 | 42-76 | 580-600 |
+| `tree-scroll` (5000 children, expand 284 ms) | 39-57 | 16-20 | 24-51 | 44-112 | 616-643 |
+
+| Spec | Numbers |
+|---|---|
+| `grid-axis-scroll` | ms per scroll event, p50 / p95: horizontal 2 / 7, vertical 13 / 23, diagonal 7 / 14; 765 cells mounted |
+| `documents-scroll` ladder (5000 docs) | 28.3 fps, frame p50 33 ms, p95 49 ms, max 60 ms |
+| `documents-scroll` flick (5000 docs) | 29.6 fps, frame p50 33 ms, p95 45 ms, max 49 ms |
+| `http-response` json 2.4 MB | first text 310 ms, shown 968 ms, longest block 199 ms, peak RSS +416.1 MB |
+| `http-response` json 5 MB | first text 531 ms, shown 1213 ms, longest block 215 ms, peak RSS +478.1 MB |
+| `http-response` json 12 MB | first text 1141 ms, shown 1820 ms, longest block 232 ms, peak RSS +652.3 MB |
+| `http-response` text-80col 2.4 MB | first text 131 ms, shown 757 ms, longest block 207 ms, peak RSS +230.4 MB |
+| `http-response` text-80col 5 MB | first text 184 ms, shown 801 ms, longest block 210 ms, peak RSS +270.7 MB |
+| `http-response` text-80col 12 MB | first text 340 ms, shown 934 ms, longest block 223 ms, peak RSS +346.8 MB |
+| `http-response` text-short-lines 2.4 MB | first text 143 ms, shown 810 ms, longest block 211 ms, peak RSS +329.3 MB |
+| `http-response` text-short-lines 5 MB | first text 202 ms, shown 829 ms, longest block 210 ms, peak RSS +397.4 MB |
+| `http-response` text-short-lines 12 MB | first text 406 ms, shown 1014 ms, longest block 268 ms, peak RSS +435 MB |
+| `http-response` text-1line 2.4 MB | first text 147 ms, shown 667 ms, longest block 187 ms, peak RSS +211.1 MB |
+| `http-response` text-1line 5 MB | first text 205 ms, shown 753 ms, longest block 197 ms, peak RSS +249.4 MB |
+| `http-response` text-1line 12 MB | first text 394 ms, shown 936 ms, longest block 202 ms, peak RSS +271.8 MB |
+| `http-response-body` json 2.4 MB | text visible 1227 ms, longest stall 249 ms |
+| `tree-lists` ADE files, 5000 | expand 139 ms, settled 172 ms, 40 rows mounted |
+| `tree-lists` ADE files, 50000 | expand 244 ms, settled 271 ms, 40 rows mounted |
+| `review-window` 3000 files | boot 1124 ms, file open 369-955 ms, mark 160-287 ms |
+| `heap-ade-push` 20 tasks | title shown 33.7 ms, settled 52.5 ms, main thread 30.6 ms per push (medians) |
+| `heap-ade-push` 200 tasks | title shown 42.2 ms, settled 62.9 ms, main thread 40.6 ms per push (medians) |
+| `heap-startup` (9 reloads) | DOMContentLoaded 136.4 ms, first paint 264.0 ms, shell 249.5 ms, first card 434.6 ms, scripts 3114.8 KB |
+| `ade-calls` bound calls | boardOpen(plan, from launch) 55, taskOpen T_alerts 5, panelTab activity 3 |
+| `heap-tabs` repo-graph, repo-file, diff | heap MB on open: +0.2, +14.3, +0.6; after close +15.5 over baseline |
+| `heap-tabs` data-grid, definition, console | heap MB on open: +10.7, +0.4, +3.3; after close +15.8 over baseline |
+| `heap-tabs` document | heap MB on open: +10.8; after close +11.0 over baseline |
+| `heap-tabs` browse, keyvalue | heap MB on open: +1.1, +8.9; after close +7.3 over baseline |
+| `heap-tabs` stream | heap MB on open: +1.6; after close +2.9 over baseline |
+| `heap-tabs` grpc-request, http-request | heap MB on open: +0.1, +0.8 |
+| `heap-tabs` local-file | heap MB on open: +0.0; after close +0.6 over baseline |
+
 ## 3. Manual procedures (macOS, packaged build)
 
 Not yet run — no macOS hardware here. Run these once on macOS 26+ arm64 and record the results
@@ -1299,8 +1349,8 @@ here. **Rewritten for the Wails/Go bundle at P57 M8**: the steps below are a
 re-pointed procedure, not a re-measurement — nothing in this section has been executed on real
 hardware since the migration, and no number in this file changed as a result of the rewrite.
 
-**The bundle these procedures run against.** `bun run package` (`cd apps/kira-space && wails3 task
-darwin:package:dmg`, then `scripts/sign-bundle.sh`; see `docs/PACKAGING.md`) produces both
+**The bundle these procedures run against.** `bun run package` (`scripts/package-app.sh`; see
+`docs/PACKAGING.md`, the GPUI bundle, not the Wails one these notes describe) produces both
 **`apps/kira-space/bin/Kira Space.app`** and, around it, **`Kira Space.dmg`** — the shipped
 artifact as of P10. electron-builder's `dist/mac-arm64/` output, its `app.asar` and its
 `out/main/` entry points no longer exist. As of P58f M10 there's also no `Contents/MacOS/runtime/`

@@ -14,6 +14,7 @@ use kira_query::query::Query;
 use kira_ui::controls::BadgeVariant;
 use kira_wire::bridge::SCRIPT_RUNS_SERVICE_LIST;
 use kira_wire::channels::SCRIPT_RUNS_CHANGED;
+use kira_wire::runoutcome::Outcome;
 use kira_wire::scriptruns::{ListArgs, Run, Trigger};
 
 use crate::clock::Clock;
@@ -197,6 +198,38 @@ pub fn run_trigger_words(run: &Run, cx: &App) -> String {
 }
 
 /// Plain-text report to paste to an agent. `tail` is the live terminal's; the stored output tail
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutcomeLine {
+    Summary,
+    Cost,
+    Denied,
+    ExitCode,
+}
+
+/// The lines a view shows of how a run ended, each only where the run reported it.
+pub fn outcome_lines(out: &Outcome, cx: &App) -> Vec<(OutcomeLine, String)> {
+    let mut lines = Vec::new();
+    if !out.summary.is_empty() {
+        lines.push((OutcomeLine::Summary, out.summary.clone()));
+    }
+    if let Some(usd) = out.cost_usd {
+        let cost = format::currency(Clock::locale(cx), usd);
+        let line = t(cx, common::COST_LABEL, &[("value", cost.into())]);
+        lines.push((OutcomeLine::Cost, line));
+    }
+    if !out.permission_denials.is_empty() {
+        let tools = [("tools", out.permission_denials.join(", ").into())];
+        let line = t(cx, automations::RUN_OUTCOME_DENIED_LABEL, &tools);
+        lines.push((OutcomeLine::Denied, line));
+    }
+    if let Some(code) = out.exit_code {
+        let code = [("code", code.into())];
+        let line = t(cx, automations::RUN_OUTCOME_EXIT_CODE_LABEL, &code);
+        lines.push((OutcomeLine::ExitCode, line));
+    }
+    lines
+}
+
 /// stands in once the tab is gone.
 pub fn run_report(run: &Run, tail: &str, cx: &App) -> String {
     let value = |message, value: &str| t(cx, message, &[("value", value.into())]);

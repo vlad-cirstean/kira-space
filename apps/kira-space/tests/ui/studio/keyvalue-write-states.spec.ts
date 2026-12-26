@@ -1,4 +1,3 @@
-import { DATA_OP } from '@shared/protocol/dataOps';
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
@@ -9,6 +8,7 @@ import { acceptConfirm } from './support/dialogs';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { openBrowseLeaf } from './support/tree';
+import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
 // Key/value writes: Save is held while one is out, and a delete answered after its tab closed still
 // re-reads the listing that holds the key.
@@ -32,25 +32,16 @@ const read = readSnapshot(CONNECTION_ID, KEY_PATH, {
     strategy: 'offset',
   },
 });
-const mutateOf = (ops: unknown[]): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: KEY_PATH, ops },
+const mutateOf = (ops: unknown[]) =>
+  mutateSnapshot(CONNECTION_ID, KEY_PATH, ops, {
     response: { kind: 'mutate', affectedRows: 1 },
-    delayMs: 1500,
-  }) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: CONNECTION_ID, path: KEY_PATH },
-  response: { kind: 'invalidate' },
-};
+    hold: true,
+  });
+const INVALIDATE = invalidateSnapshot(CONNECTION_ID, KEY_PATH);
 const UPDATE = mutateOf([
   { kind: 'update', key: { _key: 'session:abc' }, changes: { $value: 'new' } },
 ]);
 const DELETE = mutateOf([{ kind: 'delete', key: { _key: 'session:abc' } }]);
-
-const mutations = async (stream: { ops(): Promise<{ op: string }[]> }) =>
-  (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
 
 async function openBrowseNamespace(page: UiPage) {
   await openRedisBrowse(page);
@@ -81,11 +72,12 @@ test('Save is held while the write is out and sends once', async ({ relaunch }) 
   await save.click();
   await expect(save).toHaveAttribute('aria-busy', 'true');
   await page.locator('[data-testid="keyvalue-edit-input"]').press('Enter');
+  await stream.release();
 
   await expect(page.locator('[data-testid="keyvalue-edit-popover"]')).toHaveCount(0, {
     timeout: 15_000,
   });
-  expect(await mutations(stream)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });
 
 test('a delete answered after its tab closed still re-reads the listing', async ({
@@ -110,9 +102,10 @@ test('a delete answered after its tab closed still re-reads the listing', async 
     .locator(`[data-testid="tab"][data-tab-kind="keyvalue"] [data-testid="tab-close"]`)
     .click();
   await expect(page.locator('[data-testid="keyvalue-view"]')).toHaveCount(0);
+  await stream.release();
 
   await expect.poll(relisted, { timeout: 15_000 }).toBe(before + 1);
-  expect(await mutations(stream)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
   expect(consoleErrors).toEqual([]);
 });
 

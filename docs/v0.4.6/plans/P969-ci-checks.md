@@ -1,12 +1,11 @@
 # P969: where each check that left the git hooks runs in CI
 
 `pr.yml` runs on a PR to `main` and on manual dispatch. Locally these run in `bun run check:phase`.
-Coverage read in the workflow files and the scripts they call, 2026-12-25, P969 Part 1 included. No CI run has proven it.
+Coverage read in the workflow files and the scripts they call, 2026-12-26, P969 Part 1 included. No CI run has proven it.
 
 | Removed from hooks | Job (`pr.yml`) and step |
 |---|---|
 | Rule checks, every `lint:rules` member | checks (Linux): `bun run lint` |
-| "Commit harness changes alone" (staged list) | checks (Linux): `conventions` reads each commit since the check base |
 | Spec lock append-only, pending list only shrinks | checks (Linux): `conventions`. Compares with the merge base; proves nothing until `main` holds both files |
 | GPUI style and share floor | checks (Linux): `bun run lint` (`gpui-style`) |
 | Guard unit tests, GPUI spec types | checks (Linux): `test:unit`, `typecheck` |
@@ -21,7 +20,7 @@ Coverage read in the workflow files and the scripts they call, 2026-12-25, P969 
 | Generated wire code (flatc, `genwire -check`) | rust (Linux): same script |
 | Look compare self-check, phone specs | ui-extra (Linux) |
 | UI specs on the GPUI test host | ui-gpui (Linux), 4 shards |
-| Real-window GPUI specs, every file in `specs/` | gpui-window (Linux) |
+| Real-window GPUI specs, every file in `specs/` (docker, `dbus-daemon`) | gpui-window (Linux) |
 | macOS bundle and disk image | app (macOS) |
 | Packaged app starts (Linux stage) | app-stage (Linux) |
 

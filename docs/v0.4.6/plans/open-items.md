@@ -67,11 +67,19 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
 
+Mid-chapter duplication review, left open:
+
+- `apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts` presses F5, which does nothing on web: Refresh
+  by F5 is a native menu accelerator there. `grid-connection-drop.spec.ts` has the form that drives both
+  (`REFRESH_BY`).
+
 Mid-chapter review nits left as they are:
 - `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
 - `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
   page and backend agree; disabling would drop the same press.
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
+
+A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
 updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
@@ -87,7 +95,14 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 3. P965 Part 2 close (goal 3): after C2.
 4. P965 Part 1 close: full look compare and benches again, after B and C1. Last numbers predate many fixes;
    done-when (equal within 1 px or accepted) was far from met.
-5. P966: heavy batch H4, sampled packet review, full GPUI run (last recorded 139 failed, stale): after B and C1.
+5. P966: sampled packet review. Full GPUI run done on `b85b507cbb` (2026-12-26): 2,629 run, 2,628 passed, 1 failed
+   (20.1 min, 4 workers, nothing else building). The 2 pending cases are left out, so not run.
+   The failure was real, fixed in `67b761cdca`: `console-large-result` "documents tab ... 10,000-document page", frame
+   gap 536 ms of 500 ms (alone, 1 worker: 3 of 8 failed). The list built every document's tree on the UI thread to size
+   its rows. After the fix, alone: 10 of 10 pass, 324 to 441 ms. About 200 ms of that reading is the test host taking a
+   27 MB frame, so a loaded machine can still push it up.
+   On `67b761cdca` the console, document and mongo specs plus the spec files changed since `b85b507cbb`: 245 passed.
+   No second full run; later commits are covered by their own specs only.
 6. `check:phase` and GPUI suite for commits after `ff56fc2fad` and `27eba6f40e`: after C5's writers land.
 7. P962 row Done, with `console-large-result` load sensitivity and the `ConfirmDialog` leak report either
    reproduced or dropped: after C6.

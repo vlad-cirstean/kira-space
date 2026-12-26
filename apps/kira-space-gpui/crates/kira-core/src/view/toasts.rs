@@ -28,6 +28,14 @@ pub fn toast_error(window: WindowId, title: impl Into<SharedString>, cx: &mut Ap
     }
 }
 
+/// An error toast for a failure whose view is gone, in the focused window, else any.
+pub fn toast_lost(message: impl Into<SharedString>, cx: &mut App) {
+    let window = cx.active_window().or_else(|| cx.windows().first().copied());
+    if let Some(window) = window {
+        toast_error(window.window_id(), message, cx);
+    }
+}
+
 /// The window's toasts. Time comes from [`Clock`], so a test moves it.
 #[derive(Default)]
 pub struct Toasts {

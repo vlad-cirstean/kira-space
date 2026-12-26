@@ -15,10 +15,10 @@ use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Window, div, px,
 };
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, submits};
+use kira_core::view::dialog_host::{SaveFooter, framed, submits};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_core::view::save_failure::save_failure;
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
@@ -29,7 +29,7 @@ use kira_studio::connections::{
     EXPLAIN_THRESHOLD_RANGE, PRECONNECT_DELAY_MAX_S, THROTTLE_RANGE, mcp,
 };
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert, save_error,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
@@ -109,14 +109,16 @@ impl FileDialog {
         if let Some(tabs) = tabs {
             view = view.pinned(tabs);
         }
-        let (left, right) = self.footer_view(cx);
+        let (left, save) = self.footer_view(cx);
         for item in left {
             view = view.footer(item);
         }
-        view = view.footer(spacer());
-        for item in right {
-            view = view.footer(item);
-        }
+        let view = save.on(
+            view.footer(spacer()),
+            |this: &mut Self, _, cx| this.discard(cx),
+            Self::save,
+            cx,
+        );
         submits(view, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 
@@ -194,7 +196,7 @@ impl FileDialog {
                 _ => self.general(cx),
             });
         }
-        body.children(self.save_failure(cx)).into_any_element()
+        body.children(self.failure_bar(cx)).into_any_element()
     }
 
     fn show_yaml(&self, testid: &str, cx: &Context<Self>) -> AnyElement {
@@ -260,32 +262,24 @@ impl FileDialog {
         bar.into_any_element()
     }
 
-    fn save_failure(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    fn failure_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let message = self
             .draft
             .save_error()
             .or_else(|| self.lifecycle.error())
-            .or_else(|| self.flush.error())?
-            .to_owned();
-        let mut view = save_error("connection-file", message);
-        if self.draft.conflict() {
-            let refresh = cx.entity().downgrade();
-            let overwrite = refresh.clone();
-            view = view.conflict(
-                t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                move |_, cx| {
-                    refresh.update(cx, |this, cx| this.refetch(false, cx)).ok();
-                },
-                t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                move |_, cx| {
-                    overwrite.update(cx, |this, cx| this.refetch(true, cx)).ok();
-                },
-            );
-        }
-        Some(view.into_any_element())
+            .or_else(|| self.flush.error())
+            .map(str::to_owned);
+        save_failure(
+            "connection-file",
+            message,
+            self.draft.conflict(),
+            |this: &mut Self, keep, _, cx| this.refetch(keep, cx),
+            cx,
+        )
+        .map(IntoElement::into_any_element)
     }
 
-    fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, Vec<AnyElement>) {
+    fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, SaveFooter) {
         let detail = self.detail(cx);
         let loaded = detail.is_some();
         let saved = self.connection_id(cx).is_some();
@@ -353,20 +347,14 @@ impl FileDialog {
                     .into_any_element(),
             );
         }
-        let actions = vec![
-            button("connection-file-discard", common::ACTION_DISCARD_LABEL, cx)
-                .disabled(!dirty)
-                .on_press(press(Self::discard))
-                .into_any_element(),
-            button("connection-file-save", common::ACTION_SAVE_LABEL, cx)
-                .variant(ButtonVariant::DialogPrimary)
-                .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .disabled(!self.can_save(cx))
-                .pending(self.saving())
-                .on_press(press(Self::save))
-                .into_any_element(),
-        ];
-        (items, actions)
+        let footer = SaveFooter {
+            discard_testid: "connection-file-discard",
+            save_testid: "connection-file-save",
+            dirty,
+            can_save: self.can_save(cx),
+            saving: self.saving(),
+        };
+        (items, footer)
     }
 
     fn general(&mut self, cx: &mut Context<Self>) -> AnyElement {

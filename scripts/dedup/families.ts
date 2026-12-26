@@ -294,11 +294,6 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    id: 'library-switch',
-    // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
-    rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
-  },
-  {
     id: 'filter-match',
     rs: {
       body: /to(?:_ascii)?_lowercase\(\)\s*\.contains\((?!\s*")/,
@@ -337,7 +332,7 @@ export const FAMILIES: readonly Family[] = [
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
       body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
-      notIn: /(?:^|\/)crates\/kira-core\//,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/confirm\.rs$/,
     },
     lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
@@ -363,8 +358,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {
-      body: /\.secondary\b(?!\s*\()|\.secondary\(\w+\)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}\.secondary\(\w+\)/,
-      notIn: /(?:^|\/)crates\/(?:kira-core|kira-ui)\//,
+      body: /\.secondary\b(?!\s*\()|(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/(?:chord|dialog_host)\.rs$)/,
     },
     lib: { rs: /\bsubmits\(/ },
   },
@@ -407,12 +402,6 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/(?:surface|badge)\.rs$/,
     },
     lib: { rs: /\b(?:card|chip|badge)\(/ },
-  },
-  {
-    id: 'library-tooltip',
-    // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
-    rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },
-    lib: { rs: /\btooltip_of\(/ },
   },
   {
     id: 'short-sha',
@@ -669,8 +658,12 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\bsingle_pick\(/ },
   },
   {
+    // Screens are read per site by the `hand-press` kind of gpuiBlocks.ts.
     id: 'gpui-hand-press',
-    rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    rs: {
+      body: /\.on_click\(/,
+      notIn: /^(?!.*crates\/kira-(?:editor|graph|grid|markdown|terminal)\/)/,
+    },
   },
   {
     id: 'gpui-list-keys',
@@ -678,30 +671,22 @@ export const FAMILIES: readonly Family[] = [
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
   {
-    // A list walked by matching key names. The graph and the matrix table stay; the grid, the
-    // terminal and the editor read keys of their own.
+    // A list walked by matching key names, in a function that reads a key. The grid, the terminal
+    // and the editor read keys of their own.
     id: 'gpui-list-key-arms',
     rs: {
-      body: /"(?:up|down|home|end)"\s*(?:\||=>)/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor)\//,
+      body: /^(?=[\s\S]*(?:\bkeystroke\b|\.key\b))(?=[\s\S]*"(?:up|down|home|end|pageup|pagedown)")/,
+      notIn:
+        /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor|testhost)\/|(?:^|\/)apps\/kira-space-gpui\/harness\//,
     },
     lib: { rs: /\bvirtual_list\(/ },
-  },
-  {
-    // A row drawn by hand over `pressable`, with a look of its own.
-    id: 'gpui-hand-row',
-    rs: {
-      body: /\bpressable\((?=(?:(?!;\n)[\s\S])*?\.(?:bg|hover|rounded\w*|round|edge|border\w*|rule\w*)\()/,
-      notIn: /(?:^|\/)crates\/kira-ui\//,
-    },
-    lib: { rs: /\blist_row\(/ },
   },
   {
     // A dialog built under `framed`, which adds what every window dialog needs.
     id: 'gpui-raw-dialog',
     rs: {
       body: /(?<![\w.]|fn )dialog\(/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/dialog_host\.rs$)/,
     },
     lib: { rs: /\bframed\(/ },
   },
@@ -715,15 +700,6 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bwindow_root\(/ },
   },
   {
-    // A dialog footer's main button built by hand, not by a shared footer.
-    id: 'gpui-dialog-primary',
-    rs: {
-      body: /^(?=[\s\S]*\bfooter\b)(?=[\s\S]*\bButtonVariant::Dialog(?:Primary|Danger)\b)/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-    },
-    lib: { rs: /\b(?:SubmitFooter|SaveFooter)\b|(?<!fn )\bprimary_button\(/ },
-  },
-  {
     id: 'gpui-raw-control',
     rs: {
       body: /\b(?:Input|Textarea|Select|DatePicker)::new\(/,
@@ -732,33 +708,78 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\b(?:form_input|form_textarea|form_select|search_field|secret_input)\(/ },
   },
   {
-    // A label over or beside its control, built by hand: a helper taking both, or a label column of
-    // a typed width.
-    id: 'gpui-hand-field',
+    // A second strict decoder. `kira-studio`'s tree path keeps a malformed escape as written.
+    id: 'gpui-percent-decode',
     rs: {
-      body: /\bfn \w+\([^)]*\blabel:[^)]*\bcontrol:|(?<![\w.])(?:muted|muted_sm|subtle)\((?:(?!;)[\s\S]){0,120}?label(?:(?!;)[\s\S]){0,80}?\)\s*\.w\(/,
-      notIn: /(?:^|\/)crates\/kira-ui\//,
+      body: /[!=]=\s*b'%'|\bb'%'\s*=>/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/percent|kira-studio\/src\/path)\.rs$/,
     },
-    lib: { rs: /(?<![\w.]|fn )field\(/ },
+    lib: { rs: /\bdecode_strict\(/ },
   },
   {
-    // A dialog with a form whose file wires no Mod+Enter: neither `submits` nor, for a prompt that
-    // also answers a deny chord, `chorded` over its box.
-    id: 'gpui-form-submit',
+    // A module's chord hold, which is taken once while shown and dropped when not.
+    id: 'gpui-module-chords',
     rs: {
-      body: /^(?=[\s\S]*(?<![\w.]|fn )(?:framed|dialog)\()(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*(?:\bsubmits\(|\bchorded\(\s*div\())/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-      wholeFile: true,
+      body: /\bchords\.is_empty\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/commands\.rs$/,
     },
   },
   {
-    // A line of error text toned by hand. Some are coloured words; each new one needs a look.
-    id: 'gpui-toned-error',
+    // A terminal taken by a hand-built entry. `TerminalStore::claim` builds it.
+    id: 'gpui-terminal-claim',
     rs: {
-      body: /\btoned\(\s*(?:\w+::)*Tone::Error\b/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+      body: /\bstore\.adopt\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core|kira-testhost)\//,
     },
-    lib: { rs: /\berror_alert\(/ },
+  },
+  {
+    // An inline edit built by hand, with its own weak view and focus.
+    id: 'gpui-inline-edit',
+    rs: {
+      body: /\bInlineEdit::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/view\/inline_edit\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\b(?:inline|applied)_edit\(/ },
+  },
+  {
+    // A refused save's Refresh and Overwrite wired by hand. The review file view saves over a
+    // changed file from its own banner, a different case.
+    id: 'gpui-save-failure',
+    rs: {
+      body: /\.conflict\((?!\))/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/save_failure\.rs$|kira-review\/src\/file_view\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\bsave_failure\(/ },
+  },
+  {
+    // Hiding or removing a repository by hand: both also close its workspace and update
+    // `CodeRepos`.
+    id: 'gpui-repo-removal',
+    rs: {
+      body: /\bCODE_WORKSPACE_SERVICE_(?:SET_REPO_HIDDEN|REMOVE_REPO)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/repos\.rs$|kira-wire\/|kira-testhost\/)/,
+    },
+  },
+  {
+    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
+    // `data.rs`.
+    id: 'gpui-data-request',
+    rs: {
+      body: /\.request\(\s*"data:/,
+      notIn: /(?:^|\/)crates\/(?:kira-studio\/src\/(?:data|engine)\.rs$|kira-testhost\/)/,
+    },
+  },
+  {
+    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules
+    // of
+    // its own.
+    id: 'gpui-search-pattern',
+    rs: {
+      body: /\bRegexBuilder::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-git-state\/)/,
+    },
+    lib: { rs: /\bsearch_pattern\(/ },
   },
   {
     // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.

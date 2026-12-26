@@ -1,0 +1,18 @@
+# cargo-packager config. scripts/package-app.sh copies it, with a `version` line from config.yml,
+# into a temporary input directory; every path below is relative to that directory.
+# Without `name`, cargo-packager 0.11.8 treats the config file as a directory and fails.
+name = "kira-space"
+product-name = "Kira Space"
+identifier = "com.kirathecat.kira-space"
+binaries-dir = "bin"
+binaries = [{ path = "Kira Space", main = true }, { path = "kira-backend" }]
+icons = ["icons.icns"]
+# The contents of resources/ land in Contents/Resources: the runners and, on macOS, Assets.car.
+resources = [{ src = "resources", target = "." }]
+
+[macos]
+# Merged over the plist cargo-packager writes; our keys win.
+info-plist-path = "Info.plist"
+# Ad hoc. Apple silicon refuses unsigned code.
+signing-identity = "-"
+entitlements = "entitlements.plist"

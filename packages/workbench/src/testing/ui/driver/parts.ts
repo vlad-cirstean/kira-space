@@ -135,6 +135,7 @@ const PARTS = {
     attr: '[data-select-all="true"]',
   },
   'grid-focus': { web: '.kira-sg > [tabindex="0"]', mark: 'grid-focus' },
+  'grid-header-key': { web: '.header-key', mark: 'grid-header-key' },
   'grid-header-key-fk': {
     web: '.header-key.is-fk',
     mark: 'grid-header-key',
