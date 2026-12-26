@@ -490,6 +490,7 @@ impl Driver {
             | Command::Blur {}
             | Command::Activate { .. }
             | Command::Selection {}
+            | Command::Cursor {}
             | Command::PseudoLocale {}
             | Command::HoldWork {}
             | Command::Answer { .. }

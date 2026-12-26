@@ -603,8 +603,12 @@ impl RenderOnce for ActionButton {
         }
         let (hover_text, hover_fill, link) =
             (look.hover_text, look.hover_fill, self.variant.is_link());
+        // Only a link takes the pointing hand: a desktop control keeps the arrow.
+        if !disabled && link {
+            el = el.cursor_pointer();
+        }
         if !disabled {
-            el = el.cursor_pointer().hover(move |style| {
+            el = el.hover(move |style| {
                 let style = style.text_color(hover_text);
                 let style = if let Some(fill) = hover_fill {
                     style.bg(fill)

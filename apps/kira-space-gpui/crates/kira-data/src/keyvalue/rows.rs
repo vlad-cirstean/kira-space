@@ -119,6 +119,8 @@ impl KeyValuePane {
         let Some(page) = self.shown.clone() else {
             return Vec::new();
         };
+        // The row the menu acts on shows as the selected one.
+        self.activate_row(row, cx);
         let field = copy_item(
             "copy-field",
             studio::KEY_VALUE_COPY_FIELD_LABEL,
