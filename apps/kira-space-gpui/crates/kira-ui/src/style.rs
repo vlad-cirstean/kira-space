@@ -1,5 +1,7 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
+use std::cell::Cell;
+
 use gpui::{
     App, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
@@ -35,10 +37,30 @@ impl Density {
 
 const DOUBLE_EXTRA: f32 = 16.0;
 
-/// The line of a single-line editor and of a text area.
+/// The line of a single-line editor and of a text area, at the default font size.
 pub(crate) const EDITOR_LINE: f32 = 16.0;
 
-/// The type scale: `--kira-t-*`.
+/// [`EDITOR_LINE`] at the Appearance font size.
+pub(crate) fn editor_line() -> f32 {
+    EDITOR_LINE * font_size() / lengths::FONT_SIZE
+}
+
+thread_local! {
+    /// gpui renders on one thread, and each gpui test has its own.
+    static FONT_SIZE: Cell<f32> = const { Cell::new(lengths::FONT_SIZE) };
+}
+
+/// The Appearance font size, `--kira-font-size`.
+pub fn font_size() -> f32 {
+    FONT_SIZE.get()
+}
+
+/// Written only by [`crate::theme`], which also re-themes and redraws.
+pub(crate) fn set_font_size(size: f32) -> bool {
+    FONT_SIZE.replace(size).to_bits() != size.to_bits()
+}
+
+/// The type scale: `--kira-t-*`. All but `Xl` follow the Appearance font size.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TextSize {
     Xs,
@@ -50,13 +72,14 @@ pub enum TextSize {
 
 impl TextSize {
     pub fn size(self) -> Pixels {
-        px(match self {
+        let at_default = match self {
             Self::Xs => lengths::T_XS,
             Self::Sm => lengths::T_SM,
             Self::Md => lengths::T_MD,
             Self::Lg => lengths::T_LG,
-            Self::Xl => lengths::T_XL,
-        })
+            Self::Xl => return px(lengths::T_XL),
+        };
+        px(at_default + font_size() - lengths::FONT_SIZE)
     }
 }
 

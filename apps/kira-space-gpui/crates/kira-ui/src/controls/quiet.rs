@@ -3,7 +3,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, Styled as _, Window, div, px, relative,
+    SharedString, Styled as _, Window, div, relative,
 };
 
 use super::tone::Tone;
@@ -13,7 +13,7 @@ use crate::mark::{Text, text};
 use crate::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use crate::scale::{IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
-use crate::tokens::{Colour, colours, lengths};
+use crate::tokens::{Colour, colours};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
@@ -29,7 +29,7 @@ pub fn text_with_data(body: impl Into<SharedString>, word: &str) -> Text {
 
 /// The muted name over a value or a choice that is no field.
 pub fn muted_label(body: impl Into<SharedString>) -> Div {
-    muted(body).medium().line_height(px(lengths::T_MD))
+    muted(body).medium().line_height(TextSize::Md.size())
 }
 
 /// [`muted_label`] with a subtle aside after it.
@@ -38,7 +38,7 @@ pub fn muted_label_noted(label: impl Into<SharedString>, note: impl Into<SharedS
         .flex()
         .flex_wrap()
         .gap(Space::S4.px())
-        .line_height(px(lengths::T_MD))
+        .line_height(TextSize::Md.size())
         .child(muted_label(label))
         .child(subtle(note))
 }
