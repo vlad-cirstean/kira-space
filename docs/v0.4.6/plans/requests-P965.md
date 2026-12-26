@@ -46,7 +46,7 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
   alike. Open: a test harness
   limit, no difference to a user.
 - Shell chrome and tree rows in page dumps: shell. Fixed (M2 shell work). The sidebar
-  Repositories and Review switch still sits about 6 px higher (`kira-git`).
+  Repositories and Review switch sat about 6 px higher: **Fixed** (`kira-git`).
 
 ## L5 operations and special windows
 
@@ -467,11 +467,11 @@ Low:
 - Branch trigger text is 14px (web 12) and about 13px wider; "Search message bodies" is centred (web left);
   the Both, Commits, Refs group has no border; detail pane adds a divider line. **Fixed**.
 - Tree chevrons, folder icons and row-menu icons are larger. `kira-ui`. `kira-ui` tree rows and the row menu
-  match. Open: the commit file tree (`kira-review` `tree.rs`) draws 16 px icons, web 13.
+  match. **Fixed**: the commit file tree (`kira-review` `tree.rs`) draws 13 px icons.
 - Inactive file tabs keep `×`; web shows it on active or hover. `kira-ui` `tab_strip`. **Fixed**.
 - Loading footer lacks the double-chevron icon; compare file label sits 9px further right; split diff lacks
   the trailing empty line and the overview ruler. `kira-git`, `kira-review`. Footer icon **Fixed**; compare label, trailing line and overview ruler open, not re-measured.
-- Sidebar Repositories and Review switch differs in spacing and fill. Open: `kira-git` `repo_list.rs`, about 6 px higher than the web's.
+- Sidebar Repositories and Review switch differs in spacing and fill. **Fixed** the height: the header is the web's one-bar `PanelHeader`. Fill not re-compared.
 - Still seen: picker trigger without border, 12px text, fixed popover height (L2). **Fixed** (`5e709a3cf1`,
   `ad45d3b841`).
 
@@ -779,7 +779,7 @@ Fixed once their files were free:
   Its cap is the web's: `PickerPopover::max_height(Height::ListXl)`, 520px or the room under the
   trigger, whichever is less.
 
-Seen on the way, not fixed: review window toolbar about 3px shorter than web. Open: cause not found.
+Review window toolbar 4px shorter than web: **Fixed**, the send bar's gap and padding (`send_bar.rs`).
 
 Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
 force push and rebase dialogs, Docker volumes and networks, S3 upload.
