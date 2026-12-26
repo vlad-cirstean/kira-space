@@ -153,9 +153,9 @@ test('gRPC history Clear tracks whether there is anything to clear (D12)', async
   await expect(withEntries.window.locator('[data-testid="grpc-history-clear"]')).toBeEnabled();
 });
 
-test('a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [grpcTab({})] }],
   });
