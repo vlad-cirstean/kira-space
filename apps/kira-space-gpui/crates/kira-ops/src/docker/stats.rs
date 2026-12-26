@@ -18,10 +18,11 @@ use kira_i18n::format::{bytes, percent};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{KeyValueColumns, KeyValueDensity, key_value_list};
 use kira_ui::mark::{mark, text};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::docker::StatsSample;
 
-use super::common::{Measurement, measured_section, section, sparkline, usage_bar};
+use super::common::{Measurement, measured_section, section, sparkline, two_columns, usage_bar};
 use super::detail::scroller;
 use super::store::Docker;
 
@@ -80,7 +81,7 @@ pub(super) fn stats_pane(
         window,
         cx,
     );
-    let mut body = column(Space::S4).child(size);
+    let mut body = column(Space::S5).child(size);
     match latest {
         _ if !running => {
             body = body.child(mark(
@@ -101,21 +102,24 @@ pub(super) fn stats_pane(
 
 /// CPU and memory of a running container, in the detail header.
 pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
-    let cell = |label: String, value: String, share: f64| {
-        row(Space::S2)
+    let cell = |width: Width, label: String, value: String, share: f64| {
+        row(Space::S3)
+            .w(width.px())
             .child(text(label))
-            .child(inked(colours::FG, value))
-            .child(div().w(Width::W10.px()).child(usage_bar(share)))
+            .child(inked(colours::FG, value).font_data())
+            .child(div().flex_1().child(usage_bar(share)))
     };
     mark(
         "docker-detail-live",
-        row(Space::S4)
+        row(Space::S5)
             .child(cell(
+                Width::W28,
                 t(cx, common::METRIC_CPU_LABEL, &[]),
                 percent(sample.cpu_percent),
                 sample.cpu_percent,
             ))
             .child(cell(
+                Width::W32,
                 t(cx, docker::METRIC_RAM_LABEL, &[]),
                 bytes(sample.mem_usage as f64),
                 sample.mem_percent,
@@ -137,7 +141,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
     let big = |testid: &'static str, value: String, note: String| {
         figure(h_flex().justify_between(), testid, value, note)
     };
-    let cpu = column(Space::S2)
+    let cpu = column(Space::S4)
         .child(big(
             "docker-stats-cpu",
             percent(latest.cpu_percent),
@@ -153,7 +157,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
             colours::ACCENT.hsla(),
             px(SPARK_TALL_H),
         ));
-    let mem = column(Space::S2)
+    let mem = column(Space::S4)
         .child(big(
             "docker-stats-mem",
             bytes(latest.mem_usage as f64),
@@ -192,9 +196,11 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
         ],
     )
     .data_values();
-    column(Space::S4)
-        .child(section(t(cx, common::METRIC_CPU_LABEL, &[]), cpu))
-        .child(section(t(cx, common::METRIC_MEMORY_LABEL, &[]), mem))
+    column(Space::S5)
+        .child(two_columns(
+            section(t(cx, common::METRIC_CPU_LABEL, &[]), cpu),
+            section(t(cx, common::METRIC_MEMORY_LABEL, &[]), mem),
+        ))
         .child(section(t(cx, docker::STATS_IO_TITLE, &[]), io))
         .into_any_element()
 }

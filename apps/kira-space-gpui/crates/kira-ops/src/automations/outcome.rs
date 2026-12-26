@@ -13,10 +13,9 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
 use kira_ui::layout::column;
 use kira_ui::layout::row;
@@ -222,7 +221,7 @@ impl RunResult {
                 ("run-outcome-tail", &out.output_tail),
             ] {
                 if !body.is_empty() {
-                    block = block.child(mark(testid, toned(Tone::Error, body.clone()).font_data()));
+                    block = block.child(mark(testid, failure_words(body.clone()).font_data()));
                 }
             }
         }

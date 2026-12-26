@@ -233,10 +233,10 @@ impl FileDialog {
     ) -> Entity<SuggestField<TextareaMode>> {
         *self.vars.borrow_mut() = self.script_vars(cx);
         let field = self.body.get_or_insert_with(|| {
-            state.update(cx, |state, cx| state.set_rows(COMMAND_ROWS, cx));
             let source = Rc::new(ScriptSource(self.vars.clone()));
             cx.new(|cx| {
                 SuggestField::new("script-dialog-command", state, source, window, cx)
+                    .rows(COMMAND_ROWS, cx)
                     .auto_close(false)
                     .label(label)
             })

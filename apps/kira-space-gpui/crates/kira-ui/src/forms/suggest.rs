@@ -24,7 +24,7 @@ use gpui_component::input::{
     OutdentInline, TextDecoration, TextareaMode,
 };
 
-use crate::forms::{InputSize, form_input, form_textarea};
+use crate::forms::{FormTextarea, InputSize, form_input, form_textarea};
 use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
@@ -177,10 +177,11 @@ pub struct Look<'a, M: InputModeKind> {
     size: InputSize,
     invalid: bool,
     disabled: bool,
+    rows: Option<usize>,
 }
 
 macro_rules! suggest_mode {
-    ($mode:ty, $form:ident) => {
+    ($mode:ty, $form:ident, $sized:expr) => {
         impl SuggestMode for $mode {
             fn boxed(look: Look<'_, Self>) -> AnyElement {
                 let mut el = $form(look.testid, look.input)
@@ -189,6 +190,7 @@ macro_rules! suggest_mode {
                     .disabled(look.disabled)
                     .suggests()
                     .font_data();
+                el = $sized(el, look.rows);
                 if let Some(label) = look.label {
                     el = el.label(label);
                 }
@@ -209,8 +211,8 @@ macro_rules! suggest_mode {
     };
 }
 
-suggest_mode!(InputMode, form_input);
-suggest_mode!(TextareaMode, form_textarea);
+suggest_mode!(InputMode, form_input, |el, _| el);
+suggest_mode!(TextareaMode, form_textarea, FormTextarea::rows);
 
 /// What a field suggests, lights and explains.
 pub trait SuggestSource: 'static {
@@ -286,6 +288,7 @@ pub struct SuggestField<M: SuggestMode = InputMode> {
     size: InputSize,
     invalid: bool,
     disabled: bool,
+    rows: Option<usize>,
     _changes: Subscription,
     _caret: Subscription,
 }
@@ -334,6 +337,7 @@ impl<M: SuggestMode> SuggestField<M> {
             size: InputSize::default(),
             invalid: false,
             disabled: false,
+            rows: None,
             _changes: changes,
             _caret: caret,
         }
@@ -603,6 +607,16 @@ impl<M: SuggestMode> SuggestField<M> {
     }
 }
 
+impl SuggestField<TextareaMode> {
+    /// Gives the box `rows` lines.
+    #[must_use]
+    pub fn rows(mut self, rows: usize, cx: &mut Context<Self>) -> Self {
+        self.input.update(cx, |state, cx| state.set_rows(rows, cx));
+        self.rows = Some(rows);
+        self
+    }
+}
+
 impl<M: SuggestMode> Render for SuggestField<M> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = self.input.read(cx).value();
@@ -617,6 +631,7 @@ impl<M: SuggestMode> Render for SuggestField<M> {
             size: self.size,
             invalid: self.invalid,
             disabled: self.disabled,
+            rows: self.rows,
         });
         let underlay = self.underlay(cx);
         let list = self.list(cx);
