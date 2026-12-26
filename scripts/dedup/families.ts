@@ -773,6 +773,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // An inline edit built by hand, with its own weak view and focus.
+    id: 'gpui-inline-edit',
+    rs: {
+      body: /\bInlineEdit::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/view\/inline_edit\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\b(?:inline|applied)_edit\(/ },
+  },
+  {
     // Hiding or removing a repository by hand: both also close its workspace and update `CodeRepos`.
     id: 'gpui-repo-removal',
     rs: {

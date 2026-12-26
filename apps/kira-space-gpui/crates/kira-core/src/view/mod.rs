@@ -17,6 +17,7 @@ pub mod corner;
 pub mod dialog_host;
 pub mod frame;
 pub mod hue;
+pub mod inline_edit;
 pub mod layers;
 pub mod menu;
 pub mod method;

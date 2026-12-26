@@ -8,13 +8,14 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
+use kira_core::view::inline_edit::inline_edit;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
@@ -142,34 +143,20 @@ impl PlanView {
             return;
         };
         let commit_view = cx.entity().downgrade();
-        let cancel_view = commit_view.clone();
         let commit_task = task_id.clone();
         let label = t(cx, space::ADE_BOARD_NEW_TASK_LABEL, &[]);
-        let field = cx.new(|cx| {
-            InlineEdit::new(
-                "ade-card-title-input",
-                label,
-                &title,
-                move |value, _, cx| {
-                    rename(
-                        commit_view.clone(),
-                        commit_task.clone(),
-                        value.to_string(),
-                        cx,
-                    )
-                },
-                move |_, cx| {
-                    cancel_view
-                        .update(cx, |this, cx| {
-                            this.renaming = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
+        let field = inline_edit(
+            ("ade-card-title-input", label),
+            &title,
+            move |value, cx| rename(commit_view.clone(), commit_task.clone(), value, cx),
+            |this: &mut Self, _, cx| {
+                this.renaming = None;
+                cx.notify();
+            },
+            |field| field,
+            window,
+            cx,
+        );
         field
             .clone()
             .update(cx, |field, cx| field.focus(window, cx));

@@ -26,6 +26,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
 use kira_core::clock::Clock;
 use kira_core::text::{short_sha, t};
+use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::overlays;
 use kira_git_state::notice::{is_auto_stash, origin_label, stash_label, stash_ref};
 use kira_git_state::ops::CheckoutMode;
@@ -273,25 +274,26 @@ impl RefsPopover {
         cx: &mut Context<Self>,
     ) {
         let label = t(cx, git::DIALOG_RENAME_TITLE, &[]);
-        let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
+        let commits = cx.weak_entity();
         let ops = self.session.read(cx).ops.clone();
         let from = name.clone();
-        let field = cx.new(|cx| {
-            InlineEdit::new(
-                "branch-rename-input",
-                label,
-                &name,
-                move |to, _, cx| {
-                    let (from, to) = (from.clone(), to.to_owned());
-                    drop(ops.update(cx, |ops, cx| ops.branch_rename(from, to, cx)));
-                    end_rename(&commits, cx);
-                    gpui::Task::ready(Ok(()))
-                },
-                move |_, cx| end_rename(&cancels, cx),
-                window,
-                cx,
-            )
-        });
+        let field = inline_edit(
+            ("branch-rename-input", label),
+            &name,
+            move |to, cx| {
+                let from = from.clone();
+                drop(ops.update(cx, |ops, cx| ops.branch_rename(from, to, cx)));
+                end_rename(&commits, cx);
+                gpui::Task::ready(Ok(()))
+            },
+            |this: &mut Self, _, cx| {
+                this.renaming = None;
+                cx.notify();
+            },
+            |field| field,
+            window,
+            cx,
+        );
         field.update(cx, |field, cx| field.focus(window, cx));
         self.renaming = Some((name, field));
         cx.notify();

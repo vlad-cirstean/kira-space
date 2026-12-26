@@ -28,6 +28,7 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
+use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays;
 use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
@@ -880,31 +881,25 @@ impl RepoList {
             self.renaming = None;
             return;
         };
-        let (commits, cancels, repo) = (cx.weak_entity(), cx.weak_entity(), id.clone());
+        let (commits, repo) = (cx.weak_entity(), id.clone());
         let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let editor = cx.new(|cx| {
-            InlineEdit::new(
-                "repo-rename-input",
-                label,
-                &name,
-                move |name, _, cx| {
-                    let (repo, name) = (repo.clone(), name.to_owned());
-                    commits
-                        .update(cx, |this, cx| this.rename(repo, name, cx))
-                        .unwrap_or_else(|_| Task::ready(Ok(())))
-                },
-                move |_, cx| {
-                    cancels
-                        .update(cx, |this, cx| {
-                            this.renaming = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
+        let editor = inline_edit(
+            ("repo-rename-input", label),
+            &name,
+            move |name, cx| {
+                let repo = repo.clone();
+                commits
+                    .update(cx, |this, cx| this.rename(repo, name, cx))
+                    .unwrap_or_else(|_| Task::ready(Ok(())))
+            },
+            |this: &mut Self, _, cx| {
+                this.renaming = None;
+                cx.notify();
+            },
+            |field| field,
+            window,
+            cx,
+        );
         editor.update(cx, |editor, cx| editor.focus(window, cx));
         self.renaming = Some((id, Some(editor)));
     }

@@ -1,6 +1,7 @@
 //! The Collections panel: header, search, the strips and the tree.
 
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::inline_edit::applied_edit;
 use kira_ui::Space;
 use kira_ui::column;
 use std::collections::BTreeSet;
@@ -21,9 +22,7 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{
-    SearchField, TreePanel, header_button, rename_field, tree_scope,
-};
+use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
 use kira_query::error::error_text;
@@ -602,14 +601,14 @@ impl CollectionsPanel {
             return;
         };
         let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let editor = rename_field(
-            "collection-rename-input",
-            label,
+        let editor = applied_edit(
+            ("collection-rename-input", label),
             &row.name.clone(),
+            false,
             move |this: &mut Self, name, cx| {
                 this.renaming = None;
                 this.list.focus(SharedString::from(row.key.clone()));
-                this.rename(&row, name.to_owned(), cx);
+                this.rename(&row, name, cx);
                 cx.notify();
             },
             |this: &mut Self, cx| {

@@ -3,6 +3,7 @@
 use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_core::view::confirm::ask_view;
+use kira_core::view::inline_edit::applied_edit;
 use kira_ui::controls::glyph_line_sm;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::note;
@@ -42,7 +43,7 @@ use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{SearchField, header_button, rename_field, row_height};
+use kira_core::view::tree_panel::{SearchField, header_button, row_height};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -403,11 +404,11 @@ impl SidePanel {
     fn start_rename(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let label = t(cx, common::COLLECTION_LABEL, &[]);
         let old = name.to_owned();
-        let editor = rename_field(
-            "script-collection-rename-input",
-            label,
+        let editor = applied_edit(
+            ("script-collection-rename-input", label),
             name,
-            move |this: &mut Self, next, cx| this.rename(&old, next.to_owned(), cx),
+            false,
+            move |this: &mut Self, next, cx| this.rename(&old, next, cx),
             |this: &mut Self, cx| {
                 this.renaming = None;
                 cx.notify();

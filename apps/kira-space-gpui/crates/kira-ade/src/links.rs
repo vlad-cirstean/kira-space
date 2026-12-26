@@ -25,6 +25,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
 use kira_core::text::t;
+use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 use kira_i18n::Arg;
 use kira_i18n::format::date_time;
@@ -605,47 +606,39 @@ impl PlanView {
         let task_id = self.panel.links.task.clone();
         let committed = item.clone();
         let view = cx.weak_entity();
-        let cancelled = cx.weak_entity();
-        let edit = cx.new(|cx| {
-            InlineEdit::new(
-                "ade-links-edit-input",
-                label,
-                &item.edit_text,
-                move |value, _, cx| {
-                    let call = write_link(task_id.clone(), &committed, value.to_owned(), cx);
-                    let view = view.clone();
-                    cx.spawn(async move |cx| {
-                        call.await.map_err(|error| {
-                            SharedString::from(kira_query::error::error_text(&error))
-                        })?;
-                        view.update(cx, |this, cx| {
-                            refetch(cx);
-                            this.panel.links.editing = None;
-                            cx.notify();
-                        })
-                        .ok();
-                        Ok(())
+        let edit = inline_edit(
+            ("ade-links-edit-input", label),
+            &item.edit_text,
+            move |value, cx| {
+                let call = write_link(task_id.clone(), &committed, value, cx);
+                let view = view.clone();
+                cx.spawn(async move |cx| {
+                    call.await.map_err(|error| {
+                        SharedString::from(kira_query::error::error_text(&error))
+                    })?;
+                    view.update(cx, |this, cx| {
+                        refetch(cx);
+                        this.panel.links.editing = None;
+                        cx.notify();
                     })
-                },
-                move |window, cx| {
-                    cancelled
-                        .update(cx, |this, cx| {
-                            // Back to the row, whose Escape closes the card.
-                            if let Some((key, _)) = &this.panel.links.card
-                                && let Some(handle) = this.panel.links.focus.get(key)
-                            {
-                                handle.focus(window, cx);
-                            }
-                            this.panel.links.editing = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-            .allow_empty(true)
-        });
+                    .ok();
+                    Ok(())
+                })
+            },
+            |this: &mut Self, window, cx| {
+                // Back to the row, whose Escape closes the card.
+                if let Some((key, _)) = &this.panel.links.card
+                    && let Some(handle) = this.panel.links.focus.get(key)
+                {
+                    handle.focus(window, cx);
+                }
+                this.panel.links.editing = None;
+                cx.notify();
+            },
+            |field| field.allow_empty(true),
+            window,
+            cx,
+        );
         let focused = edit.clone();
         window.defer(cx, move |window, cx| {
             window.defer(cx, move |window, cx| {
