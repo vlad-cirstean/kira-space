@@ -3421,6 +3421,9 @@
       }
     },
     "diff": {
+      "resizeSplit": {
+        "label": "Resize the diff sides"
+      },
       "unchangedRow": {
         "status": "Unchanged"
       }

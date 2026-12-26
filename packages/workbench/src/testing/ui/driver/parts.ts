@@ -101,6 +101,7 @@ const PARTS = {
   'title-drag': { web: '.wails-drag', mark: 'title-drag' },
   'window-title': { web: 'span.font-medium', mark: 'window-title' },
   'diff-modified': { web: '.editor.modified', mark: 'diff-modified' },
+  'diff-sash': { web: '.monaco-diff-editor > .monaco-sash', mark: 'diff-sash' },
   'graph-edge': { web: 'path', mark: 'graph-edge' },
   'graph-edge-solid': {
     web: 'path:not([stroke-dasharray])',

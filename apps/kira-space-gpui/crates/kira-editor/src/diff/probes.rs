@@ -21,6 +21,8 @@ pub(super) struct Sides {
     pub(super) original: SharedString,
     pub(super) modified: SharedString,
     pub(super) inline: bool,
+    /// The original side's share of the width.
+    pub(super) split: f32,
     /// The caret's line, when it is on the modified side.
     pub(super) active: Option<usize>,
     pub(super) marks: Rc<DiffMarks>,
@@ -186,16 +188,16 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
 
 /// The side of a diff drawn in one column: a file that is new or gone has lines of one side,
 /// across the whole width.
-fn only_side(boxes: &[DiffBox], area: Bounds<Pixels>) -> Option<DiffSide> {
+fn only_side(boxes: &[DiffBox], area: Bounds<Pixels>, split: f32) -> Option<DiffSide> {
     let mut sides = boxes.iter().filter_map(|found| match &found.kind {
         DiffBoxKind::Line { position, .. } => Some((position.side(), found.bounds.origin.x)),
         _ => None,
     });
     let (side, left) = sides.next()?;
-    // A column of its own half never starts left of the middle on the modified side, nor
+    // A column of its own side never starts left of the split on the modified side, nor
     // ends right of it on the original one.
     let alone = sides.all(|(other, _)| other == side);
-    let middle = area.center().x;
+    let middle = area.left() + area.size.width * split;
     let whole = match side {
         DiffSide::Modified => left < middle,
         DiffSide::Original => boxes.iter().any(|found| found.bounds.right() > middle),
@@ -208,15 +210,21 @@ pub(super) fn overlay(boxes: Boxes, sides: Sides) -> impl IntoElement {
     roots_at(move |area, _, _| {
         let mut found: Vec<DiffBox> = boxes.borrow_mut().drain(..).collect();
         found.retain(|b| area.contains(&b.bounds.center()));
-        let half = size(area.size.width / 2., area.size.height);
-        let panes = match (sides.inline, only_side(&found, area)) {
+        let old = area.size.width * sides.split;
+        let panes = match (sides.inline, only_side(&found, area, sides.split)) {
             (true, _) => vec![(DiffSide::Modified, area)],
             (false, Some(side)) => vec![(side, area)],
             (false, None) => vec![
-                (DiffSide::Original, Bounds::new(area.origin, half)),
+                (
+                    DiffSide::Original,
+                    Bounds::new(area.origin, size(old, area.size.height)),
+                ),
                 (
                     DiffSide::Modified,
-                    Bounds::new(area.origin + point(half.width, px(0.)), half),
+                    Bounds::new(
+                        area.origin + point(old, px(0.)),
+                        size(area.size.width - old, area.size.height),
+                    ),
                 ),
             ],
         };
