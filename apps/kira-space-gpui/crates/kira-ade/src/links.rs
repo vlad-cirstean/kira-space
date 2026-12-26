@@ -1,12 +1,12 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, note, subtle, toned};
+use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, toned, toned_of};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{
     HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
 };
-use kira_ui::{column, row, sr_only};
+use kira_ui::{Side, column, row, ruled_row, sr_only};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -743,7 +743,7 @@ impl PlanView {
             });
             mark(
                 "ade-links-gaps",
-                div().text_color(colours::WARN.hsla()).children(lines),
+                toned_of(Tone::Warn, div().children(lines)),
             )
         });
         let writes = self.panel.link_writes.get(&links.task);
@@ -964,11 +964,7 @@ impl PlanView {
             mark("ade-links-row-state", words).into_any_element()
         });
         let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
-        let host = div()
-            .min_w_0()
-            .truncate()
-            .when(mono_host, |el| el.font_family(DATA_FONT))
-            .child(text(host));
+        let host = clipped(host).when(mono_host, |el| el.font_data());
         let host = mark("ade-links-row-host", host)
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
@@ -1106,7 +1102,6 @@ impl PlanView {
         if let Some(edit) = &self.panel.links.editing {
             return body.child(edit.clone());
         }
-        let muted = colours::FG_SUBTLE.hsla();
         let title = if item.title.is_empty() {
             item.label.clone()
         } else {
@@ -1137,7 +1132,6 @@ impl PlanView {
         let facts = div()
             .flex()
             .gap_by(Space::S4)
-            .text_color(muted)
             .children(
                 (!item.repo.is_empty())
                     .then(|| mark("ade-links-card-repo", div().child(text(item.repo.clone())))),
@@ -1208,7 +1202,7 @@ impl PlanView {
                 kira_ui::controls::subtle(url).truncate(),
             )
         }))
-        .child(facts)
+        .child(inked_of(colours::FG_SUBTLE, facts))
         .children(found)
         .children(kinds)
         .child(self.card_actions(item, cx))
@@ -1230,8 +1224,7 @@ impl PlanView {
                 view.update(cx, |this, cx| run(this, &item, window, cx));
             }
         };
-        let mut row = div().flex().gap_by(Space::S2).pt(Space::S2.px()).rule_top();
-        row = row.border_color(colours::BORDER.hsla());
+        let mut row = ruled_row(Side::Top, Space::S2, None).pt(Space::S2.px());
         if !item.url.is_empty() {
             let open = item.url.clone();
             let label = t(cx, common::ACTION_OPEN_LABEL, &[]);

@@ -606,11 +606,14 @@ Medium:
 
 Low:
 
-- YAML editor 288 high, web 252. Open: both ask for 288 in code; no look state draws the tab.
+- YAML editor 288 high, web 252. Fixed for the connection dialog: web rests at 160 (`min-h-40`), GPUI
+  now `CONFIG_YAML_H`. Open: env and script config panes still 288, web not measured there.
 - Filters preview counts not bold. Fixed (`5237eda50e`).
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`. Fixed (`77d6abe77e`):
   both 18 apart now.
-- "Read masked data" label sits about 3 low. Open: 3 px, no look state draws it.
+- "Read masked data" label sits about 3 low. Now 1.4 low (row-check line is `inline_state`, as web).
+  Open: MCP tab spacing below drifts up to 11 px: `Field` body gap is `S_1` (2), web vertical field
+  gap is 4; throttle lines break in two where web flows one paragraph.
 - Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`78254c242f`).
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
   indented. Fixed (`8bc032c486`).

@@ -1,6 +1,7 @@
 //! Scrolling the Plan to a day, and the history bar shown while days before today are on screen.
 
 use kira_ui::forms::date_field;
+use kira_ui::layout::backed;
 use kira_ui::row;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -9,7 +10,7 @@ use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
-    ScrollHandle, Styled as _, Subscription, WeakEntity, Window, div, px,
+    ScrollHandle, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::date_picker::{DatePickerEvent, DatePickerState};
 use kira_ade_state::board::calendar::{LATER, iso_to_offset};
@@ -147,7 +148,6 @@ impl PlanView {
         let body = row(Space::S4)
             .pad_x(Space::S5)
             .pad_y(Space::S3)
-            .bg(colours::BG_ELEVATED.hsla())
             .child(text(t(cx, common::MODULE_HISTORY_LABEL, &[])))
             .child(text(t(cx, space::ADE_PLAN_HISTORY_GO_TO_LABEL, &[])))
             .child(mark("ade-go-to-date", div().wide(Width::W40).child(field)))
@@ -166,6 +166,6 @@ impl PlanView {
                         current.update(cx, |this, cx| this.reveal_day(0, cx));
                     }),
             );
-        Some(mark("ade-history-bar", body))
+        Some(mark("ade-history-bar", backed(colours::BG_ELEVATED, body)))
     }
 }
