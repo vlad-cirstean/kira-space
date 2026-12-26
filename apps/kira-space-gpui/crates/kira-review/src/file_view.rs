@@ -11,6 +11,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::behaviour::action::is_conflict;
+use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -44,7 +45,6 @@ use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 use crate::blame::{BlameSource, LineBlame, annotation, byline};
 use crate::file_io::FileIo;
 use crate::language::language;
-use crate::parts::when_read;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -332,7 +332,7 @@ impl FileView {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let read = self.io.read(cx);
-        when_read(read, window, cx, Self::loaded);
+        answered_in(read, window, cx, Self::loaded).detach();
     }
 
     fn loaded(
@@ -388,7 +388,7 @@ impl FileView {
             return;
         }
         let read = self.io.read_since(self.stat.clone(), cx);
-        when_read(read, window, cx, |this, answer, window, cx| {
+        answered_in(read, window, cx, |this, answer, window, cx| {
             if this.editing(cx) {
                 return;
             }
@@ -409,7 +409,8 @@ impl FileView {
                 }
                 answer => this.loaded(answer, window, cx),
             }
-        });
+        })
+        .detach();
     }
 
     /// The editor is kept, so the caret and the scroll stay.

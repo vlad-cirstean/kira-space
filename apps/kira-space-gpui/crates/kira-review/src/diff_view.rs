@@ -8,6 +8,7 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
+use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::persisted::Persisted;
@@ -35,7 +36,6 @@ use kira_wire::codeworkspace::DiffContent;
 use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
-use crate::parts::when_read;
 use crate::review::{MarkMoved, Notice, ReviewLayer, ReviewSource};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
@@ -195,7 +195,7 @@ impl DiffPane {
         self.turn += 1;
         let turn = self.turn;
         let read = self.io.read(cx);
-        when_read(read, window, cx, move |this, answer, window, cx| {
+        answered_in(read, window, cx, move |this, answer, window, cx| {
             if turn != this.turn {
                 return;
             }
@@ -208,7 +208,8 @@ impl DiffPane {
                 Err(error) => this.failed = Some(error_text(&error).into()),
             }
             cx.notify();
-        });
+        })
+        .detach();
     }
 
     fn show(&mut self, diff: DiffContent, window: &mut Window, cx: &mut Context<Self>) {
