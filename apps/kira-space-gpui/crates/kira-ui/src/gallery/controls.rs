@@ -17,8 +17,8 @@ use crate::controls::{
     inline_state, kbd, key_value_list, key_value_row, medium_of, meter, module_start, muted_label,
     muted_label_noted, muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line,
     picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error, save_error,
-    script_progress, sized_of, skeleton, spinner, spinner_line, split_button, status_dot,
-    status_letter, subtle, swatch, toned_of, ui_of, unbroken, value_button, value_chip,
+    script_progress, sized_of, skeleton, spinner, split_button, status_dot, status_letter, subtle,
+    swatch, toned_of, ui_of, unbroken, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -377,7 +377,6 @@ fn marks() -> impl IntoElement {
                 remark(Tone::Warn, "The line moved.").into_any_element(),
                 quoted("A reply.").into_any_element(),
                 status_letter("M", colours::WARN).into_any_element(),
-                spinner_line("Starting").into_any_element(),
             ],
         ))
         .child(section(

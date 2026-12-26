@@ -55,8 +55,8 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
      buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
-   `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of
-   `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
+   `specs/look/compare.ts` still fails with 10358 unaccepted differences over 149 states. Causes, and what needs a
+   spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
 
 ## C. Waiting on other work
 

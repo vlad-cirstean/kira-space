@@ -39,7 +39,47 @@ Screen states: 9,530. `colour-band--*` repeats other screens and counts 1,310 of
 - Gallery: aligning needs the web twin under `testing/ui/driver/gallery` or the GPUI gallery to match layout and
   wrappers. Pick the GPUI side, it is not locked, apart from marks under `kira-ui/src/mark`.
 
+## States added by d1276429bf (981, 75 accepted)
+
+Settings panes, data editors and write dialogs: 11 states, 981 unaccepted differences. Geometry 496, node on one side
+283, paint 161, text 41.
+
+| state | count |
+|---|---|
+| `data-writes--document-editor` | 260 |
+| `data-writes--data-grid-staged` | 166 |
+| `git-dialogs--git-worktree-refusal` | 154 |
+| `data-writes--console-explain` | 118 |
+| `data-writes--redis-string-edit` | 90 |
+| `data-writes--redis-string-key` | 67 |
+| `settings-panes--settings-cli-tools` | 55 |
+| `settings-panes--settings-file-types` | 25 |
+| `settings-panes--settings-about` | 23 |
+| `data-writes--s3-upload-dialog` | 19 |
+| `git-dialogs--ade-force-push` | 4 |
+
+Same causes as above: `main-panel` takes its frame's paint (30), GPUI-only frame wrappers (title bar, split panes, 6
+each), `window-title` (11), GPUI-only `tooltip-trigger` (22). New to look at: `editor-line` x offset (+47, 10) and text
+colour `#1b1b1e` on GPUI (6), likely copies stated for specs and drawn elsewhere. Not verified.
+
+## After the fixes (149 states, 10,358)
+
+- 138 old states: 11,461 to 9,377. Hidden hover actions 667 (comparer). The rest is ADE plan and links geometry:
+  day head height and gaps, head title row, branch row second line, PR glyph size, links title and row padding,
+  related-links border. Part also came from fixes merged from origin.
+- 11 new states: 981, unchanged.
+- Gallery states: 1,930, not addressed.
+
+Left, seen while fixing:
+- ADE day band: the web puts history and warnings inside `ade-band-drop`, GPUI puts them above it. Moving them changes
+  drag geometry.
+- `ade-tag` ink (32): the mark reads the ink outside its own element.
+- `ade-task` radius and border, `main-panel`: locked testhost, above.
+
 ## `gallery.spec.ts` "controls"
 
 `text no mark records: "No environment"`: the gallery's `picker_trigger` sample passed a raw string child. Product
-callers pass marked `text(…)`. Gallery-only bug.
+callers pass marked `text(…)`. Gallery-only bug. Fixed.
+
+The widget spec `controls.spec.ts` also failed on GPUI (4 spinners, wants 3) since 9fc6dca209: a `spinner_line`
+sample on the controls page had no web twin. Moved to the panels page. All 100 widget specs pass.
