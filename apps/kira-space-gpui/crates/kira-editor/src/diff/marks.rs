@@ -2,14 +2,15 @@
 
 use kira_ui::Space;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::DIFF_RULER_LANE_W;
 use kira_ui::style::KiraStyle as _;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, ClickEvent, ElementId, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    div, px,
+    MouseButton, ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _,
+    Styled as _, div, px,
 };
 use gpui_component::diff::{Diff, DiffAnnotation, DiffLinePosition, DiffRowAbove, DiffSide};
 use kira_ui::controls::{TINT, Tone, tint};
@@ -120,7 +121,11 @@ pub(super) fn apply(
                 .notes
                 .iter()
                 .find(|note| note_id(note.line) == *annotation.id());
-            div().w_full().children(found.map(|note| note.view.clone()))
+            // The change map lies over the right edge.
+            div()
+                .w_full()
+                .pr(px(DIFF_RULER_LANE_W * 2.0))
+                .children(found.map(|note| note.view.clone()))
         });
     let rows = marks.rows.iter().enumerate().map(|(index, row)| {
         let at = DiffLinePosition::new(path.clone(), row.side, row.line);
@@ -197,6 +202,8 @@ fn number(
         .justify_end()
         .cursor_pointer()
         .delayed_tooltip(tooltip(hint, None))
+        // The mark takes no focus, as in the web's editor gutter.
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .on_click(move |_: &ClickEvent, _, cx| {
             view.update(cx, |_, cx| cx.emit(DiffLineAction::Number(line)));
         });
