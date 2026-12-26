@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Context};
 use kira_core::behaviour::action::is_conflict;
+use kira_core::behaviour::answer::answered;
 use kira_core::view::toasts::toast_error;
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
@@ -245,15 +246,10 @@ impl Docker {
         cx: &mut Context<Self>,
         done: impl FnOnce(&mut Self, String, Result<R, CallError>, &mut Context<Self>) + 'static,
     ) {
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.edits.applying.remove(&id);
-                done(this, id, result, cx);
-                Self::reread(cx);
-                cx.notify();
-            })
-            .ok();
+        answered(call.wait(), cx, move |this, result, cx| {
+            this.edits.applying.remove(&id);
+            done(this, id, result, cx);
+            Self::reread(cx);
         })
         .detach();
         cx.notify();
@@ -264,24 +260,19 @@ impl Docker {
         let args = (IdArgs { id: id.to_owned() },);
         let call = client::call(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, args, cx);
         let id = id.to_owned();
-        cx.spawn(async move |this, cx| {
-            let spec = call.wait().await;
-            this.update(cx, |this, cx| {
-                let spec = match spec {
-                    Ok(spec) => spec,
-                    Err(error) => {
-                        if let Some(window) = cx.active_window() {
-                            toast_error(window.window_id(), error_text(&error), cx);
-                        }
-                        return;
+        answered(call.wait(), cx, move |this, spec, cx| {
+            let spec = match spec {
+                Ok(spec) => spec,
+                Err(error) => {
+                    if let Some(window) = cx.active_window() {
+                        toast_error(window.window_id(), error_text(&error), cx);
                     }
-                };
-                this.keep_edit_spec(&id, spec.clone(), cx);
-                this.edits.discard(&id);
-                this.edits.ensure(spec);
-                cx.notify();
-            })
-            .ok();
+                    return;
+                }
+            };
+            this.keep_edit_spec(&id, spec.clone(), cx);
+            this.edits.discard(&id);
+            this.edits.ensure(spec);
         })
         .detach();
     }

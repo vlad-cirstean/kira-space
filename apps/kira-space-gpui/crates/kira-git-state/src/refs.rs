@@ -4,12 +4,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui::{Context, Entity, Subscription, Task};
+use kira_core::behaviour::answer::listed;
 use kira_wire::gitclient::HeadState;
 use kira_wire::porcelain::RefRow;
 use kira_wire::{gitrpc, gitsession};
 
 use crate::client::GitWindow;
-use crate::scope::{RepoListing, follows_refs, listing, on_refs_changed, request};
+use crate::scope::{RepoListing, follows_refs, on_refs_changed, request};
 
 pub struct Refs {
     window: Entity<GitWindow>,
@@ -113,7 +114,7 @@ impl Refs {
             gitrpc::RefsListParams { repo_id },
             cx
         );
-        self.loading = Some(listing(
+        self.loading = Some(listed(
             call,
             cx,
             "gitRefs",

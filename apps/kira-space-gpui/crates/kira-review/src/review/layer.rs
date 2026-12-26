@@ -65,8 +65,6 @@ pub struct ReviewLayer {
     comments_due: bool,
     /// Each read's turn, so a slow old answer never replaces a newer one. The diff and the
     /// comments count apart: a fast one must not void a slow one.
-    diff_turn: u64,
-    comments_turn: u64,
     diff_read: Option<Task<()>>,
     comments_read: Option<Task<()>>,
     marking: Option<Task<()>>,
@@ -108,8 +106,6 @@ impl ReviewLayer {
             notice: None,
             comments_failed: false,
             comments_due: false,
-            diff_turn: 0,
-            comments_turn: 0,
             diff_read: None,
             comments_read: None,
             marking: None,
@@ -138,15 +134,10 @@ impl ReviewLayer {
     fn reload_diff(&mut self, then_comments: bool, cx: &mut Context<Self>) {
         // A repaint that overtakes the first read still owes its comments.
         self.comments_due |= then_comments;
-        self.diff_turn += 1;
-        let turn = self.diff_turn;
         let read = self.source.diff(cx);
         self.diff_read = Some(cx.spawn(async move |this, cx| {
             let read = read.await;
             this.update(cx, |this, cx| {
-                if turn != this.diff_turn {
-                    return;
-                }
                 match read {
                     Ok(Loaded::Diff(reviewed)) => {
                         this.notice = None;
@@ -173,15 +164,10 @@ impl ReviewLayer {
     }
 
     fn reload_comments(&mut self, cx: &mut Context<Self>) {
-        self.comments_turn += 1;
-        let turn = self.comments_turn;
         let read = self.source.comments(cx);
         self.comments_read = Some(cx.spawn(async move |this, cx| {
             let read = read.await;
             this.update(cx, |this, cx| {
-                if turn != this.comments_turn {
-                    return;
-                }
                 this.ready = true;
                 match read {
                     Ok(comments) => {

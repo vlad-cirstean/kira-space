@@ -71,6 +71,9 @@ where
     Some(sent)
 }
 
+/// The grid a terminal starts at before any view has measured one, as columns and rows.
+pub const START_SIZE: (i64, i64) = (80, 24);
+
 /// What one terminal is started with.
 #[derive(Clone, Debug, Default)]
 pub struct Launch {
@@ -266,7 +269,7 @@ impl TerminalStore {
 
     /// The tab's screen for a move, with its size in cells.
     pub fn snapshot(&self, tab_id: &str, max_bytes: usize) -> (String, i64, i64) {
-        let (cols, rows) = self.terminals.last_size(tab_id).unwrap_or((80, 24));
+        let (cols, rows) = self.terminals.last_size(tab_id).unwrap_or(START_SIZE);
         (self.terminals.screen_text(tab_id, max_bytes), cols, rows)
     }
 

@@ -15,12 +15,13 @@ use gpui::{
     Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, TextareaState};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, SubmitFooter, framed, guarded, submits};
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_textarea;
@@ -38,7 +39,7 @@ use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
 use super::preview::{
-    failure_alert, keep_preview, run_preview, script_gone, script_title, var_chip,
+    PreviewGate, failure_alert, run_preview, script_gone, script_title, var_chip,
 };
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
@@ -56,12 +57,8 @@ pub(crate) struct RunDialog {
     branch_id: String,
     /// This run's own prompt; the saved one while absent. Never saved.
     one_off: Option<OneOff>,
-    preview: Option<Preview>,
-    /// What `preview` was asked for; Start waits until it is what the form holds.
-    previewed: Option<RunArgs>,
-    preview_error: Option<String>,
-    error: Option<String>,
-    starting: bool,
+    gate: PreviewGate<RunArgs>,
+    starting: AsyncAction,
     delay: Debounce<Self>,
     top: bool,
     _subscriptions: Vec<Subscription>,
@@ -102,7 +99,7 @@ impl Slot for RunDialog {
         let params = cx.new(|_| ParamsForm::new(script.params, script.saved_secrets, values));
         let subscriptions = vec![
             cx.observe(&store, |this, _, cx| {
-                this.previewed = None;
+                this.gate.forget();
                 this.ask_preview(cx);
             }),
             cx.subscribe(&params, |this, _, _: &Changed, cx| this.changed(cx)),
@@ -115,11 +112,8 @@ impl Slot for RunDialog {
             request,
             params,
             one_off: None,
-            preview: None,
-            previewed: None,
-            preview_error: None,
-            error: None,
-            starting: false,
+            gate: PreviewGate::default(),
+            starting: AsyncAction::default(),
             delay: Debounce::new(PREVIEW_DELAY),
             top: true,
             _subscriptions: subscriptions,
@@ -150,41 +144,23 @@ impl RunDialog {
     }
 
     fn changed(&mut self, cx: &mut Context<Self>) {
-        self.error = None;
+        self.starting.reset();
         self.delay.call(cx, Self::ask_preview);
         cx.notify();
     }
 
     fn ask_preview(&mut self, cx: &mut Context<Self>) {
-        let args = self.args(cx);
-        if self.previewed.as_ref() == Some(&args) {
-            return;
-        }
-        let call = client::call(b::SCRIPT_RUNS_SERVICE_PREVIEW, (args.clone(),), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                // An answer to an older form is dropped.
-                if this.args(cx) != args {
-                    return;
-                }
-                keep_preview(result, &mut this.preview, &mut this.preview_error);
-                this.previewed = Some(args);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.gate.ask(
+            self.args(cx),
+            |args, cx| client::call(b::SCRIPT_RUNS_SERVICE_PREVIEW, (args.clone(),), cx),
+            |this: &mut Self| &mut this.gate,
+            Self::args,
+            cx,
+        );
     }
 
     fn can_start(&self, cx: &gpui::App) -> bool {
-        !self.starting
-            && self.preview_error.is_none()
-            && self.previewed.as_ref() == Some(&self.args(cx))
-            && self
-                .preview
-                .as_ref()
-                .is_some_and(|p| p.missing.is_empty() && p.blocker.is_empty())
+        !self.starting.pending() && self.gate.ready(&self.args(cx))
     }
 
     fn key(&self) -> TabKey {
@@ -216,8 +192,8 @@ impl RunDialog {
         }
         let args = self.args(cx);
         let hash = self
-            .preview
-            .as_ref()
+            .gate
+            .preview()
             .map(|p| p.hash.clone())
             .unwrap_or_default();
         let call = client::call(
@@ -233,28 +209,30 @@ impl RunDialog {
             },),
             cx,
         );
-        self.starting = true;
-        self.error = None;
         // Held until the answer: closing the dialog must not lose the started run.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.starting = false;
-                match result {
-                    Ok(started) => this.started(started, cx),
-                    Err(error) if !this.shown(cx) => lost(error_text(&error), cx),
-                    Err(error) => {
-                        this.error = Some(error_text(&error));
-                        // What would run may have moved; show it again before another try.
-                        this.previewed = None;
-                        this.ask_preview(cx);
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        let keep = cx.entity();
+        self.starting.run(
+            cx,
+            |this: &mut Self| &mut this.starting,
+            |cx| {
+                held(cx, call.wait(), move |result, cx| {
+                    keep.update(cx, |this, cx| this.answered(result, cx));
+                })
+            },
+            |_, _, _| {},
+        );
+    }
+
+    fn answered(&mut self, result: &Result<Started, CallError>, cx: &mut Context<Self>) {
+        match result {
+            Ok(started) => self.started(started.clone(), cx),
+            Err(error) if !self.shown(cx) => lost(error_text(error), cx),
+            Err(_) => {
+                // What would run may have moved; show it again before another try.
+                self.gate.forget();
+                self.ask_preview(cx);
+            }
+        }
         cx.notify();
     }
 
@@ -292,8 +270,8 @@ impl RunDialog {
 
     fn edit_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let body = self
-            .preview
-            .as_ref()
+            .gate
+            .preview()
             .map(|p| p.body.clone())
             .unwrap_or_default();
         let state = cx.new(|cx| TextareaState::new(window, cx));
@@ -375,7 +353,7 @@ impl RunDialog {
         if !self.params.read(cx).is_empty() {
             out.push(self.params.clone().into_any_element());
         }
-        let preview = self.preview.clone();
+        let preview = self.gate.preview().cloned();
         if let Some(preview) = &preview {
             if script.kind == "smart" {
                 out.extend(self.prompt(preview, cx));
@@ -389,11 +367,8 @@ impl RunDialog {
                 cx,
             ));
         }
-        if self.preview_error.is_some() {
-            out.extend(failure_alert(
-                "run-preview-error",
-                self.preview_error.as_ref(),
-            ));
+        if self.gate.error().is_some() {
+            out.extend(failure_alert("run-preview-error", self.gate.error()));
         } else if let Some(preview) = &preview {
             let agent = Automations::of(cx).read(cx).agent_label(cx);
             out.push(run_preview(preview, agent, cx));
@@ -410,7 +385,10 @@ impl RunDialog {
                 out.push(error_line("run-blocker", preview.blocker.clone()));
             }
         }
-        out.extend(failure_alert("run-error", self.error.as_ref()));
+        out.extend(failure_alert(
+            "run-error",
+            self.starting.error().map(str::to_owned).as_ref(),
+        ));
         out
     }
 }
@@ -444,7 +422,7 @@ impl Render for RunDialog {
             label: t(cx, common::ACTION_RUN_LABEL, &[]).into(),
             tone: Tone::Primary,
             ready: self.can_start(cx),
-            pending: self.starting,
+            pending: self.starting.pending(),
         };
         let start = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.start(cx);
         submits(footer.on(surface, start, cx), start, cx)

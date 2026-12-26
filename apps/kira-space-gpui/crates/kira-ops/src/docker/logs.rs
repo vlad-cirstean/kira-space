@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::log_filter::{LogFilter, plain_text};
@@ -36,6 +36,7 @@ use kira_wire::docker::{LogsEvent, LogsOpenArgs, StreamArgs};
 
 use super::store::{Docker, send};
 use crate::automations::run_log::follow_into;
+use crate::copy::copy_log_button;
 
 /// Lines the view keeps; older ones drop off the top.
 const MAX_LINES: usize = 20_000;
@@ -326,15 +327,14 @@ impl LogsView {
             .ok();
         });
         let shown = self.shown.clone();
-        let copy = action_button("docker-logs-copy")
-            .icon("copy")
-            .label(t(cx, common::ACTION_COPY_LOG_LABEL, &[]))
+        let none = shown.is_empty();
+        let text = move |_: &App| {
+            let lines: Vec<String> = shown.iter().map(|l| plain_text(&l.text)).collect();
+            lines.join("\n")
+        };
+        let copy = copy_log_button("docker-logs-copy", text, window, cx)
             .variant(ButtonVariant::Toolbar)
-            .disabled(shown.is_empty())
-            .on_press(move |_, cx| {
-                let lines: Vec<String> = shown.iter().map(|l| plain_text(&l.text)).collect();
-                cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
-            });
+            .disabled(none);
         let weak = cx.weak_entity();
         let clear = action_button("docker-logs-clear")
             .icon("clear-all")

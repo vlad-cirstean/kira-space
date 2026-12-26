@@ -53,5 +53,6 @@ pub use surface::{
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
 pub use tool_button::{
-    CopyButton, close_button, copy_button, icon_button, reset_button, show_more, tool_button,
+    Copied, CopyButton, close_button, copy_button, icon_button, reset_button, show_more,
+    tool_button,
 };

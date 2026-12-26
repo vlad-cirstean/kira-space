@@ -2,6 +2,7 @@
 
 use gpui::{Context, Entity, Subscription, Task};
 use kira_backend::CallError;
+use kira_core::behaviour::answer::listed;
 use kira_core::log;
 use kira_query::client;
 use kira_wire::bridge::GIT_HOST_SERVICE_PROVIDERS;
@@ -72,16 +73,13 @@ impl RepoSettings {
             return;
         }
         let call = client::call(GIT_HOST_SERVICE_PROVIDERS, [], cx);
-        cx.spawn(async move |this, cx| match call.wait().await {
-            Ok(result) => {
-                this.update(cx, |this, cx| {
-                    this.providers = result.providers;
-                    cx.notify();
-                })
-                .ok();
-            }
-            Err(error) => log::warn("repoSettings", "gitHost.providers failed", Some(&error)),
-        })
+        listed(
+            call.wait(),
+            cx,
+            "repoSettings",
+            "gitHost.providers failed",
+            |this: &mut Self, result| this.providers = result.providers,
+        )
         .detach();
     }
 

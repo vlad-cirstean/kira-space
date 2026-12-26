@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, Subscription, Task};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::timer::Debounce;
 use kira_i18n::message::Message;
@@ -62,12 +63,10 @@ pub struct ReviewRequest {
     target: Target,
     hold: RepoHold,
     state: Option<gitrpc::ChangeRequestReviewStateResult>,
-    error: Option<String>,
-    fetching: bool,
     /// When `state` was read, in Unix milliseconds.
     read_at: Option<i64>,
     settle: Debounce<Self>,
-    loading: Option<Task<()>>,
+    loading: AsyncAction,
     _refs: Subscription,
 }
 
@@ -89,11 +88,9 @@ impl ReviewRequest {
             target,
             hold,
             state: None,
-            error: None,
-            fetching: false,
             read_at: None,
             settle: Debounce::new(SETTLE),
-            loading: None,
+            loading: AsyncAction::default(),
             _refs: on_refs_changed(cx),
         };
         requests.reload(cx);
@@ -107,11 +104,11 @@ impl ReviewRequest {
 
     /// Why the last read failed.
     pub fn error(&self) -> Option<&str> {
-        self.error.as_deref()
+        self.loading.error()
     }
 
     pub fn fetching(&self) -> bool {
-        self.fetching
+        self.loading.pending()
     }
 
     /// Reads the host again unless the last answer is still fresh.
@@ -130,32 +127,28 @@ impl ReviewRequest {
             branch: self.target.branch.clone(),
             number: self.target.number,
         };
-        self.fetching = true;
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            opened.await;
-            let call = request!(
-                window,
-                GIT_SERVICE_CHANGE_REQUEST_REVIEW_STATE,
-                GitChangeRequestReviewStateArgs,
-                params,
-                cx
-            );
-            let read = call.await;
-            this.update(cx, |this, cx| {
-                this.fetching = false;
-                match read {
-                    Ok(read) => {
-                        this.error = None;
-                        this.state = Some(read);
-                        this.read_at = Some(Clock::now(cx).as_millisecond());
-                    }
-                    Err(error) => this.error = Some(error.to_string()),
+        self.loading.run_latest(
+            cx,
+            |this: &mut Self| &mut this.loading,
+            |cx| {
+                let mut app = cx.to_async();
+                async move {
+                    opened.await;
+                    let call = request!(
+                        window,
+                        GIT_SERVICE_CHANGE_REQUEST_REVIEW_STATE,
+                        GitChangeRequestReviewStateArgs,
+                        params,
+                        &mut app
+                    );
+                    call.await
                 }
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
+            },
+            |read, this, cx| {
+                this.state = Some(read);
+                this.read_at = Some(Clock::now(cx).as_millisecond());
+            },
+        );
     }
 
     /// Opens the request's page in the browser.

@@ -26,6 +26,7 @@ use kira_core::timer::Debounce;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, git, space};
 use kira_query::client::{self, Keep};
+use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{
@@ -369,7 +370,7 @@ impl TaskFiles {
         cx.spawn(async move |this, cx| {
             if let Err(error) = call.wait().await {
                 this.update(cx, |this, cx| {
-                    this.launch_error = error.to_string().into();
+                    this.launch_error = error_text(&error).into();
                     cx.notify();
                 })
                 .ok();
@@ -575,7 +576,7 @@ impl TaskFiles {
         }
         let listing = self.dirs.get("").map(|(q, _)| q.state(cx));
         if let Some(error) = listing.as_ref().and_then(|s| s.error) {
-            let message = error.to_string().into();
+            let message = error_text(error).into();
             notices.push(notice("ade-files-error", AlertVariant::Error, message));
         } else if self
             .dirs

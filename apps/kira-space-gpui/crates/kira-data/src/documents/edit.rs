@@ -2,6 +2,8 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::answer::answered_in;
 use kira_core::dialogs::confirm::Question;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
 use kira_core::view::confirm::ask_view;
@@ -177,7 +179,7 @@ impl DocumentView {
             return;
         };
         // A second Save before the answer would insert a second document.
-        if self.saving {
+        if self.saving.pending() {
             return;
         }
         if self.stale(cx) {
@@ -211,7 +213,6 @@ impl DocumentView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.saving = true;
         let reply = data::mutate(
             &self.tab_id,
             &self.connection_id,
@@ -219,13 +220,20 @@ impl DocumentView {
             std::slice::from_ref(&op),
             cx,
         );
-        view::answered(reply, window, cx, move |view, reply, window, cx| {
-            view.saving = false;
-            match reply {
-                Ok(_) => view.written(closes, cx),
-                Err(error) => view.write_failed(error, op, closes, window, cx),
-            }
-        });
+        let answered = move |view: &mut Self,
+                             reply: Result<i64, EngineError>,
+                             window: &mut Window,
+                             cx: &mut Context<Self>| match reply {
+            Ok(_) => view.written(closes, cx),
+            Err(error) => view.write_failed(error, op, closes, window, cx),
+        };
+        // Only a save holds the button: each confirmed delete goes out on its own.
+        if closes.is_none() {
+            answered_in(reply, window, cx, answered).detach();
+            return;
+        }
+        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
+        view::write_in(&mut self.saving, saving, reply, window, cx, answered);
     }
 
     fn written(&mut self, closes: Option<bool>, cx: &mut Context<Self>) {
@@ -340,7 +348,7 @@ impl DocumentView {
         let mut save = action_button(format!("{prefix}-save"))
             .label(say(common::ACTION_SAVE_LABEL, cx))
             .variant(ButtonVariant::DialogPrimary)
-            .pending(self.saving)
+            .pending(self.saving.pending())
             .disabled(stale)
             .on_press(press(Self::save_draft));
         save = if stale {

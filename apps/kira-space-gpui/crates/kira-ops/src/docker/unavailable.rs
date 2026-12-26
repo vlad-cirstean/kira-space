@@ -15,7 +15,7 @@ use super::common::endpoint_chip;
 use super::store::Docker;
 
 fn retry(testid: &'static str, store: &Entity<Docker>, cx: &App) -> AnyElement {
-    let retrying = store.read(cx).retrying;
+    let retrying = store.read(cx).retrying.pending();
     let store = store.clone();
     action_button(testid)
         .pending(retrying)

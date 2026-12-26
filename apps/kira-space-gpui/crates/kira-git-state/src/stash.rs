@@ -1,12 +1,13 @@
 //! The stash list and the changes of the selected entry.
 
 use gpui::{Context, Entity, Subscription, Task};
+use kira_core::behaviour::answer::listed;
 use kira_wire::gitrpc;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::client::GitWindow;
 use crate::files::FileCursor;
-use crate::scope::{follows_refs, listing, on_refs_changed, repo_request, request};
+use crate::scope::{follows_refs, on_refs_changed, repo_request, request};
 
 pub struct Stashes {
     window: Entity<GitWindow>,
@@ -87,7 +88,7 @@ impl Stashes {
         ) else {
             return;
         };
-        self.loading = Some(listing(
+        self.loading = Some(listed(
             call,
             cx,
             "gitStash",

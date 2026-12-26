@@ -29,6 +29,7 @@ use super::dialog_host::{framed, primary_button, submits};
 use super::layers::{HostLayers, LayerSlot};
 use crate::actions::{Actions, RunAutomation};
 use crate::dialogs::confirm::Tone;
+use crate::terminals::{Launch as TerminalLaunch, START_SIZE, TerminalStore};
 use crate::text::t;
 use crate::windows::Done;
 
@@ -57,6 +58,22 @@ where
             launched => return launched,
         }
     }
+}
+
+/// Starts the agent terminal a launch describes.
+pub fn open_agent_terminal(launch: &Launch, window_key: &str, cx: &mut App) {
+    let (cols, rows) = START_SIZE;
+    let terminal = TerminalLaunch {
+        tab_id: launch.terminal_id.clone(),
+        cwd: launch.cwd.clone(),
+        cols,
+        rows,
+        window_key: window_key.to_owned(),
+        command: launch.command.clone(),
+        launch_kind: "agent".to_owned(),
+        ..TerminalLaunch::default()
+    };
+    TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
 }
 
 /// How the window showing the ask words its task, branches and repositories.

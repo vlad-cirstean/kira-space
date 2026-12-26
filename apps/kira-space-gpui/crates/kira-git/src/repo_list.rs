@@ -8,12 +8,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Task,
-    WeakEntity, Window, WindowId, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Pixels,
+    Point, Render, SharedString, Styled as _, Subscription, Task, WeakEntity, Window, WindowId,
+    div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::behaviour::query::Needle;
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
@@ -726,8 +726,8 @@ impl TreePanel for RepoList {
                 _ => None,
             };
             if let Some(name) = name {
-                cx.write_to_clipboard(ClipboardItem::new_string(name));
-                announce(t(cx, common::COPY_COPIED_ANNOUNCE, &[]), cx);
+                let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+                announce::copy(name, said, cx);
             }
             return;
         }

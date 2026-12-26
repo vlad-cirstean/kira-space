@@ -1,13 +1,14 @@
 //! What a preview says would run.
 
 use super::form_parts::error_line;
-use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui::{AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::h_flex;
+use kira_core::behaviour::answer::answered;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client::CallError;
+use kira_query::client::Call;
 use kira_query::error::error_text;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
@@ -53,18 +54,77 @@ pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
         .collect()
 }
 
-/// A failed preview keeps the last one and says why.
-pub(crate) fn keep_preview(
-    result: Result<Preview, CallError>,
-    preview: &mut Option<Preview>,
-    failed: &mut Option<String>,
-) {
-    match result {
-        Ok(read) => {
-            *preview = Some(read);
-            *failed = None;
+/// The preview of what would run and the form `K` it was asked with: a start waits until they
+/// agree. A failed preview keeps the last one and says why.
+pub(crate) struct PreviewGate<K> {
+    preview: Option<Preview>,
+    previewed: Option<K>,
+    error: Option<String>,
+}
+
+impl<K> Default for PreviewGate<K> {
+    fn default() -> Self {
+        Self {
+            preview: None,
+            previewed: None,
+            error: None,
         }
-        Err(error) => *failed = Some(error_text(&error)),
+    }
+}
+
+impl<K: Clone + PartialEq + 'static> PreviewGate<K> {
+    pub(crate) fn preview(&self) -> Option<&Preview> {
+        self.preview.as_ref()
+    }
+
+    pub(crate) fn error(&self) -> Option<&String> {
+        self.error.as_ref()
+    }
+
+    /// What would run may have moved: the next `ask` sends again.
+    pub(crate) fn forget(&mut self) {
+        self.previewed = None;
+    }
+
+    /// Whether a start may go: the preview is of `now` and nothing blocks it.
+    pub(crate) fn ready(&self, now: &K) -> bool {
+        self.error.is_none()
+            && self.previewed.as_ref() == Some(now)
+            && self
+                .preview
+                .as_ref()
+                .is_some_and(|p| p.missing.is_empty() && p.blocker.is_empty())
+    }
+
+    /// Asks for the preview of `key` unless it is shown. An answer to an older form, as `now`
+    /// reads it then, is dropped.
+    pub(crate) fn ask<V: 'static>(
+        &self,
+        key: K,
+        call: impl FnOnce(&K, &mut Context<V>) -> Call<Preview>,
+        select: fn(&mut V) -> &mut Self,
+        now: fn(&V, &App) -> K,
+        cx: &mut Context<V>,
+    ) {
+        if self.previewed.as_ref() == Some(&key) {
+            return;
+        }
+        let call = call(&key, cx);
+        answered(call.wait(), cx, move |view, result, cx| {
+            if now(view, cx) != key {
+                return;
+            }
+            let gate = select(view);
+            match result {
+                Ok(read) => {
+                    gate.preview = Some(read);
+                    gate.error = None;
+                }
+                Err(error) => gate.error = Some(error_text(&error)),
+            }
+            gate.previewed = Some(key);
+        })
+        .detach();
     }
 }
 

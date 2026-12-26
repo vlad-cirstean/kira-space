@@ -26,6 +26,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, workbench};
 use kira_query::client;
+use kira_query::error::error_text;
 use kira_query::hub;
 use kira_review::file_view::byte_at;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
@@ -193,7 +194,7 @@ impl Search {
                         Ok(handle) => this.search_id = Some(handle.search_id),
                         Err(error) => {
                             this.running = false;
-                            this.error = Some(error.to_string().into());
+                            this.error = Some(error_text(&error).into());
                         }
                     }
                 }

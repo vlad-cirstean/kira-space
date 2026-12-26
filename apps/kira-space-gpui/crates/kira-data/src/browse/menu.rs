@@ -1,7 +1,7 @@
 //! A browse row's menu.
 
 use gpui::{App, Context};
-use kira_core::announce::announce;
+use kira_core::announce::copy;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::OpenTab;
@@ -23,8 +23,7 @@ impl BrowseView {
             let said = say(common::COPY_COPIED_NAME_ANNOUNCE, cx);
             let entry = Entry::new("copy-name", say(common::ACTION_COPY_NAME_LABEL, cx), "copy");
             MenuItem::action(entry, Some(ShortcutId::TreeCopyName), false, move |cx| {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(name.clone()));
-                announce(said.clone(), cx);
+                copy(name.clone(), said.clone(), cx);
             })
         };
         if node.has_children {

@@ -11,6 +11,7 @@ use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window, div,
 };
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
@@ -58,8 +59,9 @@ pub(crate) struct SyncStrip {
     requests: Option<Query<ChangeRequestsResult>>,
     /// The branch's change request as the header reads it, stale after a fetch or an update.
     reviewed: Entity<ReviewRequest>,
-    fetching: bool,
-    updating: bool,
+    fetching: AsyncAction,
+    updating: AsyncAction,
+    /// What a fetch that was answered says went wrong.
     error: SharedString,
     settle: Debounce<Self>,
     _subscriptions: Vec<Subscription>,
@@ -104,18 +106,21 @@ impl SyncStrip {
             sync,
             requests,
             reviewed,
-            fetching: false,
-            updating: false,
+            fetching: AsyncAction::default(),
+            updating: AsyncAction::default(),
             error: SharedString::default(),
             settle: Debounce::new(SETTLE),
             _subscriptions: subscriptions,
         }
     }
 
-    fn settled(&mut self, cx: &mut Context<Self>) {
-        read_again(cx);
-        self.reviewed.update(cx, |reviewed, cx| reviewed.reload(cx));
-        cx.notify();
+    /// Re-reads what a write here changed, whether or not the strip is still shown.
+    fn settling(&self) -> impl FnOnce(&mut App) + use<> {
+        let reviewed = self.reviewed.clone();
+        move |cx| {
+            read_again(cx);
+            reviewed.update(cx, |reviewed, cx| reviewed.reload(cx));
+        }
     }
 
     /// The base shown is the remote's, as fresh as the last fetch.
@@ -125,49 +130,38 @@ impl SyncStrip {
     }
 
     fn fetch(&mut self, cx: &mut Context<Self>) {
-        self.fetching = true;
         self.error = SharedString::default();
+        self.updating.reset();
         let args = BranchArgs {
             branch_id: self.target.branch_id.clone(),
         };
         let call = client::call(ADE_TASK_SERVICE_REVIEW_FETCH, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.fetching = false;
-                this.error = match answer {
-                    Ok(result) => result.error.map(|e| e.message.into()).unwrap_or_default(),
-                    Err(error) => error.to_string().into(),
-                };
-                this.settled(cx);
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        let settled = self.settling();
+        self.fetching.run(
+            cx,
+            |this: &mut Self| &mut this.fetching,
+            |cx| held(cx, call.wait(), move |_, cx| settled(cx)),
+            |result, this, _| {
+                this.error = result.error.map(|e| e.message.into()).unwrap_or_default();
+            },
+        );
     }
 
     fn update_side(&mut self, side: Side, cx: &mut Context<Self>) {
-        self.updating = true;
         self.error = SharedString::default();
+        self.fetching.reset();
         let args = ReviewUpdateLocalArgs {
             branch_id: self.target.branch_id.clone(),
             side: side.name().to_owned(),
         };
         let call = client::call(ADE_TASK_SERVICE_REVIEW_UPDATE_LOCAL, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.updating = false;
-                if let Err(error) = answer {
-                    this.error = error.to_string().into();
-                }
-                this.settled(cx);
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        let settled = self.settling();
+        self.updating.run(
+            cx,
+            |this: &mut Self| &mut this.updating,
+            |cx| held(cx, call.wait(), move |_, cx| settled(cx)),
+            |_, _, _| {},
+        );
     }
 
     fn fetch_button(&self, sync: &ReviewSync, cx: &mut Context<Self>) -> impl IntoElement {
@@ -195,7 +189,7 @@ impl SyncStrip {
             .size(ButtonSize::KiraIcon)
             .icon("refresh")
             .name(name)
-            .pending(self.fetching)
+            .pending(self.fetching.pending())
             .tooltip(tooltip_card(tip))
             .on_press(move |window, cx| press(&(), window, cx))
     }
@@ -233,7 +227,7 @@ impl SyncStrip {
             .variant(ButtonVariant::Title)
             .icon("arrow-down")
             .label(label)
-            .pending(self.updating)
+            .pending(self.updating.pending())
             .tooltip(tooltip_card(tip))
             .on_press(move |window, cx| press(&(), window, cx))
     }
@@ -314,7 +308,7 @@ impl Render for SyncStrip {
         if !sync.remote.is_empty() {
             strip = strip.child(self.fetch_button(&sync, cx));
         }
-        if self.fetching {
+        if self.fetching.pending() {
             strip = strip.child(muted_sm(t(cx, common::FETCHING_LOADING, &[])).flex_none());
         }
         if sync.branch.state == "behind" {
@@ -343,11 +337,10 @@ impl Render for SyncStrip {
                 hint,
             ));
         }
-        if !self.error.is_empty() {
-            strip = strip.child(mark(
-                "ade-review-sync-error",
-                error_line(&self.error).min_w_0(),
-            ));
+        let failed = self.fetching.error().or(self.updating.error());
+        let error = failed.map_or_else(|| self.error.clone(), |e| e.to_owned().into());
+        if !error.is_empty() {
+            strip = strip.child(mark("ade-review-sync-error", error_line(&error).min_w_0()));
         }
         mark("ade-review-sync", strip).into_any_element()
     }

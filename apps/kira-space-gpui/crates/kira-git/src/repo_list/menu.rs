@@ -2,8 +2,8 @@
 
 use std::rc::Rc;
 
-use gpui::{App, ClipboardItem, Context, SharedString, WeakEntity, WindowId};
-use kira_core::announce::announce;
+use gpui::{App, Context, SharedString, WeakEntity, WindowId};
+use kira_core::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::repo::OpenTerminal;
@@ -209,8 +209,8 @@ fn copy_path(path: &str, cx: &App) -> MenuItem {
     let path = path.to_owned();
     let item = entry("copy-path", common::ACTION_COPY_PATH_LABEL, "copy", cx);
     MenuItem::item(item, move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
-        announce(t(cx, common::COPY_COPIED_PATH_ANNOUNCE, &[]), cx);
+        let said = t(cx, common::COPY_COPIED_PATH_ANNOUNCE, &[]);
+        announce::copy(path.clone(), said, cx);
     })
 }
 

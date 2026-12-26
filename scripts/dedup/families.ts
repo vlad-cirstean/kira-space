@@ -604,6 +604,34 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A copy said by hand: `announce::copy`.
+    id: 'gpui-copy-announce',
+    rs: {
+      body: /\bwrite_to_clipboard\([\s\S]*?(?<!fn )\bannounce\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/announce/,
+    },
+    lib: { rs: /\bannounce::copy\(/ },
+  },
+  {
+    // A "Copied" mark timed by hand: `copy_button` or `Copied::keyed`.
+    id: 'gpui-copy-state',
+    rs: {
+      body: /\bclear_copied\b|\bcopied\s*=\s*true\b/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
+  },
+  {
+    // A terminal's start grid typed by hand: `START_SIZE`;
+    // an agent's terminal: `open_agent_terminal`.
+    id: 'gpui-start-size',
+    rs: {
+      body: /\bcols:\s*80\b|\(80,\s*24\)|\bconst (?:COLS|ROWS)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/terminals|kira-terminal)\//,
+    },
+    lib: { rs: /\bSTART_SIZE\b|(?<!fn )\bopen_agent_terminal\(/ },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
