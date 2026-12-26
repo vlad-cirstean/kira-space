@@ -34,3 +34,20 @@ impl RefNameError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_three_forms_git_cannot_judge_are_refused() {
+        assert_eq!(validate_ref_name(""), Err(RefNameError::Empty));
+        assert_eq!(validate_ref_name("-x"), Err(RefNameError::LeadingDash));
+        for name in ["@{-1}", "foo@{bar"] {
+            assert_eq!(validate_ref_name(name), Err(RefNameError::ReflogShorthand));
+        }
+        for name in ["v1.2.0", "feature/thing"] {
+            assert_eq!(validate_ref_name(name), Ok(()));
+        }
+    }
+}

@@ -108,4 +108,51 @@ mod tests {
         assert_eq!(map(22, DiffSide::New), 20);
         assert_eq!(map_line_across_diff(&[], 7, DiffSide::Old), 7);
     }
+
+    #[test]
+    fn shifts_follow_the_hunk_before_and_stay_on_the_file() {
+        let added = |n| DiffLine {
+            new_line: Some(n),
+            ..DiffLine::default()
+        };
+        let removed = |n| DiffLine {
+            old_line: Some(n),
+            ..DiffLine::default()
+        };
+        let hunk = |(old_start, old_lines), (new_start, new_lines), lines| DiffHunk {
+            old_start,
+            old_lines,
+            new_start,
+            new_lines,
+            lines,
+            ..DiffHunk::default()
+        };
+
+        // Net +2, then net -1: between them the first counts, past the last both do.
+        let two = [
+            hunk((10, 3), (10, 5), vec![]),
+            hunk((30, 5), (32, 4), vec![]),
+        ];
+        assert_eq!(map_line_across_diff(&two, 5, DiffSide::Old), 5);
+        assert_eq!(map_line_across_diff(&two, 20, DiffSide::Old), 22);
+        assert_eq!(map_line_across_diff(&two, 100, DiffSide::Old), 101);
+
+        let insertion = [hunk((5, 0), (5, 3), vec![added(5), added(6), added(7)])];
+        assert_eq!(map_line_across_diff(&insertion, 10, DiffSide::Old), 13);
+        assert_eq!(map_line_across_diff(&insertion, 10, DiffSide::New), 7);
+        assert_eq!(map_line_across_diff(&insertion, 1000, DiffSide::Old), 1003);
+        let deletion = [hunk(
+            (5, 3),
+            (5, 0),
+            vec![removed(5), removed(6), removed(7)],
+        )];
+        assert_eq!(map_line_across_diff(&deletion, 10, DiffSide::Old), 7);
+        assert_eq!(map_line_across_diff(&deletion, 10, DiffSide::New), 13);
+
+        // The absent side of an added or deleted file starts at 0; lines stay 1-based.
+        let new_file = [hunk((0, 0), (1, 2), vec![added(1), added(2)])];
+        assert_eq!(map_line_across_diff(&new_file, 1, DiffSide::New), 1);
+        let gone = [hunk((1, 2), (0, 0), vec![removed(1), removed(2)])];
+        assert_eq!(map_line_across_diff(&gone, 2, DiffSide::Old), 1);
+    }
 }
