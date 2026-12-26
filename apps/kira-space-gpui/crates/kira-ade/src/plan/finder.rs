@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div};
+use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div, point};
 use kira_ade_state::board::calendar::iso_to_offset;
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -11,7 +11,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{PickerOption, combobox};
-use kira_ui::scale::Width;
+use kira_ui::scale::{Height, Width};
 use kira_wire::adewire::HistoryEntry;
 
 use super::PlanView;
@@ -106,7 +106,9 @@ impl PlanView {
             .label(label.clone())
             .size(ButtonSize::KiraIcon)
             .on_press(move |window, cx| {
-                let at = window.mouse_position();
+                // Below the button and level with its left edge, as the web's popover.
+                let half = Height::Control.px() / 2.;
+                let at = window.mouse_position() + point(-half, half);
                 view.update(cx, |this, cx| this.open_finder(at, cx));
             });
         let list = self.finder.as_ref().map(|finder| {
@@ -119,6 +121,7 @@ impl PlanView {
             )
             .placeholder(label)
             .empty(t(cx, common::STATE_NO_MATCHES_EMPTY, &[]))
+            .first_active()
             .on_select(move |task_id, _, cx| {
                 view.update(cx, |this, cx| {
                     this.selected = Some(task_id.to_string());

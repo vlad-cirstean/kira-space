@@ -135,13 +135,13 @@ impl KeyValuePane {
                 Self::delete_key,
             ),
         ];
-        if object {
-            let off = (!gates.download).then(|| say(studio::COMMON_WRITE_UNSUPPORTED_TOOLTIP, cx));
+        // By capability alone, as the web: an object whose read failed can still be downloaded.
+        if gates.download {
             items.push((
                 "keyvalue-download",
                 "cloud-download",
                 say(studio::KEY_VALUE_DOWNLOAD_OBJECT_TOOLTIP, cx),
-                off,
+                None,
                 Self::download,
             ));
         }

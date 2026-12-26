@@ -5,6 +5,11 @@ line taken from a note and not re-checked. Paths under `kira-*` are in `apps/kir
 
 ## A. Needs owner
 
+Owner, 2026-12-26: "I don t care about these things. Only big behaviour changes like dropping an feature or whatever.
+Otherwise decide youreself". So: tests that cannot be ported, limits, small parity choices and leftovers are decided
+without asking, with the decision and its reason recorded where the item lives. Ask only for a dropped feature or
+another big behaviour change.
+
 Owner, 2026-12-26: "You have permission to commit the exceptions And when it s the time to remove the old app. And i ll
 handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
 wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
@@ -80,15 +85,11 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 ## C. Waiting on other work
 
 1. P962 row Done: only `bun run check:phase bca85ca9` is left. Run it after B writers land, with nothing else
-   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's web driver, look compare and bench parts
-   are not re-run. `console-large-result` huge cells stays load-sensitive.
+   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's bench parts are not re-run.
+   `console-large-result` huge cells stays load-sensitive.
 2. P965 Part 2 close: final audit of the three share goals and a phase check.
-3. P965 Part 1 close: after C2. By-eye side-by-side pass (the `compare.ts` count is a pointer, not a gate; CI runs
-   only `--self-check`) and benches again. Look lines still to judge, from `requests-P965.md` (`?`):
-   - browse selected key and completion row dimmer; grid cell editor white outline;
-   - `order_id`, `product_id` not cut as on web; review diff collapsed wording, context line 1, hatch;
-   - compare file label size, split diff trailing line, overview ruler; links category column order;
-   - Docker engine overview cards a few px shorter.
+3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
+   count is a pointer, not a gate, and CI runs only `--self-check`.
 4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
    `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
 5. P967 row: after the owner Mac check (A2). Packet D landed.

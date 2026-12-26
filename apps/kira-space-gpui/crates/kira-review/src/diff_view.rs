@@ -422,6 +422,7 @@ impl DiffPane {
         let pane = cx.entity();
         let id = format!("{}-{suffix}-change", self.spec.prefix);
         tool_button(id, icon, t(cx, message, &[]))
+            .size(ButtonSize::Kira)
             .disabled(!self.can_step(forward, cx))
             .on_press(move |_, cx| pane.update(cx, |this, cx| this.step(forward, cx)))
     }
