@@ -13,9 +13,7 @@ use gpui::{
 use kira_backend::fake::{Fake, FakeStream};
 use kira_git_state::session::GitSession;
 use kira_ui::mark::record::{self, Child, Node};
-use kira_wire::{
-    Empty, bridge, gitclient, gitrpc, gitsession, gitwire_generated::gitwire, porcelain,
-};
+use kira_wire::{bridge, gitclient, gitrpc, gitsession, gitwire_generated::gitwire, porcelain};
 use serde_json::{Value, json};
 use support::REPO;
 
@@ -137,16 +135,7 @@ fn refs() -> gitsession::RefsResult {
 
 fn answer(fake: &Fake) {
     fake.on(bridge::GIT_SERVICE_REFS_LIST, |_| Ok(refs()));
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
-    fake.on(bridge::GIT_SERVICE_APP_INIT, |_| {
-        Ok(gitrpc::AppInitResult {
-            git: gitclient::GitStatus {
-                kind: "ok".into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        })
-    });
+    support::answer_boot(fake);
     fake.on(bridge::GIT_SERVICE_REPO_OPEN, |_| {
         Ok(gitrpc::RepoOpenResult {
             kind: "ok".into(),
@@ -251,18 +240,29 @@ fn wheel(position: Point<Pixels>, by: Pixels) -> PlatformInput {
     })
 }
 
-fn node(children: &[Child], testid: &str) -> Option<Node> {
-    children.iter().find_map(|child| match child {
-        Child::Node(n) if n.testid == testid => Some(Node::clone(n)),
-        Child::Node(n) => node(&n.children, testid),
-        Child::Text(_) => None,
+fn down(position: Point<Pixels>) -> PlatformInput {
+    PlatformInput::MouseDown(MouseDownEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+        first_mouse: false,
+    })
+}
+
+fn up(position: Point<Pixels>) -> PlatformInput {
+    PlatformInput::MouseUp(MouseUpEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 1,
     })
 }
 
 /// Every row slot inside the list's viewport holds a painted commit row with its subject and graph.
 fn assert_no_blank_rows() {
     let tree = record::tree();
-    let Some(host) = node(&tree, "grid-host") else {
+    let Some(host) = support::find(&tree, "grid-host") else {
         panic!("no grid host");
     };
     let mut drawn = Vec::new();
@@ -301,8 +301,8 @@ fn check_rows(children: &[Child], out: &mut Vec<String>) {
         if let Child::Node(n) = child {
             if n.testid == "grid-row" {
                 let sha = data(n, "sha");
-                let whole = node(&n.children, "message-subject").is_some()
-                    && node(&n.children, "graph-svg").is_some();
+                let whole = support::find(&n.children, "message-subject").is_some()
+                    && support::find(&n.children, "graph-svg").is_some();
                 if !sha.is_empty() && !whole {
                     out.push(sha);
                 }
@@ -310,6 +310,13 @@ fn check_rows(children: &[Child], out: &mut Vec<String>) {
             check_rows(&n.children, out);
         }
     }
+}
+
+fn assert_selected(opened: &mut Opened<'_>, commit: u32) {
+    let selected = opened.session.read_with(opened.cx, |s, cx| {
+        s.detail.read(cx).sha().map(str::to_owned)
+    });
+    assert_eq!(selected, Some(hex(commit)));
 }
 
 /// Publishes a plan that moves the rows, and presses `commit` where the old frame shows it. With
@@ -323,22 +330,9 @@ fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
     let position = painted()[at].1.center();
     opened.cx.update(|window, cx| {
         graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&side), cx));
-        let down = MouseDownEvent {
-            button: MouseButton::Left,
-            position,
-            modifiers: Modifiers::none(),
-            click_count: 1,
-            first_mouse: false,
-        };
-        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        window.dispatch_event(down(position), cx);
         if release_at_once {
-            let up = MouseUpEvent {
-                button: MouseButton::Left,
-                position,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-            };
-            window.dispatch_event(PlatformInput::MouseUp(up), cx);
+            window.dispatch_event(up(position), cx);
         }
     });
     opened.cx.run_until_parked();
@@ -349,10 +343,7 @@ fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
         opened.cx.run_until_parked();
     }
     assert_ne!(row_of(commit), at, "the publish moved the row");
-    let selected = opened.session.read_with(opened.cx, |s, cx| {
-        s.detail.read(cx).sha().map(str::to_owned)
-    });
-    assert_eq!(selected, Some(hex(commit)));
+    assert_selected(&mut opened, commit);
 }
 
 #[gpui::test]
@@ -386,28 +377,12 @@ async fn a_publish_racing_a_scroll_and_a_click_leaves_rows_painted(cx: &mut Test
     opened.cx.update(|window, cx| {
         graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&side), cx));
         window.dispatch_event(wheel(position, px(20.)), cx);
-        let down = MouseDownEvent {
-            button: MouseButton::Left,
-            position,
-            modifiers: Modifiers::none(),
-            click_count: 1,
-            first_mouse: false,
-        };
-        window.dispatch_event(PlatformInput::MouseDown(down), cx);
-        let up = MouseUpEvent {
-            button: MouseButton::Left,
-            position,
-            modifiers: Modifiers::none(),
-            click_count: 1,
-        };
-        window.dispatch_event(PlatformInput::MouseUp(up), cx);
+        window.dispatch_event(down(position), cx);
+        window.dispatch_event(up(position), cx);
     });
     opened.cx.run_until_parked();
     assert_no_blank_rows();
     let moved = painted()[row_of(commit)].1.center().y;
     assert_ne!(moved, position.y, "the publish moved the row");
-    let selected = opened.session.read_with(opened.cx, |s, cx| {
-        s.detail.read(cx).sha().map(str::to_owned)
-    });
-    assert_eq!(selected, Some(hex(commit)));
+    assert_selected(&mut opened, commit);
 }

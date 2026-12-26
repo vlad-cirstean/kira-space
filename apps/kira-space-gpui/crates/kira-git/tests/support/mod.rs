@@ -30,8 +30,9 @@ use kira_core::workspace::WorkspaceStore;
 use kira_git::GitSlice;
 use kira_git_state::session::{GitSession, GitSessions, SessionRelease};
 use kira_query::{client, hub};
-use kira_ui::mark::record;
+use kira_ui::mark::record::{self, Child, Node};
 use kira_wire::model::{CodeRepo, TabRecord};
+use kira_wire::{Empty, bridge, gitclient, gitrpc};
 use serde_json::json;
 
 pub(crate) const REPO: &str = "r";
@@ -47,6 +48,29 @@ impl Render for Host {
     ) -> impl gpui::IntoElement {
         record::frame(div().size_full().child(self.0.clone()))
     }
+}
+
+/// The answers every mounted tab asks for before it opens its repository.
+pub(crate) fn answer_boot(fake: &Fake) {
+    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
+    fake.on(bridge::GIT_SERVICE_APP_INIT, |_| {
+        Ok(gitrpc::AppInitResult {
+            git: gitclient::GitStatus {
+                kind: "ok".into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+    });
+}
+
+/// The first marked node of `testid`.
+pub(crate) fn find(children: &[Child], testid: &str) -> Option<Node> {
+    children.iter().find_map(|child| match child {
+        Child::Node(n) if n.testid == testid => Some(Node::clone(n)),
+        Child::Node(n) => find(&n.children, testid),
+        Child::Text(_) => None,
+    })
 }
 
 /// Mounts the tab; `fake` already answers what the test needs.

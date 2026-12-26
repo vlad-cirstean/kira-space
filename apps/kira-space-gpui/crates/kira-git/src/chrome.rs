@@ -1,19 +1,19 @@
 //! What frames the commit list: head, and the panels shown instead of a graph.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, HighlightStyle, IntoElement, ParentElement as _, Styled as _, div,
 };
 use kira_core::text::{picker_labels, t};
 use kira_core::view::hue;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_ui::scale::IconSize;
 use kira_ui::{
-    controls::{
-        BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
-        muted_sm,
-    },
+    controls::{BadgeVariant, badge, empty_state, error_alert},
     icon::icon,
     mark::{mark, text},
     panel::{Toolbar, toolbar},
@@ -118,16 +118,18 @@ impl RepoGraphView {
         });
         let panel = match (self.repo_record(cx), failed) {
             (Some(repo), _) => panel.child(self.folder_picker(repo, cx)),
-            (None, Some(failed)) => panel
-                .child(mark("no-repository-refresh-error", muted_sm(failed)))
-                .child(
-                    action_button("no-repository-retry")
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::Kira)
-                        .icon("refresh")
-                        .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-                        .on_press(press(cx, |this, _, cx| this.read_folders(cx))),
-                ),
+            (None, Some(failed)) => {
+                let read = QueryState::Failed {
+                    message: failed.into(),
+                    retry: Some(Rc::new(press(cx, |this, _, cx| this.read_folders(cx)))),
+                };
+                panel.child(
+                    query_state(QueryVariant::Inline, read, cx)
+                        .error_testid("no-repository-refresh-error")
+                        .retry_testid("no-repository-retry")
+                        .element(),
+                )
+            }
             (None, None) => {
                 panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[]))
             }

@@ -13,23 +13,15 @@ use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
 use kira_ui::mark::record::{self, Child, Node};
 use kira_wire::model::CodeRepo;
-use kira_wire::{Empty, bridge, gitclient, gitrpc};
+use kira_wire::{bridge, gitrpc};
 use support::REPO;
-
-fn find<'a>(children: &'a [Child], testid: &str) -> Option<&'a Node> {
-    children.iter().find_map(|child| match child {
-        Child::Node(node) if node.testid == testid => Some(&**node),
-        Child::Node(node) => find(&node.children, testid),
-        Child::Text(_) => None,
-    })
-}
 
 fn node(testid: &str, cx: &mut VisualTestContext) -> Option<Node> {
     cx.update(|window, cx| {
         window.refresh();
         window.draw(cx).clear(cx);
     });
-    find(&record::tree(), testid).cloned()
+    support::find(&record::tree(), testid)
 }
 
 fn words(node: &Node) -> String {
@@ -46,16 +38,7 @@ fn words(node: &Node) -> String {
 fn a_failed_folder_list_says_why_and_is_read_again(cx: &mut TestAppContext) {
     let fake = Fake::new();
     let down = Arc::new(AtomicBool::new(true));
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
-    fake.on(bridge::GIT_SERVICE_APP_INIT, |_| {
-        Ok(gitrpc::AppInitResult {
-            git: gitclient::GitStatus {
-                kind: "ok".into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        })
-    });
+    support::answer_boot(&fake);
     fake.on(bridge::GIT_SERVICE_REPO_OPEN, |_| {
         Ok(gitrpc::RepoOpenResult {
             kind: "notARepository".into(),
