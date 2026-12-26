@@ -5,7 +5,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::close_button;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{Tone, inked, muted, toned};
+use kira_ui::controls::{error_alert, inked, muted};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::style::TextSize;
 use std::rc::Rc;
@@ -328,12 +328,13 @@ impl HttpView {
             .min_h_0()
             .child(bar)
             .children(caption)
-            .children(self.editors.beautify_error.clone().map(|message| {
-                mark(
+            .children(
+                error_alert(
                     "http-body-beautify-error",
-                    toned(Tone::Error, message).pad_x(Space::S3),
+                    self.editors.beautify_error.clone(),
                 )
-            }))
+                .strip(),
+            )
             .child(content)
             .into_any_element()
     }

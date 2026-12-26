@@ -1,17 +1,20 @@
 //! A side panel with a searchable tree: the key scope and callbacks of its list, its search field
 //! and its header buttons.
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Empty, Entity, InteractiveElement as _,
-    IntoElement as _, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, SharedString,
-    Styled as _, Subscription, Task, WeakEntity, Window, div, px,
+    AnyElement, App, AppContext as _, Bounds, Context, Div, Empty, Entity, InteractiveElement as _,
+    IntoElement as _, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point,
+    SharedString, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{ActionButton, ROW_CONTROL, icon_button, tool_button};
+use kira_ui::controls::{
+    ActionButton, ROW_CONTROL, icon_button, is_menu_key, measured, tool_button,
+};
 use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
@@ -203,6 +206,7 @@ pub fn tree_scope<V: TreePanel>(
                 weak.update(cx, |v, cx| v.reorder(from, to, cx)).ok();
             });
     }
+    let drawn = Rc::new(Cell::new(Bounds::default()));
     div()
         .key_context(Scope::Tree.key_context().unwrap_or_default())
         .flex()
@@ -222,7 +226,7 @@ pub fn tree_scope<V: TreePanel>(
         }))
         .child(mark(
             "tree-background",
-            div()
+            measured(drawn.clone(), list)
                 .flex_1()
                 .min_h_0()
                 .on_mouse_down(
@@ -231,7 +235,13 @@ pub fn tree_scope<V: TreePanel>(
                         view.background_menu(event.position, window, cx);
                     }),
                 )
-                .child(list),
+                // A row takes the menu key for itself; with no row under it, the panel's menu.
+                .on_key_down(cx.listener(move |view, event: &KeyDownEvent, window, cx| {
+                    if is_menu_key(&event.keystroke) && !text_input_focused(window) {
+                        cx.stop_propagation();
+                        view.background_menu(drawn.get().origin, window, cx);
+                    }
+                })),
         ))
 }
 

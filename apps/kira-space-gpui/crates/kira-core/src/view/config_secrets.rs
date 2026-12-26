@@ -21,10 +21,10 @@ use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::tokens::lengths;
 
 use crate::behaviour::action::AsyncAction;
-use crate::dialogs::confirm::Question;
+use crate::dialogs::confirm::{Question, Tone};
 use crate::text::t;
 use crate::view::confirm::ask_view;
-use crate::view::dialog_host::{framed, guarded, submits};
+use crate::view::dialog_host::{framed, guarded, primary_button, submits};
 use crate::view::layers::{HostLayers, LayerSlot};
 use crate::work::git_credential::Secret;
 
@@ -368,13 +368,14 @@ impl SecretEntry<'_> {
             surface = surface.body(words);
         }
         surface.footer(
-            action_button(format!("{prefix}-save"))
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(self.blocked || self.input.read(cx).value().is_empty())
-                .pending(self.pending)
-                .on_press(move |window, cx| saves.update(cx, |this, cx| save(this, window, cx))),
+            primary_button(
+                format!("{prefix}-save"),
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                Tone::Primary,
+            )
+            .disabled(self.blocked || self.input.read(cx).value().is_empty())
+            .pending(self.pending)
+            .on_press(move |window, cx| saves.update(cx, |this, cx| save(this, window, cx))),
         )
     }
 }

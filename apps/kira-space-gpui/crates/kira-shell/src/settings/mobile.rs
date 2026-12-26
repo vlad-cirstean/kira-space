@@ -31,9 +31,9 @@ use kira_query::client;
 use kira_query::hub;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, field_help,
-    inline_state, muted,
+    inline_state,
 };
-use kira_ui::forms::field_legend;
+use kira_ui::forms::{field, field_legend};
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
 use kira_wire::agentsvc::Info;
@@ -381,14 +381,14 @@ impl MobilePane {
         let unchanged = self.typed_port(cx) == Some(status.port);
         let port = self.typed_port(cx);
         let pane = cx.weak_entity();
-        let mut field = column(Space::S1)
-            .child(muted(t(cx, common::PORT_LABEL, &[])))
-            .child(number_stepper("mobile-access-port", &self.port));
+        let mut port_field = field(t(cx, common::PORT_LABEL, &[]))
+            .child(number_stepper("mobile-access-port", &self.port).into_any_element());
         if let Some(error) = &error {
-            field = field.child(field_error("mobile-access-port-error", error.clone()));
+            port_field = port_field.error_at("mobile-access-port-error", error.clone());
         }
-        // In a row of its own, so the button keeps its width.
-        field
+        column(Space::S2)
+            .child(port_field)
+            // In a row of its own, so the button keeps its width.
             .child(
                 row(Space::S0).child(
                     action_button("mobile-access-apply-port")
