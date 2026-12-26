@@ -113,3 +113,45 @@ export async function ellipsisLine(
     cut: textOverflow === 'ellipsis',
   };
 }
+
+/** The shared 1px keyboard focus ring: an inner outline on web, the box's own border on GPUI. */
+export async function expectFocusRing(el: UiLocator): Promise<void> {
+  const ring = tokenRgb('--kira-focus');
+  let web = false;
+  await onWeb(el.page(), async () => {
+    web = true;
+    const read = async () => ({
+      outlineStyle: await style(el, 'outline-style'),
+      outlineWidth: await style(el, 'outline-width'),
+      outlineOffset: await style(el, 'outline-offset'),
+      outlineColor: await style(el, 'outline-color'),
+      boxShadow: await style(el, 'box-shadow'),
+    });
+    await expect.poll(async () => (await read()).outlineColor).toBe(ring);
+    const drawn = await read();
+    expect(drawn.outlineStyle).toBe('solid');
+    expect(drawn.outlineWidth).toBe('1px');
+    expect(drawn.outlineOffset).toBe('-1px');
+    expect(drawn.boxShadow).toBe('none');
+  });
+  if (web) return;
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    await expect(el).toHaveCSS(`border-${side}-color`, ring);
+    await expect(el).toHaveCSS(`border-${side}-width`, '1px');
+  }
+}
+
+/** Whether the element matched by `el` holds the keyboard focus now. */
+export async function holdsFocus(el: UiLocator): Promise<boolean> {
+  let held: boolean | undefined;
+  await onWeb(el.page(), async () => {
+    held = (await el.and(el.page().locator(':focus')).count()) > 0;
+  });
+  if (held !== undefined) return held;
+  try {
+    await expect(el).toBeFocused({ timeout: 1 });
+    return true;
+  } catch {
+    return false;
+  }
+}

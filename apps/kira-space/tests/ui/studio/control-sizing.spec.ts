@@ -10,6 +10,7 @@ import {
   webEval,
 } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { expectFocusRing, holdsFocus } from '../support/twoDrivers';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -71,22 +72,6 @@ test('the control height variables hold the sizes the boxes are held to', { tag:
   expect(await rootVar(page, '--kira-bar-h')).toBeCloseTo(BAR_H, 0);
 });
 
-async function expectFocusRing(el: UiLocator): Promise<void> {
-  const readStyle = async () => ({
-    outlineStyle: await uiStyle(el, 'outline-style'),
-    outlineWidth: await uiStyle(el, 'outline-width'),
-    outlineOffset: await uiStyle(el, 'outline-offset'),
-    outlineColor: await uiStyle(el, 'outline-color'),
-    boxShadow: await uiStyle(el, 'box-shadow'),
-  });
-  await expect.poll(async () => (await readStyle()).outlineColor).toBe('rgb(161, 161, 170)');
-  const style = await readStyle();
-  expect(style.outlineStyle).toBe('solid');
-  expect(style.outlineWidth).toBe('1px');
-  expect(style.outlineOffset).toBe('-1px');
-  expect(style.boxShadow).toBe('none');
-}
-
 async function focusViaTabFrom(
   page: UiPage,
   anchorTestid: string | null,
@@ -98,7 +83,7 @@ async function focusViaTabFrom(
   }
   for (let i = 0; i < maxTabs; i++) {
     await page.keyboard.press('Tab');
-    if ((await page.locator(`[data-testid="${targetTestid}"]:focus`).count()) > 0) return;
+    if (await holdsFocus(page.locator(`[data-testid="${targetTestid}"]`))) return;
   }
   throw new Error(
     `could not reach [data-testid="${targetTestid}"] via Tab from [data-testid="${anchorTestid}"] within ${maxTabs} presses`,
@@ -259,24 +244,23 @@ test('the variables filter sits at --kira-control-h, and New environment never c
   expect(newEnvBox.x + newEnvBox.width).toBeLessThanOrEqual(viewBox.x + viewBox.width + 1);
 });
 
-test('the SQL filter input renders the reference 1px focus ring (P122)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the SQL filter input renders the reference 1px focus ring (P122)', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
   await page.click('[data-testid="filter-where-input"]');
   await expectFocusRing(
     page
-      .locator('[data-slot="input-group"]')
+      // GPUI draws the box of a prefixed field as `field-box`.
+      .locator('[data-slot="input-group"], [data-testid="field-box"]')
       .filter({ has: page.locator('[data-testid="filter-where-input"]') })
       .last(),
   );
 });
 
-test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -284,9 +268,9 @@ test('a stock Input renders the shared 1px focus ring, not the old halo (P122)',
   await expectFocusRing(page.locator('[data-testid="pager-page-input"]'));
 });
 
-test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -300,9 +284,9 @@ test('the InputGroup default box renders the shared 1px focus ring, not the old 
   );
 });
 
-test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -310,9 +294,9 @@ test('a Button renders the shared 1px focus ring on keyboard focus, not the old 
   await expectFocusRing(page.locator('[data-testid="toolbar-search"]'));
 });
 
-test('a raw <button> with no outline utility renders the shared 1px focus ring (P122)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a raw <button> with no outline utility renders the shared 1px focus ring (P122)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();

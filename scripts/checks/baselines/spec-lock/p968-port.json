@@ -53,8 +53,20 @@
       "old": null,
       "new": "5e192205c46402472e73200400177a0312a6a26e",
       "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "683af6af783a51f6a65cdc711d048412384c8dad",
+      "new": "06b981991400f768b2a7e2e57b29885f0b91fca6",
+      "reason": "focus ring tests run on GPUI: the ring is the box's own 1px border there; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "5e192205c46402472e73200400177a0312a6a26e",
+      "new": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
+      "reason": "focus ring tests run on GPUI: the ring is the box's own 1px border there; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 14,
+  "webOnlyDropped": 19,
   "desktopAdded": 2
 }
