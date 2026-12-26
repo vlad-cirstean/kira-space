@@ -1,20 +1,18 @@
 //! The find bar over one code editor, docked beside it by its host.
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, Subscription, Window,
-};
-use gpui_component::input::{InputEvent, InputState};
-use kira_editor::{Editor, FindQuery, find_labels};
+use gpui::{AnyElement, App, Context, Entity, IntoElement as _, Window};
+use kira_editor::{Editor, FindField, find_labels};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::common;
-use kira_ui::panel::{FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindOptions, find_bar};
 
 use crate::view::say_with;
 
 pub(crate) struct TextFind {
     editor: Entity<Editor>,
     /// The query field, while the bar is open.
-    input: Option<(Entity<InputState>, Subscription)>,
+    field: Option<FindField>,
+    /// The toggles, kept while the bar is closed.
     options: FindOptions,
 }
 
@@ -23,13 +21,13 @@ impl TextFind {
     pub(crate) fn new(editor: Entity<Editor>) -> Self {
         Self {
             editor,
-            input: None,
+            field: None,
             options: FindOptions::default(),
         }
     }
 
     pub(crate) fn is_open(&self) -> bool {
-        self.input.is_some()
+        self.field.is_some()
     }
 }
 
@@ -41,22 +39,21 @@ pub(crate) trait TextFindHost: Sized + 'static {
 }
 
 pub(crate) fn open<H: TextFindHost>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
-    let input = cx.new(|cx| InputState::new(window, cx));
-    let changes = cx.subscribe_in(&input, window, |host, _, event, _, cx| {
-        if matches!(event, InputEvent::Change) {
-            search(host, cx);
-        }
-    });
+    let options = host.text_find().options;
+    let field = FindField::new(options, window, cx, search);
+    let input = field.input().clone();
     input.update(cx, |input, cx| input.focus(window, cx));
-    host.text_find_mut().input = Some((input, changes));
+    host.text_find_mut().field = Some(field);
     cx.notify();
 }
 
 /// Drops the bar and its marks, leaving the focus where it is.
 pub(crate) fn discard<H: TextFindHost>(host: &mut H, cx: &mut Context<H>) -> bool {
-    if host.text_find_mut().input.take().is_none() {
+    let find = host.text_find_mut();
+    let Some(field) = find.field.take() else {
         return false;
-    }
+    };
+    find.options = field.options();
     host.text_find()
         .editor
         .clone()
@@ -73,16 +70,10 @@ pub(crate) fn close<H: TextFindHost>(host: &mut H, window: &mut Window, cx: &mut
 
 /// Runs the typed query again, over the text as it is now.
 pub(crate) fn search<H: TextFindHost>(host: &mut H, cx: &mut Context<H>) {
-    let find = host.text_find();
-    let Some((input, _)) = &find.input else {
+    let Some(field) = &host.text_find().field else {
         return;
     };
-    let query = FindQuery {
-        text: input.read(cx).value().to_string(),
-        match_case: find.options.match_case,
-        whole_word: find.options.whole_word,
-        regex: find.options.regex,
-    };
+    let query = field.query(cx);
     host.text_find()
         .editor
         .clone()
@@ -99,8 +90,7 @@ fn step<H: TextFindHost>(host: &mut H, forward: bool, cx: &mut Context<H>) {
 }
 
 pub(crate) fn bar<H: TextFindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyElement> {
-    let find = host.text_find();
-    let (input, _) = find.input.as_ref()?;
+    let field = host.text_find().field.as_ref()?;
     let counter = host.text_find().editor.read(cx).find_counter();
     let counter = counter
         .split_once('/')
@@ -117,15 +107,12 @@ pub(crate) fn bar<H: TextFindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyE
         }
     };
     let toggles = host.clone();
-    let bar = find_bar("http-find", input, counter, labels)
-        .options(find.options, move |option, _, cx| {
+    let bar = find_bar("http-find", field.input(), counter, labels)
+        .options(field.options(), move |option, _, cx| {
             toggles
                 .update(cx, |host, cx| {
-                    let options = &mut host.text_find_mut().options;
-                    match option {
-                        FindOption::MatchCase => options.match_case ^= true,
-                        FindOption::WholeWord => options.whole_word ^= true,
-                        FindOption::Regex => options.regex ^= true,
+                    if let Some(field) = &mut host.text_find_mut().field {
+                        field.toggle(option);
                     }
                     search(host, cx);
                 })

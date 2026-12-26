@@ -32,7 +32,7 @@ use tree_sitter::{InputEdit, Point};
 
 pub use diff::{DiffCaret, DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow, DiffView};
 pub use find::FindQuery;
-pub use find_panel::find_labels;
+pub use find_panel::{FindField, find_labels};
 pub use fitted::FittedCode;
 pub use marks::{ProblemMark, ProblemMarks};
 pub use service::{

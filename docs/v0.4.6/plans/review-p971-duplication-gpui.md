@@ -102,6 +102,9 @@ exception is `connect/file_dialog.rs`, owned by the finding 1 fixer.
 
 ### 4. Find state over an editor
 
+State: fixed. `FindField` (`kira-editor`) holds input and toggles for the three bars; the toggle
+match is `FindOption::flip`. Guard `gpui-find-option`.
+
 - Three holders of input, case, word and regex flags, and stepping over `kira_editor::FindQuery`:
   `editor/find_panel.rs:36`, `data/text_find.rs:14`, `api/request/find.rs:20`.
 - The option toggle match is written four times: `editor/find_panel.rs:78`, `data/text_find.rs:127`,

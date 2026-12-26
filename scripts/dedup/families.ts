@@ -422,6 +422,12 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
   },
   {
+    id: 'gpui-find-option',
+    // A find toggle flips through `FindOption::flip`, `FindOptions::toggle` or a `FindField`.
+    rs: { body: /\bFindOption::WholeWord\s*=>/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:flip|FindField::new)\(/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {
