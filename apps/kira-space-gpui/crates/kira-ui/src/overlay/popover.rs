@@ -15,6 +15,7 @@ use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
+use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
@@ -136,7 +137,7 @@ trait Flush: gpui::Styled + Sized {
         if flush {
             self.overflow_hidden()
         } else {
-            self.p(px(lengths::S_3)).gap(px(lengths::S_3))
+            self.p(px(SURFACE_PAD)).gap(px(SURFACE_PAD))
         }
     }
 }
