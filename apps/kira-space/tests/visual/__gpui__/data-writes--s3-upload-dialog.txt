@@ -1,0 +1,21 @@
+"(root)" {"box":[0,0,480,270.5],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "upload-dialog-title" {"box":[13,13.5,420,19.5],"bg":"#141416"}
+    text "Upload a file" {"x":13,"right":90.26,"cy":23.25,"runs":[[0,13,"#d4d4d8",13,400,"ui"]]}
+  "upload-close" {"box":[439,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[446.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,478,182.5],"bg":"#141416"}
+    "upload-choose-file" {"box":[13,57,102,22],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Choose file…" {"x":26,"right":101.83,"cy":68,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+    "upload-chosen-file" {"box":[13,91,454,16.5],"bg":"#141416"}
+      text "report.csv (12 B)" {"x":13,"right":98.65,"cy":99.25,"runs":[[0,17,"#a1a1aa",11,400,"ui"]]}
+    "field" {"box":[13,119.5,454,42],"bg":"#141416"}
+      text "Key" {"x":13,"right":34.5,"cy":125.5,"runs":[[0,3,"#a1a1aa",12,500,"ui"]]}
+      "upload-key" {"box":[13,135.5,454,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "report.csv" {"x":22,"right":94,"cy":148.5,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
+    "field" {"box":[13,173.5,454,42],"bg":"#141416"}
+      text "Content type" {"x":13,"right":87.48,"cy":179.5,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+      "upload-content-type" {"box":[13,189.5,454,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "text/csv" {"x":22,"right":79.6,"cy":202.5,"runs":[[0,8,"#d4d4d8",12,400,"data"]]}
+  "dialog-footer" {"box":[1,227.5,478,42],"bg":"#141416"}
+    "upload-submit" {"box":[400,235.5,67,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Upload" {"x":413,"right":453.92,"cy":248.5,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}

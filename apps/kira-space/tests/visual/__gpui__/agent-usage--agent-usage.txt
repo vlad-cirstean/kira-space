@@ -1,0 +1,13 @@
+"(root)" {"box":[0,0,133,18],"bg":"#131315"}
+  "icon" {"attrs":{"data-icon":"dashboard"},"box":[7,3,12,12],"bg":"#131315","ink":"#a1a1aa"}
+  "agent-usage-text" {"box":[23,0.5,103,16.5],"bg":"#131315"}
+    "agent-usage-window" {"box":[23,0.5,45,16.5],"bg":"#131315"}
+      "agent-usage-label" {"box":[23,0.5,14,16.5],"bg":"#131315"}
+        text "5h" {"x":23,"right":36.19,"cy":8.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+      "agent-usage-value" {"box":[43,0.5,25,16.5],"bg":"#131315"}
+        text "85%" {"x":43,"right":67.29,"cy":8.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+    "agent-usage-window" {"box":[84,0.5,42,16.5],"bg":"#131315"}
+      "agent-usage-label" {"box":[84,0.5,13,16.5],"bg":"#131315"}
+        text "7d" {"x":84,"right":96.4,"cy":8.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+      "agent-usage-value" {"box":[103,0.5,23,16.5],"bg":"#131315"}
+        text "41%" {"x":103,"right":125.17,"cy":8.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}

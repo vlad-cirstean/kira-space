@@ -1,0 +1,93 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "app-root" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+    "titlebar" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+      "titlebar-app-title" {"box":[84,8,85,18],"bg":"#131315"}
+        text "Kira Space" {"x":106,"right":168.1,"cy":17,"runs":[[0,10,"#d4d4d8",12,500,"ui"]]}
+      "mode-switcher" {"box":[637,4,166,26],"bg":"#131315"}
+        "mode-tab" {"box":[637,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[642,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"robot"},"box":[642,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[665,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[670,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"run-all"},"box":[670,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[693,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[698,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"database"},"box":[698,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[721,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[726,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"globe"},"box":[726,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[749,4,26,26],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          "mode-tab-icon" {"box":[754,9,16,16],"bg":"#27272c"}
+            "icon" {"attrs":{"data-icon":"vm"},"box":[754,9,16,16],"bg":"#27272c","ink":"#a1a1aa"}
+        "mode-tab" {"box":[777,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[782,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"source-control"},"box":[782,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+      "titlebar-actions" {"box":[1316,6,118,22],"bg":"#131315"}
+        "toggle-project-panel" {"box":[1316,6,22,22],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "icon" {"attrs":{"data-icon":"layout-sidebar-left"},"box":[1319,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+        "toggle-operations-panel" {"box":[1340,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"layout-panel-off"},"box":[1343,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "open-settings" {"box":[1364,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"settings-gear"},"box":[1367,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "toggle-keep-awake" {"box":[1388,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"coffee"},"box":[1391,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "new-window" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"empty-window"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+    "workbench-shell" {"box":[0,34,1440,926],"bg":"#131315","painted":true}
+      "workbench-shell-split-bottom" {"box":[6,34,1428,896],"bg":"#131315"}
+        "workbench-shell-split-bottom-pane-0" {"box":[6,34,1428,896],"bg":"#131315"}
+          "workbench-shell-split-side" {"box":[6,34,1428,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-0" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "project-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "docker-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                  "docker-panel-title" {"box":[12,42.5,46,16.5],"bg":"#1b1b1e"}
+                    text "DOCKER" {"x":12,"right":57.76,"cy":50.75,"runs":[[0,6,"#a1a1aa",11,500,"ui"]]}
+                  "docker-endpoint-chip" {"box":[62,40,91,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                    text "default" {"x":85,"right":125.13,"cy":51,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+                    "docker-status-dot" {"box":[71,47,8,8],"bg":"#e66e68","painted":true,"radius":[4,4,4,4]}
+                      "status-dot" {"box":[71,47,8,8],"bg":"#e66e68","painted":true,"radius":[4,4,4,4]}
+                    "icon" {"attrs":{"data-icon":"chevron-down"},"box":[132,45,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+                  "tooltip-trigger" {"box":[186,40,22,22],"bg":"#1b1b1e"}
+                    "toggle-search" {"box":[186,40,22,22],"bg":"#1b1b1e","opacity":0.5}
+                      "icon" {"attrs":{"data-icon":"search"},"box":[190.5,44.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}
+                  "tooltip-trigger" {"box":[212,40,22,22],"bg":"#1b1b1e"}
+                    "docker-overview-home" {"box":[212,40,22,22],"bg":"#1b1b1e","opacity":0.5}
+                      "icon" {"attrs":{"data-icon":"dashboard"},"box":[216.5,44.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}
+                  "docker-refresh" {"box":[238,40,22,22],"bg":"#1b1b1e"}
+                    "icon" {"attrs":{"data-icon":"refresh"},"box":[242.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                  "docker-panel-unavailable" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                    "empty-state" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                      text "Docker unavailable" {"x":82.06,"right":189.95,"cy":487.5,"runs":[[0,18,"#a1a1aa",12,400,"ui"]]}
+                      text "Details are in the main pane." {"x":62.46,"right":209.55,"cy":512.75,"runs":[[0,29,"#8e8e97",11,400,"ui"]]}
+                      "empty-icon" {"box":[124,446.5,24,24],"bg":"#1b1b1e"}
+                        "icon" {"attrs":{"data-icon":"debug-disconnect"},"box":[124,446.5,24,24],"bg":"#1b1b1e","ink":"#8e8e97"}
+                      "docker-panel-retry" {"box":[98,529,76,22],"bg":"#1b1b1e"}
+                        text "Retry" {"x":130.26,"right":160.73,"cy":540,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+                        "icon" {"attrs":{"data-icon":"refresh"},"box":[111,533.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+            "workbench-shell-split-side-handle-0" {"box":[271,34,1,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-1" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "main-panel" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "main-view" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                  "docker-view" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                    "docker-unavailable" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                      "empty-state" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                        text "Docker isn’t running" {"x":796.12,"right":909.88,"cy":430,"runs":[[0,20,"#a1a1aa",12,400,"ui"]]}
+                        text "Start Docker Desktop, or run `colima start`, then retry." {"x":713.61,"right":992.39,"cy":455.25,"runs":[[0,56,"#8e8e97",11,400,"ui"]]}
+                        text "connection refused" {"x":802.54,"right":903.47,"cy":507.75,"runs":[[0,18,"#a1a1aa",11,400,"ui"]]}
+                        text "Checking again every 5 seconds." {"x":766.55,"right":939.44,"cy":566.25,"runs":[[0,31,"#a1a1aa",11,400,"ui"]]}
+                        "empty-icon" {"box":[841,389,24,24],"bg":"#1b1b1e"}
+                          "icon" {"attrs":{"data-icon":"debug-disconnect"},"box":[841,389,24,24],"bg":"#1b1b1e","ink":"#8e8e97"}
+                        "docker-unavailable-endpoint" {"box":[755.5,471.5,195,18],"bg":"#1b1b1e"}
+                          text "unix:///var/run/docker.sock" {"x":755.8,"right":950.2,"cy":480.5,"runs":[[0,27,"#d4d4d8",12,400,"data"]]}
+                        "docker-retry" {"box":[766.5,526,76,22],"bg":"#1b1b1e"}
+                          text "Retry" {"x":798.76,"right":829.23,"cy":537,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+                          "icon" {"attrs":{"data-icon":"refresh"},"box":[779.5,530.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                        "docker-endpoint-chip" {"box":[848.5,526,91,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                          text "default" {"x":871.93,"right":912.06,"cy":537,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+                          "docker-status-dot" {"box":[857.5,533,8,8],"bg":"#e66e68","painted":true,"radius":[4,4,4,4]}
+                            "status-dot" {"box":[857.5,533,8,8],"bg":"#e66e68","painted":true,"radius":[4,4,4,4]}
+                          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[918.5,531,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+      "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
+        "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
+          "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"server-environment"},"box":[21,941,12,12],"bg":"#131315","ink":"#a1a1aa"}

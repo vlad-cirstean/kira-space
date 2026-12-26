@@ -1,0 +1,96 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "app-root" {"box":[0,0,1440,960],"bg":"#080808~","painted":true}
+    "titlebar" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+      "titlebar-app-title" {"box":[84,8,85,18],"bg":"#131315"}
+        text "Kira Space" {"x":106,"right":168.1,"cy":17,"runs":[[0,10,"#d4d4d8",12,500,"ui"]]}
+      "mode-switcher" {"box":[637,4,166,26],"bg":"#131315"}
+        "mode-tab" {"box":[637,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[642,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"robot"},"box":[642,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[665,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[670,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"run-all"},"box":[670,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[693,4,26,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "mode-tab-icon" {"box":[698,9,16,16],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"database"},"box":[698,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+        "mode-tab" {"box":[721,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[726,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"globe"},"box":[726,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[749,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[754,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"vm"},"box":[754,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[777,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[782,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"source-control"},"box":[782,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+      "titlebar-actions" {"box":[1316,6,118,22],"bg":"#131315"}
+        "toggle-project-panel" {"box":[1316,6,22,22],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "icon" {"attrs":{"data-icon":"layout-sidebar-left"},"box":[1319,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+        "toggle-operations-panel" {"box":[1340,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"layout-panel-off"},"box":[1343,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "open-settings" {"box":[1364,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"settings-gear"},"box":[1367,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "toggle-keep-awake" {"box":[1388,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"coffee"},"box":[1391,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "new-window" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"empty-window"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+    "workbench-shell" {"box":[0,34,1440,926],"bg":"#131315","painted":true}
+      "workbench-shell-split-bottom" {"box":[6,34,1428,896],"bg":"#131315"}
+        "workbench-shell-split-bottom-pane-0" {"box":[6,34,1428,896],"bg":"#131315"}
+          "workbench-shell-split-side" {"box":[6,34,1428,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-0" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "project-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "connections-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                  "connections-panel-title" {"box":[12,42.5,82,16.5],"bg":"#1b1b1e"}
+                    text "CONNECTIONS" {"x":12,"right":93.88,"cy":50.75,"runs":[[0,11,"#a1a1aa",11,500,"ui"]]}
+                  "toggle-search" {"box":[212,40,22,22],"bg":"#1b1b1e"}
+                    "icon" {"attrs":{"data-icon":"search"},"box":[216.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                  "add-connection" {"box":[238,40,22,22],"bg":"#1b1b1e"}
+                    "icon" {"attrs":{"data-icon":"add"},"box":[242.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                  "tree-background" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                    "tree-list" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                      "tree-row" {"box":[6,68,260,28],"bg":"#0d2e14","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
+                        "tree-twisty" {"box":[12,75,14,14],"bg":"#0d2e14"}
+                          "icon" {"attrs":{"data-icon":"chevron-right"},"box":[12.5,75.5,13,13],"bg":"#0d2e14","ink":"#a1a1aa"}
+                        "status-dot" {"box":[34,78,8,8],"bg":"#57bc8a","painted":true,"radius":[4,4,4,4]}
+                        "tree-label" {"box":[67,73,84,18],"bg":"#0d2e14"}
+                          text "Visual Schema" {"x":67,"right":150.53,"cy":82,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+            "workbench-shell-split-side-handle-0" {"box":[271,34,1,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-1" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "main-panel" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "tab-strip-empty" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                  "tab-strip" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                    "tab-strip-row" {"box":[272,34,8,34],"bg":"#131315"}
+                "main-view" {"box":[272,68,1162,862],"bg":"#1b1b1e"}
+                  "no-tab-open" {"box":[272,68,1162,862],"bg":"#1b1b1e"}
+                    "empty-state" {"box":[272,68,1162,132.5],"bg":"#1b1b1e"}
+                      text "Kira Space" {"x":801.72,"right":904.29,"cy":139.5,"runs":[[0,10,"#d4d4d8",20,400,"ui"]]}
+                      text "Open something from the tree on the left, or reopen one of these." {"x":667.88,"right":1038.12,"cy":179.5,"runs":[[0,65,"#a1a1aa",12,400,"ui"]]}
+                      "empty-icon" {"box":[841,80,24,24],"bg":"#1b1b1e"}
+                        "icon" {"attrs":{"data-icon":"database"},"box":[841,80,24,24],"bg":"#1b1b1e","ink":"#8e8e97"}
+      "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
+        "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
+          "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"server-environment"},"box":[21,941,12,12],"bg":"#131315","ink":"#a1a1aa"}
+  "dialog-scrim" {"box":[0,0,1440,960],"bg":"#080808~","painted":true}
+    "schema-dialog" {"box":[360,200,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "schema-dialog-title" {"box":[373,209,660,19.5],"bg":"#141416"}
+        text "Schema (DDL): Visual Schema" {"x":373,"right":559.87,"cy":218.75,"runs":[[0,27,"#d4d4d8",13,400,"ui"]]}
+      "field-description" {"box":[373,230.5,660,33],"bg":"#141416"}
+        text "Table and column completion normally fills in on its own from the connection’s cached schema metadata. No setup needed. Paste a schema here only to override that. Use it for a schema that doesn’t exist yet, or a connection this app can’t introspect." {"x":373,"right":1033,"cy":247,"runs":[[0,249,"#a1a1aa",11,400,"ui"]]}
+      "schema-dialog-close" {"box":[1039,222,28,28],"bg":"#141416"}
+        "icon" {"attrs":{"data-icon":"close"},"box":[1046.5,229.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+      "dialog-body" {"box":[361,271.5,718,445.5],"bg":"#141416"}
+        "editor-host" {"box":[373,283.5,694,360.5],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+          "editor" {"box":[373,283.5,694,360.5],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+            "editor-lines" {"box":[373,283.5,694,360.5],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "editor-line-numbers" {"box":[373,291.5,36,18],"bg":"#1b1b1e"}
+                text "1" {"x":401,"right":408.2,"cy":300.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+        "schema-parse-summary" {"box":[373,656,694,49],"bg":"#212935~","painted":true,"radius":[6,6,6,6]}
+          "alert" {"box":[373,656,694,49],"bg":"#2c3b50~","painted":true,"radius":[6,6,6,6]}
+            text "Paste output from pg_dump --schema-only, SHOW CREATE TABLE or .schema. Use whichever your connection’s engine gives you." {"x":404,"right":1057,"cy":680.5,"runs":[[0,120,"#8e8e97",11,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"info"},"box":[383,665,13,13],"bg":"#2c3b50~","ink":"#69a1e8"}
+      "dialog-footer" {"box":[361,717,718,42],"bg":"#141416"}
+        "dialog-footer" {"box":[373,725,694,26],"bg":"#141416"}
+          text "Applies to Visual Schema only." {"x":373,"right":541.46,"cy":737.75,"runs":[[0,30,"#8e8e97",11,400,"ui"]]}
+          "schema-save" {"box":[1012,725,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+            text "Save" {"x":1025,"right":1053.1,"cy":738,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

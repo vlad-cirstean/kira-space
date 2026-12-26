@@ -1,0 +1,15 @@
+"(root)" {"box":[0,0,400,130],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "confirm-dialog-title" {"box":[13,13,340,19.5],"bg":"#141416"}
+    text "Quit Kira Space?" {"x":13,"right":115,"cy":22.75,"runs":[[0,16,"#d4d4d8",13,400,"ui"]]}
+  "confirm-dialog-close" {"box":[359,9,28,28],"bg":"#141416","borders":{"top":[1,"#a1a1aa"],"right":[1,"#a1a1aa"],"bottom":[1,"#a1a1aa"],"left":[1,"#a1a1aa"]},"radius":[4,4,4,4]}
+    "icon" {"attrs":{"data-icon":"close"},"box":[366.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,398,42],"bg":"#141416"}
+    "confirm-dialog-message" {"box":[13,57,374,18],"bg":"#141416"}
+      text "1 agent is running." {"x":13,"right":115.96,"cy":66,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+  "dialog-footer" {"box":[1,87,398,42],"bg":"#141416"}
+    "confirm-dialog-cancel" {"box":[137,95,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":150,"right":189.83,"cy":108,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "confirm-dialog-secondary" {"box":[209,95,103,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Keep running" {"x":222,"right":298.46,"cy":108,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+    "confirm-dialog-confirm" {"box":[318,95,69,26],"bg":"#141416","borders":{"top":[1,"#e66e68"],"right":[1,"#e66e68"],"bottom":[1,"#e66e68"],"left":[1,"#e66e68"]},"radius":[4,4,4,4]}
+      text "Stop all" {"x":331,"right":373.45,"cy":108,"runs":[[0,8,"#e66e68",12,500,"ui"]]}

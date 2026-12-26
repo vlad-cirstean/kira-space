@@ -1,0 +1,176 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "app-root" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+    "titlebar" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+      "titlebar-app-title" {"box":[84,8,85,18],"bg":"#131315"}
+        text "Kira Space" {"x":106,"right":168.1,"cy":17,"runs":[[0,10,"#d4d4d8",12,500,"ui"]]}
+      "mode-switcher" {"box":[637,4,166,26],"bg":"#131315"}
+        "mode-tab" {"box":[637,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[642,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"robot"},"box":[642,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[665,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[670,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"run-all"},"box":[670,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[693,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[698,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"database"},"box":[698,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[721,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[726,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"globe"},"box":[726,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[749,4,26,26],"bg":"#131315"}
+          "mode-tab-icon" {"box":[754,9,16,16],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"vm"},"box":[754,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "mode-tab" {"box":[777,4,26,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "mode-tab-icon" {"box":[782,9,16,16],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"source-control"},"box":[782,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+      "titlebar-actions" {"box":[1316,6,118,22],"bg":"#131315"}
+        "toggle-project-panel" {"box":[1316,6,22,22],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          "icon" {"attrs":{"data-icon":"layout-sidebar-left"},"box":[1319,9,16,16],"bg":"#212125","ink":"#d4d4d8"}
+        "toggle-operations-panel" {"box":[1340,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"layout-panel-off"},"box":[1343,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "open-settings" {"box":[1364,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"settings-gear"},"box":[1367,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "toggle-keep-awake" {"box":[1388,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"coffee"},"box":[1391,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "new-window" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"empty-window"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+    "workbench-shell" {"box":[0,34,1440,926],"bg":"#131315","painted":true}
+      "workbench-shell-split-bottom" {"box":[6,34,1428,896],"bg":"#131315"}
+        "workbench-shell-split-bottom-pane-0" {"box":[6,34,1428,896],"bg":"#131315"}
+          "workbench-shell-split-side" {"box":[6,34,1428,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-0" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "project-panel" {"box":[6,34,260,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "git-panel-tab-repos" {"box":[12,40,86,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                  text "Repositories" {"x":19,"right":90.36,"cy":51,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+                "git-panel-tab-review" {"box":[102,40,56,22],"bg":"#1b1b1e"}
+                  text "Review" {"x":109,"right":150.15,"cy":51,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+                "toggle-search" {"box":[238,40,22,22],"bg":"#1b1b1e"}
+                  "icon" {"attrs":{"data-icon":"search"},"box":[242.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                "repo-section" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                  "tree-background" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                    "repo-list" {"box":[6,68,260,862],"bg":"#1b1b1e"}
+                      "repo-row" {"box":[6,68,260,28],"bg":"#36363c","painted":true}
+                        text "port-repo" {"x":43,"right":97.32,"cy":82,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+                        "repo-row-expand" {"box":[12,75,14,14],"bg":"#36363c"}
+                          "icon" {"attrs":{"data-icon":"chevron-right"},"box":[12.5,75.5,13,13],"bg":"#36363c","ink":"#a1a1aa"}
+                        "icon" {"attrs":{"data-icon":"source-control"},"box":[28,75.5,13,13],"bg":"#36363c","ink":"#d4d4d8"}
+            "workbench-shell-split-side-handle-0" {"box":[271,34,1,896],"bg":"#131315"}
+            "workbench-shell-split-side-pane-1" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+              "main-panel" {"box":[272,34,1162,896],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+                "tab-strip-wrapper" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                  "tab-strip" {"box":[272,34,1162,34],"bg":"#131315","painted":true}
+                    "tab-strip-pinned" {"box":[272,38,27,26],"bg":"#131315"}
+                      "tab" {"box":[276,38,23,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+                        "tab-activate" {"box":[281,44.5,13,13],"bg":"#212125"}
+                          "icon" {"attrs":{"data-icon":"source-control"},"box":[281,44.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+                    "tab-strip-row" {"box":[299,34,8,34],"bg":"#131315"}
+                    "tab-strip-actions" {"box":[307,34,26,34],"bg":"#131315"}
+                      "tab-strip-new" {"box":[309,40,22,22],"bg":"#131315"}
+                        "icon" {"attrs":{"data-icon":"add"},"box":[313.5,44.5,13,13],"bg":"#131315","ink":"#d4d4d8"}
+                "main-view" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                  "repo-graph-host" {"box":[272,68,1162,862],"bg":"#1b1b1e","painted":true}
+                    "connection-state" {"box":[272,68,1,1],"bg":"#1b1b1e"}
+                      text "connected" {"x":272,"right":273,"cy":77,"cut":[272,68,1,1],"runs":[[0,9,"#1b1b1e~",12,400,"ui"]]}
+                    "live-announcements" {"box":[272,68,1,1],"bg":"#1b1b1e"}
+                      text "" {"x":272,"right":272,"cy":77,"cut":[272,68,0,1],"runs":[]}
+                    "git-view-head" {"box":[272,68,1162,34],"bg":"#1b1b1e"}
+                      "icon" {"attrs":{"data-icon":"source-control"},"box":[280,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                      "git-view-head-name" {"box":[299,76,81,18],"bg":"#1b1b1e"}
+                        text "tmp/port-repo" {"x":299,"right":379.43,"cy":85,"runs":[[0,4,"#8e8e97",12,400,"ui"],[4,13,"#d4d4d8",12,400,"ui"]]}
+                      "git-view-head-branch" {"box":[386,76,33,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                        text "main" {"x":390,"right":414.98,"cy":84.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+                    "git-toolbar" {"box":[272,102,1162,34],"bg":"#1b1b1e"}
+                      "branch-trigger" {"box":[280,108,83,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                        text "main" {"x":308,"right":335.25,"cy":119,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+                        "icon" {"attrs":{"data-icon":"git-branch"},"box":[289,112.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
+                        "icon" {"attrs":{"data-icon":"chevron-down"},"box":[342,113,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+                      "toolbar-separator" {"box":[371,112,1,14],"bg":"#1b1b1e"}
+                      "refresh-button" {"box":[380,108,22,22],"bg":"#1b1b1e"}
+                        "icon" {"attrs":{"data-icon":"refresh"},"box":[384.5,112.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                      "toolbar-separator" {"box":[410,112,1,14],"bg":"#1b1b1e"}
+                      "tooltip-trigger" {"box":[419,108,78,22],"bg":"#1b1b1e"}
+                        "stash-changes-button" {"box":[419,108,78,22],"bg":"#1b1b1e","opacity":0.5}
+                          text "Stash" {"x":451,"right":483.39,"cy":119,"runs":[[0,5,"#5e5e64~",12,500,"ui"]]}
+                          "icon" {"attrs":{"data-icon":"inbox"},"box":[432,112.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}
+                      "graph-collapse-toggle" {"box":[1348,108,22,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                        "icon" {"attrs":{"data-icon":"list-tree"},"box":[1352.5,112.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
+                      "search-toggle-button" {"box":[1376,108,22,22],"bg":"#1b1b1e"}
+                        "icon" {"attrs":{"data-icon":"search"},"box":[1380.5,112.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                      "repo-settings-button" {"box":[1404,108,22,22],"bg":"#1b1b1e"}
+                        "icon" {"attrs":{"data-icon":"settings-gear"},"box":[1408.5,112.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                    "repo-graph-split" {"box":[272,136,1162,794],"bg":"#1b1b1e"}
+                      "repo-graph-split-pane-0" {"box":[272,136,782,794],"bg":"#1b1b1e"}
+                        "graph-region" {"box":[272,136,782,794],"bg":"#1b1b1e"}
+                          "commit-grid" {"box":[272,136,782,794],"bg":"#1b1b1e"}
+                            "grid-host" {"box":[272,136,782,794],"bg":"#1b1b1e"}
+                              "grid-viewport" {"box":[272,136,782,794],"bg":"#1b1b1e"}
+                                "grid-row" {"attrs":{"data-row":"0"},"box":[272,136,782,28],"bg":"#1b1b1e"}
+                                  "grid-cell" {"box":[272,136,40,28],"bg":"#1b1b1e"}
+                                    "graph-svg" {"box":[272,136,40,28],"bg":"#1b1b1e"}
+                                  "grid-cell" {"box":[312,136,742,28],"bg":"#1b1b1e"}
+                                    "message-subject" {"box":[320,141,54,18],"bg":"#1b1b1e"}
+                                      text "A commit" {"x":320,"right":373.56,"cy":150,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+                            "grid-resize-handle" {"box":[308,136,8,794],"bg":"#1b1b1e"}
+                      "repo-graph-split-handle-0" {"box":[1053,136,1,794],"bg":"#1b1b1e"}
+                      "repo-graph-split-pane-1" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
+                        "detail-region" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
+                          "detail-pane" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
+                            "empty-state" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
+                              text "Select a commit to see its details." {"x":1149.34,"right":1338.66,"cy":549,"runs":[[0,35,"#a1a1aa",12,400,"ui"]]}
+                              "empty-icon" {"box":[1232,508,24,24],"bg":"#1b1b1e"}
+                                "icon" {"attrs":{"data-icon":"git-commit"},"box":[1232,508,24,24],"bg":"#1b1b1e","ink":"#8e8e97"}
+      "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
+        "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
+          "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
+            "icon" {"attrs":{"data-icon":"server-environment"},"box":[21,941,12,12],"bg":"#131315","ink":"#a1a1aa"}
+  "branch-trigger-content" {"box":[280,134,384,188],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+    "refs-popover" {"box":[280,134,384,188],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+      "branch-tabs" {"box":[280,140,384,22],"bg":"#212125"}
+        "branch-tab-branches" {"box":[284,140,38,22],"bg":"#212125"}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[291,144.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+          "picker-tab-badge" {"box":[308,142.5,7,16.5],"bg":"#212125"}
+            text "2" {"x":308,"right":314.78,"cy":150.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+        "branch-tab-tags" {"box":[326,140,36,22],"bg":"#212125"}
+          "icon" {"attrs":{"data-icon":"tag"},"box":[333,144.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+          "picker-tab-badge" {"box":[350,142.5,5,16.5],"bg":"#212125"}
+            text "1" {"x":350,"right":354.57,"cy":150.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+        "branch-tab-stashes" {"box":[366,140,36,22],"bg":"#212125"}
+          "icon" {"attrs":{"data-icon":"archive"},"box":[373,144.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+          "picker-tab-badge" {"box":[390,142.5,5,16.5],"bg":"#212125"}
+            text "1" {"x":390,"right":394.57,"cy":150.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+        "branch-tab-worktrees" {"box":[406,140,38,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          "icon" {"attrs":{"data-icon":"multiple-windows"},"box":[413,144.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
+          "picker-tab-badge" {"box":[430,142.5,7,16.5],"bg":"#27272c"}
+            text "2" {"x":430,"right":436.78,"cy":150.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+      "branch-filter-group" {"box":[284,168,224,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        "input-group-addon" {"box":[293,172.5,21,13],"bg":"#27272c"}
+          "icon" {"attrs":{"data-icon":"search"},"box":[301,172.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+        "branch-filter" {"box":[318,168,181,22],"bg":"#27272c"}
+          text "Filter worktrees" {"x":327,"right":419.96,"cy":179,"runs":[[0,16,"#a1a1aa",12,400,".SystemUIFont"]]}
+      "branch-rows" {"box":[280,196,384,126],"bg":"#212125"}
+        "branch-section" {"box":[280,196,384,126],"bg":"#212125"}
+          text "WORKTREES" {"x":286,"right":354.18,"cy":204.75,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
+          "worktree-create" {"box":[521,194,137,22],"cut":[521,196,137,20],"bg":"#212125"}
+            text "New worktree…" {"x":553,"right":644.13,"cy":205,"runs":[[0,13,"#a1a1aa",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"add"},"box":[534,198.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+          "branch-row" {"box":[280,214,384,22],"bg":"#212125"}
+            "branch-row-main" {"box":[284,214,376,22],"bg":"#212125"}
+              text "main" {"x":320,"right":347.25,"cy":225,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+              text "/tmp/port-repo" {"x":354,"right":446.4,"cy":224.75,"runs":[[0,14,"#a1a1aa",11,400,"data"]]}
+              "worktree-current" {"box":[290,221,8,8],"bg":"#8e8e97","painted":true,"radius":[4,4,4,4]}
+                "status-dot" {"box":[290,221,8,8],"bg":"#8e8e97","painted":true,"radius":[4,4,4,4]}
+              "worktree-main" {"box":[304,216.5,10,16.5],"bg":"#212125"}
+                text "M" {"x":304,"right":313.94,"cy":224.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
+          "branch-row" {"box":[280,236,384,22],"bg":"#212125"}
+            "branch-row-main" {"box":[284,236,376,22],"bg":"#212125","painted":true}
+              text "wt" {"x":290,"right":303.75,"cy":247,"runs":[[0,2,"#d4d4d8",12,400,"ui"]]}
+              text "/tmp/port-repo-wt" {"x":310,"right":422.2,"cy":246.75,"runs":[[0,17,"#a1a1aa",11,400,"data"]]}
+              "worktree-switch" {"box":[604,236,22,22],"bg":"#212125"}
+                "icon" {"attrs":{"data-icon":"arrow-swap"},"box":[608.5,240.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+              "worktree-remove" {"box":[632,236,22,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                "icon" {"attrs":{"data-icon":"trash"},"box":[636.5,240.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
+          "git-worktree-refusal" {"box":[280,258,384,64],"bg":"#212125"}
+            "alert" {"box":[288,258,368,34],"bg":"#3c372a~","painted":true,"radius":[6,6,6,6]}
+              text "/tmp/port-repo-wt has uncommitted changes." {"x":319,"right":579.19,"cy":275,"runs":[[0,42,"#cab76f",12,400,"ui"]]}
+              "icon" {"attrs":{"data-icon":"warning"},"box":[298,267,13,13],"bg":"#3c372a~","ink":"#d5b449"}
+            "git-worktree-discard-remove" {"box":[288,296,368,22],"bg":"#212125","borders":{"top":[1,"#e66e68"],"right":[1,"#e66e68"],"bottom":[1,"#e66e68"],"left":[1,"#e66e68"]},"radius":[4,4,4,4]}
+              text "Discard changes and remove" {"x":388.5,"right":555.36,"cy":307,"runs":[[0,26,"#e66e68",12,500,"ui"]]}

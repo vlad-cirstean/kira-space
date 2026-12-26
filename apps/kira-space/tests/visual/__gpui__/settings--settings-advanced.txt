@@ -1,0 +1,116 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "settings-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "Settings" {"x":13,"right":62.77,"cy":22.75,"runs":[[0,8,"#d4d4d8",13,400,"ui"]]}
+  "settings-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "settings" {"box":[1,45,718,472],"bg":"#141416"}
+      "settings-section-Appearance" {"box":[5,51,168,22],"bg":"#141416"}
+        text "Appearance" {"x":13,"right":82.02,"cy":62,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Git" {"box":[5,74,168,22],"bg":"#141416"}
+        text "Git" {"x":13,"right":28.79,"cy":85,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Shared config" {"box":[5,97,168,22],"bg":"#141416"}
+        text "Shared config" {"x":13,"right":92.42,"cy":108,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-CLI tools" {"box":[5,120,168,22],"bg":"#141416"}
+        text "CLI tools" {"x":13,"right":62.59,"cy":131,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-File types" {"box":[5,143,168,22],"bg":"#141416"}
+        text "File types" {"x":13,"right":67.85,"cy":154,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Capture" {"box":[5,166,168,22.5],"bg":"#141416"}
+        text "Capture" {"x":13,"right":58.19,"cy":177.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Mobile access" {"box":[5,189.5,168,22],"bg":"#141416"}
+        text "Mobile access" {"x":13,"right":94.68,"cy":200.5,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Hosts" {"box":[5,212.5,168,22],"bg":"#141416"}
+        text "Docker hosts" {"x":13,"right":87.68,"cy":223.5,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Agent" {"box":[5,235.5,168,22],"bg":"#141416"}
+        text "Claude Code" {"x":13,"right":86.53,"cy":246.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Data" {"box":[5,258.5,168,22],"bg":"#141416"}
+        text "Data" {"x":13,"right":39.12,"cy":269.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Cache" {"box":[5,281.5,168,22],"bg":"#141416"}
+        text "Cache" {"x":13,"right":49.45,"cy":292.5,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Api" {"box":[5,304.5,168,22],"bg":"#141416"}
+        text "API" {"x":13,"right":32.17,"cy":315.5,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP" {"box":[5,327.5,168,22],"bg":"#141416"}
+        text "Studio MCP" {"x":13,"right":79.81,"cy":338.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP connections" {"box":[5,350.5,168,22],"bg":"#141416"}
+        text "Connections" {"x":21,"right":92.44,"cy":361.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP scripts" {"box":[5,373.5,168,22],"bg":"#141416"}
+        text "Scripts" {"x":21,"right":60.66,"cy":384.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP exec" {"box":[5,396.5,168,22.5],"bg":"#141416"}
+        text "Exec" {"x":21,"right":48.35,"cy":408,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP variables" {"box":[5,420,168,22],"bg":"#141416"}
+        text "Temporary variables" {"x":21,"right":137.3,"cy":431,"runs":[[0,19,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Prompts" {"box":[5,443,168,22],"bg":"#141416"}
+        text "Prompts" {"x":13,"right":60.18,"cy":454,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Advanced" {"box":[5,466,168,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Advanced" {"x":13,"right":70.4,"cy":477,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+      "settings-section-About" {"box":[5,489,168,22],"bg":"#141416"}
+        text "About" {"x":13,"right":46.84,"cy":500,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-pane-scroll" {"box":[177,45,542,472],"bg":"#141416"}
+        "field" {"box":[189,57,518,69],"bg":"#141416"}
+          text "Git log level" {"x":189,"right":255.77,"cy":68,"runs":[[0,13,"#a1a1aa",12,500,"ui"]]}
+          text "Kira Space’s own diagnostic log verbosity." {"x":189,"right":408.2,"cy":118.5,"runs":[[0,42,"#8e8e97",11,400,"ui"]]}
+          "tooltip-trigger" {"box":[685,57,22,22],"bg":"#141416"}
+            "settings-reset-advanced-gitLogLevel" {"box":[685,57,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[689.5,61.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "settings-git-log-level" {"box":[189,83,224,26],"bg":"#141416"}
+            "settings-git-log-level-off" {"box":[189,83,36,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+              text "Off" {"x":198,"right":215.82,"cy":96,"runs":[[0,3,"#a1a1aa",12,500,"ui"]]}
+            "settings-git-log-level-error" {"box":[225,83,46,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+              text "Error" {"x":233,"right":261.33,"cy":96,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+            "settings-git-log-level-warn" {"box":[271,83,48,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+              text "Warn" {"x":279,"right":309.22,"cy":96,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+            "settings-git-log-level-info" {"box":[319,83,39,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+              text "Info" {"x":327,"right":348.97,"cy":96,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
+            "settings-git-log-level-debug" {"box":[358,83,55,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+              text "Debug" {"x":366,"right":403.78,"cy":96,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+        "field" {"box":[189,138,490,44],"bg":"#141416"}
+          text "Background agents ignore repository settings" {"x":221,"right":482.2,"cy":144,"runs":[[0,44,"#a1a1aa",12,500,"ui"]]}
+          text "Runs claude -p with --setting-sources user. When off, the repository’s Claude settings also load, and their deny rules still apply." {"x":221,"right":679,"cy":167,"runs":[[0,131,"#8e8e97",11,400,"ui"]]}
+          "settings-ade-headless-sources" {"box":[189,138,26,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[7,7,7,7]}
+            "switch-thumb" {"box":[192,140,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+        "tooltip-trigger" {"box":[685,138,22,22],"bg":"#141416"}
+          "settings-reset-ade-headlessSettingSources" {"box":[685,138,22,22],"bg":"#141416","opacity":0.5}
+            "icon" {"attrs":{"data-icon":"discard"},"box":[689.5,142.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+        "field" {"box":[189,194,518,52],"bg":"#141416"}
+          text "Operation log retention (days)" {"x":189,"right":360.36,"cy":205,"runs":[[0,30,"#a1a1aa",12,500,"ui"]]}
+          "tooltip-trigger" {"box":[685,194,22,22],"bg":"#141416"}
+            "settings-reset-advanced-opLogRetentionDays" {"box":[685,194,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[689.5,198.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "number-field-group" {"box":[189,220,518,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "settings-oplog-retention" {"box":[189,220,518,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+              text "30" {"x":198,"right":213.27,"cy":233,"runs":[[0,2,"#d4d4d8",12,400,".SystemUIFont"]]}
+              "number-step-up" {"box":[694,221,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-up"},"box":[694,221,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+              "number-step-down" {"box":[694,233,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-down"},"box":[694,233,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+        "field" {"box":[189,258,518,116],"bg":"#141416"}
+          text "Expensive query threshold (rows)" {"x":189,"right":381.76,"cy":269,"runs":[[0,32,"#a1a1aa",12,500,"ui"]]}
+          "tooltip-trigger" {"box":[685,258,22,22],"bg":"#141416"}
+            "settings-reset-advanced-expensiveQueryRows" {"box":[685,258,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[689.5,262.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "number-field-group" {"box":[189,284,518,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "settings-expensive-query-rows" {"box":[189,284,518,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+              text "100000" {"x":198,"right":243.81,"cy":297,"runs":[[0,6,"#d4d4d8",12,400,".SystemUIFont"]]}
+              "number-step-up" {"box":[694,285,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-up"},"box":[694,285,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+              "number-step-down" {"box":[694,297,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-down"},"box":[694,297,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+          "settings-expensive-query-rows-description" {"box":[189,314,518,60],"bg":"#141416"}
+            text "The estimated rows a query’s plan reads, not the rows it returns. At or above it, the console’s explain and auto-explain warn you, and the Studio MCP server refuses an agent’s query before it runs where the connection’s MCP tab has the check on. Not comparable to the engines’ own cost figures. A connection can set its own on its advanced tab." {"x":189,"right":707,"cy":344,"runs":[[0,344,"#8e8e97",11,400,"ui"]]}
+        "field" {"box":[189,386,490,65],"bg":"#141416"}
+          text "Notify me when a popup waits for an answer" {"x":221,"right":476.46,"cy":392,"runs":[[0,42,"#a1a1aa",12,500,"ui"]]}
+          text "Posts a system notification when a popup waits in a window that is not in front." {"x":221,"right":630.38,"cy":407.5,"runs":[[0,80,"#8e8e97",11,400,"ui"]]}
+          "settings-notify-prompts" {"box":[189,386,26,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[7,7,7,7]}
+            "switch-thumb" {"box":[202,388,10,10],"bg":"#f4f4f5","painted":true,"radius":[5,5,5,5]}
+          "settings-notify-prompts-test" {"box":[221,421,149,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Send test notification" {"x":234,"right":356.02,"cy":434,"runs":[[0,22,"#d4d4d8",12,500,"ui"]]}
+        "tooltip-trigger" {"box":[685,386,22,22],"bg":"#141416"}
+          "settings-reset-advanced-notifyPrompts" {"box":[685,386,22,22],"bg":"#141416","opacity":0.5}
+            "icon" {"attrs":{"data-icon":"discard"},"box":[689.5,390.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    "settings-footer-status" {"box":[13,529,561,18],"bg":"#141416"}
+      text "" {"x":13,"right":13,"cy":538,"runs":[]}
+    "settings-cancel" {"box":[580,525,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":593,"right":632.83,"cy":538,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "settings-save" {"box":[652,525,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":665,"right":693.1,"cy":538,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

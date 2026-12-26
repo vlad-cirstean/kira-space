@@ -1,0 +1,18 @@
+"(root)" {"box":[0,0,278,61.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "tooltip-details" {"box":[9,9,260,43.5],"bg":"#212125"}
+    "tooltip-details-title" {"box":[9,9,73,19.5],"bg":"#212125"}
+      text "Review code" {"x":9,"right":81.99,"cy":18.75,"runs":[[0,11,"#d4d4d8",12,500,"ui"]]}
+    "tooltip-shortcut" {"box":[205,9.5,64,18],"bg":"#212125"}
+      text "Ctrl+Shift+R" {"x":205,"right":268.55,"cy":18.5,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+    "tooltip-details-hint" {"box":[9,34.5,260,18],"bg":"#212125"}
+      text "Review " {"x":9,"right":49.27,"cy":43.5,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+      text " " {"x":173,"right":176.09,"cy":43.5,"runs":[[0,1,"#a1a1aa",11,400,"ui"]]}
+      text "against " {"x":177,"right":217.76,"cy":43.5,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+      "ade-review-var" {"box":[50,34.5,123,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        "branch-chip" {"box":[50,34.5,123,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "chore/deps-bump" {"x":70,"right":169,"cy":43.5,"runs":[[0,15,"#a1a1aa",11,400,"data"]]}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[54,37.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+      "ade-review-var" {"box":[218,34.5,51,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        "branch-chip" {"box":[218,34.5,51,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "main" {"x":238,"right":264.4,"cy":43.5,"runs":[[0,4,"#a1a1aa",11,400,"data"]]}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[222,37.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}

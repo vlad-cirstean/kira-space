@@ -1,0 +1,5 @@
+"(root)" {"box":[0,0,279,29.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "tooltip-text" {"box":[9,5,201,19.5],"bg":"#212125"}
+    text "Run the statement under the cursor" {"x":9,"right":209.77,"cy":14.75,"runs":[[0,34,"#d4d4d8",12,400,"ui"]]}
+  "tooltip-shortcut" {"box":[216,5.5,54,18],"bg":"#212125"}
+    text "Ctrl+Enter" {"x":216,"right":269.04,"cy":14.5,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}

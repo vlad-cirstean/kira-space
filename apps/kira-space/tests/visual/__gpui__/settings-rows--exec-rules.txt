@@ -1,0 +1,124 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "settings-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "Settings" {"x":13,"right":62.77,"cy":22.75,"runs":[[0,8,"#d4d4d8",13,400,"ui"]]}
+  "settings-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "settings" {"box":[1,45,718,472],"bg":"#141416"}
+      "settings-section-Appearance" {"box":[5,51,168,22],"bg":"#141416"}
+        text "Appearance" {"x":13,"right":82.02,"cy":62,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Git" {"box":[5,74,168,22],"bg":"#141416"}
+        text "Git" {"x":13,"right":28.79,"cy":85,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Shared config" {"box":[5,97,168,22],"bg":"#141416"}
+        text "Shared config" {"x":13,"right":92.42,"cy":108,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-CLI tools" {"box":[5,120,168,22],"bg":"#141416"}
+        text "CLI tools" {"x":13,"right":62.59,"cy":131,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-File types" {"box":[5,143,168,22],"bg":"#141416"}
+        text "File types" {"x":13,"right":67.85,"cy":154,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Capture" {"box":[5,166,168,22.5],"bg":"#141416"}
+        text "Capture" {"x":13,"right":58.19,"cy":177.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Mobile access" {"box":[5,189.5,168,22],"bg":"#141416"}
+        text "Mobile access" {"x":13,"right":94.68,"cy":200.5,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Hosts" {"box":[5,212.5,168,22],"bg":"#141416"}
+        text "Docker hosts" {"x":13,"right":87.68,"cy":223.5,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Agent" {"box":[5,235.5,168,22],"bg":"#141416"}
+        text "Claude Code" {"x":13,"right":86.53,"cy":246.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Data" {"box":[5,258.5,168,22],"bg":"#141416"}
+        text "Data" {"x":13,"right":39.12,"cy":269.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Cache" {"box":[5,281.5,168,22],"bg":"#141416"}
+        text "Cache" {"x":13,"right":49.45,"cy":292.5,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Api" {"box":[5,304.5,168,22],"bg":"#141416"}
+        text "API" {"x":13,"right":32.17,"cy":315.5,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP" {"box":[5,327.5,168,22],"bg":"#141416"}
+        text "Studio MCP" {"x":13,"right":79.81,"cy":338.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP connections" {"box":[5,350.5,168,22],"bg":"#141416"}
+        text "Connections" {"x":21,"right":92.44,"cy":361.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP scripts" {"box":[5,373.5,168,22],"bg":"#141416"}
+        text "Scripts" {"x":21,"right":60.66,"cy":384.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP exec" {"box":[5,396.5,168,22.5],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Exec" {"x":21,"right":48.35,"cy":408,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+      "settings-section-Studio MCP variables" {"box":[5,420,168,22],"bg":"#141416"}
+        text "Temporary variables" {"x":21,"right":137.3,"cy":431,"runs":[[0,19,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Prompts" {"box":[5,443,168,22],"bg":"#141416"}
+        text "Prompts" {"x":13,"right":60.18,"cy":454,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Advanced" {"box":[5,466,168,22],"bg":"#141416"}
+        text "Advanced" {"x":13,"right":70.4,"cy":477,"runs":[[0,8,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-About" {"box":[5,489,168,22],"bg":"#141416"}
+        text "About" {"x":13,"right":46.84,"cy":500,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-pane-scroll" {"box":[177,45,542,472],"bg":"#141416"}
+        text "Rules for the exec tool, per CLI. A deny rule refuses a command, an allow rule runs it without asking, an ask rule waits for your approval. Deny beats allow, allow beats ask. A command no rule matches follows the default for its effect." {"x":189,"right":695,"cy":28.25,"cut":[189,45,506,8],"runs":[[0,236,"#8e8e97",11,400,"ui"]]}
+        "settings-db-mcp-exec-unknown-field" {"box":[189,65,506,79],"bg":"#141416"}
+          "field" {"box":[189,65,506,79],"bg":"#141416"}
+            text "Other commands" {"x":189,"right":287.81,"cy":71,"runs":[[0,14,"#a1a1aa",12,500,"ui"]]}
+            "settings-db-mcp-exec-unknown" {"box":[189,81,157,26],"bg":"#141416"}
+              "settings-db-mcp-exec-unknown-allow" {"box":[189,81,50,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+                text "Allow" {"x":198,"right":229.55,"cy":94,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+              "settings-db-mcp-exec-unknown-ask" {"box":[239,81,60,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+                text "Ask me" {"x":247,"right":289.54,"cy":94,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+              "settings-db-mcp-exec-unknown-deny" {"box":[299,81,47,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+                text "Deny" {"x":307,"right":336.64,"cy":94,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+            "settings-db-mcp-exec-unknown-hint" {"box":[189,111,506,33],"bg":"#141416"}
+              text "A command outside kubectl and curl, sent with outsideSubset, runs without asking unless the agent asks you to confirm it." {"x":189,"right":695,"cy":127.5,"runs":[[0,121,"#8e8e97",11,400,"ui"]]}
+        "settings-exec-tool-curl" {"box":[189,156,506,411],"cut":[189,156,506,361],"bg":"#212125","painted":true,"radius":[6,6,6,6]}
+          text "CURL" {"x":201,"right":230.52,"cy":166.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+          text "Review read results" {"x":231,"right":343.14,"cy":346,"runs":[[0,19,"#a1a1aa",12,500,"ui"]]}
+          text "Hold the output of a read command for you to read before the agent gets it." {"x":231,"right":622.16,"cy":361.5,"runs":[[0,75,"#8e8e97",11,400,"ui"]]}
+          text "Review write results" {"x":231,"right":346.11,"cy":383,"runs":[[0,20,"#a1a1aa",12,500,"ui"]]}
+          text "Hold the output of a write command for you to read before the agent gets it." {"x":231,"right":624.65,"cy":398.5,"runs":[[0,76,"#8e8e97",11,400,"ui"]]}
+          text "Review destructive results" {"x":231,"right":381.96,"cy":420,"runs":[[0,26,"#a1a1aa",12,500,"ui"]]}
+          text "Hold the output of a destructive command for you to read before the agent gets it." {"x":231,"right":656.9,"cy":435.5,"runs":[[0,82,"#8e8e97",11,400,"ui"]]}
+          "settings-exec-tool-status-curl" {"box":[639,158,44,18],"bg":"#293834~","painted":true,"radius":[4,4,4,4]}
+            text "Built in" {"x":643,"right":678.05,"cy":166.75,"runs":[[0,8,"#57bc8a",11,400,"ui"]]}
+          "field" {"box":[201,190,482,42],"bg":"#212125"}
+            text "When no rule matches a read command" {"x":201,"right":428.78,"cy":196,"runs":[[0,35,"#a1a1aa",12,500,"ui"]]}
+            "settings-exec-default-curl-read" {"box":[201,206,157,26],"bg":"#212125"}
+              "settings-exec-default-curl-read-allow" {"box":[201,206,50,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+                text "Allow" {"x":210,"right":241.55,"cy":219,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+              "settings-exec-default-curl-read-ask" {"box":[251,206,60,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+                text "Ask me" {"x":259,"right":301.54,"cy":219,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+              "settings-exec-default-curl-read-deny" {"box":[311,206,47,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+                text "Deny" {"x":319,"right":348.64,"cy":219,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+          "field" {"box":[201,240,482,42],"bg":"#212125"}
+            text "When no rule matches a write command" {"x":201,"right":431.75,"cy":246,"runs":[[0,36,"#a1a1aa",12,500,"ui"]]}
+            "settings-exec-default-curl-write" {"box":[201,256,157,26],"bg":"#212125"}
+              "settings-exec-default-curl-write-allow" {"box":[201,256,50,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+                text "Allow" {"x":210,"right":241.55,"cy":269,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+              "settings-exec-default-curl-write-ask" {"box":[251,256,60,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+                text "Ask me" {"x":259,"right":301.54,"cy":269,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+              "settings-exec-default-curl-write-deny" {"box":[311,256,47,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+                text "Deny" {"x":319,"right":348.64,"cy":269,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+          "field" {"box":[201,290,482,42],"bg":"#212125"}
+            text "When no rule matches a destructive command" {"x":201,"right":467.59,"cy":296,"runs":[[0,42,"#a1a1aa",12,500,"ui"]]}
+            "settings-exec-default-curl-destructive" {"box":[201,306,157,26],"bg":"#212125"}
+              "settings-exec-default-curl-destructive-allow" {"box":[201,306,50,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+                text "Allow" {"x":210,"right":241.55,"cy":319,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+              "settings-exec-default-curl-destructive-ask" {"box":[251,306,60,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+                text "Ask me" {"x":259,"right":301.54,"cy":319,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+              "settings-exec-default-curl-destructive-deny" {"box":[311,306,47,26],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+                text "Deny" {"x":319,"right":348.64,"cy":319,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+          "settings-exec-review-curl-read" {"box":[201,340,26,29],"bg":"#212125"}
+            "switch-thumb" {"box":[204,342,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+          "settings-exec-review-curl-write" {"box":[201,377,26,29],"bg":"#212125"}
+            "switch-thumb" {"box":[204,379,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+          "settings-exec-review-curl-destructive" {"box":[201,414,26,29],"bg":"#212125"}
+            "switch-thumb" {"box":[204,416,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+          "card" {"box":[201,451,482,70],"cut":[201,451,482,66],"bg":"#212125","painted":true,"radius":[6,6,6,6]}
+            "settings-exec-rules-curl" {"box":[205,455,474,62],"bg":"#212125"}
+              "settings-exec-rule-curl" {"box":[205,455,474,62],"bg":"#212125"}
+                text "https://api.example.test/*, https://staging.example.test/*" {"x":258,"right":446,"cy":486,"runs":[[0,58,"#d4d4d8",12,400,"data"]]}
+                text "POST, PUT" {"x":452,"right":515.05,"cy":486,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+                text "write, destructive" {"x":522,"right":620.48,"cy":486,"runs":[[0,18,"#a1a1aa",12,400,"ui"]]}
+                "settings-exec-rule-action-2" {"box":[205,477,47,18],"bg":"#3c372a~","painted":true,"radius":[4,4,4,4]}
+                  text "Ask me" {"x":209,"right":247.58,"cy":485.75,"runs":[[0,6,"#d5b449",11,400,"ui"]]}
+                "exec-rule-edit" {"box":[627,475,22,22],"bg":"#212125"}
+                  "icon" {"attrs":{"data-icon":"edit"},"box":[631.5,479.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+                "exec-rule-remove" {"box":[651,475,22,22],"bg":"#212125"}
+                  "icon" {"attrs":{"data-icon":"trash"},"box":[655.5,479.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+        "scroll-thumb-y" {"box":[711,68.5,8,207.5],"bg":"#323237","painted":true}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    "settings-footer-status" {"box":[13,529,561,18],"bg":"#141416"}
+      text "" {"x":13,"right":13,"cy":538,"runs":[]}
+    "settings-cancel" {"box":[580,525,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":593,"right":632.83,"cy":538,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "settings-save" {"box":[652,525,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":665,"right":693.1,"cy":538,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
