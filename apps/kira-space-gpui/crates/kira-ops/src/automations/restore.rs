@@ -10,6 +10,7 @@ use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div,
 };
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::terminals::START_SIZE;
@@ -19,14 +20,16 @@ use kira_core::view::PRODUCT;
 use kira_core::view::dialog_host::DialogView;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, CallError, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, muted};
 use kira_ui::mark::mark;
 use kira_wire::bridge as b;
-use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreState, Started};
+use kira_wire::scriptruns::{
+    RestoreArgs, RestoreChoice, RestoreItem, RestoreResult, RestoreState, Started,
+};
 
 use super::dialogs::Dialogs;
 use super::flow::{self, TabKey, Win};
@@ -115,9 +118,8 @@ pub(crate) struct RestoreSheet {
     win: Win,
     offer: Option<Query<RestoreState>>,
     picks: Picks,
-    pending: bool,
-    dismissing: bool,
-    call_error: String,
+    restoring: AsyncAction,
+    dismissing: AsyncAction,
     /// Started terminals still waiting for their shell: run id and tab id.
     starting: Vec<(String, String)>,
     /// Failures of the last restore by run id.
@@ -151,9 +153,8 @@ impl Slot for RestoreSheet {
             win: win.clone(),
             offer,
             picks: Picks::default(),
-            pending: false,
-            dismissing: false,
-            call_error: String::new(),
+            restoring: AsyncAction::default(),
+            dismissing: AsyncAction::default(),
             starting: Vec::new(),
             errors: HashMap::new(),
             top: true,
@@ -221,10 +222,49 @@ impl RestoreSheet {
         if !self.starting.is_empty() {
             return;
         }
-        self.pending = false;
         if self.errors.is_empty() {
             self.shut(cx);
         }
+        cx.notify();
+    }
+
+    /// Whether a restore is being asked, or its terminals are still coming up.
+    fn pending(&self) -> bool {
+        self.restoring.pending() || !self.starting.is_empty()
+    }
+
+    /// Takes what a restore answered; runs even once the dialog is gone.
+    fn restored(
+        &mut self,
+        offer: &[RestoreItem],
+        answer: &Result<RestoreResult, CallError>,
+        cx: &mut Context<Self>,
+    ) {
+        match answer {
+            Ok(result) => {
+                for outcome in &result.items {
+                    let Some(started) = &outcome.started else {
+                        if !outcome.error.is_empty() {
+                            self.errors
+                                .insert(outcome.run_id.clone(), outcome.error.clone());
+                        }
+                        continue;
+                    };
+                    if let Some(item) = offer.iter().find(|i| i.run_id == outcome.run_id) {
+                        self.open_started(item, started.clone(), cx);
+                    }
+                }
+                if self.starting.is_empty() && self.errors.is_empty() {
+                    self.shut(cx);
+                }
+            }
+            Err(error) => {
+                if !Dialogs::of(&self.win.key, cx).read(cx).restore {
+                    lost(error_text(error), cx);
+                }
+            }
+        }
+        settle(cx);
         cx.notify();
     }
 
@@ -246,11 +286,15 @@ impl RestoreSheet {
                 &[("app", PRODUCT.into())],
             ),
             dismiss_label: Some(t(cx, common::ACTION_DONT_RESTORE_LABEL, &[])),
-            dismissing: self.dismissing,
+            dismissing: self.dismissing.pending(),
             rows: &rows,
-            pending: self.pending,
+            pending: self.pending(),
             unasked: false,
-            call_error: &self.call_error,
+            call_error: self
+                .restoring
+                .error()
+                .or(self.dismissing.error())
+                .unwrap_or_default(),
         };
         Some(restore_dialog(self, sheet, cx))
     }
@@ -270,7 +314,7 @@ impl RestoreDialog for RestoreSheet {
     kira_core::picks_field!(picks);
 
     fn confirm(&mut self, choice: Confirmed, cx: &mut Context<Self>) {
-        if self.pending {
+        if self.pending() {
             return;
         }
         let offer = items(&self.offer, cx);
@@ -282,54 +326,25 @@ impl RestoreDialog for RestoreSheet {
                 hash: i.hash.clone(),
             })
             .collect();
-        self.pending = true;
-        self.call_error.clear();
         self.errors.clear();
-        cx.notify();
+        self.dismissing.reset();
         let call = client::call(
             b::SCRIPT_RUNS_SERVICE_RESTORE,
             (RestoreArgs { items: chosen },),
             cx,
         );
         // Held until the answer: closing the dialog must not leave runs without their terminals.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let answer = call.wait().await;
-            held.update(cx, |this, cx| {
-                match answer {
-                    Ok(result) => {
-                        for outcome in result.items {
-                            let Some(started) = outcome.started else {
-                                if !outcome.error.is_empty() {
-                                    this.errors.insert(outcome.run_id, outcome.error);
-                                }
-                                continue;
-                            };
-                            if let Some(item) = offer.iter().find(|i| i.run_id == outcome.run_id) {
-                                this.open_started(item, started, cx);
-                            }
-                        }
-                        settle(cx);
-                        if this.starting.is_empty() {
-                            this.pending = false;
-                            if this.errors.is_empty() {
-                                this.shut(cx);
-                            }
-                        }
-                    }
-                    Err(error) => {
-                        this.pending = false;
-                        this.call_error = error_text(&error);
-                        if !Dialogs::of(&this.win.key, cx).read(cx).restore {
-                            lost(this.call_error.clone(), cx);
-                        }
-                        settle(cx);
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        let keep = cx.entity();
+        self.restoring.run(
+            cx,
+            |this: &mut Self| &mut this.restoring,
+            |cx| {
+                held(cx, call.wait(), move |answer, cx| {
+                    keep.update(cx, |this, cx| this.restored(&offer, answer, cx));
+                })
+            },
+            |_, _, _| {},
+        );
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
@@ -337,24 +352,22 @@ impl RestoreDialog for RestoreSheet {
     }
 
     fn dismiss(&mut self, cx: &mut Context<Self>) {
-        self.dismissing = true;
-        self.call_error.clear();
-        cx.notify();
+        self.restoring.reset();
         let call = client::call(b::SCRIPT_RUNS_SERVICE_RESTORE_DISMISS, [], cx);
-        // Held until the answer: closing the dialog must not leave runs without their terminals.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let answer = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.dismissing = false;
-                settle(cx);
-                match answer {
-                    Ok(()) => this.shut(cx),
-                    Err(error) => this.call_error = error_text(&error),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        // Held until the answer: a dismissed offer must leave the screen.
+        let keep = cx.entity();
+        self.dismissing.run(
+            cx,
+            |this: &mut Self| &mut this.dismissing,
+            |cx| {
+                held(cx, call.wait(), move |answer, cx| {
+                    settle(cx);
+                    if answer.is_ok() {
+                        keep.update(cx, |this, cx| this.shut(cx));
+                    }
+                })
+            },
+            |_, _, _| {},
+        );
     }
 }

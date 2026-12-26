@@ -1,6 +1,7 @@
 //! The task and branch a schedule targets: app state, saved apart from the run file.
 
 use gpui::{Context, IntoElement, ParentElement as _, Render, Subscription, Window, div};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, framed, primary_button, submits};
@@ -28,7 +29,7 @@ pub(crate) struct TargetDialog {
     branch_id: String,
     preview: Option<Preview>,
     error: Option<String>,
-    saving: bool,
+    saving: AsyncAction,
     top: bool,
     _watch: Subscription,
 }
@@ -65,7 +66,7 @@ impl Slot for TargetDialog {
             branch_id: schedule.branch_id,
             preview: None,
             error: None,
-            saving: false,
+            saving: AsyncAction::default(),
             top: true,
             _watch: watch,
         }
@@ -112,31 +113,18 @@ impl TargetDialog {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
-        if self.saving {
-            return;
-        }
         let args = SetScheduleTargetArgs {
             id: self.script_id.clone(),
             task_id: self.task_id.clone(),
             branch_id: self.branch_id.clone(),
         };
         let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_SET_SCHEDULE_TARGET, (args,), cx);
-        self.saving = true;
-        self.error = None;
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.saving = false;
-                match result {
-                    Ok(_) => this.close(cx),
-                    Err(error) => this.error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.saving.run(
+            cx,
+            |this: &mut Self| &mut this.saving,
+            |cx| held(cx, call.wait(), |_, _| {}),
+            |_, this, cx| this.close(cx),
+        );
     }
 }
 
@@ -173,7 +161,7 @@ impl Render for TargetDialog {
                 t(cx, common::ACTION_SAVE_LABEL, &[]),
                 Tone::Primary,
             )
-            .pending(self.saving)
+            .pending(self.saving.pending())
             .on_press(move |_, cx| {
                 save.update(cx, |this, cx| this.save(cx)).ok();
             }),
