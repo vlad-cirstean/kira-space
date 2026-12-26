@@ -341,8 +341,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-value-sync',
     rs: {
       body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
-      // The owner, then a file other work in progress holds.
-      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
     },
     lib: { rs: /\bsync_value\(/ },
   },

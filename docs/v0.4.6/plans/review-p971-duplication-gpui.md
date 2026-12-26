@@ -97,8 +97,8 @@ Guard: `.value() != ` followed by `set_value`, outside `kira-ui`. The dirty chec
 
 State: fixed. `sync_value` in `ui/forms/input.rs`; `Boxes` in `ui/forms/boxes.rs`, also used by
 `ParamsForm` and the environment dialog. `TypeInputs` calls `sync_value`. The `fix` boxes in
-`api/request/popover.rs` follow no model value and stay. Family `gpui-value-sync`; its one
-exception is `connect/file_dialog.rs`, owned by the finding 1 fixer.
+`api/request/popover.rs` follow no model value and stay. Family `gpui-value-sync`, with no
+exception: `connect/file_dialog.rs` calls `sync_value` too.
 
 ### 4. Find state over an editor
 
