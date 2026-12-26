@@ -27,12 +27,16 @@
  * - `floor`: how far a screen's `look` stands above 100 (under a 90 % component share). A screen
  *   without an entry is held to 90 %; an entry goes away once the screen reaches it.
  *
+ * The hand-built block kinds of gpuiBlocks.ts share the baseline.
+ *
  * `kira-ui/src/scale.rs` is the only place that may name values: there is no comment escape.
  * The component share (gpuiShare.ts) is reported beside them.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, ROOT, readJson } from '../dedup/config';
+import { type BlockKind, blockSites } from './gpuiBlocks';
+import { exceptions } from './gpuiExceptions';
 import {
   crateShare,
   floorExcess,
@@ -78,7 +82,8 @@ export type Kind =
   | 'token'
   | 'colour'
   | 'alpha'
-  | 'literal';
+  | 'literal'
+  | BlockKind;
 export interface Site {
   kind: Kind;
   crate: string;
@@ -455,7 +460,10 @@ async function main(): Promise<number> {
     measure: async () => {
       const crates = await loadCrates();
       const tokens = lengthTokens(readFileSync(join(ROOT, TOKENS), 'utf8'));
-      const sites = styleSites(crates, tokens);
+      const except = exceptions();
+      const sites = [...styleSites(crates, tokens), ...blockSites(crates, except)];
+      const stale = except.stale((id) => !id.startsWith('gpui-'));
+      if (stale.length > 0) throw new Error(`exceptions match nothing: ${stale.join(', ')}`);
       const metrics: Metrics = {};
       for (const s of sites) metrics[metricKey(s)] = (metrics[metricKey(s)] ?? 0) + 1;
       const owned = ownLook(crates);
