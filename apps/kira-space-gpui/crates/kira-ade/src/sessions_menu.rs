@@ -444,7 +444,9 @@ impl PlanView {
             .archived_task(&task_id, cx)
             .is_some()
             .then(|| restore_call(&task_id, cx));
-        let taking = self.panel.sessions.menu.taking.entry(session_id);
+        let taking = &mut self.panel.sessions.menu.taking;
+        taking.retain(|_, run| run.pending());
+        let taking = taking.entry(session_id);
         taking.or_default().run(
             cx,
             move |this: &mut Self| {

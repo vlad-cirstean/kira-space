@@ -63,8 +63,7 @@ pub struct ReviewLayer {
     comments_failed: bool,
     /// A read of the comments waits for a diff to hang on.
     comments_due: bool,
-    /// Each read's turn, so a slow old answer never replaces a newer one. The diff and the
-    /// comments count apart: a fast one must not void a slow one.
+    /// The diff and the comments read apart: a fast one must not void a slow one.
     diff_read: Option<Task<()>>,
     comments_read: Option<Task<()>>,
     marking: Option<Task<()>>,

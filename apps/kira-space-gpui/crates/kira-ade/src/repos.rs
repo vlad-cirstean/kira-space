@@ -241,15 +241,18 @@ impl ReposPage {
         );
     }
 
-    fn write<T: 'static>(
+    /// `work` makes the call: one refused while another write runs is never sent.
+    fn write<T: 'static, F>(
         &mut self,
-        call: impl Future<Output = Result<T, kira_query::client::CallError>> + 'static,
+        work: impl FnOnce(&mut Context<Self>) -> F,
         done: impl FnOnce(T, &mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
-    ) {
+    ) where
+        F: Future<Output = Result<T, kira_query::client::CallError>> + 'static,
+    {
         self.note.clear();
         self.action
-            .run(cx, |this: &mut Self| &mut this.action, move |_| call, done);
+            .run(cx, |this: &mut Self| &mut this.action, work, done);
         cx.notify();
     }
 
@@ -263,16 +266,21 @@ impl ReposPage {
     }
 
     fn set_color(&mut self, id: String, color: &str, cx: &mut Context<Self>) {
-        let call = set_repo_color(id, color, cx);
-        self.write(call.wait(), |repo, this, cx| this.upsert(repo, cx), cx);
+        let color = color.to_owned();
+        self.write(
+            move |cx| set_repo_color(id, &color, cx).wait(),
+            |repo, this, cx| this.upsert(repo, cx),
+            cx,
+        );
     }
 
     /// Hiding also closes the repository's workspace.
     fn set_hidden(&mut self, id: String, hidden: bool, cx: &mut Context<Self>) {
         let args = CodeWorkspaceSetHiddenArgs { id, hidden };
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
         self.write(
-            call.wait(),
+            move |cx| {
+                client::call(bridge::CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx).wait()
+            },
             move |repo: CodeRepo, this, cx| {
                 let id = repo.id.clone();
                 this.upsert(repo, cx);
@@ -292,9 +300,8 @@ impl ReposPage {
         cx: &mut Context<Self>,
     ) {
         let args = FilesChooseFolderArgs { title };
-        let call = client::call(bridge::FILES_SERVICE_CHOOSE_FOLDER, (args,), cx);
         self.write(
-            call.wait(),
+            move |cx| client::call(bridge::FILES_SERVICE_CHOOSE_FOLDER, (args,), cx).wait(),
             move |chosen, _this, cx| {
                 if let Some(path) = kira_core::folder::picked(chosen) {
                     // The dialog's run is over, so the follow-up gets a run of its own.
@@ -314,8 +321,13 @@ impl ReposPage {
             title,
             |path, this, cx| {
                 let args = CodeWorkspaceImportArgs { path };
-                let call = client::call(bridge::CODE_WORKSPACE_SERVICE_IMPORT_REPO, (args,), cx);
-                this.write(call.wait(), |repo, this, cx| this.upsert(repo, cx), cx);
+                this.write(
+                    move |cx| {
+                        client::call(bridge::CODE_WORKSPACE_SERVICE_IMPORT_REPO, (args,), cx).wait()
+                    },
+                    |repo, this, cx| this.upsert(repo, cx),
+                    cx,
+                );
             },
             cx,
         );
@@ -327,9 +339,8 @@ impl ReposPage {
             title,
             |path, this, cx| {
                 let args = FolderArgs { path, watch: true };
-                let call = client::call(bridge::ADE_TASK_SERVICE_ADD_FOLDER, (args,), cx);
                 this.write(
-                    call.wait(),
+                    move |cx| client::call(bridge::ADE_TASK_SERVICE_ADD_FOLDER, (args,), cx).wait(),
                     |result, this, cx| {
                         let count = i64::try_from(result.imported.len()).unwrap_or(i64::MAX);
                         this.note = t(
@@ -361,9 +372,8 @@ impl ReposPage {
 
     fn remove(&mut self, id: String, cx: &mut Context<Self>) {
         let args = CodeWorkspaceIdArgs { id: id.clone() };
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
         self.write(
-            call.wait(),
+            move |cx| client::call(bridge::CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx).wait(),
             move |(), this, cx| {
                 this.workspace
                     .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
@@ -834,12 +844,18 @@ impl ReposPage {
                             watch,
                         };
                         page.update(cx, |this, cx| {
-                            let call = client::call(
-                                bridge::ADE_TASK_SERVICE_SET_FOLDER_WATCH,
-                                (args,),
+                            this.write(
+                                move |cx| {
+                                    client::call(
+                                        bridge::ADE_TASK_SERVICE_SET_FOLDER_WATCH,
+                                        (args,),
+                                        cx,
+                                    )
+                                    .wait()
+                                },
+                                |_, _, _| {},
                                 cx,
                             );
-                            this.write(call.wait(), |_, _, _| {}, cx);
                         })
                         .ok();
                     })
@@ -865,12 +881,18 @@ impl ReposPage {
                                 hidden,
                             };
                             page.update(cx, |this, cx| {
-                                let call = client::call(
-                                    bridge::ADE_TASK_SERVICE_SET_FOLDER_HIDDEN,
-                                    (args,),
+                                this.write(
+                                    move |cx| {
+                                        client::call(
+                                            bridge::ADE_TASK_SERVICE_SET_FOLDER_HIDDEN,
+                                            (args,),
+                                            cx,
+                                        )
+                                        .wait()
+                                    },
+                                    |_, _, _| {},
                                     cx,
                                 );
-                                this.write(call.wait(), |_, _, _| {}, cx);
                             })
                             .ok();
                         })
@@ -886,12 +908,18 @@ impl ReposPage {
                         .on_press(move |_, cx| {
                             let args = PathArgs { path: path.clone() };
                             page.update(cx, |this, cx| {
-                                let call = client::call(
-                                    bridge::ADE_TASK_SERVICE_REMOVE_FOLDER,
-                                    (args,),
+                                this.write(
+                                    move |cx| {
+                                        client::call(
+                                            bridge::ADE_TASK_SERVICE_REMOVE_FOLDER,
+                                            (args,),
+                                            cx,
+                                        )
+                                        .wait()
+                                    },
+                                    |(), _, _| {},
                                     cx,
                                 );
-                                this.write(call.wait(), |(), _, _| {}, cx);
                             })
                             .ok();
                         })

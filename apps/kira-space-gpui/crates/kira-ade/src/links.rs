@@ -75,12 +75,18 @@ fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
         taken.push(held);
         taken
     };
-    let total = weights.iter().sum::<usize>();
-    let mut limit = weights.iter().copied().max().unwrap_or(0);
-    while limit < total && fill(limit).len() > count {
-        limit += 1;
+    // Weights are pixel heights: a search, not a step per pixel.
+    let mut low = weights.iter().copied().max().unwrap_or(0);
+    let mut high = weights.iter().sum::<usize>().max(low);
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if fill(middle).len() > count {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
     }
-    let mut taken = fill(limit);
+    let mut taken = fill(low);
     taken.resize(count, 0);
     taken
 }

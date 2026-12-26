@@ -116,7 +116,6 @@ pub struct DiffPane {
     /// The last read's failure, shown over whatever it left drawn.
     failed: Option<SharedString>,
     shown: Option<DiffContent>,
-    /// Numbers the reads; only the newest one's answer counts.
     /// The read in flight; a newer one drops it.
     loading: Option<Task<()>>,
     translator: Translator,

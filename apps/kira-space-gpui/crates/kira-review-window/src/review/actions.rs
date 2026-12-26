@@ -227,11 +227,13 @@ impl Actions {
             branch_id: self.branch_id.clone(),
             ..FilesWindowArgs::default()
         };
-        let call = client::call(ADE_TASK_SERVICE_OPEN_FILES_WINDOW, (args,), cx);
         self.opening.run(
             cx,
             |this: &mut Self| &mut this.opening,
-            |cx| held(cx, call.wait(), |_, _| {}),
+            |cx| {
+                let call = client::call(ADE_TASK_SERVICE_OPEN_FILES_WINDOW, (args,), cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |_, _, _| {},
         );
     }

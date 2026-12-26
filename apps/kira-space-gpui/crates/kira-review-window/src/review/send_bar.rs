@@ -97,13 +97,13 @@ impl SendBar {
             branch_id: self.target.branch_id.clone(),
             approve,
         };
-        let call = client::call(ADE_TASK_SERVICE_FORWARD_REVIEW_COMMENTS, (args,), cx);
         // Held until the answer: the comments change whether or not the bar is still shown.
         let keep = cx.entity();
         self.sending.run(
             cx,
             |this: &mut Self| &mut this.sending,
             |cx| {
+                let call = client::call(ADE_TASK_SERVICE_FORWARD_REVIEW_COMMENTS, (args,), cx);
                 held(cx, call.wait(), move |answer, cx| {
                     keep.update(cx, |this, cx| match answer {
                         Ok(_) => this.repaint(cx),
