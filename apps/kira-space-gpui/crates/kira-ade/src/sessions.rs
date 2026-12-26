@@ -289,11 +289,11 @@ impl PlanView {
                 let holds = p.read(cx).holds(cx);
                 holds.iter().map(|h| h.terminal_id.clone()).collect()
             });
-        let mut row = kira_ui::row(Space::S2)
+        let mut row = kira_ui::row(Space::S1)
             .id("ade-session-strip-scroll")
             .flex_1()
             .min_w_0()
-            .pad_x(Space::S2)
+            .pad_x(Space::S3)
             .pad_y(Space::S2)
             .overflow_x_scroll();
         for session in running {
@@ -316,7 +316,7 @@ impl PlanView {
             let mut tab = action_button(testid.clone())
                 .focus_handle(&focus)
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
+                .size(ButtonSize::KiraSnug)
                 .pressed(selected)
                 .name(name.clone())
                 .data("mode", session.mode.clone())
@@ -324,6 +324,7 @@ impl PlanView {
                 .tooltip(tooltip_card(tip).testid("ade-session-tip"))
                 .content(
                     kira_ui::row(Space::S2)
+                        .max_wide(Width::W48)
                         .child(activity_icon(kind))
                         .child(data_of(clipped(name)))
                         .children(phones.contains(&session.terminal_id).then(|| {
@@ -359,7 +360,6 @@ impl PlanView {
                 div()
                     .id(SharedString::from(format!("{testid}-menu")))
                     .flex_none()
-                    .max_wide(Width::W55)
                     .row_menu(&focus, menu)
                     .child(tab),
             );
