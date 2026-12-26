@@ -353,4 +353,3 @@ Performance:
 - **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
   after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
   (`connfiles/upgrade.go`). Delete at v0.5.0.
-- **GPUI: the `gpui-query-open` guard exempts four files that hand-roll `Query::new` (P971).** `kira-connect/src/panel.rs`, `kira-api/src/environments/status.rs`, `kira-shell/src/config_sync/review.rs` and `kira-shell/src/settings/hosts.rs`; a new copy in any of them passes. Move them to `Query::open`, then drop the exemption in `scripts/dedup/families.ts`.
