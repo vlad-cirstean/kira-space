@@ -163,8 +163,9 @@ State: fixed. `choice` and `framed_pick` in `core/view/choice.rs`, all 13 sites;
 `ops/automations/form_parts.rs:170`, `api/http/settings.rs:162`, `connect/file_form.rs:754`.
 
 Owner: beside the helper of finding 7. Size: about 45 lines. Guard: none, `form_checkbox` alone is
-
 right.
+
+State: fixed. `view_checkbox` in `core/view/choice.rs`, all 5 sites.
 
 ### 9. Redraw each second while something runs
 
