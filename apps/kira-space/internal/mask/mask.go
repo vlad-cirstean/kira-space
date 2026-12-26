@@ -31,6 +31,15 @@ const (
 	KindRedact Kind = "redact"
 )
 
+// Applies reports whether masking exists for a connection kind.
+func Applies(kind string) bool {
+	switch kind {
+	case "postgres", "mysql", "mariadb", "sqlite", "clickhouse", "mongodb":
+		return true
+	}
+	return false
+}
+
 // Rule is one column's masking configuration, the stdlib mirror of model.MaskRuleFields; column
 // matching happens above Apply.
 type Rule struct {

@@ -37,6 +37,8 @@ pub struct Input {
     pub explain_threshold_rows: i64,
     #[serde(rename = "mcpEnabled")]
     pub mcp_enabled: bool,
+    #[serde(rename = "mcpHeld", skip_serializing_if = "std::ops::Not::not")]
+    pub mcp_held: bool,
     #[serde(rename = "mcpDescription")]
     pub mcp_description: String,
     #[serde(rename = "mcpReadMode")]
@@ -81,6 +83,7 @@ impl std::fmt::Debug for Input {
             .field("throttle_per_sec", &self.throttle_per_sec)
             .field("explain_threshold_rows", &self.explain_threshold_rows)
             .field("mcp_enabled", &self.mcp_enabled)
+            .field("mcp_held", &self.mcp_held)
             .field("mcp_description", &self.mcp_description)
             .field("mcp_read_mode", &self.mcp_read_mode)
             .field("mcp_write_mode", &self.mcp_write_mode)

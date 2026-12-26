@@ -1,7 +1,8 @@
 # P972 plan: agent restrictions without SQL parsers
 
 Row: `docs/v0.4.6/SPEC.md`. Facts and owner decision: `P972-findings.md` (its top section wins). Source read at
-`660127b784`. Runs after P968 (old UI gone) and P971. Line numbers will drift; symbol names are the anchor.
+`660127b784`. Runs after P968 (old UI gone) and P971. Go side started early: step 0 and streams A and B may run
+before the old UI is removed; only the UI stream (C) waits. Line numbers will drift; symbol names are the anchor.
 
 Paths below are relative to `apps/kira-space/internal/` unless they start with `apps/`, `internal/`, `docs/`,
 `packages/`, `scripts/` or `site/`. "Repo `internal/`" marks the shared module.

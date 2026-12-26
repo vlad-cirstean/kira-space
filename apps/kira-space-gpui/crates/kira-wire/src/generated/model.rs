@@ -158,6 +158,12 @@ pub struct ConnectionSummary {
     pub explain_threshold_rows: i64,
     #[serde(rename = "mcpEnabled")]
     pub mcp_enabled: bool,
+    #[serde(
+        rename = "mcpHeld",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub mcp_held: bool,
     #[serde(rename = "mcpDescription")]
     pub mcp_description: String,
     #[serde(rename = "mcpReadMode")]
@@ -1177,6 +1183,8 @@ pub struct ColumnMeta {
     pub is_primary_key: bool,
     #[serde(deserialize_with = "crate::required")]
     pub comment: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nested: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
