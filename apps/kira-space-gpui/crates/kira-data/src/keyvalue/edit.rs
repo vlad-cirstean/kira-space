@@ -2,7 +2,7 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, EntityId, Pixels, Point, SharedString, Window, div};
-use gpui_component::input::{InputEvent, InputState, TextareaState};
+use gpui_component::input::{InputEvent, InputState, SelectAll, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
@@ -19,10 +19,10 @@ use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{field_error, form_input, form_textarea};
+use kira_ui::forms::{InputSize, field_error, form_input, form_textarea};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{Space, row};
+use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
@@ -35,9 +35,11 @@ use crate::{committed, objects};
 /// A larger object body is read-only in the editor.
 const OBJECT_BODY_EDIT_BYTES: f64 = 1024.0 * 1024.0;
 
+/// A longer string value scrolls in its field.
+const VALUE_MAX_ROWS: usize = 6;
+
 /// The popover open over the pane.
 pub(super) enum Draft {
-    /// Multi-line: a single-line input drops the tabs and line breaks of the value.
     Value {
         at: Point<Pixels>,
         input: Entity<TextareaState>,
@@ -171,10 +173,13 @@ impl KeyValuePane {
         }
         let Some(page) = &self.shown else { return };
         let value = (page.row_count > 0).then(|| page.values.text(0).into_owned());
+        let value = value.unwrap_or_default();
+        // One line that grows, as the web's field: a one-line input would drop tabs and breaks.
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
+                .auto_grow(1, VALUE_MAX_ROWS)
                 .submit_on_enter(true)
-                .default_value(value.unwrap_or_default())
+                .default_value(value)
         });
         let entered = cx.subscribe_in(&input, window, |view, _, event, window, cx| {
             if matches!(event, InputEvent::PressEnter { shift: false, .. }) {
@@ -182,14 +187,8 @@ impl KeyValuePane {
             }
         });
         self.draft_subscriptions.push(entered);
-        self.open_draft(
-            Draft::Value {
-                at: window.mouse_position(),
-                input,
-            },
-            window,
-            cx,
-        );
+        let at = self.edit_at.get().bottom_left();
+        self.open_draft(Draft::Value { at, input }, window, cx);
     }
 
     /// Add: a popover for a key, the upload dialog for an object.
@@ -218,7 +217,7 @@ impl KeyValuePane {
         value.update(cx, |input, cx| {
             input.set_placeholder(value_hint, window, cx)
         });
-        let at = window.mouse_position();
+        let at = self.add_at.get().bottom_left();
         self.open_draft(
             Draft::Add {
                 at,
@@ -251,7 +250,17 @@ impl KeyValuePane {
 
     fn open_draft(&mut self, draft: Draft, window: &mut Window, cx: &mut Context<Self>) {
         match &draft {
-            Draft::Value { input, .. } => input.update(cx, |input, cx| input.focus(window, cx)),
+            Draft::Value { input, .. } => {
+                // Focused and selected, as the web's field. Only once the popover is drawn: the row
+                // menu that opened it hands focus back to its row first.
+                let input = input.clone();
+                window.on_next_frame(move |window, _| {
+                    window.on_next_frame(move |window, cx| {
+                        input.update(cx, |input, cx| input.focus(window, cx));
+                        window.dispatch_action(Box::new(SelectAll), cx);
+                    });
+                });
+            }
             Draft::Add { name, .. } => name.update(cx, |input, cx| input.focus(window, cx)),
         }
         self.draft = Some(draft);
@@ -495,6 +504,9 @@ impl KeyValuePane {
             Draft::Add { at, .. } => ("keyvalue-add-popover", *at, studio::KEY_VALUE_ADD_TITLE),
         };
         let mut popover = point_popover(testid, at)
+            .width(f32::from(Width::W80.px()))
+            // The popover's input holds the focus, not its surface.
+            .body_focus(true)
             .on_close(move |_, cx| close.update(cx, Self::close_draft))
             .child(text(say(title, cx)));
         let (cancel_id, save_id, error_id, save): (
@@ -504,9 +516,11 @@ impl KeyValuePane {
             fn(&mut Self, &mut Window, &mut Context<Self>),
         ) = match self.draft.as_ref()? {
             Draft::Value { input, .. } => {
+                let label = say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx);
                 popover = popover.child(
                     form_textarea("keyvalue-edit-input", input)
-                        .label(say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx)),
+                        .label(label)
+                        .size(InputSize::Fluid),
                 );
                 (
                     "keyvalue-edit-cancel",

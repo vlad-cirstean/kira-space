@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Div, Entity, EventEmitter,
-    Focusable as _, Global, HighlightStyle, InteractiveElement as _, IntoElement, KeyBinding,
-    KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
+    Focusable as _, FontWeight, Global, HighlightStyle, InteractiveElement as _, IntoElement,
+    KeyBinding, KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
     Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point, px,
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
@@ -189,6 +189,11 @@ pub(crate) fn init(cx: &mut App) {
             row_height: px(scale::SUGGEST_ROW_H),
             rows: scale::SUGGEST_ROWS,
             icon: kind_icon,
+            matched: HighlightStyle {
+                color: Some(colours::SYNTAX_FUNCTION.hsla()),
+                font_weight: Some(FontWeight::BOLD),
+                ..Default::default()
+            },
         },
     );
     let context = Some("KiraEditor > Input");

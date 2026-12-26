@@ -7,7 +7,7 @@ use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::content_type::content_type_for;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::store::TabsStore;
-use kira_core::view::dialog_host::{SubmitFooter, framed, guarded, submits};
+use kira_core::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
@@ -298,7 +298,7 @@ impl Render for UploadDialog {
             .on_press(move |window, cx| {
                 choose.update(cx, |view, cx| view.choose(window, cx));
             });
-        let mut body = column(Space::S4).child(div().flex().child(choose));
+        let mut body = column(Space::S5).child(div().flex().child(choose));
         if let Some(file) = &self.chosen {
             let line = format!("{} ({})", file.name, bytes(file.size as f64));
             body = body
@@ -320,13 +320,6 @@ impl Render for UploadDialog {
         }
         body = body.children(error_alert("upload-error", self.error.clone()));
         let ready = self.chosen.is_some() && !self.key.read(cx).value().trim().is_empty();
-        let footer = SubmitFooter {
-            testid: "upload-submit".into(),
-            label: say(studio::UPLOAD_SUBMIT_LABEL, cx),
-            tone: Tone::Primary,
-            ready,
-            pending: self.saving.pending(),
-        };
         let send = |view: &mut Self, _: &mut Window, cx: &mut Context<Self>| view.submit(cx);
         let surface = framed(
             "upload-dialog",
@@ -337,8 +330,14 @@ impl Render for UploadDialog {
         .dirty(self.chosen.is_some())
         .top(self.top)
         .body(body);
+        let button = (
+            "upload-submit",
+            say(studio::UPLOAD_SUBMIT_LABEL, cx).to_string(),
+            Tone::Primary,
+        );
+        let pending = self.saving.pending();
         let surface = guarded(
-            footer.on(surface, send, cx),
+            submit_footer_without_chip(surface, button, ready, pending, send, cx),
             |view: &mut Self, _, cx| view.uploads.update(cx, Uploads::close),
             cx,
         );
