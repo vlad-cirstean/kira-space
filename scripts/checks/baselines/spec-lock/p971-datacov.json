@@ -35,6 +35,18 @@
       "old": null,
       "new": "4f86ff9997ffb7da39f2b823a608e95229860eb9",
       "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition-load-states.spec.ts",
+      "old": "c7c04ca458a1c9492907c346b4bc54ce2f0f818b",
+      "new": "6f85ce3d315bbd356f877e53fa2724724cfa976d",
+      "reason": "copy name: clipboard and announcement"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/keyvalue-write-states.spec.ts",
+      "old": "469acac342ef29808319a5aff834d74f9fc79498",
+      "new": "3e2445587f5273a859d6699d404de78fd07279c3",
+      "reason": "copy name: clipboard and announcement"
     }
   ]
 }
