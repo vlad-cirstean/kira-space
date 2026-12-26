@@ -25,7 +25,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
-   - No Mod+Enter submit: `launch.rs`, `plan/ask.rs`, `port.rs`.
    - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
    - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
@@ -60,6 +59,12 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
+
+Mid-chapter review nits left as they are:
+- `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
+- `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
+  page and backend agree; disabling would drop the same press.
+- A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
 
 ## C. Waiting on other work
 
