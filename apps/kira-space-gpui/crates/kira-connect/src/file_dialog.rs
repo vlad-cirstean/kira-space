@@ -9,7 +9,7 @@ use gpui::{
     AppContext as _, Context, Entity, IntoElement, Render, SharedString, Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::dialogs::confirm::Question;
@@ -580,17 +580,23 @@ impl FileDialog {
         self.flush.run(
             cx,
             |this| &mut this.flush,
-            |_| async move {
-                for call in calls {
-                    call.wait().await?;
-                }
-                Ok(())
+            |cx| {
+                let work = async move {
+                    for call in calls {
+                        call.wait().await?;
+                    }
+                    Ok(())
+                };
+                held(cx, work, |result, cx| {
+                    if result.is_ok() {
+                        client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+                    }
+                })
             },
-            move |(), this, cx| {
+            move |(), this, _| {
                 for &kind in &kinds {
                     this.secret(kind).written = true;
                 }
-                client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
             },
         );
     }
@@ -623,34 +629,27 @@ impl FileDialog {
         let args = (ConnectionFileArgs {
             file: self.file.clone(),
         },);
-        let call = client::call(CONNECTION_CONFIG_SERVICE_FILE, args, cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(detail) => {
-                        let source = Source {
-                            value: detail.text,
-                            hash: detail.hash,
-                        };
-                        this.take_source(&source);
-                        if keep {
-                            this.draft.clear_error();
-                            this.draft.overwrite(&source);
-                            this.write(cx);
-                        } else {
-                            this.supersede_form();
-                            this.draft.reset_to(Some(&source));
-                            config_draft::decode(this, cx);
-                        }
-                    }
-                    Err(error) => this.lifecycle.fail(error),
+        self.lifecycle.run(
+            cx,
+            |this| &mut this.lifecycle,
+            move |cx| client::call(CONNECTION_CONFIG_SERVICE_FILE, args, cx).wait(),
+            move |detail, this, cx| {
+                let source = Source {
+                    value: detail.text,
+                    hash: detail.hash,
+                };
+                this.take_source(&source);
+                if keep {
+                    this.draft.clear_error();
+                    this.draft.overwrite(&source);
+                    this.write(cx);
+                } else {
+                    this.supersede_form();
+                    this.draft.reset_to(Some(&source));
+                    config_draft::decode(this, cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+            },
+        );
     }
 
     pub(crate) fn show(&mut self, section: Section, cx: &mut Context<Self>) {
@@ -674,7 +673,7 @@ impl FileDialog {
         self.lifecycle.run(
             cx,
             |this| &mut this.lifecycle,
-            |_| copy,
+            |cx| held(cx, copy, |_, _| {}),
             |created, this, cx| {
                 this.dialogs
                     .update(cx, |d, cx| d.open_file(&created.file, cx));
@@ -711,11 +710,14 @@ impl FileDialog {
         self.lifecycle.run(
             cx,
             |this| &mut this.lifecycle,
-            |_| pending,
-            |(), this, cx| {
-                client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
-                this.close(cx);
+            |cx| {
+                held(cx, pending, |result, cx| {
+                    if result.is_ok() {
+                        client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+                    }
+                })
             },
+            |(), this, cx| this.close(cx),
         );
     }
 

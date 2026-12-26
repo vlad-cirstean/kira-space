@@ -6,7 +6,7 @@ use gpui::{
     ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::announce::announce;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::DialogHost;
@@ -115,8 +115,15 @@ impl ExecPane {
         self.writing.run(
             cx,
             |this: &mut Self| &mut this.writing,
-            move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
-            |settings, _, cx| SettingsStore::apply(settings, cx),
+            move |cx| {
+                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
+                held(cx, call.wait(), |result, cx| {
+                    if let Ok(settings) = result {
+                        SettingsStore::apply(settings.clone(), cx);
+                    }
+                })
+            },
+            |_, _, _| {},
         );
     }
 

@@ -176,7 +176,7 @@ fn saved_filter(ctx: &Ctx, row: &TreeRow, saved: &SavedQuery) -> MenuItem {
         let args = (QueriesIdArgs { id: id.clone() },);
         let touch = client::call(QUERIES_SERVICE_TOUCH, args, cx);
         // The use time only orders the list.
-        cx.spawn(async move |_| touch.wait().await.ok()).detach();
+        kira_core::log::fire(touch, "queries", "cannot record the use", cx);
     })
 }
 

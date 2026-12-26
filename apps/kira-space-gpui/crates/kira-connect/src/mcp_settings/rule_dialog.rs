@@ -5,7 +5,7 @@ use gpui::{
     Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -252,9 +252,15 @@ impl RuleDialog {
         self.saving.run(
             cx,
             |this: &mut Self| &mut this.saving,
-            move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
-            move |settings, _, cx| {
-                SettingsStore::apply(settings, cx);
+            move |cx| {
+                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
+                held(cx, call.wait(), |result, cx| {
+                    if let Ok(settings) = result {
+                        SettingsStore::apply(settings.clone(), cx);
+                    }
+                })
+            },
+            move |_, _, cx| {
                 run_later(owner, handle, cx, |host, window, cx| host.close(window, cx));
             },
         );

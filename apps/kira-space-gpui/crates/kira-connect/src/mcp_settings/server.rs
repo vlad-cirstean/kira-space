@@ -4,7 +4,7 @@
 use gpui::{
     App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -130,14 +130,18 @@ impl ServerPane {
                 |this: &mut Self| &mut this.acting,
                 move |cx| {
                     let args = (DbMcpSetEnabledArgs { enabled: on },);
-                    client::call(DB_MCP_SERVICE_SET_ENABLED, args, cx).wait()
+                    let call = client::call(DB_MCP_SERVICE_SET_ENABLED, args, cx);
+                    held(cx, call.wait(), move |result, cx| {
+                        if result.is_ok() {
+                            let mut settings = SettingsStore::get(cx);
+                            settings.db_mcp.server_enabled = on;
+                            SettingsStore::apply(settings, cx);
+                        }
+                    })
                 },
-                move |status, this, cx| {
+                |status, this, _| {
                     this.status = status;
                     this.installed = None;
-                    let mut settings = SettingsStore::get(cx);
-                    settings.db_mcp.server_enabled = on;
-                    SettingsStore::apply(settings, cx);
                 },
             );
             return;
@@ -149,8 +153,15 @@ impl ServerPane {
         self.acting.run(
             cx,
             |this: &mut Self| &mut this.acting,
-            move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
-            |settings, _, cx| SettingsStore::apply(settings, cx),
+            move |cx| {
+                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
+                held(cx, call.wait(), |result, cx| {
+                    if let Ok(settings) = result {
+                        SettingsStore::apply(settings.clone(), cx);
+                    }
+                })
+            },
+            |_, _, _| {},
         );
     }
 
@@ -158,7 +169,10 @@ impl ServerPane {
         self.acting.run(
             cx,
             |this: &mut Self| &mut this.acting,
-            |cx| client::call(DB_MCP_SERVICE_REGENERATE, [(); 0], cx).wait(),
+            |cx| {
+                let call = client::call(DB_MCP_SERVICE_REGENERATE, [(); 0], cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |status, this, _| this.status = status,
         );
     }
@@ -167,7 +181,10 @@ impl ServerPane {
         self.acting.run(
             cx,
             |this: &mut Self| &mut this.acting,
-            |cx| client::call(DB_MCP_SERVICE_INSTALL_AGENT, [(); 0], cx).wait(),
+            |cx| {
+                let call = client::call(DB_MCP_SERVICE_INSTALL_AGENT, [(); 0], cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |result, this, _| this.installed = Some(result),
         );
     }
