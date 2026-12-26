@@ -4,7 +4,7 @@ mod edit;
 mod rows;
 mod tools;
 
-pub(crate) use rows::{cell, option_row, shown_text, value_column};
+pub(crate) use rows::{cell, celled, option_row, shown_text, value_column};
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};

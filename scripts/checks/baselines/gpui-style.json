@@ -1,5 +1,5 @@
 {
-  "base": "7db4771bce2a4d65faaf7af7cdc904261641e886",
+  "base": "41e7c752e65fe6a1794f9d4f0748df9ade94b5ec",
   "metrics": {
     "alpha/kira-ui": 6,
     "colour/kira-ui": 36,
@@ -8,22 +8,21 @@
     "literal/kira-ade": 1,
     "literal/kira-api": 6,
     "literal/kira-core": 2,
-    "literal/kira-data": 7,
+    "literal/kira-data": 4,
     "literal/kira-git": 1,
     "literal/kira-ops": 5,
     "literal/kira-shell": 3,
     "look/kira-ade": 69,
-    "look/kira-api": 38,
-    "look/kira-connect": 41,
+    "look/kira-api": 37,
+    "look/kira-connect": 40,
     "look/kira-core": 0,
-    "look/kira-data": 51,
-    "look/kira-git": 48,
+    "look/kira-data": 42,
+    "look/kira-git": 46,
     "look/kira-ops": 32,
     "look/kira-review": 16,
     "look/kira-review-window": 23,
     "look/kira-shell": 67,
     "mono/kira-ui": 3,
-    "num/kira-git": 1,
     "num/kira-ui": 31,
     "override-let/kira-git": 2,
     "preset/kira-terminal": 2,
@@ -31,7 +30,6 @@
     "px/kira-terminal": 8,
     "px/kira-ui": 57,
     "step/kira-terminal": 5,
-    "step/kira-ui": 2,
-    "weight/kira-data": 4
+    "step/kira-ui": 2
   }
 }

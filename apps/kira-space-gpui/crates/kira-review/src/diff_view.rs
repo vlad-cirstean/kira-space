@@ -25,7 +25,7 @@ use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, TINT, Tone, action_button, alert, badge,
     empty_state, tint,
 };
-use kira_ui::forms::{Tint, ToggleGroup, ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::{Tint, ToggleGroup, icon_switch};
 use kira_ui::mark::mark;
 use kira_ui::panel::toolbar;
 
@@ -418,7 +418,7 @@ impl DiffPane {
 
     /// The side by side or inline choice, one bordered pair.
     fn layout_switch(&self, cx: &mut Context<Self>) -> ToggleGroup {
-        let mut items = toggle_items(
+        let items = toggle_items(
             &[
                 (
                     "side-by-side",
@@ -428,30 +428,20 @@ impl DiffPane {
             ],
             cx,
         );
-        for (item, icon) in items.iter_mut().zip(["split-horizontal", "diff-single"]) {
-            item.icon = Some(icon.into());
-        }
-        let picked = items[usize::from(inline_layout(cx))].value.clone();
         let pane = cx.entity();
-        // Not `icon_switch`: a press on the chosen layout must keep it.
-        toggle_group(format!("{}-layout", self.spec.prefix), items, vec![picked])
-            .icon_only()
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::Kira)
-            .on_change(move |values, _, cx| {
-                let Some(value) = values.first() else {
-                    return;
-                };
-                let stored = if value == INLINE {
-                    INLINE
-                } else {
-                    "sideBySide"
-                };
+        icon_switch(
+            format!("{}-layout", self.spec.prefix),
+            items,
+            ["split-horizontal", "diff-single"],
+            inline_layout(cx),
+            move |inline, _, cx| {
+                let stored = if inline { INLINE } else { "sideBySide" };
                 if let Err(error) = Persisted::write(LAYOUT_KEY, &stored, cx) {
                     kira_core::log::warn("review", "diff layout not saved", Some(&error));
                 }
                 pane.update(cx, |_, cx| cx.notify());
-            })
+            },
+        )
     }
 
     /// What the review layer is missing, above the diff.

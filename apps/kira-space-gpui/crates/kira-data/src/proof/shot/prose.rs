@@ -1,5 +1,6 @@
 //! A Markdown step: the blocks the window draws, at its sizes and scroll.
 
+use gpui::FontWeight;
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
 use resvg::usvg;
@@ -86,7 +87,7 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
         Node::Heading(heading) => {
             let scale = kira_markdown::heading_scale(heading.depth);
             let font = Font {
-                weight: 700,
+                weight: FontWeight::BOLD,
                 ..pen.font(pen.size * scale)
             };
             paragraph(pen, flow, (x, width), &words(at), font);
@@ -170,7 +171,11 @@ fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
         .map(|row| row.children().into_iter().flatten().map(words).collect())
         .collect();
     let font = |pen: &Pen, row: usize| Font {
-        weight: if row == 0 { 700 } else { 400 },
+        weight: if row == 0 {
+            FontWeight::BOLD
+        } else {
+            FontWeight::NORMAL
+        },
         ..pen.font(pen.size)
     };
     let mut widths: Vec<f32> = Vec::new();

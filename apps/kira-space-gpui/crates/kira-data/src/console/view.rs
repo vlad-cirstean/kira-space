@@ -46,7 +46,7 @@ use kira_core::shortcuts::chord;
 use kira_studio::sql::{Formatted, SqlDialect, split_statements, statement_at_offset};
 use kira_studio::view_op::Status;
 use kira_studio::{Connections, path};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, tool_button};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 use kira_wire::Json;
@@ -542,8 +542,6 @@ impl ConsoleView {
         let button = |id: &'static str, icon: &'static str| {
             action_button(id).icon(icon).variant(ButtonVariant::Toolbar)
         };
-        let icon_button =
-            |id: &'static str, icon: &'static str| button(id, icon).size(ButtonSize::KiraIcon);
         let running = self.run.status() == Status::Loading;
         let formats = self.kind == "mongodb" || SqlDialect::of_kind(&self.kind).is_some();
         let typed = !self.typed(cx).trim().is_empty();
@@ -558,16 +556,22 @@ impl ConsoleView {
             .pad_x(Space::S4)
             .min_h(Height::Bar.px())
             .child(
-                icon_button("console-refresh", "refresh")
-                    .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
-                    .disabled(connected || self.starting)
-                    .on_press(press(|view, _, cx| view.reconnect(cx))),
+                tool_button(
+                    "console-refresh",
+                    "refresh",
+                    say(common::ACTION_REFRESH_LABEL, cx),
+                )
+                .disabled(connected || self.starting)
+                .on_press(press(|view, _, cx| view.reconnect(cx))),
             )
             .child(
-                icon_button("console-stop", "debug-stop")
-                    .tooltip(tooltip_card(say(common::ACTION_STOP_LABEL, cx)))
-                    .disabled(!running)
-                    .on_press(press(|view, _, cx| view.stop(cx))),
+                tool_button(
+                    "console-stop",
+                    "debug-stop",
+                    say(common::ACTION_STOP_LABEL, cx),
+                )
+                .disabled(!running)
+                .on_press(press(|view, _, cx| view.stop(cx))),
             )
             .child(
                 action_button("console-run-statement")
@@ -618,8 +622,7 @@ impl ConsoleView {
                     .on_press(press(|view, _, cx| view.explain(cx)))
             }))
             .child(
-                icon_button("console-new-result-toggle", "layers")
-                    .tooltip(tooltip_card(say(new_set, cx)))
+                tool_button("console-new-result-toggle", "layers", say(new_set, cx))
                     .pressed(!self.new_result_set)
                     .on_press(press(|view, _, cx| {
                         view.new_result_set = !view.new_result_set;
@@ -635,7 +638,7 @@ impl ConsoleView {
             )
             .children((!self.plan_shown()).then(|| {
                 let tip = say(studio::CONSOLE_FIND_IN_RESULT_LABEL, cx);
-                icon_button("console-search", "search")
+                tool_button("console-search", "search", tip.clone())
                     .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ViewFind, cx)))
                     .pressed(self.find.open)
                     .on_press(press(|view, window, cx| {

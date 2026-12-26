@@ -17,7 +17,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, tool_button};
+use kira_ui::controls::{ButtonVariant, action_button, tool_button};
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
@@ -467,15 +467,13 @@ impl StreamView {
 
     pub(super) fn filter_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let row = &self.filter_row;
-        let history = action_button("stream-filter-history-button")
-            .icon("history")
-            .name(say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(press(cx, |view, window, cx| {
+        let label = say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx);
+        let history = tool_button("stream-filter-history-button", "history", label).on_press(
+            press(cx, |view, window, cx| {
                 view.filter_row.history_at = Some(window.mouse_position());
                 cx.notify();
-            }));
+            }),
+        );
         let partitions = action_button("stream-filter-partition")
             .icon("filter")
             .label(self.partition_label(cx))
