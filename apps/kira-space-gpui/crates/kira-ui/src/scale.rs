@@ -262,9 +262,9 @@ pub const JUMP_OPENED: f32 = 60.0;
 /// Where a card head's menu opens from its right edge.
 pub const CARD_MENU_X: f32 = 48.0;
 
-/// The sessions menu: `w-120` and `max-h-120`.
+/// The sessions menu: `w-120`, and the filter over `max-h-120` of rows.
 pub const SESSIONS_MENU_W: f32 = 480.0;
-pub const SESSIONS_MENU_MAX_H: f32 = 480.0;
+pub const SESSIONS_MENU_MAX_H: f32 = 516.0;
 
 /// The line of a wrapping title or help text, as a share of its font size.
 pub(crate) const SNUG_LINE: f32 = 1.375;

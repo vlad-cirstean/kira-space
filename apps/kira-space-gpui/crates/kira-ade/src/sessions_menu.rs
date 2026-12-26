@@ -601,7 +601,6 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     kira_ui::column(Space::S1)
         .group("ade-sessions-row")
         .relative()
-        .pl(Space::S2.px())
         .pr(Width::W20.px())
         .child(head)
         .child(meta)
