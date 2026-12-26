@@ -12,7 +12,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::column;
 use kira_ui::controls::badge;
-use kira_ui::controls::{Tone, toned};
+use kira_ui::controls::{Tone, sized_of, toned};
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{mark, text};
@@ -87,12 +87,11 @@ impl PlanView {
                     .flex_wrap()
                     .gap_x(Space::S4.px())
                     .pad_x(Space::S4)
-                    .text_scale(TextSize::Sm)
                     .child(text(title))
                     .children(queued)
                     .children(running)
                     .children(reason);
-                mark("host-op", row)
+                mark("host-op", sized_of(TextSize::Sm, row))
                     .data("run-state", o.state.clone())
                     .into_any_element()
             })

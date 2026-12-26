@@ -1,6 +1,7 @@
 //! The board's top bar: the Later and Plan tabs around the capture box.
 
 use kira_ui::controls::muted;
+use kira_ui::layout::backed;
 use kira_ui::row;
 use kira_ui::scale::{Height, Radius, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -178,7 +179,6 @@ impl PlanView {
             .min_h(Height::TabBar.px())
             .pad_x(Space::S2)
             .pad_y(Space::S1)
-            .bg(colours::BG_CHROME.hsla())
             // Equal side columns keep the capture box in the middle, as the web's grid does.
             .child(
                 div()
@@ -205,7 +205,7 @@ impl PlanView {
                     .child(self.view_tab(Tab::Agents, cx))
                     .child(self.view_tab(Tab::Workflows, cx)),
             );
-        mark("ade-shell-bar", bar)
+        mark("ade-shell-bar", backed(colours::BG_CHROME, bar))
     }
 
     fn add_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
