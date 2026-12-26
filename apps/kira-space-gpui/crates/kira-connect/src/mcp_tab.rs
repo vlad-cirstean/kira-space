@@ -17,7 +17,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::TextSize;
 use kira_ui::Width;
-use kira_ui::controls::{InlineKind, hint, inline_state, muted_label_noted};
+use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
     number_stepper, pair_wrapping, toggle_group,
@@ -487,14 +487,13 @@ impl FileDialog {
             studio::PROJECT_CONNECTION_DIALOG_MCP_ENFORCE_THROTTLE_BODY,
             &[],
         );
+        let from = lead.len() + 1;
+        let line = format!("{lead} {enforce}");
+        let throttle = from..line.len();
         vec![
             mark(
                 "connection-mcp-throttle",
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(hint(lead))
-                    .child(note("connection-mcp-enforce-throttle", enforce)),
+                hint_of(text(line).mark_ranges("connection-mcp-enforce-throttle", vec![throttle])),
             )
             .into_any_element(),
             note(

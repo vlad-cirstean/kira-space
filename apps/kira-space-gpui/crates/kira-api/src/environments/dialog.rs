@@ -11,7 +11,7 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{badge, data_of, hint, sized, toned};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::BODY_MAX_H;
+use kira_ui::scale::config_yaml_height;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -904,10 +904,11 @@ impl FileDialog {
             if file_problem.is_some() {
                 out.push(self.unreadable(false, cx));
             }
+            let height = config_yaml_height(self.detail(cx).map_or("", |d| &d.text));
             out.push(
                 mark(
                     "api-variables-text",
-                    div().h(px(BODY_MAX_H)).child(self.editor.clone()),
+                    div().h(px(height)).child(self.editor.clone()),
                 )
                 .into_any_element(),
             );

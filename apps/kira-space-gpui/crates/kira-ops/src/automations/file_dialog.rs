@@ -460,7 +460,7 @@ impl FileDialog {
             out.push(self.tab_bar(cx));
             if self.section == "yaml" {
                 out.extend(config_pane::unreadable(self, false, cx));
-                out.push(config_pane::text_editor("run-file-text", &self.editor));
+                out.push(config_pane::text_editor("run-file-text", self, cx));
                 out.extend(self.secrets_section(window, cx));
             } else {
                 out.extend(self.form_body(window, cx));

@@ -4,7 +4,7 @@ use kira_ui::Fit;
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::hint;
+use kira_ui::controls::{field_help, hint};
 use kira_ui::list::{list_box, list_row};
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -126,7 +126,6 @@ impl FileDialog {
         let all = div()
             .flex()
             .flex_col()
-            .gap_by(Space::S1)
             .child(
                 form_checkbox(
                     "connection-mcp-tables-all",
@@ -151,7 +150,7 @@ impl FileDialog {
                 }),
             )
             .child(
-                hint(t(
+                field_help(t(
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_DESCRIPTION,
                     &[],
