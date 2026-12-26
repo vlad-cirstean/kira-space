@@ -8,11 +8,15 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, Focusable as _, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Styled as _, Window, div, px,
+    AnyElement, App, Div, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, RenderOnce, Role, SharedString, Styled as _, Window,
+    div, px,
 };
+use gpui_base::input::InputBaseState;
 use gpui_base::{Button, NumberInput};
-use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_component::input::{
+    Input, InputEvent, InputModeKind, InputState, Textarea, TextareaState,
+};
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use super::suggest::pair_wrapping;
@@ -20,7 +24,7 @@ use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
 };
 use crate::icon::icon;
-use crate::mark::{Widget, mark, text};
+use crate::mark::{Mark, Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
 use crate::scale::BODY_LINE;
 use crate::setters::{Fit, fit_method, fitted};
@@ -894,8 +898,8 @@ pub struct SearchField {
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
 /// Keeps a placeholder set at construction in the current language.
-pub fn sync_placeholder(
-    input: &Entity<InputState>,
+pub fn sync_placeholder<M: InputModeKind>(
+    input: &Entity<InputBaseState<M>>,
     placeholder: SharedString,
     window: &mut Window,
     cx: &mut App,
@@ -1259,6 +1263,11 @@ pub fn error_text(
             ..Widget::default()
         }),
     )
+}
+
+/// [`error_text`] of one message under `testid`, for a control outside a `field`.
+pub fn field_error(testid: impl Into<SharedString>, message: impl Into<SharedString>) -> Mark<Div> {
+    mark(testid, div().children(error_text([message])))
 }
 
 #[cfg(all(test, feature = "record"))]

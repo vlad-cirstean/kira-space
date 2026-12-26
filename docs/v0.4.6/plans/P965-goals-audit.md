@@ -508,3 +508,205 @@ Holes closed:
 Still not counted, so the figures stay upper bounds: `RowLook` fills picked by a screen, names used
 once, `.medium()` on a passed element (same name as a `Cell` and badge variant), and setters on a
 `self`, `cx` or `pen` receiver.
+
+## Third pass
+
+Read at `3ab3f9ee6d`. Paths omit `kira-<crate>/src/`. Method: `codegraph_explore` on the shared blocks
+and on the check scripts, a source scan per crate, and small fixtures run through the check code.
+`gpuiShare.ts` and `gpuiStyle.ts` ran, both within baseline. Every guard family sits at its limit
+or below. No build, no tests, no running app, no jscpd run.
+
+| Goal | Verdict |
+| --- | --- |
+| 1. 90 % of looks from shared parts | Met in every screen crate, as counted. Lowest: ade 91.8 %. All: 95.3 % |
+| 2. No hand-typed sizes or colours in screens | Met for numbers and colours. 7 hand-picked shapes left, all ade. The check has holes |
+| 3. Shared blocks, and checks that reject hand-built ones | Not met. Dialog frame done. Some forms and rows left, and hand-built forms still pass the checks |
+
+Writers are changing ops, ade and the shell, api and connect spawn sites. Worktree `wt-2` holds
+uncommitted edits in api `environments/view.rs`, `grpc/pane.rs`, `http/pane.rs`, `request/`, core
+`view/config_secrets.rs`, ops `automations/file_*.rs` and ui `forms/`, `controls/`, `picker/`.
+Items there and in ade may already be in work. Line numbers there will drift.
+
+### Fixed since the second pass
+
+- Data keyvalue and stream tables use `list_table`. Stream cells take focus.
+- Stream and approvals column grips use `resize_grip`, with keys.
+- `submits` is in data `objects.rs` and five git dialogs: force push, name, repo settings, stash, worktree.
+- Shell module filter takes keys. Config review row and data document head use `list_row`.
+- Floating cards use `floating_card`. Hand tool buttons: 17 to 2.
+- Typed sizes named in the second pass are gone: data document list and cell editor, git badges, proof
+  weights, core spinner.
+- `floor` limits are gone. A crate under 90 % now fails.
+
+### Goal 1: met
+
+Limits on the claim:
+
+- Share is a ratio. New shared calls hide new own look until `look` moves.
+- ade `look` is 82 against a limit of 92. Lower the limit: ten points of own look can land unseen.
+- Widget owners are not counted as screens: grid 24 %, markdown 33 %, editor 35 %, terminal 20 %.
+- Of 209 shared names screens call, 55 have one call and 56 one file. That look moved, it is not reused.
+- `scale.rs` holds 249 constants. 206 serve one file.
+
+Own-look sites left, 139:
+
+**ade (46)**
+
+- `activity/proof.rs` 275; `activity/steps.rs` 202, 292; `archived.rs` 138; `forward.rs` 220;
+  `panel.rs` 508; `plan.rs` 967; `repos.rs` 479, 692; `sessions_menu.rs` 576.
+- `links.rs` 886, 904, 955, 994, 997, 1111; `sessions.rs` 119, 128, 132, 135, 138, 143.
+- `plan/`: `branches.rs` 257; `card.rs` 59, 137, 231; `day.rs` 62, 111, 116, 128; `drag.rs` 43, 267;
+  `family.rs` 48; `later.rs` 214; `pr_tip.rs` 132; `row.rs` 526, 718, 791, 883, 901, 919; `said.rs`
+  145, 164; `shell.rs` 249; `tip.rs` 176, 464.
+
+**data, git, ops, review (43)**
+
+- data (14): `browse/list.rs` 62, 129; `console/schema_dialog.rs` 342; `console/view/results.rs` 162;
+  `doc_list.rs` 422, 540, 569; `proof/mod.rs` 323, 404, 537; `proof/step.rs` 735, 752;
+  `stream/rows.rs` 112, 115.
+- git (14): `badges.rs` 183; `columns.rs` 168; `list.rs` 247, 283, 296, 404; `refs_popover.rs` 426;
+  `repo_list.rs` 984; `repo_rows.rs` 211; `review_commits.rs` 530, 587; `review_files_pane.rs` 249;
+  `search_box.rs` 600; `toolbar.rs` 529.
+- ops (12): `automations/`: `file_tabs.rs` 46, `outcome.rs` 199, `params.rs` 325, `strip.rs` 82, 88;
+  `docker/`: `common.rs` 179, 271, `detail.rs` 476, `exec.rs` 234, `logs.rs` 381, `panel.rs` 243;
+  `repo_file/form.rs` 665.
+- review (3): kira-review `review/thread.rs` 542; review-window `files/pane.rs` 709,
+  `review/panes.rs` 125.
+
+**ui, core, shell, api, connect (50)**
+
+- shell (27): `agent_usage.rs` 352; `approvals/card.rs` 112, 127, 265, 278; `approvals/exec_card.rs`
+  115, 179; `approvals/kinds.rs` 2005, 2955, 2995, 3022, 3065, 3133, 3301; `approvals/request_line.rs`
+  215, 266; `capture_window.rs` 319; `config_sync/toast.rs` 98; `operations/detail.rs` 162, 433, 495,
+  687; `settings/appearance.rs` 275, 319; `settings/llm.rs` 569; `window.rs` 289, 305.
+- api (12): `environments/cells.rs` 412, 477, 480; `environments/table.rs` 956, 1124, 1182;
+  `environments/view.rs` 799; `grpc/history.rs` 158; `http/compare.rs` 328; `http/history.rs` 277;
+  `http/response.rs` 523; `request/chrome.rs` 493.
+- connect (11): `datagrip.rs` 307; `filters_dialog.rs` 601; `mask_review.rs` 616;
+  `mcp_settings/exec.rs` 535; `mcp_tab.rs` 449; `panel.rs` 249; `paste_panel.rs` 313;
+  `privacy_tab.rs` 307, 484, 522, 537.
+
+### Goal 2: met for numbers and colours
+
+Typed px, step, weight, colour and alpha counts are 0 in every slice, app, kira-core and kira-review.
+The 22 `literal` hits are thresholds, byte caps and fractions, not sizes.
+
+**ade**
+
+- `rounded_full`: `activity/steps.rs` 210, `plan/day.rs` 68, `plan/row.rs` 932, `sessions.rs` 122, 140.
+- `h_px`: `plan/day.rs` 128. `border_dashed`: `plan/drag.rs` 271.
+
+**data, git, ops, review:** none.
+
+**ui, core, shell, api, connect:** none in screens. Widget owners keep some: kira-terminal `view.rs`
+has 8 px and 5 step values, and kira-editor `diff/mod.rs:870` types a 24.0 spinner.
+
+Forms a screen could use today with nothing reported. No screen does.
+
+- An integer cast into px: `px(320 as f32)`, or through a `const` or `let`. Also `Pixels::from(320u32)`.
+- Integers passed as size arguments: `split(260, 120, 800)`, `.diameter(13)`.
+- Fraction steps such as `w_1_2()`.
+- A four-digit hex string, and any size or colour parsed from a string.
+
+These count only as own look, never as a colour: `cx.theme().danger`, `rgb` over a const written
+`0xff_00_00`, `transparent_black()`.
+
+### Goal 3: not met
+
+Met parts: dialog frame, confirms and bars, split buttons, table heads and window roots are all shared
+in the slices. Their families are at 0.
+
+**ade** (writers active)
+
+- Form dialogs without `submits`: `launch.rs:523`, `plan/ask.rs:529`, `port.rs:387`. The first also
+  closes without `guarded`. All three build the footer by hand.
+- Mouse only: `plan/family.rs:68` parent chip, `plan/row.rs:537` PR glyph. `panel.rs:545` task menu
+  opens by right click only; the board card offers the same menu.
+- Rows by hand over `pressable`: `plan.rs:967`, `automations.rs:166`, `forward.rs:207` (`disclosure`
+  fits), `plan/branches.rs:257`. `plan/later.rs:214` waits on an owner decision.
+- `plan/shell.rs:249` builds a tab; `plan/add.rs:530` a form popover with its own submit button.
+- `links.rs:383` has its own list keys.
+- Real error messages as toned text: `launch.rs` 504, `links.rs` 1054, `port.rs` 489, `workflows.rs`
+  248, `activity/audit.rs` 106, `host_ops.rs` 83, `plan/add.rs` 702, `plan/add_link.rs` 217,
+  `plan/edit.rs` 402.
+- Library tooltip: `plan/pr_tip.rs:130`, `plan/tip.rs:505`.
+
+**data, git, ops, review**
+
+- data `keyvalue/edit.rs:485` and `stream/write.rs:216`: popover forms with no `field` labels and a
+  hand button row. The name error at `keyvalue/edit.rs` is plain text, not a field error.
+- data `stream/filter.rs:509`, `stream/tools.rs:59`: toned errors.
+- git `dialogs.rs:62` `submit_footer` copies core `SubmitFooter`, without its shortcut hint.
+- git rows by hand: `search_box.rs:448`, `review_commits.rs` 530 and 587, `refs_popover.rs:426`. Git
+  `search_box.rs:599` builds its own popover.
+- git boot error by hand: `view.rs:1775`.
+- ops `automations/target.rs:144`: dialog with pickers and no `submits`. The check misses it.
+- ops `automations/params.rs:325`: hand label over a control, no `field`.
+- ops `docker/unavailable.rs:17`: retry state by hand. `automations/form_parts.rs:191` `error_line`
+  copies the shared field error. Toned errors: `preview.rs` 249, `outcome.rs` 236,
+  `docker/edit_parts.rs` 76.
+- ops `automations/side.rs:1496`: panel menu, right click only.
+- review `diff_view.rs:404` step button and 473 retry banner by hand. review-window errors by
+  `note(Tone::Error`: `review/agent.rs` 287, `review/mod.rs` 53, `review/removed.rs` 203.
+
+**ui, core, shell, api, connect**
+
+- core footers with a hand primary button: `view/agent_start.rs:311`, `view/config_secrets.rs:371`,
+  `restore/dialog.rs:176`. `view/config_secrets.rs:358` labels its input by hand (in work in `wt-2`).
+- core error text by hand: `view/agent_start.rs:272`, `restore/dialog.rs:349`.
+- core `view/tree_panel.rs:228`: panel menu, right click only.
+- shell `settings/rows.rs:189` `headed`: every settings row is a muted label over a control, not
+  `field`. `settings/cache.rs:153` does the same again. Give `field` a reset slot, or name `headed` as
+  the shared settings row.
+- shell `settings/mod.rs:448`: many fields, no Mod+Enter. The web dialog has none either. Owner decides.
+- shell toned errors: `operations/detail.rs` 172, 514, `settings/hosts.rs` 326.
+- api toned errors: `environments/dialog.rs` 728, 797, 802, `http/body.rs` 334, `http/settings.rs` 445.
+- editor `diff/marks.rs` 167, 200: line marks, click only.
+- connect: no open dialog or form item.
+
+Exceptions in use, none written down as named: git graph rows and keys, approvals matrix and its row
+grip, api environment matrix keys, chat composers' submit keys. False hits: api
+`environments/dialog.rs:418`, data `grid.rs` form-submit, ops `preview.rs:152`.
+
+### Holes in the goal 3 checks
+
+Each fixture below passed with nothing reported, unless noted.
+
+Forms and dialogs:
+
+- `muted` label, `form_input` and an error line, without `field`. 37 screen files hold controls and
+  never call `field`. Many are toolbars or tables, so a guard needs a rule for those.
+- Library `Checkbox::new`, `Radio::new`, `NumberInput::new`, `Button::new`, and `Switch::new` without
+  a chained `.on_click`.
+- `gpui-form-submit` reads whole files. One `submits` clears every other dialog in the file. A dialog
+  whose fields live in another file is not seen (ops `target.rs`, shell `settings/mod.rs`).
+- A primary button made in a helper without `footer` in its name.
+- Mod+Enter read through `modifiers.platform` or `modifiers.control`.
+- Library `open_dialog`, `Dialog::new`, sheets, and `deferred(anchored())` popovers. A modal built on
+  `scrim()` counts only as own look.
+- kira-core is outside the dialog-primary, form-submit, toned-error, raw-dialog, confirm and
+  submit-chord families.
+
+Lists:
+
+- `uniform_list`, `gpui::list` or `.children(rows.map(..))` with hand rows.
+- `div().id().on_mouse_down(Left)` as a row, and look set on a `pressable` in a later statement.
+  Both count only as own look.
+- `row_focus_fill(pressable(..))`, as git `refs_popover.rs:445` does.
+- Public helpers `row_press`, `pick_row`, `row_surface` hide a hand row.
+- List keys compared with `key == "up"`, or through a const.
+- A second hand press in a function already counted.
+
+States:
+
+- `spinner` plus `muted` as a loading state.
+- Error text through `text_color(colours::ERROR)`, `note(Tone::Error)`, or a tone held in a variable.
+
+### Order for the rest
+
+1. Close the form holes: library controls, per-dialog `submits`, `note(Tone::Error)`, kira-core scope.
+2. Convert the ade dialogs, ops `target.rs`, core footers. Drop git `submit_footer`.
+3. Move data popover forms, ops params and settings rows onto `field`, then guard label plus control.
+4. Close the list holes: raw lists, `row_focus_fill(pressable`, the public row helpers.
+5. Close the integer px holes. Lower `look/kira-ade` to the present count and `tooltip-body` to 0.
+6. Write the named exceptions into `families.ts`, so the other limits can reach 0.

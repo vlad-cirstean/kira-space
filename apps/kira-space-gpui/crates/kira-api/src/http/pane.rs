@@ -28,8 +28,9 @@ use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, picker_trigger, pressed,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, pressed,
 };
+use kira_ui::controls::picker_trigger;
 
 impl HttpView {
     /// The chords of the focused view.

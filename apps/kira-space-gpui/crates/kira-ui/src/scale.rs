@@ -429,6 +429,8 @@ pub const WINDOW_GRIP: f32 = 100.0;
 
 /// Operations screens: `h-32`, `min-h-48`, `max-h-1/2`, `leading-3.5`.
 pub const SCRIPT_EDITOR_H: f32 = 128.0;
+/// The box an agent-facing description is typed in.
+pub const DESCRIPTION_AREA_H: f32 = 96.0;
 pub const LOG_MIN_H: f32 = 192.0;
 pub const RUNS_MAX_SHARE: f32 = 0.5;
 pub const PARAM_LABEL_LINE: f32 = 14.0;

@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Bounds, Context, Div, InteractiveElement as _, IntoElement as _,
+    AnyElement, App, Axis, Bounds, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, point, px,
     relative,
 };
@@ -32,7 +32,7 @@ use kira_studio::environments::{
 };
 use kira_ui::controls::{
     ActionButton, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone, action_button, badge,
-    status_dot,
+    picker_trigger, status_dot,
 };
 use kira_ui::forms::search_field;
 use kira_ui::icon;
@@ -68,28 +68,6 @@ pub(crate) struct Frame {
     pub find: Option<AnyElement>,
     pub request: AnyElement,
     pub response: AnyElement,
-}
-
-/// The web's bordered field trigger of a menu: the value, then a chevron.
-pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
-    let content = div()
-        .flex()
-        .flex_1()
-        .items_center()
-        .min_w_0()
-        .gap_by(Space::S3)
-        .child(value.flex_1().min_w_0().truncate())
-        .child(
-            div().flex_none().child(
-                icon("chevron-down")
-                    .sized(IconSize::Xs)
-                    .ink(colours::FG_MUTED),
-            ),
-        );
-    action_button(id)
-        .content(content)
-        .variant(ButtonVariant::Field)
-        .size(ButtonSize::Kira)
 }
 
 pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {

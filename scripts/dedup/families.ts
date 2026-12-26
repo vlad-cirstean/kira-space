@@ -595,6 +595,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A unit that spawns and clears a flag keeps a write's pending state by hand: `AsyncAction`.
+    id: 'gpui-hand-pending',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()(?=[\s\S]*\.(?:pending|busy|saving|removing|sending|loading|starting|opening|fetching|updating|copying|resuming|writing|retrying|running)\s*=\s*false\b)/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/(?:behaviour\/action|dialogs\/confirm)|kira-query\/src\/hydrate)/,
+    },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
@@ -694,6 +703,15 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\//,
     },
     lib: { rs: /\bresize_grip\(/ },
+  },
+  {
+    // A write's pending mark kept by hand beside its spawn. `AsyncAction` holds both.
+    id: 'gpui-hand-mark',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()[\s\S]*?\.\w*(?:pending|busy|saving|sending|submitting|reviewing|reading|taking)\w*(?:\s*=\s*true\b|\.insert\()/,
+      // Held to the ADE crate only: the other crates still keep their marks by hand.
+      notIn: /^(?!.*crates\/kira-ade\/)/,
+    },
   },
   {
     id: 'gpui-row-menu',

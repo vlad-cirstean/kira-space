@@ -1,6 +1,7 @@
 //! A request's history list: the recorded sends, one of which can be viewed. Each protocol gives
 //! its calls, its texts and its rows.
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
@@ -58,11 +59,11 @@ pub(crate) struct HistoryList<E, S> {
     pub viewing: Option<Rc<S>>,
     /// The request and recorded send count the list was read for.
     read: Option<(String, u64)>,
-    /// The newest list read and entry view asked for: older answers are dropped.
-    listed: u64,
-    viewed: u64,
+    listing: AsyncAction,
+    opening: AsyncAction,
     filter: Entity<InputState>,
-    pub error: Option<String>,
+    /// A failed delete or clear.
+    error: Option<String>,
     /// The entry in the tab order, and each row's focus handle.
     rows: ListHandle,
     _subscription: Subscription,
@@ -76,8 +77,8 @@ impl<E: Recorded, S: Snapshot> HistoryList<E, S> {
             entries: Vec::new(),
             viewing: None,
             read: None,
-            listed: 0,
-            viewed: 0,
+            listing: AsyncAction::default(),
+            opening: AsyncAction::default(),
             filter,
             error: None,
             rows: ListHandle::new(),
@@ -88,7 +89,19 @@ impl<E: Recorded, S: Snapshot> HistoryList<E, S> {
     /// Back to the live answer; an entry still on the way no longer covers it.
     pub(crate) fn show_live(&mut self) {
         self.viewing = None;
-        self.viewed += 1;
+        self.opening.abort();
+    }
+
+    fn shown_error(&self) -> Option<&str> {
+        let read = self.opening.error().or(self.listing.error());
+        read.or(self.error.as_deref())
+    }
+
+    /// Also drops an older read's failure, so the newest one shows.
+    fn write_failed(&mut self, error: &CallError) {
+        self.listing.reset();
+        self.opening.reset();
+        self.error = Some(error_text(error));
     }
 
     pub(crate) fn viewing_id(&self) -> Option<&str> {
@@ -176,57 +189,39 @@ pub(crate) trait HistoryHost: RequestView {
     fn read_history(&mut self, cx: &mut Context<Self>) {
         let (item_id, tab_id) = self.scope_of();
         let call = self.list_call(item_id, tab_id, cx);
-        self.history_mut().listed += 1;
-        let asked = self.history().listed;
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |view, cx| {
-                if view.history().listed != asked {
-                    return;
-                }
-                match answer {
-                    Ok(entries) => {
-                        view.history_mut().error = None;
-                        view.history_mut().entries = entries
-                            .into_iter()
-                            .map(|e| {
-                                let at = history_at(e.at());
-                                (e, cx.new(|cx| RelativeTime::new(at, cx)))
-                            })
-                            .collect();
-                        view.entries_read();
-                    }
-                    Err(error) => view.history_mut().error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        let history = self.history_mut();
+        history.opening.reset();
+        history.listing.run_latest(
+            cx,
+            |view: &mut Self| &mut view.history_mut().listing,
+            move |_| call.wait(),
+            |entries, view, cx| {
+                view.history_mut().error = None;
+                view.history_mut().entries = entries
+                    .into_iter()
+                    .map(|e| {
+                        let at = history_at(e.at());
+                        (e, cx.new(|cx| RelativeTime::new(at, cx)))
+                    })
+                    .collect();
+                view.entries_read();
+            },
+        );
     }
 
     fn view_entry(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
         let call = Self::get_call(id, cx);
-        self.history_mut().viewed += 1;
-        let asked = self.history().viewed;
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |view, cx| {
-                if view.history().viewed != asked {
-                    return;
-                }
-                match answer {
-                    Ok(snapshot) => {
-                        view.history_mut().viewing = Some(Rc::new(snapshot));
-                        view.history_mut().error = None;
-                    }
-                    Err(error) => view.history_mut().error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        let history = self.history_mut();
+        history.listing.reset();
+        history.opening.run_latest(
+            cx,
+            |view: &mut Self| &mut view.history_mut().opening,
+            move |_| call.wait(),
+            |snapshot, view, _| {
+                view.history_mut().viewing = Some(Rc::new(snapshot));
+                view.history_mut().error = None;
+            },
+        );
         // Else nothing visibly happens.
         self.reveal_viewed(window, cx);
     }
@@ -257,7 +252,7 @@ pub(crate) trait HistoryHost: RequestView {
                     view.read_history(cx);
                 }
                 Err(error) => {
-                    view.history_mut().error = Some(error_text(&error));
+                    view.history_mut().write_failed(&error);
                     cx.notify();
                 }
             })
@@ -330,7 +325,10 @@ pub(crate) trait HistoryHost: RequestView {
             .size_full()
             .min_h_0()
             .child(self.history_bar(cx));
-        column = column.children(error_alert(ids.error, history.error.clone()));
+        column = column.children(error_alert(
+            ids.error,
+            history.shown_error().map(str::to_owned),
+        ));
         if history.entries.is_empty() {
             let empty = self.history_empty(cx).fill(true);
             column = column.child(mark(ids.empty, div().flex_1().min_h_0().child(empty)));

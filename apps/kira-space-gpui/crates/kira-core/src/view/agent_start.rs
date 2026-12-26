@@ -18,17 +18,17 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, muted, toned,
-};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, muted};
+use kira_ui::forms::error_text;
 use kira_ui::overlay::DialogSize;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
 use kira_wire::bridge;
 
-use super::dialog_host::{framed, submits};
+use super::dialog_host::{framed, primary_button, submits};
 use super::layers::{HostLayers, LayerSlot};
 use crate::actions::{Actions, RunAutomation};
+use crate::dialogs::confirm::Tone;
 use crate::text::t;
 use crate::windows::Done;
 
@@ -269,7 +269,7 @@ fn service_row<N: ServiceNames>(
             ("reason", Arg::Text(service.problem.clone())),
         ];
         let line = t(cx, space::ADE_SERVICES_GATE_STATE_INVALID_ERROR, &params);
-        row = row.child(toned(Tone::Error, line));
+        row = row.child(div().children(error_text([line])));
     }
     mark("ade-services-gate-row", row)
         .data("run-state", service.state.clone())
@@ -308,11 +308,12 @@ pub fn services_dialog<N: ServiceNames>(
         )
         .child(mark("ade-services-gate-hint", muted(t(cx, hint, &[]))));
     let (close, pass) = (gate.clone(), gate.clone());
-    let button = action_button("ade-services-gate-continue")
-        .variant(ButtonVariant::DialogPrimary)
-        .size(ButtonSize::KiraLg)
-        .label(t(cx, common::CONTINUE_LABEL, &[]))
-        .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
+    let button = primary_button(
+        "ade-services-gate-continue",
+        t(cx, common::CONTINUE_LABEL, &[]),
+        Tone::Primary,
+    )
+    .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
     let surface = framed(
         "ade-services-gate",
         t(cx, common::REQUIRED_SERVICES_TITLE, &[]),
@@ -322,7 +323,7 @@ pub fn services_dialog<N: ServiceNames>(
     .top(state.layers.is_top(&state.layer, cx))
     .on_close(move |_, cx| close.update(cx, |this, cx| this.close(cx)))
     .body(body)
-    .footer(div().flex().w_full().justify_end().child(button));
+    .footer(button);
     let pass = gate.clone();
     let shell = submits(
         surface,

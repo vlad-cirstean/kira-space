@@ -162,9 +162,53 @@ Expected result: live structures from about 198 MB to about 88 MB. RSS about 290
 - No new dependency. A process-wide allocator such as `mimalloc` is declined until step 0: it changes every figure
   in `limits.json` for one case.
 
+## Step 0 results
+
+Measured 2026-12-26 on `978afd79df` (step A in) plus the bench-only change that adds these figures.
+
+Method: `KIRA_BENCH_RUNS=5 sh scripts/bench-gpui.sh editor-small diff-split diff-unified`, release, Xvfb
+(software rendering) at 1280x800, 4 cores of a 2.3 GHz Xeon, 15 GB. Release built before the run. The run
+held the build gate, so no gated compile ran beside it; no other process was stopped. 1-minute load at run
+start: `editor-small` 4.9 to 5.3, `diff-split` run 1 4.9 and runs 2 to 5 0.6 to 1.2, `diff-unified` 0.4 to 1.0.
+Medians of 5; open figures include the `--idle` run (6).
+
+- Heap in use: glibc `mallinfo2` `uordblks + hblkhd`, all arenas. Heap free: `fordblks`.
+- Frame time: `gpui` draw duration (not presentation), 600 frames after 60 warm-up, per scroll motion. The
+  bench first asserts the wheel moves the diff.
+- After trim: `malloc_trim(0)`, called by the bench only.
+
+| MiB | `editor-small` | `diff-split` | `diff-unified` |
+|---|---|---|---|
+| RSS, open | 203.0 | 678.7 | 678.6 |
+| Heap in use, open | 88.5 | 295.3 | 292.8 |
+| Heap free, open | 4.4 | 272.1 | 274.8 |
+| RSS, after scroll | - | 683.0 | 680.9 |
+| Heap in use, after scroll | - | 298.7 | 296.1 |
+| RSS, after trim | - | 436.2 | 431.8 |
+
+| Draw ms, p50 / p95 | `diff-split` | `diff-unified` |
+|---|---|---|
+| 28 px per frame | 5.9 / 6.4 | 4.4 / 4.7 |
+| 456 px per frame | 7.1 / 7.8 | 5.1 / 5.6 |
+| Jump 1/600 of the list per frame | 7.5 / 8.1 | 5.8 / 6.4 |
+| Idle repaint | 6.0 / 6.8 | 4.4 / 4.7 |
+
+Open: settled 5.72 s split, 5.67 s unified; longest UI block 113 ms; no draws in 10 idle seconds. All within
+`bench/limits.json`. Diff open RSS ranges 665 to 697 MiB.
+
+Reading:
+
+- Cause 1 confirmed. About 272 MiB of heap is free but kept. Trimming returns about 245 MiB of RSS, so step B
+  is worth doing. Heap free does not drop after a trim: `fordblks` counts released pages too.
+- The diff holds about 207 MiB of live heap over `editor-small` (295.3 less 88.5). The computed estimate was
+  about 188 MiB. Close enough: no sign of a large missed owner.
+- Against earlier figures: RSS was 671 to 674 MiB before the overlay, now 679 MiB. `editor-small` stays at
+  203 MiB.
+- Frames are under 16 ms in every motion. No frame figure exists from before step A, so A's gain is not measured.
+
 ## Not verified
 
-- Current RSS, frame time and the split between heap in use and heap free.
+- Frame time before step A.
 - Tree-sitter tree size, list height size, and every row marked estimate.
 - Behaviour on macOS.
 - `editor-large` at 444 MiB for one text is likely the same freed-heap effect plus a live tree. Not examined.

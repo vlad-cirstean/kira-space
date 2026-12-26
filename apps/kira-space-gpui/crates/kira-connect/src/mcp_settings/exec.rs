@@ -29,10 +29,7 @@ use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::HAIRLINE;
 use kira_ui::tokens::colours;
-use kira_wire::bridge::{
-    DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult, SETTINGS_SERVICE_SET,
-    SettingsSetArgs,
-};
+use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
 use kira_wire::execrules::Rule;
 use kira_wire::model::{DbMcpPatch, DbMcpSettings, SettingsPatch};
@@ -115,8 +112,8 @@ impl ExecPane {
         self.writing.run(
             cx,
             |this: &mut Self| &mut this.writing,
-            move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
-            |settings, _, cx| SettingsStore::apply(settings, cx),
+            move |cx| SettingsStore::send(patch, cx),
+            |_, _, _| {},
         );
     }
 

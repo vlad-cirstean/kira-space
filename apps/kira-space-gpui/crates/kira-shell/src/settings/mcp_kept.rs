@@ -7,7 +7,7 @@ use gpui::{
     Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Question;
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::text::t;
@@ -29,7 +29,6 @@ use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     KEPT_VARS_SERVICE_CLEAR_ALL, KEPT_VARS_SERVICE_LIST, KeptEntryView, KeptList,
-    SETTINGS_SERVICE_SET, SettingsSetArgs,
 };
 use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
@@ -102,8 +101,8 @@ impl KeptPane {
         self.retention.run_latest(
             cx,
             |this: &mut Self| &mut this.retention,
-            move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
-            |settings, _, cx| SettingsStore::apply(settings, cx),
+            move |cx| SettingsStore::send(patch, cx),
+            |_, _, _| {},
         );
     }
 
@@ -117,10 +116,15 @@ impl KeptPane {
             this.clear.run(
                 cx,
                 |this: &mut Self| &mut this.clear,
-                |cx| client::call(KEPT_VARS_SERVICE_CLEAR_ALL, [(); 0], cx).wait(),
-                |_, _, cx| {
-                    client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
+                |cx| {
+                    let call = client::call(KEPT_VARS_SERVICE_CLEAR_ALL, [(); 0], cx);
+                    held(cx, call.wait(), |result, cx| {
+                        if result.is_ok() {
+                            client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
+                        }
+                    })
                 },
+                |_, _, _| {},
             );
         });
     }

@@ -22,7 +22,7 @@ use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::focus_tipped;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
-use crate::scale::IconSize;
+use crate::scale::{IconSize, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -192,6 +192,28 @@ pub struct ActionButton {
     focus: Option<FocusHandle>,
     data: Vec<(SharedString, SharedString)>,
     tip: Option<TooltipCard>,
+}
+
+/// The web's bordered field trigger of a menu: the value, then a chevron.
+pub fn picker_trigger(id: impl Into<SharedString>, value: gpui::Div) -> ActionButton {
+    let content = div()
+        .flex()
+        .flex_1()
+        .items_center()
+        .min_w_0()
+        .gap_by(Space::S3)
+        .child(value.flex_1().min_w_0().truncate())
+        .child(
+            div().flex_none().child(
+                icon("chevron-down")
+                    .sized(IconSize::Xs)
+                    .ink(colours::FG_MUTED),
+            ),
+        );
+    action_button(id)
+        .content(content)
+        .variant(ButtonVariant::Field)
+        .size(ButtonSize::Kira)
 }
 
 /// A button whose test id is also its element id.

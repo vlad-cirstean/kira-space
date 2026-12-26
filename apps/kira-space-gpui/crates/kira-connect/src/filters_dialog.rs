@@ -18,7 +18,7 @@ use gpui::{
     Styled as _, Subscription, Toggled, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::capped::CappedList;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
@@ -217,16 +217,19 @@ impl FiltersDialog {
             connection_id: self.id.clone(),
             visibility: self.draft.clone(),
         };
+        let (id, tree) = (self.id.clone(), self.tree.clone());
         self.save.run(
             cx,
             |this| &mut this.save,
-            |cx| client::call(FILTERS_SERVICE_REPLACE, (args,), cx).wait(),
-            |saved, this, cx| {
-                let id = this.id.clone();
-                this.tree
-                    .update(cx, |tree, cx| tree.apply_visibility(&id, saved, cx));
-                this.close(cx);
+            |cx| {
+                let call = client::call(FILTERS_SERVICE_REPLACE, (args,), cx);
+                held(cx, call.wait(), move |result, cx| {
+                    if let Ok(saved) = result {
+                        tree.update(cx, |tree, cx| tree.apply_visibility(&id, saved.clone(), cx));
+                    }
+                })
             },
+            |_, this, cx| this.close(cx),
         );
     }
 

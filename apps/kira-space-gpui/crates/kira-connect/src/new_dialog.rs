@@ -12,7 +12,7 @@ use gpui::{
     Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{framed, primary_button, submits};
@@ -123,10 +123,17 @@ impl NewDialog {
         self.create.run(
             cx,
             |this| &mut this.create,
-            |cx| client::call(CONNECTIONS_SERVICE_CREATE, (input,), cx).wait(),
+            |cx| {
+                let call = client::call(CONNECTIONS_SERVICE_CREATE, (input,), cx);
+                held(cx, call.wait(), |result, cx| {
+                    if let Ok(created) = result {
+                        let created = created.clone();
+                        Connections::shared(cx).update(cx, |c, cx| c.upsert(created, cx));
+                    }
+                })
+            },
             |created, this, cx| {
-                let file = created.file.clone();
-                Connections::shared(cx).update(cx, |c, cx| c.upsert(created, cx));
+                let file = created.file;
                 this.dialogs.update(cx, |d, cx| {
                     d.close_new(cx);
                     d.open_file(&file, cx);

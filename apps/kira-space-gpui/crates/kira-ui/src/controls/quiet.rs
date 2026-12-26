@@ -51,6 +51,12 @@ pub fn toned(tone: Tone, body: impl Into<SharedString>) -> Div {
         .child(text(body.into()))
 }
 
+/// A failure written as words in a row, a cell or a log, where the web draws no alert box. A
+/// form's error is `field_error`, a failed step's `error_alert`.
+pub fn failure_words(body: impl Into<SharedString>) -> Div {
+    toned(Tone::Error, body)
+}
+
 /// Muted words one step smaller: the meta beside a value.
 pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
