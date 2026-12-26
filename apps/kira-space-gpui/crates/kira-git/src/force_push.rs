@@ -1,6 +1,7 @@
 //! The question before a force push: the lease by default, a protected branch typed out, plain
 //! `--force` behind its own disclosure.
 
+use crate::dialogs::flag_box;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -17,7 +18,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
-use kira_ui::forms::{field, form_checkbox, form_input};
+use kira_ui::forms::{field, form_input};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
@@ -139,7 +140,6 @@ impl ForcePushDialog {
         }
         let flag = [("flag", Arg::from("--force"))];
         let toggle = cx.entity().downgrade();
-        let ack = cx.entity().downgrade();
         let confirm = cx.entity().downgrade();
         let ready = self.understood && self.route(true, cx).is_some();
         let plain = disclosure("force-push-plain")
@@ -159,21 +159,13 @@ impl ForcePushDialog {
                 git::DIALOG_FORCE_PUSH_CONFIRM_PLAIN_HINT,
                 &[],
             ))))
-            .child(
-                form_checkbox(
-                    "force-push-plain-ack",
-                    t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_PLAIN_ACK_LABEL, &[]),
-                )
-                .field_label()
-                .checked(self.understood)
-                .on_change(move |checked, _, cx| {
-                    ack.update(cx, |this, cx| {
-                        this.understood = checked;
-                        cx.notify();
-                    })
-                    .ok();
-                }),
-            )
+            .child(flag_box(
+                "force-push-plain-ack",
+                t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_PLAIN_ACK_LABEL, &[]),
+                self.understood,
+                |this: &mut Self, on| this.understood = on,
+                cx,
+            ))
             .child(
                 div().flex().justify_end().child(
                     primary_button(

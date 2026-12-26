@@ -1,0 +1,24 @@
+"(root)" {"box":[0,0,360,195],"bg":"#212125"}
+  "ade-branch-tip-name" {"box":[0,0,114,18],"bg":"#271c02","painted":true,"radius":[4,4,4,4]}
+    text "feat/oauth-login" {"x":4,"right":109.6,"cy":9,"runs":[[0,16,"#d4d4d8",11,400,"data"]]}
+  "ade-repo-tag" {"box":[120,0,55,18],"bg":"#071f3a","painted":true,"radius":[4,4,4,4]}
+    text "web-app" {"x":124,"right":170.66,"cy":9,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
+  "key-value-list" {"box":[0,27,360,168],"bg":"#212125"}
+    "key-value-row" {"box":[0,27,360,36],"bg":"#212125"}
+      text "Status" {"x":0,"right":32.8,"cy":36,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+      "ade-chip" {"box":[102,27,82,18],"bg":"#3c372a~","painted":true,"radius":[4,4,4,4]}
+        text "3 behind main" {"x":106,"right":179.51,"cy":36,"runs":[[0,13,"#d5b449",11,400,"ui"]]}
+      "ade-branch-tip-status-note" {"box":[102,45,121,18],"bg":"#212125"}
+        text "3 commits behind main" {"x":102,"right":222.72,"cy":54,"runs":[[0,21,"#a1a1aa",11,400,"ui"]]}
+    "key-value-row" {"box":[0,65,360,18],"bg":"#212125"}
+      text "Commits" {"x":0,"right":45.86,"cy":74,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+      "ade-branch-tip-commits" {"box":[102,65,258,18],"bg":"#212125"}
+        text "↑7 ↓3" {"x":102,"right":136.46,"cy":74,"runs":[[0,5,"#d4d4d8",11,400,"ui"]]}
+    "key-value-row" {"box":[0,85,360,54],"bg":"#212125"}
+      text "Merged into" {"x":0,"right":62.55,"cy":94,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+      text "dev ⚠" {"x":102,"right":135.49,"cy":94,"runs":[[0,5,"#dbaf71",11,400,"ui"]]}
+      text "Stale in develop: 2 commits since it was merged. Right-click to re-merge." {"x":102,"right":360,"cy":121,"runs":[[0,73,"#a1a1aa",11,400,"ui"]]}
+    "key-value-row" {"box":[0,141,360,54],"bg":"#212125"}
+      text "Deployed to" {"x":0,"right":62.43,"cy":150,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+      text "▲preview ⚠" {"x":102,"right":168.45,"cy":150,"runs":[[0,10,"#dbaf71",11,400,"ui"]]}
+      text "Stale on preview: preview runs 9bc0f13, from before the last 2 commits" {"x":102,"right":360,"cy":177,"runs":[[0,70,"#a1a1aa",11,400,"ui"]]}

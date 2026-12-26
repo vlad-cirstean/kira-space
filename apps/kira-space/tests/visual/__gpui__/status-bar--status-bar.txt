@@ -1,0 +1,21 @@
+"(root)" {"box":[0,0,1388,22],"bg":"#131315","painted":true}
+  "status-bar-left" {"box":[8,2,129,18],"bg":"#131315"}
+    "update-available" {"box":[8,2,95,18],"bg":"#131315"}
+      text "Update 1.3.0" {"x":31,"right":95.56,"cy":10.75,"runs":[[0,12,"#69a1e8",11,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"cloud-download"},"box":[15,5,12,12],"bg":"#131315","ink":"#69a1e8"}
+    "status-environment" {"box":[107,2,26,18],"bg":"#131315"}
+      "icon" {"attrs":{"data-icon":"server-environment"},"box":[114,5,12,12],"bg":"#131315","ink":"#a1a1aa"}
+  "status-bar-right" {"box":[1156,2,224,18],"bg":"#131315"}
+    "status-agents" {"box":[1156,2,42,18],"bg":"#131315"}
+      text "13" {"x":1179,"right":1190.27,"cy":10.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"robot"},"box":[1163,5,12,12],"bg":"#131315","ink":"#a1a1aa"}
+    "status-ops" {"box":[1202,2,35,18],"bg":"#131315"}
+      text "1" {"x":1225,"right":1229.47,"cy":10.75,"runs":[[0,1,"#a1a1aa",11,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"run-all"},"box":[1209,5,12,12],"bg":"#131315","ink":"#a1a1aa"}
+    "app-metrics" {"box":[1241,2,139,18],"bg":"#131315"}
+      text "·" {"x":1302.5,"right":1305.67,"cy":10.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"pulse"},"box":[1248,5,12,12],"bg":"#131315","ink":"#a1a1aa"}
+      "app-metrics-cpu" {"box":[1264,2.5,34.5,16.5],"bg":"#131315"}
+        text "3.4%" {"x":1270.5,"right":1298.12,"cy":10.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+      "app-metrics-mem" {"box":[1310.5,2.5,62.5,16.5],"bg":"#131315"}
+        text "512 MB" {"x":1334,"right":1372.1,"cy":10.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}

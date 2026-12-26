@@ -2,7 +2,7 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
-use kira_core::view::choice::choice;
+use kira_core::view::choice::{choice, view_checkbox};
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -644,25 +644,21 @@ impl FileDialog {
 
     fn agent_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let say = |cx: &App, m| t(cx, m, &[]);
-        let view = cx.entity();
-        let reads = form_checkbox(
+        let reads = view_checkbox(
             "api-agent-auto-reads",
             say(
                 cx,
                 workbench::ENVIRONMENTS_AGENT_ACCESS_AUTO_APPROVE_READS_LABEL,
             ),
-        )
-        .field_label()
-        .checked(
             self.form.model["agentAutoApproveReads"]
                 .as_bool()
                 .unwrap_or(false),
-        )
-        .on_change(move |on, _, cx| {
-            view.update(cx, |this, cx| {
+            cx,
+            |this: &mut Self, on, _, cx| {
                 this.set_model("agentAutoApproveReads", json!(on), cx);
-            });
-        });
+            },
+        )
+        .field_label();
         let review = div()
             .flex()
             .flex_col()

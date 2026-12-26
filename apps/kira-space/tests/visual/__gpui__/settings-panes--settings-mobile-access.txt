@@ -1,0 +1,87 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "settings-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "Settings" {"x":13,"right":62.77,"cy":22.75,"runs":[[0,8,"#d4d4d8",13,400,"ui"]]}
+  "settings-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "settings" {"box":[1,45,718,472],"bg":"#141416"}
+      "settings-section-Appearance" {"box":[5,51,168,22],"bg":"#141416"}
+        text "Appearance" {"x":13,"right":82.02,"cy":62,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Git" {"box":[5,74,168,22],"bg":"#141416"}
+        text "Git" {"x":13,"right":28.79,"cy":85,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Shared config" {"box":[5,97,168,22],"bg":"#141416"}
+        text "Shared config" {"x":13,"right":92.42,"cy":108,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-CLI tools" {"box":[5,120,168,22],"bg":"#141416"}
+        text "CLI tools" {"x":13,"right":62.59,"cy":131,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-File types" {"box":[5,143,168,22],"bg":"#141416"}
+        text "File types" {"x":13,"right":67.85,"cy":154,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Capture" {"box":[5,166,168,22.5],"bg":"#141416"}
+        text "Capture" {"x":13,"right":58.19,"cy":177.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Mobile access" {"box":[5,189.5,168,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Mobile access" {"x":13,"right":94.68,"cy":200.5,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+      "settings-section-Hosts" {"box":[5,212.5,168,22],"bg":"#141416"}
+        text "Docker hosts" {"x":13,"right":87.68,"cy":223.5,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Agent" {"box":[5,235.5,168,22],"bg":"#141416"}
+        text "Claude Code" {"x":13,"right":86.53,"cy":246.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Data" {"box":[5,258.5,168,22],"bg":"#141416"}
+        text "Data" {"x":13,"right":39.12,"cy":269.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Cache" {"box":[5,281.5,168,22],"bg":"#141416"}
+        text "Cache" {"x":13,"right":49.45,"cy":292.5,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Api" {"box":[5,304.5,168,22],"bg":"#141416"}
+        text "API" {"x":13,"right":32.17,"cy":315.5,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP" {"box":[5,327.5,168,22],"bg":"#141416"}
+        text "Studio MCP" {"x":13,"right":79.81,"cy":338.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP connections" {"box":[5,350.5,168,22],"bg":"#141416"}
+        text "Connections" {"x":21,"right":92.44,"cy":361.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP scripts" {"box":[5,373.5,168,22],"bg":"#141416"}
+        text "Scripts" {"x":21,"right":60.66,"cy":384.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP exec" {"box":[5,396.5,168,22.5],"bg":"#141416"}
+        text "Exec" {"x":21,"right":48.35,"cy":408,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP variables" {"box":[5,420,168,22],"bg":"#141416"}
+        text "Temporary variables" {"x":21,"right":137.3,"cy":431,"runs":[[0,19,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Prompts" {"box":[5,443,168,22],"bg":"#141416"}
+        text "Prompts" {"x":13,"right":60.18,"cy":454,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Advanced" {"box":[5,466,168,22],"bg":"#141416"}
+        text "Advanced" {"x":13,"right":70.4,"cy":477,"runs":[[0,8,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-About" {"box":[5,489,168,22],"bg":"#141416"}
+        text "About" {"x":13,"right":46.84,"cy":500,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-pane-scroll" {"box":[177,45,542,472],"bg":"#141416"}
+        text "View the agents board from a phone on my trusted network" {"x":221,"right":561.68,"cy":63,"runs":[[0,56,"#a1a1aa",12,500,"ui"]]}
+        text "A phone on your trusted home network pairs once, then sees the board, backlog and plan. Each phone can also change the backlog and move or start tasks, and reply to agents. The server runs only while this computer is on that network." {"x":221,"right":695,"cy":93.5,"runs":[[0,233,"#8e8e97",11,400,"ui"]]}
+        text "Let phones reply to agents and control their terminals" {"x":221,"right":526.84,"cy":365.5,"runs":[[0,54,"#a1a1aa",12,500,"ui"]]}
+        text "Anyone holding a phone with this on can type into Claude Code and run commands as you. Each phone also needs agent input turned on in its own row below. Turning this off ends every phone terminal now." {"x":221,"right":695,"cy":396,"runs":[[0,200,"#8e8e97",11,400,"ui"]]}
+        "mobile-access-enabled" {"box":[189,57,26,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[7,7,7,7]}
+          "switch-thumb" {"box":[192,59,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+        "mobile-access-plaintext-warning" {"box":[189,128,506,88],"bg":"#312c1e~","painted":true,"radius":[6,6,6,6]}
+          "alert" {"box":[189,128,506,88],"bg":"#494024~","painted":true,"radius":[6,6,6,6]}
+            text "The phone talks to Kira Space over plain HTTP. Anyone on the same network can read the board, backlog and terminal output it shows, and can copy the phone’s access and act as that phone until it expires or you revoke it. Turn this on only on a network you control, such as your home Wi-Fi." {"x":220,"right":685,"cy":172,"runs":[[0,289,"#cab76f",12,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"warning"},"box":[199,137,13,13],"bg":"#494024~","ink":"#d5b449"}
+        "mobile-access-network" {"box":[189,228,506,119.5],"bg":"#141416"}
+          text "TRUSTED NETWORK" {"x":189,"right":298.89,"cy":240.25,"runs":[[0,15,"#8e8e97",11,400,"ui"]]}
+          "mobile-access-trusted" {"box":[189,248.5,506,24.5],"bg":"#141416"}
+            "inline-state" {"box":[189,248.5,506,24.5],"bg":"#141416"}
+              text "No trusted network" {"x":195,"right":295.18,"cy":260.75,"runs":[[0,18,"#8e8e97",11,400,"ui"]]}
+          "mobile-access-current" {"box":[189,289,506,16.5],"bg":"#141416"}
+            text "This computer: 192.168.1.20 on 192.168.1.0/24, router 192.168.1.1 (aa:bb:cc:dd:ee:ff)" {"x":189,"right":614.22,"cy":297.25,"runs":[[0,85,"#8e8e97",11,400,"ui"]]}
+          "mobile-access-trust" {"box":[189,321.5,130,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Trust this network" {"x":202,"right":305.85,"cy":334.5,"runs":[[0,18,"#d4d4d8",12,500,"ui"]]}
+        "mobile-access-agent-input" {"box":[189,359.5,26,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[7,7,7,7]}
+          "switch-thumb" {"box":[192,361.5,10,10],"bg":"#6b6b73","painted":true,"radius":[5,5,5,5]}
+        "field" {"box":[189,430.5,506,42],"bg":"#141416"}
+          text "Port" {"x":189,"right":212.8,"cy":436.5,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+          "number-field-group" {"box":[189,446.5,506,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "mobile-access-port" {"box":[189,446.5,506,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+              text "7790" {"x":198,"right":228.54,"cy":459.5,"runs":[[0,4,"#d4d4d8",12,400,".SystemUIFont"]]}
+              "number-step-up" {"box":[682,447.5,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-up"},"box":[682,447.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+              "number-step-down" {"box":[682,459.5,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-down"},"box":[682,459.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+        "mobile-access-apply-port" {"box":[189,476.5,87,26],"bg":"#141416","borders":{"top":[1,"#232327~"],"right":[1,"#232327~"],"bottom":[1,"#232327~"],"left":[1,"#232327~"]},"radius":[4,4,4,4],"opacity":0.5}
+          text "Apply port" {"x":202,"right":262.15,"cy":489.5,"runs":[[0,10,"#747477~",12,500,"ui"]]}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    "settings-footer-status" {"box":[13,529,561,18],"bg":"#141416"}
+      text "" {"x":13,"right":13,"cy":538,"runs":[]}
+    "settings-cancel" {"box":[580,525,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":593,"right":632.83,"cy":538,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "settings-save" {"box":[652,525,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":665,"right":693.1,"cy":538,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

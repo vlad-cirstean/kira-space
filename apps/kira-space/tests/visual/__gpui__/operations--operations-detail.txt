@@ -1,0 +1,121 @@
+"(root)" {"box":[0,0,1388,400],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+  "ops-filter-group" {"box":[8,4,160,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    "input-group-addon" {"box":[17,8.5,21,13],"bg":"#27272c"}
+      "icon" {"attrs":{"data-icon":"search"},"box":[25,8.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+    "ops-filter" {"box":[42,4,117,22],"bg":"#27272c"}
+      text "Filter" {"x":51,"right":79.39,"cy":15,"runs":[[0,6,"#a1a1aa",12,400,"ui"]]}
+  "ops-tab" {"box":[176,4,150,22],"bg":"#1b1b1e"}
+    "ops-tab-all" {"box":[176,4,33,22],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+      text "All" {"x":185,"right":199.55,"cy":15,"runs":[[0,3,"#d4d4d8",12,500,"ui"]]}
+    "ops-tab-running" {"box":[209,4,65,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]}}
+      text "Running" {"x":217,"right":264.11,"cy":15,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+    "ops-tab-error" {"box":[274,4,52,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+      text "Errors" {"x":282,"right":316.79,"cy":15,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+  "ops-facet" {"box":[334,6,69,18],"bg":"#1b1b1e"}
+    text "Module" {"x":357,"right":395.85,"cy":14.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"filter"},"box":[341,9,12,12],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "ops-background" {"box":[411,4,86,22],"bg":"#1b1b1e"}
+    text "Background" {"x":419,"right":488.01,"cy":15,"runs":[[0,10,"#a1a1aa",12,500,"ui"]]}
+  "ops-clear" {"box":[1304,4,76,22],"bg":"#1b1b1e"}
+    text "Clear" {"x":1336,"right":1366.45,"cy":15,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+    "icon" {"attrs":{"data-icon":"clear-all"},"box":[1317,8.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "ops-head-cell" {"box":[8,30.5,44,16.5],"bg":"#1b1b1e"}
+    text "Status" {"x":8,"right":40.8,"cy":38.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[60,30.5,84,16.5],"bg":"#1b1b1e"}
+    text "Time" {"x":60,"right":85.81,"cy":38.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[152,30.5,170,16.5],"bg":"#1b1b1e"}
+    text "Source" {"x":152,"right":188.81,"cy":38.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[330,30.5,150,16.5],"bg":"#1b1b1e"}
+    text "Subject" {"x":330,"right":369.26,"cy":38.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[488,30.5,110,16.5],"bg":"#1b1b1e"}
+    text "Kind" {"x":488,"right":511.46,"cy":38.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[625,30.5,45,16.5],"bg":"#1b1b1e"}
+    text "Duration" {"x":625,"right":669.12,"cy":38.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[705,30.5,29,16.5],"bg":"#1b1b1e"}
+    text "Rows" {"x":705,"right":733.12,"cy":38.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+  "ops-head-cell" {"box":[742,30.5,638,16.5],"bg":"#1b1b1e"}
+    text "Command" {"x":742,"right":795.31,"cy":38.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+  "virtual-list" {"box":[0,48,1388,352],"bg":"#1b1b1e"}
+    "ops-list" {"box":[0,48,1388,352],"bg":"#1b1b1e"}
+      "op-row" {"box":[0,48,1376,18],"bg":"#1b1b1e"}
+        text "alpha" {"x":330,"right":360.83,"cy":57,"runs":[[0,5,"#d4d4d8",12,400,"ui"]]}
+        text "12ms" {"x":641,"right":669.8,"cy":57,"runs":[[0,4,"#d4d4d8",12,400,"data"]]}
+        "op-status-icon" {"box":[8,50.5,13,13],"bg":"#1b1b1e"}
+          "icon" {"attrs":{"data-icon":"pass"},"box":[8,50.5,13,13],"bg":"#1b1b1e","ink":"#57bc8a"}
+        "op-time-cell" {"box":[60,48,84,18],"bg":"#1b1b1e"}
+          text "Jan 1 00:03" {"x":60,"right":139.2,"cy":57,"runs":[[0,11,"#d4d4d8",12,400,"data"]]}
+        "op-module-badge" {"box":[152,48,23,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Git" {"x":156,"right":170.47,"cy":56.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+        "op-source-cell" {"box":[177,48,62,18],"bg":"#1b1b1e"}
+          text "Kira Space" {"x":177,"right":238.54,"cy":57,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+        "op-kind-cell" {"box":[488,48,110,18],"bg":"#1b1b1e"}
+          text "branchCreate" {"x":488,"right":574.4,"cy":57,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+        "op-command-cell" {"box":[742,48,626,18],"bg":"#1b1b1e"}
+          text "git fetch origin" {"x":742,"right":857.2,"cy":57,"runs":[[0,16,"#d4d4d8",12,400,"data"]]}
+      "op-row" {"box":[0,66,1376,18],"bg":"#36363c","painted":true}
+        text "alpha" {"x":330,"right":360.83,"cy":75,"runs":[[0,5,"#d4d4d8",12,400,"ui"]]}
+        text "480ms" {"x":634,"right":670,"cy":75,"runs":[[0,5,"#d4d4d8",12,400,"data"]]}
+        "op-status-icon" {"box":[8,68.5,13,13],"bg":"#36363c"}
+          "icon" {"attrs":{"data-icon":"error"},"box":[8,68.5,13,13],"bg":"#36363c","ink":"#e66e68"}
+        "op-time-cell" {"box":[60,66,84,18],"bg":"#36363c"}
+          text "Jan 1 00:02" {"x":60,"right":139.2,"cy":75,"runs":[[0,11,"#d4d4d8",12,400,"data"]]}
+        "op-module-badge" {"box":[152,66,23,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Git" {"x":156,"right":170.47,"cy":74.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+        "op-source-cell" {"box":[177,66,62,18],"bg":"#36363c"}
+          text "Kira Space" {"x":177,"right":238.54,"cy":75,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+        "op-kind-cell" {"box":[488,66,110,18],"bg":"#36363c"}
+          text "push" {"x":488,"right":516.8,"cy":75,"runs":[[0,4,"#a1a1aa",12,400,"data"]]}
+        "op-command-cell" {"box":[742,66,626,18],"bg":"#36363c"}
+          text "fatal: unable to access remote" {"x":742,"right":958,"cy":75,"runs":[[0,30,"#e66e68",12,400,"data"]]}
+        "op-copy" {"box":[1357,67.5,15,15],"bg":"#36363c"}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[1358,68.5,13,13],"bg":"#36363c","ink":"#a1a1aa"}
+      "op-detail" {"box":[0,84,1376,330],"cut":[0,84,1376,316],"bg":"#212125","painted":true}
+        text "COMMAND" {"x":52,"right":112.13,"cy":232.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+        text "ERROR" {"x":52,"right":88.26,"cy":282.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
+        "key-value-list" {"box":[52,90,1316,127.5],"bg":"#212125"}
+          "key-value-row" {"box":[52,90,1316,16.5],"bg":"#212125"}
+            text "Time" {"x":52,"right":77.81,"cy":98.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+            text "Jan 1, 2026, 12:02 AM · 00:02:00.000" {"x":120,"right":354.3,"cy":98.25,"runs":[[0,36,"#d4d4d8",11,400,"data"]]}
+          "key-value-row" {"box":[52,108.5,1316,16.5],"bg":"#212125"}
+            text "Duration" {"x":52,"right":96.12,"cy":116.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+            text "480ms" {"x":120,"right":153,"cy":116.75,"runs":[[0,5,"#d4d4d8",11,400,"data"]]}
+          "key-value-row" {"box":[52,127,1316,16.5],"bg":"#212125"}
+            text "Module" {"x":52,"right":90.85,"cy":135.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+            text "Git" {"x":120,"right":134.47,"cy":135.25,"runs":[[0,3,"#d4d4d8",11,400,"ui"]]}
+          "key-value-row" {"box":[52,145.5,1316,16.5],"bg":"#212125"}
+            text "Trigger" {"x":52,"right":89.5,"cy":153.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+            text "user" {"x":120,"right":142.86,"cy":153.75,"runs":[[0,4,"#d4d4d8",11,400,"ui"]]}
+          "key-value-row" {"box":[52,164,1316,16.5],"bg":"#212125"}
+            text "Source" {"x":52,"right":88.81,"cy":172.25,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+            text "Kira Space" {"x":120,"right":176.41,"cy":172.25,"runs":[[0,10,"#d4d4d8",11,400,"ui"]]}
+          "key-value-row" {"box":[52,182.5,1316,16.5],"bg":"#212125"}
+            text "Repository" {"x":52,"right":107.71,"cy":190.75,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
+            text "/work/alpha" {"x":120,"right":192.6,"cy":190.75,"runs":[[0,11,"#d4d4d8",11,400,"data"]]}
+          "key-value-row" {"box":[52,201,1316,16.5],"bg":"#212125"}
+            text "Category" {"x":52,"right":99.95,"cy":209.25,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+            text "git" {"x":120,"right":133.01,"cy":209.25,"runs":[[0,3,"#d4d4d8",11,400,"ui"]]}
+        "op-detail-copy-command" {"box":[1353,225,15,15],"bg":"#212125"}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[1354,226,13,13],"bg":"#212125","ink":"#a1a1aa"}
+        "op-detail-command" {"box":[52,243.5,1316,24.5],"bg":"#1b1b1e","painted":true,"radius":[4,4,4,4]}
+          text "git push origin feat" {"x":58,"right":1362,"cy":255.75,"runs":[[0,20,"#d4d4d8",11,400,"data"]]}
+        "op-detail-copy-error" {"box":[1353,275.5,15,15],"bg":"#212125"}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[1354,276.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+        "op-detail-error" {"box":[52,294,1316,41],"bg":"#1b1b1e","painted":true,"radius":[4,4,4,4]}
+          text "fatal: unable to access remote hint: check credentials" {"x":58,"right":1362,"cy":314.5,"runs":[[0,54,"#e66e68",11,400,"data"]]}
+        "op-detail-line" {"box":[52,341,1316,16.5],"bg":"#212125"}
+          text "git push origin feat" {"x":70,"right":202,"cy":349.25,"runs":[[0,20,"#d4d4d8",11,400,"data"]]}
+          text "Exit 1" {"x":1289,"right":1328.6,"cy":349.25,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
+          text "480ms" {"x":1335,"right":1368,"cy":349.25,"runs":[[0,5,"#a1a1aa",11,400,"data"]]}
+          "icon" {"attrs":{"data-icon":"error"},"box":[52,343,12,12],"bg":"#212125","ink":"#e66e68"}
+        "op-detail-stderr" {"box":[52,359.5,1316,24.5],"bg":"#1b1b1e","painted":true,"radius":[4,4,4,4]}
+          text "fatal: unable to access remote" {"x":58,"right":1362,"cy":371.75,"runs":[[0,30,"#e66e68",11,400,"data"]]}
+        "op-action-copy-command" {"box":[52,390,112,18],"cut":[52,390,112,10],"bg":"#212125"}
+          text "Copy command" {"x":75,"right":156.99,"cy":398.75,"cut":[75,390.5,81.99,9.5],"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[59,393,12,12],"cut":[59,393,12,7],"bg":"#212125","ink":"#a1a1aa"}
+        "op-action-copy-error" {"box":[168,390,86,18],"cut":[168,390,86,10],"bg":"#212125"}
+          text "Copy error" {"x":191,"right":246.85,"cy":398.75,"cut":[191,390.5,55.85,9.5],"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[175,393,12,12],"cut":[175,393,12,7],"bg":"#212125","ink":"#a1a1aa"}
+        "op-action-copy-details" {"box":[258,390,95,18],"cut":[258,390,95,10],"bg":"#212125"}
+          text "Copy details" {"x":281,"right":345.54,"cy":398.75,"cut":[281,390.5,64.54,9.5],"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"copy"},"box":[265,393,12,12],"cut":[265,393,12,7],"bg":"#212125","ink":"#a1a1aa"}
+      "scroll-thumb-y" {"box":[1380,48,8,338.5],"bg":"#323237","painted":true}

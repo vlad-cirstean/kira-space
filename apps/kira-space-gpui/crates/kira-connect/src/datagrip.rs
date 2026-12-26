@@ -2,6 +2,7 @@
 //! ones. Nothing is written before Import, and no password is read here.
 
 use kira_core::folder::choose_folder;
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::dialog_host::DialogView;
 use kira_ui::Height;
 use kira_ui::IconSize;
@@ -33,7 +34,6 @@ use kira_studio::Connections;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, error_alert,
 };
-use kira_ui::forms::form_checkbox;
 use kira_ui::icon::engine_icon;
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
@@ -317,30 +317,27 @@ impl DatagripImport {
             });
         let mut check = div().w(IconSize::Md.px()).flex().justify_center();
         if row.importable {
-            let this = cx.entity().downgrade();
             let id = uuid.clone();
             check = check.child(
-                form_checkbox(
+                view_checkbox(
                     format!("datagrip-check-{uuid}"),
                     t(
                         cx,
                         common::ACTION_SELECT_ITEM_ARIA,
                         &[("name", row.name.clone().into())],
                     ),
-                )
-                .bare()
-                .checked(self.selected.contains(&uuid))
-                .on_change(move |on, _, cx| {
-                    this.update(cx, |this, cx| {
+                    self.selected.contains(&uuid),
+                    cx,
+                    move |this: &mut Self, on, _, cx| {
                         if on {
                             this.selected.insert(id.clone());
                         } else {
                             this.selected.remove(&id);
                         }
                         cx.notify();
-                    })
-                    .ok();
-                }),
+                    },
+                )
+                .bare(),
             );
         }
         let brand = match engine_icon(&row.kind).filter(|_| row.importable) {

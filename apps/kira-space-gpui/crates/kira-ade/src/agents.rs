@@ -577,9 +577,13 @@ impl Render for FilePane {
             }
             left = left.children(self.notes(view, cx));
             if view.editable {
+                let height = match self.file {
+                    File::Context(_) => Extent::H40,
+                    File::Settings { .. } => Extent::H72,
+                };
                 let text = mark(
                     format!("{prefix}-text"),
-                    div().h(Extent::H72.px()).child(self.doc.editor.clone()),
+                    div().h(height.px()).child(self.doc.editor.clone()),
                 )
                 .data("language", self.language);
                 left = left.child(text).child(self.save_bar(view, cx));

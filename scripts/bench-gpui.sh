@@ -39,7 +39,12 @@ exec sh scripts/build-gate.sh batch sh -eu -c '
       rm -rf "$home/data" && mkdir -p "$home/data"
       # shellcheck disable=SC2086
       HOME="$home" KIRA_SPACE_HOME="$home/data" timeout 1800 \
-        xvfb-run -a -s "-screen 0 1280x800x24" "$target/kira-bench" "$subject" $args </dev/null >>"$out"
+        xvfb-run -a -s "-screen 0 1280x800x24" "$target/kira-bench" "$subject" $args </dev/null >"$home/lines"
+      # An idle run repeats the open figures, which must not enter the medians of the timed runs.
+      case "$args" in
+        *--idle*) grep \"idle_draws\" "$home/lines" >>"$out" ;;
+        *) cat "$home/lines" >>"$out" ;;
+      esac
     done
   done <<CASES
 grid --rows 100000

@@ -1,0 +1,90 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "title-drag" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+    "proof-header" {"box":[84,0,1350,34],"bg":"#131315"}
+      "window-identity" {"box":[84,8,124,18],"bg":"#131315"}
+        "icon" {"attrs":{"data-icon":"beaker"},"box":[84,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "window-kind" {"box":[106,8.5,29,16.5],"bg":"#131315"}
+          text "Proof" {"x":106,"right":134.25,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+        "window-title" {"box":[141,8,67,18],"bg":"#131315"}
+          "proof-title" {"box":[141,8,67,18],"bg":"#131315"}
+            text "Error report" {"x":141,"right":207.59,"cy":17,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+      "window-meta" {"box":[220,8.5,970,16.5],"bg":"#131315"}
+        text "Jan 2, 2026, 3:04 AM" {"x":265,"right":376.62,"cy":16.75,"runs":[[0,20,"#a1a1aa",11,400,"ui"]]}
+        "proof-steps" {"box":[220,8.5,39,16.5],"bg":"#131315"}
+          text "4 steps" {"x":220,"right":258.45,"cy":16.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+        "proof-path" {"box":[383,8.5,126,16.5],"bg":"#131315"}
+          text "proofs/error-report" {"x":383,"right":508.4,"cy":16.75,"runs":[[0,19,"#a1a1aa",11,400,"data"]]}
+      "window-actions" {"box":[1202,6,232,22],"bg":"#131315"}
+        "proof-shot" {"box":[1202,6,132,22],"bg":"#131315"}
+          text "Save screenshots" {"x":1227,"right":1328.78,"cy":17,"runs":[[0,16,"#a1a1aa",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"device-camera"},"box":[1207,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-shot-more" {"box":[1334,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1338.5,10.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-folder-open" {"box":[1360,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"folder-opened"},"box":[1363,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-folder-reveal" {"box":[1386,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"folder"},"box":[1389,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-delete" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"trash"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+  "proof-centre" {"box":[6,34,1428,924],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+    "proof-tabs" {"box":[6,34,1428,34],"bg":"#131315","painted":true}
+      "proof-step-tabs" {"box":[6,34,1428,34],"bg":"#131315","painted":true}
+        "tab" {"box":[10,38,144,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          text "#1 Errors by service" {"x":34,"right":146.28,"cy":51,"runs":[[0,20,"#d4d4d8",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[17,44.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "tab" {"box":[156,38,121,26],"bg":"#131315"}
+          text "#2 Share of 5xx" {"x":180,"right":269.92,"cy":51,"runs":[[0,15,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[163,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "tab" {"box":[279,38,132,26],"bg":"#131315"}
+          text "#3 Checkout flow" {"x":303,"right":403.15,"cy":51,"runs":[[0,16,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[286,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "tab" {"box":[413,38,94,26],"bg":"#131315"}
+          text "#4 Pay call" {"x":437,"right":499.6,"cy":51,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[420,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+    "proof-body" {"box":[6,68,1428,890],"bg":"#1b1b1e"}
+      "proof-step" {"box":[6,68,1428,890],"bg":"#1b1b1e"}
+        "proof-step-header" {"box":[6,68,1428,42],"bg":"#1b1b1e"}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[18,81,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+          "proof-step-description" {"box":[42,79,106,19.5],"bg":"#1b1b1e"}
+            text "Errors by service" {"x":42,"right":148,"cy":88.75,"runs":[[0,17,"#d4d4d8",13,500,"ui"]]}
+          "proof-step-source" {"box":[1359,80,63,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "markdown" {"x":1363,"right":1417.55,"cy":88.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+        "proof-step-result" {"box":[6,110,1428,848],"bg":"#1b1b1e","painted":true}
+          "proof-markdown" {"box":[6,110,1428,848],"bg":"#1b1b1e","painted":true}
+            text "Errors by service" {"x":18,"right":114.43,"cy":131,"runs":[[0,17,"#1b1b1e~",12,400,"ui"]]}
+            "markdown-table" {"box":[18,148,117,82],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]}}
+              "markdown-row" {"box":[18,148,117,82],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]}}
+                "markdown-column-header" {"box":[27,153,44,18],"bg":"#1b1b1e"}
+                  text "service" {"x":27,"right":70.6,"cy":162,"runs":[[0,7,"#1b1b1e~",12,700,"ui"]]}
+                "markdown-column-header" {"box":[89,153,36,18],"bg":"#1b1b1e"}
+                  text "errors" {"x":89,"right":124.68,"cy":162,"runs":[[0,6,"#1b1b1e~",12,700,"ui"]]}
+              "markdown-row" {"box":[18,148,117,82],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]}}
+                "markdown-cell" {"box":[27,180,17,18],"bg":"#1b1b1e"}
+                  text "api" {"x":27,"right":43.99,"cy":189,"runs":[[0,3,"#1b1b1e~",12,400,"ui"]]}
+                "markdown-cell" {"box":[89,180,8,18],"bg":"#1b1b1e"}
+                  text "3" {"x":89,"right":96.41,"cy":189,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              "markdown-row" {"box":[18,148,117,82],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]}}
+                "markdown-cell" {"box":[27,207,24,18],"bg":"#1b1b1e"}
+                  text "web" {"x":27,"right":50.95,"cy":216,"runs":[[0,3,"#1b1b1e~",12,400,"ui"]]}
+                "markdown-cell" {"box":[89,207,8,18],"bg":"#1b1b1e"}
+                  text "5" {"x":89,"right":96.29,"cy":216,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+            "proof-diagram" {"box":[18,238,1404,516],"bg":"#1b1b1e"}
+              text "Errors by service" {"x":319.5,"right":480.21,"cy":265,"runs":[[0,17,"#1b1b1e~",20,400,"ui"]]}
+              text "api" {"x":179,"right":198.82,"cy":733.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "web" {"x":597,"right":624.94,"cy":733.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "6" {"x":61,"right":69.68,"cy":294.5,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "5.5" {"x":49,"right":69.48,"cy":328.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "5" {"x":61,"right":69.51,"cy":363,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "4.5" {"x":49,"right":69.92,"cy":397,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "4" {"x":60,"right":69.04,"cy":431,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "3.5" {"x":49,"right":69.68,"cy":465.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "3" {"x":61,"right":69.65,"cy":499.5,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "2.5" {"x":49,"right":69.88,"cy":533.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "2" {"x":61,"right":69.54,"cy":568,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "1.5" {"x":51,"right":69.04,"cy":602,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "1" {"x":64,"right":69.69,"cy":636.5,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "0.5" {"x":49,"right":69.82,"cy":670.5,"runs":[[0,3,"#1b1b1e~",14,400,"ui"]]}
+              text "0" {"x":61,"right":69.83,"cy":704.5,"runs":[[0,1,"#1b1b1e~",14,400,"ui"]]}
+              text "errors" {"x":9.5,"right":54.92,"cy":501,"cut":[18,489,36.92,24],"runs":[[0,6,"#1b1b1e~",16,400,"ui"]]}
+              "diagram-bar" {"box":[89,501,200.5,213],"bg":"#1b1b1e"}
+              "diagram-bar" {"box":[511,364,200.5,349.5],"bg":"#1b1b1e"}

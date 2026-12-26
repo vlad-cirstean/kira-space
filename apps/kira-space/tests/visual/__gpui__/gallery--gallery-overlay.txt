@@ -1,0 +1,108 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#1b1b1e","painted":true}
+  "gallery-Dialog" {"box":[12,12,361,47.5],"bg":"#1b1b1e"}
+    text "Dialog" {"x":12,"right":50.75,"cy":21.75,"runs":[[0,6,"#a1a1aa",13,400,"ui"]]}
+    "gallery-dialog-open" {"box":[12,37.5,96,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Open dialog" {"x":25,"right":94.05,"cy":48.5,"runs":[[0,11,"#d4d4d8",12,500,"ui"]]}
+    "gallery-dialog-danger-open" {"box":[112,37.5,163,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Open destructive dialog" {"x":125,"right":261.87,"cy":48.5,"runs":[[0,23,"#d4d4d8",12,500,"ui"]]}
+  "gallery-Confirm" {"box":[12,75.5,361,47.5],"bg":"#1b1b1e"}
+    text "Confirm" {"x":12,"right":61.42,"cy":85.25,"runs":[[0,7,"#a1a1aa",13,400,"ui"]]}
+    "gallery-confirm-open-0" {"box":[12,101,63,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Delete" {"x":25,"right":61.8,"cy":112,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "gallery-confirm-open-1" {"box":[79,101,55,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Save" {"x":92,"right":120.1,"cy":112,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
+    "gallery-confirm-open-2" {"box":[138,101,73,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Pending" {"x":151,"right":197.99,"cy":112,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+    "gallery-confirm-open-3" {"box":[215,101,55,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Error" {"x":228,"right":256.33,"cy":112,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+  "gallery-TextPrompt" {"box":[12,139,361,47.5],"bg":"#1b1b1e"}
+    text "TextPrompt" {"x":12,"right":82.64,"cy":148.75,"runs":[[0,10,"#a1a1aa",13,400,"ui"]]}
+    "gallery-prompt-open" {"box":[12,164.5,361,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Rename" {"x":169,"right":215.4,"cy":175.5,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+  "gallery-ContextMenu" {"box":[12,202.5,361,47.5],"bg":"#1b1b1e"}
+    text "ContextMenu" {"x":12,"right":94.68,"cy":212.25,"runs":[[0,11,"#a1a1aa",13,400,"ui"]]}
+    "gallery-context-open" {"box":[12,228,139,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Open context menu" {"x":25,"right":137.56,"cy":239,"runs":[[0,17,"#d4d4d8",12,500,"ui"]]}
+    "gallery-menu-open" {"box":[155,228,93,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Open menu" {"x":168,"right":234.23,"cy":239,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
+    "gallery-long-menu-open" {"box":[252,228,121,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Open long menu" {"x":265,"right":359.35,"cy":239,"runs":[[0,14,"#d4d4d8",12,500,"ui"]]}
+  "gallery-TooltipCard" {"box":[12,266,361,47.5],"bg":"#1b1b1e"}
+    text "TooltipCard" {"x":12,"right":83.1,"cy":275.75,"runs":[[0,11,"#a1a1aa",13,400,"ui"]]}
+    "gallery-tooltip-0" {"box":[12,291.5,92,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Copy name" {"x":25,"right":90.08,"cy":302.5,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
+    "gallery-tooltip-1" {"box":[112,291.5,59,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Close" {"x":125,"right":157.58,"cy":302.5,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+    "gallery-tooltip-2" {"box":[179,291.5,58,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Fetch" {"x":192,"right":223.8,"cy":302.5,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+    "gallery-tooltip-3" {"box":[245,291.5,63,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Usage" {"x":258,"right":294.64,"cy":302.5,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+  "gallery-FocusCarded" {"box":[12,329.5,361,43.5],"bg":"#1b1b1e"}
+    text "FocusCarded" {"x":12,"right":93.9,"cy":339.25,"runs":[[0,11,"#a1a1aa",13,400,"ui"]]}
+    text "A glyph with a card" {"x":12,"right":121.15,"cy":364,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+  "gallery-Toast" {"box":[389,12,584,218],"bg":"#1b1b1e"}
+    text "Toast" {"x":389,"right":422.71,"cy":21.75,"runs":[[0,5,"#a1a1aa",13,400,"ui"]]}
+    "toast" {"box":[389,37.5,584,42],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "icon" {"attrs":{"data-icon":"check"},"box":[396,50.5,16,16],"bg":"#212125","ink":"#57bc8a"}
+      "toast-title" {"box":[416,49.5,518,18],"bg":"#212125"}
+        text "Copied name" {"x":416,"right":491.27,"cy":58.5,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+      "toast-dismiss" {"box":[938,44.5,28,28],"bg":"#212125"}
+        "icon" {"attrs":{"data-icon":"close"},"box":[945.5,52,13,13],"bg":"#212125","ink":"#d4d4d8"}
+    "toast" {"box":[389,85.5,584,48.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "icon" {"attrs":{"data-icon":"error"},"box":[396,101.5,16,16],"bg":"#212125","ink":"#e66e68"}
+      "toast-title" {"box":[416,92.5,457,18],"bg":"#212125"}
+        text "Couldn’t save" {"x":416,"right":493.17,"cy":101.5,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+      "toast-description" {"box":[416,110.5,457,16.5],"bg":"#212125"}
+        text "The file is read-only." {"x":416,"right":522.71,"cy":118.75,"runs":[[0,22,"#a1a1aa",11,400,"ui"]]}
+      "toast-action" {"box":[877,96.5,57,26],"bg":"#212125","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+        text "Retry" {"x":890,"right":920.47,"cy":109.5,"runs":[[0,5,"#d4d4d8",12,500,"ui"]]}
+      "toast-dismiss" {"box":[938,95.5,28,28],"bg":"#212125"}
+        "icon" {"attrs":{"data-icon":"close"},"box":[945.5,103,13,13],"bg":"#212125","ink":"#d4d4d8"}
+    "toast" {"box":[389,140,584,42],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "icon" {"attrs":{"data-icon":"loading"},"box":[396,153,16,16],"bg":"#212125","ink":"#a1a1aa"}
+      "toast-title" {"box":[416,152,518,18],"bg":"#212125"}
+        text "Fetching…" {"x":416,"right":475.09,"cy":161,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+      "toast-dismiss" {"box":[938,147,28,28],"bg":"#212125"}
+        "icon" {"attrs":{"data-icon":"close"},"box":[945.5,154.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+    "toast" {"box":[389,188,584,42],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "icon" {"attrs":{"data-icon":"warning"},"box":[396,201,16,16],"bg":"#212125","ink":"#d5b449"}
+      "toast-title" {"box":[416,200,518,18],"bg":"#212125"}
+        text "Update waiting" {"x":416,"right":501.29,"cy":209,"runs":[[0,14,"#d4d4d8",12,400,"ui"]]}
+      "toast-dismiss" {"box":[938,195,28,28],"bg":"#212125"}
+        "icon" {"attrs":{"data-icon":"close"},"box":[945.5,202.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+  "gallery-PointPopover" {"box":[389,246,584,84.5],"bg":"#1b1b1e"}
+    text "PointPopover" {"x":389,"right":471.16,"cy":255.75,"runs":[[0,12,"#a1a1aa",13,400,"ui"]]}
+    "gallery-popover" {"box":[389,271.5,288,40],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      text "A popover opens at a point." {"x":400,"right":556.32,"cy":291.5,"runs":[[0,27,"#d4d4d8",12,400,"ui"]]}
+    "gallery-popover-flush" {"box":[685,271.5,288,59],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      text "Flush list popover." {"x":690,"right":792.92,"cy":285.5,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+      "gallery-popover-action" {"box":[907,303.5,59,22],"bg":"#212125"}
+        text "Close" {"x":920,"right":952.58,"cy":314.5,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+  "gallery-Palette" {"box":[389,346.5,584,161.5],"bg":"#1b1b1e"}
+    text "Palette" {"x":389,"right":430.97,"cy":356.25,"runs":[[0,7,"#a1a1aa",13,400,"ui"]]}
+    "command-palette" {"box":[389,372,420,136],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "dialog-body" {"box":[390,373,418,134],"bg":"#141416","painted":true}
+        "command" {"box":[390,373,418,134],"bg":"#141416","painted":true}
+          "command-palette-input" {"box":[394,377,410,32],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Type a command" {"x":427,"right":524.82,"cy":393,"runs":[[0,14,"#a1a1aa",12,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"search"},"box":[403,385,16,16],"bg":"#27272c","opacity":0.5,"ink":"#7e7e82~"}
+          "command-palette-item" {"box":[394,413,410,30],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Open file" {"x":402,"right":453.51,"cy":428,"runs":[[0,4,"#d4d4d8",12,500,"ui"],[4,9,"#d4d4d8",12,400,"ui"]]}
+          "command-palette-item" {"box":[394,443,410,30],"bg":"#141416"}
+            text "Open settings" {"x":402,"right":480.84,"cy":458,"runs":[[0,4,"#d4d4d8",12,500,"ui"],[4,13,"#a1a1aa",12,400,"ui"]]}
+          "command-palette-item" {"box":[394,473,410,30],"bg":"#141416"}
+            text "Quit" {"x":402,"right":425.1,"cy":488,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+  "gallery-Autocomplete" {"box":[389,524,584,97.5],"bg":"#1b1b1e"}
+    text "Autocomplete" {"x":389,"right":474.58,"cy":533.75,"runs":[[0,12,"#a1a1aa",13,400,"ui"]]}
+    "completion-list" {"box":[389,549.5,288,72],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+      "completion-item" {"box":[392,552.5,282,22],"bg":"#212125"}
+        text "created_at" {"x":416,"right":475.31,"cy":563.5,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+        text "timestamp" {"x":615,"right":669.32,"cy":563.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+        "icon" {"attrs":{"data-icon":"symbol-field"},"box":[396,555.5,16,16],"bg":"#212125","ink":"#d4d4d8"}
+      "completion-item" {"box":[392,574.5,282,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "id" {"x":416,"right":426.25,"cy":585.5,"runs":[[0,2,"#d4d4d8",12,400,"ui"]]}
+        text "integer" {"x":633,"right":669.37,"cy":585.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+        "icon" {"attrs":{"data-icon":"symbol-field"},"box":[396,577.5,16,16],"bg":"#27272c","ink":"#d4d4d8"}
+      "completion-item" {"box":[392,596.5,282,22],"bg":"#212125"}
+        text "name" {"x":396,"right":427.34,"cy":607.5,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+    "completion-list" {"box":[685,549.5,288,6],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[3,3,3,3]}

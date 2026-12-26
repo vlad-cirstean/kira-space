@@ -1,0 +1,13 @@
+"(root)" {"box":[0,0,1122,34],"bg":"#1b1b1e"}
+  "icon" {"attrs":{"data-icon":"globe"},"box":[9.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "http-request-target" {"box":[30,8,61,18],"bg":"#1b1b1e"}
+    text "List orders" {"x":30,"right":90.04,"cy":17,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+  "http-method-chip" {"box":[97,8,28,18],"bg":"#1b1b1e"}
+    text "GET" {"x":101,"right":120.8,"cy":16.75,"runs":[[0,3,"#81a9d2",11,400,"data"]]}
+  "http-unresolved-chip" {"box":[131,6,118,22],"bg":"#1b1b1e"}
+    text "1 unresolved" {"x":163,"right":235.03,"cy":17,"runs":[[0,12,"#d5b449",12,500,"ui"]]}
+    "icon" {"attrs":{"data-icon":"warning"},"box":[144,10.5,13,13],"bg":"#1b1b1e","ink":"#d5b449"}
+  "tooltip-trigger" {"box":[1040,6,74,22],"bg":"#1b1b1e"}
+    "http-save" {"box":[1040,6,74,22],"bg":"#1b1b1e","opacity":0.5}
+      text "Save" {"x":1072,"right":1100.1,"cy":17,"runs":[[0,4,"#5e5e64~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"save"},"box":[1053,10.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}

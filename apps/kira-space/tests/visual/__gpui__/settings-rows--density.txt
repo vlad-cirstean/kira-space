@@ -1,0 +1,131 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "settings-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "Settings" {"x":13,"right":62.77,"cy":22.75,"runs":[[0,8,"#d4d4d8",13,400,"ui"]]}
+  "settings-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "settings" {"box":[1,45,718,472],"bg":"#141416"}
+      "settings-section-Appearance" {"box":[5,51,168,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Appearance" {"x":13,"right":82.02,"cy":62,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+      "settings-section-Git" {"box":[5,74,168,22],"bg":"#141416"}
+        text "Git" {"x":13,"right":28.79,"cy":85,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Shared config" {"box":[5,97,168,22],"bg":"#141416"}
+        text "Shared config" {"x":13,"right":92.42,"cy":108,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-CLI tools" {"box":[5,120,168,22],"bg":"#141416"}
+        text "CLI tools" {"x":13,"right":62.59,"cy":131,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-File types" {"box":[5,143,168,22],"bg":"#141416"}
+        text "File types" {"x":13,"right":67.85,"cy":154,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Capture" {"box":[5,166,168,22.5],"bg":"#141416"}
+        text "Capture" {"x":13,"right":58.19,"cy":177.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Mobile access" {"box":[5,189.5,168,22],"bg":"#141416"}
+        text "Mobile access" {"x":13,"right":94.68,"cy":200.5,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Hosts" {"box":[5,212.5,168,22],"bg":"#141416"}
+        text "Docker hosts" {"x":13,"right":87.68,"cy":223.5,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Agent" {"box":[5,235.5,168,22],"bg":"#141416"}
+        text "Claude Code" {"x":13,"right":86.53,"cy":246.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Data" {"box":[5,258.5,168,22],"bg":"#141416"}
+        text "Data" {"x":13,"right":39.12,"cy":269.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Cache" {"box":[5,281.5,168,22],"bg":"#141416"}
+        text "Cache" {"x":13,"right":49.45,"cy":292.5,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Api" {"box":[5,304.5,168,22],"bg":"#141416"}
+        text "API" {"x":13,"right":32.17,"cy":315.5,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP" {"box":[5,327.5,168,22],"bg":"#141416"}
+        text "Studio MCP" {"x":13,"right":79.81,"cy":338.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP connections" {"box":[5,350.5,168,22],"bg":"#141416"}
+        text "Connections" {"x":21,"right":92.44,"cy":361.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP scripts" {"box":[5,373.5,168,22],"bg":"#141416"}
+        text "Scripts" {"x":21,"right":60.66,"cy":384.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP exec" {"box":[5,396.5,168,22.5],"bg":"#141416"}
+        text "Exec" {"x":21,"right":48.35,"cy":408,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP variables" {"box":[5,420,168,22],"bg":"#141416"}
+        text "Temporary variables" {"x":21,"right":137.3,"cy":431,"runs":[[0,19,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Prompts" {"box":[5,443,168,22],"bg":"#141416"}
+        text "Prompts" {"x":13,"right":60.18,"cy":454,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Advanced" {"box":[5,466,168,22],"bg":"#141416"}
+        text "Advanced" {"x":13,"right":70.4,"cy":477,"runs":[[0,8,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-About" {"box":[5,489,168,22],"bg":"#141416"}
+        text "About" {"x":13,"right":46.84,"cy":500,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-pane-scroll" {"box":[177,45,542,472],"bg":"#141416"}
+        text "TYPOGRAPHY" {"x":189,"right":264.76,"cy":69.25,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
+        "field" {"box":[189,77.5,506,93],"bg":"#141416"}
+          text "Font family" {"x":189,"right":252.24,"cy":88.5,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
+          "tooltip-trigger" {"box":[673,77.5,22,22],"bg":"#141416"}
+            "settings-reset-appearance-fontFamily" {"box":[673,77.5,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[677.5,82,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "settings-font-family" {"box":[189,103.5,70,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Menlo" {"x":197,"right":232.03,"cy":116.5,"runs":[[0,5,"#d4d4d8",12,400,"ui"]]}
+          "font-preview" {"box":[189,133.5,506,16.5],"bg":"#141416"}
+            text "Sphinx of black quartz, judge my vow. 0123456789" {"x":189,"right":505.8,"cy":141.75,"runs":[[0,48,"#d4d4d8",11,400,"data"]]}
+          "font-unavailable" {"box":[189,154,506,16.5],"bg":"#141416"}
+            "field-error" {"box":[189,154,506,16.5],"bg":"#141416"}
+              text "Font not installed. Text falls back to the default monospace font." {"x":189,"right":521.82,"cy":162.25,"runs":[[0,66,"#e66e68",11,400,"ui"]]}
+        "field" {"box":[189,186.5,506,71],"bg":"#141416"}
+          text "Data font size" {"x":189,"right":267.66,"cy":197.5,"runs":[[0,14,"#a1a1aa",12,500,"ui"]]}
+          "tooltip-trigger" {"box":[673,186.5,22,22],"bg":"#141416"}
+            "settings-reset-appearance-fontSize" {"box":[673,186.5,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[677.5,191,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "number-field-group" {"box":[189,212.5,96,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "settings-font-size" {"box":[189,212.5,96,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+              text "12" {"x":198,"right":213.27,"cy":225.5,"runs":[[0,2,"#d4d4d8",12,400,".SystemUIFont"]]}
+              "number-step-up" {"box":[272,213.5,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-up"},"box":[272,213.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+              "number-step-down" {"box":[272,225.5,12,12],"bg":"#27272c"}
+                "icon" {"attrs":{"data-icon":"chevron-down"},"box":[272,225.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+          "settings-font-size-description" {"box":[189,242.5,96,15],"bg":"#141416"}
+            text "9–24 px" {"x":189,"right":230.55,"cy":250,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+        "field" {"box":[189,273.5,506,160.5],"bg":"#141416"}
+          text "Row height" {"x":189,"right":252.84,"cy":284.5,"runs":[[0,10,"#a1a1aa",12,500,"ui"]]}
+          text "Applies to the file tree and every list." {"x":189,"right":378.45,"cy":337.75,"runs":[[0,40,"#8e8e97",11,400,"ui"]]}
+          "tooltip-trigger" {"box":[673,273.5,22,22],"bg":"#141416"}
+            "settings-reset-appearance-rowDensity" {"box":[673,273.5,22,22],"bg":"#141416","opacity":0.5}
+              "icon" {"attrs":{"data-icon":"discard"},"box":[677.5,278,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+          "settings-appearance-rowDensity" {"box":[189,299.5,243,26],"bg":"#141416"}
+            "settings-appearance-rowDensity-compact" {"box":[189,299.5,112,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+              text "Compact · 22 px" {"x":198,"right":291.94,"cy":312.5,"runs":[[0,15,"#a1a1aa",12,500,"ui"]]}
+            "settings-appearance-rowDensity-comfortable" {"box":[301,299.5,131,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+              text "Comfortable · 28 px" {"x":309,"right":422.51,"cy":312.5,"runs":[[0,19,"#d4d4d8",12,500,"ui"]]}
+          "row-density-preview" {"box":[189,350,506,84],"bg":"#141416"}
+            "row-density-table" {"box":[189,350,506,84],"bg":"#141416"}
+              "table-header" {"box":[189,350,506,28],"bg":"#212125","painted":true}
+                "table-head" {"box":[189,350,36,28],"bg":"#212125","borders":{"right":[1,"#323237"]}}
+                "table-head" {"box":[225,350,150,28],"bg":"#212125","borders":{"right":[1,"#323237"]}}
+                  text "id" {"x":233,"right":242.4,"cy":363.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+                "table-head" {"box":[375,350,320,28],"bg":"#212125","borders":{"right":[1,"#323237"]}}
+                  text "email" {"x":383,"right":410.55,"cy":363.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+              "table-row" {"box":[189,378,506,28],"bg":"#141416","borders":{"top":[1,"#323237"]}}
+                "table-cell" {"box":[189,379,36,27],"bg":"#212125","painted":true,"borders":{"right":[1,"#323237"]}}
+                  text "1" {"x":209,"right":215.6,"cy":392.25,"runs":[[0,1,"#8e8e97",11,400,"data"]]}
+                "table-cell" {"box":[225,379,150,27],"bg":"#141416","borders":{"right":[1,"#323237"]}}
+                  text "c1d0-88ae" {"x":233,"right":297.8,"cy":392.5,"runs":[[0,9,"#d4d4d8",12,400,"data"]]}
+                "table-cell" {"box":[375,379,320,27],"bg":"#141416","borders":{"right":[1,"#323237"]}}
+                  text "rowan.brooks@example.com" {"x":383,"right":555.8,"cy":392.5,"runs":[[0,24,"#d4d4d8",12,400,"data"]]}
+              "table-row" {"box":[189,406,506,28],"bg":"#141416","borders":{"top":[1,"#323237"]}}
+                "table-cell" {"box":[189,407,36,27],"bg":"#212125","painted":true,"borders":{"right":[1,"#323237"]}}
+                  text "2" {"x":209,"right":215.6,"cy":420.25,"runs":[[0,1,"#8e8e97",11,400,"data"]]}
+                "table-cell" {"box":[225,407,150,27],"bg":"#141416","borders":{"right":[1,"#323237"]}}
+                  text "7f2b-19cd" {"x":233,"right":297.8,"cy":420.5,"runs":[[0,9,"#d4d4d8",12,400,"data"]]}
+                "table-cell" {"box":[375,407,320,27],"bg":"#141416","borders":{"right":[1,"#323237"]}}
+                  text "amari.osei@example.com" {"x":383,"right":541.4,"cy":420.5,"runs":[[0,22,"#d4d4d8",12,400,"data"]]}
+        "field" {"box":[189,450,478,29],"bg":"#141416"}
+          text "Word wrap" {"x":221,"right":283.48,"cy":456,"runs":[[0,9,"#a1a1aa",12,500,"ui"]]}
+          text "Long lines wrap instead of scrolling, in the file viewer." {"x":221,"right":499.01,"cy":471.5,"runs":[[0,57,"#8e8e97",11,400,"ui"]]}
+          "settings-word-wrap" {"box":[189,450,26,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[7,7,7,7]}
+            "switch-thumb" {"box":[202,452,10,10],"bg":"#f4f4f5","painted":true,"radius":[5,5,5,5]}
+        "tooltip-trigger" {"box":[673,450,22,22],"bg":"#141416"}
+          "settings-reset-appearance-wordWrap" {"box":[673,450,22,22],"bg":"#141416","opacity":0.5}
+            "icon" {"attrs":{"data-icon":"discard"},"box":[677.5,454.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+        "field" {"box":[189,495,478,44],"cut":[189,495,478,22],"bg":"#141416"}
+          text "Row colouring" {"x":221,"right":302.94,"cy":501,"runs":[[0,13,"#a1a1aa",12,500,"ui"]]}
+          text "Colour grid values by their column’s data type. Off renders every row in the plain text colour." {"x":221,"right":667,"cy":524,"cut":[221,509,446,8],"runs":[[0,95,"#8e8e97",11,400,"ui"]]}
+          "settings-row-coloring" {"box":[189,495,26,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[7,7,7,7]}
+            "switch-thumb" {"box":[202,497,10,10],"bg":"#f4f4f5","painted":true,"radius":[5,5,5,5]}
+        "tooltip-trigger" {"box":[673,495,22,22],"bg":"#141416"}
+          "settings-reset-appearance-rowColoring" {"box":[673,495,22,22],"bg":"#141416","opacity":0.5}
+            "icon" {"attrs":{"data-icon":"discard"},"box":[677.5,499.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    "settings-footer-status" {"box":[13,529,561,18],"bg":"#141416"}
+      text "" {"x":13,"right":13,"cy":538,"runs":[]}
+    "settings-cancel" {"box":[580,525,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":593,"right":632.83,"cy":538,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "settings-save" {"box":[652,525,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":665,"right":693.1,"cy":538,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

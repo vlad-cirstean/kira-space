@@ -1,0 +1,62 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "title-drag" {"box":[0,0,1440,34],"bg":"#131315","painted":true}
+    "proof-header" {"box":[84,0,1350,34],"bg":"#131315"}
+      "window-identity" {"box":[84,8,124,18],"bg":"#131315"}
+        "icon" {"attrs":{"data-icon":"beaker"},"box":[84,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "window-kind" {"box":[106,8.5,29,16.5],"bg":"#131315"}
+          text "Proof" {"x":106,"right":134.25,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+        "window-title" {"box":[141,8,67,18],"bg":"#131315"}
+          "proof-title" {"box":[141,8,67,18],"bg":"#131315"}
+            text "Error report" {"x":141,"right":207.59,"cy":17,"runs":[[0,12,"#d4d4d8",12,500,"ui"]]}
+      "window-meta" {"box":[220,8.5,970,16.5],"bg":"#131315"}
+        text "Jan 2, 2026, 3:04 AM" {"x":265,"right":376.62,"cy":16.75,"runs":[[0,20,"#a1a1aa",11,400,"ui"]]}
+        "proof-steps" {"box":[220,8.5,39,16.5],"bg":"#131315"}
+          text "4 steps" {"x":220,"right":258.45,"cy":16.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+        "proof-path" {"box":[383,8.5,126,16.5],"bg":"#131315"}
+          text "proofs/error-report" {"x":383,"right":508.4,"cy":16.75,"runs":[[0,19,"#a1a1aa",11,400,"data"]]}
+      "window-actions" {"box":[1202,6,232,22],"bg":"#131315"}
+        "proof-shot" {"box":[1202,6,132,22],"bg":"#131315"}
+          text "Save screenshots" {"x":1227,"right":1328.78,"cy":17,"runs":[[0,16,"#a1a1aa",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"device-camera"},"box":[1207,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-shot-more" {"box":[1334,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1338.5,10.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-folder-open" {"box":[1360,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"folder-opened"},"box":[1363,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-folder-reveal" {"box":[1386,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"folder"},"box":[1389,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+        "proof-delete" {"box":[1412,6,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"trash"},"box":[1415,9,16,16],"bg":"#131315","ink":"#a1a1aa"}
+  "proof-centre" {"box":[6,34,1428,924],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+    "proof-tabs" {"box":[6,34,1428,34],"bg":"#131315","painted":true}
+      "proof-step-tabs" {"box":[6,34,1428,34],"bg":"#131315","painted":true}
+        "tab" {"box":[10,38,144,26],"bg":"#131315"}
+          text "#1 Errors by service" {"x":34,"right":146.28,"cy":51,"runs":[[0,20,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[17,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "tab" {"box":[156,38,121,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+          text "#2 Share of 5xx" {"x":180,"right":269.92,"cy":51,"runs":[[0,15,"#d4d4d8",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[163,44.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "tab" {"box":[279,38,132,26],"bg":"#131315"}
+          text "#3 Checkout flow" {"x":303,"right":403.15,"cy":51,"runs":[[0,16,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[286,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+        "tab" {"box":[413,38,94,26],"bg":"#131315"}
+          text "#4 Pay call" {"x":437,"right":499.6,"cy":51,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[420,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+    "proof-body" {"box":[6,68,1428,890],"bg":"#1b1b1e"}
+      "proof-step" {"box":[6,68,1428,890],"bg":"#1b1b1e"}
+        "proof-step-header" {"box":[6,68,1428,42],"bg":"#1b1b1e"}
+          "icon" {"attrs":{"data-icon":"markdown"},"box":[18,81,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+          "proof-step-description" {"box":[42,79,79,19.5],"bg":"#1b1b1e"}
+            text "Share of 5xx" {"x":42,"right":121,"cy":88.75,"runs":[[0,12,"#d4d4d8",13,500,"ui"]]}
+          "proof-step-source" {"box":[1359,80,63,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "markdown" {"x":1363,"right":1417.55,"cy":88.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+        "proof-step-result" {"box":[6,110,1428,848],"bg":"#1b1b1e","painted":true}
+          "proof-markdown" {"box":[6,110,1428,848],"bg":"#1b1b1e","painted":true}
+            text "Share by endpoint." {"x":18,"right":124.81,"cy":131,"runs":[[0,18,"#1b1b1e~",12,400,"ui"]]}
+            "proof-diagram" {"box":[18,148,1404,466],"bg":"#1b1b1e"}
+              text "71%" {"x":334.5,"right":367.73,"cy":461.25,"runs":[[0,3,"#1b1b1e~",17,400,"ui"]]}
+              text "29%" {"x":115.5,"right":153.1,"cy":288.25,"runs":[[0,3,"#1b1b1e~",17,400,"ui"]]}
+              text "Share of 5xx" {"x":168,"right":317.23,"cy":171.75,"runs":[[0,12,"#1b1b1e~",25,400,"ui"]]}
+              text "/checkout" {"x":481,"right":561.27,"cy":366.75,"runs":[[0,9,"#1b1b1e~",17,400,"ui"]]}
+              text "/login" {"x":481,"right":526.02,"cy":388.75,"runs":[[0,6,"#1b1b1e~",17,400,"ui"]]}
+              "diagram-slice" {"box":[243,381,1,1],"bg":"#1b1b1e"}
+              "diagram-slice" {"box":[243,381,1,1],"bg":"#1b1b1e"}

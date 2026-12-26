@@ -105,6 +105,9 @@ export interface LaunchOptions {
   home?: string;
 }
 
+/** Since the last call: the main thread's longest absence and most CPU in one, replies apart. */
+type Stats = { rssKb: number; maxGapMs: number; maxBusyMs: number; softwareGpu: boolean };
+
 /** One X server with a window manager and one built backend, shared by the tests of a file. */
 export class Stage {
   private constructor(
@@ -439,8 +442,8 @@ export class App {
     return out.split('\n').filter(Boolean).map(Number);
   }
 
-  async stats(): Promise<{ rssKb: number; maxGapMs: number }> {
-    return (await this.send('stats')) as { rssKb: number; maxGapMs: number };
+  async stats(): Promise<Stats> {
+    return (await this.send('stats')) as Stats;
   }
 
   /** Quits as the user does, so what was open is written down for the next start. */

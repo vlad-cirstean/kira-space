@@ -1,0 +1,8 @@
+"(root)" {"box":[0,0,353,60.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  text "New shared config available" {"x":13,"right":173.23,"cy":22,"runs":[[0,27,"#d4d4d8",12,400,"ui"]]}
+  "config-sync-toast-count" {"box":[13,31,161,16.5],"bg":"#212125"}
+    text "2 changes" {"x":13,"right":67.23,"cy":39.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+  "config-sync-toast-review" {"box":[186,17,120,26],"bg":"#212125","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+    text "Review changes" {"x":199,"right":292.47,"cy":30,"runs":[[0,14,"#d4d4d8",12,500,"ui"]]}
+  "config-sync-toast-dismiss" {"box":[318,19,22,22],"bg":"#212125"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[322.5,23.5,13,13],"bg":"#212125","ink":"#a1a1aa"}

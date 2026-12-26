@@ -50,12 +50,13 @@ enum Open {
     Prompt,
     Context,
     Menu,
+    LongMenu,
 }
 
 impl Open {
     /// A modal makes the rest of the page inert, as on the web: it leaves the accessibility tree.
     fn modal(self) -> bool {
-        !matches!(self, Self::Context | Self::Menu)
+        !matches!(self, Self::Context | Self::Menu | Self::LongMenu)
     }
 }
 
@@ -358,6 +359,15 @@ impl Render for OverlayGallery {
 
         let context_items = items(&this, self);
         let menu_items = items(&this, self);
+        let long_items = (1..=60)
+            .map(|at| {
+                MenuEntry::item(
+                    Row::new(format!("long-{at}"), format!("Row {at}")),
+                    |_, _| {},
+                )
+            })
+            .collect();
+        let menu_at = point(px(80.0), px(120.0));
         let menus = div()
             .flex()
             .gap(px(lengths::S_2))
@@ -368,10 +378,22 @@ impl Render for OverlayGallery {
             .child(
                 opener("gallery-menu-open", "Open menu").on_press(Self::opens(&this, Open::Menu)),
             )
+            .child(
+                opener("gallery-long-menu-open", "Open long menu")
+                    .on_press(Self::opens(&this, Open::LongMenu)),
+            )
+            .when(open == Some(Open::LongMenu), |el| {
+                let close = close.clone();
+                el.child(
+                    context_menu(menu_at, long_items)
+                        .testid("gallery-long-menu")
+                        .on_close(move |window, cx| close(window, cx)),
+                )
+            })
             .when(open == Some(Open::Context), |el| {
                 let close = close.clone();
                 el.child(
-                    context_menu(point(px(80.0), px(120.0)), context_items)
+                    context_menu(menu_at, context_items)
                         .on_close(move |window, cx| close(window, cx)),
                 )
             })

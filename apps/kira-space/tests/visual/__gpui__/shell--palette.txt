@@ -1,0 +1,10 @@
+"(root)" {"box":[0,0,420,76],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "command-palette-title" {"box":[1,1,1,1],"bg":"#141416"}
+    text "Command palette" {"x":1,"right":2,"cy":10,"cut":[1,1,1,1],"runs":[[0,15,"#141416~",12,400,"ui"]]}
+  "dialog-body" {"box":[1,1,418,74],"bg":"#141416","painted":true}
+    "command" {"box":[1,1,418,74],"bg":"#141416","painted":true}
+      "command-palette-input" {"box":[5,5,410,32],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Search commands" {"x":38,"right":149.19,"cy":21,"runs":[[0,15,"#a1a1aa",12,400,".SystemUIFont"]]}
+        "icon" {"attrs":{"data-icon":"search"},"box":[14,13,16,16],"bg":"#27272c","opacity":0.5,"ink":"#7e7e82~"}
+      "command-palette-item" {"box":[5,41,410,30],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Stop all" {"x":13,"right":54.98,"cy":56,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}

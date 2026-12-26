@@ -39,10 +39,7 @@ pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
     Hover, HoverSource, Severity,
 };
-pub use view::{
-    AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp, Tints,
-    ToggleComment, Wrap,
-};
+pub use view::{Editor, EditorEvent, EditorOptions, Find, Tints, ToggleComment, Wrap};
 
 /// One highlighter per grammar: building one compiles its queries, too slow to repeat per draw.
 #[derive(Default)]

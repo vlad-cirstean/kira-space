@@ -1,0 +1,20 @@
+"(root)" {"box":[0,0,192,151],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "menu-item-checkoutDetached" {"box":[5,5,182,22],"bg":"#212125"}
+    text "Check out (detached)" {"x":33,"right":156.25,"cy":16,"runs":[[0,20,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"check"},"box":[12.5,9.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-createBranchHere" {"box":[5,27,182,22],"bg":"#212125"}
+    text "New branch…" {"x":33,"right":112.03,"cy":38,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"git-branch"},"box":[12.5,31.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-createTagHere" {"box":[5,49,182,22],"bg":"#212125"}
+    text "New tag…" {"x":33,"right":90.47,"cy":60,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"tag"},"box":[12.5,53.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-createWorktreeHere" {"box":[5,71,182,22],"bg":"#212125"}
+    text "New worktree…" {"x":33,"right":122.71,"cy":82,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"multiple-windows"},"box":[12.5,75.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-separator" {"box":[1,97,190,1],"bg":"#323237","painted":true}
+  "menu-item-copySha" {"box":[5,102,182,22],"bg":"#212125"}
+    text "Copy SHA" {"x":33,"right":91.09,"cy":113,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"copy"},"box":[12.5,106.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+  "menu-item-copyMessage" {"box":[5,124,182,22],"bg":"#212125"}
+    text "Copy commit message" {"x":33,"right":162.74,"cy":135,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"copy"},"box":[12.5,128.5,13,13],"bg":"#212125","ink":"#a1a1aa"}

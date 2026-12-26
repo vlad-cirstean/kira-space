@@ -1,0 +1,37 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "datagrip-import-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "DataGrip import" {"x":13,"right":110.5,"cy":22.75,"runs":[[0,15,"#d4d4d8",13,400,"ui"]]}
+  "datagrip-import-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "datagrip-preview-rows" {"box":[13,57,694,112],"bg":"#141416"}
+      "datagrip-row-uuid-pg" {"box":[13,61,694,26],"bg":"#141416"}
+        text "pg-main" {"x":68,"right":115.47,"cy":74,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
+        text "pg.example.internal:5432/appdb" {"x":122,"right":291.88,"cy":73.75,"runs":[[0,30,"#a1a1aa",11,400,"ui"]]}
+        text "app" {"x":298,"right":317.65,"cy":73.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+        "datagrip-check-uuid-pg" {"box":[26,67,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "datagrip-row-outlook" {"box":[550,65,145,18],"bg":"#1e2d27~","painted":true,"radius":[4,4,4,4]}
+          text "Password will be imported" {"x":554,"right":690.91,"cy":73.75,"runs":[[0,25,"#57bc8a",11,400,"ui"]]}
+      "datagrip-row-uuid-oracle" {"box":[13,87,694,26],"bg":"#141416"}
+        text "legacy-oracle" {"x":66,"right":143.62,"cy":100,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+        "icon" {"attrs":{"data-icon":"circle-slash"},"box":[47,93.5,13,13],"bg":"#141416","ink":"#8e8e97"}
+        "datagrip-row-skip-reason" {"box":[413,91.5,282,16.5],"bg":"#141416"}
+          text "DataGrip driver “oracle” has no adapter for this engine" {"x":413,"right":694.86,"cy":99.75,"runs":[[0,55,"#a1a1aa",11,400,"ui"]]}
+      "datagrip-row-uuid-not-saved" {"box":[13,113,694,26],"bg":"#141416"}
+        text "ci-db" {"x":68,"right":97.98,"cy":126,"runs":[[0,5,"#d4d4d8",12,400,"ui"]]}
+        text "ci.example.internal:3306/ci" {"x":104,"right":245.23,"cy":125.75,"runs":[[0,27,"#a1a1aa",11,400,"ui"]]}
+        text "ci" {"x":252,"right":260.95,"cy":125.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+        "datagrip-check-uuid-not-saved" {"box":[26,119,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "datagrip-row-outlook" {"box":[518,117,177,18],"bg":"#312c1e~","painted":true,"radius":[4,4,4,4]}
+          text "DataGrip didn’t save a password" {"x":522,"right":690.38,"cy":125.75,"runs":[[0,31,"#d5b449",11,400,"ui"]]}
+      "datagrip-row-uuid-dup" {"box":[13,139,694,26],"bg":"#141416"}
+        text "orders-db" {"x":68,"right":124.92,"cy":152,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+        text "db.example.internal:5432/orders" {"x":131,"right":301.4,"cy":151.75,"runs":[[0,31,"#a1a1aa",11,400,"ui"]]}
+        text "app" {"x":308,"right":327.65,"cy":151.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}
+        "datagrip-check-uuid-dup" {"box":[26,145,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+        "datagrip-row-outlook" {"box":[550,143,145,18],"bg":"#1e2d27~","painted":true,"radius":[4,4,4,4]}
+          text "Password will be imported" {"x":554,"right":690.91,"cy":151.75,"runs":[[0,25,"#57bc8a",11,400,"ui"]]}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    text "/Users/dev/orders-service" {"x":13,"right":178,"cy":537.75,"runs":[[0,25,"#8e8e97",11,400,"data"]]}
+    "datagrip-import-confirm" {"box":[558,525,149,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Import 3 connections" {"x":571,"right":693.07,"cy":538,"runs":[[0,20,"#d4d4d8",12,500,"ui"]]}

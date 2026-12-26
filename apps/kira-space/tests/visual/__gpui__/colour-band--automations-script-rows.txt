@@ -1,0 +1,23 @@
+"(root)" {"box":[0,0,260,615],"bg":"#131315"}
+  "virtual-list" {"box":[0,0,260,615],"bg":"#131315"}
+    "script-s-a" {"box":[0,0,260,42.5],"bg":"#042b39","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
+      text "npm run dev" {"x":6,"right":71.32,"cy":30.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+      "script-row-name" {"box":[6,4,62,18],"bg":"#042b39"}
+        text "Dev server" {"x":6,"right":67.6,"cy":13,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+      "script-run-slot" {"box":[232,10,22,22],"bg":"#042b39"}
+        "script-play" {"box":[232,10,22,22],"bg":"#042b39"}
+          "icon" {"attrs":{"data-icon":"play"},"box":[236.5,14.5,13,13],"bg":"#042b39","ink":"#a1a1aa"}
+    "script-s-b" {"box":[0,42.5,260,42.5],"bg":"#271c02","painted":true}
+      text "npm run dev" {"x":6,"right":71.32,"cy":72.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+      "script-row-name" {"box":[6,46.5,21,18],"bg":"#271c02"}
+        text "Lint" {"x":6,"right":26.71,"cy":55.5,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+      "script-run-slot" {"box":[232,52.5,22,22],"bg":"#271c02"}
+        "script-play" {"box":[232,52.5,22,22],"bg":"#271c02"}
+          "icon" {"attrs":{"data-icon":"play"},"box":[236.5,57,13,13],"bg":"#271c02","ink":"#a1a1aa"}
+    "script-s-c" {"box":[0,85,260,42.5],"bg":"#131315"}
+      text "npm run dev" {"x":6,"right":71.32,"cy":115.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+      "script-row-name" {"box":[6,89,30,18],"bg":"#131315"}
+        text "Seed" {"x":6,"right":35.04,"cy":98,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+      "script-run-slot" {"box":[232,95,22,22],"bg":"#131315"}
+        "script-play" {"box":[232,95,22,22],"bg":"#131315"}
+          "icon" {"attrs":{"data-icon":"play"},"box":[236.5,99.5,13,13],"bg":"#131315","ink":"#a1a1aa"}

@@ -188,6 +188,8 @@ pub enum DiffBoxKind {
         changed: bool,
         /// A run of characters in it is painted as changed.
         inline: bool,
+        /// The source byte ranges painted in a colour of their own, in order.
+        colours: Vec<(std::ops::Range<usize>, Hsla)>,
     },
     /// One line's number in the gutter.
     Number { position: DiffLinePosition },
@@ -207,6 +209,32 @@ pub struct DiffBox {
 }
 
 type BoxHandler = Rc<dyn Fn(&DiffBox, &mut Window, &mut App)>;
+
+/// Each source byte range of `line` that `highlights`, over its display, give a colour; a later
+/// one wins, as when painted.
+fn source_colours(
+    line: &document::Line<'_>,
+    highlights: &[(std::ops::Range<usize>, HighlightStyle)],
+) -> Vec<(std::ops::Range<usize>, Hsla)> {
+    let mut out: Vec<(std::ops::Range<usize>, Hsla)> = Vec::new();
+    for (at, c) in line.text().char_indices() {
+        let source = at..at + c.len_utf8();
+        let shown = line.display_range(source.clone()).start;
+        let colour = highlights
+            .iter()
+            .rev()
+            .filter(|(range, _)| range.contains(&shown))
+            .find_map(|(_, style)| style.color);
+        let Some(colour) = colour else {
+            continue;
+        };
+        match out.last_mut() {
+            Some((last, was)) if *was == colour && last.end == source.start => last.end = source.end,
+            _ => out.push((source, colour)),
+        }
+    }
+    out
+}
 
 /// An unseen layer over its parent that reports the parent's bounds.
 fn box_probe(code: &CodePresentation, kind: DiffBoxKind) -> Option<impl IntoElement + use<>> {
@@ -2867,6 +2895,7 @@ fn code_line(
                                 let line = code.files[file].line(side, ix);
                                 presentation.inline_changes(&line, side, ix).next().is_some()
                             }),
+                    colours: source_colours(&source_line, &highlights),
                 },
             );
             match split_offset {

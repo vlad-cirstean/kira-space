@@ -1,0 +1,86 @@
+"(root)" {"box":[0,0,900,640],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "approvals-header" {"box":[1,1,898,44],"bg":"#012926","painted":true}
+    "approvals-dialog-title" {"box":[13,13,840,19.5],"bg":"#012926"}
+      text "Awaiting your approval" {"x":13,"right":153.1,"cy":22.75,"runs":[[0,22,"#d4d4d8",13,400,"ui"]]}
+    "approvals-dialog-close" {"box":[859,9,28,28],"bg":"#012926"}
+      "icon" {"attrs":{"data-icon":"close"},"box":[866.5,16.5,13,13],"bg":"#012926","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,898,551],"bg":"#141416"}
+    "approval-item-db.exemption:00000000-0000-4000-8000-000000000001" {"box":[13,45,874,322],"bg":"#141416"}
+      "approval-target" {"box":[13,57,874,19.5],"bg":"#141416"}
+        "approval-target-icon" {"box":[13,58.5,16,16],"bg":"#141416"}
+          "kind-icon" {"box":[13,58.5,16,16],"bg":"#141416"}
+        "approval-target-name" {"box":[37,57,55,19.5],"bg":"#141416"}
+          text "notes db" {"x":37,"right":92,"cy":66.75,"runs":[[0,8,"#d4d4d8",13,500,"ui"]]}
+        "approval-target-kind" {"box":[100,57.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          "approval-target-part" {"box":[100,57.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            "approval-target-chip" {"box":[100,57.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+              text "/data/mcp.db" {"x":104,"right":183.2,"cy":66.75,"runs":[[0,12,"#a1a1aa",11,400,"data"]]}
+      "approval-line" {"box":[13,88.5,874,26],"bg":"#141416"}
+        "approval-operation" {"box":[13,88.5,86,26],"bg":"#322b24~","painted":true,"borders":{"top":[1,"#876d4b~"],"right":[1,"#876d4b~"],"bottom":[1,"#876d4b~"],"left":[1,"#876d4b~"]},"radius":[4,4,4,4]}
+          text "Lift limit" {"x":44,"right":89.02,"cy":101.5,"runs":[[0,10,"#dbaf71",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"unlock"},"box":[22,93.5,16,16],"bg":"#322b24~","ink":"#dbaf71"}
+        "approval-fact" {"box":[107,88.5,94,26],"bg":"#1e2d27~","painted":true,"radius":[4,4,4,4]}
+          text "Read-only" {"x":134,"right":192.26,"cy":101.5,"runs":[[0,9,"#57bc8a",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"lock"},"box":[115,95,13,13],"bg":"#1e2d27~","ink":"#57bc8a"}
+        "approval-countdown" {"masked":true}
+      "approval-body" {"box":[13,126.5,874,98],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        "db-approval-box-statement" {"box":[13,126.5,874,98],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+          "db-mcp-exemption-body" {"box":[26,139.5,848,72],"bg":"#141416"}
+            "db-mcp-approval-statement" {"box":[26,139.5,748,72],"bg":"#141416"}
+              "editor-host" {"box":[22,139.5,752,72],"bg":"#141416"}
+                "editor" {"box":[22,139.5,752,72],"bg":"#141416"}
+                  "editor-lines" {"box":[22,139.5,752,72],"bg":"#141416"}
+                    "editor-line" {"box":[26,139.5,44,18],"bg":"#141416"}
+                      text "select" {"x":26,"right":69.2,"cy":148.5,"runs":[[0,6,"#6e9fd8",12,400,"data"]]}
+                    "editor-line" {"box":[26,157.5,22,18],"bg":"#141416"}
+                      text " *" {"x":26,"right":47.6,"cy":166.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,3,"#778899",12,400,"data"]]}
+                    "editor-line" {"box":[26,175.5,29,18],"bg":"#141416"}
+                      text "from" {"x":26,"right":54.8,"cy":184.5,"runs":[[0,4,"#6e9fd8",12,400,"data"]]}
+                    "editor-line" {"box":[26,193.5,123,18],"bg":"#141416"}
+                      text " notes /* big */" {"x":26,"right":148.4,"cy":202.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,7,"#93c6e8",12,400,"data"],[7,8,"#d4d4d8",12,400,"data"],[8,17,"#7f9a6f",12,400,"data"]]}
+                  "editor-native-input" {"box":[22,139.5,752,72],"bg":"#141416"}
+            "secondary-tabs" {"box":[786,139.5,88,18],"bg":"#141416"}
+              "db-mcp-approval-view-formatted" {"box":[786,140,53,16.5],"bg":"#141416"}
+                text "Formatted" {"x":786,"right":838.75,"cy":148.25,"runs":[[0,9,"#d4d4d8",11,400,"ui"]]}
+              "db-mcp-approval-view-as-sent" {"box":[851,140,23,16.5],"bg":"#141416"}
+                text "Raw" {"x":851,"right":873.2,"cy":148.25,"runs":[[0,3,"#8e8e97",11,400,"ui"]]}
+      "approval-signals" {"box":[13,236.5,874,40],"bg":"#141416"}
+        "approval-signal" {"box":[13,236.5,874,18],"bg":"#141416"}
+          "db-mcp-exemption-reason" {"box":[13,236.5,874,18],"bg":"#141416"}
+            text "Agent’s reason: the report needs every row" {"x":30,"right":274.79,"cy":245.5,"runs":[[0,42,"#a1a1aa",12,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"info"},"box":[13,239,13,13],"bg":"#141416","ink":"#a1a1aa"}
+        "approval-signal" {"box":[13,258.5,874,18],"bg":"#141416"}
+          "db-mcp-exemption-limit" {"box":[13,258.5,874,18],"bg":"#141416"}
+            text "Estimated 5,000 rows, over the 1,000 row limit (explain ran before asking)" {"x":30,"right":445.86,"cy":267.5,"runs":[[0,74,"#d5b449",12,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"warning"},"box":[13,261,13,13],"bg":"#141416","ink":"#d5b449"}
+      "approval-details-section" {"box":[13,288.5,874,66.5],"bg":"#141416"}
+        "approval-details-toggle" {"box":[13,288.5,54,18.5],"bg":"#141416"}
+          text "Details" {"x":30,"right":65.31,"cy":297.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[14,291.5,12,12],"bg":"#141416","ink":"#a1a1aa"}
+        "db-mcp-exemption-reason" {"box":[29,315,858,18],"bg":"#141416"}
+          "key-value-term" {"box":[29,316.5,96,16.5],"bg":"#141416"}
+            text "Reason" {"x":29,"right":67.52,"cy":324.75,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}
+          "key-value-definition" {"box":[137,315,750,18],"bg":"#141416"}
+            text "the report needs every row" {"x":137,"right":290.6,"cy":324,"runs":[[0,26,"#d4d4d8",12,400,"ui"]]}
+        "approval-details" {"box":[29,337,858,18],"bg":"#141416"}
+          "key-value-term" {"box":[29,338.5,96,16.5],"bg":"#141416"}
+            text "Asked by" {"x":29,"right":77.13,"cy":346.75,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+          "key-value-definition" {"box":[137,337,750,18],"bg":"#141416"}
+            "approval-origin" {"box":[137,337,750,18],"bg":"#141416"}
+              text "Claude Code 2.1.318" {"x":137,"right":251.38,"cy":346,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+  "approvals-footer" {"box":[1,596,898,43],"bg":"#141416"}
+    "approval-footer" {"box":[13,605,874,26],"bg":"#141416"}
+      "approval-actions" {"box":[384,605,503,26],"bg":"#141416"}
+        "db-mcp-approval-review-result" {"box":[384,611,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[404,612,76,12],"bg":"#141416"}
+          text "Review result" {"x":404,"right":479.69,"cy":618,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+        "approval-deny-db.exemption:00000000-0000-4000-8000-000000000001" {"box":[486,605,203,26],"bg":"#141416","borders":{"top":[1,"#e66e68"],"right":[1,"#e66e68"],"bottom":[1,"#e66e68"],"left":[1,"#e66e68"]},"radius":[4,4,4,4]}
+          text "Keep the limit" {"x":499,"right":576.87,"cy":618,"runs":[[0,14,"#e66e68",12,500,"ui"]]}
+          text " " {"x":587,"right":588,"cy":626.5,"cut":[587,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-deny-shortcut" {"box":[583,610,93,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Backspace" {"x":587,"right":671.21,"cy":617.75,"runs":[[0,14,"#a1a1aa",11,500,"ui"]]}
+        "approval-approve-db.exemption:00000000-0000-4000-8000-000000000001" {"box":[695,605,192,26],"bg":"#141416","borders":{"top":[1,"#57bc8a"],"right":[1,"#57bc8a"],"bottom":[1,"#57bc8a"],"left":[1,"#57bc8a"]},"radius":[4,4,4,4]}
+          text "Lift for this query" {"x":708,"right":805.95,"cy":618,"runs":[[0,19,"#57bc8a",12,500,"ui"]]}
+          text " " {"x":790.5,"right":791.5,"cy":626.5,"cut":[790.5,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-approve-shortcut" {"box":[812,610,62,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Enter" {"x":816,"right":869.95,"cy":617.75,"runs":[[0,10,"#a1a1aa",11,500,"ui"]]}

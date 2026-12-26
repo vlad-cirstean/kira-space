@@ -71,38 +71,41 @@ const id = (name: keyof typeof ids): string => props.testids[name] ?? ids[name];
       </DialogBody>
 
       <DialogFooter>
-        <Button
-          v-if="cancelLabel"
-          variant="dialog"
-          :size="touch ? 'touch' : 'kira-lg'"
-          :class="touch ? 'flex-1' : undefined"
-          :data-testid="id('cancel')"
-          @click="!pending && emit('cancel')"
-        >
-          {{ cancelLabel }}
-        </Button>
-        <Button
-          v-if="secondaryLabel"
-          variant="dialog"
-          :size="touch ? 'touch' : 'kira-lg'"
-          :class="touch ? 'flex-1' : undefined"
-          :data-testid="id('secondary')"
-          @click="!pending && emit('secondary')"
-        >
-          {{ secondaryLabel }}
-        </Button>
-        <Button
-          data-dialog-initial
-          :variant="tone === 'danger' ? 'dialog-danger' : 'dialog-primary'"
-          :size="touch ? 'touch' : 'kira-lg'"
-          :class="touch ? 'flex-1' : undefined"
-          :pending="pending"
-          :disabled="confirmDisabled"
-          :data-testid="id('confirm')"
-          @click="emit('confirm')"
-        >
-          {{ confirmLabel }}
-        </Button>
+        <!-- While one choice runs, none of the others can be taken. -->
+        <fieldset class="contents" :disabled="pending">
+          <Button
+            v-if="cancelLabel"
+            variant="dialog"
+            :size="touch ? 'touch' : 'kira-lg'"
+            :class="touch ? 'flex-1' : undefined"
+            :data-testid="id('cancel')"
+            @click="!pending && emit('cancel')"
+          >
+            {{ cancelLabel }}
+          </Button>
+          <Button
+            v-if="secondaryLabel"
+            variant="dialog"
+            :size="touch ? 'touch' : 'kira-lg'"
+            :class="touch ? 'flex-1' : undefined"
+            :data-testid="id('secondary')"
+            @click="!pending && emit('secondary')"
+          >
+            {{ secondaryLabel }}
+          </Button>
+          <Button
+            data-dialog-initial
+            :variant="tone === 'danger' ? 'dialog-danger' : 'dialog-primary'"
+            :size="touch ? 'touch' : 'kira-lg'"
+            :class="touch ? 'flex-1' : undefined"
+            :pending="pending"
+            :disabled="confirmDisabled"
+            :data-testid="id('confirm')"
+            @click="emit('confirm')"
+          >
+            {{ confirmLabel }}
+          </Button>
+        </fieldset>
       </DialogFooter>
     </DialogContent>
   </Dialog>

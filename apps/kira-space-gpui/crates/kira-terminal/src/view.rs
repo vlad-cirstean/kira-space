@@ -12,11 +12,11 @@ use alacritty_terminal::term::{TermMode, point_to_viewport, viewport_to_point};
 use alacritty_terminal::vte::ansi::CursorShape;
 use gpui::{
     App, AppContext as _, BorderStyle, Bounds, ClipboardItem, Context, Entity, FocusHandle,
-    FontStyle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement as _, Pixels, Point,
-    Render, Rgba, ScrollEvent, SharedString, StatefulInteractiveElement as _, StrikethroughStyle,
-    Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window, canvas, div, fill, font,
-    outline, point, px, size,
+    FontStyle, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement as _,
+    Pixels, Point, Render, Rgba, ScrollEvent, SharedString, StatefulInteractiveElement as _,
+    StrikethroughStyle, Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window,
+    canvas, div, fill, font, outline, point, px, size,
 };
 use gpui_component::input::{Copy, Paste};
 use kira_core::settings::SettingsStore;
@@ -28,7 +28,7 @@ use kira_query::{client, error::error_text};
 use kira_ui::mark::Mark;
 use kira_ui::overlay::context_menu;
 use kira_ui::overlay::menu::{MenuEntry, Row};
-use kira_ui::style::resolve_font;
+use kira_ui::style::{resolve_font, unpainted};
 use kira_ui::timer::{Debounce, Interval};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -966,11 +966,21 @@ impl TerminalView {
             .enumerate()
             .map(|(i, row)| {
                 let mut line = String::new();
+                let mut colours = Vec::new();
                 for c in row.iter().filter(|c| !c.spacer) {
+                    let start = line.len();
                     line.push(c.c);
                     line.push_str(c.marks.as_deref().unwrap_or_default());
+                    let style = HighlightStyle {
+                        color: Some(c.style.color.into()),
+                        ..Default::default()
+                    };
+                    colours.push((start..line.len(), style));
                 }
-                let cells = div()
+                line.truncate(line.trim_end().len());
+                colours.retain(|(range, _)| range.end <= line.len());
+                // Read by specs, painted by the canvas, whose colours it records.
+                let cells = unpainted(div())
                     .absolute()
                     .left(px(0.))
                     .top(ch * i as f32)
@@ -978,9 +988,7 @@ impl TerminalView {
                     .h(ch)
                     .whitespace_nowrap()
                     .overflow_hidden()
-                    // Read by specs, painted by the canvas.
-                    .text_color(kira_ui::mark::unseen())
-                    .child(text(line.trim_end().to_owned()));
+                    .child(text(line).highlights(colours));
                 drawn(mark("terminal-row", cells), row).into_any_element()
             })
             .collect()

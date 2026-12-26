@@ -906,6 +906,8 @@ impl Render for DiffView {
                 },
                 marks: self.marks.clone(),
                 offered: marks::offered(&self.marks, self.hovered),
+                ink: cx.theme().foreground,
+                number_ink: cx.theme().muted_foreground,
             };
             probes::overlay(self.boxes.clone(), sides)
         });

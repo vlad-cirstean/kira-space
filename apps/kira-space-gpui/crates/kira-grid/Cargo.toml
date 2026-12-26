@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 serde_json.workspace = true
+unicode-width.workspace = true
 gpui.workspace = true
 kira-core.workspace = true
 kira-ui.workspace = true

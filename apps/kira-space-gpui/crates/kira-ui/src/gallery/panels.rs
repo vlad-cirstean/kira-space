@@ -11,9 +11,9 @@ use gpui_component::input::InputState;
 use crate::controls::{
     LinkLook, TINT, Tone, clipped, clipped_tip, close_button, copy_button, cut, data_of, data_text,
     failure_words_of, field_help, filled_mark, focus_for, glyph_line, hint, hint_of, inked,
-    inked_medium, inked_semibold, link_words, muted, muted_sm, note, press_face, reset_button,
-    ring_mark, show_more, sized, spinner_line, text_with_data, tint, toned, toned_icon,
-    tool_button,
+    inked_medium, inked_semibold, link_words, muted, muted_sm, note, press_face, remove_button,
+    reset_button, ring_mark, show_more, sized, spinner_line, text_with_data, tint, toned,
+    toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -109,6 +109,7 @@ fn buttons() -> impl IntoElement {
     row(Space::S2)
         .child(tool_button("gallery-tool", "add", "Add").tip_chord("Cmd+N"))
         .child(tool_button("gallery-tool-pressed", "filter", "Filter").pressed(true))
+        .child(remove_button("gallery-row-remove", "trash", "Remove row"))
         .child(reset_button("gallery-reset", "Reset", false))
         .child(reset_button("gallery-reset-default", "Reset", true))
         .child(copy_button("gallery-copy", "Copy", |_| "kira".to_owned()))

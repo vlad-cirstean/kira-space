@@ -39,7 +39,9 @@ test('a double click event opens a pinned diff tab', { tag: '@web' }, async ({ r
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
 });
 
-test('a double click on a tree row pins its diff tab', async ({ relaunch }) => {
+test('a double click on a tree row pins its diff tab', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { page, fileRow } = await fileTreeRows(relaunch);
   await fileRow.click();
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');

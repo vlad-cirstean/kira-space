@@ -72,7 +72,8 @@ impl DiffView {
             SplitDrag(view.entity_id()),
             move |key, _, cx| view.update(cx, |this, cx| this.key_split(key, cx)),
         )
-        .occlude();
+        // The wheel over the split line still scrolls the diff under it.
+        .block_mouse_except_scroll();
         let me = cx.weak_entity();
         let grip = on_reset(grip, move |_, cx| {
             me.update(cx, |this, cx| this.ask_split(HALVES, cx)).ok();

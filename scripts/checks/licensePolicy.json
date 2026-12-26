@@ -227,6 +227,9 @@
       "unicode-segmentation": {
         "reviewed": "2026-12-23"
       },
+      "unicode-width": {
+        "reviewed": "2026-12-26"
+      },
       "url": {
         "reviewed": "2026-12-24"
       },

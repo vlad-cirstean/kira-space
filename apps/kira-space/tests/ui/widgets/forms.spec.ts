@@ -42,6 +42,7 @@ test('a read-only textarea and a disabled number keep their value under typing',
   await expect(area).toHaveValue('');
   const count = page.locator(id('number-disabled'));
   await expect(count).toBeDisabled();
+  await expect(page.getByLabel('Disabled count')).toBeVisible();
   const box = await count.boundingBox();
   if (!box) throw new Error('number-disabled is not on screen');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
