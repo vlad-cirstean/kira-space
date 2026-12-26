@@ -21,7 +21,8 @@ export function near(actual: number, expected: number, what: string) {
 }
 
 /** The alphabetic baseline of an element's first text line, measured with a zero-size inline-block
- * probe. GPUI states no baseline, so there it is the line's middle: these rows centre their items. */
+ * probe. GPUI states no baseline, so there it is the line's middle: these rows centre their
+ * items. */
 export async function baseline(l: UiLocator): Promise<number> {
   if (otherDriver(l.page())) {
     const b = await box(l);

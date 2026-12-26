@@ -113,6 +113,12 @@
       "old": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
       "new": "3cb70922731d7793502a8afbe33fd9372bd5f03e",
       "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/approvalGeometry.ts",
+      "old": "29a6f54e4cdb11a91ca227f8d1a644a681965e7a",
+      "new": "e5f33f4fde2a61780e8213c1a4f8a60489abc370",
+      "reason": "P968: rewrap a comment in the approval geometry helper"
     }
   ],
   "webOnlyDropped": 14,
