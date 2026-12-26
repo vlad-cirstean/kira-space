@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, ClipboardItem, Context, Pixels, Point, Window, div};
-use kira_core::announce::announce;
+use gpui::{AnyElement, App, Context, Pixels, Point, Window, div};
+use kira_core::announce::copy;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::message::Message;
@@ -61,8 +61,7 @@ impl ConsoleView {
                     .filter_map(|&row| Some(docs.get(row)?.body.as_str()))
                     .collect();
                 let text = copy_all(format, &bodies);
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
-                announce(said.clone(), cx);
+                copy(text, said.clone(), cx);
             })
         };
         MenuItem::Submenu {

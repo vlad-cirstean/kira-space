@@ -5,12 +5,12 @@ use kira_ui::{Space, row};
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
-    HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, Task, Window, div, px,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
+    Window, div, px,
 };
 use gpui_component::input::InputState;
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -573,8 +573,7 @@ pub(crate) fn copy_item(
 ) -> MenuItem {
     let said = say(said, cx);
     menu_item(id, say(label, cx), move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(value()));
-        announce(said.clone(), cx);
+        announce::copy(value(), said.clone(), cx);
     })
 }
 

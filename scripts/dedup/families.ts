@@ -604,6 +604,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A copy said by hand: `announce::copy`.
+    id: 'gpui-copy-announce',
+    rs: {
+      body: /\bwrite_to_clipboard\([\s\S]*?(?<!fn )\bannounce\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/announce/,
+    },
+    lib: { rs: /\bannounce::copy\(/ },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },

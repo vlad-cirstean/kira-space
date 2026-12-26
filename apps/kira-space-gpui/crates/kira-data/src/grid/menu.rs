@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use gpui::{App, ClipboardItem, Context, Pixels, Point, SharedString, Window};
-use kira_core::announce::announce;
+use gpui::{App, Context, Pixels, Point, SharedString, Window};
+use kira_core::announce::{self, announce};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::view::overlays::OverlayRegistry;
@@ -45,12 +45,6 @@ fn danger(mut item: MenuItem) -> MenuItem {
         *danger = true;
     }
     item
-}
-
-/// Puts `text` on the clipboard and says so: a menu copy changes nothing on screen.
-fn write_clipboard(text: String, said: SharedString, cx: &mut App) {
-    cx.write_to_clipboard(ClipboardItem::new_string(text));
-    announce(said, cx);
 }
 
 /// What a copy says: its cut cells when it holds any, `plain` else.
@@ -218,19 +212,19 @@ impl DataView {
         let mut items = vec![
             with(
                 menu_item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
-                    write_clipboard(copy.clone(), cell_said.clone(), cx);
+                    announce::copy(copy.clone(), cell_said.clone(), cx);
                 }),
                 ShortcutId::GridCopy,
             ),
             menu_item(
                 "copy-with-header",
                 say(studio::COPY_WITH_HEADER_LABEL, cx),
-                move |cx| write_clipboard(headed.clone(), header_said.clone(), cx),
+                move |cx| announce::copy(headed.clone(), header_said.clone(), cx),
             ),
             menu_item(
                 "copy-as-json",
                 say(common::ACTION_COPY_AS_JSON_LABEL, cx),
-                move |cx| write_clipboard(json.clone(), json_said.clone(), cx),
+                move |cx| announce::copy(json.clone(), json_said.clone(), cx),
             ),
         ];
         let paste = self.action(
@@ -402,7 +396,7 @@ impl DataView {
             }
         };
         let said = copied(self.cut_cells(rows, &all), said, cx);
-        write_clipboard(text, said, cx);
+        announce::copy(text, said, cx);
     }
 
     fn copy_column(&mut self, column: usize, cx: &mut Context<Self>) {
@@ -414,7 +408,7 @@ impl DataView {
             .map(|at| self.shown_of(self.data_row(at), source).unwrap_or_default())
             .collect();
         let said = say(studio::COPY_COLUMN_VALUES_ANNOUNCE, cx);
-        write_clipboard(values.join("\n"), said, cx);
+        announce::copy(values.join("\n"), said, cx);
     }
 
     pub(super) fn header_menu(
@@ -473,7 +467,7 @@ impl DataView {
         items.push(menu_item(
             "copy-column-name",
             say(studio::COPY_COLUMN_NAME_LABEL, cx),
-            move |cx| write_clipboard(named.clone(), named_said.clone(), cx),
+            move |cx| announce::copy(named.clone(), named_said.clone(), cx),
         ));
         let values = self.action(
             "copy-column-values",
