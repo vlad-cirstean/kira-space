@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Subscription, Task, Window, div,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
@@ -25,7 +25,7 @@ use kira_core::view::confirm::ask;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Call};
+use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
@@ -45,6 +45,30 @@ use crate::config_sync::{ConfigSync, module_label, open_review};
 
 type Modes = SelectState<Vec<Choice>>;
 
+/// The status after a pull applied in place; `None` when a conflict needs the review window.
+fn pull(cx: &App) -> impl Future<Output = Result<Option<Status>, CallError>> + use<> {
+    let preview = client::call(CONFIG_SYNC_SERVICE_PREVIEW, [], cx);
+    let cx = cx.to_async();
+    async move {
+        let preview = preview.wait().await?;
+        if preview.rows.iter().any(|row| row.kind == "conflict") {
+            return Ok(None);
+        }
+        let args = ConfigSyncApplyArgs {
+            token: preview.token,
+            choices: Default::default(),
+        };
+        let apply = cx.update(|cx| client::call(CONFIG_SYNC_SERVICE_APPLY, (args,), cx));
+        apply.wait().await?;
+        let status = cx.update(|cx| {
+            let pulled = t(cx, space::SETTINGS_CONFIG_SYNC_PULLED_ANNOUNCE, &[]);
+            announce(pulled, cx);
+            client::call(CONFIG_SYNC_SERVICE_STATUS, [], cx)
+        });
+        status.wait().await.map(Some)
+    }
+}
+
 /// A module's mode select, rebuilt when the modes or the chosen one change.
 struct ModeSelect {
     state: Entity<Modes>,
@@ -63,7 +87,7 @@ pub(crate) struct ConfigSyncPane {
     editing: bool,
     conflict: bool,
     action: AsyncAction,
-    pull: Option<Task<()>>,
+    pull: AsyncAction,
     modes: HashMap<String, ModeSelect>,
     _subscriptions: Vec<Subscription>,
 }
@@ -111,7 +135,7 @@ impl ConfigSyncPane {
             editing: false,
             conflict: false,
             action: AsyncAction::default(),
-            pull: None,
+            pull: AsyncAction::default(),
             modes: HashMap::new(),
             _subscriptions: subscriptions,
         }
@@ -120,6 +144,7 @@ impl ConfigSyncPane {
     /// Sends a change and shows the status it answers with.
     fn change(&mut self, call: Call<Status>, cx: &mut Context<Self>) {
         let shared = self.shared.clone();
+        self.pull.reset();
         self.action.run_latest(
             cx,
             |this| &mut this.action,
@@ -172,52 +197,29 @@ impl ConfigSyncPane {
         cx.notify();
     }
 
-    /// Applies a pull without conflicts in place; a conflict needs the review window.
+    /// Applies a pull without conflicts in place; a conflict needs the review window. A pull once
+    /// started runs to its end, pane or no pane.
     fn pull_now(&mut self, cx: &mut Context<Self>) {
         self.conflict = false;
-        let preview = client::call(CONFIG_SYNC_SERVICE_PREVIEW, [], cx);
         self.action.reset();
-        self.pull = Some(cx.spawn(async move |this, cx| {
-            let outcome: Result<(), kira_query::client::CallError> = async {
-                let preview = preview.wait().await?;
-                if preview.rows.iter().any(|row| row.kind == "conflict") {
-                    this.update(cx, |this, cx| {
-                        this.conflict = true;
-                        open_review(cx);
-                        cx.notify();
-                    })
-                    .ok();
-                    return Ok(());
-                }
-                let args = ConfigSyncApplyArgs {
-                    token: preview.token,
-                    choices: Default::default(),
-                };
-                let apply = cx.update(|cx| client::call(CONFIG_SYNC_SERVICE_APPLY, (args,), cx));
-                apply.wait().await?;
-                let status = cx.update(|cx| {
-                    let pulled = t(cx, space::SETTINGS_CONFIG_SYNC_PULLED_ANNOUNCE, &[]);
-                    announce(pulled, cx);
-                    client::call(CONFIG_SYNC_SERVICE_STATUS, [], cx)
-                });
-                let status = status.wait().await?;
-                this.update(cx, |this, cx| {
-                    this.shared.update(cx, |shared, cx| shared.set(status, cx));
+        let shared = self.shared.clone();
+        self.pull.run(
+            cx,
+            |this| &mut this.pull,
+            move |cx| {
+                held(cx, pull(cx), move |result, cx| {
+                    if let Ok(Some(status)) = result {
+                        shared.update(cx, |shared, cx| shared.set(status.clone(), cx));
+                    }
                 })
-                .ok();
-                Ok(())
-            }
-            .await;
-            this.update(cx, |this, cx| {
-                if let Err(error) = outcome {
-                    this.action.fail(error);
+            },
+            |status, this, cx| {
+                if status.is_none() {
+                    this.conflict = true;
+                    open_review(cx);
                 }
-                this.pull = None;
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
+            },
+        );
     }
 
     fn mode_select(
@@ -384,7 +386,7 @@ impl ConfigSyncPane {
                         cx,
                         |this, _, cx| this.pull_now(cx),
                     )
-                    .disabled(self.pull.is_some()),
+                    .disabled(self.pull.pending()),
                 );
         }
         mark("config-sync-changes", line).into_any_element()
@@ -449,6 +451,7 @@ impl Render for ConfigSyncPane {
         let failure = self
             .action
             .error()
+            .or_else(|| self.pull.error())
             .map(str::to_owned)
             .or_else(|| shared.error(cx).map(error_text));
         let configured = status.as_ref().is_some_and(|s| s.configured);
