@@ -197,7 +197,7 @@ describe('gpui share counter', () => {
       count(`let mut a = badge(); if on { a = a.bg(c); }
              let b = row(Space::S2); let b = if on { b.rounded(r) } else { b };
              let c = badge(); let c = other; c.bg(x);`),
-    ).toEqual({ shared: 1, layout: 0, own: 2, neutral: 0 });
+    ).toEqual({ shared: 1, layout: 0, own: 3, neutral: 0 });
   });
 
   test('does not share a name that a crate without shared owners defines', () => {
@@ -227,5 +227,46 @@ describe('gpui share counter', () => {
   test('reads no own look into a call of a closure the file binds', () => {
     const view = crate('kira-x', 'slice', 'fn a() { let badge = |w| w; badge(1).px(px(4.0)); }');
     expect(crateShare(view, sharedExports([ui, view])).own).toBe(0);
+  });
+
+  const share = (text: string) => {
+    const view = crate('kira-x', 'slice', text);
+    const { shared, layout, own } = crateShare(view, sharedExports([ui, view]));
+    return { shared, layout, own };
+  };
+
+  test('reads the library h_flex and v_flex as layout helpers, imported or not', () => {
+    expect(
+      share(`use gpui_component::{h_flex, v_flex};
+             fn a() { h_flex().bg(c); v_flex().child(x); }`),
+    ).toEqual({ shared: 0, layout: 1, own: 1 });
+  });
+
+  test('counts no call of a closure as shared', () => {
+    expect(
+      share(`use kira_ui::badge;
+             fn a() { let badge = |w| w; badge(1); }
+             fn b(badge: impl Fn(u8)) { badge(1); }
+             fn c() { if let Some(badge) = make() { badge(); } }
+             fn d() { badge(); }`),
+    ).toEqual({ shared: 1, layout: 0, own: 0 });
+  });
+
+  test('reads the surface and rule setters as own look', () => {
+    expect(
+      share(`fn a() { div().floating_surface(); div().rule_top(); div().section_head(); }`),
+    ).toEqual({ shared: 0, layout: 0, own: 3 });
+  });
+
+  test('counts a look set on an element no counted call starts, once a chain', () => {
+    expect(
+      share(`fn a(el: Div) {
+               el.bg(c).text_color(c);
+               self.head(cx).when(on, |d| d.italic().bg(c));
+               cell(1).rounded(r);
+               badge().medium(); at.round(); self.font_family(f);
+               div().bg(c).text_color(c);
+             }`),
+    ).toEqual({ shared: 0, layout: 0, own: 5 });
   });
 });

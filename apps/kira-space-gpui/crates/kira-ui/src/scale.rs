@@ -343,8 +343,15 @@ pub const DETAIL_INDENT: f32 = 52.0;
 /// `max-h-28`, `max-h-72`, `max-h-80`: boxes that scroll past their height.
 pub const SHORT_MAX_H: f32 = 112.0;
 pub const BODY_MAX_H: f32 = 288.0;
-/// A dialog's YAML editor: the web's Monaco host rests at its minimum, `min-h-40`.
+/// The least height of a config file's YAML editor: the web's `min-h-40`.
 pub const CONFIG_YAML_H: f32 = 160.0;
+
+/// The height of that editor over `text`: the web's host grows with the file it opens on, a
+/// 18 px line each inside 18 px of padding and border.
+#[must_use]
+pub fn config_yaml_height(text: &str) -> f32 {
+    (text.lines().count() as f32 * 18.0 + 18.0).max(CONFIG_YAML_H)
+}
 /// Also `h-80`, the editor of a prompt.
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
