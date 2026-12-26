@@ -3,7 +3,6 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, type Relaunch, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -151,13 +150,12 @@ test('a connect that answers with an error keeps the page and its strip', async 
   expect(await reads()).toBe(1);
 });
 
-test('F5 while disconnected connects once, then reads once', async ({ relaunch }) => {
+test('Refresh while disconnected connects once, then reads once', async ({ relaunch }) => {
   const { page, reads, connects } = await openGrid(relaunch);
   await disconnect(page);
   const connected = connects();
 
-  await gridCell(page, 0, 'name').click();
-  await emitWailsEvent(page, IPC.viewRefresh, undefined);
+  await page.click('[data-testid="toolbar-refresh"]');
   await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
   await expect.poll(reads).toBe(2);
   await settle(page, 'no second read or connect may follow', 300);

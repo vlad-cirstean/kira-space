@@ -53,6 +53,18 @@
       "old": null,
       "new": "5630a2ca46aa3b0693db12517ceaea9eef0b074e",
       "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "a2033c7ab1b5ae1b3b6c71b21a2af2bac2e79256",
+      "new": "234a3b249a75dbf07d89a088e46d28c390865a49",
+      "reason": "Refresh button instead of the menu event: the GPUI window takes no refresh menu event"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts",
+      "old": "4c1683f4d8733a994c46d95f14dbd6667258b4df",
+      "new": "99ec1579b8d4a1e4feb667abbe1e418f7ad14909",
+      "reason": "Refresh button instead of the menu event: the GPUI window takes no refresh menu event"
     }
   ]
 }

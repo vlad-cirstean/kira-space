@@ -7,7 +7,6 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, settle, studioTest as test } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
 import { connectFirst, createConnection, disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { swapSession } from './support/connectionState';
@@ -35,7 +34,7 @@ const MONGO_CONTROL: ControlSnapshot[] = [
   connectionsDisconnectSnapshot(MONGO_ID),
 ];
 
-test('documents under a new session stay stale until Reconnect or F5 reads them', async ({
+test('documents under a new session stay stale until Reconnect or Refresh reads them', async ({
   relaunch,
 }) => {
   const {
@@ -68,8 +67,7 @@ test('documents under a new session stay stale until Reconnect or F5 reads them'
 
   await disconnectConnection(page);
   await expect(page.locator('[data-testid="document-stale"]')).toBeVisible();
-  await rows.first().click();
-  await emitWailsEvent(page, IPC.viewRefresh, undefined);
+  await page.click('[data-testid="document-refresh"]');
   await expect(page.locator('[data-testid="document-stale"]')).toHaveCount(0);
   await expect.poll(reads).toBe(loaded + 2);
   expect(connects()).toBe(connected + 1);
