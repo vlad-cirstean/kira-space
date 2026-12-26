@@ -35,7 +35,8 @@
  * `moduleShortcut`, `ShortcutKbd`, Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`;
  * a file binding an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`)
  * displays it in its directory or is in `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove
- * the shown control runs the same handler; the UI spec does.
+ * the shown control runs the same handler; the UI spec does. The GPUI app has its own half: every
+ * generated `ShortcutId` has a display site in a crate or the same `SHORTCUT_NO_CONTROL` reason.
  *
  * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
  * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
@@ -518,6 +519,7 @@ export const SHORTCUT_SHOWN_ELSEWHERE: Readonly<Record<string, string | null>> =
 };
 
 const SHORTCUT_SOURCE_ROOTS = ['packages/', 'apps/kira-space/frontend/src/'];
+const RUST_SHORTCUTS_PATH = 'apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs';
 const SHORTCUT_GO_MENUS = ['internal/shell/menu.go', 'apps/kira-space/internal/appshell/menu.go'];
 const REGISTRY_ID = /['"]([a-z]+\.[A-Za-z]+)['"]/g;
 
@@ -610,6 +612,31 @@ export function shortcutDisplayHits(
     hits.push(...unmappedBindingHits(path, src, scopes, shown, noControl, elsewhere[path]));
   }
   return hits;
+}
+
+const RUST_DISPLAY =
+  /(?:\b(?:chord|hint)\(\s*(?:[\w:]+\s*,\s*)?|\.chorded\(\s*|\bSome\(\s*)(?:\w+::)*ShortcutId::(\w+)/g;
+
+/** N19 over the GPUI app: a tooltip or button (`chord`), a menu entry (`chorded`, `Some(id)`, the
+ * app menu's `chord(message, id)`) or a text (`hint`). `variants` maps a `ShortcutId` variant to
+ * its id. Test modules show nothing. */
+export function rustShortcutDisplayHits(
+  variants: ReadonlyMap<string, string>,
+  sources: ReadonlyMap<string, string>,
+  noControl: Readonly<Record<string, string>> = SHORTCUT_NO_CONTROL,
+): Hit[] {
+  const shown = new Set<string>();
+  for (const src of sources.values()) {
+    const shipped = src.split(/#\[cfg\(test\)\]\s*mod\s/)[0] ?? '';
+    for (const m of shipped.matchAll(RUST_DISPLAY)) shown.add(variants.get(m[1] ?? '') ?? '');
+  }
+  return [...variants.values()]
+    .filter((id) => !shown.has(id) && !(id in noControl))
+    .map((id) => ({
+      rule: 'N19' as const,
+      path: RUST_SHORTCUTS_PATH,
+      message: `shortcut '${id}' has no display site in the GPUI app (chord, hint, chorded or a menu entry); add one or a SHORTCUT_NO_CONTROL reason`,
+    }));
 }
 
 export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
@@ -708,7 +735,23 @@ function shortcutHits(allPaths: readonly string[]): Hit[] {
     ...tsPaths,
     ...SHORTCUT_GO_MENUS.filter((p) => existsSync(join(REPO_ROOT, p))),
   ]);
-  return shortcutDisplayHits(scopes, sources);
+  return [...shortcutDisplayHits(scopes, sources), ...rustShortcutHits()];
+}
+
+function rustShortcutHits(): Hit[] {
+  const table = readFileSync(join(REPO_ROOT, RUST_SHORTCUTS_PATH), 'utf8');
+  const variants = new Map(
+    [...table.matchAll(/Self::(\w+) => "([\w.]+)"/g)].map((m) => [m[1] ?? '', m[2] ?? '']),
+  );
+  // The test host and the generated table itself show nothing to the user.
+  const paths = walk('apps/kira-space-gpui/crates').filter(
+    (p) =>
+      p.endsWith('.rs') &&
+      p !== RUST_SHORTCUTS_PATH &&
+      !p.includes('/kira-testhost/') &&
+      !/(?:\/tests\/|tests\.rs$)/.test(p),
+  );
+  return rustShortcutDisplayHits(variants, readAll(paths));
 }
 
 function fileHits(path: string, dirs: Set<string>): Hit[] {
