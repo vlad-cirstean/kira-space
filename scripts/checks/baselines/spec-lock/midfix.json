@@ -95,6 +95,42 @@
       "old": null,
       "new": "466deec4ac7ad24ffd96b39de65f6eb4a717d7c2",
       "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-edit.spec.ts",
+      "old": "99d16093b6558600fb031c2329eae2f9715348af",
+      "new": "c1327f822af8c3ebf6469f44649ea85d1d2645e1",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "0968ad67f07ee9977ee962a1d1c4aeca61771315",
+      "new": "857d16bb24b107f2b71a5dd9f2905494fe050900",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "abbc97cc69662ef60200c2aa81a1b2d67e8e5666",
+      "new": "d3c982139d213f87b9bba533fe7944e1e5def218",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts",
+      "old": "567fd110a741170dcaa8266b84f73b563ef662f3",
+      "new": "70ffb1b45dd9f36e00d808b53afd51c72b9ebcb2",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "c8c6113c595ab29cca190ac628a774cff79028e2",
+      "new": "570314b0c8754449aefb298c862fef5aa4f84fbb",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/writes.ts",
+      "old": "466deec4ac7ad24ffd96b39de65f6eb4a717d7c2",
+      "new": "fd20c17344fe92ac23da592814154caac5110f88",
+      "reason": "shared sent-ops reader and one refresh case table, keeping test duplication at the baseline"
     }
   ]
 }

@@ -5,7 +5,7 @@ import { contract } from '../support/contract';
 import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
-import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-KV-012, UI half: Save must send the opened ETag as the guard, then $aclReset only after the
 // user confirms the warning.
@@ -109,12 +109,7 @@ test('an object whose ACL cannot be read asks before the save resets it', async 
   await page.click('[data-testid="keyvalue-object-edit-save"]');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(page.locator('[data-testid="keyvalue-object-edit-pending"]')).toHaveCount(0);
-  const sent = await sentMutates(stream);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([
-    GUARDED_OPS,
-    GUARDED_OPS,
-    CONFIRMED_OPS,
-  ]);
+  expect(await sentOps(stream)).toEqual([GUARDED_OPS, GUARDED_OPS, CONFIRMED_OPS]);
 });
 
 test('an object replaced after it was opened refuses the save and keeps the edit', async ({

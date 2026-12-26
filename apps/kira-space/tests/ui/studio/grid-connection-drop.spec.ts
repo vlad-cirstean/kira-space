@@ -151,38 +151,33 @@ test('a connect that answers with an error keeps the page and its strip', async 
   expect(await reads()).toBe(1);
 });
 
-test('Refresh while disconnected connects once, then reads once', async ({ relaunch }) => {
-  const { page, reads, connects } = await openGrid(relaunch);
-  await disconnect(page);
-  const connected = connects();
-
-  await page.click('[data-testid="toolbar-refresh"]');
-  await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
-  await expect.poll(reads).toBe(2);
-  await settle(page, 'no second read or connect may follow', 300);
-  expect(await reads()).toBe(2);
-  expect(connects()).toBe(connected + 1);
-});
-
 // F5 is the window's own key on GPUI and a native menu accelerator on the web.
-async function refreshShortcut(page: UiPage): Promise<void> {
-  if (process.env.KIRA_UI_DRIVER === 'gpui') await page.keyboard.press('F5');
-  else await emitWailsEvent(page, IPC.viewRefresh, undefined);
+const REFRESH_BY: [string, (page: UiPage) => Promise<void>][] = [
+  ['Refresh', (page) => page.click('[data-testid="toolbar-refresh"]')],
+  [
+    'F5',
+    async (page) => {
+      await gridCell(page, 0, 'name').click();
+      if (process.env.KIRA_UI_DRIVER === 'gpui') await page.keyboard.press('F5');
+      else await emitWailsEvent(page, IPC.viewRefresh, undefined);
+    },
+  ],
+];
+
+for (const [name, refresh] of REFRESH_BY) {
+  test(`${name} while disconnected connects once, then reads once`, async ({ relaunch }) => {
+    const { page, reads, connects } = await openGrid(relaunch);
+    await disconnect(page);
+    const connected = connects();
+
+    await refresh(page);
+    await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
+    await expect.poll(reads).toBe(2);
+    await settle(page, 'no second read or connect may follow', 300);
+    expect(await reads()).toBe(2);
+    expect(connects()).toBe(connected + 1);
+  });
 }
-
-test('F5 while disconnected connects once, then reads once', async ({ relaunch }) => {
-  const { page, reads, connects } = await openGrid(relaunch);
-  await disconnect(page);
-  const connected = connects();
-  await gridCell(page, 0, 'name').click();
-
-  await refreshShortcut(page);
-  await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
-  await expect.poll(reads).toBe(2);
-  await settle(page, 'no second read or connect may follow', 300);
-  expect(await reads()).toBe(2);
-  expect(connects()).toBe(connected + 1);
-});
 
 test('the first read of a restored tab survives its own reconnect', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({

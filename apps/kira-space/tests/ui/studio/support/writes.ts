@@ -19,3 +19,9 @@ export const invalidateSnapshot = (connectionId: string, path: string): PortSnap
 export const sentMutates = async (stream: {
   ops(): Promise<SeenPortRequest[]>;
 }): Promise<SeenPortRequest[]> => (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
+
+/** The row ops of each mutate sent, in order. */
+export const sentOps = async (stream: {
+  ops(): Promise<SeenPortRequest[]>;
+}): Promise<unknown[][]> =>
+  (await sentMutates(stream)).map((o) => (o.payload as { ops: unknown[] }).ops);

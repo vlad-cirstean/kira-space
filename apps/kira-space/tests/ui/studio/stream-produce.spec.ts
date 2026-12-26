@@ -10,7 +10,7 @@ import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectFirst } from './support/connect';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
-import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-STR-011, UI half. The composer needs a non-empty body; empty and absent bodies are engine-only.
 
@@ -85,8 +85,7 @@ test('composing a message with repeated headers sends the contract insert', asyn
   await page.click('[data-testid="stream-add-message-submit"]');
   await expect(page.locator('[data-testid="stream-add-message-panel"]')).toHaveCount(0);
 
-  const sent = await sentMutates(stream);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([SEND, SEND_NO_KEY]);
+  expect(await sentOps(stream)).toEqual([SEND, SEND_NO_KEY]);
 });
 
 test('a malformed headers object is refused with the engine text and nothing is sent twice', async ({

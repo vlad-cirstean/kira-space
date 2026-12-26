@@ -16,7 +16,7 @@ import {
 } from './support/mongoFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
-import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-DOC-010, UI half: the editor loads BSON shell text, sends the ops, refuses an edited _id.
 
@@ -132,9 +132,7 @@ test('editing a rich document sends the contract ops with the loaded body as the
   await expectEditorText(page, edited);
   await page.click('[data-testid="document-edit-save"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = await sentMutates(stream);
-  expect(sent).toHaveLength(1);
-  expect((sent[0].payload as { ops: unknown[] }).ops).toEqual(SAVE_OPS);
+  expect(await sentOps(stream)).toEqual([SAVE_OPS]);
 });
 
 test('a document changed on the server asks before it is overwritten', async ({ relaunch }) => {
@@ -166,12 +164,7 @@ test('a document changed on the server asks before it is overwritten', async ({ 
   await page.click('[data-testid="document-edit-save"]');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = await sentMutates(stream);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([
-    GUARDED_OPS,
-    GUARDED_OPS,
-    OVERWRITE_OPS,
-  ]);
+  expect(await sentOps(stream)).toEqual([GUARDED_OPS, GUARDED_OPS, OVERWRITE_OPS]);
 });
 
 test('an edited _id is refused with the engine message and the editor stays open', async ({

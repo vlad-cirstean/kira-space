@@ -7,7 +7,7 @@ import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
-import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-KV-010, UI half of TestRedisEditKeepsTTLAndNeverResurrects: the popover sends the same ops and
 // shows the engine's messages.
@@ -77,8 +77,7 @@ test('editing a string sends the contract ops and reloads the key', async ({ rel
   await page.fill('[data-testid="keyvalue-edit-input"]', UI_VALUE);
   await page.click('[data-testid="keyvalue-edit-save"]');
   await expect(page.locator('[data-testid="keyvalue-edit-popover"]')).toHaveCount(0);
-  const sent = await sentMutates(stream);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([UI_OPS]);
+  expect(await sentOps(stream)).toEqual([UI_OPS]);
   await expect(page.locator('[data-testid="keyvalue-row"]').first()).toContainText('ünï');
 });
 
