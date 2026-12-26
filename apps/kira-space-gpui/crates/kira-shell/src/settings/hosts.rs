@@ -393,9 +393,13 @@ impl Render for HostsPane {
         view = view.children(error_alert("hosts-pane-error", failure));
         view = view.child(row(Space::S0).child(add));
         if loaded && hosts.is_empty() {
-            view = view.child(mark(
+            let empty = empty_state(t(cx, space::SETTINGS_HOSTS_EMPTY, &[]))
+                .icon("vm")
+                .fill(true);
+            // Centred in the height the pane has left, as the web's.
+            view = view.flex_1().child(mark(
                 "hosts-empty",
-                div().child(empty_state(t(cx, space::SETTINGS_HOSTS_EMPTY, &[])).icon("vm")),
+                kira_ui::column(Space::S0).flex_1().child(empty),
             ));
         } else if loaded {
             let titles = [

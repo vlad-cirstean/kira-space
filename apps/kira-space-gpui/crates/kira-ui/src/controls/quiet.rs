@@ -62,6 +62,11 @@ pub fn muted_xs_of(body: impl IntoElement) -> Div {
     muted_of(body).text_scale(TextSize::Xs)
 }
 
+/// Muted words one step smaller around an element that draws them, such as a row of pieces.
+pub fn muted_sm_of(body: impl IntoElement) -> Div {
+    muted_of(body).text_scale(TextSize::Sm)
+}
+
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)
@@ -88,6 +93,11 @@ pub fn muted_of(body: impl IntoElement) -> Div {
 /// Medium weight around an element that draws its own words.
 pub fn medium_of(body: impl IntoElement) -> Div {
     div().medium().child(body)
+}
+
+/// The UI font around a control inside a data cell.
+pub fn ui_of(body: impl IntoElement) -> Div {
+    div().font_ui().child(body)
 }
 
 /// Italic words in a status tone: a remark about what follows.

@@ -12,12 +12,12 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::{TermMode, point_to_viewport, viewport_to_point};
 use alacritty_terminal::vte::ansi::CursorShape;
 use gpui::{
-    App, AppContext as _, Bounds, ClipboardItem, Context, Entity, FocusHandle, FontStyle,
-    FontWeight, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, Modifiers,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, NoAction, ParentElement as _,
-    Pixels, Point, Render, Rgba, ScrollEvent, SharedString, StatefulInteractiveElement as _,
-    StrikethroughStyle, Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window,
-    canvas, div, fill, font, point, px, size,
+    App, AppContext as _, BorderStyle, Bounds, ClipboardItem, Context, Entity, FocusHandle,
+    FontStyle, FontWeight, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
+    Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, NoAction,
+    ParentElement as _, Pixels, Point, Render, Rgba, ScrollEvent, SharedString,
+    StatefulInteractiveElement as _, StrikethroughStyle, Styled as _, Subscription, TextAlign,
+    TextRun, UnderlineStyle, Window, canvas, div, fill, font, outline, point, px, size,
 };
 use gpui_component::input::{Copy, Paste};
 use kira_core::settings::SettingsStore;
@@ -1119,7 +1119,7 @@ impl Pen<'_> {
         self.text(text, style, at, None);
     }
 
-    fn frame(&mut self, frame: &Frame, origin: Point<Pixels>, theme: &Theme) {
+    fn frame(&mut self, frame: &Frame, origin: Point<Pixels>, theme: &Theme, focused: bool) {
         let (cw, ch) = self.metrics.cell;
         let at = |column: usize, row: usize| origin + point(cw * column as f32, ch * row as f32);
         let cells = |columns: usize| size(cw * columns as f32, ch);
@@ -1147,17 +1147,22 @@ impl Pen<'_> {
                 start = end;
             }
             let cursor = frame.cursor.filter(|&(_, r)| r == y).map(|(c, _)| c);
+            // A block with the keyboard, its outline without it, as xterm draws it.
             if let Some(x) = cursor.filter(|&x| x < row.len()) {
                 let width = if row[x].wide { 2 } else { 1 };
-                self.window
-                    .paint_quad(fill(Bounds::new(at(x, y), cells(width)), theme.foreground));
+                let area = Bounds::new(at(x, y), cells(width));
+                self.window.paint_quad(if focused {
+                    fill(area, theme.foreground)
+                } else {
+                    outline(area, theme.foreground, BorderStyle::Solid)
+                });
             }
 
             // Then text: plain ASCII of one style as one run, everything else cell by cell, so a
             // fallback glyph of another width cannot shift the cells after it.
             let style_of = |x: usize, c: &Cell| {
                 let mut style = c.style;
-                if cursor == Some(x) {
+                if focused && cursor == Some(x) {
                     style.color = theme.background;
                 }
                 style
@@ -1225,13 +1230,14 @@ impl Render for TerminalView {
                     view: input,
                     cursor,
                 };
+                let focused = focus.is_focused(window) && window.is_window_active();
                 window.handle_input(&focus, handler, cx);
                 let mut pen = Pen {
                     metrics,
                     window,
                     cx,
                 };
-                pen.frame(&frame, origin, &theme);
+                pen.frame(&frame, origin, &theme, focused);
                 if let (Some(marked), Some(cursor)) = (marked, cursor) {
                     pen.marked(marked, cursor.origin, &theme);
                 }

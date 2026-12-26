@@ -62,11 +62,11 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             if !kind.pinned() && selection.is_multi(WORKBENCH_TAB_SCOPE, &tab.id) {
                 item.selected = Some(t(cx, workbench::TAB_STRIP_SELECTED_STATUS, &[]).into());
             }
-            item = item
-                .dirty(kind.is_dirty_tab(tab, cx))
-                .pinned(kind.pinned())
-                .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue))
-                .tint(kind.rail_colour(tab, cx).and_then(tint));
+            item = item.dirty(kind.is_dirty_tab(tab, cx)).pinned(kind.pinned());
+            // A pinned tab carries no connection colour.
+            if let Some(colour) = kind.rail_colour(tab, cx).filter(|_| !kind.pinned()) {
+                item = item.rail(hue(&colour)).tint(tint(colour));
+            }
             item = match kind.icon(tab, cx) {
                 TabIcon::Named(name) => item.icon(name),
                 TabIcon::File(path) => item.file_icon(path),

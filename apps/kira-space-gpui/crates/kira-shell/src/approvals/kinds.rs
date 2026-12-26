@@ -9,6 +9,7 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::subtle;
 use kira_ui::controls::tint;
 use kira_ui::controls::{Press, pressable};
 use kira_ui::grow;
@@ -1952,7 +1953,7 @@ impl KeptRow {
             .icon(icon)
             .name(label.clone())
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::IconSm)
+            .size(ButtonSize::KiraIcon)
             .tooltip(tooltip_card(label))
             .on_press(move |window, cx| {
                 me.update(cx, |this, cx| press(this, window, cx)).ok();
@@ -1976,7 +1977,10 @@ impl KeptRow {
         if self.u.secret {
             row = row.child(match &self.revealed {
                 Some(value) => data("kept-value-revealed", value.clone()),
-                None => data("kept-value-secret", "••••••••".into()),
+                None => mark(
+                    "kept-value-secret",
+                    data_of(subtle("••••••••")).flex_1().truncate(),
+                ),
             });
             if self.revealed.is_some() {
                 row = row.child(copy(self, cx));
@@ -2059,7 +2063,7 @@ impl Render for KeptRow {
                 studio::KEPT_KIND_PLAIN_LABEL,
             )
         };
-        let mut line = row(Space::S2)
+        let mut line = row(Space::S3)
             .min_w_0()
             .child(mark("kept-name", name))
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
@@ -2206,6 +2210,7 @@ impl Render for KeptPanel {
             .label(t(cx, studio::KEPT_MANAGE_LABEL, &[]))
             .variant(ButtonVariant::Link)
             .size(ButtonSize::Inline)
+            .small_text()
             .on_press(manage_kept);
         let head = div()
             .flex()
