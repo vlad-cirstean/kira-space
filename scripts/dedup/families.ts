@@ -334,7 +334,7 @@ export const FAMILIES: readonly Family[] = [
       body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
       // The owner, then sites other work in progress holds.
       notIn:
-        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/panel\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
     },
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
   },
@@ -364,6 +364,16 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
     },
     lib: { rs: /\bheap::release_(?:now|freed)\(/ },
+  },
+  {
+    id: 'gpui-config-error',
+    // Which problem a form field or tab shows is `config_pane`'s.
+    rs: {
+      body: /\b(?:config_draft|config_form)::covers\(|\bcovers\(&\w+\.path\b/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$)/,
+    },
+    lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
   },
   {
     id: 'gpui-submit-chord',

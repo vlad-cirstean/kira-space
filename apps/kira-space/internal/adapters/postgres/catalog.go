@@ -227,6 +227,8 @@ type RelationInfo struct {
 	OID         string
 	Comment     *string
 	RowEstimate *int64
+	// Kind is the node kind the tree lists the relation as.
+	Kind string
 }
 
 // getRelationInfo is Describe's OID lookup, also fetching comment and row estimate.
@@ -234,15 +236,17 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	var info RelationInfo
 	found := false
 	err := exec(ctx, `SELECT c.oid::text AS oid, obj_description(c.oid, 'pg_class') AS comment,
-	        c.reltuples::bigint AS row_estimate
+	        c.reltuples::bigint AS row_estimate, c.relkind
 	 FROM pg_class c
 	 JOIN pg_namespace n ON n.oid = c.relnamespace
 	 WHERE n.nspname = $1 AND c.relname = $2`, []any{schema, table}, func(rows pgx.Rows) error {
 		found = true
 		var rowEstimate *int64
-		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate); err != nil {
+		var relkind string
+		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate, &relkind); err != nil {
 			return err
 		}
+		info.Kind = relkindToNodeKind[relkind]
 		// Postgres uses -1 for "never analysed" — surface nil, never the raw -1.
 		if rowEstimate != nil && *rowEstimate >= 0 {
 			info.RowEstimate = rowEstimate
@@ -252,7 +256,7 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	if err != nil {
 		return RelationInfo{}, err
 	}
-	if !found {
+	if !found || info.Kind == "" {
 		return RelationInfo{}, adapters.New(adapters.CodeNotFound, "relation \""+schema+"\".\""+table+"\" not found", nil)
 	}
 	return info, nil

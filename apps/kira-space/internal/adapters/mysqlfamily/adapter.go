@@ -191,7 +191,8 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "table
 
 // Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
+	// Object segment stays kind-unconstrained: the reported Kind is the catalog's,
+	// never the path's.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -232,13 +233,22 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 
 	var tableRows *int64
 	var comment *string
-	err = exec(ctx, `SELECT TABLE_ROWS AS table_rows, TABLE_COMMENT AS comment
+	var kind string
+	err = exec(ctx, `SELECT TABLE_TYPE AS table_type, TABLE_ROWS AS table_rows, TABLE_COMMENT AS comment
 	 FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
 		[]any{databaseSegment.Name, objectSegment.Name}, func(rows *sql.Rows) error {
-			return rows.Scan(&tableRows, &comment)
+			var tableType string
+			if err := rows.Scan(&tableType, &tableRows, &comment); err != nil {
+				return err
+			}
+			kind = nodeKindFor(tableType)
+			return nil
 		})
 	if err != nil {
 		return model.ObjectMeta{}, err
+	}
+	if kind == "" {
+		return model.ObjectMeta{}, adapters.New(adapters.CodeNotFound, "relation \""+databaseSegment.Name+"\".\""+objectSegment.Name+"\" not found", nil)
 	}
 	var rowEstimate *int
 	if tableRows != nil {
@@ -250,7 +260,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 
 	return model.ObjectMeta{
-		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+		Path: model.EncodePath(path.Segments), Kind: kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: columns,
 		PrimaryKey: primaryKey, ForeignKeys: foreignKeys, ReferencedBy: referencedBy,
 		Indexes: indexes, RowEstimate: rowEstimate, Comment: comment,
