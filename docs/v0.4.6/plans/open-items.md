@@ -77,6 +77,7 @@ Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit,
 updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
 `Persisted` and ends the backend. It runs no `FlushBarriers`, so a tab (1000 ms) or mode (150 ms) save still in its
 quiet moment is lost there too.
+Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 
