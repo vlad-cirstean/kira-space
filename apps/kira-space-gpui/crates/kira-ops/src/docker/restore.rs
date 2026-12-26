@@ -1,6 +1,5 @@
 //! The containers a restart stopped: the panel's banner and the dialog that starts them again.
 
-use gpui_component::v_flex;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
@@ -14,11 +13,10 @@ use kira_i18n::messages::catalog::{common, docker};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
-use kira_ui::controls::sized;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::controls::{muted, sized};
+use kira_ui::mark::mark;
 use kira_ui::style::TextSize;
-use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::docker::{RestoreArgs, RestoreDismissArgs, RestoreState};
 
@@ -49,9 +47,7 @@ pub(super) fn restore_banner(
         &[("count", count(offer.items.len()))],
     );
     let starting = offer.items.iter().filter(|i| i.status == "waiting").count();
-    let mut lines = v_flex()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(words));
+    let mut lines = muted(words).flex().flex_col();
     if starting > 0 {
         let words = t(
             cx,

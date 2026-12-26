@@ -7,8 +7,8 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
-use kira_ui::layout::data_line;
 use kira_ui::layout::{column, row};
+use kira_ui::layout::{data_column, data_line};
 use kira_ui::layout::{grow, spacer};
 use kira_ui::panel::detail_header;
 use kira_ui::scale::DETAIL_COLUMN_MIN;
@@ -28,12 +28,12 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, DATA_FONT, KeyValueColumns, KeyValueDensity, Tone, action_button,
-    badge, empty_state, key_value_list, status_dot,
+    BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
+    empty_state, key_value_list, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::tokens::colours;
 use kira_wire::docker::ContainerDetail;
 
@@ -167,8 +167,6 @@ impl ContainerView {
             .flex_wrap()
             .gap_x(Space::S5.px())
             .gap_y(Space::S2.px())
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_SUBTLE.hsla())
             .child(mark(
                 "docker-detail-image",
                 clipped(c.image.clone()).flex_none().max_w(px(TITLE_MAX_W)),
@@ -412,7 +410,7 @@ impl ContainerView {
                 .collect();
             body = body.child(section(
                 t(cx, common::FIELD_ENVIRONMENT_LABEL, &[]),
-                v_flex().font_family(DATA_FONT).children(rows),
+                data_column(Space::S0).children(rows),
             ));
         }
         if !detail.labels.is_empty() {
