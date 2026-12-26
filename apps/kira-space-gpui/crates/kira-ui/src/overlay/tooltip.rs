@@ -8,6 +8,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, AnyView, App, AppContext as _, Bounds, Context, Div, ElementId,
     FocusHandle, FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton,
@@ -386,22 +387,25 @@ impl RenderOnce for TooltipCard {
                 .items_center()
                 .gap(px(lengths::S_3))
                 .text_scale(TextSize::Md)
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .min_w_0()
-                        .child(mark("tooltip-text", div().child(text(self.text.clone()))))
-                        .children(self.details.map(|details| {
-                            mark(
-                                "tooltip-details",
-                                div()
-                                    .text_scale(TextSize::Sm)
-                                    .text_color(colours::FG_MUTED.hsla())
-                                    .child(text(details)),
-                            )
-                        })),
-                )
+                // A card of a chord alone has no words, so no gap before the chord.
+                .when(!self.text.is_empty() || self.details.is_some(), |el| {
+                    el.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w_0()
+                            .child(mark("tooltip-text", div().child(text(self.text.clone()))))
+                            .children(self.details.map(|details| {
+                                mark(
+                                    "tooltip-details",
+                                    div()
+                                        .text_scale(TextSize::Sm)
+                                        .text_color(colours::FG_MUTED.hsla())
+                                        .child(text(details)),
+                                )
+                            })),
+                    )
+                })
                 .children(self.shortcut.map(shortcut_mark))
         };
         let body = body

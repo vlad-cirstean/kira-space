@@ -6662,6 +6662,12 @@
       "label": "Output schema"
     },
     "var": {
+      "app": {
+        "description": "The Kira app that closed."
+      },
+      "attempt": {
+        "description": "The number of this restart, starting at 1."
+      },
       "autostash": {
         "description": "True when git rebase runs with --autostash."
       },
@@ -6671,11 +6677,17 @@
       "branch": {
         "description": "The branch name."
       },
+      "caps": {
+        "description": "The time cap of each command-line tool."
+      },
       "cause": {
         "description": "The reason the notice appears."
       },
       "changeRequestURL": {
         "description": "The pull or merge request link of the branch. Empty when it has none."
+      },
+      "conflicts": {
+        "description": "The conflicted files. Empty when there are none."
       },
       "context": {
         "description": "Extra lines added after the prompt, one per entry."
@@ -6683,14 +6695,32 @@
       "default": {
         "description": "The value used when the argument is left out."
       },
+      "doneWhen": {
+        "description": "The lines of the picked playbook that say when the step is done."
+      },
+      "draft": {
+        "description": "The path of the step’s handover draft."
+      },
       "extra": {
         "description": "A line added after the prompt, such as a failure notice."
       },
       "finish": {
         "description": "The variables of the finish instruction."
       },
+      "folder": {
+        "description": "The task folder."
+      },
       "from": {
         "description": "The name of the step that failed."
+      },
+      "goal": {
+        "description": "The goal of the step. Empty when it has none."
+      },
+      "grammar": {
+        "description": "The commands the tool accepts."
+      },
+      "handover": {
+        "description": "The handover draft text. Empty when there is none."
       },
       "implicit": {
         "description": "True when the step declares no results beyond done and failed."
@@ -6700,6 +6730,9 @@
       },
       "jiraURL": {
         "description": "The Jira link. Empty when the task has none."
+      },
+      "kind": {
+        "description": "Set for a review task or a parked task, which have their own note. Empty otherwise."
       },
       "max": {
         "description": "The upper bound of the argument."
@@ -6728,11 +6761,29 @@
       "onto": {
         "description": "The branch or ref the rebase goes onto."
       },
+      "operation": {
+        "description": "The Git operation in progress in the worktree. Empty when there is none."
+      },
+      "orchestrator": {
+        "description": "True when the session is the task’s orchestrator."
+      },
       "outcome": {
         "description": "How the last rebase ended, as a short phrase."
       },
+      "owner": {
+        "description": "The author of a review task."
+      },
+      "phase": {
+        "description": "The part of the picked playbook for this step."
+      },
       "plain": {
         "description": "True when the run ends with finish_step, because it has no Kira Space grant."
+      },
+      "playbook": {
+        "description": "The playbook of the task. Empty when it has none."
+      },
+      "playbooks": {
+        "description": "The playbooks folder."
       },
       "push": {
         "description": "True when the rebase pushes the rebased branches."
@@ -6767,6 +6818,9 @@
       "stack": {
         "description": "The branches to rebase, root first, each with its worktree and parent."
       },
+      "step": {
+        "description": "The name of the step."
+      },
       "stepCount": {
         "description": "The number of steps in the workflow."
       },
@@ -6779,14 +6833,29 @@
       "stepPrompt": {
         "description": "The step’s own prompt with placeholders filled in."
       },
+      "steps": {
+        "description": "The step list as text. Empty when there is none."
+      },
       "text": {
         "description": "The text to remember. Empty when none was given."
+      },
+      "timeline": {
+        "description": "The task’s recent history."
       },
       "title": {
         "description": "The task title."
       },
+      "tried": {
+        "description": "Earlier requests for this branch. Empty when there are none."
+      },
+      "undecided": {
+        "description": "The finished steps that have no decision yet."
+      },
       "worktree": {
         "description": "The worktree path."
+      },
+      "worktrees": {
+        "description": "The task’s worktree folder. Empty for a task on a Docker host."
       }
     },
     "vars": {
