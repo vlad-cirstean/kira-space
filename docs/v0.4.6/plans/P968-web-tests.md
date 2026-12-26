@@ -78,19 +78,19 @@ until removal: the rich toolbar goes with the web UI.
 | `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | port | every commit cell shows a pointer cursor |
 | `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | port | second chunk at the same lane count keeps header column widths |
 | `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | port | kept graph and detail pane keep scroll, selection and expansion until the workspace closes |
-| `repo-graph-lines.spec.ts`:132 | first-ever mount: lane lines paint, and survive a row click and a scroll | port (middle) | lane lines paint on first mount and survive row click and scroll (pixels) |
-| `repo-graph-lines.spec.ts`:155 | restored tab with a persisted graph width below the column minimum still paints lanes | port (middle) | restored tab with graph width below the column minimum still paints lanes |
+| `repo-graph-lines.spec.ts`:132 | first-ever mount: lane lines paint, and survive a row click and a scroll | ported | the same test runs on GPUI (lane pixels) |
+| `repo-graph-lines.spec.ts`:155 | restored tab with a persisted graph width below the column minimum still paints lanes | ported | the same test runs on GPUI (lane pixels) |
 | `repo-graph-paging.spec.ts`:240 | outer-lane commits keep their node across scroll, click and Load more | rust | kira-git-state `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it`; `graph/lanes_tests.rs` `a_branch_out_edge_that_converges_keeps_its_run_lane` |
 | `repo-graph-paging.spec.ts`:261 | a merge's second-parent line keeps its own lane, before and after Load more | rust | kira-git-state `graph/lanes_tests.rs` `a_merge_in_converges_in_one_pass_and_across_pages` |
-| `repo-graph-paging.spec.ts`:328 | columns resized wide never push the graph out of view | port (middle) | columns resized wide never push the graph out of view |
-| `repo-graph-paging.spec.ts`:363 | a resized graph column keeps every node after Load more | port (middle) | resized graph column keeps every node after Load more |
-| `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | port (middle) | rows never draw without their lanes while chunks stream in |
+| `repo-graph-paging.spec.ts`:328 | columns resized wide never push the graph out of view | ported | the same test runs on GPUI (graph marks) |
+| `repo-graph-paging.spec.ts`:363 | a resized graph column keeps every node after Load more | ported | the same test runs on GPUI (graph marks) |
+| `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | ported | the same test runs on GPUI (drawn cells after each chunk) |
 | `repo-workspace.spec.ts`:880 | the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) | ported | the same test runs on GPUI (letter spacing: GPUI text has none to set) |
-| `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | port (middle) | line handle: grey idle divider, grey hover, grey drag |
-| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | port (middle) | diff editor divider hover is grey |
-| `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | port (middle) | grid column handle: grey hover, grey drag |
-| `selection-colour.spec.ts`:54 | text selection is the grey --kira-select-text | port (middle) | text selection uses grey `--kira-select-text` |
-| `selection-colour.spec.ts`:188 | a keyboard-focused checked switch rings 2px outside its edge | port (middle) | keyboard-focused checked switch rings 2px outside its edge |
+| `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | ported | the same test runs on GPUI |
+| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | browser | No Monaco and no draggable diff divider in GPUI (side-by-side diff has a fixed split, unlike the web sash), so there is no hover border. |
+| `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | ported | the same test runs on GPUI; found the column handle drew no hover or drag line, fixed |
+| `selection-colour.spec.ts`:54 | text selection is the grey --kira-select-text | ported | `selection-colour.spec.ts` — selected field text is drawn on the grey --kira-select-text @desktop |
+| `selection-colour.spec.ts`:188 | a keyboard-focused checked switch rings 2px outside its edge | ported | the same test runs on GPUI; found the ring lost on a checked switch, fixed |
 | `shortcut-hints.spec.ts`:181 | title bar buttons: tooltip on hover and on keyboard focus, aria-keyshortcuts | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › title bar buttons: tooltip on hover and on keyboard focus, aria-keyshortcuts (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:204 | studio: the new-connection button shows the module chord | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › studio: the new-connection button shows the module chord (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:209 | api: panel buttons, start screen and menus show New, Import and Environments | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › api: panel buttons, start screen and menus show New, Import and Environments (tag is for the Linux user-agent twin only) |
@@ -101,22 +101,22 @@ until removal: the rich toolbar goes with the web UI.
 | `shortcut-hints.spec.ts`:333 | dialog header X and commit buttons show Esc, Shift+Esc and the commit chord | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog header X and commit buttons show Esc, Shift+Esc and the commit chord (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:370 | dialog X: open focus shows no chord, Tab focus does | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog X: open focus shows no chord, Tab focus does (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:385 | dialog X: a dialog opened by mouse after an earlier Tab shows no tooltip, first Esc closes it | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog X: a dialog opened by mouse after an earlier Tab shows no tooltip, first Esc closes it (tag is for the Linux user-agent twin only) |
-| `shortcut-hints.spec.ts`:426 | git repo row menu: Open, Rename and Remove show their chords right-aligned | port (middle) | git repo row menu chords are right-aligned |
-| `shortcut-hints.spec.ts`:437 | studio project row menu shows right-aligned chords | port (middle) | studio project row menu chords are right-aligned |
+| `shortcut-hints.spec.ts`:426 | git repo row menu: Open, Rename and Remove show their chords right-aligned | ported | the same test runs on GPUI |
+| `shortcut-hints.spec.ts`:437 | studio project row menu shows right-aligned chords | ported | the same test runs on GPUI |
 | `studio/api-field-caret.spec.ts`:137 | ${kind.name}: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
 | `studio/api-field-caret.spec.ts`:149 | grpc-target and grpc-metadata-value: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
-| `studio/api-field-caret.spec.ts`:162 | multi-line cell keeps native Up/Down; one-line cell still steps rows | port (middle) | Up/Down moves the caret in a multi-line cell and steps rows in a one-line cell |
+| `studio/api-field-caret.spec.ts`:162 | multi-line cell keeps native Up/Down; one-line cell still steps rows | ported | the same test runs on GPUI |
 | `studio/api-ui-consistency.spec.ts`:156 | a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3) | ported | the same test runs on GPUI |
-| `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | port (middle) | resolved {{variable}} in the request body has its own colour |
-| `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | port (middle) | {{variable}} hover card is not clipped by the editor pane |
-| `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port (middle) | placeholder is muted and elapsed caption is secondary text, never disabled |
+| `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | ported | the same test runs on GPUI (tint behind the reference) |
+| `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | ported | the same test runs on GPUI (no z-index: a deferred layer) |
+| `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | ported | the same test runs on GPUI (placeholder pixels) |
 | `studio/approvals-exec-layout.spec.ts`:260 | the raw command toggle is not upper-cased by style | ported | the same test runs on GPUI |
-| `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | port (middle) | opened stored row lays out as a grid |
+| `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | covered | `studio/approvals-sections.spec.ts` — an opened stored row puts its field in the same column (GPUI has no `display` property). |
 | `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | ported | the same test runs on GPUI |
-| `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port (middle) | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
-| `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | port (middle) | both completion popups use the data font |
+| `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | browser | GPUI `write_to_clipboard` returns nothing and cannot fail, so there is no rejection to surface. |
+| `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | ported | the same test runs on GPUI |
 | `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port |
-| `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | port (middle) | selecting another cell keeps the editor state (no rebuild) |
+| `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | ported | the same test runs on GPUI (open find bar stays) |
 | `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port | Docker origin icons are codicons |
 | `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
 | `studio/control-sizing.spec.ts`:262 | the SQL filter input renders the reference 1px focus ring (P122) | ported | the same test runs on GPUI |
