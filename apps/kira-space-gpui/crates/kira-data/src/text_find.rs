@@ -4,12 +4,11 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_editor::{Editor, FindQuery};
+use kira_editor::{Editor, FindQuery, find_labels};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::common;
 use kira_ui::panel::{FindOption, FindOptions, find_bar};
 
-use crate::find::find_labels;
 use crate::view::say_with;
 
 pub(crate) struct TextFind {

@@ -23,6 +23,7 @@ use kira_ade_state::board::tags::{
 };
 use kira_core::clock::Clock;
 use kira_core::external;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::compact_duration;
@@ -30,7 +31,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, Press, RowMenu as _, action_button,
-    badge, clipped, inked, named_colour_chip, pressable,
+    badge, bounds_probe, clipped, inked, named_colour_chip, pressable,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
@@ -163,6 +164,8 @@ pub(super) struct LineInput<'a> {
     pub(super) repo: String,
     /// The repo's stored palette name.
     pub(super) repo_hue: String,
+    /// The hue of the task the row is listed under.
+    pub(super) hue: Option<Hue>,
     pub(super) request: Option<&'a ChangeRequest>,
     pub(super) depth: usize,
     pub(super) folded: bool,
@@ -256,9 +259,9 @@ impl BranchLine {
         };
         let says_base = line.tag.kind() == "waiting" && line.base.is_some();
         let status_note = if says_base || line.tag.kind() == "remoteAhead" {
-            String::new()
+            Vec::new()
         } else {
-            tag_tip(&line.tag, cx)
+            tag_note(&line.tag, cx)
         };
         line.tip = BranchTip::new(
             TipInput {
@@ -272,6 +275,7 @@ impl BranchLine {
                 status: tag_label(&line.tag, cx),
                 tone: line.tag.tone(),
                 status_note,
+                hue: input.hue,
                 merged: &line.merged,
                 deployed: &line.deployed,
                 title_of: input.title_of,
@@ -426,6 +430,25 @@ fn tag_label(tag: &Tag, cx: &App) -> String {
         Tag::BaseBehind => t(cx, s::ADE_BOARD_BRANCH_TAG_BASE_BEHIND_LABEL, &[]),
         Tag::Checking => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECKING_LOADING, &[]),
         Tag::Clean => t(cx, s::ADE_BOARD_BRANCH_TAG_CLEAN_LABEL, &[]),
+    }
+}
+
+/// The tag's sentence split at the branches it names, which the card shows as chips.
+fn tag_note(tag: &Tag, cx: &App) -> Vec<tip::Part> {
+    use kira_i18n::messages::catalog::space as s;
+    let branch = Arg::Text(tip::BRANCH_SLOT.to_string());
+    let base = Arg::Text(tip::BASE_SLOT.to_string());
+    match tag {
+        Tag::RebasePending { from, to } => {
+            let args = [("from", branch), ("to", base)];
+            let message = s::ADE_BOARD_BRANCH_TAG_REBASE_PENDING_NOTE_HINT;
+            tip::parts(&t(cx, message, &args), from, to)
+        }
+        Tag::BaseMissing { base: name } => {
+            let message = s::ADE_BOARD_BRANCH_TAG_BASE_MISSING_TOOLTIP;
+            tip::parts(&t(cx, message, &[("base", base)]), "", name)
+        }
+        _ => vec![(None, tag_tip(tag, cx))],
     }
 }
 
@@ -705,7 +728,9 @@ fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<
         .name(label.clone())
         .size(ButtonSize::KiraIcon)
         .disabled(*disabled)
-        .tooltip(tip::review_card(label, tip.clone()))
+        .tooltip(
+            tip::review_card(label, tip.clone()).shortcut(chord(ShortcutId::AdeReviewCode, cx)),
+        )
         .on_press(move |window, cx| {
             view.update(cx, |this, cx| this.open_review(&branch, window, cx));
         });
@@ -975,9 +1000,12 @@ pub(super) fn draw(
         .overflow_hidden()
         .child(repo_chip(row));
     // The row's card opens from the name and its marks only, clear of the actions at the end.
+    let facts_at = Rc::default();
     let tipped = kira_ui::row(Space::S3)
         .id(tip::part_id("facts", &row.id))
-        .delayed_tooltip(tip::builder(&row.tip))
+        .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&facts_at)))
+        .relative()
+        .child(bounds_probe(facts_at))
         .min_w_0()
         .children(marks(row, cx))
         .child(name_line(row, muted))
@@ -1010,11 +1038,14 @@ pub(super) fn draw(
         .child(slot("ade-branch-tag-slot", (!redundant).then_some(tag)));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();
     let second = chips.then(|| {
+        let at = Rc::default();
         mark(
             "ade-branch-line2",
             div()
                 .id(tip::part_id("line2", &row.id))
-                .delayed_tooltip(tip::builder(&row.tip))
+                .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&at)))
+                .relative()
+                .child(bounds_probe(at))
                 .flex()
                 .flex_row()
                 .justify_end()
@@ -1106,9 +1137,12 @@ pub(super) fn draw_panel(
         .children(more)
         .children(review_button(row, view, cx))
         .child(menu);
+    let facts_at = Rc::default();
     let facts = kira_ui::row(Space::S4)
         .id(tip::part_id("panel-facts", &row.id))
-        .delayed_tooltip(tip::builder(&row.tip))
+        .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&facts_at)))
+        .relative()
+        .child(bounds_probe(facts_at))
         .flex_1()
         .min_w_0()
         .flex_wrap()

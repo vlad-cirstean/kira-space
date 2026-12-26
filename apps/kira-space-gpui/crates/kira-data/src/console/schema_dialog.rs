@@ -176,7 +176,6 @@ impl SchemaDialog {
             ddl: self.editor.read(cx).text(cx).to_string(),
         };
         let connection_id = self.connection_id.clone();
-        let call = client::call(SCHEMA_SERVICE_SET, (args,), cx);
         // The answer is the new document: every reader takes it at once.
         let landed = move |saved: &Result<kira_wire::model::ConnectionDdl, CallError>,
                            cx: &mut App| {
@@ -189,7 +188,10 @@ impl SchemaDialog {
             window,
             cx,
             |view: &mut Self| &mut view.saving,
-            |cx| held(cx, call.wait(), landed),
+            |cx| {
+                let call = client::call(SCHEMA_SERVICE_SET, (args,), cx);
+                held(cx, call.wait(), landed)
+            },
             |_, view, window, cx| view.close(window, cx),
         );
     }

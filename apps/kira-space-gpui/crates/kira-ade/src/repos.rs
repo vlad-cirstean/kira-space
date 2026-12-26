@@ -5,7 +5,7 @@ use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::scale::{Dot, Space, Width};
+use kira_ui::scale::{Dot, HAIRLINE, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -14,7 +14,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
@@ -396,7 +396,7 @@ impl ReposPage {
             .label(label)
             .icon(icon_name)
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+            .size(ButtonSize::KiraLg)
             .pressed(self.tab == tab)
             .on_press({
                 let page = cx.weak_entity();
@@ -519,7 +519,7 @@ impl ReposPage {
         let files = self
             .nav_button(
                 "ade-repos-tab-files",
-                "files",
+                "file",
                 t(cx, space::REPO_SETTINGS_FILE_OTHER_FILES_LABEL, &[]),
                 Tab::Files,
                 cx,
@@ -527,11 +527,22 @@ impl ReposPage {
             .when(count > 0, |el| {
                 el.child(mark("ade-repos-files-count", muted(count.to_string())))
             });
-        let body = kira_ui::column(Space::S0)
-            .size_full()
-            .child(div().flex_1().min_h_0().child(self.repo_list(cx)))
+        let list = kira_ui::column(Space::S0)
+            .flex_1()
+            .min_h_0()
+            .pad_x(Space::S2)
+            .pad_y(Space::S3)
+            .child(div().flex_1().min_h_0().child(self.repo_list(cx)));
+        let pages = kira_ui::column(Space::S0)
+            .gap(px(HAIRLINE))
+            .pad_x(Space::S2)
+            .pad_y(Space::S3)
             .child(folders)
             .child(files);
+        let body = kira_ui::column(Space::S0)
+            .size_full()
+            .child(list)
+            .child(pages);
         div().wide(Width::W75).flex_none().child(
             panel(
                 "ade-repos-nav",
@@ -542,11 +553,15 @@ impl ReposPage {
         )
     }
 
-    fn kv(testid: &'static str, label: String, value: String) -> Div {
+    fn kv(testid: &'static str, label: String, value: impl IntoElement) -> Div {
         kira_ui::row(Space::S3)
             .items_start()
             .child(muted(label).wide(Width::W24).flex_none())
-            .child(mark(testid, data_text(value).min_w_0()).font_data())
+            .child(mark(testid, value))
+    }
+
+    fn data_value(value: String) -> impl IntoElement {
+        data_text(value).min_w_0().font_data()
     }
 
     fn identity(&self, repo: &Repo, color: &str, cx: &mut Context<Self>) -> impl IntoElement {
@@ -586,24 +601,30 @@ impl ReposPage {
         );
         mark(
             "repo-config",
-            column(Space::S3)
-                .child(text(t(cx, common::FIELD_COLOUR_LABEL, &[])))
-                .child(swatches)
-                .child(Self::kv(
-                    "repo-full",
-                    t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
-                    repo.name.clone(),
-                ))
-                .child(Self::kv(
-                    "repo-path",
-                    t(cx, common::PATH_LABEL, &[]),
-                    repo.path.clone(),
-                ))
-                .child(Self::kv(
-                    "repo-source",
-                    t(cx, common::FIELD_SOURCE_LABEL, &[]),
-                    source,
-                )),
+            column(Space::S6)
+                .child(
+                    column(Space::S3)
+                        .child(text(t(cx, common::FIELD_COLOUR_LABEL, &[])))
+                        .child(swatches),
+                )
+                .child(
+                    column(Space::S3)
+                        .child(Self::kv(
+                            "repo-full",
+                            t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
+                            Self::data_value(repo.name.clone()),
+                        ))
+                        .child(Self::kv(
+                            "repo-path",
+                            t(cx, common::PATH_LABEL, &[]),
+                            Self::data_value(repo.path.clone()),
+                        ))
+                        .child(Self::kv(
+                            "repo-source",
+                            t(cx, common::FIELD_SOURCE_LABEL, &[]),
+                            div().min_w_0().child(text(source)),
+                        )),
+                ),
         )
     }
 
@@ -695,9 +716,9 @@ impl ReposPage {
     }
 
     fn repo_body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let body = column(Space::S4);
+        let body = column(Space::S0);
         let Some(repo) = self.current(cx) else {
-            return body.child(muted(t(
+            return body.pad(Space::S5).child(muted(t(
                 cx,
                 space::ADE_REPOS_CONFIGURE_HINT_EMPTY_HINT,
                 &[],
@@ -713,12 +734,13 @@ impl ReposPage {
             file: String::new(),
         };
         let editor = self.editor_of(format!("repo:{}", repo.id), file, window, cx);
-        body.child(head).child(identity).children(editor)
+        let rest = column(Space::S6).pad(Space::S5).child(identity);
+        body.child(head).child(rest.children(editor))
     }
 
     fn files_body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let files = self.other_files(cx);
-        let mut body = column(Space::S3).child(muted(t(
+        let mut body = column(Space::S4).pad(Space::S5).child(muted(t(
             cx,
             space::REPO_SETTINGS_FILE_OTHER_FILES_HINT,
             &[],
@@ -783,7 +805,7 @@ impl ReposPage {
             .child(add);
         let note = (!self.note.is_empty())
             .then(|| mark("ade-repos-note", div().child(text(self.note.clone()))));
-        let body = column(Space::S2).child(head).children(note);
+        let body = column(Space::S4).pad(Space::S5).child(head).children(note);
         if folders.is_empty() {
             return body.child(muted(t(cx, space::ADE_REPOS_NO_FOLDERS_EMPTY, &[])));
         }
@@ -955,12 +977,12 @@ impl Render for ReposPage {
             self.scroll.scroll_to_bottom();
         }
         self.save_failed = failed;
-        let body = column(Space::S3)
+        // Flush: a repo's banded head spans the section, and each tab pads its own content.
+        let body = column(Space::S0)
             .id("ade-repos-scroll")
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .pad(Space::S4)
             .children(error)
             .child(mark(testid, content));
         let scroll = mark("ade-repos-scroll", body.thumbs_of(&self.scroll)).scroll(&self.scroll);

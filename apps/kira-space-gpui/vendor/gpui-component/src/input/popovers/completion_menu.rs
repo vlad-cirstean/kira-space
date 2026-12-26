@@ -129,20 +129,20 @@ impl RenderOnce for CompletionMenuItem {
         let item = self.item;
 
         let deprecated = item.deprecated.unwrap_or(false);
+        let look = cx.try_global::<CompletionLook>().copied();
+        let matched = look.map_or_else(
+            || HighlightStyle {
+                color: Some(cx.theme().blue),
+                ..Default::default()
+            },
+            |look| look.matched,
+        );
         let highlights = retained_highlight_ranges(
             &item.label,
             (self.highlight)(self.query.as_ref(), item.as_ref()),
         )
         .into_iter()
-        .map(|range| {
-            (
-                range,
-                HighlightStyle {
-                    color: Some(cx.theme().blue),
-                    ..Default::default()
-                },
-            )
-        })
+        .map(|range| (range, matched))
         .collect::<Vec<_>>();
 
         let (label, detail, selected) = (
@@ -150,7 +150,6 @@ impl RenderOnce for CompletionMenuItem {
             item.detail.clone().map(SharedString::from),
             self.selected,
         );
-        let look = cx.try_global::<CompletionLook>().copied();
         let row = MenuItemElement::new(self.ix)
             .aria_label(item.label.clone())
             .selected(self.selected)

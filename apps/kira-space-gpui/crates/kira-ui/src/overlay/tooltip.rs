@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    Anchor, AnyElement, AnyView, App, AppContext as _, Context, Div, ElementId, FocusHandle,
-    FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, Render, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled as _, Window, anchored, deferred, div, point, px,
+    Anchor, AnyElement, AnyView, App, AppContext as _, Bounds, Context, Div, ElementId,
+    FocusHandle, FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Pixels, Point, Render, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement, Styled as _, Window, anchored, deferred, div, point, px,
 };
 
 use crate::controls::Chord;
@@ -318,12 +318,19 @@ impl TooltipCard {
             .data("label", label.clone())
         };
         let title = (!self.text.is_empty()).then(|| {
-            mark(
+            let title = mark(
                 "tooltip-details-title",
                 div()
                     .font_weight(FontWeight::MEDIUM)
                     .child(text(self.text.clone())),
-            )
+            );
+            div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .gap(px(lengths::S_5))
+                .child(title)
+                .children(self.shortcut.clone().map(shortcut_mark))
         });
         let column = div()
             .flex()
@@ -350,6 +357,19 @@ impl TooltipCard {
     pub fn label(&self) -> SharedString {
         self.text.clone()
     }
+}
+
+fn shortcut_mark(chord: Chord) -> impl IntoElement {
+    let key = chord.key();
+    mark(
+        "tooltip-shortcut",
+        div()
+            .flex_none()
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(chord.text)),
+    )
+    .data("shortcut", key)
 }
 
 impl RenderOnce for TooltipCard {
@@ -382,18 +402,7 @@ impl RenderOnce for TooltipCard {
                             )
                         })),
                 )
-                .children(self.shortcut.map(|chord| {
-                    let key = chord.key();
-                    mark(
-                        "tooltip-shortcut",
-                        div()
-                            .flex_none()
-                            .text_scale(TextSize::Sm)
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(chord.text)),
-                    )
-                    .data("shortcut", key)
-                }))
+                .children(self.shortcut.map(shortcut_mark))
         };
         let body = body
             .px(px(lengths::S_2))
@@ -511,40 +520,69 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
         let card = card.clone();
         let detailed = !card.rows.is_empty() || !card.blocks.is_empty() || card.body.is_some();
         let room = if detailed { TIP_DETAIL_ROOM } else { TIP_ROOM };
-        // The card draws its own frame, so that covered it leaves none behind.
-        let frame = gpui_component::tooltip::Tooltip::element(move |_, _| {
-            (COVERS.get() == drawn)
-                .then(|| card.clone())
-                .map_or_else(|| div().into_any_element(), IntoElement::into_any_element)
-        })
-        .bg(gpui::transparent_black())
-        .border_0()
-        .p_0()
-        // The wrapper follows the pointer; this keeps the card clear of its trigger.
-        .py(px(lengths::S_2))
-        .shadow_none();
+        let frame = framed(card, drawn);
         // The web opens above its trigger and flips down where the window leaves no room.
         let at = window.mouse_position();
         if at.y < px(room) {
             return frame.build(window, cx);
         }
         let view = frame.m_0().build(window, cx);
-        cx.new(|_| AboveTip { view, at }).into()
+        let at = point(at.x, at.y - px(lengths::S_5));
+        let corner = Anchor::BottomCenter;
+        cx.new(|_| PlacedTip { view, at, corner }).into()
     }
 }
 
-/// A tooltip centred over the pointer and held inside the window. The anchor sits outside the
-/// component's frame, which clips content moved out of its own box.
-struct AboveTip {
-    view: AnyView,
-    at: Point<Pixels>,
+/// `tooltip_of` for a detailed card under its trigger, left edges level, as the web's
+/// `side="bottom" align="start"`; above it for a trigger in the window's lower half. The caller
+/// keeps `trigger` at the element's painted bounds.
+pub fn tooltip_below(
+    card: TooltipCard,
+    trigger: Rc<Cell<Bounds<Pixels>>>,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let drawn = COVERS.get();
+    move |window, cx| {
+        let view = framed(card.clone(), drawn).m_0().build(window, cx);
+        let held = trigger.get();
+        let low = held.center().y > window.viewport_size().height / 2.0;
+        let (at, corner) = if low {
+            (held.origin, Anchor::BottomLeft)
+        } else {
+            (held.bottom_left(), Anchor::TopLeft)
+        };
+        cx.new(|_| PlacedTip { view, at, corner }).into()
+    }
 }
 
-impl Render for AboveTip {
+/// The component's tooltip around `card`, which draws its own frame, so that covered it leaves
+/// none behind.
+fn framed(card: TooltipCard, drawn: u64) -> gpui_component::tooltip::Tooltip {
+    gpui_component::tooltip::Tooltip::element(move |_, _| {
+        (COVERS.get() == drawn)
+            .then(|| card.clone())
+            .map_or_else(|| div().into_any_element(), IntoElement::into_any_element)
+    })
+    .bg(gpui::transparent_black())
+    .border_0()
+    .p_0()
+    // The wrapper follows the pointer; this keeps the card clear of its trigger.
+    .py(px(lengths::S_2))
+    .shadow_none()
+}
+
+/// A tooltip with its `corner` at `at`, held inside the window. The anchor sits outside the
+/// component's frame, which clips content moved out of its own box.
+struct PlacedTip {
+    view: AnyView,
+    at: Point<Pixels>,
+    corner: Anchor,
+}
+
+impl Render for PlacedTip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         anchored()
-            .anchor(Anchor::BottomCenter)
-            .position(point(self.at.x, self.at.y - px(lengths::S_5)))
+            .anchor(self.corner)
+            .position(self.at)
             .snap_to_window_with_margin(px(lengths::S_4))
             .child(self.view.clone())
     }

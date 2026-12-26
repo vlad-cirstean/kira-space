@@ -60,6 +60,14 @@ const KINDS: [&str; 6] = [
     "link",
 ];
 
+/// A section's rows in boxes of at most `BOX_MAX`, split evenly.
+fn split_boxes(section: &LinkSection) -> impl Iterator<Item = (&'static str, Vec<&LinkItem>)> {
+    let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
+    let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX).max(1));
+    let boxes: Vec<_> = items.chunks(size.max(1)).map(<[_]>::to_vec).collect();
+    boxes.into_iter().map(|items| (section.id, items))
+}
+
 /// How many of `weights`, in order, each of `count` columns takes, for the lowest tallest column.
 fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
     let fill = |limit: usize| {
@@ -827,28 +835,35 @@ impl PlanView {
         let line = f32::from(Leading::L18.px()) + LINK_LINE_MIN_H + 2.0 * f32::from(Space::S1.px());
         let block = 2.0 * f32::from(Space::S3.px()) + 2.0 * HAIRLINE;
         let head = f32::from(Height::Control.px()) + f32::from(Space::S2.px()) + LINKS_FOOT;
-        let weights: Vec<usize> = links
-            .sections
+        // Columns break between boxes, as the web's, so a long section's boxes stand side by side.
+        let boxes: Vec<(&'static str, Vec<&LinkItem>)> =
+            links.sections.iter().flat_map(split_boxes).collect();
+        let weights: Vec<usize> = boxes
             .iter()
-            .map(|s| {
-                let rows = s.main.len() + s.related.len();
-                let tiers = usize::from(!s.main.is_empty()) + usize::from(!s.related.is_empty());
-                let boxes = rows.div_ceil(BOX_MAX);
-                (line * rows as f32 + block * tiers as f32 + head * boxes as f32).ceil() as usize
+            .map(|(_, items)| {
+                let main = items.iter().any(|item| item.tier == Tier::Main);
+                let related = items.iter().any(|item| item.tier == Tier::Related);
+                let tiers = usize::from(main) + usize::from(related);
+                (line * items.len() as f32 + block * tiers as f32 + head).ceil() as usize
             })
             .collect();
         // A definite width: a flex pass would cut the words at a width that is never drawn.
         let each = (f32::from(measured) - gap * (count - 1) as f32) / count as f32;
-        let mut sections = links.sections.iter();
+        let mut boxes = boxes.iter();
         let columns: Vec<Div> = balanced(&weights, count)
             .into_iter()
             .map(|taken| {
-                let boxes: Vec<AnyElement> = sections
-                    .by_ref()
-                    .take(taken)
-                    .map(|s| self.section(s, cx))
-                    .collect();
-                let column = column(Space::S0).children(boxes);
+                let held: Vec<_> = boxes.by_ref().take(taken).collect();
+                let sections = held.chunk_by(|a, b| a.0 == b.0).map(|run| {
+                    let drawn: Vec<AnyElement> = run
+                        .iter()
+                        .map(|(id, items)| self.link_box(id, items, cx))
+                        .collect();
+                    mark("ade-links-section", column(Space::S0).children(drawn))
+                        .data("category", run[0].0)
+                        .into_any_element()
+                });
+                let column = column(Space::S0).children(sections.collect::<Vec<_>>());
                 if each > 0.0 {
                     column.w(px(each)).flex_none()
                 } else {
@@ -880,63 +895,53 @@ impl PlanView {
             .children(columns)
     }
 
-    /// Boxes of at most `BOX_MAX` rows, split evenly, each under the section's header.
-    fn section(&self, section: &LinkSection, cx: &mut Context<Self>) -> AnyElement {
-        let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
-        let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX));
-        let (title, glyph) = category(section.id);
+    /// One box of a section, under the section's header.
+    fn link_box(&self, id: &str, items: &[&LinkItem], cx: &mut Context<Self>) -> AnyElement {
+        let (title, glyph) = category(id);
         let title = t(cx, title, &[]);
-        let boxes: Vec<AnyElement> = items
-            .chunks(size.max(1))
-            .map(|chunk| {
-                let head = row(Space::S3)
-                    .mb(Space::S2.px())
-                    .whitespace_nowrap()
-                    .text_scale(TextSize::Sm)
-                    .line_height(Leading::L18.px())
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
-                    .child(div().min_w_0().truncate().child(caps(title.clone())));
-                let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
-                    let rows: Vec<AnyElement> = chunk
-                        .iter()
-                        .filter(|item| item.tier == tier)
-                        .map(|item| self.link_row(item, cx))
-                        .collect();
-                    if rows.is_empty() {
-                        return None;
-                    }
-                    let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
-                    Some(if tier == Tier::Main {
-                        mark(
-                            "ade-links-main",
-                            block
-                                .round(Radius::Md)
-                                .border_color(colours::BORDER.hsla())
-                                .children(rows),
-                        )
-                        .into_any_element()
-                    } else {
-                        mark(
-                            "ade-links-related",
-                            block.border_color(tint(colours::BG, 0.0)).children(rows),
-                        )
-                        .into_any_element()
-                    })
-                });
+        let head = row(Space::S3)
+            .mb(Space::S2.px())
+            .whitespace_nowrap()
+            .text_scale(TextSize::Sm)
+            .line_height(Leading::L18.px())
+            .text_color(colours::FG_SUBTLE.hsla())
+            .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
+            .child(div().min_w_0().truncate().child(caps(title)));
+        let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
+            let rows: Vec<AnyElement> = items
+                .iter()
+                .filter(|item| item.tier == tier)
+                .map(|item| self.link_row(item, cx))
+                .collect();
+            if rows.is_empty() {
+                return None;
+            }
+            let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
+            Some(if tier == Tier::Main {
                 mark(
-                    "ade-links-box",
-                    kira_ui::column(Space::S0)
-                        .pb(px(LINKS_FOOT))
-                        .child(mark("ade-links-section-title", head))
-                        .children(blocks),
+                    "ade-links-main",
+                    block
+                        .round(Radius::Md)
+                        .border_color(colours::BORDER.hsla())
+                        .children(rows),
+                )
+                .into_any_element()
+            } else {
+                mark(
+                    "ade-links-related",
+                    block.border_color(tint(colours::BG, 0.0)).children(rows),
                 )
                 .into_any_element()
             })
-            .collect();
-        mark("ade-links-section", column(Space::S0).children(boxes))
-            .data("category", section.id)
-            .into_any_element()
+        });
+        mark(
+            "ade-links-box",
+            kira_ui::column(Space::S0)
+                .pb(px(LINKS_FOOT))
+                .child(mark("ade-links-section-title", head))
+                .children(blocks),
+        )
+        .into_any_element()
     }
 
     fn link_row(&self, item: &LinkItem, cx: &mut Context<Self>) -> AnyElement {
@@ -1030,7 +1035,7 @@ impl PlanView {
                 .ok();
             })
             // The card popover hangs from the row's own box, not its padded content.
-            .leading(anchor.top_0().left_0())
+            .leading(kira_ui::ring_over(open, anchor))
             .body(lines)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
