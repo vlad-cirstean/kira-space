@@ -1,13 +1,13 @@
 //! The Schedule tab: when, where and how a run starts.
 
 use kira_ui::Fit;
-use kira_ui::controls::muted;
-use kira_ui::forms::field;
+use kira_ui::controls::{CardVariant, card, muted, picker_trigger};
+use kira_ui::forms::{InputSize, field, form_checkbox};
 use kira_ui::layout::{column, row};
-use kira_ui::scale::Space;
+use kira_ui::scale::{Space, Width};
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Window};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
 use kira_core::clock::{Clock, time_zones};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::picker_labels;
@@ -18,9 +18,9 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_i18n::{Arg, format};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::ButtonSize;
 use kira_ui::forms::form_input;
-use kira_ui::mark::mark;
+use kira_ui::mark::{mark, text};
 use kira_ui::picker::PickerOption;
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
@@ -174,6 +174,8 @@ impl FileDialog {
                 .ok();
             },
         )
+        .size(InputSize::KiraLg)
+        .spread()
         .into_any_element()
     }
 
@@ -247,7 +249,7 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let on = at(&self.form.model, &["schedule"]).is_some_and(Json::is_object);
-        let mut out = column(Space::S3).child(Self::check(
+        let mut out = column(Space::S5).child(Self::check(
             "script-schedule",
             t(cx, msg::SCHEDULE_ENABLE_LABEL, &[]),
             on,
@@ -264,21 +266,29 @@ impl FileDialog {
             self.fires.asked = (cron, zone.clone());
             self.fires.delay.call(cx, Self::ask_fires);
         }
-        let mut fields = column(Space::S3);
+        let mut fields = column(Space::S5).p(Space::S5.px());
         let weak = cx.weak_entity();
-        let presets = action_button("schedule-preset")
-            .label(t(cx, msg::SCHEDULE_PRESETS_OPTION, &[]))
-            .variant(ButtonVariant::Dialog)
-            .size(ButtonSize::KiraLg)
-            .on_press(move |window, cx| {
-                weak.update(cx, |this, cx| this.preset_menu(window, cx))
-                    .ok();
-            });
+        let presets = picker_trigger(
+            "schedule-preset",
+            div().child(text(t(cx, msg::SCHEDULE_PRESETS_OPTION, &[]))),
+        )
+        .size(ButtonSize::KiraLg)
+        .on_press(move |window, cx| {
+            weak.update(cx, |this, cx| this.preset_menu(window, cx))
+                .ok();
+        });
         let input = self
-            .text_line("schedule-cron", &["schedule", "cron"], window, cx)
+            .example_line(
+                "schedule-cron",
+                &["schedule", "cron"],
+                msg::SCHEDULE_CRON_EXAMPLE_EXAMPLE,
+                window,
+                cx,
+            )
+            .font_data()
             .fit(Fit::Grow);
         let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
-            .child(row(Space::S2).child(input).child(presets));
+            .child(row(Space::S3).child(input).child(presets));
         if let Some(error) = &self.fires.error {
             repeat = repeat.error_at("schedule-cron-error", error.clone());
         } else if !self.fires.times.is_empty() {
@@ -319,20 +329,32 @@ impl FileDialog {
         } else {
             msg::SCHEDULE_QUIET_WHY_HINT
         };
-        fields = fields
-            .child(Self::check(
-                "schedule-quiet",
-                t(cx, msg::SCHEDULE_QUIET_LABEL, &[]),
-                !confirm,
-                locked,
-                |this, quiet, cx| {
-                    this.set(&["schedule", "confirm"], Some(Json::Bool(!quiet)), cx);
-                },
-                cx,
-            ))
-            .child(mark("schedule-quiet-why", muted(t(cx, why, &[]))));
+        let quiet = cx.weak_entity();
+        fields = fields.child(
+            form_checkbox("schedule-quiet", t(cx, msg::SCHEDULE_QUIET_LABEL, &[]))
+                .field_label()
+                .checked(!confirm)
+                .disabled(locked)
+                .description("schedule-quiet-why", t(cx, why, &[]))
+                .on_change(move |on, _, cx| {
+                    quiet
+                        .update(cx, |this, cx| {
+                            this.set(&["schedule", "confirm"], Some(Json::Bool(!on)), cx);
+                        })
+                        .ok();
+                }),
+        );
         if !is_smart(&self.form.model) {
-            let timeout = self.text_line("schedule-timeout", &["schedule", "timeout"], window, cx);
+            let timeout = self
+                .example_line(
+                    "schedule-timeout",
+                    &["schedule", "timeout"],
+                    msg::SCHEDULE_TIMEOUT_EXAMPLE_EXAMPLE,
+                    window,
+                    cx,
+                )
+                .font_data()
+                .fit(Fit::Wide(Width::W24));
             fields = fields.child(
                 field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
                     .child(timeout)
@@ -344,7 +366,7 @@ impl FileDialog {
         }
         let note = t(cx, msg::SCHEDULE_NOTE_HINT, &[("app", PRODUCT.into())]);
         fields = fields.child(mark("schedule-note", muted(note)));
-        out = out.child(mark("schedule-fields", fields));
+        out = out.child(card(CardVariant::Section).child(mark("schedule-fields", fields)));
         if let Some(error) = cron_error(&self.form.model, cx) {
             out = out.child(error_line("script-dialog-cron-error", error));
         }

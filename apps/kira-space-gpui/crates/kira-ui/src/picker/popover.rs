@@ -48,6 +48,7 @@ pub struct PickerPopover {
     size: InputSize,
     icon: Option<&'static str>,
     align_end: bool,
+    spread: bool,
     open: Option<bool>,
     on_open_change: Option<OnOpen>,
 }
@@ -68,6 +69,7 @@ pub fn picker_popover(
         size: InputSize::Kira,
         icon: None,
         align_end: false,
+        spread: false,
         open: None,
         on_open_change: None,
     }
@@ -113,6 +115,13 @@ impl PickerPopover {
     #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// A trigger as wide as its column: the label at the start, the chevron at the end.
+    #[must_use]
+    pub fn spread(mut self) -> Self {
+        self.spread = true;
         self
     }
 
@@ -182,7 +191,13 @@ impl RenderOnce for PickerPopover {
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())
             .children(self.icon.map(|name| icon(name).size(13.0)))
-            .child(div().text_scale(TextSize::Md).child(text(self.label)));
+            .child(
+                div()
+                    .when(self.spread, |el| el.flex_1().min_w_0())
+                    .text_scale(TextSize::Md)
+                    .child(text(self.label)),
+            )
+            .when(self.spread, |el| el.w_full());
         if let Some(detail) = self.detail {
             trigger = trigger.child(
                 div()

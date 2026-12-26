@@ -13,13 +13,14 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
+    AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
     canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
 use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
+use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
@@ -32,8 +33,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
-    skeleton,
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, copy_button,
+    inline_state, skeleton,
 };
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
 use kira_ui::list::{RowLook, list_row};
@@ -103,7 +104,6 @@ pub(crate) struct Links {
     /// The row whose card is open, and where.
     card: Option<(String, Point<Pixels>)>,
     editing: Option<Entity<InlineEdit>>,
-    copied: bool,
     add: Option<AddLine>,
     add_at: Rc<RefCell<Point<Pixels>>>,
     /// The flow's last drawn width, which sets the column count.
@@ -352,7 +352,6 @@ impl PlanView {
         });
         self.panel.links.card = Some((key.to_owned(), at));
         self.panel.links.editing = None;
-        self.panel.links.copied = false;
         cx.notify();
     }
 
@@ -1235,19 +1234,12 @@ impl PlanView {
             ));
             let name = ("label", Arg::Text(item.label.clone()));
             let label = t(cx, space::ADE_LINK_COPY_TOOLTIP, &[name]);
-            let glyph = if self.panel.links.copied {
-                "check"
-            } else {
-                "copy"
-            };
-            row = row.child(button("ade-links-card-copy", glyph, label).on_press(act(
-                |this, item, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(item.url.clone()));
-                    this.panel.links.copied = true;
-                    cx.notify();
-                },
-                cx,
-            )));
+            let url = item.url.clone();
+            let copy = copy_button("ade-links-card-copy", label, move |_| url.clone())
+                .on_copied(|_, cx| announce(t(cx, common::COPY_COPIED_ANNOUNCE, &[]), cx));
+            // Its own id per link, so one link's check mark never shows on another.
+            let own = SharedString::from(item.key.clone());
+            row = row.child(div().id(own).flex_none().child(copy));
         }
         let changes = !self.panel.links.archived;
         if changes && item.origin == Origin::Found {

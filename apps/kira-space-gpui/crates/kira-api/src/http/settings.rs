@@ -19,7 +19,7 @@ use kira_studio::api::request::{HttpState, Settings};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::controls::{Tone, muted, toned};
+use kira_ui::controls::{error_alert, muted};
 use kira_ui::forms::{ToggleItem, form_checkbox, form_input, toggle_group};
 use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::mark::{mark, text};
@@ -439,11 +439,11 @@ impl HttpView {
                 &[],
             )))
             .child(div().flex().child(edit));
-        if let Some(error) = self.jar.error().map(str::to_owned) {
-            pane = pane.child(mark(
-                "http-settings-clear-jar-error",
-                toned(Tone::Error, error),
-            ));
+        for words in error_alert(
+            "http-settings-clear-jar-error",
+            self.jar.error().map(str::to_owned),
+        ) {
+            pane = pane.child(words);
         }
         mark("http-settings-pane", pane).into_any_element()
     }

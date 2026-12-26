@@ -7,15 +7,13 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::{hint, toned};
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription,
-    Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
 };
 use gpui_component::input::TextareaMode;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
@@ -457,7 +455,6 @@ impl FileDialog {
                 .into_any_element(),
             );
         } else {
-            out.push(self.tab_bar(cx));
             if self.section == "yaml" {
                 out.extend(config_pane::unreadable(self, false, cx));
                 out.push(config_pane::text_editor("run-file-text", self, cx));
@@ -527,8 +524,11 @@ impl Render for FileDialog {
         if is_smart(&self.form.model) {
             surface = surface.body(smart_badge());
         }
+        if self.view(cx).is_some_and(|v| v.editable) {
+            surface = surface.tab_strip(self.tab_bar(cx));
+        }
         for child in body {
-            surface = surface.body(div().pad_x(Space::S1).child(child));
+            surface = surface.body(child);
         }
         let footer = SaveFooter {
             discard_testid: "run-file-discard",

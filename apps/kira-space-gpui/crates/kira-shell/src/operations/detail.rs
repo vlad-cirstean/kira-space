@@ -14,12 +14,11 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::badge;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
+use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
@@ -169,7 +168,7 @@ impl OpsPanel {
             None if record.status == "error" => {
                 let error = record.error.as_deref().unwrap_or_default();
                 let first = error.split('\n').next().unwrap_or_default().to_owned();
-                toned(Tone::Error, one_line(&first))
+                failure_words(one_line(&first))
                     .truncate()
                     .into_any_element()
             }
@@ -511,7 +510,7 @@ impl OpsPanel {
         if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
                 let row = if output {
-                    toned(Tone::Error, line).font_data()
+                    failure_words(line).font_data()
                 } else {
                     data_text(line)
                 };
