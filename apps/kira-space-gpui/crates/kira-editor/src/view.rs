@@ -31,7 +31,7 @@ use kira_ui::tokens::colours;
 use kira_ui::tokens::{lengths, monaco as monaco_ink};
 use lsp_types::CompletionItemKind;
 
-use crate::edit::{self, Edit};
+use crate::edit::{self, Edit, LineEdit};
 use crate::find::{self, FindQuery, Walk};
 use crate::find_panel::{self, FindHost as _, FindPanel, find_host, open_panel};
 use crate::highlight;
@@ -304,6 +304,8 @@ pub struct EditorOptions {
 
 /// Marks clipboard text taken as whole lines.
 const WHOLE_LINE: &str = "kira-editor-line";
+/// Monaco's `multiCursorLimit`.
+const MOST_CARETS: usize = 10_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorEvent {
@@ -387,6 +389,9 @@ pub struct Editor {
     around: RangeDecorationCollection,
     /// The selection `around` was drawn for.
     marked: Option<Range<usize>>,
+    /// The selections Add Next Occurrence left when it started at a bare caret: while they stand,
+    /// only whole words match, as in Monaco.
+    word_run: Option<Vec<(Range<usize>, bool)>>,
     /// A replace waits for the change it made, to show the next match.
     follow: bool,
     /// The lines whose matches are decorated.
@@ -485,6 +490,7 @@ impl Editor {
                 found,
                 around,
                 marked: None,
+                word_run: None,
                 follow: false,
                 decorated: Default::default(),
                 blame: None,
@@ -511,6 +517,7 @@ impl Editor {
         match event {
             InputEvent::Change => {
                 self.text = state.read(cx).value();
+                self.word_run = None;
                 if self.synced.take().as_ref() != Some(&self.text) {
                     cx.emit(EditorEvent::Changed);
                 }
@@ -569,13 +576,12 @@ impl Editor {
         }
         self.marked = Some(selection.clone());
         let mut marks = Vec::new();
-        let text = &self.text;
-        if text.len() <= MOST
-            && text.is_char_boundary(selection.start)
-            && selection.end <= text.len()
-        {
+        // The state's own text: `self.text` is one change behind while the change event is queued.
+        let state = self.state.read(cx);
+        if state.text().len() <= MOST {
+            let text = state.value();
             if selection.is_empty() {
-                for at in edit::bracket_pair(text, selection.start)
+                for at in edit::bracket_pair(&text, selection.start)
                     .into_iter()
                     .flatten()
                 {
@@ -585,7 +591,7 @@ impl Editor {
                     marks.push(frame);
                 }
             }
-            for range in edit::occurrences(text, &selection) {
+            for range in edit::occurrences(&text, &selection) {
                 let fill = RangeDecoration::new(range)
                     .with_style(RangeDecorationStyle::Fill)
                     .with_color(colours::SELECT.hsla());
@@ -635,11 +641,7 @@ impl Editor {
 
     /// F3: steps the open bar, or finds the selection or caret word from where it is.
     fn find_jump(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((panel, _)) = &self.panel {
-            let panel = panel.clone();
-            self.find_step(forward, cx);
-            let (counter, none) = (self.find_counter(), self.walk.matches.is_empty());
-            panel.update(cx, |panel, cx| panel.set_counter(counter, none, cx));
+        if self.step_open_bar(forward, cx) {
             return;
         }
         let Some((text, held)) = self.held_or_word(cx) else {
@@ -681,7 +683,6 @@ impl Editor {
         open_panel(self, &selected, true, window, cx);
     }
 
-    /// The carets, where nothing is selected.
     /// The text with the selection, or the caret's word where nothing is selected.
     fn held_or_word(&self, cx: &App) -> Option<(SharedString, Range<usize>)> {
         let text = self.text(cx);
@@ -693,6 +694,7 @@ impl Editor {
         Some((text, held))
     }
 
+    /// The carets, where nothing is selected.
     fn bare_carets(&self, cx: &App) -> Option<Vec<usize>> {
         let selections = self.state.read(cx).selections();
         selections
@@ -708,7 +710,7 @@ impl Editor {
 
     fn cut_line(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
         if self.take_line(window, cx) {
-            self.edit(window, cx, edit::delete_lines);
+            self.edit_all(window, cx, edit::delete_lines);
         }
     }
 
@@ -749,7 +751,7 @@ impl Editor {
     }
 
     fn delete_line(&mut self, _: &DeleteLine, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit(window, cx, edit::delete_lines);
+        self.edit_all(window, cx, edit::delete_lines);
     }
 
     fn copy_up(&mut self, _: &CopyLineUp, window: &mut Window, cx: &mut Context<Self>) {
@@ -761,8 +763,8 @@ impl Editor {
     }
 
     fn duplicate(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit(window, cx, |text, selection| {
-            edit::duplicate_lines(text, selection, down)
+        self.edit_all(window, cx, |text, selections| {
+            edit::duplicate_lines(text, selections, down)
         });
     }
 
@@ -775,15 +777,23 @@ impl Editor {
         let Some((text, held)) = self.held_or_word(cx) else {
             return;
         };
-        let needle = text[held.clone()].to_owned();
-        self.state.update(cx, |state, cx| {
-            state.set_selected_range(held.clone(), cx);
-            for (at, found) in text.match_indices(&needle) {
-                if at != held.start {
-                    state.add_selection(at..at + found.len(), cx);
-                }
-            }
-        });
+        let whole = self.selection(cx).is_empty() || self.in_word_run(cx);
+        let others = edit::matches(&text, &text[held.clone()], whole)
+            .filter(|found| found.start != held.start)
+            .take(MOST_CARETS - 1);
+        let every = std::iter::once(held.clone())
+            .chain(others)
+            .map(|range| (range, false))
+            .collect();
+        // One call: adding them one by one merges the whole set each time.
+        self.state
+            .update(cx, |state, cx| state.set_selections(every, cx));
+    }
+
+    fn in_word_run(&self, cx: &App) -> bool {
+        self.word_run
+            .as_ref()
+            .is_some_and(|run| *run == self.state.read(cx).selections())
     }
 
     fn reveal(&mut self, cx: &mut Context<Self>) {
@@ -942,12 +952,16 @@ impl Editor {
                 let text = state.text();
                 let row = text.offset_to_position(state.cursor()).line as usize;
                 let end = text.line_end_offset(row);
-                let Some(line) = state.range_to_bounds(&(end..end)) else {
+                let line = state
+                    .range_to_bounds(&(end..end))
+                    .filter(|line| area.contains(&line.origin));
+                let Some(line) = line else {
+                    // No hover box stays where the blame no longer shows.
+                    if held.take().is_some() {
+                        cx.defer(move |cx| cx.notify(editor));
+                    }
                     return;
                 };
-                if !area.contains(&line.origin) {
-                    return;
-                }
                 // The code face and ink: Monaco's token colour wins over the web's subtle class.
                 let size = cx.theme().mono_font_size;
                 let run = TextRun {
@@ -1231,6 +1245,13 @@ impl Editor {
         self.state.read(cx).cursor()
     }
 
+    /// Where the caret was last painted, in window coordinates.
+    pub fn caret_bounds(&self, cx: &App) -> Option<Bounds<Pixels>> {
+        let state = self.state.read(cx);
+        let at = state.cursor();
+        state.range_to_bounds(&(at..at))
+    }
+
     /// The selection, empty at the caret.
     pub fn selection(&self, cx: &App) -> Range<usize> {
         self.state.read(cx).selected_range()
@@ -1304,17 +1325,36 @@ impl Editor {
         cx: &mut Context<Self>,
         make: impl FnOnce(&str, Range<usize>) -> Option<Edit>,
     ) {
+        self.edit_all(window, cx, |text, selections| {
+            let edit = make(text, selections.first()?.clone())?;
+            Some(LineEdit {
+                range: edit.range,
+                text: edit.text,
+                selections: vec![edit.select],
+            })
+        });
+    }
+
+    /// Applies a key's edit over every selection, the active one first, as one undo step.
+    fn edit_all(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        make: impl FnOnce(&str, &[Range<usize>]) -> Option<LineEdit>,
+    ) {
         if self.options.readonly {
             return;
         }
         self.state.update(cx, |state, cx| {
-            let Some(edit) = make(&state.value(), state.selected_range()) else {
+            let held: Vec<_> = state.selections().into_iter().map(|(r, _)| r).collect();
+            let Some(edit) = make(&state.value(), &held) else {
                 return;
             };
             state.begin_undo_group();
             state.set_selected_range(edit.range, cx);
             state.replace(edit.text, window, cx);
-            state.set_selected_range(edit.select, cx);
+            let left = edit.selections.into_iter().map(|r| (r, false)).collect();
+            state.set_selections(left, cx);
             state.end_undo_group();
         });
     }
@@ -1366,20 +1406,24 @@ impl Editor {
 
     /// Selects the word at the caret, then each next occurrence of the selection.
     fn add_next(&mut self, _: &AddNextOccurrence, _: &mut Window, cx: &mut Context<Self>) {
-        self.state.update(cx, |state, cx| {
+        let bare = self.selection(cx).is_empty();
+        let whole = bare || self.in_word_run(cx);
+        let left = self.state.update(cx, |state, cx| {
             let text = state.value();
             let active = state.selected_range();
-            if active.is_empty() {
+            if bare {
                 if let Some(word) = edit::word_at(&text, active.start) {
                     state.set_selected_range(word, cx);
                 }
-                return;
+            } else {
+                let selected: Vec<_> = state.selections().into_iter().map(|(r, _)| r).collect();
+                if let Some(next) = edit::next_occurrence(&text, &active, &selected, whole) {
+                    state.add_selection(next, cx);
+                }
             }
-            let selected: Vec<_> = state.selections().into_iter().map(|(r, _)| r).collect();
-            if let Some(next) = edit::next_occurrence(&text, &active, &selected) {
-                state.add_selection(next, cx);
-            }
+            state.selections()
         });
+        self.word_run = whole.then_some(left);
     }
 
     /// A bracket or quote typed over a selection wraps it, except over the whole document.

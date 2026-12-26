@@ -33,6 +33,7 @@ pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
 use crate::find::Walk;
 use crate::find_panel::{FindPanel, find_host, open_panel};
 use crate::monaco;
+use crate::view::{FindNext, FindPrevious};
 use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
@@ -766,6 +767,13 @@ impl DiffView {
         open_panel(self, "", false, window, cx);
     }
 
+    /// F3: steps the open bar, or opens it.
+    fn find_jump(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.step_open_bar(forward, cx) {
+            self.open_search(window, cx);
+        }
+    }
+
     fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {
         let path = self.path(cx)?;
         Some(DiffLinePosition::new(path, hit.side, hit.line))
@@ -994,6 +1002,12 @@ impl Render for DiffView {
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::open_find))
+            .on_action(
+                cx.listener(|this, _: &FindNext, window, cx| this.find_jump(true, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &FindPrevious, window, cx| this.find_jump(false, window, cx)),
+            )
             .on_action(cx.listener(|this, _: &CaretUp, _, cx| this.move_caret(false, cx)))
             .on_action(cx.listener(|this, _: &CaretDown, _, cx| this.move_caret(true, cx)))
             .child(mark("editor", area));

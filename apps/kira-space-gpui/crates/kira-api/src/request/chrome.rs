@@ -16,8 +16,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Bounds, Context, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, point, px,
-    relative,
+    ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, canvas, div, point,
+    px, relative,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
@@ -91,14 +91,14 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         self.core_mut().keys = registered;
     }
 
-    /// A press that opens `items` as a menu under the pointer.
+    /// A press that opens `items` as a menu under the pressed button.
     fn opens_menu(
         view: WeakEntity<Self>,
         items: fn(&Self, &mut Context<Self>) -> Vec<MenuItem>,
         menu: Option<&'static str>,
-    ) -> impl Fn(&mut Window, &mut App) + 'static {
-        move |window, cx| {
-            let at = window.mouse_position();
+    ) -> impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static {
+        move |drawn, window, cx| {
+            let at = drawn.bottom_left();
             let Some(items) = view.update(cx, |view, cx| items(view, cx)).ok() else {
                 return;
             };
@@ -292,7 +292,8 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             head = head.child(
                 badge(id("incognito-chip"))
                     .label(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
-                    .variant(BadgeVariant::Info),
+                    .variant(BadgeVariant::Info)
+                    .tip(t(cx, studio::API_COMMON_INCOGNITO_CHIP_TOOLTIP, &[])),
             );
         }
         let save_label = t(cx, common::ACTION_SAVE_LABEL, &[]);

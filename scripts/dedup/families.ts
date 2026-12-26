@@ -626,6 +626,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\bclipped\(/ },
   },
   {
+    // A menu or popover placed at the pointer: a key press leaves it anywhere.
+    id: 'gpui-pointer-anchor',
+    rs: {
+      body: /\bwindow\.mouse_position\(\)/,
+      // `kira-ui` owns hover and drag tracking; a drag follows the pointer by nature.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-ade\/src\/plan\/drag\.rs$)/,
+    },
+  },
+  {
     id: 'gpui-error-alert',
     rs: {
       body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)/,

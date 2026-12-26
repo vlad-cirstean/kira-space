@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
-    Point, Styled as _, Window, div,
+    Point, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -11,9 +11,9 @@ use kira_query::client;
 use kira_studio::environments::matrix::history_at;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::data_of;
 use kira_ui::controls::hint_of;
 use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{clipped_tip, data_of};
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
@@ -32,13 +32,7 @@ pub(super) struct History {
 }
 
 impl EnvironmentsView {
-    pub(super) fn open_history(
-        &mut self,
-        owner_id: &str,
-        name: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub(super) fn open_history(&mut self, owner_id: &str, name: &str, cx: &mut Context<Self>) {
         let Some(variable_id) = self
             .matrix(cx)
             .variable(owner_id, name)
@@ -50,7 +44,8 @@ impl EnvironmentsView {
             .name_cells
             .borrow()
             .get(name)
-            .map_or_else(|| window.mouse_position(), Bounds::bottom_left);
+            .map(Bounds::bottom_left)
+            .unwrap_or_default();
         self.revealed
             .forget_where(|key| matches!(key, Key::History(_)));
         self.history = None;
@@ -109,7 +104,11 @@ impl EnvironmentsView {
                 Some(entry.value.as_str())
             };
             let shown = match value {
-                Some(value) => mark("variable-history-value", data_of(text(value.to_owned()))),
+                Some(value) => {
+                    let id = format!("variable-history-words:{}", entry.id);
+                    let words = data_of(clipped_tip(id, value.to_owned()));
+                    mark("variable-history-value", words)
+                }
                 None => mark("variable-history-masked", data_of(text(MASK))),
             };
             let mut row = row(Space::S2).pad_x(Space::S4).pad_y(Space::S2).child(

@@ -31,7 +31,7 @@ pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{
     LinkLook, MenuAt, Press, RowMenu, bounds_probe, double_press, focus_for, inner_press,
-    is_menu_key, is_popup_key, link_words, measured, pointer_menu, press_face, pressable,
+    is_menu_key, is_popup_key, link_words, measured, pointer_menu, press_at, press_face, pressable,
     reorder_step, value_button,
 };
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
@@ -46,7 +46,7 @@ pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner, spinner_line};
-pub use split_button::{SplitButton, split_button};
+pub use split_button::{SplitButton, split_button, split_button_at};
 pub use status::{
     colour_dot, filled_mark, meter, progress, progress_toned, ring_mark, skeleton, status_dot,
     swatch,

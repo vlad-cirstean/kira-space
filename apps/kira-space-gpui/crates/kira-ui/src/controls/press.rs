@@ -90,6 +90,16 @@ pub fn bounds_probe(held: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
         .size_full()
 }
 
+/// A press handed the bounds of the pressed box, so what it opens hangs under it however the press
+/// came: never the pointer, which a key press leaves anywhere. The box writes `drawn`, through
+/// [`measured`] or [`bounds_probe`].
+pub fn press_at(
+    drawn: Rc<Cell<Bounds<Pixels>>>,
+    press: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+) -> Press {
+    Rc::new(move |window, cx| press(drawn.get(), window, cx))
+}
+
 /// A value shown as quiet data text that a press turns into its editor.
 pub fn value_button(
     id: impl Into<SharedString>,

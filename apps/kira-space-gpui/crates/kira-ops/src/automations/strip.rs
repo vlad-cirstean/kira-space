@@ -1,14 +1,17 @@
 //! Around a script's terminal: its run's status above, and once ended the result under it.
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
 use gpui_component::v_flex;
 use kira_core::slices::SliceWindow;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::automations;
 use kira_ui::controls::{Tone, toned_icon};
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -106,9 +109,13 @@ impl Render for ScriptStrip {
 }
 
 /// The mark of a smart script, the web's `SmartBadge`.
-pub(crate) fn smart_badge() -> impl IntoElement {
+pub(crate) fn smart_badge(cx: &App) -> impl IntoElement {
+    let hint = t(cx, automations::SMART_BADGE_TOOLTIP, &[]);
     mark(
         "script-ai-badge",
-        toned_icon(Tone::Info, "sparkle", IconSize::Sm).flex_none(),
+        toned_icon(Tone::Info, "sparkle", IconSize::Sm)
+            .flex_none()
+            .id("script-ai-badge")
+            .delayed_tooltip(tooltip_of(tooltip_card(hint))),
     )
 }

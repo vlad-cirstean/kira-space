@@ -16,11 +16,12 @@ mod tools;
 
 use kira_ui::controls::error_alert;
 use kira_ui::{Space, column};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{App, Context, Entity, SharedString, Subscription, Window, div};
+use gpui::{App, Bounds, Context, Entity, Pixels, SharedString, Subscription, Window, div};
 use gpui_component::input::InputState;
 use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
@@ -168,6 +169,8 @@ pub(crate) struct DataView {
     jump: Entity<InputState>,
     filters: tools::Filters,
     columns_key: Option<Registration>,
+    /// Where the columns button was drawn: its chord opens the list there.
+    columns_button: Rc<Cell<Bounds<Pixels>>>,
     fk_preview: Option<fk::Preview>,
     /// Waiting for a page: a newer load takes these over from the one it supersedes.
     after_load: Vec<Then>,
@@ -285,6 +288,7 @@ impl DataView {
             jump,
             filters,
             columns_key: None,
+            columns_button: Rc::default(),
             fk_preview: None,
             after_load: Vec::new(),
             chrome: Chrome::new(cx),
@@ -631,7 +635,7 @@ impl Render for DataView {
         self.columns_key = Some(view::command(
             ShortcutId::DataFilterColumns,
             |view: &mut Self, window, cx| {
-                let at = window.mouse_position();
+                let at = view.columns_button.get().bottom_left();
                 view.open_columns(at, window, cx);
             },
             window,

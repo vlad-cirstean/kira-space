@@ -448,10 +448,15 @@ impl GridView {
     }
 
     pub(crate) fn reveal(&mut self, at: Pos, cx: &mut Context<Self>) {
-        self.revealed = Some(at.row);
-        let rows = self.source.row_count();
-        self.top = self.top.revealing(at.row, rows, row_height(), self.size.1);
+        self.reveal_row(at.row, cx);
         self.left = layout::reveal_column(&self.widths, at.column, self.left, self.body_width());
+    }
+
+    /// Scrolls up or down to a row, leaving the columns where they are.
+    pub(crate) fn reveal_row(&mut self, row: u64, cx: &mut Context<Self>) {
+        self.revealed = Some(row);
+        let rows = self.source.row_count();
+        self.top = self.top.revealing(row, rows, row_height(), self.size.1);
         cx.notify();
     }
 

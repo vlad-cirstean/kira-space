@@ -890,8 +890,23 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="error-strip"]')).toHaveCount(0);
 
-  await page.click('[data-testid="filter-history-button"]');
+  // Opened by keyboard, so the menu has only the button to hang from.
+  const historyButton = page.locator('[data-testid="filter-history-button"]');
+  await historyButton.focus();
+  await historyButton.press('Enter');
   await expect(page.locator('[data-testid="filter-history"]')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const button = await historyButton.boundingBox();
+      const menu = await page.locator('[data-testid="filter-history"]').boundingBox();
+      if (!button || !menu) return false;
+      return (
+        menu.y >= button.y + button.height - 1 &&
+        menu.x <= button.x + button.width &&
+        menu.x + menu.width >= button.x
+      );
+    })
+    .toBe(true);
   await expect(page.locator('[data-testid="history-entry"]').first()).toContainText('id <= 5');
   await page.click('[data-testid="save-current-filter"]');
   await page.fill('[data-testid="text-prompt-input"]', 'Small ids');
