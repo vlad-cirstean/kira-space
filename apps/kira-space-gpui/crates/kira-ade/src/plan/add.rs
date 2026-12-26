@@ -745,8 +745,8 @@ impl PlanView {
         let label = t(cx, space::ADE_PLAN_CARD_ADD_ARIA, &[]);
         icon_button("ade-card-add", "add", label)
             .focus_key(format!("ade-card-add-{}", card.task_id))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, _, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));
             })
             .into_any_element()
@@ -888,10 +888,16 @@ pub(super) fn candidate_options(
             } else {
                 b.upstream.clone()
             };
+            let worktree = if b.worktree {
+                t(cx, space::ADE_ADD_WORKTREE_STATUS, &[])
+            } else {
+                String::new()
+            };
             let detail = [
                 if several { repo.clone() } else { String::new() },
                 source,
                 author,
+                worktree,
                 format::relative(&translator, b.last_commit_at, now),
             ]
             .into_iter()
@@ -901,7 +907,14 @@ pub(super) fn candidate_options(
             let mut option = PickerOption::new(value, b.name.clone())
                 .detail(detail)
                 .current(b.current);
-            option.keywords = vec![repo.into(), b.author.clone().into()];
+            option.keywords = vec![
+                repo.into(),
+                b.author.clone().into(),
+                b.upstream.clone().into(),
+            ];
+            if !b.subject.is_empty() {
+                option = option.tip(b.subject.clone());
+            }
             if several {
                 option = option.group(b.code_repo_id.clone());
             }

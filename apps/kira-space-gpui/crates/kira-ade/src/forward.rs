@@ -151,7 +151,8 @@ impl PlanView {
             .label(send)
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::Kira)
-            .disabled(nobody || state.sending.pending())
+            .disabled(nobody)
+            .pending(state.sending.pending())
             .on_press(move |_, cx| view.update(cx, Self::send_edits));
         if nobody {
             let why = t(cx, space::ADE_PANEL_FORWARD_UNREACHABLE_TOOLTIP, &[]);

@@ -331,8 +331,16 @@ impl RenderOnce for Badge {
         if self.data {
             el = el.font_family(DATA_FONT);
         }
+        // Words that carry their own cut-text card cut themselves: an ellipsis inherited from the
+        // pill would also cut the copy they are measured against.
+        let own_cut = self.tip.is_none() && self.words.is_some();
         if self.truncate {
-            el = el.truncated(Truncate::End).flex_shrink(1.0);
+            el = if own_cut {
+                el.min_w_0().overflow_hidden()
+            } else {
+                el.truncated(Truncate::End)
+            }
+            .flex_shrink(1.0);
         }
         if let Some(name) = self.icon {
             let size = if self.large {
