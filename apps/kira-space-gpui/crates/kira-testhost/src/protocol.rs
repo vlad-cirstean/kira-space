@@ -22,6 +22,8 @@ pub(crate) enum Command {
     Close,
     /// Answers what local storage holds now.
     Storage {},
+    /// Counts, by type, the entities made since the context opened and still alive.
+    Retention {},
     Mouse {
         r#type: MouseKind,
         x: f32,
