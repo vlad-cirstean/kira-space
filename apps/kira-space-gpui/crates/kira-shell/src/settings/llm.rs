@@ -16,7 +16,6 @@ use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
-use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -30,7 +29,7 @@ use kira_core::prompts::llm_drafts::LlmPromptDrafts;
 use kira_core::text::t;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_editor::{
-    Diagnostic, Diagnostics, DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
+    DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, ProblemMark, ProblemMarks,
 };
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -84,43 +83,6 @@ struct Preview {
     answer: Option<Result<PromptPreview, String>>,
     pause: Option<Debounce<LlmPane>>,
     _call: Option<Task<()>>,
-}
-
-/// Template errors as marks on the editor's lines.
-struct Marks(Vec<Problem>);
-
-impl Diagnostics for Marks {
-    fn diagnose(&self, text: &str) -> Vec<Diagnostic> {
-        self.0
-            .iter()
-            .map(|problem| Diagnostic {
-                range: line_range(text, problem.line, problem.col),
-                message: problem.message.clone(),
-                severity: Severity::Error,
-            })
-            .collect()
-    }
-}
-
-/// From `col` of the 1-based `line` to its end, both clamped into the text.
-fn line_range(text: &str, line: i64, col: i64) -> Range<usize> {
-    let wanted = usize::try_from(line.max(1) - 1).unwrap_or(0);
-    let mut start = 0;
-    let mut found = "";
-    let mut at = 0;
-    for (index, each) in text.split('\n').enumerate() {
-        (start, found) = (at, each);
-        if index == wanted {
-            break;
-        }
-        at += each.len() + 1;
-    }
-    let skip = usize::try_from(col.max(1) - 1).unwrap_or(0);
-    let offset = found
-        .char_indices()
-        .nth(skip)
-        .map_or(found.len(), |(offset, _)| offset);
-    start + offset..start + found.len()
 }
 
 /// The editor of the selected entry.
@@ -312,7 +274,16 @@ impl LlmPane {
         let replace = (open.synced != wanted).then(|| open.synced.clone_from(&wanted));
         let marks = (open.marked != problems).then(|| {
             open.marked = problems.clone();
-            Rc::new(Marks(problems))
+            Rc::new(ProblemMarks(
+                problems
+                    .into_iter()
+                    .map(|problem| ProblemMark {
+                        line: problem.line,
+                        col: problem.col,
+                        message: problem.message,
+                    })
+                    .collect(),
+            ))
         });
         editor.update(cx, |editor, cx| {
             if replace.is_some() {
