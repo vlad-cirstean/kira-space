@@ -4094,6 +4094,7 @@ dependencies = [
  "kira-ui",
  "kira-wire",
  "libc",
+ "regex",
  "serde",
  "serde_json",
  "unicode-normalization",

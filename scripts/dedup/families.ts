@@ -748,6 +748,24 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in `data.rs`.
+    id: 'gpui-data-request',
+    rs: {
+      body: /\.request\(\s*"data:/,
+      notIn: /(?:^|\/)crates\/(?:kira-studio\/src\/(?:data|engine)\.rs$|kira-testhost\/)/,
+    },
+  },
+  {
+    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules of
+    // its own.
+    id: 'gpui-search-pattern',
+    rs: {
+      body: /\bRegexBuilder::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-git-state\/)/,
+    },
+    lib: { rs: /\bsearch_pattern\(/ },
+  },
+  {
     // A line of error text toned by hand. Some are coloured words; each new one needs a look.
     id: 'gpui-toned-error',
     rs: {

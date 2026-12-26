@@ -30,6 +30,7 @@ pub mod repos;
 pub mod restore;
 pub mod runs;
 pub mod scripts;
+pub mod search_pattern;
 pub mod settings;
 pub mod shortcuts;
 pub mod slices;

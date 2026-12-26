@@ -16,6 +16,7 @@ kira-i18n.workspace = true
 kira-query.workspace = true
 kira-ui.workspace = true
 kira-wire.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 unicode-normalization.workspace = true
