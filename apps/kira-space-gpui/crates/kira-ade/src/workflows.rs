@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, error_alert, hint, muted, muted_sm, toned};
+use kira_ui::controls::{Tone, clipped_medium, error_alert, hint, muted, muted_sm, toned};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
@@ -418,10 +418,13 @@ impl WorkflowsPage {
         });
         let head = row(Space::S3)
             .w_full()
-            .child(div().flex_1().min_w_0().truncate().child(mark(
-                "ade-wf-row-name",
-                div().truncate().child(text(name.clone())),
-            )))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(mark("ade-wf-row-name", clipped_medium(name.clone()))),
+            )
             .children(failed);
         // An empty line would still take its height; the web's empty one takes none.
         let steps = (!steps.is_empty()).then(|| {
