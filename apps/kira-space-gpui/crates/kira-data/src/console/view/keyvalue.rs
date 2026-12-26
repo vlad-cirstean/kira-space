@@ -10,6 +10,7 @@ use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::page::KeyValuePage;
 use kira_ui::list::ListHandle;
 use kira_ui::mark;
+use kira_ui::tokens::colours;
 
 use super::ConsoleView;
 use super::documents::{in_grid, no_rows};
@@ -75,7 +76,16 @@ impl ConsoleView {
             return div().into_any_element();
         };
         let selected = self.kv_state().is_some_and(|s| s.selected == Some(at));
-        let field = Cell::data(shown_text(&page.fields.text(at)));
+        let ink = if selected {
+            colours::FG
+        } else {
+            colours::FG_MUTED
+        };
+        let mut field = Cell::data(shown_text(&page.fields.text(at))).ink(ink);
+        // The web fills the picked field alone, not the row.
+        if selected {
+            field = field.ground(colours::SELECT.hsla());
+        }
         let value = Cell::data(shown_text(&page.values.text(at)));
         let cells = [
             found(field, self.find.matched_cell(at, 0)),
@@ -86,9 +96,7 @@ impl ConsoleView {
             table_column(""),
         ];
         let row = list_table(columns)
-            .dividers()
-            .ruled()
-            .line(("console-result-kv-row", at), cells, selected)
+            .line(("console-result-kv-row", at), cells, false)
             .role(Role::ListBoxOption)
             .aria_selected(selected)
             .track_focus(&stop.focus);

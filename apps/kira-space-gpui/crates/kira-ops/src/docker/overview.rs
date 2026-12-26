@@ -12,11 +12,11 @@ use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{cut, muted_of, muted_sm_of};
 use kira_ui::forms::section_heading;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::layout::{grow, row};
-use kira_ui::scale::CONTAINER_NAME_W;
 use kira_ui::scale::CONTAINER_ROW_H;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
@@ -25,6 +25,7 @@ use kira_ui::scale::SPARK_H;
 use kira_ui::scale::SPINNER;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
+use kira_ui::scale::{CONTAINER_NAME_W, CONTAINER_SHARES};
 use kira_ui::table::{
     Cell, ColumnWidth, TableColumn, table, table_column, table_head, table_line,
     table_row as cells_row,
@@ -458,14 +459,17 @@ fn container_columns(cx: &App) -> [TableColumn; 7] {
     let pad = Space::S4.px() * 2.0;
     let column =
         |label: String, width: Pixels| table_column(label).width(ColumnWidth::Fixed(width));
+    // These three share what the others leave, alike in every row.
+    let [name, image, ports] = CONTAINER_SHARES;
+    let share = |label: String, part: f32| table_column(label).width(ColumnWidth::Weighted(part));
     [
         column(String::new(), Width::W2.px() + pad),
-        table_column(t(cx, common::FIELD_NAME_LABEL, &[])),
-        column(t(cx, docker::FIELD_IMAGE_LABEL, &[]), px(CONTAINER_NAME_W)),
-        column(t(cx, docker::FIELD_PORTS_LABEL, &[]), Width::W24.px()),
-        column(t(cx, common::METRIC_CPU_LABEL, &[]), Width::W24.px()).align_end(),
-        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), Width::W28.px()).align_end(),
-        column(String::new(), Width::W16.px() + pad).align_end(),
+        share(t(cx, common::FIELD_NAME_LABEL, &[]), name),
+        share(t(cx, docker::FIELD_IMAGE_LABEL, &[]), image),
+        share(t(cx, docker::FIELD_PORTS_LABEL, &[]), ports),
+        column(t(cx, common::METRIC_CPU_LABEL, &[]), Width::W28.px() + pad).align_end(),
+        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), Width::W35.px()).align_end(),
+        column(String::new(), Width::W24.px() + Width::W2.px()).align_end(),
     ]
 }
 
@@ -531,7 +535,7 @@ fn container_line(
             .into_any_element()
     };
     let dash = || {
-        muted_sm(if running {
+        muted(if running {
             "…".to_owned()
         } else {
             display_value(None)
@@ -556,28 +560,24 @@ fn container_line(
                 // A name sizes to its text up to here: a shrinking one is measured at passing
                 // widths.
                 .max_w(px(CONTAINER_NAME_W))
-                .truncated(Truncate::End),
+                .truncated(Truncate::End)
+                .when(running, |el| el.medium()),
         )
         .when(!container.compose_project.is_empty(), |el| {
             el.child(muted_sm(container.compose_project.clone()))
         });
-    // One column only may grow: a list measures a row unbounded, where two split their content.
     let body = table_line(
         container.id.clone(),
         container_columns(cx),
         [
             Cell::element(status_dot(state_tone(&container.state), false, None)),
             Cell::element(name),
+            // Clipped, not elided: an ellipsis is shaped at every width a share is tried at.
+            Cell::element(muted_of(cut(container.image.clone())).min_w_0()),
             Cell::element(
-                muted(container.image.clone())
-                    .min_w_0()
-                    .truncated(Truncate::End),
-            ),
-            Cell::element(
-                muted_sm(display_value(Some(&ports)))
+                muted_sm_of(cut(display_value(Some(&ports))))
                     .font_data()
-                    .min_w_0()
-                    .truncated(Truncate::End),
+                    .min_w_0(),
             ),
             Cell::element(cpu),
             Cell::element(mem),
@@ -711,8 +711,10 @@ impl Render for OverviewView {
         let body = column(Space::S4)
             .child(cards)
             .child(disk)
-            .child(section(
+            .child(flush_detail_section(
+                Some("card"),
                 t(cx, docker::SECTION_CONTAINERS_LABEL, &[]),
+                None,
                 containers,
             ))
             .child(section(

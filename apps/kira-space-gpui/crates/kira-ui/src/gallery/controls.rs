@@ -18,7 +18,7 @@ use crate::controls::{
     muted_label_noted, muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line,
     picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error, save_error,
     script_progress, sized_of, skeleton, spinner, spinner_line, split_button, status_dot,
-    status_letter, subtle, swatch, toned_of, ui_of, value_button, value_chip,
+    status_letter, subtle, swatch, toned_of, ui_of, unbroken, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -734,6 +734,7 @@ fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
         toned_of(Tone::Warn, text("Drawn in a tone")).into_any_element(),
         inked_of(colours::INFO, text("Drawn in a colour")).into_any_element(),
         sized_of(TextSize::Sm, text("Drawn a step down")).into_any_element(),
+        unbroken("One line that the box around it clips").into_any_element(),
         subtle("Subtle words").into_any_element(),
         muted_label("Muted name").into_any_element(),
         muted_label_noted("Muted name", "with an aside").into_any_element(),
