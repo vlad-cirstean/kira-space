@@ -267,7 +267,6 @@ pub fn tab_chip(
         .pad_x(Space::S5)
         .pad_y(Space::S2)
         .round(Radius::Sm)
-        .cursor_pointer()
         .text_color(if on {
             colours::FG.hsla()
         } else {

@@ -532,7 +532,13 @@ export class GpuiSession {
   private driverOps(): UiDriverOps {
     const locator = (value: UiLocator): GpuiLocator => value as unknown as GpuiLocator;
     return {
-      style: async (target, property) => styleOf((await locator(target).one()).mark, property),
+      style: async (target, property) => {
+        if (property !== 'cursor') return styleOf((await locator(target).one()).mark, property);
+        // The pointer is the window's answer where the mouse stands, not the mark's.
+        await locator(target).hover();
+        const reply = await this.input('cursor', {});
+        return (reply.result as { cursor: string }).cursor;
+      },
       scrollRead: async (target) => {
         const { mark } = await locator(target).one();
         return {

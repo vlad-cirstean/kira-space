@@ -1,6 +1,8 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { selectedText } from '@workbench/testing/ui/driver/web';
 
+export { selectedText };
+
 /** Drags from the box's top-left to its bottom-right and returns the page selection. */
 export async function dragAcross(page: UiPage, target: UiLocator): Promise<string> {
   await target.scrollIntoViewIfNeeded();

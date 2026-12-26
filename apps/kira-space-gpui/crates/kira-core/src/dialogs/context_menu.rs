@@ -126,6 +126,10 @@ pub enum MenuItem {
         run: Run,
     },
     Label(SharedString),
+    Note {
+        testid: SharedString,
+        lines: Vec<kira_ui::overlay::NoteLine>,
+    },
 }
 
 impl MenuItem {

@@ -153,6 +153,8 @@ impl Connections {
             }),
             hub::subscribe(CONNECTIONS_CHANGED, cx, move |push, cx| {
                 if let Ok(records) = push.payload {
+                    let listed = records.iter().map(|r| r.id.as_str()).collect();
+                    kira_core::tabs::store::drop_unlisted_connections(&listed, cx);
                     store
                         .update(cx, |this, cx| {
                             this.listed_since = true;

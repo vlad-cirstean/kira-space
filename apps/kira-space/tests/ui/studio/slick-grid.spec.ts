@@ -8,8 +8,11 @@ import {
   settle,
   style,
   studioTest as test,
+  type UiLocator,
+  type UiPage,
   webEval,
 } from '../fixtures';
+import { expectResponsive, resetFreezeProbe } from '../support/freezeProbe';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand } from './support/connect';
@@ -108,6 +111,23 @@ async function wheelFling(
     await page.mouse.wheel(0, deltaY);
   }
 }
+
+// A sideways drag from the middle of `box`, as a header's resize handle takes it.
+async function dragFrom(
+  page: UiPage,
+  box: { x: number; y: number; width: number; height: number },
+  by: number,
+): Promise<void> {
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + by, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+}
+
+const fitsItsBox = async (el: UiLocator) => {
+  const { width, clientWidth } = await scroll(el).read();
+  return width <= clientWidth + 1;
+};
 
 test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", { tag: '@web' }, async ({
   relaunch,
@@ -619,8 +639,8 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
 });
 
 // With a 10 000-match search active, selection change still lands inside the 150ms gate.
-/** A 10 000 row page with one search match per row. */
-async function openTenThousandMatches(
+/** The 10 000 row page of `big_rows`. */
+async function openTallGrid(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
 ): Promise<import('@workbench/testing/ui/driver/api').UiPage> {
   const BIG_CONNECTION_ID = 'conn-slick-search-big';
@@ -649,6 +669,14 @@ async function openTenThousandMatches(
       timeout: 15_000,
     })
     .toBeGreaterThan(0);
+  return page;
+}
+
+/** A 10 000 row page with one search match per row. */
+async function openTenThousandMatches(
+  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
+): Promise<import('@workbench/testing/ui/driver/api').UiPage> {
+  const page = await openTallGrid(relaunch);
 
   // 10 000 matches, one per row: big_rows `id` is a bare digit string, so a digit-run regex matches
   // `id` once per row, never `hash`.
@@ -684,8 +712,25 @@ test('select-all works with 10 000 search matches, counted with digit grouping @
 }) => {
   test.setTimeout(60_000);
   const page = await openTenThousandMatches(relaunch);
+  await selectAllWithin(page, 150);
+});
+
+async function selectAllWithin(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  budgetMs: number,
+): Promise<void> {
+  await resetFreezeProbe(page);
   await page.click('[data-testid="grid-select-all"]');
+  await expectResponsive(page, 'select-all', budgetMs);
   await expect(page.locator(`${part('grid-select-all-active')}`)).toHaveCount(1);
+}
+
+test('select-all completes within 150 ms, wide and tall @desktop', async ({ relaunch }) => {
+  test.setTimeout(60_000);
+  const { window: wide } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(wide);
+  await selectAllWithin(wide, 150);
+  await selectAllWithin(await openTallGrid(relaunch), 150);
 });
 
 // Regression: onSelectAll used the page row count as upper bound, not the filtered display-row
@@ -1035,10 +1080,7 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
 
   const box = await handle.boundingBox();
   if (!box) throw new Error('resize handle has no bounding box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.up();
+  await dragFrom(page, box, 60);
 
   await expect
     .poll(() => header.boundingBox().then((b) => b?.width ?? Number.NaN))
@@ -1054,6 +1096,103 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
       '[data-testid="grid-header-cell"][data-column="quantity"][data-rebuild-probe="1"]',
     ),
   ).toHaveCount(1);
+});
+
+test('a column-resize drag keeps the scroll, the selection and the open editor @desktop', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  await scroll(viewport).to({ top: 600, left: 300 });
+  await settleFrames(page);
+  const header = headerCell(page, 'col3');
+  await expect(header).toBeVisible();
+  const picked = gridCell(page, 30, 'col3');
+  await picked.click();
+  await expect(picked).toHaveAttribute('data-selected', 'true');
+  const value = await picked.innerText();
+  const editor = page.locator('[data-testid="cell-editor"]');
+  await expect(editor).toContainText(value);
+  const before = await scroll(viewport).read();
+  const widthBefore = (await header.boundingBox())!.width;
+
+  const box = (await header.locator(part('grid-resize-handle')).boundingBox())!;
+  await dragFrom(page, box, 60);
+
+  await expect
+    .poll(async () => (await header.boundingBox())!.width)
+    .toBeGreaterThan(widthBefore + 30);
+  const after = await scroll(viewport).read();
+  expect([after.left, after.top]).toEqual([before.left, before.top]);
+  await expect(picked).toHaveAttribute('data-selected', 'true');
+  await expect(picked).toHaveText(value);
+  await expect(editor).toContainText(value);
+});
+
+test('a column min width fits its header, and no edge scrolls past its end @desktop', async ({
+  relaunch,
+}) => {
+  const CONNECTION_ID = 'conn-slick-header-floor';
+  const { window: page } = await relaunch({
+    control: [
+      ...newConnectionControl(
+        postgresCreateArgs('Header Floor DB'),
+        postgresConnectionSummary(CONNECTION_ID, 'Header Floor DB', 'amber'),
+      ),
+      ...orderItemsFixture(CONNECTION_ID).control,
+    ],
+    stream: orderItemsFixture(CONNECTION_ID).port,
+  });
+  await connectAndExpand(page, 'Header Floor DB');
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+
+  const header = headerCell(page, 'product_id');
+  await expect(header).toContainText('FK');
+  const nameEl = header.locator(part('grid-column-name'));
+  const notEllipsised = () => fitsItsBox(nameEl);
+  await expect.poll(notEllipsised).toBe(true);
+  const width = async () => (await header.boundingBox())!.width;
+  const dragHandle = async (by: number) => {
+    const box = (await header.locator(part('grid-resize-handle')).boundingBox())!;
+    await dragFrom(page, box, by);
+  };
+  const first = await width();
+  await dragHandle(100);
+  await expect.poll(width).toBeGreaterThan(first + 50);
+  await dragHandle(-500);
+  await expect.poll(width).toBeLessThanOrEqual(first);
+  await expect.poll(notEllipsised).toBe(true);
+
+  // A table that fits has nowhere to go.
+  const fitting = await scroll(gridScroller(page)).read();
+  expect(fitting.height - fitting.clientHeight).toBeLessThanOrEqual(0);
+  const fittingBox = (await gridScroller(page).boundingBox())!;
+  await page.mouse.move(fittingBox.x + fittingBox.width / 2, fittingBox.y + fittingBox.height / 2);
+  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, -400);
+  expect((await scroll(gridScroller(page)).read()).top).toBe(0);
+
+  const { window: wide } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(wide);
+  const viewport = rightViewport(wide);
+  const at = (await viewport.boundingBox())!;
+  await wide.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  const offsets = async () => {
+    const { left, top } = await scroll(viewport).read();
+    return [left, top];
+  };
+  await wide.mouse.wheel(0, -400);
+  await wide.mouse.wheel(-400, 0);
+  await expect.poll(offsets).toEqual([0, 0]);
+  await wide.mouse.wheel(10_000_000, 0);
+  await wide.mouse.wheel(0, 10_000_000);
+  const end = await offsets();
+  expect(end[0]).toBeGreaterThan(1000);
+  expect(end[1]).toBeGreaterThan(1000);
+  await wide.mouse.wheel(400, 0);
+  await wide.mouse.wheel(0, 400);
+  await expect.poll(offsets).toEqual(end);
 });
 
 test('P195 — a reload with very different data keeps the settled column widths', async ({
@@ -1217,10 +1356,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   const header = page.locator('[data-testid="grid-header-cell"][data-column="product_id"]');
   await expect(header).toBeVisible();
   const nameEl = header.locator(part('grid-column-name'));
-  const notEllipsised = async () => {
-    const { width, clientWidth } = await scroll(nameEl).read();
-    return width <= clientWidth + 1;
-  };
+  const notEllipsised = () => fitsItsBox(nameEl);
 
   // Measured, not screenshotted: the header text is not ellipsised at rest.
   await expect.poll(notEllipsised).toBe(true);

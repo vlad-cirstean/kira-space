@@ -31,7 +31,7 @@ use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, row_press, virtual_l
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
-use kira_ui::{mark, text};
+use kira_ui::{mark, selectable, text};
 
 use crate::view::{copy_item, counted, say, truncated_badge};
 
@@ -589,7 +589,10 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
                 .flex_none()
                 .line_height(relative(BODY_LINE))
                 .text_color(token_colour(node.token).hsla())
-                .child(text(node.text.clone())),
+                .child(selectable(
+                    SharedString::from(format!("doc-value:{}", node.path)),
+                    node.text.clone(),
+                )),
         )
         .into_any_element()
     } else {

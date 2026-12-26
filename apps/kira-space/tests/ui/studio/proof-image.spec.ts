@@ -1,4 +1,11 @@
-import { expect, scroll, studioTest as test, type UiPage, webEval } from '../fixtures';
+import {
+  expect,
+  type Relaunch,
+  scroll,
+  studioTest as test,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, openProofWindow, pngHeight, shotFolder } from './support/proof';
 
@@ -26,31 +33,99 @@ const stepReady = (page: UiPage) =>
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
 
+async function openImages(relaunch: Relaunch, url: string): Promise<UiPage> {
+  const { window: page } = await relaunch({ control: imageControl() });
+  await openProofWindow(page, url);
+  await stepReady(page);
+  return page;
+}
+
+/** Shows each format's step in turn and runs `check` on it. */
+async function eachFormat(
+  page: UiPage,
+  check: (name: string, want: (typeof FORMATS)[number]) => Promise<void>,
+): Promise<void> {
+  for (const [at, want] of FORMATS.entries()) {
+    await tab(page, at + 1).click();
+    await expect(region(page)).toBeVisible();
+    await check(TITLES[at]?.replace(/^#\d+ /, '') ?? '', want);
+    await stepReady(page);
+  }
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+const within = (i: Box, r: Box) =>
+  i.x >= r.x - 1 &&
+  i.y >= r.y - 1 &&
+  i.x + i.width <= r.x + r.width + 1 &&
+  i.y + i.height <= r.y + r.height + 1;
+
+test('each stored format decodes and is drawn under its description @desktop', async ({
+  relaunch,
+  uiServer,
+}) => {
+  const page = await openImages(relaunch, uiServer.url);
+  await eachFormat(page, async (name, want) => {
+    await expect(region(page)).toHaveAttribute('aria-label', new RegExp(name));
+    const img = region(page).locator('[data-testid="proof-picture"]');
+    await expect(img).toHaveAttribute('aria-label', name);
+    await expect(img).toHaveAttribute('data-format', want.mime);
+    // An SVG is rasterised at a multiple of its size, so the pixels keep the ratio only.
+    const pixels = async () => [
+      Number(await img.getAttribute('data-natural-width')),
+      Number(await img.getAttribute('data-natural-height')),
+    ];
+    const [w, h] = await pixels();
+    const scale = (w ?? 0) / want.size[0];
+    expect(want.mime === 'image/svg+xml' ? [1, 2] : [1]).toContain(scale);
+    expect(h).toBe(want.size[1] * scale);
+    const box = await img.boundingBox();
+    expect([box?.width, box?.height]).toEqual(want.size);
+  });
+});
+
+test('a tall picture stays inside the window at its full height @desktop', async ({
+  relaunch,
+  uiServer,
+}) => {
+  const page = await openImages(relaunch, uiServer.url);
+  await tab(page, 4).click();
+  const img = region(page).locator('[data-testid="proof-picture"]');
+  await expect(img).toHaveAttribute('data-natural-height', '2000');
+  await stepReady(page);
+
+  const expectFits = async () => {
+    await expect
+      .poll(async () => {
+        const r = await region(page).boundingBox();
+        const i = await img.boundingBox();
+        if (!r || !i) return false;
+        return within(i, r) && Math.abs(i.height - r.height) <= 1 && i.width <= 64;
+      })
+      .toBe(true);
+  };
+  await expectFits();
+  await page.setViewportSize({ width: 900, height: 500 });
+  await expectFits();
+});
+
 test('contract: an image step draws each stored format', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
-  const { window: page } = await relaunch({ control: imageControl() });
-  await openProofWindow(page, uiServer.url);
-  await stepReady(page);
-  for (const n of [1, 2, 3]) {
-    await tab(page, n).click();
-    await expect(region(page)).toBeVisible();
+  const page = await openImages(relaunch, uiServer.url);
+  await eachFormat(page, async (name, want) => {
     const img = region(page).getByRole('img');
-    await expect(img).toHaveAttribute('alt', TITLES[n - 1]?.replace(/^#\d+ /, '') ?? '');
-    const want = FORMATS[n - 1] as (typeof FORMATS)[number];
+    await expect(img).toHaveAttribute('alt', name);
     expect(await img.getAttribute('src')).toContain(`data:${want.mime};base64,`);
     await expect
       .poll(() => webEval(img, (el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]))
       .toEqual(want.size);
-    await stepReady(page);
-  }
+  });
 });
 
 test('contract: an image step fits the window', { tag: '@web' }, async ({ relaunch, uiServer }) => {
-  const { window: page } = await relaunch({ control: imageControl() });
-  await openProofWindow(page, uiServer.url);
-  await stepReady(page);
+  const page = await openImages(relaunch, uiServer.url);
   await tab(page, 4).click();
   const img = region(page).getByRole('img');
   await expect.poll(() => webEval(img, (el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
@@ -69,11 +144,7 @@ test('contract: an image step fits the window', { tag: '@web' }, async ({ relaun
         const r = await region(page).boundingBox();
         const i = await img.boundingBox();
         if (!r || !i) return false;
-        const inside =
-          i.x >= r.x - 1 &&
-          i.y >= r.y - 1 &&
-          i.x + i.width <= r.x + r.width + 1 &&
-          i.y + i.height <= r.y + r.height + 1;
+        const inside = within(i, r);
         const fillsHeight = Math.abs(i.height - r.height) <= 1;
         const aspect = Math.abs(i.width - (64 * i.height) / 2000) <= 1;
         return inside && fillsHeight && aspect;
@@ -127,7 +198,7 @@ test('contract: saving writes a PNG of the image step', { tag: '@web' }, async (
   expect(pngHeight(args.pngBase64)).toBeGreaterThan(0);
 });
 
-// GPUI marks no image element, so the step's ready state stands for the decoded picture.
+// The step's ready state stands for the decoded picture.
 test('contract: an image step saves a PNG @desktop', async ({ relaunch, uiServer }) => {
   const { window: page, control } = await relaunch({
     control: imageControl([{ channel: IPC.proofOpenShotFolder, response: shotFolder() }]),

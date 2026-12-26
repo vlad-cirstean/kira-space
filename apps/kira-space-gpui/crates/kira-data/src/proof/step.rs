@@ -15,15 +15,16 @@ use std::sync::Arc;
 use base64::Engine as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
-    Window, div, img, point, px,
+    IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _,
+    Subscription, Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_grid::{GridEvent, GridMarks, GridView, Selection};
+use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_markdown::{Fit, Flavour, Markdown, MarkdownEvent};
@@ -34,7 +35,7 @@ use kira_studio::pending::{Pending, RowIndex};
 use kira_ui::controls::{badge, empty_state};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::{mark, text};
+use kira_ui::{mark, selectable, text};
 use kira_wire::bridge::{PROOF_SERVICE_STEP, ProofStepArgs};
 use kira_wire::proof::{StepDetail, ViewState};
 
@@ -45,7 +46,7 @@ use crate::doc_list::{self, Doc, DocList, ListState, copy_document_menu};
 use crate::grid::source::{Meta, PageSource, column_order};
 use crate::keyvalue::value_column;
 use crate::result_grid;
-use crate::view::say;
+use crate::view::{say, say_with};
 
 type Entries = Rc<Vec<(String, String)>>;
 
@@ -66,9 +67,18 @@ enum Body {
         selected: Option<usize>,
     },
     Markdown(Entity<Markdown>),
-    Image(Arc<RenderImage>, f32, f32),
+    Image(Picture),
     BadImage,
     Invalid(Message),
+}
+
+struct Picture {
+    decoded: Arc<RenderImage>,
+    format: &'static str,
+    width: f32,
+    height: f32,
+    /// The step's description, which names the picture.
+    description: SharedString,
 }
 
 pub(super) struct StepView {
@@ -605,18 +615,38 @@ impl StepView {
                 let rows = (0..docs.len()).collect();
                 doc_list::inset_list(self, rows, cx)
             }
-            Some(Body::Image(image, width, height)) => {
-                let picture = img(gpui::ImageSource::Render(image.clone()))
-                    .w(px(*width))
-                    .h(px(*height))
+            Some(Body::Image(picture)) => {
+                let natural = picture.decoded.size(0);
+                let drawn = img(gpui::ImageSource::Render(picture.decoded.clone()))
+                    .size_full()
+                    .object_fit(ObjectFit::ScaleDown);
+                // The image element reports no accessible node, so its box does.
+                let drawn = div()
+                    .id("proof-picture")
+                    .role(Role::Image)
+                    .aria_label(picture.description.clone())
+                    .w(px(picture.width))
+                    .h(px(picture.height))
                     .max_w_full()
                     .max_h_full()
-                    .object_fit(ObjectFit::ScaleDown);
+                    .child(drawn);
+                let drawn = mark("proof-picture", drawn)
+                    .data("format", picture.format)
+                    .data("natural-width", i32::from(natural.width).to_string())
+                    .data("natural-height", i32::from(natural.height).to_string());
+                let region = say_with(
+                    studio::PROOF_IMAGE_REGION_ARIA,
+                    &[("description", Arg::from(picture.description.as_ref()))],
+                    cx,
+                );
                 let centred = row(Space::S0)
+                    .id("proof-image-region")
+                    .role(Role::Region)
+                    .aria_label(region)
                     .size_full()
                     .justify_center()
                     .overflow_hidden()
-                    .child(picture);
+                    .child(drawn);
                 mark("proof-image", centred).into_any_element()
             }
             Some(Body::BadImage) => mark(
@@ -658,7 +688,13 @@ fn image(step: &StepDetail, cx: &Context<StepView>) -> Body {
         return Body::BadImage;
     };
     let size = |name: &str| data[name].as_f64().unwrap_or_default() as f32;
-    Body::Image(decoded, size("width"), size("height"))
+    Body::Image(Picture {
+        decoded,
+        format: format.mime_type(),
+        width: size("width"),
+        height: size("height"),
+        description: step.description.clone().into(),
+    })
 }
 
 impl DocList for StepView {
@@ -757,7 +793,10 @@ impl Render for StepView {
                     .medium()
                     .child(mark(
                         "proof-step-description",
-                        div().child(text(step.description.clone())),
+                        div().child(selectable(
+                            "proof-description-text",
+                            step.description.clone(),
+                        )),
                     ));
                 let line = || row(Space::S0).flex_none().tall(Height::ControlLg);
                 let header = row(Space::S4)
