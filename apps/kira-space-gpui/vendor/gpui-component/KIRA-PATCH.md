@@ -38,8 +38,10 @@ the selection. `DiffBoxKind::Line` says whether characters in it are painted as 
 `src/diff/mod.rs`: `Diff::line_edge` paints a bar at the leading edge of a line's gutter, taking no
 room, for the reviewed rail.
 
-`src/diff/presentation.rs`: a syntax span's application style is boxed and the flattened span list is
-sized once. A 5 MB diff holds about 1.9 million spans, at 120 bytes each upstream.
+`src/diff/presentation.rs`: a syntax span is 8 bytes (`u32` start, `u16` length, `u16` index into one
+table of names and application styles) and the flattened span list is sized once. A 5 MB diff holds
+about 1.9 million spans, at 120 bytes each upstream. Lines over 65,535 bytes get no syntax spans,
+whatever limit the app sets.
 
 `src/diff/mod.rs`: `Diff::look` takes a `DiffLook` and draws as a code editor does: fixed line number
 columns (with room before the original one in a split diff), a narrow sign lane, no row padding, the

@@ -470,7 +470,8 @@ impl DiffState {
         self
     }
 
-    /// Sets the longest line, in bytes, given syntax emphasis. Default is 1,000.
+    /// Sets the longest line, in bytes, given syntax emphasis. Default is 1,000,
+    /// at most 65,535.
     pub fn with_syntax_max_line_length(mut self, length: usize) -> Self {
         self.presentation_options.syntax_max_line_length = length;
         self.reset_presentation();

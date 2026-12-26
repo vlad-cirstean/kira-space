@@ -45,29 +45,70 @@ pub(crate) type SyntaxHighlighters = HashMap<SharedString, SyntaxHighlighter>;
 pub(crate) type DiffSyntaxHighlighter =
     Arc<dyn Fn(&str, &str) -> Vec<(Range<usize>, HighlightStyle)> + Send + Sync>;
 
-/// What a syntax span is painted with. A large file holds millions, so the rare application style
-/// is boxed: inline, every span would be the size of a `HighlightStyle`.
-#[derive(Clone)]
+/// What syntax spans are painted with, named by their index.
 enum SyntaxPaint {
     /// A highlight name, resolved against the theme when the line paints.
-    Name(u16),
+    Name(SharedString),
     /// A style the application's highlighter returned.
-    Style(Box<HighlightStyle>),
+    Style(HighlightStyle),
+}
+
+/// One syntax span of a line. A large file holds millions, so it is 8 bytes.
+#[derive(Clone, Copy)]
+struct SyntaxSpan {
+    start: u32,
+    len: u16,
+    /// The index of its [`SyntaxPaint`].
+    paint: u16,
+}
+
+/// The longest line whose span lengths a [`SyntaxSpan`] holds.
+const MAX_SPAN_LINE: usize = u16::MAX as usize;
+
+/// The paints of one presentation, each once.
+#[derive(Default)]
+struct Paints {
+    all: Vec<SyntaxPaint>,
+    names: HashMap<SharedString, u16>,
+    styles: HashMap<HighlightStyle, u16>,
+}
+
+impl Paints {
+    /// Past `u16::MAX` paints, later ones share the last index.
+    fn add(all: &mut Vec<SyntaxPaint>, paint: SyntaxPaint) -> u16 {
+        let ix = all.len().min(u16::MAX as usize) as u16;
+        all.push(paint);
+        ix
+    }
+
+    fn name(&mut self, name: SharedString) -> u16 {
+        *self
+            .names
+            .entry(name.clone())
+            .or_insert_with(|| Self::add(&mut self.all, SyntaxPaint::Name(name)))
+    }
+
+    fn style(&mut self, style: HighlightStyle) -> u16 {
+        *self
+            .styles
+            .entry(style)
+            .or_insert_with(|| Self::add(&mut self.all, SyntaxPaint::Style(style)))
+    }
 }
 
 /// Prepared presentation for one file.
 #[derive(Default)]
 pub(crate) struct FilePresentation {
-    names: Vec<SharedString>,
-    syntax: [LineSpans<SyntaxPaint>; 2],
-    inline: [LineSpans<()>; 2],
+    paints: Vec<SyntaxPaint>,
+    syntax: [LineSpans<SyntaxSpan>; 2],
+    inline: [LineSpans<Range<u32>>; 2],
 }
 
-/// Byte ranges relative to each line's source start, with a payload.
+/// Spans of each line, as byte ranges relative to its source start.
 struct LineSpans<T> {
     /// `starts[ix]..starts[ix + 1]` index the spans of line `ix`.
     starts: Vec<u32>,
-    spans: Vec<(Range<u32>, T)>,
+    spans: Vec<T>,
 }
 
 impl<T> Default for LineSpans<T> {
@@ -80,7 +121,7 @@ impl<T> Default for LineSpans<T> {
 }
 
 impl<T> LineSpans<T> {
-    fn from_lines(per_line: Vec<Vec<(Range<u32>, T)>>) -> Self {
+    fn from_lines(per_line: Vec<Vec<T>>) -> Self {
         let mut spans = Self::default();
         spans.starts.reserve(per_line.len() + 1);
         spans.starts.push(0);
@@ -93,7 +134,7 @@ impl<T> LineSpans<T> {
         spans
     }
 
-    fn line(&self, ix: usize) -> &[(Range<u32>, T)] {
+    fn line(&self, ix: usize) -> &[T] {
         match (self.starts.get(ix), self.starts.get(ix + 1)) {
             (Some(start), Some(end)) => &self.spans[*start as usize..*end as usize],
             _ => &[],
@@ -111,12 +152,13 @@ impl FilePresentation {
         custom: Option<&DiffSyntaxHighlighter>,
     ) -> Self {
         let mut presentation = Self::default();
-        let mut name_ixs = HashMap::<SharedString, u16>::new();
+        let mut paints = Paints::default();
+        let max_line_length = options.syntax_max_line_length.min(MAX_SPAN_LINE);
         for side in [DiffSide::Original, DiffSide::Modified] {
             let per_line = syntax_spans(
                 file,
                 side,
-                options.syntax_max_line_length,
+                max_line_length,
                 &mut |language, text| match custom {
                     // A range that splits a character, such as one counted in
                     // characters rather than bytes, cannot be painted.
@@ -125,26 +167,20 @@ impl FilePresentation {
                         .filter(|(range, _)| {
                             text.is_char_boundary(range.start) && text.is_char_boundary(range.end)
                         })
-                        .map(|(range, style)| (range, SyntaxPaint::Style(Box::new(style))))
+                        .map(|(range, style)| (range, paints.style(style)))
                         .collect(),
                     None => highlighters
                         .entry(language.clone())
                         .or_insert_with(|| SyntaxHighlighter::new(language))
                         .capture_names(&Rope::from_str(text))
                         .into_iter()
-                        .map(|(range, name)| {
-                            let next = name_ixs.len().min(u16::MAX as usize) as u16;
-                            let ix = *name_ixs.entry(name.clone()).or_insert_with(|| {
-                                presentation.names.push(name.clone());
-                                next
-                            });
-                            (range, SyntaxPaint::Name(ix))
-                        })
+                        .map(|(range, name)| (range, paints.name(name)))
                         .collect(),
                 },
             );
             presentation.syntax[side as usize] = LineSpans::from_lines(per_line);
         }
+        presentation.paints = paints.all;
         if let Some(unit) = options.inline_unit {
             presentation.inline = inline_changes(file, unit, options.inline_max_line_length);
         }
@@ -162,15 +198,13 @@ impl FilePresentation {
         self.syntax[side as usize]
             .line(ix)
             .iter()
-            .filter_map(|(range, paint)| {
-                let style = match paint {
-                    SyntaxPaint::Name(name) => theme.style(&self.names[*name as usize])?,
-                    SyntaxPaint::Style(style) => **style,
+            .filter_map(|span| {
+                let style = match &self.paints[span.paint as usize] {
+                    SyntaxPaint::Name(name) => theme.style(name)?,
+                    SyntaxPaint::Style(style) => *style,
                 };
-                Some((
-                    line.display_range(range.start as usize..range.end as usize),
-                    style,
-                ))
+                let start = span.start as usize;
+                Some((line.display_range(start..start + span.len as usize), style))
             })
             .collect()
     }
@@ -185,7 +219,7 @@ impl FilePresentation {
         self.inline[side as usize]
             .line(ix)
             .iter()
-            .map(|(range, _)| line.display_range(range.start as usize..range.end as usize))
+            .map(|range| line.display_range(range.start as usize..range.end as usize))
     }
 }
 
@@ -195,10 +229,10 @@ fn syntax_spans(
     file: &DiffFile,
     side: DiffSide,
     max_line_length: usize,
-    highlight: &mut dyn FnMut(&SharedString, &str) -> Vec<(Range<usize>, SyntaxPaint)>,
-) -> Vec<Vec<(Range<u32>, SyntaxPaint)>> {
+    highlight: &mut dyn FnMut(&SharedString, &str) -> Vec<(Range<usize>, u16)>,
+) -> Vec<Vec<SyntaxSpan>> {
     let lines = file.lines(side);
-    let mut per_line: Vec<Vec<(Range<u32>, SyntaxPaint)>> =
+    let mut per_line: Vec<Vec<SyntaxSpan>> =
         (0..lines.len()).map(|_| Vec::new()).collect();
     let language = match (file.language_override(), file.side_path(side)) {
         (Some(language), _) => language.clone(),
@@ -232,10 +266,11 @@ fn syntax_spans(
                 let start = capture.start.max(line_start);
                 let end = capture.end.min(line.content_end());
                 if start < end {
-                    per_line[range.start + first + offset].push((
-                        (start - line_start) as u32..(end - line_start) as u32,
-                        paint.clone(),
-                    ));
+                    per_line[range.start + first + offset].push(SyntaxSpan {
+                        start: (start - line_start) as u32,
+                        len: (end - start) as u16,
+                        paint,
+                    });
                 }
             }
         }
@@ -248,8 +283,8 @@ fn inline_changes(
     file: &DiffFile,
     unit: DiffInlineUnit,
     max_line_length: usize,
-) -> [LineSpans<()>; 2] {
-    let mut sides: [Vec<Vec<(Range<u32>, ())>>; 2] = [
+) -> [LineSpans<Range<u32>>; 2] {
+    let mut sides: [Vec<Vec<Range<u32>>>; 2] = [
         (0..file.lines_count(DiffSide::Original))
             .map(|_| Vec::new())
             .collect(),
@@ -269,8 +304,8 @@ fn inline_changes(
             continue;
         }
         let (old_runs, new_runs) = changed_runs(old, new, unit);
-        sides[0][old_ix] = old_runs.into_iter().map(|range| (range, ())).collect();
-        sides[1][new_ix] = new_runs.into_iter().map(|range| (range, ())).collect();
+        sides[0][old_ix] = old_runs;
+        sides[1][new_ix] = new_runs;
     }
     let [original, modified] = sides;
     [
@@ -569,8 +604,8 @@ mod tests {
             presentation.syntax[DiffSide::Modified as usize]
                 .line(ix)
                 .iter()
-                .filter_map(|(_, paint)| match paint {
-                    SyntaxPaint::Name(name) => Some(presentation.names[*name as usize].to_string()),
+                .filter_map(|span| match &presentation.paints[span.paint as usize] {
+                    SyntaxPaint::Name(name) => Some(name.to_string()),
                     SyntaxPaint::Style(_) => None,
                 })
                 .collect::<Vec<_>>()
