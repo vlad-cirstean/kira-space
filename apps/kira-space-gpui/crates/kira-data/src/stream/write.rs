@@ -1,25 +1,20 @@
 //! Produce or send a message, and delete one from a queue.
 
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div,
-};
+use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::view::confirm::ask_view;
-use kira_core::view::dialog_host::primary_button;
+use kira_core::view::dialog_host::{popover_footer, primary_button};
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::committed;
 use kira_studio::data;
 use kira_studio::engine::EngineError;
-use kira_ui::Space;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{field, field_error, form_input, form_textarea, pair_wrapping};
 use kira_ui::overlay::point_popover;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::text;
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
@@ -272,22 +267,15 @@ impl StreamView {
         if let Some(error) = &compose.error {
             popover = popover.child(field_error("stream-add-message-error", error.clone()));
         }
-        let buttons = div()
-            .flex()
-            .justify_end()
-            .gap_by(Space::S2)
-            .child(
-                action_button("stream-add-message-cancel")
-                    .label(say(common::ACTION_CANCEL_LABEL, cx))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .on_press(move |_, cx| cancel.update(cx, Self::close_compose)),
-            )
-            .child(
-                primary_button("stream-add-message-submit", say(action, cx), Tone::Primary)
-                    .disabled(!self.can_send(cx))
-                    .on_press(move |_, cx| view.update(cx, Self::send)),
-            );
+        let action = primary_button("stream-add-message-submit", say(action, cx), Tone::Primary)
+            .disabled(!self.can_send(cx))
+            .on_press(move |_, cx| view.update(cx, Self::send));
+        let buttons = popover_footer(
+            "stream-add-message-cancel",
+            action,
+            move |_, cx| cancel.update(cx, Self::close_compose),
+            cx,
+        );
         Some(popover.child(buttons).into_any_element())
     }
 }
