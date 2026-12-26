@@ -5,7 +5,7 @@
 //! tokens and keep the mark values a spec reads.
 
 use crate::ScrollThumbs as _;
-use crate::scale::CARD_PAD_X;
+use crate::scale::{CARD_PAD_X, START_MEDIA_H};
 use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
@@ -644,7 +644,8 @@ impl RenderOnce for EmptyState {
             .when(self.fill, |el| el.size_full())
             .when_some(media, |el, media| {
                 let media = div().text_color(colours::FG_SUBTLE.hsla()).child(media);
-                el.child(mark("empty-icon", media).data("slot", "empty-icon"))
+                let media = mark("empty-icon", media).data("slot", "empty-icon");
+                el.child(div().when(start, |el| el.h(px(START_MEDIA_H))).child(media))
             })
             .child(
                 div()
