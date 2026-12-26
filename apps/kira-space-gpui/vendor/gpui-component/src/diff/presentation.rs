@@ -7,7 +7,7 @@ use gpui::{HighlightStyle, SharedString};
 use gpui_base::input::HighlightStyleResolver;
 use similar::{ChangeTag, TextDiff};
 
-use super::{DiffFile, DiffSide, document::SourceLine};
+use super::{DiffFile, DiffSide, document::Line};
 use crate::{Rope, highlighter::SyntaxHighlighter};
 
 /// The unit inline changes are compared and emphasized in.
@@ -211,7 +211,7 @@ impl FilePresentation {
     /// Theme styles for one line's syntax, as display ranges.
     pub(crate) fn syntax_highlights(
         &self,
-        line: &SourceLine,
+        line: &Line<'_>,
         side: DiffSide,
         ix: usize,
         theme: &dyn HighlightStyleResolver,
@@ -233,7 +233,7 @@ impl FilePresentation {
     /// Changed runs within one line, as display ranges.
     pub(crate) fn inline_changes<'a>(
         &'a self,
-        line: &'a SourceLine,
+        line: &'a Line<'_>,
         side: DiffSide,
         ix: usize,
     ) -> impl Iterator<Item = Range<usize>> + 'a {
@@ -317,8 +317,9 @@ fn inline_changes(
         else {
             continue;
         };
-        let old = file.lines(DiffSide::Original)[old_ix].text();
-        let new = file.lines(DiffSide::Modified)[new_ix].text();
+        let old = file.line(DiffSide::Original, old_ix);
+        let new = file.line(DiffSide::Modified, new_ix);
+        let (old, new) = (old.text(), new.text());
         if old.len() > max_line_length || new.len() > max_line_length || old == new {
             continue;
         }
@@ -481,9 +482,9 @@ mod tests {
         let presentation =
             FilePresentation::prepare(&file, OPTIONS, &mut SyntaxHighlighters::default(), None);
         let ranges = |side, ix| {
-            let line = &file.lines(side)[ix];
+            let line = file.line(side, ix);
             presentation
-                .inline_changes(line, side, ix)
+                .inline_changes(&line, side, ix)
                 .collect::<Vec<_>>()
         };
         // The deletion and the first addition are in different change runs,
@@ -497,9 +498,9 @@ mod tests {
         let presentation =
             FilePresentation::prepare(&file, OPTIONS, &mut SyntaxHighlighters::default(), None);
         let ranges = |side, ix| {
-            let line = &file.lines(side)[ix];
+            let line = file.line(side, ix);
             presentation
-                .inline_changes(line, side, ix)
+                .inline_changes(&line, side, ix)
                 .collect::<Vec<_>>()
         };
         assert_eq!(ranges(DiffSide::Original, 0), [12..17]);
@@ -513,7 +514,7 @@ mod tests {
             FilePresentation::prepare(&file, off, &mut SyntaxHighlighters::default(), None);
         assert_eq!(
             presentation
-                .inline_changes(&file.lines(DiffSide::Original)[0], DiffSide::Original, 0)
+                .inline_changes(&file.line(DiffSide::Original, 0), DiffSide::Original, 0)
                 .count(),
             0
         );
@@ -569,7 +570,7 @@ mod tests {
                 .all(|(_, text)| !(text.contains("open") && text.contains("close")))
         );
         let styles = |presentation: &FilePresentation, side, ix| {
-            presentation.syntax_highlights(&file.lines(side)[ix], side, ix, &NoTheme)
+            presentation.syntax_highlights(&file.line(side, ix), side, ix, &NoTheme)
         };
         assert_eq!(styles(&presentation, DiffSide::Modified, 0), [(0..3, bold)]);
         assert_eq!(styles(&presentation, DiffSide::Original, 3), [(0..3, bold)]);
@@ -602,7 +603,7 @@ mod tests {
         );
         assert_eq!(
             presentation.syntax_highlights(
-                &file.lines(DiffSide::Modified)[0],
+                &file.line(DiffSide::Modified, 0),
                 DiffSide::Modified,
                 0,
                 &NoTheme

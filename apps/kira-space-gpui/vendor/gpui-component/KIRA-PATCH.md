@@ -43,6 +43,10 @@ table of names and application styles) and the flattened span list is sized once
 about 1.9 million spans, at 120 bytes each upstream. Lines over 65,535 bytes get no syntax spans,
 whatever limit the app sets.
 
+`src/diff/document.rs`: a source line is 24 bytes, its number and offsets into its side's source. `Line` cuts
+its text and expands its tabs when read; only a line over one 512 byte run keeps them. Upstream holds
+168 bytes and the strings for every line. `DiffFile::source_lines` hands out `&str`.
+
 `src/diff/mod.rs`: `Diff::look` takes a `DiffLook` and draws as a code editor does: fixed line number
 columns (with room before the original one in a split diff), a narrow sign lane, no row padding, the
 changed line and word fills from the app over the code only, and a slash hatch where one side lacks a
