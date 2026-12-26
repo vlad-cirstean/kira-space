@@ -23,6 +23,9 @@ two or more owners. Low is a small helper or shape.
 
 ### 1. Connection file dialog beside the config pane (carried, earlier finding 2)
 
+State: fixed. The connect dialog is a `ConfigPane`; the run file and API variables dialogs use the
+pane's `load`, `SecretPane`, `text_savable`, `revert` and `error_at`. Guard `gpui-config-error`.
+
 - `connect/file_dialog.rs` implements no `ConfigPane`. It has its own `pointer_error` (476),
   `unclaimed` (485), `can_save` (502), `follow` (508), `save` (535), `cancel_form_waits` (642),
   `discard` (647), `refetch` (658) and two `Debounce` waits (225).
@@ -74,9 +77,8 @@ gives `data(cx)`. Extend `Query::watched`, add no second type. Size: 120 to 150 
 Guard: `.map(|key| Query::new(&key` outside `kira-query`.
 
 State: fixed. `Query::open`, `Query::watched` and `Answer::data` in `query/query.rs`; family
-`gpui-query-open`. The environment list is read by `environment_list` in
-`api/environments/data.rs` for both views. `connect/file_dialog.rs` is the one guard exception:
-the finding 1 fixer owns it and converts it there.
+`gpui-query-open`, with no exception. The environment list is read by `environment_list` in
+`api/environments/data.rs` for both views. `connect/file_dialog.rs` moved with finding 1.
 
 ### 3. Text box that follows a model value
 
