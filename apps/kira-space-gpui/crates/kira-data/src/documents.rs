@@ -289,16 +289,6 @@ impl DocumentView {
         self.send_count(&tab_id, &path, filter.as_deref(), cx);
     }
 
-    /// Drops the cached results of this collection, then reads the page again.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.reload_or_reconnect(Self::reload, cx);
-    }
-
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        let path = self.path.clone();
-        self.invalidated(&path, cx, |view, cx| view.load_here(cx));
-    }
-
     fn save_closed(&self, cx: &mut Context<Self>) {
         let expanded: serde_json::Map<String, Json> = self
             .list
@@ -333,7 +323,7 @@ impl PageHost for DocumentView {
         self.load(Move::to(self.page_index, self.page_size), cx);
     }
 
-    turned_host!(shown);
+    turned_host!(shown, path);
 }
 
 impl TurnedPages for DocumentView {
@@ -539,13 +529,7 @@ impl Paged for DocumentView {
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        paged::keys(
-            self,
-            true,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, true, window, cx);
         // Saving has a key only while there is a draft; the new one is saved first.
         let draft = self.creating.is_some() || self.editing.is_some();
         self.save_key = draft.then(|| {

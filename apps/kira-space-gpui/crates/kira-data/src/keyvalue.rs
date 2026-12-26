@@ -245,16 +245,6 @@ impl KeyValuePane {
         self.send_count(&tab_id, &path, None, cx);
     }
 
-    /// Drops the cached results of this key, then reads it again.
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        let path = self.host.path.clone();
-        self.invalidated(&path, cx, |view, cx| view.load_here(cx));
-    }
-
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.reload_or_reconnect(Self::reload, cx);
-    }
-
     /// The cell the editor shows for the selected row, under the column the values live in.
     fn selected_cell(&self, cx: &mut App) -> Option<Selected> {
         let page = self.shown.as_ref()?;
@@ -437,7 +427,7 @@ impl PageHost for KeyValuePane {
         self.load(self.here(), cx);
     }
 
-    turned_host!(shown);
+    turned_host!(shown, host.path);
 }
 
 impl TurnedPages for KeyValuePane {
@@ -492,13 +482,7 @@ impl FindHost for KeyValuePane {
 impl Render for KeyValuePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tab = !self.host.preview;
-        paged::keys(
-            self,
-            tab,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, tab, window, cx);
         let mut root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)

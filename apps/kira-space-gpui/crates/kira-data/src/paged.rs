@@ -78,12 +78,18 @@ impl Chrome {
 pub(crate) fn keys<H: FindHost + PageHost>(
     view: &mut H,
     tab: bool,
-    refresh: fn(&mut H, &mut Window, &mut Context<H>),
     window: &mut Window,
     cx: &mut Context<H>,
 ) {
     let find = tab.then(|| view::command(ShortcutId::ViewFind, toggle_find, window, cx));
-    let refresh = tab.then(|| view::command(ShortcutId::ViewRefresh, refresh, window, cx));
+    let refresh = tab.then(|| {
+        view::command(
+            ShortcutId::ViewRefresh,
+            |view: &mut H, _, cx| view.refresh(cx),
+            window,
+            cx,
+        )
+    });
     let chrome = view.chrome();
     chrome.find_key = find;
     chrome.refresh_key = refresh;
@@ -131,7 +137,12 @@ pub(crate) use page_fields;
 
 /// [`PageHost`] over a view that steps from page to page and keeps the shown one in `$page`.
 macro_rules! turned_host {
-    ($page:ident) => {
+    ($page:ident, $($path:ident).+) => {
+        fn reload(&mut self, cx: &mut Context<Self>) {
+            let path = self.$($path).+.clone();
+            self.invalidated(&path, cx, |view, cx| view.load_here(cx));
+        }
+
         fn has_page(&self) -> bool {
             self.$page.is_some()
         }
@@ -172,6 +183,8 @@ pub(crate) trait PageHost: Sized + 'static {
     fn read_in(&self) -> Option<i64>;
     /// Reads the shown position again.
     fn load_here(&mut self, cx: &mut Context<Self>);
+    /// Drops the cached results of the view's object, then reads it again.
+    fn reload(&mut self, cx: &mut Context<Self>);
     fn has_page(&self) -> bool;
     fn load_if_due(&mut self, cx: &mut Context<Self>);
 
@@ -191,14 +204,10 @@ pub(crate) trait PageHost: Sized + 'static {
         true
     }
 
-    /// `reload` when connected; else reconnects, which reads the shown position.
-    fn reload_or_reconnect(
-        &mut self,
-        reload: fn(&mut Self, &mut Context<Self>),
-        cx: &mut Context<Self>,
-    ) {
+    /// Refresh: reloads over a live connection, else connects again.
+    fn refresh(&mut self, cx: &mut Context<Self>) {
         if view::connected(self.connection(), cx) {
-            reload(self, cx);
+            self.reload(cx);
         } else {
             self.reconnect(cx);
         }

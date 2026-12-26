@@ -509,16 +509,6 @@ impl DataView {
         self.restart(window, cx);
     }
 
-    /// Drops the cached results of this object, then reads the page again.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.reload_or_reconnect(Self::reload, cx);
-    }
-
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        let path = self.path.clone();
-        self.invalidated(&path, cx, |view, cx| view.load_here(cx));
-    }
-
     fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             GridEvent::Activate { row, column } => self.begin_edit(row, column, window, cx),
@@ -566,7 +556,7 @@ impl PageHost for DataView {
         self.load(Move::to(self.page_index, self.page_size), cx);
     }
 
-    turned_host!(rows);
+    turned_host!(rows, path);
 }
 
 impl TurnedPages for DataView {
@@ -612,13 +602,7 @@ impl Paged for DataView {
 impl Render for DataView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        paged::keys(
-            self,
-            true,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, true, window, cx);
         self.columns_key = Some(view::command(
             ShortcutId::DataFilterColumns,
             |view: &mut Self, window, cx| {

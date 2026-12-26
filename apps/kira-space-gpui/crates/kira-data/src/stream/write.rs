@@ -139,7 +139,7 @@ impl StreamView {
                 let landed = reply.is_ok();
                 then(view, reply, cx);
                 if landed {
-                    view.reload(cx);
+                    view.after_write(cx);
                 }
                 cx.notify();
             })
@@ -150,7 +150,7 @@ impl StreamView {
     }
 
     /// Not the user polling: a queue drops the page it showed and waits for the next poll.
-    fn reload(&mut self, cx: &mut Context<Self>) {
+    fn after_write(&mut self, cx: &mut Context<Self>) {
         if !self.batch() {
             self.fetch(cx);
             return;

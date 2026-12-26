@@ -292,17 +292,6 @@ impl StreamView {
         });
     }
 
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.reload_or_reconnect(
-            |view, cx| {
-                if !view.batch() {
-                    view.fetch(cx);
-                }
-            },
-            cx,
-        );
-    }
-
     fn visibility_typed(&mut self, cx: &mut Context<Self>) {
         if let Some(seconds) = self.typed_visibility(cx)
             && seconds != self.visibility
@@ -574,6 +563,12 @@ impl PageHost for StreamView {
         }
     }
 
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        if !self.batch() {
+            self.fetch(cx);
+        }
+    }
+
     fn has_page(&self) -> bool {
         self.shown.is_some()
     }
@@ -606,13 +601,7 @@ impl FindHost for StreamView {
 
 impl Render for StreamView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        paged::keys(
-            self,
-            true,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, true, window, cx);
         let root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)
