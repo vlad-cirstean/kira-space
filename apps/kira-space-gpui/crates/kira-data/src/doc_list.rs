@@ -52,6 +52,7 @@ pub(crate) struct Doc {
     pub truncated: bool,
     pub id_label: SharedString,
     root: OnceCell<Option<Node>>,
+    fields: OnceCell<Option<usize>>,
 }
 
 impl Doc {
@@ -60,6 +61,13 @@ impl Doc {
         self.root
             .get_or_init(|| document::parse(&self.body))
             .as_ref()
+    }
+
+    /// The root's fields, without building the tree.
+    fn field_count(&self) -> Option<usize> {
+        *self
+            .fields
+            .get_or_init(|| document::field_count(&self.body))
     }
 }
 
@@ -74,6 +82,7 @@ pub(crate) fn docs_of(page: &DocumentPage) -> Vec<Doc> {
                 truncated: page.bodies.is_truncated(row),
                 id,
                 root: OnceCell::new(),
+                fields: OnceCell::new(),
             }
         })
         .collect()
@@ -309,12 +318,19 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
         let preview = view.search_preview().is_some() && view.search_match(row).is_some();
         return HEAD + if preview { LINE } else { 0.0 };
     };
-    let Some(root) = doc.root() else {
-        return HEAD + RAW;
+    // With nothing nested open, a document draws one line per field.
+    let opened = state.opened.get(&row);
+    let lines = if opened.is_none() && !state.nested_open {
+        doc.field_count()
+    } else {
+        let none = Default::default();
+        let opened = opened.unwrap_or(&none);
+        doc.root()
+            .map(|root| document::lines(root, opened, state.nested_open).len())
     };
-    let none = Default::default();
-    let opened = state.opened.get(&row).unwrap_or(&none);
-    HEAD + document::lines(root, opened, state.nested_open).len() as f32 * LINE + BODY_PADDING
+    lines.map_or(HEAD + RAW, |lines| {
+        HEAD + lines as f32 * LINE + BODY_PADDING
+    })
 }
 
 /// The list over `rows`, which are page rows in drawn order.
