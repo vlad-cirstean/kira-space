@@ -7,6 +7,7 @@ mod exec;
 mod exec_card;
 mod exec_glyphs;
 mod exec_value;
+mod fold;
 mod kinds;
 mod panels;
 mod request_line;

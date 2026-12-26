@@ -101,7 +101,7 @@ use kira_query::{
 };
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, clipped, empty_state, inked, inked_medium,
-    sized,
+    sized, subtle,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -739,9 +739,6 @@ impl PlanView {
         let view = cx.entity();
         let history_label = if self.show_history {
             t(cx, space::ADE_PLAN_HISTORY_HIDE_LABEL, &[])
-        } else if model.history_count > 0 {
-            let history = t(cx, common::MODULE_HISTORY_LABEL, &[]);
-            format!("{history} {}", model.history_count)
         } else {
             t(cx, common::MODULE_HISTORY_LABEL, &[])
         };
@@ -763,11 +760,16 @@ impl PlanView {
                 ("count", count(if days % 7 == 0 { days / 7 } else { days })),
             ],
         );
+        let counted = (!self.show_history && model.history_count > 0)
+            .then(|| subtle(model.history_count.to_string()));
         let load = {
             action_button("ade-load-history")
                 .label(history_label)
                 .icon("history")
+                .size(ButtonSize::KiraRow)
+                .small_text()
                 .pressed(self.show_history)
+                .when_some(counted, |el, counted| el.content(counted))
                 .tooltip(tooltip_card(history_tip))
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| {
@@ -1009,24 +1011,19 @@ impl PlanView {
             .iter()
             .map(|item| self.history_row(item, cx))
             .collect();
-        let cards = self.band_cards(band, slot, cx);
-        // The head, the cards and the spans touch; what stands between them keeps the cards' gap.
         let warnings = self.band_warnings(band, cx);
-        let above = (!history.is_empty() || !warnings.is_empty()).then(|| {
-            column(Space::S4)
-                .pb(Space::S4.px())
-                .children(history)
-                .children(warnings)
-        });
-        let below =
-            (!spans.is_empty()).then(|| column(Space::S4).pb(Space::S3.px()).children(spans));
+        let history = history.into_iter().map(IntoElement::into_any_element);
+        let above = history.chain(warnings).collect();
+        let below = spans
+            .into_iter()
+            .map(IntoElement::into_any_element)
+            .collect();
+        let drop = self.band_drop(band, slot, [above, below], cx);
         let body = column(Space::S0)
             .relative()
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
-            .children(above)
-            .child(cards)
-            .children(below);
+            .child(drop);
         let key = if band.key == LATER {
             LATER.to_string()
         } else {
