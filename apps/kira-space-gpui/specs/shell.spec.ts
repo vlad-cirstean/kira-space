@@ -45,14 +45,7 @@ const gone = (pid: number): boolean => {
 };
 const descendants = (pid: number): number[] =>
   app.children(pid).flatMap((child) => [child, ...descendants(child)]);
-const call = async (method: string, args: Record<string, unknown>): Promise<unknown> => {
-  const answer = (await app.send('call', { method, args: [args] })) as {
-    ok?: unknown;
-    failed?: string;
-  };
-  if (answer.failed !== undefined) throw new Error(`${method}: ${answer.failed}`);
-  return answer.ok;
-};
+const call = (method: string, args: Record<string, unknown>) => app.call(method, args);
 
 const counted = (lines: string[]): number[] =>
   lines.flatMap((line) => (line.startsWith('n=') ? [Number(line.slice(2))] : []));

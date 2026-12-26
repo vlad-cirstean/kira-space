@@ -92,6 +92,7 @@ fn heap_mib() -> (f64, f64) {
 pub(crate) fn footprint(subject: &str, case: &str) {
     let (used, free) = heap_mib();
     emit(subject, case, "rss_mib", rss_mib());
+    emit(subject, case, "peak_rss_mib", status_mib("VmHWM:"));
     emit(subject, case, "heap_used_mib", used);
     emit(subject, case, "heap_free_mib", free);
 }

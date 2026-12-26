@@ -31,8 +31,8 @@ use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{
-    ActionButton, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone, action_button, badge,
-    picker_trigger, status_dot,
+    ActionButton, Alert, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone,
+    action_button, alert, badge, picker_trigger, status_dot,
 };
 use kira_ui::forms::search_field;
 use kira_ui::icon;
@@ -43,6 +43,14 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
+
+/// The alert strip over an answer pane.
+pub(crate) fn strip(testid: &'static str, variant: AlertVariant, message: String) -> Alert {
+    alert(variant)
+        .strip(true)
+        .testid(testid)
+        .child(text(message))
+}
 
 /// What one protocol puts in the head row.
 pub(crate) struct Head<V> {

@@ -1149,6 +1149,10 @@ impl EnvironmentsView {
                 .map(str::to_owned)
                 .collect(),
         );
+        // A renamed, deleted or filtered row keeps no box.
+        self.name_cells
+            .borrow_mut()
+            .retain(|name, _| names.contains(name));
         let width = f32::from(NAME_WIDTH.px())
             + f32::from(MENU_WIDTH.px())
             + MATRIX_COLUMN_MIN * columns.len() as f32;

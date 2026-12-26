@@ -211,11 +211,10 @@ impl HttpView {
         .map(|n| (!n.is_empty()).then(|| n.into()));
         let shown = pane_value(state.request_pane);
         let view = cx.weak_entity();
-        let toggle = counted_segmented(
+        let toggle = toggles(
             "http-request-pane-toggle",
             "http-request-pane",
             items,
-            counts.to_vec(),
             shown,
             ToggleVariant::Default,
             move |value, window, cx| {
@@ -224,7 +223,9 @@ impl HttpView {
                 })
                 .ok();
             },
-        );
+        )
+        .counts("http-request-pane-count", counts.to_vec())
+        .into_any_element();
         let mut bar = toolbar().child(toggle);
         if self.filterable() {
             let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
@@ -382,22 +383,6 @@ pub(crate) fn tipped_segmented(
 ) -> AnyElement {
     let toggle = toggles(group, prefix, items, selected, variant, pick);
     toggle.tooltips(tips).into_any_element()
-}
-
-/// `segmented` with a count chip per item, in item order.
-fn counted_segmented(
-    group: &'static str,
-    prefix: &'static str,
-    items: Vec<(&'static str, String)>,
-    counts: Vec<Option<SharedString>>,
-    selected: &'static str,
-    variant: ToggleVariant,
-    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
-) -> AnyElement {
-    let toggle = toggles(group, prefix, items, selected, variant, pick);
-    toggle
-        .counts("http-request-pane-count", counts)
-        .into_any_element()
 }
 
 fn toggles(

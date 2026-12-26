@@ -301,11 +301,12 @@ impl FileDialog {
             button("connection-duplicate", common::ACTION_DUPLICATE_LABEL, cx)
                 .icon("files")
                 .disabled(!saved || dirty)
+                .pending(self.lifecycle.pending())
                 .on_press(press(Self::duplicate))
                 .into_any_element(),
             button("connection-delete", common::ACTION_DELETE_LABEL, cx)
                 .icon("trash")
-                .disabled(!loaded)
+                .disabled(!loaded || self.lifecycle.pending())
                 .on_press(move |window, cx| {
                     asks.update(cx, |this, cx| this.ask_delete(window, cx)).ok();
                 })
@@ -622,8 +623,7 @@ impl FileDialog {
             SecretKind::Uri => "connection-uri",
         };
         let saved = self.saved_secret(kind);
-        let fetchable =
-            !saved || self.connection_id(cx).is_some() || self.typed(kind, cx).is_some();
+        let fetchable = !saved || self.connection_id(cx).is_some() || self.has_typed(kind, cx);
         let reveal_label = t(
             cx,
             if fetchable {

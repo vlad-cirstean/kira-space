@@ -17,6 +17,7 @@ use kira_ui::spacer;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
+use crate::request::strip;
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement as _, ListAlignment,
     ListState, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, list,
@@ -30,7 +31,7 @@ use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{Alert, AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, painted, text};
 use kira_ui::style::KiraStyle as _;
@@ -117,13 +118,6 @@ pub(super) fn status_chip(testid: &'static str, code: i64, name: &str, cx: &App)
 
 fn note(testid: &'static str, variant: AlertVariant, message: String) -> AnyElement {
     strip(testid, variant, message).into_any_element()
-}
-
-fn strip(testid: &'static str, variant: AlertVariant, message: String) -> Alert {
-    alert(variant)
-        .strip(true)
-        .testid(testid)
-        .child(text(message))
 }
 
 impl FindHost for GrpcView {

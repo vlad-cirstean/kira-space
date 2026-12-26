@@ -2,8 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
   // since `lint:dead` dropped `--include`.
-  // ImageMagick and Xvfb are apt packages the GPUI harness specs run.
-  "ignoreBinaries": ["go", "Xvfb", "openbox", "convert"],
+  // ImageMagick, Xvfb and dbus-daemon are apt packages the GPUI harness specs run.
+  "ignoreBinaries": ["go", "Xvfb", "openbox", "convert", "dbus-daemon"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
     // both the root devDependency and packages/git-ui's own dependency. `kira-ui/build.rs` reads
