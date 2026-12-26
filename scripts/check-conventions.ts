@@ -1846,11 +1846,7 @@ const N26_UNDER_TEST =
   /\bfeature\s*=\s*"(?:[\w-]*hook|test-support)"|\bhook::enabled\b|\bhook_enabled\b|\bKIRA_[A-Z0-9_]*HOOK\b|\bdata-testid\b/;
 const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;
 const N26_DRIVER = /\bgpui\b|\bKIRA_(?:UI_)?DRIVER\b|\bdriver\w*\s*[!=]==?\s*['"]web['"]/i;
-export const N26_POC_ALLOW: readonly string[] = [
-  'apps/kira-space-gpui/examples/editor/src/main.rs',
-  'apps/kira-space-gpui/examples/grid/src/grid.rs',
-  'apps/kira-space-gpui/harness/src/lib.rs',
-];
+export const N26_POC_ALLOW: readonly string[] = ['apps/kira-space-gpui/harness/src/lib.rs'];
 
 export function underTestHits(
   path: string,
