@@ -355,6 +355,16 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bheap::release_(?:now|freed)\(/ },
   },
   {
+    id: 'gpui-config-error',
+    // Which problem a form field or tab shows is `config_pane`'s; the run file also marks sections.
+    rs: {
+      body: /\b(?:config_draft|config_form)::covers\(|\bcovers\(&\w+\.path\b/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$|kira-ops\/src\/automations\/file_dialog\.rs$)/,
+    },
+    lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {

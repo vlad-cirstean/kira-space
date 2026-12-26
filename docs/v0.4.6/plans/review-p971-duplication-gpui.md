@@ -23,6 +23,10 @@ two or more owners. Low is a small helper or shape.
 
 ### 1. Connection file dialog beside the config pane (carried, earlier finding 2)
 
+Done. The connect dialog is a `ConfigPane`; the API variables dialog uses the pane's `error_at` and
+`unclaimed`. Guard `gpui-config-error`. Left for after parity push: `ops/automations/file_dialog.rs`
+could take `load`, `commit`, `text_savable` and `revert`.
+
 - `connect/file_dialog.rs` implements no `ConfigPane`. It has its own `pointer_error` (476),
   `unclaimed` (485), `can_save` (502), `follow` (508), `save` (535), `cancel_form_waits` (642),
   `discard` (647), `refetch` (658) and two `Debounce` waits (225).

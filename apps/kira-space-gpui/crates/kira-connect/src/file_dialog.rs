@@ -20,7 +20,8 @@ use kira_core::view::config_secrets::send_typed;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
 use kira_core::work::git_credential::Secret;
-use kira_editor::{Editor, EditorEvent, EditorLanguage, ProblemMark, ProblemMarks};
+use kira_editor::config_pane::{self, ConfigPane};
+use kira_editor::{Editor, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
@@ -42,7 +43,7 @@ use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::connfiles::{FileDetail, View};
 use kira_wire::dbmcp::TablesListing;
 
-use crate::config_form::{CONNECTION_LEAVES, covers, diff};
+use crate::config_form::{CONNECTION_LEAVES, diff};
 use crate::dialogs::{Dialogs, Layered};
 use crate::file_secrets::{SecretField, SecretKind, secret_name};
 use crate::listing::{Listed, Memo};
@@ -194,13 +195,11 @@ pub(crate) struct FileDialog {
     dialogs: Entity<Dialogs>,
     pub(crate) connections: Entity<Connections>,
     pub(crate) file: String,
-    query: Option<Query<FileDetail>>,
-    view: Option<Query<View>>,
+    stored: Option<Query<FileDetail>>,
+    storage: Option<Query<View>>,
     pub(crate) draft: GuardedDraft<String>,
-    /// The hash and text last taken from the query.
-    seen: Option<(String, String)>,
     /// The kind and name of each secret the store holds.
-    stored: Vec<(String, String)>,
+    stored_secrets: Vec<(String, String)>,
     pub(crate) form: ConfigForm,
     pub(crate) section: Section,
     /// The engine grid stands in for the General tab.
@@ -214,16 +213,16 @@ pub(crate) struct FileDialog {
     pub(crate) tables: Listed<TablesListing>,
     pub(crate) tables_memo: Memo<mcp_tables::DerivedKey, mcp_tables::Derived>,
     pub(crate) privacy: PrivacyView,
-    /// The text the editor and the draft last agreed on.
-    in_editor: String,
     /// The draft problem the editor marks.
     marked: Option<Problem>,
     pub(crate) flush: AsyncAction,
     pub(crate) lifecycle: AsyncAction,
     pub(crate) test: AsyncAction,
     pub(crate) tested: Option<(bool, String)>,
-    apply_wait: Debounce<Self>,
-    decode_wait: Debounce<Self>,
+    apply: Debounce<Self>,
+    reread: Debounce<Self>,
+    /// What failed beside the draft's save and the dialog's own actions.
+    pub(crate) error: Option<String>,
     pub(crate) top: bool,
     _subscriptions: Vec<Subscription>,
 }
@@ -236,15 +235,14 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let args = (ConnectionFileArgs { file: file.clone() },);
-        let query = Key::new(CONNECTION_CONFIG_SERVICE_FILE, &args)
+        let stored = Key::new(CONNECTION_CONFIG_SERVICE_FILE, &args)
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
-        let view = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
+        let storage = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
         let mut subscriptions = Vec::new();
-        subscriptions.extend(query.as_ref().map(|q| q.observe(cx)));
-        subscriptions.extend(view.as_ref().map(|q| q.observe(cx)));
+        subscriptions.extend(storage.as_ref().map(|q| q.observe(cx)));
         let inputs = Self::inputs(&mut subscriptions, window, cx);
         let password = SecretField::new(window, cx);
         let uri = SecretField::new(window, cx);
@@ -260,32 +258,26 @@ impl FileDialog {
         }
         let label = t(cx, studio::CONNECTIONS_FILE_FIELD_ARIA, &[]).into();
         let editor = Editor::empty(EditorLanguage::Yaml, label, window, cx);
-        subscriptions.push(
-            cx.subscribe(&editor, |this, editor, event: &EditorEvent, cx| {
-                if *event == EditorEvent::Changed {
-                    let text = editor.read(cx).text(cx).to_string();
-                    this.in_editor.clone_from(&text);
-                    this.draft.edit(text);
-                    this.decode_wait.call(cx, config_draft::decode::<Self>);
-                    cx.notify();
-                }
-            }),
-        );
-        subscriptions.push(cx.observe_self(|this, cx| this.follow(cx)));
+        subscriptions.extend(config_pane::follow(
+            stored.as_ref(),
+            &editor,
+            Self::load,
+            window,
+            cx,
+        ));
         let search = cx.new(|cx| InputState::new(window, cx));
         subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
         let filter = t(cx, common::ACTION_FILTER_LABEL, &[]);
         let tables = Listed::new(filter.into(), &mut subscriptions, window, cx);
         let privacy = PrivacyView::new(&mut subscriptions, window, cx);
-        let mut dialog = Self {
+        Self {
             dialogs,
             connections: Connections::shared(cx),
             file,
-            query,
-            view,
+            stored,
+            storage,
             draft: GuardedDraft::new(String::new()),
-            seen: None,
-            stored: Vec::new(),
+            stored_secrets: Vec::new(),
             form: ConfigForm::default(),
             section: Section::General,
             picking: false,
@@ -298,19 +290,17 @@ impl FileDialog {
             tables,
             tables_memo: Memo::default(),
             privacy,
-            in_editor: String::new(),
             marked: None,
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
             test: AsyncAction::default(),
             tested: None,
-            apply_wait: Debounce::new(PREVIEW_DELAY),
-            decode_wait: Debounce::new(PREVIEW_DELAY),
+            apply: Debounce::new(PREVIEW_DELAY),
+            reread: Debounce::new(PREVIEW_DELAY),
+            error: None,
             top: true,
             _subscriptions: subscriptions,
-        };
-        dialog.follow(cx);
-        dialog
+        }
     }
 
     fn inputs(
@@ -394,23 +384,21 @@ impl FileDialog {
         self.dialogs.update(cx, |d, cx| d.close_file(cx));
     }
 
-    pub(crate) fn detail<'a>(&'a self, cx: &'a gpui::App) -> Option<&'a FileDetail> {
-        self.query.as_ref()?.state(cx).data
-    }
+    kira_editor::stored_view!(pub(crate) FileDetail);
 
     pub(crate) fn load_error<'a>(&'a self, cx: &'a gpui::App) -> Option<&'a CallError> {
-        self.query.as_ref()?.state(cx).error
+        self.stored.as_ref()?.state(cx).error
     }
 
     pub(crate) fn storage_available(&self, cx: &gpui::App) -> bool {
-        self.view
+        self.storage
             .as_ref()
             .and_then(|v| v.state(cx).data)
             .is_some_and(|v| v.storage.available)
     }
 
     pub(crate) fn connection_id(&self, cx: &gpui::App) -> Option<String> {
-        self.detail(cx)
+        self.view(cx)
             .map(|d| d.id.clone())
             .filter(|id| !id.is_empty())
     }
@@ -444,7 +432,7 @@ impl FileDialog {
     /// Whether the store holds a value under the name the file points at.
     pub(crate) fn saved_secret(&self, kind: SecretKind) -> bool {
         secret_name(self.text_of(&[kind.key()])).is_some_and(|name| {
-            self.stored
+            self.stored_secrets
                 .iter()
                 .any(|(k, n)| k == kind.key() && n == name)
         })
@@ -474,21 +462,13 @@ impl FileDialog {
     }
 
     pub(crate) fn pointer_error(&self, pointer: &str) -> Option<&str> {
-        self.form
-            .problem
-            .as_ref()
-            .filter(|p| covers(&p.path, pointer))
-            .map(|p| p.message.as_str())
+        config_pane::error_at(&self.form, pointer)
     }
 
     /// The draft's problem that no tab claims.
     pub(crate) fn unclaimed(&self) -> Option<&Problem> {
-        self.form.problem.as_ref().filter(|p| {
-            !Section::ALL
-                .iter()
-                .flat_map(|s| s.pointers())
-                .any(|claimed| covers(&p.path, claimed))
-        })
+        let claimed = Section::ALL.iter().flat_map(|s| s.pointers());
+        config_pane::unclaimed(&self.form, claimed.copied())
     }
 
     pub(crate) fn typed_any(&self, cx: &gpui::App) -> bool {
@@ -500,56 +480,42 @@ impl FileDialog {
     }
 
     pub(crate) fn can_save(&self, cx: &gpui::App) -> bool {
-        let blocked = self.section != Section::Yaml && self.form.problem.is_some();
-        !self.saving() && ((self.draft.dirty() && !blocked) || self.typed_any(cx))
+        let yaml = self.section == Section::Yaml;
+        let text = config_pane::text_savable(&self.draft, &self.form, yaml);
+        !self.saving() && (text || self.typed_any(cx))
     }
 
-    /// Takes the file in as the query reads it, unless the user has edits.
-    fn follow(&mut self, cx: &mut Context<Self>) {
-        let Some(detail) = self.detail(cx) else {
+    /// Takes in the secrets the store holds, then the file while the draft is untouched.
+    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(detail) = self.view(cx) else {
             return;
         };
-        let seen = (detail.hash.clone(), detail.text.clone());
-        let stored: Vec<(String, String)> = detail
+        let secrets: Vec<(String, String)> = detail
             .secrets
             .iter()
             .filter(|s| s.set)
             .map(|s| (s.kind.clone(), s.name.clone()))
             .collect();
-        if stored != self.stored {
-            self.stored = stored;
+        if secrets != self.stored_secrets {
+            self.stored_secrets = secrets;
             cx.notify();
         }
-        if self.seen.as_ref() == Some(&seen) || self.draft.dirty() {
-            return;
-        }
-        let source = Source {
-            value: seen.1.clone(),
-            hash: seen.0.clone(),
-        };
-        self.seen = Some(seen);
-        self.draft.follow(Some(&source));
-        config_draft::decode(self, cx);
+        config_pane::load(self, window, cx);
     }
 
     pub(crate) fn save(&mut self, cx: &mut Context<Self>) {
         if !self.can_save(cx) {
             return;
         }
-        if self.section == Section::Yaml {
-            self.write(cx);
-        } else {
-            self.apply_wait.cancel();
-            config_draft::save(self, cx);
-        }
+        config_pane::save(self, self.section == Section::Yaml, Self::commit, cx);
         cx.notify();
     }
 
+    fn commit(&mut self, cx: &mut Context<Self>) {
+        config_pane::commit(self, Self::write, Self::flush_secrets, cx);
+    }
+
     fn write(&mut self, cx: &mut Context<Self>) {
-        if !self.draft.dirty() {
-            self.flush_secrets(cx);
-            return;
-        }
         let file = self.file.clone();
         let args = (ConnectionFileArgs {
             file: self.file.clone(),
@@ -568,16 +534,11 @@ impl FileDialog {
             },
             move |detail: FileDetail, cx| {
                 let hash = detail.hash.clone();
-                let seen = (hash.clone(), detail.text.clone());
-                let sent =
-                    (!secrets.is_empty()).then(|| send_secrets(&secrets, this.clone(), name, cx));
-                this.update(cx, |this, cx| {
-                    this.seen = Some(seen);
-                    if let Some(sent) = sent {
-                        this.follow_flush(secrets, sent, cx);
-                    }
-                })
-                .ok();
+                if !secrets.is_empty() {
+                    let sent = send_secrets(&secrets, this.clone(), name, cx);
+                    this.update(cx, |this, cx| this.follow_flush(secrets, sent, cx))
+                        .ok();
+                }
                 client::set_answer(CONNECTION_CONFIG_SERVICE_FILE, args, detail, cx);
                 client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_VIEW), cx);
                 hash
@@ -634,48 +595,24 @@ impl FileDialog {
         );
     }
 
-    fn take_source(&mut self, source: &Source<String>) {
-        self.seen = Some((source.hash.clone(), source.value.clone()));
-    }
-
-    /// Forgets the form edits not yet in the text, before the draft is replaced.
-    fn cancel_form_waits(&mut self) {
-        self.apply_wait.cancel();
-        self.decode_wait.cancel();
-    }
-
-    pub(crate) fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
-        self.cancel_form_waits();
-        if let Some(source) = &source {
-            self.take_source(source);
-        }
-        config_draft::discard(self, source.as_ref(), cx);
-    }
-
-    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
-    /// the draft.
-    pub(crate) fn refetch(&mut self, keep: bool, cx: &mut Context<Self>) {
+    /// Reads the file afresh, then drops the edits (`keep` false) or writes them over it.
+    fn read_again(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.error = None;
         let args = (ConnectionFileArgs {
             file: self.file.clone(),
         },);
-        self.lifecycle.run(
+        let call = client::call(CONNECTION_CONFIG_SERVICE_FILE, args, cx);
+        config_pane::reread(
+            call,
+            window,
             cx,
-            |this| &mut this.lifecycle,
-            move |cx| client::call(CONNECTION_CONFIG_SERVICE_FILE, args, cx).wait(),
-            move |detail, this, cx| {
-                let source = Source {
-                    value: detail.text,
-                    hash: detail.hash,
-                };
-                this.take_source(&source);
-                this.cancel_form_waits();
-                if keep {
-                    config_draft::keep(this, &source);
-                    this.write(cx);
-                } else {
-                    config_draft::discard(this, Some(&source), cx);
-                }
+            move |this: &mut Self, fresh: FileDetail, window, cx| {
+                let source = Source::text(&fresh.text, &fresh.hash);
+                let args = (ConnectionFileArgs {
+                    file: this.file.clone(),
+                },);
+                client::set_answer(CONNECTION_CONFIG_SERVICE_FILE, args, fresh, cx);
+                config_pane::adopt(this, &source, keep, Self::write, window, cx);
             },
         );
     }
@@ -851,7 +788,7 @@ impl FileDialog {
             }
         }
         self.form.revision += 1;
-        self.apply_wait.call(cx, config_draft::apply::<Self>);
+        self.apply.call(cx, config_draft::apply::<Self>);
         cx.notify();
     }
 
@@ -964,34 +901,24 @@ impl FileDialog {
         sync_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
     }
 
-    /// The YAML tab shows the draft, which form edits change.
-    fn sync_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.section != Section::Yaml {
+    /// Marks the draft's problem in the YAML tab.
+    fn mark_editor(&mut self, cx: &mut Context<Self>) {
+        if self.section != Section::Yaml || self.marked == self.form.problem {
             return;
         }
-        if self.marked != self.form.problem {
-            self.marked.clone_from(&self.form.problem);
-            let marks = Rc::new(ProblemMarks(
-                self.marked
-                    .iter()
-                    .map(|problem| ProblemMark {
-                        line: problem.line,
-                        col: 1,
-                        message: problem.message.clone(),
-                    })
-                    .collect(),
-            ));
-            self.editor
-                .update(cx, |editor, cx| editor.set_diagnostics(marks, cx));
-        }
-        // Only a draft that moved on its own is written: a render can come between a keystroke
-        // and the editor's report of it.
-        if *self.draft.draft() != self.in_editor {
-            self.in_editor.clone_from(self.draft.draft());
-            let text = self.in_editor.clone();
-            self.editor
-                .update(cx, |editor, cx| editor.set_text(text, window, cx));
-        }
+        self.marked.clone_from(&self.form.problem);
+        let marks = Rc::new(ProblemMarks(
+            self.marked
+                .iter()
+                .map(|problem| ProblemMark {
+                    line: problem.line,
+                    col: 1,
+                    message: problem.message.clone(),
+                })
+                .collect(),
+        ));
+        self.editor
+            .update(cx, |editor, cx| editor.set_diagnostics(marks, cx));
     }
 }
 
@@ -1004,8 +931,16 @@ impl Layered for FileDialog {
 impl Render for FileDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_inputs(window, cx);
-        self.sync_editor(window, cx);
+        self.mark_editor(cx);
         self.dialog_view(window, cx)
+    }
+}
+
+impl ConfigPane for FileDialog {
+    kira_editor::pane_parts!();
+
+    fn show_yaml(&mut self, cx: &mut Context<Self>) {
+        self.show(Section::Yaml, cx);
     }
 }
 
@@ -1032,7 +967,7 @@ impl ConfigFormHost for FileDialog {
 
     fn form_applied(&mut self, cx: &mut Context<Self>) {
         if self.section == Section::Yaml || self.form.problem.is_none() {
-            self.write(cx);
+            self.commit(cx);
         }
         cx.notify();
     }

@@ -30,7 +30,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Call};
 use kira_query::error::error_text;
 use kira_query::query::Query;
-use kira_studio::environments::{config_form, file_form};
+use kira_studio::environments::file_form;
 use kira_ui::Fit;
 use kira_ui::forms::{
     Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend, form_checkbox,
@@ -130,7 +130,7 @@ impl FileDialog {
         subscriptions.extend(config_pane::follow(
             stored.as_ref(),
             &editor,
-            Self::load,
+            config_pane::load,
             window,
             cx,
         ));
@@ -181,22 +181,6 @@ impl FileDialog {
         }
     }
 
-    /// Takes a read file in while the draft is untouched.
-    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(detail) = self.view(cx) else {
-            return;
-        };
-        let source = Source {
-            value: detail.text.clone(),
-            hash: detail.hash.clone(),
-        };
-        self.draft.follow(Some(&source));
-        config_pane::show_draft(self, window, cx);
-        if self.form.decoded() != Some(self.draft.draft().as_str()) && !self.draft.dirty() {
-            self.read_draft_form(cx);
-        }
-    }
-
     /// Decodes the draft into the form's model.
     fn read_draft_form(&mut self, cx: &mut Context<Self>) {
         // Only an environment file has a form.
@@ -240,9 +224,7 @@ impl FileDialog {
     }
 
     fn can_save(&self, cx: &App) -> bool {
-        !self.draft.saving()
-            && self.draft.dirty()
-            && !(self.section(cx) != "yaml" && self.form.problem.is_some())
+        config_pane::text_savable(&self.draft, &self.form, self.section(cx) == "yaml")
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
@@ -290,11 +272,6 @@ impl FileDialog {
                 refresh(cx);
             },
         );
-    }
-
-    fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = ConfigPane::source(self, cx);
-        config_pane::discard(self, source, window, cx);
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -351,18 +328,13 @@ impl FileDialog {
     }
 
     fn error_for(&self, pointer: &str) -> Option<&str> {
-        let problem = self.form.problem.as_ref()?;
-        config_form::covers(&problem.path, pointer).then_some(problem.message.as_str())
+        config_pane::error_at(&self.form, pointer)
     }
 
     /// The form's problem that no field claims.
     fn unclaimed(&self) -> Option<&kira_wire::configfs::Problem> {
-        let problem = self.form.problem.as_ref()?;
-        let claimed = ["environment", "agent"]
-            .iter()
-            .flat_map(|s| self.claims(s))
-            .any(|p| config_form::covers(&problem.path, p));
-        (!claimed).then_some(problem)
+        let claimed = ["environment", "agent"].iter().flat_map(|s| self.claims(s));
+        config_pane::unclaimed(&self.form, claimed.copied())
     }
 
     fn field(&self, label: String, control: impl IntoElement, pointer: Option<&str>) -> Field {
@@ -884,7 +856,7 @@ impl Render for FileDialog {
             can_save: self.can_save(cx),
             saving: self.draft.saving(),
         };
-        let surface = footer.on(surface, Self::discard, Self::save, cx);
+        let surface = footer.on(surface, config_pane::revert, Self::save, cx);
         submits(surface, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 }

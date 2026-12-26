@@ -188,8 +188,7 @@ impl RepoFile {
     }
 
     fn can_save(&self) -> bool {
-        let blocked = self.tab == Tab::Form && self.form.problem.is_some();
-        self.draft.dirty() && !self.draft.saving() && !blocked
+        config_pane::text_savable(&self.draft, &self.form, self.tab == Tab::Yaml)
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
