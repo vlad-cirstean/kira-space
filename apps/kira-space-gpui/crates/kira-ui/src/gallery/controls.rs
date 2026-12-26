@@ -760,7 +760,7 @@ fn row_errors() -> Vec<AnyElement> {
             )
             .into_any_element(),
         ),
-        line(row_error("Connection refused").into_any_element()),
+        line(row_error("gallery-row-error", "Connection refused").into_any_element()),
         line(full_error("dial tcp 127.0.0.1:5432: connection refused").into_any_element()),
         line(
             error_alert_around("gallery-error-around", text("Could not connect"))
