@@ -25,6 +25,7 @@ import {
   piniaHits,
   rawIdHits,
   rawSqlHits,
+  rustShortcutDisplayHits,
   selectionClassHits,
   shortcutDisplayHits,
   specHelperHits,
@@ -448,6 +449,25 @@ describe('N18 selection stays neutral', () => {
 });
 
 describe('N19 every shortcut shows', () => {
+  test('GPUI: chord, menu and hint forms count; a test module and a key handler do not', () => {
+    const variants = new Map(
+      ['A', 'B', 'C', 'D', 'E', 'F'].map((v) => [v, `x.${v.toLowerCase()}`]),
+    );
+    const source = [
+      'card.shortcut(chord(ShortcutId::A, cx))',
+      'chord(\n backend::NEW_LABEL,\n ShortcutId::B,\n)',
+      'item.chorded(ShortcutId::C)',
+      'make(id, label, Some(ShortcutId::D))',
+      '(ShortcutId::E, Self::save)',
+      '#[cfg(test)]\nmod tests { hint(ShortcutId::F, cx) }',
+    ].join('\n');
+    const hits = rustShortcutDisplayHits(variants, new Map([['c/src/a.rs', source]]), {});
+    expect(hits.map((h) => h.message)).toEqual([
+      expect.stringContaining("'x.e'"),
+      expect.stringContaining("'x.f'"),
+    ]);
+  });
+
   const scopes = new Map([
     ['x.y', 'view'],
     ['x.z', 'view'],
