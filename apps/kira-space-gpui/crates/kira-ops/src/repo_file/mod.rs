@@ -5,7 +5,7 @@ mod form;
 mod refs;
 
 use kira_ui::controls::error_alert;
-use kira_ui::controls::muted;
+use kira_ui::controls::hint;
 use kira_ui::layout::column;
 use kira_ui::scale::FORM_MAX_W;
 use kira_ui::scale::Space;
@@ -281,7 +281,7 @@ impl RepoFile {
     }
 
     fn note_line(testid: &'static str, words: String) -> AnyElement {
-        mark(testid, div().child(muted(words))).into_any_element()
+        mark(testid, hint(words)).into_any_element()
     }
 
     fn form_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {

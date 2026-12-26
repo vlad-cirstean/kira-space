@@ -4,7 +4,7 @@
 use super::strip::smart_badge;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::controls::Tone;
-use kira_ui::controls::toned;
+use kira_ui::controls::{hint, toned};
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -31,7 +31,7 @@ use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
 use kira_ui::forms::SuggestField;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
@@ -442,7 +442,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "run-file-last-good",
-                    toned(Tone::Muted, t(cx, msg::FILE_LAST_GOOD_HINT, &[])),
+                    hint(t(cx, msg::FILE_LAST_GOOD_HINT, &[])),
                 )
                 .into_any_element(),
             );
@@ -452,7 +452,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "run-file-read-only",
-                    div().child(text(t(cx, common::CONTENT_READ_ONLY_HINT, &[]))),
+                    hint(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
                 )
                 .into_any_element(),
             );
