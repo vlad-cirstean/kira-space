@@ -1418,11 +1418,12 @@ fn measure_code_width(
     // Glyph widths vary within a font, so shape several candidates rather
     // than trusting the single widest by cell count.
     const CANDIDATES: usize = 8;
-    let mut candidates: Vec<(usize, &SharedString)> = Vec::with_capacity(CANDIDATES + 1);
+    let mut candidates: Vec<(usize, SharedString)> = Vec::with_capacity(CANDIDATES + 1);
     for file in files {
         for side in [DiffSide::Original, DiffSide::Modified] {
-            for line in file.lines(side) {
-                let cells = unicode_width::UnicodeWidthStr::width(line.display().as_str());
+            for ix in 0..file.lines_count(side) {
+                let line = file.line(side, ix);
+                let cells = unicode_width::UnicodeWidthStr::width(line.display());
                 if candidates.len() == CANDIDATES
                     && candidates
                         .last()
@@ -1431,7 +1432,7 @@ fn measure_code_width(
                     continue;
                 }
                 let ix = candidates.partition_point(|(widest, _)| *widest >= cells);
-                candidates.insert(ix, (cells, line.display()));
+                candidates.insert(ix, (cells, line.chunk_text(&(0..line.display().len()))));
                 candidates.truncate(CANDIDATES);
             }
         }
@@ -2452,16 +2453,16 @@ fn line_highlights(
     code: &CodePresentation,
     cx: &App,
 ) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
-    let line = &code.files[file].lines(side)[ix];
+    let line = code.files[file].line(side, ix);
     let presentation = code.presentations.get(file).and_then(Option::as_ref);
     let mut highlights = match presentation {
         Some(presentation) if code.syntax_highlight => {
-            presentation.syntax_highlights(line, side, ix, cx.theme().highlight_theme.as_ref())
+            presentation.syntax_highlights(&line, side, ix, cx.theme().highlight_theme.as_ref())
         }
         _ => Vec::new(),
     };
     if changed && let Some(presentation) = presentation {
-        highlights.extend(presentation.inline_changes(line, side, ix).map(|range| {
+        highlights.extend(presentation.inline_changes(&line, side, ix).map(|range| {
             (
                 range,
                 HighlightStyle {
@@ -2629,7 +2630,7 @@ fn code_line(
         (side, ix)
     };
     let position = code.position(file, text_side, text_ix);
-    let source_line = &document.lines(text_side)[text_ix];
+    let source_line = document.line(text_side, text_ix);
     // Wrapped text must be one run to break across the column; unwrapped
     // long lines stay chunked to bound shaping and selection projection.
     let ranges: Vec<_> = if code.soft_wrap {
@@ -2751,7 +2752,7 @@ fn code_line(
         })
         // A `Label` node is named by its value, not its label.
         .role(gpui::accesskit::Role::Label)
-        .aria_value(source_line.text().clone())
+        .aria_value(SharedString::from(source_line.text().to_owned()))
         .aria_description(
             t!(
                 if changed {
@@ -2810,8 +2811,8 @@ fn code_line(
                             .get(file)
                             .and_then(Option::as_ref)
                             .is_some_and(|presentation| {
-                                let line = &code.files[file].lines(side)[ix];
-                                presentation.inline_changes(line, side, ix).next().is_some()
+                                let line = code.files[file].line(side, ix);
+                                presentation.inline_changes(&line, side, ix).next().is_some()
                             }),
                 },
             );
@@ -3044,8 +3045,8 @@ fn has_line_ending_change(
 ) -> bool {
     counterpart.is_some_and(|counterpart| {
         let other_side = side.other();
-        let line = &file.lines(side)[ix];
-        let other = &file.lines(other_side)[counterpart];
+        let line = file.line(side, ix);
+        let other = file.line(other_side, counterpart);
         line.text() == other.text()
             && file.source(side)[line.content_end()..line.source().end]
                 != file.source(other_side)[other.content_end()..other.source().end]

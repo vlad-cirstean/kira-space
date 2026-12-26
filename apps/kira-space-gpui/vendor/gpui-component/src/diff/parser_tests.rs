@@ -28,7 +28,7 @@ fn source_lines_come_in_unified_order_with_their_positions() {
         .source_lines()
         .map(|(at, text)| {
             assert_eq!(at.path().as_ref(), "src/a.rs");
-            (at.side(), at.line(), text.as_ref())
+            (at.side(), at.line(), text)
         })
         .collect();
     assert_eq!(
