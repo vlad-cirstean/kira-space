@@ -34,7 +34,7 @@ pub use layout::{
     pane_root, rail_bar, ring_over, row, rule_line, ruled, ruled_row, separator, spacer,
     title_band,
 };
-pub use mark::{Mark, Pending, Text, mark, text};
+pub use mark::{Mark, Pending, Text, mark, selectable, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};
 pub use scroll::{ScrollThumbs, ThumbsOf};
 pub use setters::Fit;

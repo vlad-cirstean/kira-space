@@ -5,7 +5,7 @@ use kira_ui::controls::muted;
 use kira_ui::controls::{CardVariant, card};
 use kira_ui::scale::{IconSize, Radius, Space};
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{column, row};
+use kira_ui::{column, row, selectable};
 use std::collections::HashMap;
 
 use gpui::{
@@ -259,9 +259,13 @@ impl PlanView {
         }
         let mut body = entry_body(head);
         if !proof.summary.is_empty() {
+            let words = selectable(
+                SharedString::from(format!("proof-summary-{}", proof.proof_id)),
+                proof.summary.clone(),
+            );
             let summary = mark(
                 "ade-proof-summary",
-                div().child(text(proof.summary.clone())),
+                div().child(mark("proof-summary-text", div().child(words))),
             )
             .role(Role::Paragraph, proof.summary.clone());
             body = body.child(summary);
@@ -321,12 +325,13 @@ impl PlanView {
             .items_start()
             .child(icon(view_icon(&step.view)).sized(IconSize::Sm))
             .child(kira_ui::controls::subtle(format!("#{}", step.ordinal)))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(text(step.description.clone())),
-            )
+            .child(div().flex_1().min_w_0().child(mark(
+                "proof-step-text",
+                div().child(selectable(
+                    SharedString::from(format!("proof-step-{}-{}", proof.proof_id, step.ordinal)),
+                    step.description.clone(),
+                )),
+            )))
             .children(
                 (!step.source.is_empty()).then(|| kira_ui::controls::subtle(step.source.clone())),
             )

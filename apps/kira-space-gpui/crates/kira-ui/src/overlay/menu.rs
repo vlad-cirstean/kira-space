@@ -13,7 +13,9 @@
 
 use crate::ThumbsOf as _;
 use crate::controls::colour_dot;
+use crate::layout::column;
 use crate::overlay::DelayedTooltip as _;
+use crate::{Space, Width};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -129,6 +131,17 @@ pub enum MenuEntry {
         run: Option<Callback>,
     },
     Label(SharedString),
+    /// A label of several lines in their own case, as a path with what it is for.
+    Note {
+        testid: SharedString,
+        lines: Vec<NoteLine>,
+    },
+}
+
+#[derive(Clone)]
+pub struct NoteLine {
+    pub text: SharedString,
+    pub colour: Colour,
 }
 
 impl MenuEntry {
@@ -249,7 +262,7 @@ fn navigable(items: &[MenuEntry]) -> Vec<Nav<'_>> {
                     });
                 }
             }
-            MenuEntry::Separator | MenuEntry::Label(_) => {}
+            MenuEntry::Separator | MenuEntry::Label(_) | MenuEntry::Note { .. } => {}
         }
     }
     out
@@ -664,6 +677,22 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                 )
                 .into_any_element(),
             ),
+            MenuEntry::Note { testid, lines } => {
+                let lines = lines.iter().map(|line| {
+                    div()
+                        .min_w_0()
+                        .text_color(line.colour.hsla())
+                        .truncated(Truncate::Start)
+                        .child(text(line.text.clone()))
+                });
+                let note = column(Space::S1)
+                    .max_w(Width::W80.px())
+                    .px(px(lengths::S_2))
+                    .py(px(lengths::S_1))
+                    .text_scale(TextSize::Sm)
+                    .children(lines);
+                rows.push(mark(testid.clone(), note).into_any_element());
+            }
             MenuEntry::Item { row, danger, run } => {
                 let kind = Kind::Item { danger: *danger };
                 rows.push(row_el(
@@ -978,7 +1007,6 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .when(danger, |el| el.text_color(colours::ERROR.hsla()))
         .when(disabled, |el| el.text_color(colours::FG_SUBTLE.hsla()))
         .when(row.detail.is_some(), |el| el.h_auto().py(px(lengths::S_1)))
-        .when(!disabled, |el| el.cursor_pointer())
         .child(leading)
         .child(label)
         .children(shortcut)

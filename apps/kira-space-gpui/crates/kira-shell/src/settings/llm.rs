@@ -2,7 +2,6 @@
 
 use crate::field_error;
 use kira_ui::column;
-use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted_sm;
@@ -10,7 +9,6 @@ use kira_ui::grow;
 use kira_ui::list::list_row;
 use kira_ui::row;
 use kira_ui::scale;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -43,9 +41,8 @@ use kira_ui::controls::{
 use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::panel::{SplitPane, detail_header, split_panes};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, LLM_PROMPTS_SERVICE_LIST, LLM_PROMPTS_SERVICE_PREVIEW,
@@ -539,12 +536,8 @@ impl LlmPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let editor = self.editor(view, window, cx);
-        let framed = div()
-            .h(px(scale::SCHEMA_H))
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .rounded(Space::S1.px())
-            .child(editor);
+        // The editor draws the frame.
+        let framed = div().h(px(scale::SCHEMA_H)).child(editor);
         let mut column = column(Space::S3).child(mark("llm-prompt-editor", framed));
         for problem in self.problems(&view.id) {
             column = column.child(error_line("llm-prompt-error", problem.message));
@@ -710,17 +703,15 @@ impl LlmPane {
         } else {
             prompts::APPLIES_NEXT_CALL_HINT
         };
-        let head = row(Space::S2)
-            .justify_between()
-            .child(clipped(title(view, cx)).min_w_0())
-            .child(self.reset(view, cx));
-        // The web header's paragraphs: small, with no gap between them.
-        let mut about = column(Space::S0).child(muted_sm(description));
+        let mut head = detail_header("llm-prompt-head", title(view, cx))
+            .flush()
+            .action(self.reset(view, cx))
+            .description(text(description));
         if !view.used_by_key.is_empty() {
-            about = about.child(muted_sm(by_key(&view.used_by_key, &names, cx)));
+            head = head.description(text(by_key(&view.used_by_key, &names, cx)));
         }
-        about = about.child(muted_sm(t(cx, applies, &names)));
-        let mut column = column(Space::S3).child(head).child(about);
+        head = head.description(text(t(cx, applies, &names)));
+        let mut column = column(Space::S5).child(head);
         if !view.invalid.is_empty() {
             let cause = view.invalid.clone();
             let words = t(cx, prompts::INVALID_BODY, &[("cause", cause.into())]);
@@ -857,9 +848,14 @@ impl Render for LlmPane {
                 .range(scale::PROMPT_NAV_RANGE.0, scale::PROMPT_NAV_RANGE.1)
                 .fixed()
                 .divider_label(t(cx, prompts::RESIZE_LABEL, &[])),
-            SplitPane::new(detail),
+            SplitPane::new(
+                column(Space::S0)
+                    .size_full()
+                    .pl(Space::S3.px())
+                    .child(detail),
+            ),
         ];
-        let mut column = column(Space::S0).size_full().pad(Space::S3);
+        let mut column = column(Space::S0).size_full().pad(Space::S5);
         if !list.store_error.is_empty() {
             column = column.children(error_alert(
                 "llm-prompts-store-error",

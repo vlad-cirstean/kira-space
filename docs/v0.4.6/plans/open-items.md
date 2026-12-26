@@ -5,6 +5,11 @@ line taken from a note and not re-checked. Paths under `kira-*` are in `apps/kir
 
 ## A. Needs owner
 
+Owner, 2026-12-26: "I don t care about these things. Only big behaviour changes like dropping an feature or whatever.
+Otherwise decide youreself". So: tests that cannot be ported, limits, small parity choices and leftovers are decided
+without asking, with the decision and its reason recorded where the item lives. Ask only for a dropped feature or
+another big behaviour change.
+
 Owner, 2026-12-26: "You have permission to commit the exceptions And when it s the time to remove the old app. And i ll
 handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
 wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
@@ -23,13 +28,7 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
 singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml`).
 
-1. **P966 review findings** (`review-p966-sample.md`), still in the tree:
-   - M7: `kira-shell/src/config_sync/review.rs` `diff` keys the held `DiffView` by module and file only; preview
-     texts changed by Deactivate are never set (`DiffView::set_texts` exists).
-   - L3: `kira-data/src/proof/shot/run.rs` wraps one save failure in `failed()` twice.
-   - L6: `config_sync/review.rs` Deactivate and Pull share one action slot.
-   - L7: `sqs-poll-visibility.spec.ts` "moving window focus never polls" is still `@web`.
-2. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
+1. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
    - 2: connect's `file_dialog.rs` does not use `ConfigPane` (`kira-editor/src/config_pane.rs`).
    - 6: commit walk read twice; `kira-git-state/src/review.rs` `read_walk` still applies pages on the UI thread.
    - 7: `HashMap<WindowId, _>` globals in `kira-data/src/lib.rs` (two) and `kira-ops/src/automations/flow.rs`
@@ -39,14 +38,14 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-3. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
+2. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
    - `graph-blank-rows` "relayout that races a scroll and a click": not a GPUI bug. The case drives the browser's
      layout `Worker` (`support/layoutWorkerProbe.ts`, spec-locked) and reads the DOM. GPUI lays out off thread from
      5,000 rows, draws rows and their sizes from the current plan each frame, and names a pressed row by commit, not
      index. `kira-git/tests/painted_row.rs` covers a click across a publish.
    - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
      `P968.md` 5.3 drops it at removal.
-4. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
+3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
    - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
    - Git search and rebase dialogs.
    - ADE review commits tab, board narrow, session header, launch dialog.
@@ -86,22 +85,18 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 ## C. Waiting on other work
 
 1. P962 row Done: only `bun run check:phase bca85ca9` is left. Run it after B writers land, with nothing else
-   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's web driver, look compare and bench parts
-   are not re-run. `console-large-result` huge cells stays load-sensitive.
-2. P965 Part 2 close: final audit of the three share goals and a phase check.
-3. P965 Part 1 close: after C2. By-eye side-by-side pass (the `compare.ts` count is a pointer, not a gate; CI runs
-   only `--self-check`) and benches again. Look lines still to judge, from `requests-P965.md` (`?`):
-   - browse selected key and completion row dimmer; grid cell editor white outline;
-   - `order_id`, `product_id` not cut as on web; review diff collapsed wording, context line 1, hatch;
-   - compare file label size, split diff trailing line, overview ruler; links category column order;
-   - Docker engine overview cards a few px shorter.
-4. P966 row: after B1 and B3. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
+   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's bench parts are not re-run.
+   `console-large-result` huge cells stays load-sensitive.
+2. P965 Part 2 close: a green `check:phase` on an idle machine with 5 GB free (goals met, counts in the row).
+3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
+   count is a pointer, not a gate, and CI runs only `--self-check`.
+4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
    `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
 5. P967 row: after the owner Mac check (A2). Packet D landed.
 6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`); B1's L7 spec is one;
+   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
-   - pending list empty (B3), H4 (C4), P965 and P966 closed;
+   - pending list empty (B2), H4 (C4), P965 and P966 closed;
    - `parity.spec.ts`, `grid-copy.spec.ts`, `kira-testhost/src/legacy.rs` still read `examples/grid`;
    - rollback commit id written in the P968 Result before the first removal commit.
    Unit spec rows do not block. Two are marked "add a test": `autocomplete-tokenizers` header name,
@@ -109,7 +104,7 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-9. P971 delta review, H6, after B2. The whole-app duplication review is committed (`review-duplication.md`).
+9. P971 delta review, H6, after B1. The whole-app duplication review is committed (`review-duplication.md`).
 10. P972, agent restrictions without SQL parsers: end of chapter. Plan committed (`P972-plan.md`), no code. Its
     own review and fixes follow.
 11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.

@@ -10,11 +10,13 @@ use gpui::{
 use crate::controls::{RowMenu as _, pressable};
 use crate::forms::InputSize;
 use crate::icon::icon;
-use crate::list::{ListHandle, ListRow, drag_ghost, drop_line, roving, virtual_list};
+use crate::list::{
+    ListHandle, ListRow, drag_ghost, drop_line, measured_list, roving, virtual_list,
+};
 use crate::mark::{mark, text};
 use crate::picker::{
-    BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker, combobox,
-    picker_popover, project_options, project_picker,
+    BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker,
+    branch_popover, combobox, picker_popover, project_options, project_picker,
 };
 use crate::scale::Space;
 use crate::style::{Density, FocusRing as _, KiraStyle as _};
@@ -136,6 +138,16 @@ fn shell_row() -> impl IntoElement {
         ))
 }
 
+/// Rows whose heights only layout knows.
+fn measured_rows(window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let state = window.use_keyed_state("gallery-measured", cx, |_, _| {
+        gpui::ListState::new(20, gpui::ListAlignment::Top, px(0.0))
+    });
+    measured_list(state.read(cx), |index, _, _| {
+        text(format!("Row {index}")).into_any_element()
+    })
+}
+
 /// Rows a view draws itself: one Tab stop, arrow keys over them, a menu on each.
 fn roving_rows(window: &mut Window, cx: &mut App) -> impl IntoElement {
     let handle = window.use_keyed_state("gallery-roving", cx, |_, _| ListHandle::new());
@@ -159,7 +171,14 @@ fn roving_rows(window: &mut Window, cx: &mut App) -> impl IntoElement {
 
 impl RenderOnce for Lists {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let drawn_rows = section("Rows drawn by the view", roving_rows(window, cx));
+        let drawn_rows = section(
+            "Rows drawn by the view",
+            roving_rows(window, cx).into_any_element(),
+        );
+        let measured = section(
+            "Measured rows",
+            measured_rows(window, cx).into_any_element(),
+        );
         let row = |label: SharedString, testid: SharedString| {
             mark(testid, div().px(px(8.0)).child(text(label)))
         };
@@ -343,6 +362,13 @@ impl RenderOnce for Lists {
                 )
                 .size(InputSize::KiraLg),
             ))
+            .child(section(
+                "Branch popover",
+                branch_popover("gallery-branch-popover", "main", |_, _, _| {
+                    text("Branches").into_any_element()
+                }),
+            ))
+            .child(measured)
             .child(section(
                 "Tree, compact density",
                 tree("gallery-tree-compact", sample_tree())

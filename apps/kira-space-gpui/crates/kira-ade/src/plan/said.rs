@@ -13,7 +13,7 @@ use kira_ui::controls::{
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::row;
 use kira_ui::scale::{Height, IconSize, Leading, SAID_H, Space};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
@@ -144,6 +144,7 @@ pub(crate) fn said_box(
     let empty = shown.is_none();
     let body = div()
         .min_w_0()
+        .text_scale(TextSize::Sm)
         .line_height(Leading::L16.px())
         .min_h(px(SAID_H))
         .line_clamp(2)
@@ -156,15 +157,12 @@ pub(crate) fn said_box(
     }
 }
 
-/// The newest reply, two lines at most.
+/// The newest reply under the card's rows, in the same two-line box as everywhere else.
 pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
-    let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
-    mark(
+    div().pad_x(Space::S4).pb(Space::S2.px()).child(said_box(
         "ade-card-last-said",
-        div()
-            .pad_x(Space::S4)
-            .pb(Space::S2.px())
-            .line_clamp(2)
-            .child(text(format!("{label} {message}"))),
-    )
+        message,
+        false,
+        cx,
+    ))
 }

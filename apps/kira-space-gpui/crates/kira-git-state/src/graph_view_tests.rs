@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use super::*;
 use crate::store::PackedChunk;
 use crate::testing;
-use crate::walk_reader::WalkSink as _;
 
 struct Harness {
     fake: Arc<Fake>,

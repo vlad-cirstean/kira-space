@@ -1,0 +1,65 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-last-said-layout.spec.ts",
+      "old": "fd4f131d4e94e0abaa9700c48692adbee6f74c59",
+      "new": "1e5b9a7b0207363d5633a892bb7dae35c0558e35",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-last-said.spec.ts",
+      "old": "f29ec2dcf9429fa1c77b89a63feb71bf09d943a1",
+      "new": "cbc921bcf3fadda2b1ddc17e2838273f0c6a4c25",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts",
+      "old": "00d48545648b256063de83319784040036859c25",
+      "new": "55d4b52eeda877e532763fcefebc669876be662d",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-shell-bar.spec.ts",
+      "old": "0c5dde9829e681d83f47b99321f04bf777e7bbe3",
+      "new": "483d57c0b97a0afca823bbcf07b7286232b82dd0",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts",
+      "old": "5790ef85cda8c517dd4e3d93df2deffc631108da",
+      "new": "38e2be918a9513ba6f893d8a0d534468246b2d6e",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-step.spec.ts",
+      "old": "d372ff8cd12cdef2361e3a85409069e8756dd3e0",
+      "new": "6abbc81616ed0f7ee7fee2af9e232099c6bfcbd4",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-title-line.spec.ts",
+      "old": "4d96db3d7b75bf2fa8fafed41d5ce8d5f196a37c",
+      "new": "22a0d74f763fb62f2d20637dca4aef07bbbd87e1",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "b93b45a3075b3872c1ac7db615548bdb8b8584fc",
+      "new": "9d40753a87ac7ad1fa55c65081889587135e1e52",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/logSpecs.ts",
+      "old": "f273feb2ab109fe0650ee546b789f7982351bf38",
+      "new": "2bc62ecbcb0fd7a452b4c1ccb2f50bb0f54096ad",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "ff3602fed16f024b3f44bd614915fa6e36c646de",
+      "new": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
+      "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    }
+  ],
+  "webOnlyDropped": 9
+}

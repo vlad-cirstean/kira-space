@@ -139,6 +139,29 @@ fn key_for(files: bool, kinds: &Kinds, kind: &str, workspace_id: Option<&str>) -
         .unwrap_or_else(|| GENERAL_WORKSPACE.to_owned())
 }
 
+/// Closes, in every window, the tabs of connections no longer listed. Their stored rows went with
+/// the connection, so a held one would make every later save fail.
+pub fn drop_unlisted_connections(listed: &BTreeSet<&str>, cx: &mut App) {
+    let stores: Vec<Entity<TabsStore>> = cx.try_global::<Stores>().map_or_else(Vec::new, |s| {
+        s.0.iter().filter_map(WeakEntity::upgrade).collect()
+    });
+    for store in stores {
+        store.update(cx, |store, cx| {
+            let ids: Vec<String> = store
+                .tabs
+                .iter()
+                .filter(|t| {
+                    t.connection_id
+                        .as_deref()
+                        .is_some_and(|id| !listed.contains(id))
+                })
+                .map(|t| t.id.clone())
+                .collect();
+            store.drop_tabs(&ids, cx);
+        });
+    }
+}
+
 impl TabsStore {
     /// `kinds` are the kinds the window knows; a stored tab of another kind is kept as it is.
     pub fn new(

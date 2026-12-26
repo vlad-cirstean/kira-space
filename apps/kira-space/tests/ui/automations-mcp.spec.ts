@@ -7,6 +7,7 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
+import { selectedText } from '@workbench/testing/ui/driver/web';
 import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
 import {
   test as baseTest,
@@ -336,15 +337,15 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
   await expect(log).toContainText('line 300 of the log');
 });
 
-test("an agent run's log text selects", { tag: '@web' }, async ({ relaunch }) => {
+test("an agent run's log text selects", async ({ relaunch }) => {
   const { page, log } = await openAgentRunLog(relaunch);
   const rows = log.locator('[data-testid="run-log-line"]');
-  expect(await style(log, 'user-select')).toBe('text');
   const text = await dragSelect(page, rows);
   expect(text).toContain('line 2 of the log');
   expect(text).toContain('line 3 of the log');
   const command = page.locator('[data-testid="script-run-command"]');
-  expect(await style(command, 'user-select')).toBe('text');
+  await command.click({ clickCount: 3 });
+  expect(await selectedText(page)).toContain(((await command.textContent()) ?? '').trim());
 });
 
 test('Copy log copies the whole agent run log as plain text', async ({ relaunch }) => {

@@ -809,7 +809,7 @@ fn joined_toggle(
                 .px_0()
                 .border_0()
                 .text_scale(TextSize::Sm)
-                .font_weight(FontWeight::NORMAL)
+                .regular()
         })
         // An outline group shares one edge per pair and rounds only its ends.
         .when(joined.0, |el| el.rounded_l_none().border_l_0())

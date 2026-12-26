@@ -8,7 +8,9 @@ import {
   type UiPage,
   webEval,
 } from '../fixtures';
+import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
+import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionCreateArgs, createConnection, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
@@ -169,6 +171,21 @@ const PORT: PortSnapshot[] = [
   },
 ];
 
+// Two tabs on the open `Leaks A`, then one on a second connection, `Leaks B`.
+async function openTabsOnTwoConnections(page: UiPage): Promise<void> {
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+  await waitForGrid(page);
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-data-new-tab"]');
+  await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
+  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
+
+  await createConnection(page, 'postgres', 'Leaks B');
+  await connectAndExpand(page, 'Leaks B');
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+  await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
+}
+
 test('deleting a connection takes its row out of the tree and leaves the other', async ({
   relaunch,
 }) => {
@@ -183,6 +200,36 @@ test('deleting a connection takes its row out of the tree and leaves the other',
   await acceptConfirm(page);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
   await expect(connectionRootRow(page, 'Leaks B')).toBeVisible();
+});
+
+test('deleting a connection drops its tabs and their stored state @desktop', async ({
+  relaunch,
+}) => {
+  test.setTimeout(60_000);
+  const { window: page, control } = await relaunch({
+    control: [...CONTROL, { channel: IPC.tabsSave, response: null }],
+    stream: PORT,
+  });
+  await createConnection(page, 'postgres', 'Leaks A');
+  await connectAndExpand(page, 'Leaks A');
+  await openTabsOnTwoConnections(page);
+  const savedOwners = () => {
+    const last = calls(control, IPC.tabsSave).at(-1)?.args as
+      | { tabs: { connectionId: string | null }[] }
+      | undefined;
+    return last?.tabs.map((t) => t.connectionId);
+  };
+  await expect.poll(savedOwners).toEqual([CONN_A, CONN_A, CONN_B]);
+
+  await connectionRootRow(page, 'Leaks A').click({ button: 'right' });
+  await page.click('[data-testid="menu-item-delete"]');
+  await acceptConfirm(page);
+  // The backend's push is what tells every window its list.
+  await emitWailsEvent(page, IPC.connectionsChanged, [SUMMARY_B]);
+  await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="data-grid"]')).toHaveCount(1);
+  await expect.poll(savedOwners).toEqual([CONN_B]);
 });
 
 test('leak sweep — tab/store symmetry, connection delete purges the tree', { tag: '@web' }, async ({
@@ -241,19 +288,7 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', { t
   await page.mouse.move(0, 0);
   await closeAllTabs(page);
 
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await waitForGrid(page);
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-data-new-tab"]');
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
-
-  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
-
-  await createConnection(page, 'postgres', 'Leaks B');
-
-  await connectAndExpand(page, 'Leaks B');
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
+  await openTabsOnTwoConnections(page);
 
   expect(await webEval(page, () => window.__kiraTreeConnectionIds?.())).toContain(CONN_A);
 

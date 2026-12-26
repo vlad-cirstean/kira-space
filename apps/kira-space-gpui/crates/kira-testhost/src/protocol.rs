@@ -63,6 +63,8 @@ pub(crate) enum Command {
     },
     /// The text selected in the window, as copy would take it.
     Selection {},
+    /// The pointer the window asks for where the mouse is, by its CSS name.
+    Cursor {},
     /// From now on background work started through `kira_core::background` stays unstarted.
     HoldWork {},
     /// Switches the app to the pseudo-locale.

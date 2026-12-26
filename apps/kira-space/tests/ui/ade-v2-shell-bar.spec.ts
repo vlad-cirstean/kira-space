@@ -1,5 +1,6 @@
-import { expect, scroll, test, webEval } from './fixtures';
+import { expect, scroll, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { expectGridBar, token } from './support/twoDrivers';
 
 // The shell top bar keeps every control reachable: it wraps when narrow.
 
@@ -32,18 +33,17 @@ test('at 900px every top bar control is visible and inside the window', async ({
   expect(fits).toBe(true);
 });
 
-test('at 1440px the top bar is one grid line', { tag: '@web' }, async ({ relaunch }) => {
+test('at 1440px the top bar is one grid line', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 900 });
   const nav = page.locator(bar);
-  await expect(nav).toHaveCSS('display', 'grid');
-  const { height, tabbar } = await webEval(nav, (el) => {
-    const probe = document.createElement('div');
-    probe.style.height = 'var(--kira-tabbar-h)';
-    document.body.appendChild(probe);
-    const h = probe.getBoundingClientRect().height;
-    probe.remove();
-    return { height: el.getBoundingClientRect().height, tabbar: h };
-  });
-  expect(height).toBe(tabbar);
+  await expectGridBar(nav);
+  expect((await nav.boundingBox())?.height).toBe(Number.parseFloat(token('--kira-bar-h')));
+  const centres: number[] = [];
+  for (const control of await page.locator(controls).all()) {
+    const box = await control.boundingBox();
+    if (box) centres.push(box.y + box.height / 2);
+  }
+  expect(centres.length).toBeGreaterThanOrEqual(7);
+  expect(Math.max(...centres) - Math.min(...centres)).toBeLessThanOrEqual(1);
 });

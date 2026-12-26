@@ -16,6 +16,8 @@ use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::view_op::Move;
 use kira_ui::Space;
+use kira_ui::controls::icon_button;
+use kira_ui::controls::ui_of;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -388,22 +390,24 @@ impl DocumentView {
             }))
             .child(badge(format!("{prefix}-byte-badge")).label(bytes))
             .child(
-                action_button(format!("{prefix}-beautify-indented"))
-                    .icon("expand-all")
-                    .name(say(studio::API_COMMON_BEAUTIFY_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
-                    .tooltip(tooltip_card(say(studio::EDIT_BUFFER_BEAUTIFY_TOOLTIP, cx)))
-                    .disabled(stale)
-                    .on_press(press(Self::beautify)),
+                icon_button(
+                    format!("{prefix}-beautify-indented"),
+                    "expand-all",
+                    say(studio::API_COMMON_BEAUTIFY_LABEL, cx),
+                )
+                .tooltip(tooltip_card(say(studio::EDIT_BUFFER_BEAUTIFY_TOOLTIP, cx)))
+                .disabled(stale)
+                .on_press(press(Self::beautify)),
             )
             .child(
-                action_button(format!("{prefix}-beautify-reset"))
-                    .icon("discard")
-                    .name(say(common::REVERT_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
-                    .tooltip(tooltip_card(say(revert, cx)))
-                    .disabled(!changed || stale)
-                    .on_press(press(Self::reset)),
+                icon_button(
+                    format!("{prefix}-beautify-reset"),
+                    "discard",
+                    say(common::REVERT_LABEL, cx),
+                )
+                .tooltip(tooltip_card(say(revert, cx)))
+                .disabled(!changed || stale)
+                .on_press(press(Self::reset)),
             )
             .child(div().flex_1())
             .child(save)
@@ -417,7 +421,8 @@ impl DocumentView {
             .key_context(KeyScope::Form.key_context().unwrap_or_default())
             .h(px(EDITOR_HEIGHT))
             .child(div().flex_1().min_h_0().child(editor))
-            .child(actions)
+            // The list around it is in the data font; these controls are not.
+            .child(ui_of(actions))
             .into_any_element()
     }
 

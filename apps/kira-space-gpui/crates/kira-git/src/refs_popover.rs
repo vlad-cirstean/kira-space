@@ -13,7 +13,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::REF_DOT_COLUMN_W;
-use kira_ui::scale::Space;
+use kira_ui::scale::{Space, Width};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -1057,13 +1057,14 @@ impl RefsPopover {
             bar = bar.child(
                 action_button(format!("branch-tab-{id}"))
                     .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
+                    .size(ButtonSize::KiraSnug)
                     .name(title)
                     .pressed(self.tab == tab)
                     .content(
                         div()
                             .flex()
-                            .gap_by(Space::S1)
+                            .items_center()
+                            .gap_by(Space::S2)
                             .child(icon(glyph).sized(IconSize::Sm))
                             .child(mark("picker-tab-badge", muted_sm(count))),
                     )
@@ -1136,8 +1137,8 @@ impl Render for RefsPopover {
         let keys = self.keys(cx);
         let params = [("tab", Arg::from(title.as_str()))];
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
-        let root = column(Space::S2)
-            .pt(Space::S2.px())
+        let root = column(Space::S3)
+            .pt(Space::S3.px())
             .id("refs-popover")
             .w_full()
             .min_h_0()
@@ -1147,12 +1148,18 @@ impl Render for RefsPopover {
                 cx.stop_propagation();
             }))
             .child(tabs)
-            .child(search_field(
-                "branch-filter",
-                &self.filter,
-                filter_label,
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            ))
+            // The web's field keeps its own width in the bar.
+            .child(
+                div()
+                    .ml(Space::S2.px())
+                    .w(Width::W56.px())
+                    .child(search_field(
+                        "branch-filter",
+                        &self.filter,
+                        filter_label,
+                        t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                    )),
+            )
             .child(
                 mark(
                     "branch-rows",
