@@ -215,13 +215,11 @@ impl DocumentView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let reply = data::mutate(
-            &self.tab_id,
-            &self.connection_id,
-            &self.path,
-            std::slice::from_ref(&op),
-            cx,
-        );
+        let (tab_id, at) = (self.tab_id.clone(), self.connection_id.clone());
+        let (target, sent) = (self.path.clone(), op.clone());
+        let send = move |cx: &mut Context<Self>| {
+            data::mutate(&tab_id, &at, &target, std::slice::from_ref(&sent), cx)
+        };
         let answered = move |view: &mut Self,
                              reply: Result<i64, EngineError>,
                              window: &mut Window,
@@ -236,7 +234,7 @@ impl DocumentView {
         };
         // Only a save holds the button: each confirmed delete goes out on its own.
         if closes.is_none() {
-            let reply = view::outliving(reply, cx, gone);
+            let reply = view::outliving(send(cx), cx, gone);
             answered_in(reply, window, cx, move |view, reply, window, cx| {
                 // `Err` only when the app is on its way out.
                 if let Ok(reply) = reply {
@@ -247,7 +245,7 @@ impl DocumentView {
             return;
         }
         let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
-        view::write_in(&mut self.saving, saving, reply, gone, window, cx, answered);
+        view::write_in(&mut self.saving, saving, send, gone, window, cx, answered);
     }
 
     fn written(&mut self, closes: Option<bool>, cx: &mut Context<Self>) {

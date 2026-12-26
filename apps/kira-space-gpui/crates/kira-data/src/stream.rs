@@ -83,7 +83,6 @@ pub(crate) struct StreamView {
     page_size: i64,
     state: PagedState,
     shown: Option<Rc<StreamPage>>,
-    /// The session the page was read under.
     /// The connection's capabilities, kept across a drop so the toolbar holds still.
     caps: Json,
     /// A read was asked for, so an empty table means an empty page.

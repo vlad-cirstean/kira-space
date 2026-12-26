@@ -274,16 +274,11 @@ impl KeyValuePane {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        if self.saving.pending() {
-            return;
-        }
-        let reply = data::mutate(
-            &self.host.view_key,
-            &self.host.connection_id,
-            &self.host.path,
-            std::slice::from_ref(&op),
-            cx,
-        );
+        let view_key = self.host.view_key.clone();
+        let (at, key) = (self.host.connection_id.clone(), self.host.path.clone());
+        let send = move |cx: &mut Context<Self>| {
+            data::mutate(&view_key, &at, &key, std::slice::from_ref(&op), cx)
+        };
         let done = move |view: &mut Self,
                          reply: Result<i64, EngineError>,
                          window: &mut Window,
@@ -301,7 +296,7 @@ impl KeyValuePane {
                 committed::announce_dropped(by, connection_id, &path, None, parent, cx);
             }
         };
-        view::write_in(&mut self.saving, saving, reply, gone, window, cx, done);
+        view::write_in(&mut self.saving, saving, send, gone, window, cx, done);
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {
