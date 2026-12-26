@@ -1,8 +1,10 @@
 //! The two overlay surfaces and the scrim, from the tokens: `floatingSurface` (popover, menu,
 //! toast) and `dialogSurface` (dialog, palette, prompt) of the web theme.
 
-use gpui::{Styled, px};
+use gpui::{Div, Styled, px};
 
+use crate::layout::row;
+use crate::scale::Space;
 use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths};
 
@@ -42,3 +44,8 @@ pub trait Surface: Styled + Sized {
 }
 
 impl<T: Styled + Sized> Surface for T {}
+
+/// A floating box of words and its actions, such as a standing notice.
+pub fn floating_card() -> Div {
+    row(Space::S5).pad(Space::S5).floating_surface()
+}
