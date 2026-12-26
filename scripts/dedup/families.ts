@@ -356,6 +356,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
   },
   {
+    // A redraw each second while something runs is `each_second`.
+    id: 'gpui-second-tick',
+    rs: {
+      body: /\bInterval::new\(\s*(?:(?:std::time::)?Duration::from_secs\(1\)|second\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\beach_second\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {

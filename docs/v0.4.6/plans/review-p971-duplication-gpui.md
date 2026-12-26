@@ -179,6 +179,9 @@ Owner: `ui/timer.rs`, `SecondTick::follow(running, cx)`. Size: about 25 lines.
 Guard: `Interval::new(` with `from_secs(1)` outside `ui/timer.rs`. It misses named constants, such as
 `TICK` in `kira-core`.
 
+State: fixed. `each_second` and `redraw_while` in `ui/timer.rs`, the 9 sites and `ade/setup.rs`;
+family `gpui-second-tick`.
+
 ### 10. List popover of the status bar
 
 `shell/host_indicator.rs:74` and `shell/running_ops.rs:212`: same flush `point_popover`, list capped at

@@ -25,6 +25,7 @@ use kira_ui::panel::detail_header;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
+use kira_ui::timer::each_second;
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
@@ -177,10 +178,7 @@ impl Render for RunView {
             .into_any_element();
         };
         let live = kira_core::runs::is_live(&run);
-        if (run.state == "running") != self.tick.is_some() {
-            self.tick = (run.state == "running")
-                .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
-        }
+        each_second(&mut self.tick, run.state == "running", cx);
         let smart = run.kind == "smart";
         let mut body = column(Space::S3)
             .id("script-run-body")
