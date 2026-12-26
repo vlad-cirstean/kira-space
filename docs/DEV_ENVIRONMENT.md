@@ -43,18 +43,15 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
 
 ## Presentation screenshots and site check (P280)
 
-- `bun run screenshots` rebuilds `frontend/dist` (test bundle), then captures every shot in
-  WebKit into `screenshots/` (gitignored, nothing committed; CI builds the published set). One
-  spec: `bun run build:test && bunx playwright test --config=apps/kira-space/playwright.config.ts
-  --project=screenshots <file>`. Never run it beside a UI suite in the same checkout. Output is
-  lossless WebP, never PNG (guard N15).
+- `bun run screenshots` (`scripts/screenshots.sh`) captures every shot into `screenshots/`
+  (gitignored, nothing committed; CI builds the published set): the phone app in WebKit, the app
+  from `kira-testhost`'s rendered pixels (Linux, needs the GPUI headless packages). One app spec:
+  `KIRA_SHOTS=1 sh scripts/test-ui-gpui.sh <file>`. Never run it beside a UI suite in the same
+  checkout. Output is lossless WebP, never PNG (guard N15). WebKit frames the window pictures.
 - `bun run site:shots:fill` checks every manifest id has its files: exit 1 on a missing one. In CI
   it runs with `--fallback <dir>`: last-good copy, else placeholder, exit 0. Under `CI=true` it
   exits 1 when a shot still has no image: a placeholder there hid a capture failure before.
-- The `screenshots` project runs 3 workers, files and tests in parallel. Each id writes its own
-  files; output is byte-identical to a serial run. 57 shots: about 2.1 min wall locally. Drop to 2
-  workers if CI flakes, and record it.
-- PR CI's `visual` job also runs the `screenshots` project, so a failing shot blocks the PR before Pages.
+- PR CI's `site shots` job runs the same command, so a failing shot blocks the PR before Pages.
 - Install Keychain dialog image (`site/src/assets/install/keychain-access.webp`) is user-supplied
   WebP, committed. Missing file fails every site build. Folder prompt is prose only, no image.
   `KIRA_SITE_SHOTS=placeholder` does not lift this.
@@ -67,9 +64,10 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   (never delete `screenshots/assets/`, it is tracked).
 - Determinism check: run `bun run screenshots` twice and `cmp` every file in `screenshots/`. A diff
   means a nondeterministic input; fix the cause, never add tolerance. A live clock input
-  (approval expiry countdown) is fixed with `page.clock.setFixedTime`.
-- Shot flows: `apps/*/tests/screenshots/*.shot.ts`. A shot fails on a console error, so a mocked
-  channel without a fixture (`E_FIXTURE_MISS`, HTTP 422) shows up as one; add the snapshot.
+  (approval expiry countdown) is fixed by the launch's `clockTime`; the app's virtual clock moves
+  only when a shot advances it.
+- Shot flows: `apps/*/tests/screenshots/*.shot.ts`. The app decodes mock replies strictly: a
+  missing field shows as an alert or an empty list, so look at the picture of a new shot.
 - `bun run site:check` builds the site, then runs the 375 px and 1280 px WebKit checks.
   `bun run site:dev` serves it locally.
 - Site visual baselines (`site/tests/visual.spec.ts-snapshots/`) are recorded on Linux in this

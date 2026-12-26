@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { blurFocused } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
@@ -43,7 +45,7 @@ async function connectAndExpand(page: Page): Promise<void> {
   await expect(row).toBeVisible();
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await expandRow(page, '');
@@ -131,13 +133,13 @@ test('studio sql console', async ({ relaunch, consoleErrors }) => {
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   await typeInto(view, page, QUERY, { paste: true });
-  await expect(view.locator('.view-lines')).toContainText('order by revenue desc');
+  await expect(view.locator(part('editor-lines'))).toContainText('order by revenue desc');
   await page.click('[data-testid="console-run-all"]');
   await expect(view.locator('[data-testid="console-result-grid"]')).toContainText('Alice Morgan');
 
   // Monaco's caret blink is JS-driven: blur the editor so two runs match.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect(view.locator('.monaco-editor.focused')).toHaveCount(0);
+  await blurFocused(page);
+  await expect(view.locator(part('editor')).first()).not.toBeFocused();
 
   await shoot(page, 'studio-sql-console', consoleErrors);
 });
@@ -148,6 +150,7 @@ const apiCollection = (id: string, name: string, order: number) => ({
   name,
   file: `${name.toLowerCase().replace(/ /g, '-')}.collection.yaml`,
   sortOrder: order,
+  environment: '',
   createdAt: API_STAMP,
   updatedAt: API_STAMP,
 });
@@ -257,15 +260,6 @@ test('studio api request', async ({ relaunch, consoleErrors }) => {
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toHaveText('200 OK');
   await expect(page.locator('[data-testid="http-request-view"]')).toContainText('Alice Morgan');
-  // Monaco tokenizes JSON asynchronously; an uncoloured body would differ between runs.
-  await expect
-    .poll(() =>
-      page
-        .locator('[data-testid="http-request-view"] .view-line span[class^="mtk"]')
-        .evaluateAll((els) => new Set(els.map((el) => el.className)).size),
-    )
-    .toBeGreaterThan(2);
-
   await shoot(page, 'studio-api', consoleErrors);
 });
 
@@ -322,7 +316,7 @@ test('studio connections', async ({ relaunch, consoleErrors }) => {
   await expect(row).toBeVisible();
   await row.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await row.locator('[data-testid="tree-twisty"]').click();

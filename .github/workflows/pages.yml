@@ -15,13 +15,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # Cache miss: bindings, WebKit, frontend build, shots and site fill most of the budget.
-    timeout-minutes: 30
+    # Cache miss: bindings, WebKit, the phone build, a cold kira-testhost build, shots and site.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Shot cache key (app source, shot specs, manifest, frame assets)
         id: key
-        run: echo "key=site-shots-${{ hashFiles('apps/kira-space/frontend/**', 'packages/**', 'apps/kira-space/tests/screenshots/**', 'apps/kira-space/tests/ui/fixtures.ts', 'apps/kira-space/tests/fixtures/**', 'apps/kira-space/tests/contract/**', 'apps/kira-space/tests/ui/support/**', 'apps/kira-space/tests/ui/studio/support/**', 'apps/kira-space/tests/ipc/support/**', 'apps/kira-space/tests/support/**', 'apps/kira-space/playwright.config.ts', 'screenshots/assets/**', 'site/src/data/shotCapture.ts', 'package.json', 'bun.lock', 'go.mod', 'go.sum', 'apps/kira-space/**/*.go', 'internal/**/*.go', '!**/*_test.go') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=site-shots-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/rust-toolchain.toml', 'apps/kira-space-gpui/crates/**', 'apps/kira-space-gpui/vendor/**', 'apps/kira-space/frontend/mobile/**', 'apps/kira-space/frontend/src/**', 'packages/**', 'apps/kira-space/tests/screenshots/**', 'apps/kira-space/tests/ui/fixtures.ts', 'apps/kira-space/tests/fixtures/**', 'apps/kira-space/tests/contract/**', 'apps/kira-space/tests/ui/support/**', 'apps/kira-space/tests/ui/studio/support/**', 'apps/kira-space/tests/ipc/support/**', 'apps/kira-space/tests/support/**', 'apps/kira-space/playwright.config.ts', 'apps/kira-space/playwright.gpui.config.ts', 'scripts/screenshots.sh', 'scripts/test-ui-gpui.sh', 'screenshots/assets/**', 'site/src/data/shotCapture.ts', 'package.json', 'bun.lock', 'go.mod', 'go.sum', 'apps/kira-space/**/*.go', 'internal/**/*.go', '!**/*_test.go') }}" >> "$GITHUB_OUTPUT"
       - name: Restore site shots (an exact hit is fresh, a prefix hit is the last-good fallback)
         id: shots
         uses: actions/cache/restore@v6
@@ -39,6 +39,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bindings: ${{ steps.shots.outputs.cache-hit != 'true' && 'true' || 'false' }}
+      - uses: ./.github/actions/rust
+        if: steps.shots.outputs.cache-hit != 'true'
       - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
         if: steps.shots.outputs.cache-hit != 'true'
         uses: actions/cache@v6

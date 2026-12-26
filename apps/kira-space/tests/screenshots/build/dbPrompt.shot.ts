@@ -1,4 +1,3 @@
-import { CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test } from '../../ui/fixtures';
 import { seedApprovals } from '../../ui/support/approvals';
@@ -10,7 +9,7 @@ import {
   storyBoard,
   storyDbAudit,
 } from '../support/buildStory';
-import { expandApprovalsDialog, shoot } from '../support/shoot';
+import { shoot } from '../support/shoot';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -25,11 +24,10 @@ test('build db prompt: approvals', async ({ relaunch, consoleErrors }) => {
     STORY.connection,
   );
   // The expiry countdown reads Date.now; fix it so frames never differ by a second.
-  await win.clock.setFixedTime(CAPTURE_NOW + 1000);
+  await win.clock.runFor(1000);
   await expect(dialog).toContainText('29:59');
   await shoot(win, 'build-db-approval', consoleErrors);
   await win.setViewportSize({ width: 1024, height: 1100 });
-  await expandApprovalsDialog(win);
   await shoot(win, 'build-db-statement', consoleErrors);
   await pushApprovals(win, [exemption]);
   await expect(dialog.locator(t('db-mcp-exemption-limit'))).toBeVisible();
@@ -40,7 +38,12 @@ test('build db prompt: audit trail', async ({ relaunch, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
     viewport: { width: 1024, height: 1100 },
-    control: storyBoard([{ channel: IPC.adeTaskDbAudit, response: { entries: storyDbAudit() } }]),
+    control: storyBoard([
+      {
+        channel: IPC.adeTaskDbAudit,
+        response: { entries: storyDbAudit(), total: storyDbAudit().length },
+      },
+    ]),
   });
   await win.locator(t('ade-plan')).waitFor();
   await win
@@ -48,11 +51,7 @@ test('build db prompt: audit trail', async ({ relaunch, consoleErrors }) => {
     .click();
   await win.locator(t('ade-panel-tab-activity')).click();
   await expect(win.locator(t('ade-details-dbaudit-entry')).first()).toBeVisible();
-  await win.locator(t('ade-activity-tab')).evaluate((el) => {
-    const toggle = el.querySelector('[data-testid="ade-details-dbaudit-toggle"]');
-    if (toggle)
-      el.scrollTop += toggle.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
-  });
+  await win.locator(t('ade-details-dbaudit-toggle')).scrollIntoViewIfNeeded();
   await shoot(win, 'build-db-audit', consoleErrors);
 });
 

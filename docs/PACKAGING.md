@@ -219,7 +219,8 @@ only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `
 | `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
 | `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
-| `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit), then the `screenshots` project (site shots; a console error or fixture miss fails the PR) |
+| `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit) |
+| `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`; a console error or fixture miss fails the PR |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
 | `go (Linux)` | `ubuntu-24.04` | Aggregate: fails unless `go-split` and every shard passed. The required-check name for go |

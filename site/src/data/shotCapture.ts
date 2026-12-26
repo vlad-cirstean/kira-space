@@ -72,7 +72,7 @@ export const SHOT_CAPTURE = {
   'build-proof-diagram': {
     kind: 'region',
     selector: '[data-testid="proof-step"]',
-    bottom: '[data-testid="proof-diagram"] svg',
+    bottom: '[data-testid="proof-diagram"] [data-testid="diagram-svg"]',
   },
   'build-proof-chain': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
   // Phone app

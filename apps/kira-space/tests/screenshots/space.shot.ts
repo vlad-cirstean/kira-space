@@ -1,4 +1,6 @@
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { blurFocused } from '@workbench/testing/ui/driver/web';
 import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, test } from '../ui/fixtures';
 import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';
@@ -30,6 +32,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 // Deterministic hex that reads like a real hash, not a repeated byte.
@@ -127,9 +130,9 @@ test('space git graph', async ({ relaunch, consoleErrors }) => {
     },
   });
   const grid = win.locator('[data-testid="commit-grid"]');
-  await expect(grid.locator('.slick-row[data-row="9"]')).toBeVisible();
+  await expect(grid.locator(`${part('grid-row')}[data-row="9"]`)).toBeVisible();
   await expect(grid).toContainText(SUBJECTS[1] as string);
-  await grid.locator('.slick-row[data-row="1"]').click();
+  await grid.locator(`${part('grid-row')}[data-row="1"]`).click();
   const detail = win.locator('[data-testid="detail-region"]');
   await expect(detail).toBeVisible();
   await expect(detail.locator('[data-testid="file-tree-row"]').first()).toBeVisible();
@@ -201,10 +204,10 @@ test('space workspace', async ({ relaunch, consoleErrors }) => {
     },
   });
   await repoRowById(win, REPO.id).click();
-  const editor = win.locator('.monaco-editor').first();
+  const editor = win.locator(part('editor')).first();
   await expect(editor).toContainText('pageCount');
-  await win.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect(win.locator('.monaco-editor.focused')).toHaveCount(0);
+  await blurFocused(win);
+  await expect(win.locator(part('editor')).first()).not.toBeFocused();
 
   await shoot(win, 'space-workspace', consoleErrors);
 });
@@ -244,6 +247,9 @@ const runScript = (
   workingDir: '',
   dirMode: 'kira',
   useAdeDir: false,
+  environment: '',
+  mcp: null,
+  savedSecrets: [],
   color: 'none',
   collection: '',
   sortOrder: order,
@@ -294,13 +300,23 @@ const scriptRun = (
   terminalId: '',
   cwd: `/kira/automations/${script.id}`,
   command: script.kind === 'smart' ? '' : script.command,
-  outcome: { status: state, reason, source: 'exit', reported: false },
+  outcome: {
+    status: state,
+    reason,
+    source: 'exit',
+    reported: false,
+    exitCode: state === 'done' ? 0 : 1,
+    outputTail: '',
+  },
   createdAt: CAPTURE_NOW - hoursAgo * HOUR,
   startedAt: CAPTURE_NOW - hoursAgo * HOUR,
   finishedAt: CAPTURE_NOW - hoursAgo * HOUR + 41_000,
   model: '',
   sessionId: '',
   prompt: '',
+  provider: '',
+  resumable: false,
+  resumedFrom: '',
   params: [],
   tools: { tools: [], allowedTools: [], mcpServers: [] },
   taskId: '',

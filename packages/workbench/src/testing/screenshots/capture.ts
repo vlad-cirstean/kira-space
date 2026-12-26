@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page, webkit } from '@playwright/test';
 import sharp from 'sharp';
 import { FONT_FAMILIES } from './fontFamilies.ts';
 
@@ -93,32 +93,33 @@ export async function installCaptureFonts(
  * apps/kira-space/tests/ui/support/adeV2.ts). */
 export const CAPTURE_NOW = 1_790_070_000_000;
 
-/** The `relaunch()` options every shot shares. */
+/** The `relaunch()` options every app shot shares. `pixels` gives the GPUI host a renderer. */
 export const CAPTURE_LAUNCH = {
   viewport: WINDOW,
-  deviceScaleFactor: SCALE,
   locale: 'en-US',
   timezoneId: 'UTC',
   clockTime: CAPTURE_NOW,
-  prepare: installCaptureFonts,
+  pixels: true,
 } as const;
 
-export interface ShotOptions {
-  readonly id: string;
-  /** The `consoleErrors` fixture of the run. */
-  readonly consoleErrors: readonly string[];
+/** A browser for compositing alone: the GPUI picture comes without one. */
+export async function composing<T>(run: (browser: Browser) => Promise<T>): Promise<T> {
+  const browser = await webkit.launch();
+  try {
+    return await run(browser);
+  } finally {
+    await browser.close();
+  }
 }
 
-async function frame(page: Page, raw: Buffer): Promise<Buffer> {
+/** The window's picture in the frame macOS draws around it. */
+export async function frame(browser: Browser, raw: Buffer): Promise<Buffer> {
   const lights = await readFile(join(OUT_DIR, 'assets', 'traffic-lights.svg'));
-  const browser = page.context().browser();
-  if (!browser) throw new Error('captureShot needs a page from browser.newPage');
   const { margin, radius, lights: box } = FRAME;
   const canvas = {
     width: WINDOW.width + margin.left + margin.right,
     height: WINDOW.height + margin.top + margin.bottom,
   };
-  // A page from browser.newPage owns its context, so framing needs a fresh one.
   const context = await browser.newContext({ viewport: canvas, deviceScaleFactor: SCALE });
   const shot = await context.newPage();
   try {
@@ -193,43 +194,10 @@ export async function saveShot(name: string, png: Buffer): Promise<string> {
   return file;
 }
 
-/** Monaco tokenizes asynchronously: wait until token classes stop changing, or a frame may show
- * a half-coloured file. */
-async function settleMonacoTokens(page: Page): Promise<void> {
-  let last = '';
-  let steady = 0;
-  while (steady < 6) {
-    const sig = await page.evaluate(() =>
-      [...document.querySelectorAll('.monaco-editor .view-line span[class^="mtk"]')]
-        .map((el) => el.className)
-        .join('|'),
-    );
-    steady = sig === last ? steady + 1 : 0;
-    last = sig;
-    await page.waitForTimeout(100);
-  }
-}
-
-/** Readiness steps every capture needs before the first screenshot. */
+/** Readiness steps a web capture needs before its screenshot. */
 export async function prepareCapture(page: Page, consoleErrors: readonly string[]): Promise<void> {
   await page.mouse.move(0, 0);
-  // Monaco fades scrollbars on a JS timer, which `animations: 'disabled'` cannot freeze.
-  await page.addStyleTag({
-    content:
-      '.monaco-editor .scrollbar, .monaco-scrollable-element > .scrollbar, .minimap-slider, .decorationsOverviewRuler { opacity: 0 !important; }',
-  });
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('13px Inter'))).toBe(true);
-  await settleMonacoTokens(page);
   expect(consoleErrors).toEqual([]);
-}
-
-export async function captureShot(page: Page, options: ShotOptions): Promise<void> {
-  const { id, consoleErrors } = options;
-  await prepareCapture(page, consoleErrors);
-
-  const capture = { animations: 'disabled', caret: 'hide', scale: 'device' } as const;
-  const raw = await page.screenshot(capture);
-
-  await saveShot(join('framed', id), await frame(page, raw));
 }

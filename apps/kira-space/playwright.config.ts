@@ -134,7 +134,8 @@ export default defineConfig({
     {
       name: 'screenshots',
       testDir: './tests/screenshots',
-      testMatch: '**/*.shot.ts',
+      // The app's own shots run on `playwright.gpui.config.ts`.
+      testMatch: '**/phone.shot.ts',
       use: { browserName: 'webkit' },
       fullyParallel: true,
       workers: 3,
