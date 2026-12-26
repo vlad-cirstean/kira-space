@@ -206,6 +206,48 @@ Reading:
   203 MiB.
 - Frames are under 16 ms in every motion. No frame figure exists from before step A, so A's gain is not measured.
 
+## Step B results
+
+Measured 2026-12-26, same machine, command (`KIRA_BENCH_RUNS=5`, release) and definitions as step 0.
+Before is the tip without the change (`5569563aa2`), after is with it. Medians of 5; open figures include
+the `--idle` run (6). The last row of the first table is the bench's own `malloc_trim`, the control: what
+it returns there is what the app left behind.
+
+The release is `kira_core::heap::release_freed`, called once by `DiffView` for texts over 256 KiB, when the
+library's highlighting is in (`DiffState::is_presented`).
+
+A first version released at that point and returned only about 75 MiB (RSS 610 split, 618 unified).
+`SyntaxHighlighter` hands its trees to a background drop thread, and heap in use still fell from 459 to
+296 MB after that trim. The release now queues behind those drops (`highlighter::after_tree_drops`).
+The trim itself took 2.2 ms (one sample), off the UI thread.
+
+| MiB | split before | split after | unified before | unified after |
+|---|---|---|---|---|
+| RSS, open | 689.1 | 431.5 | 670.8 | 427.4 |
+| Heap in use, open | 295.3 | 295.3 | 292.8 | 292.8 |
+| Heap free, open | 280.5 | 272.1 | 261.7 | 274.7 |
+| RSS, after scroll | 684.2 | 437.8 | 669.8 | 433.6 |
+| RSS, after bench trim | 438.0 | 435.4 | 443.2 | 431.3 |
+
+`editor-small` RSS: 204.0 before, 203.8 after. Heap free still counts released pages.
+
+| Draw ms, p50 / p95 | split before | split after | unified before | unified after |
+|---|---|---|---|---|
+| 28 px per frame | 6.6 / 10.1 | 6.1 / 8.6 | 4.3 / 4.7 | 4.0 / 4.8 |
+| 456 px per frame | 9.2 / 14.3 | 7.2 / 9.3 | 5.0 / 5.5 | 4.3 / 5.2 |
+| Jump 1/600 of the list per frame | 8.9 / 12.9 | 7.5 / 11.0 | 5.9 / 6.9 | 5.3 / 6.0 |
+| Idle repaint | 6.5 / 9.4 | 6.2 / 8.5 | 4.4 / 5.9 | 3.8 / 4.5 |
+
+Open: settled 6.23 to 5.87 s split, 5.78 to 5.67 s unified; longest UI block 141 to 117 ms split, 118 to
+111 ms unified; no draws in 10 idle seconds. All within `bench/limits.json`.
+
+1-minute load, sampled every 10 s: before, 10.7 during `diff-split` run 2, falling to 1 to 2.5 for runs 4
+and 5, and 0.4 to 3.5 for `diff-unified`; after, up to 2.3 in `diff-split` run 1, else 0.2 to 1.3. The
+higher frame times before are load, so no frame gain is claimed, only no measurable cost.
+
+Not done: `limits.json` `rss_mib` stays 850; live structures (options C, D, E) are unchanged; macOS
+releases nothing and is unmeasured.
+
 ## Not verified
 
 - Frame time before step A.
