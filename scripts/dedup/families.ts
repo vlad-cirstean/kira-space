@@ -622,7 +622,8 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
   },
   {
-    // A terminal's start grid typed by hand: `START_SIZE`; an agent's terminal: `open_agent_terminal`.
+    // A terminal's start grid typed by hand: `START_SIZE`;
+    // an agent's terminal: `open_agent_terminal`.
     id: 'gpui-start-size',
     rs: {
       body: /\bcols:\s*80\b|\(80,\s*24\)|\bconst (?:COLS|ROWS)\b/,

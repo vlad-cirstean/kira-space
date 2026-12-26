@@ -2,7 +2,7 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
-use kira_core::behaviour::action::held;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::answer::answered_in;
 use kira_core::dialogs::confirm::Question;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
@@ -232,13 +232,8 @@ impl DocumentView {
             answered_in(reply, window, cx, answered).detach();
             return;
         }
-        self.saving.run_in(
-            window,
-            cx,
-            |view: &mut Self| &mut view.saving,
-            |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
-            move |reply, view, window, cx| answered(view, reply, window, cx),
-        );
+        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
+        view::write_in(&mut self.saving, saving, reply, window, cx, answered);
     }
 
     fn written(&mut self, closes: Option<bool>, cx: &mut Context<Self>) {

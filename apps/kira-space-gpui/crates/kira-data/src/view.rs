@@ -6,11 +6,12 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
-    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
     Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::announce;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -46,6 +47,25 @@ use serde_json::Value;
 
 pub(crate) fn connected(connection_id: &str, cx: &mut App) -> bool {
     Connections::shared(cx).read(cx).status(connection_id) == "connected"
+}
+
+/// Sends a mutation under `action`, refused while one is out. The write runs to its end whoever
+/// waits, and `done` gets the engine's answer.
+pub(crate) fn write_in<V: 'static>(
+    action: &mut AsyncAction,
+    select: fn(&mut V) -> &mut AsyncAction,
+    reply: Task<Result<i64, EngineError>>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+    done: impl FnOnce(&mut V, Result<i64, EngineError>, &mut Window, &mut Context<V>) + 'static,
+) {
+    action.run_in(
+        window,
+        cx,
+        select,
+        |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
+        move |reply, view, window, cx| done(view, reply, window, cx),
+    );
 }
 
 /// The session a read was made under.

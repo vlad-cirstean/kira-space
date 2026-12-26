@@ -3,7 +3,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::behaviour::action::held;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
@@ -284,18 +284,17 @@ impl KeyValuePane {
             std::slice::from_ref(&op),
             cx,
         );
-        self.saving.run_in(
-            window,
-            cx,
-            |view: &mut Self| &mut view.saving,
-            |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
-            move |reply, view, window, cx| {
-                if reply.is_ok() {
-                    view.written(cx);
-                }
-                then(view, reply.map(drop), window, cx);
-            },
-        );
+        let done = move |view: &mut Self,
+                         reply: Result<i64, EngineError>,
+                         window: &mut Window,
+                         cx: &mut Context<Self>| {
+            if reply.is_ok() {
+                view.written(cx);
+            }
+            then(view, reply.map(drop), window, cx);
+        };
+        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
+        view::write_in(&mut self.saving, saving, reply, window, cx, done);
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {
