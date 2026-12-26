@@ -74,3 +74,29 @@ func TestSetDocumentID(t *testing.T) {
 		t.Errorf("DocumentID = %s, %v", got, err)
 	}
 }
+
+func TestPathUse(t *testing.T) {
+	s := Set{Rules: map[string]Rule{"ssn": {}, "user.email": {}}}
+	cases := []struct {
+		path          string
+		masked, below bool
+	}{
+		{"name", false, false},
+		{"SSN", true, false},
+		{"a.ssn", true, false},
+		{"ssn.last", false, true},
+		{"user.email", true, false},
+		{"user.0.email", true, false},
+		{"user.email.domain", false, true},
+		{"email", false, false},
+		{"ssn.0", true, true},
+	}
+	for _, c := range cases {
+		if masked, below := s.PathUse(c.path); masked != c.masked || below != c.below {
+			t.Errorf("PathUse(%q) = %v, %v; want %v, %v", c.path, masked, below, c.masked, c.below)
+		}
+	}
+	if !s.Holds("user") || s.Holds("_id") {
+		t.Error("Holds: a dotted rule reaches into user, none into _id")
+	}
+}

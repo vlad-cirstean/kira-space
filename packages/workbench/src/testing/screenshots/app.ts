@@ -50,7 +50,8 @@ export async function captureWindow(
   consoleErrors: readonly string[],
 ): Promise<void> {
   const raw = await picture(page, consoleErrors);
-  await saveShot(`framed/${id}`, await composing((browser) => frame(browser, raw)));
+  const png = await composing((browser) => frame(browser, raw));
+  await saveShot(`framed/${id}`, png, { framed: true });
 }
 
 export interface CropOptions {
