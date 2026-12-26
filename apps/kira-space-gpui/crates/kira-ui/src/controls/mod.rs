@@ -35,7 +35,7 @@ pub use quiet::{
     glyph_line_sm, hint, hint_of, inked, inked_medium, inked_of, inked_semibold, medium_of, muted,
     muted_label, muted_label_noted, muted_of, muted_sm, muted_sm_of, muted_xs_of, note, note_of,
     path_line, quoted, remark, sized, sized_of, status_letter, subtle, toned, toned_icon, toned_of,
-    ui_of,
+    ui_of, unbroken,
 };
 pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};

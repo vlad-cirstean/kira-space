@@ -374,9 +374,10 @@ pub const SAVED_MENU_Y: f32 = 80.0;
 /// `basis-2/5` and `basis-3/5`: a console's editor over its results.
 pub const CONSOLE_EDITOR_SHARE: f32 = 0.4;
 pub const CONSOLE_RESULTS_SHARE: f32 = 0.6;
-/// The lines of a stream cell and of its body.
-pub const STREAM_CELL_LINE: f32 = 19.0;
-pub const STREAM_BODY_LINE: f32 = 17.5;
+/// The cell boxes of a stream or key-value row, their rule included.
+pub const LIST_CELL_H: f32 = 19.0;
+/// A cell of small text: the row number and a message body.
+pub const LIST_CELL_SM_H: f32 = 17.5;
 /// The grid: a header's sort arrow, a changed row's edge bar and a cell's line.
 pub const SORT_ARROW: f32 = 7.0;
 pub const CHANGED_BAR_W: f32 = 2.0;
@@ -456,6 +457,8 @@ pub const SECTION_MIN_W: f32 = 220.0;
 pub const DETAIL_COLUMN_MIN: f32 = 378.0;
 /// `w-65`: the name and image column of the container table.
 pub const CONTAINER_NAME_W: f32 = 260.0;
+/// The `fr` tracks of the container table's name, image and ports columns.
+pub const CONTAINER_SHARES: [f32; 3] = [1.2, 1.4, 0.8];
 pub const CONTAINER_ROW_H: f32 = 30.0;
 /// Docker panel rows: the indent of a compose group.
 pub const GROUP_INDENT: f32 = 14.0;

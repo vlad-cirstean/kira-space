@@ -429,6 +429,7 @@ pub(super) fn measured_section(
         out = out.child(
             row(Space::S3).child(muted_sm(section.not_measured)).child(
                 action_button(format!("{id}-measure"))
+                    .icon("dashboard")
                     .label(t(cx, docker::MEASURE_LABEL, &[]))
                     .variant(ButtonVariant::Toolbar)
                     .tooltip(tooltip_card(tooltip_text))

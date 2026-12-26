@@ -227,7 +227,8 @@ impl Cell {
         self
     }
 
-    /// A box as tall as one line of `height`, centred in its row.
+    /// A box of `height`, centred in its row and clipped at its own edge; a ruled list table
+    /// rules it too.
     #[must_use]
     pub fn line(mut self, height: Pixels) -> Self {
         self.line = Some(height);
@@ -509,6 +510,7 @@ pub struct ListTable {
     columns: Vec<TableColumn>,
     dividers: bool,
     ruled: bool,
+    open_rows: bool,
     strong_heads: bool,
     head_height: Pixels,
 }
@@ -518,6 +520,7 @@ pub fn list_table(columns: impl IntoIterator<Item = TableColumn>) -> ListTable {
         columns: columns.into_iter().collect(),
         dividers: false,
         ruled: false,
+        open_rows: false,
         strong_heads: false,
         head_height: Band::ROW.height,
     }
@@ -531,10 +534,17 @@ impl ListTable {
         self
     }
 
-    /// A line under the head and every row.
+    /// A line under the head, every row and every cell box.
     #[must_use]
     pub fn ruled(mut self) -> Self {
         self.ruled = true;
+        self
+    }
+
+    /// Rows without a line of their own, where [`Self::ruled`] cell boxes rule them.
+    #[must_use]
+    pub fn open_rows(mut self) -> Self {
+        self.open_rows = true;
         self
     }
 
@@ -559,6 +569,9 @@ impl ListTable {
         );
         for slot in &mut slots {
             slot.divider = self.dividers;
+            slot.rule = self.ruled;
+            // An ellipsis is shaped at every width the layout tries, a share below its text too.
+            slot.cut &= !matches!(slot.width, ColumnWidth::Weighted(_));
         }
         slots
     }
@@ -595,7 +608,7 @@ impl ListTable {
             .flex()
             .items_center()
             .size_full()
-            .when(self.ruled, |el| el.rule_bottom().edge())
+            .when(self.ruled && !self.open_rows, |el| el.rule_bottom().edge())
             .children(
                 cells
                     .into_iter()
@@ -649,6 +662,7 @@ fn slots(
                 share,
                 cut,
                 divider: dividers && at + 1 < count,
+                rule: false,
                 gutter: column.gutter,
                 compact: false,
             }
@@ -726,6 +740,8 @@ struct Slot {
     /// shaped at every width the layout tries, and a shared column is tried below its text.
     cut: bool,
     divider: bool,
+    /// Rules a cell drawn as a box of its own.
+    rule: bool,
     gutter: bool,
     compact: bool,
 }
@@ -857,7 +873,10 @@ fn dress<E: Styled + InteractiveElement + FluentBuilder>(base: E, look: CellLook
         .when(look.data_font, |el| el.font_family(DATA_FONT))
         .when_some(look.ground, |el, fill| el.bg(fill))
         .when_some(look.line, |el, height| {
-            el.h_auto().self_center().line_height(height)
+            el.h(height)
+                .self_center()
+                .overflow_hidden()
+                .when(look.column.rule, |el| el.rule_bottom().edge())
         })
 }
 

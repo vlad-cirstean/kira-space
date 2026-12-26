@@ -7,7 +7,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
 use kira_ui::scale::KEY_FIELD_W;
-use kira_ui::scale::NUMBER_GUTTER_W;
+use kira_ui::scale::{LIST_CELL_H, LIST_CELL_SM_H, NUMBER_GUTTER_W};
 use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::table::{Cell, ColumnWidth, ListTable, list_table, table_column};
@@ -63,6 +63,7 @@ fn list(page: Option<&KeyValuePage>, cx: &App) -> ListTable {
     ])
     .dividers()
     .ruled()
+    .open_rows()
     .strong_heads()
     .head_height(Height::ControlLg)
 }
@@ -73,8 +74,8 @@ impl KeyValuePane {
             return div().into_any_element();
         };
         let shown = |chunk: &Chunk| shown_text(&chunk.text(at));
-        // The web centres the two cells as one line of text each, not the row's height.
-        let line = Height::ControlSm.px();
+        // The web centres each cell as a box of one line, not the row's height.
+        let line = px(LIST_CELL_H);
         let field = Cell::data(shown(&page.fields))
             .testid("keyvalue-field")
             .line(line);
@@ -94,7 +95,7 @@ impl KeyValuePane {
             .line(line);
         let selected = self.active == Some(at);
         let cells = [
-            Cell::data((at + 1).to_string()),
+            Cell::data((at + 1).to_string()).line(px(LIST_CELL_SM_H)),
             found(field, self.find.matched_cell(at, 0)),
             found(value, self.find.matched_cell(at, 1)),
         ];

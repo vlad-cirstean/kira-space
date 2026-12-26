@@ -7,11 +7,10 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
-use kira_ui::controls::cut;
-use kira_ui::controls::{badge, empty_state};
+use kira_ui::controls::{badge, empty_state, unbroken};
 use kira_ui::scale::STREAM_COLUMN_MIN_W;
 use kira_ui::scale::STREAM_COLUMN_WIDTHS;
-use kira_ui::scale::{NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
+use kira_ui::scale::{LIST_CELL_H, LIST_CELL_SM_H, NUMBER_GUTTER_W};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{
     Cell, ColumnDrag, ColumnGrip, ColumnSizes, ColumnWidth, ListTable, list_table, table_column,
@@ -109,7 +108,7 @@ impl StreamView {
     fn value(&self, page: &StreamPage, row: usize, at: usize, cx: &App) -> Cell {
         let (name, chunk) = column(page, at);
         let empty = chunk.is_null(row);
-        let mut content = kira_ui::row(Space::S2).min_w_0().overflow_hidden();
+        let mut content = kira_ui::row(Space::S2).min_w_0().whitespace_nowrap();
         if empty && name == "body" {
             let null = say(studio::COMMON_NULL_VALUE_LABEL, cx);
             let null = div()
@@ -129,7 +128,7 @@ impl StreamView {
                 let label = say(studio::CELL_EDITOR_FORMAT_BASE64_LABEL, cx);
                 content = content.child(badge(id).label(label));
             }
-            content = content.child(cut(shown_text(&chunk.text(row))));
+            content = content.child(unbroken(shown_text(&chunk.text(row))));
             if chunk.is_truncated(row) {
                 let id = "stream-truncated";
                 content = content.child(truncated_badge(id, row, badge(id), cx));
@@ -145,9 +144,9 @@ impl StreamView {
             });
         // The web centres each cell as one line of text, not the row's height.
         let line = if name == "body" {
-            STREAM_BODY_LINE
+            LIST_CELL_SM_H
         } else {
-            STREAM_CELL_LINE
+            LIST_CELL_H
         };
         let cell = Cell::element(content).data_font().line(px(line));
         found(cell, self.find.matched_cell(row, at))
@@ -189,7 +188,7 @@ impl StreamView {
             return div().into_any_element();
         };
         let selected = self.selected == Some(at);
-        let mut cells = vec![Cell::data((at + 1).to_string())];
+        let mut cells = vec![Cell::data((at + 1).to_string()).line(px(LIST_CELL_SM_H))];
         for (column, testid) in CELLS.into_iter().enumerate() {
             // Each cell is a stop after its row, to pick the value by key as by click.
             let key = format!("{at}:{column}");

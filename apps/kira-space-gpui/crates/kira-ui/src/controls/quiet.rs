@@ -192,13 +192,17 @@ pub fn clipped(body: impl Into<SharedString>) -> Div {
         .child(text(single_line(body.into())))
 }
 
+/// One line that the box around it clips, such as a cell that cuts at its own edge.
+pub fn unbroken(body: impl Into<SharedString>) -> Div {
+    div()
+        .whitespace_nowrap()
+        .child(text(single_line(body.into())))
+}
+
 /// One line cut at its box's edge with no ellipsis: the web's `truncate` on a flex box, whose text
 /// overflows as an anonymous item.
 pub fn cut(body: impl Into<SharedString>) -> Div {
-    div()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .child(text(single_line(body.into())))
+    unbroken(body).overflow_hidden()
 }
 
 /// [`clipped`] in a colour of its own.
