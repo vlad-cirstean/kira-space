@@ -6,13 +6,14 @@
 
 use crate::ScrollThumbs as _;
 use crate::scale::{CARD_PAD_X, START_MEDIA_H};
+use std::ops::Range;
 use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Toggled, Window, div,
-    px,
+    AnyElement, App, ElementId, FontWeight, HighlightStyle, Hsla, InteractiveElement as _,
+    IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled, Toggled, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -565,6 +566,7 @@ pub struct EmptyState {
     icon: Option<SharedString>,
     title: SharedString,
     description: Option<SharedString>,
+    strong: Option<Range<usize>>,
     fill: bool,
     loading: bool,
     testid: Option<SharedString>,
@@ -581,6 +583,7 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
         icon: None,
         title: title.into(),
         description: None,
+        strong: None,
         fill: false,
         loading: false,
         testid: None,
@@ -607,6 +610,13 @@ impl EmptyState {
     #[must_use]
     pub fn secondary(mut self, action: impl IntoElement) -> Self {
         self.secondary.push(action.into_any_element());
+        self
+    }
+
+    /// Bolds this byte range of the description, as a `<strong>` in the web's does.
+    #[must_use]
+    pub fn strong(mut self, range: Range<usize>) -> Self {
+        self.strong = Some(range);
         self
     }
 }
@@ -658,8 +668,13 @@ impl RenderOnce for EmptyState {
                     .child(text(self.title)),
             )
             .when_some(self.description, |el, description| {
+                let bold = HighlightStyle {
+                    font_weight: Some(FontWeight::BOLD),
+                    ..HighlightStyle::default()
+                };
+                let words = text(description).highlights(self.strong.map(|range| (range, bold)));
                 // The web's `max-w-sm`.
-                let line = div().max_w(Width::W96.px()).child(text(description));
+                let line = div().max_w(Width::W96.px()).child(words);
                 el.child(if start {
                     line.max_w(px(START_W))
                         .text_scale(TextSize::Md)
