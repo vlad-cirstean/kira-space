@@ -14,7 +14,8 @@ use kira_i18n::messages::catalog::space;
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::icon_button;
+use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field_error, form_input, single_pick};
 use kira_ui::mark;
 use kira_ui::overlay::point_popover;
@@ -331,21 +332,21 @@ impl PlanView {
         .size(ToggleSize::Kira);
         let clear = (!open.saved.is_empty()).then(|| {
             let view = view.clone();
-            action_button("ade-estimate-clear")
-                .icon("close")
-                .name(t(cx, space::ADE_ESTIMATE_CLEAR_TOOLTIP, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .on_press(move |window, cx| {
-                    view.update(cx, |this, cx| {
-                        if let Some(open) = this.estimate_of(slot) {
-                            open.input
-                                .clone()
-                                .update(cx, |input, cx| input.set_value("", window, cx));
-                        }
-                        this.write_estimate(slot, String::new(), cx);
-                    });
-                })
+            icon_button(
+                "ade-estimate-clear",
+                "close",
+                t(cx, space::ADE_ESTIMATE_CLEAR_TOOLTIP, &[]),
+            )
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| {
+                    if let Some(open) = this.estimate_of(slot) {
+                        open.input
+                            .clone()
+                            .update(cx, |input, cx| input.set_value("", window, cx));
+                    }
+                    this.write_estimate(slot, String::new(), cx);
+                });
+            })
         });
         let hint = (open.days > 1).then(|| {
             t(

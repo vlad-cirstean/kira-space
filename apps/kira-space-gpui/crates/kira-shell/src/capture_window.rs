@@ -28,7 +28,6 @@ use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::style::TextSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     CAPTURE_SERVICE_CONFIRM, CAPTURE_SERVICE_DISMISS, CAPTURE_SERVICE_READY,
@@ -193,7 +192,7 @@ impl CaptureWindow {
     }
 
     fn hint(chord: impl Into<kira_ui::controls::Chord>, label: String) -> gpui::Div {
-        row(Space::S2).child(kbd(chord)).child(text(label))
+        row(Space::S2).child(kbd(chord)).child(muted_sm(label))
     }
 
     fn empty(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -263,11 +262,7 @@ impl CaptureWindow {
         }
         let enter = || t(cx, common::KEY_ENTER_LABEL, &[]);
         let close = t(cx, common::ACTION_CLOSE_LABEL, &[]);
-        let mut hints = div()
-            .flex()
-            .justify_end()
-            .gap_by(Space::S5)
-            .text_scale(TextSize::Sm);
+        let mut hints = div().flex().justify_end().gap_by(Space::S5);
         if self.notice.is_empty() {
             hints = hints
                 .child(mark(

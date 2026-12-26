@@ -7,7 +7,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
 
@@ -92,12 +92,12 @@ impl PlanView {
                     )
                     .child(kira_ui::controls::hint(ago).flex_none()),
             )
-            .child(div().text_scale(TextSize::Sm).child(said_box(
+            .child(said_box(
                 "ade-main-last-said",
                 &session.last_message,
                 waiting,
                 cx,
-            )));
+            ));
         let view = cx.weak_entity();
         let (task_id, id) = (session.task_id.clone(), session.id.clone());
         let button = action_button(SharedString::from(format!("ade-main-open-{id}")))

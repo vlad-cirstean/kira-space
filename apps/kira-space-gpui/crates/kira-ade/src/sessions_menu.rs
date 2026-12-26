@@ -605,7 +605,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .pr(Width::W20.px())
         .child(head)
         .child(meta)
-        .child(div().text_scale(TextSize::Sm).child(said))
+        .child(said)
         .child(div().absolute().top_0().right(Space::S5.px()).child(kept))
         .into_any_element()
 }

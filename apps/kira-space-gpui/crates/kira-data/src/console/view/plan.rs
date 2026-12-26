@@ -1,6 +1,7 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::icon_button;
 use kira_ui::controls::{CardVariant, Tone, card, data_text, muted_sm, toned_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
@@ -18,7 +19,7 @@ use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::format::{count_float, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::{icon, mark, text};
 use kira_wire::queryplan::{Node, Plan};
 
@@ -232,11 +233,8 @@ impl ConsoleView {
             .map(|(_, editor)| editor.clone());
         let view = cx.entity();
         let raw = plan.raw.clone();
-        let toggle = action_button("explain-raw-toggle")
-            .icon("code")
-            .name(say(studio::CONSOLE_PLAN_RAW_ARIA, cx))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+        let name = say(studio::CONSOLE_PLAN_RAW_ARIA, cx);
+        let toggle = icon_button("explain-raw-toggle", "code", name)
             .pressed(shown.is_some())
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_raw(seq, &raw, window, cx));

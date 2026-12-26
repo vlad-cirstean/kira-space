@@ -16,7 +16,9 @@ use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::view_op::Move;
 use kira_ui::Space;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::icon_button;
+use kira_ui::controls::ui_of;
+use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
@@ -377,9 +379,7 @@ impl DocumentView {
             studio::EDIT_BUFFER_REVERTED_TOOLTIP
         };
         let bytes = kira_i18n::format::bytes(editor.read(cx).text(cx).len() as f64);
-        // The list around it is in the data font; these controls are not.
         let actions = row(Space::S2)
-            .font_ui()
             .flex_none()
             .pad_x(Space::S4)
             .pad_y(Space::S2)
@@ -390,24 +390,24 @@ impl DocumentView {
             }))
             .child(badge(format!("{prefix}-byte-badge")).label(bytes))
             .child(
-                action_button(format!("{prefix}-beautify-indented"))
-                    .icon("expand-all")
-                    .name(say(studio::API_COMMON_BEAUTIFY_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::KiraIcon)
-                    .tooltip(tooltip_card(say(studio::EDIT_BUFFER_BEAUTIFY_TOOLTIP, cx)))
-                    .disabled(stale)
-                    .on_press(press(Self::beautify)),
+                icon_button(
+                    format!("{prefix}-beautify-indented"),
+                    "expand-all",
+                    say(studio::API_COMMON_BEAUTIFY_LABEL, cx),
+                )
+                .tooltip(tooltip_card(say(studio::EDIT_BUFFER_BEAUTIFY_TOOLTIP, cx)))
+                .disabled(stale)
+                .on_press(press(Self::beautify)),
             )
             .child(
-                action_button(format!("{prefix}-beautify-reset"))
-                    .icon("discard")
-                    .name(say(common::REVERT_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::KiraIcon)
-                    .tooltip(tooltip_card(say(revert, cx)))
-                    .disabled(!changed || stale)
-                    .on_press(press(Self::reset)),
+                icon_button(
+                    format!("{prefix}-beautify-reset"),
+                    "discard",
+                    say(common::REVERT_LABEL, cx),
+                )
+                .tooltip(tooltip_card(say(revert, cx)))
+                .disabled(!changed || stale)
+                .on_press(press(Self::reset)),
             )
             .child(div().flex_1())
             .child(save)
@@ -421,7 +421,8 @@ impl DocumentView {
             .key_context(KeyScope::Form.key_context().unwrap_or_default())
             .h(px(EDITOR_HEIGHT))
             .child(div().flex_1().min_h_0().child(editor))
-            .child(actions)
+            // The list around it is in the data font; these controls are not.
+            .child(ui_of(actions))
             .into_any_element()
     }
 
