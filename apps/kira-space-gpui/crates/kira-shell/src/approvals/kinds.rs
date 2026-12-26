@@ -30,6 +30,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
+use gpui::Axis;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Bounds, Context, DragMoveEvent, Entity, FocusHandle,
@@ -2729,23 +2730,6 @@ struct RowState {
     height: Option<f32>,
 }
 
-/// The size a resize grip's key gives: its two arrows step, Home and End take the bounds.
-fn size_after_key(
-    key: &str,
-    (back, on): (&str, &str),
-    (size, step): (f32, f32),
-    (min, max): (f32, f32),
-) -> Option<f32> {
-    let next = match key {
-        "home" => min,
-        "end" => max,
-        _ if key == back => size - step,
-        _ if key == on => size + step,
-        _ => return None,
-    };
-    Some(next.clamp(min, max))
-}
-
 /// Where each cell was last drawn, by row and column.
 type CellBounds = Rc<RefCell<BTreeMap<(usize, usize), Bounds<Pixels>>>>;
 
@@ -2933,6 +2917,7 @@ impl Preview {
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
             let view = cx.weak_entity();
             let grip = resize_grip(
+                Axis::Horizontal,
                 ("db-mcp-preview-column-grip", at),
                 aria.clone(),
                 &self.grips[at],
@@ -2941,8 +2926,8 @@ impl Preview {
                     view.update(cx, |this, cx| {
                         let (min, max) = (scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W);
                         let width = match key {
-                            GripKey::Left => this.widths[at] - scale::RESULT_KEY_STEP,
-                            GripKey::Right => this.widths[at] + scale::RESULT_KEY_STEP,
+                            GripKey::Back => this.widths[at] - scale::RESULT_KEY_STEP,
+                            GripKey::On => this.widths[at] + scale::RESULT_KEY_STEP,
                             GripKey::Home => min,
                             GripKey::End => max,
                         };
@@ -3143,51 +3128,51 @@ impl Preview {
         // Faded by state, not by a group hover: a mark records only its own alpha.
         let shown = open || state.toggle.is_focused(window) || self.over == Some(at);
         let toggle = faded(div().child(toggle), f32::from(shown));
-        let grip = div()
-            .id("db-mcp-preview-row-grip")
-            .absolute()
-            .bottom_0()
-            .left_0()
-            .right_0()
-            .h(px(scale::ROW_GRIP))
-            .cursor_row_resize()
-            .track_focus(&state.handle)
-            .focus_visible(|style| style.bg(colours::FOCUS.hsla()))
-            .on_drag(RowDrag { row: at }, |_, _, _, cx| cx.new(|_| Nothing))
-            .on_mouse_down(
-                gpui::MouseButton::Left,
-                cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
-                    let height = this.row_height(at);
-                    this.drag_from = Some((event.position, height));
-                }),
-            )
-            .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
-                cx.stop_propagation();
-                if event.click_count() == 2 {
-                    this.rows[at].height = None;
-                    this.rows[at].open = false;
-                    cx.notify();
-                }
-            }))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let key = event.keystroke.key.as_str();
-                // Not the row's press.
-                if matches!(key, "enter" | "space") {
-                    return cx.stop_propagation();
-                }
-                let Some(height) = size_after_key(
-                    key,
-                    ("up", "down"),
-                    (this.row_height(at), scale::RESULT_KEY_STEP),
-                    (f32::from(row_height()), scale::RESULT_ROW_MAX_H),
-                ) else {
-                    return;
-                };
-                cx.stop_propagation();
-                this.rows[at].height = Some(height);
-                cx.notify();
-            }));
         let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
+        let view = cx.weak_entity();
+        let grip = resize_grip(
+            Axis::Vertical,
+            ("db-mcp-preview-row-grip", at),
+            aria.clone(),
+            &state.handle,
+            RowDrag { row: at },
+            move |key, _, cx| {
+                view.update(cx, |this, cx| {
+                    let (min, max) = (f32::from(row_height()), scale::RESULT_ROW_MAX_H);
+                    let height = match key {
+                        GripKey::Back => this.row_height(at) - scale::RESULT_KEY_STEP,
+                        GripKey::On => this.row_height(at) + scale::RESULT_KEY_STEP,
+                        GripKey::Home => min,
+                        GripKey::End => max,
+                    };
+                    this.rows[at].height = Some(height.clamp(min, max));
+                    cx.notify();
+                })
+                .ok();
+            },
+        )
+        .h(px(scale::ROW_GRIP))
+        .on_mouse_down(
+            gpui::MouseButton::Left,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
+                let height = this.row_height(at);
+                this.drag_from = Some((event.position, height));
+            }),
+        )
+        .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
+            cx.stop_propagation();
+            if event.click_count() == 2 {
+                this.rows[at].height = None;
+                this.rows[at].open = false;
+                cx.notify();
+            }
+        }))
+        // Not the row's press.
+        .on_key_down(|event: &KeyDownEvent, _, cx| {
+            if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+            }
+        });
         let first = div()
             .relative()
             .flex_none()

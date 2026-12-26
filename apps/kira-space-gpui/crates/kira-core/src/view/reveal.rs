@@ -332,8 +332,9 @@ fn keep<V: Reveals>(
     let handle = window.window_handle();
     let expired = key.clone();
     expiry.call(cx, move |view: &mut V, cx| {
-        // Forgotten first: a window that is gone by now never keeps the value.
-        view.revealed().forget(&expired);
+        // Dropped first: a window that is gone by now never keeps the value. A newer reveal of the
+        // key stays pending.
+        view.revealed().held.remove(&expired);
         cx.notify();
         run_later(cx.weak_entity(), handle, cx, move |view, window, cx| {
             view.expired(&expired, window, cx);
