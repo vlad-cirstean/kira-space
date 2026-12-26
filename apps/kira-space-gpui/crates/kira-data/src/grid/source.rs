@@ -353,3 +353,64 @@ impl RowSource for Empty {
         Cell::default()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kira_studio::page::{ColumnDescriptor, PagePosition, Strategy};
+
+    use super::*;
+
+    fn page(names: &[String]) -> TabularPage {
+        let columns = names
+            .iter()
+            .map(|name| ColumnDescriptor {
+                name: name.clone(),
+                data_type: "text".into(),
+                type_class: TypeClass::Text,
+                nullable: true,
+                is_primary_key: false,
+                generated: false,
+            })
+            .collect();
+        TabularPage {
+            columns,
+            chunks: Vec::new(),
+            row_count: 0,
+            position: PagePosition {
+                offset: Some(0),
+                page_size: 100,
+                has_more: false,
+                next_token: None,
+                prev_token: None,
+                strategy: Strategy::Offset,
+                truncated: false,
+            },
+            truncated_cells: 0,
+            byte_size: 0.0,
+            fetched_at: 0.0,
+        }
+    }
+
+    #[test]
+    fn a_stored_order_is_merged_with_the_page_columns() {
+        let names = |list: &[&str]| list.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+        let drawn = |columns: &[&str], stored: &[&str]| {
+            let page = page(&names(columns));
+            column_order(&page, &names(stored))
+                .into_iter()
+                .map(|at| page.columns[at].name.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(drawn(&["a", "b", "c"], &[]), names(&["a", "b", "c"]));
+        // A column the page no longer has is dropped.
+        assert_eq!(
+            drawn(&["a", "b", "c"], &["c", "gone", "a"]),
+            names(&["c", "a", "b"])
+        );
+        // New columns follow, in the page's order.
+        assert_eq!(
+            drawn(&["a", "b", "c", "d"], &["c", "a"]),
+            names(&["c", "a", "b", "d"])
+        );
+    }
+}

@@ -221,6 +221,7 @@ pub fn text_sort_terms(text: &str, columns: &[&str]) -> Vec<SortTerm> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::page::Strategy;
 
     #[test]
     fn typed_order_by_names_only_whole_known_columns() {
@@ -260,6 +261,30 @@ mod tests {
         state.clear_count();
         state.apply_count(stale, Err(error));
         assert_eq!(state.count_error, None);
+    }
+
+    #[test]
+    fn a_press_while_a_page_loads_is_a_no_op() {
+        let mut state = PagedState {
+            next_token: Some("n".into()),
+            prev_token: Some("p".into()),
+            ..PagedState::default()
+        };
+        let op = state.begin();
+        assert_eq!(state.next(5, 10), None);
+        assert_eq!(state.previous(5, 10), None);
+        let position = PagePosition {
+            offset: None,
+            page_size: 10,
+            has_more: true,
+            next_token: Some("n2".into()),
+            prev_token: Some("p2".into()),
+            strategy: Strategy::Keyset,
+            truncated: false,
+        };
+        assert!(state.apply(&op, &position));
+        assert_eq!(state.next(5, 10).map(|m| m.page_index), Some(6));
+        assert_eq!(state.previous(5, 10).map(|m| m.page_index), Some(4));
     }
 
     #[test]

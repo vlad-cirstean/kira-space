@@ -291,11 +291,11 @@ test" are parser-like and recommended for P966.
 | `unit/studio/match-index.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/mongo-sort-document-roundtrip.spec.ts` | kira-studio `document/tests.rs` `sort_text_round_trips` |
 | `unit/studio/mongo-srv-uri.spec.ts` | none (Go `datagrip/jdbc_test.go` holds JDBC import only) |
-| `unit/studio/page-navigation-in-flight-guard.spec.ts` | **none (blocks removal)**: paging; `view_op.rs` tests hold latest-wins, not the in-flight no-op |
+| `unit/studio/page-navigation-in-flight-guard.spec.ts` | ported: kira-studio `view_op.rs` `a_press_while_a_page_loads_is_a_no_op` |
 | `unit/studio/page-store-cell-cache.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/paint-spans-merge.spec.ts` | none: web cache, reactivity or worker cost |
 | `unit/studio/parse-worker-client.spec.ts` | none: web cache, reactivity or worker cost |
-| `unit/studio/resolve-column-order.spec.ts` | **none (blocks removal)**: stored column order merged with page columns |
+| `unit/studio/resolve-column-order.spec.ts` | ported: kira-data `grid/source.rs` `a_stored_order_is_merged_with_the_page_columns` (memo claims are web reference stability) |
 | `unit/studio/row-range-bounds.spec.ts` | kira-grid `layout.rs` `a_far_row_keeps_its_precision`, `the_end_shows_the_last_row_at_the_bottom`, `revealing_scrolls_only_as_far_as_needed` (SlickGrid overscan itself does not exist) |
 | `unit/studio/row-values-visible-span.spec.ts` | kira-grid `view.rs` `keys_move_the_selection_and_the_view` (rows of a range or disjoint selection: none) |
 | `unit/studio/run-state.spec.ts` | none |
