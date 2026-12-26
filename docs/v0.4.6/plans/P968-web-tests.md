@@ -410,6 +410,6 @@ test" are parser-like and recommended for P966.
 | `heap-ade-push` | none | port or owner accepts loss (taken: stream p968-bench) |
 | `heap-ram` graph, repo-file, diff, terminal | `rss_mib` of `graph-*`, `editor-*`, `diff-*`, `terminal` | idle modes and ADE shapes: no bench limit |
 | `heap-startup` | `start` `first_frame_ms` <= 450 | heap after reload has no meaning natively |
-| `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5 | none |
+| `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5; grid, editor, diff, log, terminal, console, definition, document, stream and HTTP tabs (measured: 0 survivors, spread 0.34) | none |
 
 Last web numbers, and the specs that did not finish: `docs/PERF.md` section 2.22.

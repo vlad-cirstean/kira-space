@@ -4,15 +4,15 @@ use std::rc::Rc;
 
 use anyhow::{Context as _, Result};
 use gpui::{
-    AnyView, AnyWeakEntity, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Render, Styled as _, Window, div,
+    AnyView, AnyWeakView, App, AppContext as _, Context, IntoElement, ParentElement as _, Render,
+    Styled as _, Window, div,
 };
 use kira_core::terminals::TerminalStore;
 use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_grid::GridView;
 
 use super::editor::{ORDERS, ORDERS_NEXT, SMALL, repeated};
-use super::{grid, log, terminal};
+use super::{grid, log, tabs, terminal};
 use crate::env;
 use crate::sample::{self, emit};
 
@@ -20,7 +20,18 @@ const ROUNDS: usize = 10;
 const TABS: usize = 50;
 /// The last rounds, whose memory must agree.
 const LEVEL: usize = 3;
-const KINDS: [&str; 5] = ["grid", "editor", "diff", "log", "terminal"];
+const KINDS: [&str; 10] = [
+    "grid",
+    "editor",
+    "diff",
+    "log",
+    "terminal",
+    "console",
+    "definition",
+    "document",
+    "stream",
+    "http-request",
+];
 
 /// What the window shows: the open tab, or nothing.
 struct Slot(Option<AnyView>);
@@ -31,12 +42,13 @@ impl Render for Slot {
     }
 }
 
-fn held<T: Render>(view: Entity<T>) -> (AnyView, AnyWeakEntity) {
-    let weak = view.downgrade().into();
-    (view.into(), weak)
+fn held(view: impl Into<AnyView>) -> (AnyView, AnyWeakView) {
+    let view = view.into();
+    let weak = view.downgrade();
+    (view, weak)
 }
 
-fn open(kind: &str, tab: &str, window: &mut Window, cx: &mut App) -> (AnyView, AnyWeakEntity) {
+fn open(kind: &str, tab: &str, window: &mut Window, cx: &mut App) -> (AnyView, AnyWeakView) {
     match kind {
         "grid" => held(cx.new(|_| GridView::new(Rc::new(grid::Synthetic::new(1_000, 8))))),
         "editor" => {
@@ -67,6 +79,7 @@ async fn rounds(mut cx: gpui::AsyncApp) -> Result<()> {
     })
     .await?;
     let slot = rx.recv().await.context("the slot")?;
+    let tabs = window.update(cx, |_, window, cx| tabs::Tabs::install(window, cx))?;
     let store = cx.update(TerminalStore::shared);
     let mut closed = Vec::new();
     let mut memory = Vec::new();
@@ -74,17 +87,27 @@ async fn rounds(mut cx: gpui::AsyncApp) -> Result<()> {
         for tab in 0..TABS {
             for kind in KINDS {
                 let id = format!("growth-{round}-{tab}");
-                let weak = window.update(cx, |_, window, cx| {
-                    let (view, weak) = open(kind, &id, window, cx);
+                let (weak, opened) = window.update(cx, |_, window, cx| {
+                    let (view, weak, opened) = if tabs.builds(kind) {
+                        let (view, opened) = tabs.open(kind, window, cx)?;
+                        let (view, weak) = held(view);
+                        (view, weak, Some(opened))
+                    } else {
+                        let (view, weak) = open(kind, &id, window, cx);
+                        (view, weak, None)
+                    };
                     slot.update(cx, |slot, cx| {
                         slot.0 = Some(view);
                         cx.notify();
                     });
-                    weak
-                })?;
+                    anyhow::Ok((weak, opened))
+                })??;
                 sample::drawn(window, cx).await?;
                 cx.update(|cx| {
                     store.update(cx, |store, cx| store.close(&id, cx));
+                    if let Some(opened) = &opened {
+                        tabs.close(opened, cx);
+                    }
                     slot.update(cx, |slot, cx| {
                         slot.0 = None;
                         cx.notify();
@@ -107,6 +130,7 @@ async fn rounds(mut cx: gpui::AsyncApp) -> Result<()> {
         .filter(|weak| weak.upgrade().is_some())
         .count();
     emit("growth", &case, "survivors", alive as f64);
+    tabs.ensure_loaded(ROUNDS * TABS)?;
     let last = &memory[memory.len() - LEVEL..];
     let low = last.iter().copied().fold(f64::MAX, f64::min);
     let high = last.iter().copied().fold(f64::MIN, f64::max);
