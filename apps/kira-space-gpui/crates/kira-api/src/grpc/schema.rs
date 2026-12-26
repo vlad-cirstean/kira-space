@@ -1,5 +1,6 @@
 //! The schema a request reads (reflection or proto files) and the Schema pane over it.
 
+use kira_core::view::refresh::refresh_action;
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
@@ -387,10 +388,7 @@ impl GrpcView {
         }
         let view = cx.weak_entity();
         bar.child(
-            action_button("grpc-schema-reload")
-                .icon("refresh")
-                .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
+            refresh_action("grpc-schema-reload", cx)
                 .size(ButtonSize::Kira)
                 .pending(self.schema.loading())
                 .on_press(move |_, cx| {

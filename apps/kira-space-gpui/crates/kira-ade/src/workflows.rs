@@ -2,6 +2,7 @@
 
 use kira_query::error::error_text;
 use kira_ui::controls::{clipped_medium, data_of, error_alert, hint, muted, muted_sm};
+use kira_ui::forms::error_block;
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
@@ -235,7 +236,7 @@ impl Render for PlaybookPane {
             div().h(Extent::H45.px()).child(self.doc.editor.clone()),
         );
         let problem = self.error.as_ref().map(|e| {
-            let body = data_of(div().children(kira_ui::forms::error_text([problem_text(e, cx)])));
+            let body = data_of(error_block(problem_text(e, cx)));
             mark("ade-wf-md-msg", body)
         });
         let failed = self.doc.failure("ade-wf", cx);

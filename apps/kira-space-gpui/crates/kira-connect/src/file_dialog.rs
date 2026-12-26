@@ -18,6 +18,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::config_secrets::send_typed;
 use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::DialogView;
 use kira_core::view::reveal::{GRACE, Revealed};
 use kira_core::work::git_credential::Secret;
 use kira_editor::config_pane::{self, ConfigPane, SecretPane};
@@ -44,7 +45,7 @@ use kira_wire::connfiles::{FileDetail, View};
 use kira_wire::dbmcp::TablesListing;
 
 use crate::config_form::{CONNECTION_LEAVES, diff};
-use crate::dialogs::{Dialogs, Layered};
+use crate::dialogs::Dialogs;
 use crate::file_secrets::{SecretField, SecretKind, secret_name};
 use crate::listing::{Listed, Memo};
 use crate::mcp_tables;
@@ -914,9 +915,9 @@ impl FileDialog {
     }
 }
 
-impl Layered for FileDialog {
-    fn top(&mut self) -> &mut bool {
-        &mut self.top
+impl DialogView for FileDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 

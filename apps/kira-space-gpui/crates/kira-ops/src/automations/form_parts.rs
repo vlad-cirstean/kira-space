@@ -1,10 +1,9 @@
 //! Rows the run file's tabs are built from.
 
-use gpui::ParentElement as _;
-use gpui::{AnyElement, Context, IntoElement, SharedString, div};
+use gpui::{AnyElement, Context, IntoElement, SharedString};
 use kira_core::view::choice::view_checkbox;
-use kira_ui::forms::{BoxHost, Boxes, error_text};
-use kira_ui::mark::mark;
+use kira_ui::forms::field_error;
+use kira_ui::forms::{BoxHost, Boxes};
 
 use super::file_dialog::FileDialog;
 
@@ -34,5 +33,5 @@ impl FileDialog {
 }
 
 pub(crate) fn error_line(testid: impl Into<SharedString>, words: String) -> AnyElement {
-    mark(testid, div().children(error_text([words]))).into_any_element()
+    field_error(testid, words).into_any_element()
 }

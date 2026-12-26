@@ -1,5 +1,6 @@
 //! Agent sessions and the activity of each Claude Code tab, reduced from the hook event stream.
 
+use kira_query::hydrate::Held as _;
 use std::collections::BTreeMap;
 
 use gpui::{App, Context, Subscription};
@@ -187,8 +188,7 @@ pub struct AgentSessions {
 impl AgentSessions {
     pub fn sessions<'a>(&'a self, cx: &'a App) -> &'a [AgentSessionWire] {
         self.sessions
-            .as_ref()
-            .and_then(|s| s.state(cx).value.as_ref())
+            .value(cx)
             .map_or(&[], |e| e.sessions.as_slice())
     }
 
@@ -221,11 +221,7 @@ impl AgentSessions {
         let observe = hydrated.observe(cx);
         // A pushed list and a refetched one both prune.
         let prune = hydrated.on_change(cx, |this: &mut Self, cx| {
-            let listed = this
-                .sessions
-                .as_ref()
-                .and_then(|s| s.state(cx).value.as_ref())
-                .map(|e| e.sessions.clone());
+            let listed = this.sessions.value(cx).map(|e| e.sessions.clone());
             if let Some(live) = listed {
                 this.prune(&live);
             }

@@ -2,6 +2,7 @@
 
 use gpui::{App, Context};
 use kira_query::client;
+use kira_query::hydrate::HeldList as _;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_RECLAIM_TERMINAL, MOBILE_ACCESS_SERVICE_TERMINAL_HOLDS, MobileReclaimArgs,
@@ -27,10 +28,7 @@ impl MobileTerminals {
     }
 
     pub fn holds<'a>(&'a self, cx: &'a App) -> &'a [Hold] {
-        self.holds
-            .as_ref()
-            .and_then(|h| h.state(cx).value.as_deref())
-            .unwrap_or_default()
+        self.holds.items(cx)
     }
 
     pub fn hold_of<'a>(&'a self, terminal_id: &str, cx: &'a App) -> Option<&'a Hold> {

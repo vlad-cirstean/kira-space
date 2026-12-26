@@ -14,6 +14,7 @@ use kira_core::commands::Registration;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
+use kira_core::view::refresh::view_refresh_button;
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
@@ -36,7 +37,6 @@ use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDesc
 use kira_wire::model::{ObjectDefinition, ObjectMeta, TabRecord};
 use serde_json::json;
 
-use crate::paged::refresh_button;
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::{self, Title, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
@@ -347,7 +347,8 @@ impl DefinitionView {
         let view = cx.entity();
         let refresh = {
             let view = view.clone();
-            refresh_button("definition-refresh", self.loading.pending(), cx)
+            view_refresh_button("definition-refresh", cx)
+                .disabled(self.loading.pending())
                 .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
         };
         let panes = vec![

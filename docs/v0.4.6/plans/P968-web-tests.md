@@ -403,7 +403,7 @@ test" are parser-like and recommended for P966.
 | `studio/docker-scroll` | `gpui/lists.spec.ts` docker, 400 containers | held: p50 <= 16 (6.3), max <= 80 (6.7) |
 | `studio/tree-scroll`, `tree-lists` | `gpui/lists.spec.ts` project tree 5000 tables, ADE files 5000 and 50000 | held: scroll p50 <= 16 (4.9), max <= 80 (9.2); tree expand p95 <= 50 (6.0); ADE files expand <= 139 and 244, the web's recorded times (7.6, 35.2) |
 | `studio/http-response`, `studio/http-response-body` | `response-large` `block_ms` <= 50 | none |
-| `studio/parse-callers` | none: web worker cost | owner accepts loss |
+| `studio/parse-callers` | none: web worker cost | dropped under the owner's delegation of 2026-12-26 (`open-items.md` A): the probe measures the web worker, which goes with the web UI; no feature is lost |
 | `graph-scroll` | `graph-repo`, `graph-busy` | none |
 | `review-window` | `diff-split`, `diff-unified`; `gpui/review.spec.ts` file list | held: boot <= 1124 (107), file open <= 955 (84), mark <= 287 (47), list scroll p50 <= 16 (9.2), max <= 80 (9.5), filter at 50,000 files <= 166 (59): the web's 316 less its 150 ms input pause. The web probe timed no comments |
 | `ade-calls` | `gpui/ade.spec.ts` | held: calls at most the web's: board open 55 (55), task open 5 (4), task switch and back 5 (1), activity tab 3 (3) |

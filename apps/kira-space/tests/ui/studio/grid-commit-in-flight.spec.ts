@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
+import { IPC } from '../support/ipcChannels';
+import { pressMenuKey } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { commitSnapshots, readSnapshot } from './support/engineFixture';
@@ -130,7 +132,16 @@ test('a page read started over the commit reload still ends the commit', async (
   const reload = port[port.length - 1];
   const { window: page, stream } = await relaunch({
     control: CONTROL,
-    stream: [...port.slice(0, -1), { ...reload, delayMs: 2000 }],
+    stream: [
+      ...port.slice(0, -1),
+      { ...reload, delayMs: 2000 },
+      // Refresh drops pages and count, unlike the commit's own pages-only invalidate.
+      {
+        op: DATA_OP.invalidate,
+        payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH },
+        response: { kind: 'invalidate' },
+      },
+    ],
   });
   await openGrid(page);
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
@@ -142,7 +153,8 @@ test('a page read started over the commit reload still ends the commit', async (
   // The reload after the commit is on the wire: F5 reads over it.
   await expect.poll(reads, { timeout: 15_000 }).toBe(2);
   await gridCell(page, 2, 'name').click();
-  await page.keyboard.press('F5');
+  await pressMenuKey(page, 'F5', IPC.viewRefresh);
+  await expect.poll(reads, { timeout: 15_000 }).toBe(3);
 
   // Add row stays off while a commit is pending.
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeEnabled({ timeout: 15_000 });

@@ -179,12 +179,17 @@ Owner: `ui/timer.rs`, `SecondTick::follow(running, cx)`. Size: about 25 lines.
 Guard: `Interval::new(` with `from_secs(1)` outside `ui/timer.rs`. It misses named constants, such as
 `TICK` in `kira-core`.
 
+State: fixed. `each_second` and `redraw_while` in `ui/timer.rs`, the 9 sites and `ade/setup.rs`;
+family `gpui-second-tick`.
+
 ### 10. List popover of the status bar
 
 `shell/host_indicator.rs:74` and `shell/running_ops.rs:212`: same flush `point_popover`, list capped at
 `LIST_MAX_H` with thumbs, footer toolbar with one button.
 
 Owner: one helper in `kira-shell`. Size: about 30 lines. Guard: none, two sites.
+
+State: fixed. `popover_list` in `shell/status.rs`, both popovers.
 
 ### 11. List kept from a hydrated push
 
@@ -195,6 +200,8 @@ Owner: one helper in `kira-shell`. Size: about 30 lines. Guard: none, two sites.
 Owner: `query/hydrate.rs`. Size: 20 to 30 lines. Guard: none, single value
 holders use `Option<Hydrated<` rightly.
 
+State: fixed. `Held` and `HeldList` in `query/hydrate.rs`; `follow` stays one `hydrate` call.
+
 ### 12. Refresh button (carried, earlier finding 16, part done)
 
 Data views share `data/paged.rs:505,513`. Others draw the same tool button with the refresh chord tip:
@@ -203,6 +210,9 @@ Data views share `data/paged.rs:505,513`. Others draw the same tool button with 
 
 Owner: `kira-core` view, moved from `data/paged.rs`. Size: about 30 lines. Guard: none, the label and
 tip differ by site.
+
+State: fixed. `refresh_button`, `view_refresh_button` and `refresh_action` in
+`core/view/refresh.rs`. `ops/docker/common.rs` keeps its own button: its words differ.
 
 ### 13. Error line of a form
 
@@ -214,6 +224,9 @@ rename `field_error`.
 
 Owner: `field_error`, plus a form without a test id. Size: 10 to 15 lines.
 Guard: `div().children(error_text([` outside `kira-ui`. A path before `error_text` must match too.
+
+State: fixed. `error_block` beside `field_error` in `ui/forms/input.rs`; family `gpui-error-line`.
+`add.rs` keeps its padded block.
 
 ### 14. Remove button of a form row
 
@@ -252,6 +265,10 @@ Size: about 10 lines. Guard: none.
 Owner: `data/view.rs`. Size: about 20 lines. Guard: none.
 
 ### 18. Dialog host of the connect crate
+
+State: fixed. `ConnectHost` holds five `DialogHost`s and draws only the top one; `follow_host` keys the
+file dialog by its file; the import dialog's own model goes through `DialogHost::show`. Guard
+`gpui-dialog-layer`.
 
 - `connect/dialogs.rs:20-277`: `Layered`, `Dialogs` and `ConnectHost` keep five dialogs, five layer slots
   and their order by hand.

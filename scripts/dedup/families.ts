@@ -356,6 +356,24 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
   },
   {
+    // A redraw each second while something runs is `each_second`.
+    id: 'gpui-second-tick',
+    rs: {
+      body: /\bInterval::new\(\s*(?:(?:std::time::)?Duration::from_secs\(1\)|second\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\beach_second\(/ },
+  },
+  {
+    // A form's error line is `field_error`, or `error_block` without a test id.
+    id: 'gpui-error-line',
+    rs: {
+      body: /\bdiv\(\)[^;{}]{0,40}?\.children\(\s*(?:\w+::)*error_text\(\s*\[/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\b(?:field_error|error_block)\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
@@ -391,6 +409,17 @@ export const FAMILIES: readonly Family[] = [
         /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$)/,
     },
     lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
+  },
+  {
+    id: 'gpui-dialog-layer',
+    // A dialog's place in the overlay stack is its `DialogHost`'s.
+    rs: {
+      body: /\bLayerSlot::default\(/,
+      // The owner, then the overlays that are no one-model dialog host.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/|kira-shell\/src\/(?:settings|prompts)\/mod\.rs$|kira-data\/src\/objects\.rs$|kira-git\/src\/(?:view|repo_list)\.rs$|kira-ops\/src\/docker\/host\.rs$|kira-ade\/src\/plan\.rs$)/,
+    },
+    lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
   },
   {
     id: 'gpui-submit-chord',

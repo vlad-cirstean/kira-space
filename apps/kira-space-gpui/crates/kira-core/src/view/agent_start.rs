@@ -2,6 +2,7 @@
 //! whose repositories need services Kira does not run, and the repeat while a worktree prepares.
 
 use kira_query::error::has_code;
+use kira_ui::forms::error_block;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
@@ -19,7 +20,6 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError, Keep};
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, muted};
-use kira_ui::forms::error_text;
 use kira_ui::overlay::DialogSize;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
@@ -290,7 +290,7 @@ fn service_row<N: ServiceNames>(
             ("reason", Arg::Text(service.problem.clone())),
         ];
         let line = t(cx, space::ADE_SERVICES_GATE_STATE_INVALID_ERROR, &params);
-        row = row.child(div().children(error_text([line])));
+        row = row.child(error_block(line));
     }
     mark("ade-services-gate-row", row)
         .data("run-state", service.state.clone())

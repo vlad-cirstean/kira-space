@@ -1,6 +1,6 @@
 # v0.4.6 open items
 
-Read at `3a2e9d9cc2`, 2026-12-26. Source, git log, greps, `codegraph_explore`. No build, no spec run. `?` marks a
+Refreshed at `e8f72ba0ae`, 2026-12-26. Source, git log, greps, `codegraph_explore`. No build, no spec run. `?` marks a
 line taken from a note and not re-checked. Paths under `kira-*` are in `apps/kira-space-gpui/crates/`.
 
 ## A. Needs owner
@@ -15,7 +15,7 @@ handle gh checks only before the pr. So only stop before the pr, everything else
 wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
 
 1. P968 removal: go given. Run it when the look result is in. The Mac list does not gate it.
-2. P967 Mac check (owner, not waited for; record as unchecked on Mac): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
+2. P967 Mac check (owner; not waited for, not run, `docs/architecture/known-open-items.md`): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
    quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
@@ -28,9 +28,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 
 ## B. Ready for a writer
 
-Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
-singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml`).
-
 1. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
    - 2: connect's `file_dialog.rs` does not use `ConfigPane` (`kira-editor/src/config_pane.rs`).
    - 6: commit walk read twice; `kira-git-state/src/review.rs` `read_walk` still applies pages on the UI thread.
@@ -41,14 +38,7 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-2. **Pending list** (specs, `gpui-pending.json`): 0 cases listed, as P966 and the P968 gate want.
-   - Decided 2026-12-26, taken off the list: `ui-leftovers` "notes toolbar toggles expose aria-pressed". GPUI notes
-     have no formatting toolbar (plain Markdown, `gpui-migration-plan.md` Q4 default), so the spec case is deleted.
-     Owner said in chat, relayed by the main session, verbatim: "For notes i only care to rebder the md".
-   - Decided 2026-12-26, taken off the list: `graph-blank-rows` "relayout that races a scroll and a click". The case
-     drove the browser's layout worker, which GPUI has none of, so the spec case and its probe are deleted.
-     `kira-git/tests/painted_row.rs` holds rows painted and the click on its row across a publish, scroll included.
-3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
+2. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
    - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
    - Git search and rebase dialogs.
    - ADE review commits tab, board narrow, session header, launch dialog.
@@ -58,12 +48,6 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
      buttons show their Mod+Enter keys.
    - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
      dialog, GPUI leaves it empty (selection logic, not look); key/value rows are 12 px narrower than the web's.
-
-Mid-chapter duplication review, left open:
-
-- `apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts` presses F5, which does nothing on web: Refresh
-  by F5 is a native menu accelerator there. `grid-connection-drop.spec.ts` has the form that drives both
-  (`REFRESH_BY`).
 
 Mid-chapter review nits left as they are:
 - `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
@@ -83,29 +67,24 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 
-1. P962: Done (`SPEC.md` has the gated commit). H3's bench parts are not re-run. `console-large-result` huge cells
-   stays load-sensitive.
-2. P965 Part 2 close: a green `check:phase` on an idle machine with 5 GB free (goals met, counts in the row).
+1. P962 leftovers (row Done): H3's bench parts are not re-run. `console-large-result` huge cells stays load-sensitive.
+2. P965 Part 2 close: goals met and `check:phase acd69c8141` green (counts in the row). Row stays Open on the
+   intermittent `terminal.spec.ts` "50 MB of output" 100 ms gap; changing limit or measurement needs the owner.
 3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
    count is a pointer, not a gate, and CI runs only `--self-check`.
-4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
-   `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
-5. P967 row: packet D landed. The Mac check is not waited for (A2): close the row as not checked on a Mac
-   (`docs/architecture/known-open-items.md`).
-6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
+4. P966 row: H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on `b85b507cbb`:
+   2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
+5. P968: go given (A1). Still open from its gate table (`P968.md` §2):
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
-   - pending list empty (B2), H4 (C4), P965 and P966 closed;
+   - H4 (C4), P965 and P966 closed;
    - rollback commit id written in the P968 Result before the first removal commit.
    Unit spec rows do not block.
-7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
+6. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
-8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-9. P971: delta first pass (`review-p971-wire.md`, all findings fixed) and both duplication reviews
-   (`review-duplication.md`, `review-p971-duplication-gpui.md`) are committed. H6 after B1.
-10. P972: code landed, GPUI held prompt included (`b08e216f5c`). The P971 first pass counts as its review
-    (`P972-plan.md` §6). `go mod tidy -diff` is empty in both modules. Open: phase check,
-    `scripts/verify-packaging.sh` on macOS, Result and Done in `SPEC.md`.
-11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
+7. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
+8. P971: delta reviews and both duplication reviews done; delta findings fixed. Open: B1, then H6.
+9. P972 leftovers (row Done): `scripts/verify-packaging.sh` on macOS and `test:claude:db` not run.
+10. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
 ## Checked and dropped
 
@@ -128,7 +107,3 @@ literal colours).
 Duplication review, finding 17: the history button, clear button and count button are shared. The filter bar rows stay per
 view: the grid marks a failed read on its where box, the documents bar reverts on Escape, field widths differ. The count tooltip's
 exact, approximate and stale words stay grid only, as the web's document toolbar has none.
-
-Done since the last read: large-diff memory (`P971-editor-memory.md`; declined step F only), P971 main items, check
-holes R1 to R13, `review-mid-api.md` M1 to M3 and L1 to L8, `review-mid-data.md` F3, P966 review M1 to M6, L1, L2, L4,
-L5.
