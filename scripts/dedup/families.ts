@@ -717,6 +717,30 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bdecode_strict\(/ },
   },
   {
+    // A local calendar date formatted by hand.
+    id: 'gpui-local-date',
+    rs: {
+      body: /\bClock::zone\(cx\)\.to_datetime\([^;]*\.date\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+    },
+  },
+  {
+    // A payload value turned into cell text by hand.
+    id: 'gpui-json-cell',
+    rs: {
+      body: /Value::String\((\w+)\) => Some\(\1\.clone\(\)\),\s*(\w+) => Some\(\2\.to_string\(\)\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/approvals\.rs$/,
+    },
+  },
+  {
+    // A previewed prompt joined by hand.
+    id: 'gpui-prompt-preview',
+    rs: {
+      body: /if \w+\.var\.is_empty\(\) \{\s*\w+\.text\.as_str\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/prompts\/mod\.rs$/,
+    },
+  },
+  {
     // An app-wide store's first use written by hand.
     id: 'gpui-shared-store',
     rs: {

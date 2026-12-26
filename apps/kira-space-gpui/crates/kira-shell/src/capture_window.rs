@@ -2,7 +2,7 @@
 //! Escape or losing focus closes it.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, Keystroke, ParentElement as _,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, Keystroke, ParentElement as _,
     Render, Role, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
@@ -47,11 +47,6 @@ pub(crate) struct CaptureWindow {
     focused: bool,
     _load: Task<()>,
     _subscriptions: Vec<Subscription>,
-}
-
-fn today(cx: &App) -> String {
-    let date = Clock::zone(cx).to_datetime(Clock::now(cx)).date();
-    format!("{}-{:02}-{:02}", date.year(), date.month(), date.day())
 }
 
 impl CaptureWindow {
@@ -165,7 +160,7 @@ impl CaptureWindow {
         if self.is_empty() || !self.notice.is_empty() {
             self.close(cx);
         } else if submit {
-            let day = today(cx);
+            let day = Clock::today(cx);
             self.add(Some(day), cx);
         } else if !held.shift && !held.alt {
             self.add(None, cx);

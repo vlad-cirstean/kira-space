@@ -1,6 +1,7 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::prompts::preview_text;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
@@ -85,20 +86,6 @@ impl Facts {
             root: repo.map_or_else(String::new, |r| r.path.clone()),
         }
     }
-}
-
-fn preview_text(preview: &PromptPreview) -> String {
-    preview
-        .parts
-        .iter()
-        .map(|p| {
-            if p.var.is_empty() {
-                p.text.as_str()
-            } else {
-                p.value.as_str()
-            }
-        })
-        .collect()
 }
 
 fn prompt_args(id: &str, vars: Value) -> Value {
@@ -296,7 +283,7 @@ impl PlanView {
         let spec = &asking.spec;
         let held = |read: &Read<Value, PromptPreview>| {
             read.as_ref()
-                .and_then(|(_, q, _)| q.state(cx).data.map(preview_text))
+                .and_then(|(_, q, _)| q.state(cx).data.map(|p| preview_text(&p.parts)))
                 .unwrap_or_default()
         };
         let graph = BranchGraph::new(&facts.board);
