@@ -13,6 +13,7 @@ use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::colours;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Div, Entity, Global,
@@ -38,7 +39,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::list_mode_toggle;
-use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
 use kira_ui::forms::{
     InputSize, ToggleItem, ToggleSize, search_field, single_pick, sync_placeholder,
 };
@@ -191,7 +192,7 @@ impl ReviewView {
             filter,
             filter_shown: false,
             kept_filter: None,
-            commits: Commits::new(cx),
+            commits: Commits::new(),
             files_pane: FilesPane::new(window, cx),
             waiting: None,
             resumed: lock.is_some(),
@@ -803,7 +804,7 @@ impl ReviewView {
             Phase::Idle | Phase::Listing | Phase::Empty => return None,
         };
         let phase = review.phase().clone();
-        let state = inline_state(kind).child(text(message));
+        let state = inline_state(kind).child(text(message.clone()));
         Some(match phase {
             Phase::Empty => mark("review-empty", div().child(state)).into_any_element(),
             Phase::Error(_) => {
@@ -811,17 +812,16 @@ impl ReviewView {
                     this.commits.forget();
                     this.review.update(cx, Review::retry);
                 });
-                kira_ui::column(Space::S2)
-                    .items_center()
-                    .child(state)
-                    .child(
-                        action_button("review-retry")
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::Kira)
-                            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-                            .on_press(move |window, cx| retry(&(), window, cx)),
-                    )
-                    .into_any_element()
+                let failed = QueryState::Failed {
+                    message: message.into(),
+                    retry: Some(Rc::new(move |window: &mut Window, cx: &mut App| {
+                        retry(&(), window, cx);
+                    })),
+                };
+                let state = query_state(QueryVariant::Pane, failed, cx)
+                    .retry_testid("review-retry")
+                    .element();
+                div().flex_1().min_h_0().child(state).into_any_element()
             }
             _ => state.into_any_element(),
         })

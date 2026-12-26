@@ -164,6 +164,37 @@ export const EXCEPTIONS: readonly Exception[] = [
     at: 'kira-data/src/celleditor/timestamp.rs#timestamp_pane',
     why: 'a lone box: the pane title labels it',
   },
+  {
+    id: 'hand-press',
+    at: 'kira-ops/src/automations/side.rs#group_row',
+    why: 'the pointer half of a virtual_list row head',
+  },
+  { id: 'gpui-row-menu', at: 'kira-git/src/list.rs#commit_row', why: 'graph rows, graph keys' },
+  {
+    id: 'gpui-row-menu',
+    at: 'kira-git/src/list.rs#ref_slot',
+    why: 'a ref badge inside a graph row, which keeps the focus',
+  },
+  {
+    id: 'gpui-query-state',
+    at: 'kira-git/src/view.rs#banner',
+    why: 'retries an action, in an alert that also opens the operations and dismisses',
+  },
+  {
+    id: 'gpui-query-state',
+    at: 'kira-git/src/review_commits.rs#commit_list',
+    why: 'the label of a load more button while it loads, not a read state',
+  },
+  {
+    id: 'gpui-query-state',
+    at: 'kira-ops/src/docker/unavailable.rs#retry',
+    why: "the engine's status, not a read: connects again, pending while it does",
+  },
+  {
+    id: 'gpui-query-state',
+    at: 'kira-review/src/diff_view.rs#notice',
+    why: 'an alert over a diff that stays drawn, with a link retry',
+  },
 ];
 
 /** Takes excepted hits out and remembers which entries were used. */

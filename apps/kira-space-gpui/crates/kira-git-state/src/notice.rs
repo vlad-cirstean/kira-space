@@ -298,6 +298,16 @@ impl AsyncFailure {
         }
     }
 
+    /// The notice it leaves, with `error` as its detail and Retry as its hint.
+    pub fn notice(self, cx: &App, error: String) -> FailureNotice {
+        FailureNotice {
+            title: say(cx, self.title()),
+            detail: Some(error),
+            hint: common::ACTION_RETRY_LABEL,
+            logged: false,
+        }
+    }
+
     pub fn error(self) -> Message {
         match self {
             Self::ReloadGraph => git::ASYNC_RELOAD_GRAPH_ERROR,

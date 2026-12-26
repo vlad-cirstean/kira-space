@@ -5,7 +5,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::Press;
 use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::tool_button;
+use kira_ui::controls::{icon_button, tool_button};
 use kira_ui::layout;
 use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
@@ -29,9 +29,7 @@ use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
-use kira_ui::controls::{
-    ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
-};
+use kira_ui::controls::{Tone, empty_state, spinner, status_dot};
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, single_pick};
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
@@ -700,19 +698,15 @@ fn group_row(
     };
     let toggle = {
         let (store, name) = (store.clone(), name.clone());
-        action_button("docker-group-toggle")
-            .icon(if open {
-                "chevron-down"
-            } else {
-                "chevron-right"
-            })
-            .name(name.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |_, cx| {
-                cx.stop_propagation();
-                store.update(cx, |s, cx| s.toggle_project(&name, cx));
-            })
+        let chevron = if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        icon_button("docker-group-toggle", chevron, name.clone()).on_press(move |_, cx| {
+            cx.stop_propagation();
+            store.update(cx, |s, cx| s.toggle_project(&name, cx));
+        })
     };
     let sample = members.first();
     let mut actions = h_flex();

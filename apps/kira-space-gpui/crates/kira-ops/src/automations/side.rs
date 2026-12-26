@@ -10,7 +10,7 @@ use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned_icon;
 use kira_ui::layout;
 use kira_ui::layout::grow;
-use kira_ui::list::row_action;
+use kira_ui::list::{row_action, row_press};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
@@ -20,6 +20,7 @@ use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, ParentElement as _, Pixels, Point, Render, Role, SharedString,
@@ -47,7 +48,9 @@ use kira_core::view::tree_panel::{SearchField, header_button, row_height};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{InlineKind, SpinnerIcon, empty_state, icon_button, inline_state, spinner};
+use kira_ui::controls::{
+    InlineKind, SpinnerIcon, empty_state, icon_button, inline_state, pointer_menu, spinner,
+};
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
@@ -1374,7 +1377,7 @@ fn group_row(
         ),
         None => {
             let (panel, key) = (panel.clone(), key.to_string());
-            el.on_click(move |_, _, cx| {
+            row_press(el, move |_, cx| {
                 panel
                     .update(cx, |this, cx| this.toggle_section_group(&key, cx))
                     .ok();
@@ -1490,13 +1493,17 @@ impl Render for SidePanel {
             "automations-body",
             div()
                 .size_full()
-                .on_mouse_down(
-                    gpui::MouseButton::Right,
-                    cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                        let items = this.new_items("", window, cx);
-                        open_menu(window, event.position, items, cx);
-                    }),
-                )
+                .map(|el| {
+                    let panel = cx.weak_entity();
+                    pointer_menu(el, move |at, window, cx| {
+                        panel
+                            .update(cx, |this, cx| {
+                                let items = this.new_items("", window, cx);
+                                open_menu(window, at, items, cx);
+                            })
+                            .ok();
+                    })
+                })
                 .child(body),
         );
         let field = self.search.field("tree-search", cx).filter(|_| !empty);

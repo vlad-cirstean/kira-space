@@ -10,12 +10,12 @@ use kira_core::stores::Shared;
 use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::hue;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::hint;
-use kira_ui::controls::muted;
 use kira_ui::controls::{clipped, clipped_inked};
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
@@ -44,9 +44,26 @@ pub(crate) enum Item {
     },
     State {
         repo: String,
-        testid: &'static str,
-        message: String,
+        read: Read,
     },
+}
+
+/// What a worktree list says while it has no rows to show, or after it failed.
+#[derive(Clone)]
+pub(crate) enum Read {
+    Failed(String),
+    Loading,
+    Empty,
+}
+
+impl Read {
+    pub(crate) fn testid(&self) -> &'static str {
+        match self {
+            Self::Failed(_) => "repo-worktree-error",
+            Self::Loading => "repo-worktree-loading",
+            Self::Empty => "repo-worktree-empty",
+        }
+    }
 }
 
 impl Item {
@@ -276,13 +293,28 @@ fn terminals(
     )
 }
 
-pub(crate) fn state_row(testid: &'static str, message: &str) -> Mark<gpui::Div> {
+pub(crate) fn state_row(read: &Read, cx: &App) -> Mark<gpui::Div> {
+    let testid = read.testid();
+    let state = match read {
+        Read::Failed(error) => QueryState::Failed {
+            message: error.clone().into(),
+            retry: None,
+        },
+        Read::Loading => QueryState::Loading,
+        Read::Empty => QueryState::Empty {
+            glyph: "git-branch",
+            title: t(cx, space::REPO_PANEL_NO_WORKTREES_EMPTY, &[]).into(),
+            hint: None,
+            testid,
+        },
+    };
     mark(
         testid,
-        muted(message.to_owned())
+        div()
             .flex()
             .items_center()
             .size_full()
-            .pl(Space::S5.px() * 2.0),
+            .pl(Space::S5.px() * 2.0)
+            .child(query_state(QueryVariant::Inline, state, cx).element()),
     )
 }
