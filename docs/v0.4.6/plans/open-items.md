@@ -54,7 +54,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 8. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
 9. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings CLI tools, About, File types; MCP panes Connections, Scripts, Exec, Temporary variables; paste
+   - Settings CLI tools, About, File types (error state alone compared, no mocks for their reads); paste
      credentials and DataGrip dialogs.
    - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
      editor, file and diff editor.
