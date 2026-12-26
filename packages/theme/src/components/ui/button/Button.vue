@@ -18,6 +18,8 @@ interface Props extends PrimitiveProps {
   class?: HTMLAttributes['class'];
   /** An async action is running: disabled, `aria-busy`, and a spinner replaces the button's icon. */
   pending?: boolean;
+  /** A prop, not a fallthrough attribute: a caller's `false` must not free a pending button. */
+  disabled?: boolean;
   /** Registry chord this button runs, shown inline after the label (dialog footers). */
   shortcut?: ShortcutId;
 }
@@ -34,7 +36,7 @@ const props = withDefaults(defineProps<Props>(), {
     :data-size="size"
     :as="as"
     :as-child="asChild"
-    :disabled="pending || undefined"
+    :disabled="pending || disabled || undefined"
     :aria-busy="pending || undefined"
     :aria-keyshortcuts="shortcut && ariaKeyShortcuts(shortcut)"
     :class="
