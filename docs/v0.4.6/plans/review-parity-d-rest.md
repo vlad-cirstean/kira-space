@@ -76,6 +76,7 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: the click selects the row and opens the detail pane. The detail pane has the link, so the
   request stays reachable.
 - Fix: a pressable badge calling `open_change_request`, with `stop_propagation`.
+- **Fixed.** Spec: `repo-graph-change-request-badge.spec.ts`.
 
 ### R2 Medium: Row badges have no tooltip
 
@@ -85,13 +86,14 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: a cut branch name, the names behind `+N`, and a change request's title and state cannot be
   read from the row.
 - Fix: `delayed_tooltip` with the same text, in `badges.rs`.
+- **Fixed.** Specs: `repo-graph-change-request-badge.spec.ts`, `repo-graph-columns.spec.ts`.
 
 ### Graph, Low
 
 | Id | Difference | Web | GPUI | Fix |
 |---|---|---|---|---|
-| R3 | The date column can shrink under an absolute date, which is then cut | `CommitGrid.vue:102`, `P/git-ui/src/lib/dateFormat.ts`: floor measured from the widest date | `kira-git/src/list.rs:110-126`: floor `GRAPH_MIN_COLUMN` | Floor from the shaped width of a sample date |
-| R4 | Under 600 px of width the detail pane lies over the graph and closes on an outside click. GPUI always splits, so the graph is squeezed | `P/git-ui/src/App.vue:968-974,1105,1377` | `kira-git/src/view.rs:1620-1677` | Overlay below 600 px, or leave |
+| R3 | The date column can shrink under an absolute date, which is then cut | `CommitGrid.vue:102`, `P/git-ui/src/lib/dateFormat.ts`: floor measured from the widest date | `kira-git/src/list.rs:110-126`: floor `GRAPH_MIN_COLUMN` | Floor from the shaped width of a sample date **Fixed.** |
+| R4 | Under 600 px of width the detail pane lies over the graph and closes on an outside click. GPUI always splits, so the graph is squeezed | `P/git-ui/src/App.vue:968-974,1105,1377` | `kira-git/src/view.rs:1620-1677` | Overlay below 600 px, or leave **Fixed: overlay.** |
 
 ## Editor
 
@@ -105,6 +107,7 @@ decision to drop it. The rest are small differences to fix or leave.
   file edit.
 - Fix: a replace row in `FindPanel` for an editable host, over the matches `Walk` already holds. Replace
   all is one undo step.
+- **Fixed.** Replace row, replace one and all. Spec: `repo-file-edit.spec.ts`.
 
 ### E2 Medium: Cut with nothing selected empties the clipboard
 
@@ -116,6 +119,7 @@ decision to drop it. The rest are small differences to fix or leave.
   the code editor the line also stays.
 - Fix: return early in `cut` when all selections are empty. In `kira-editor`, take the caret's line for
   both Copy and Cut.
+- **Fixed**, vendored `cut` and the editor's line copy, cut and paste back as a line.
 
 ### E3 Medium: Tab always inserts two spaces
 
@@ -127,20 +131,21 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: editing a Go file or Makefile in a repo tab, Tab writes spaces into tab-indented code. A
   4-space file gets 2-space steps.
 - Fix: detect from the text in `Editor::new`, for repo files at least. Keep 2 for `code_text`.
+- **Fixed.** Detected from the text, else 4; 2 for `code_text`.
 
 ### Editor, Low
 
 | Id | Difference | Web | GPUI | Fix |
 |---|---|---|---|---|
-| E4 | Brackets and quotes close themselves in config file editors, not in the document editor and not in repo file edit, where typing one over a selection replaces it. GPUI has the first two reversed, and wraps the selection in repo files too | `CodeTextEditor.vue` (Monaco default), `W/studio/views/documents/DocumentEditor.vue:30`, `W/views/repo/useReadonlyFileViewer.ts:54-58` | `kira-editor/src/view.rs:218` `code_text`, `:1045` `wrap_selection`; `kira-data/src/documents/edit.rs:109` | `auto_close` on in `code_text`; no wrap for `file_viewer`. The document editor may stay |
-| E5 | Cmd/Ctrl+Enter also saves in agent file, workflow and repo file panes | `W/ade/v2/agents/AdeAgentFilePane.vue:100`, `W/ade/v2/workflows/AdeFilePane.vue:107`, `W/repo/RepoFilePane.vue:133` | `kira-ade/src/draft_editor.rs:113-120`, `kira-ops/src/repo_file/mod.rs:369`: `FormSave` only | Register `FormSubmit` beside it |
-| E6 | The bracket matching the caret's and other occurrences of the selection are marked | Monaco defaults, not turned off | No such mark in `kira-editor` or the library | Leave, or range decorations as for find |
-| E7 | Keys: F3 and Shift+F3 (Cmd+G) step matches; delete line, copy line up or down, insert line below, select all occurrences | Monaco | `kira-editor/src/view.rs:201-213` binds none | F3, Cmd+G and delete line; leave the rest |
-| E8 | Hover on the inline blame shows author and absolute date. The line itself shows only the age | `W/views/repo/blameAnnotation.ts:30-36`, `blameLine.ts:80` | `kira-editor/src/view.rs:610-651` paints it, no hover | `tooltip_card` over the painted bounds, in the file view |
+| E4 | Brackets and quotes close themselves in config file editors, not in the document editor and not in repo file edit, where typing one over a selection replaces it. GPUI has the first two reversed, and wraps the selection in repo files too | `CodeTextEditor.vue` (Monaco default), `W/studio/views/documents/DocumentEditor.vue:30`, `W/views/repo/useReadonlyFileViewer.ts:54-58` | `kira-editor/src/view.rs:218` `code_text`, `:1045` `wrap_selection`; `kira-data/src/documents/edit.rs:109` | `auto_close` on in `code_text`; no wrap for `file_viewer`. The document editor may stay **Fixed.** |
+| E5 | Cmd/Ctrl+Enter also saves in agent file, workflow and repo file panes | `W/ade/v2/agents/AdeAgentFilePane.vue:100`, `W/ade/v2/workflows/AdeFilePane.vue:107`, `W/repo/RepoFilePane.vue:133` | `kira-ade/src/draft_editor.rs:113-120`, `kira-ops/src/repo_file/mod.rs:369`: `FormSave` only | Register `FormSubmit` beside it **Fixed.** |
+| E6 | The bracket matching the caret's and other occurrences of the selection are marked | Monaco defaults, not turned off | No such mark in `kira-editor` or the library | Leave, or range decorations as for find **Fixed.** |
+| E7 | Keys: F3 and Shift+F3 (Cmd+G) step matches; delete line, copy line up or down, insert line below, select all occurrences | Monaco | `kira-editor/src/view.rs:201-213` binds none | F3, Cmd+G and delete line; leave the rest **Fixed: F3, Cmd+G, delete line, copy line up and down, select all occurrences. Left: insert line below, its Ctrl/Cmd+Enter is the submit and run chord.** |
+| E8 | Hover on the inline blame shows author and absolute date. The line itself shows only the age | `W/views/repo/blameAnnotation.ts:30-36`, `blameLine.ts:80` | `kira-editor/src/view.rs:610-651` paints it, no hover | `tooltip_card` over the painted bounds, in the file view **Fixed.** |
 
 A half-typed regular expression shows "0/0" with no error look, where Monaco marks the input. `FindBar`
 has `invalid` and `no_matches` (`kira-ui/src/panel/frames.rs:663,670`) and `find_panel.rs` calls neither.
-Fix with E1.
+Fix with E1. **Fixed.**
 
 ## Nothing found
 
