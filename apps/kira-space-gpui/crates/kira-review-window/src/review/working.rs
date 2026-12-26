@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, EventEmitter, IntoElement as _, ParentElement as _,
-    Subscription, Task,
+    AnyElement, AnyWindowHandle, App, Context, Entity, EventEmitter, IntoElement as _,
+    ParentElement as _, Subscription, Task,
 };
 use kira_core::behaviour::action::is_conflict;
 use kira_core::tabs::store::TabsStore;
@@ -68,6 +68,7 @@ impl Uncommitted {
         target: ReviewWindowTarget,
         pane: Rc<dyn ReviewPane>,
         tabs: Entity<TabsStore>,
+        window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) -> Self {
         let args = BranchArgs {
@@ -93,7 +94,9 @@ impl Uncommitted {
             })
             .ok();
         }));
-        let poll = Interval::new(STAMP_PERIOD, cx, |this: &mut Self, cx| this.read_stamp(cx));
+        let poll = Interval::while_shown(STAMP_PERIOD, window, cx, |this: &mut Self, cx| {
+            this.read_stamp(cx)
+        });
         Self {
             target,
             pane,

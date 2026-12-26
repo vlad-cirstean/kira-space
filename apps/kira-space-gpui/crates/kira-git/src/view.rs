@@ -251,7 +251,7 @@ impl RepoGraphView {
 
     /// A regained focus reads change requests at once; a lost one slows the backend's polling.
     fn focus_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let focused = window.is_window_active() && self.shown(cx);
+        let focused = window.is_window_active() && window.is_visible() && self.shown(cx);
         if focused == self.app_focused {
             return;
         }
@@ -321,6 +321,9 @@ impl RepoGraphView {
                     this.visibility_changed(window, cx)
                 }),
                 cx.observe_window_activation(window, Self::focus_changed),
+                cx.observe_window_visibility(window, |this, _, window, cx| {
+                    this.focus_changed(window, cx)
+                }),
             ];
             let search = session.read(cx).search.clone();
             let query = SearchQuery {
@@ -412,7 +415,7 @@ impl RepoGraphView {
             let shown = graph_shown(&workspace, &tabs, &code_repo_id, &tab_id, cx);
             graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
             // The backend starts focused, so only a view that starts unwatched has to say so.
-            let app_focused = window.is_window_active() && shown;
+            let app_focused = window.is_window_active() && window.is_visible() && shown;
             if !app_focused {
                 requests.update(cx, |requests, cx| requests.sync_focus(false, cx));
             }

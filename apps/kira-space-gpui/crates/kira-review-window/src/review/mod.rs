@@ -227,11 +227,13 @@ impl ReviewWindow {
             }),
             cx,
         );
+        let handle = window.window_handle();
         let uncommitted = cx.new(|cx| {
             working::Uncommitted::new(
                 target.clone(),
                 pane.clone(),
                 self.win.stores.tabs.clone(),
+                handle,
                 cx,
             )
         });

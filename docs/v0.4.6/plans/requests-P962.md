@@ -238,7 +238,7 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 
 - D (from O): `lint:rules` `conventions` is red: `kira-studio/src/api/dynamic.rs:213` calls
   `Timestamp::now()` (N30). Take the time from `Clock` through the caller.
-- F1-15 (window-visibility seam in `kira-core`): not built. Open, owner O.
+- F1-15 (window-visibility seam): served by gpui's `observe_window_visibility` and `Interval::while_shown`.
 
 ## Lane A, open
 

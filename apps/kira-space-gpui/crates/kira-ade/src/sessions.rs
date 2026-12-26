@@ -224,7 +224,8 @@ impl PlanView {
                 window.focus(&focus, cx);
             }
         }
-        self.mark_seen(&current, held && window.is_window_active(), cx);
+        let present = held && window.is_window_active() && window.is_visible();
+        self.mark_seen(&current, present, cx);
     }
 
     /// A stopped session asked for from outside is checked in the list.

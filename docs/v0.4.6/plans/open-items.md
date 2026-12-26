@@ -40,7 +40,6 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - `kira-editor/src/lib.rs` and `marks.rs` are also changed on `p971-main-items`; start after it lands.
 4. **Git**: none left. The split diff leftovers are in item 3.
 5. **Ops** (`kira-ops`):
-   - A minimised window keeps the Docker stats feed: no window-visibility seam in `kira-core` (P962 F1-15).
 6. **UI kit** (`kira-ui`, `kira-shell` settings):
    - Appearance font size does nothing outside its own page and the terminal (`P965-part2.md` 11.2).
    - Splitter draws an extra frame at first mount; long menu does not scroll to the highlight; `NumberInput`
