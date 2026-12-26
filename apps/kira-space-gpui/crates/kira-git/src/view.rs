@@ -18,6 +18,7 @@ use gpui::{
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::MenuItem;
@@ -152,6 +153,10 @@ pub(crate) struct RepoGraphView {
     boot_failure: Option<String>,
     /// The No repository panel asked for this open, so a failure stays on it.
     pub(crate) picked_folder: bool,
+    /// The No repository panel's own read of the workspace's folders.
+    pub(crate) folders: AsyncAction,
+    /// That read ran since a repository last showed.
+    folders_read: bool,
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
@@ -458,6 +463,8 @@ impl RepoGraphView {
                 reveal_failures: 0,
                 boot_failure: None,
                 picked_folder: false,
+                folders: AsyncAction::default(),
+                folders_read: false,
                 reveal: None,
                 search_box,
                 find_key: None,
@@ -1775,6 +1782,7 @@ impl Render for RepoGraphView {
             .filter(|head| head.kind == "unborn")
             .map(|head| head.name.clone());
         let ready = matches!(session.opening(), Opening::Answered(_)) && blocked.is_none();
+        self.folders_read &= !ready;
 
         let mut root = pane_root(Ground::Base)
             .id("repo-graph-view")
@@ -1851,5 +1859,29 @@ impl Render for RepoGraphView {
 impl RepoGraphView {
     pub(crate) fn repo_record(&self, cx: &App) -> Option<kira_wire::model::CodeRepo> {
         self.repos.read(cx).record(&self.code_repo_id).cloned()
+    }
+
+    /// Reads the folder list once for the panel shown now, as the web's does on mount.
+    pub(crate) fn read_folders_once(&mut self, cx: &mut Context<Self>) {
+        if !std::mem::replace(&mut self.folders_read, true) {
+            self.read_folders(cx);
+        }
+    }
+
+    /// A failure shows on the panel only while it has no folder to offer.
+    pub(crate) fn read_folders(&mut self, cx: &mut Context<Self>) {
+        self.folders.run_latest(
+            cx,
+            |this: &mut Self| &mut this.folders,
+            |cx| kira_query::client::call(bridge::CODE_WORKSPACE_SERVICE_LIST_REPOS, [], cx).wait(),
+            |list, this, cx| {
+                if let Some(repo) = list.into_iter().find(|r| r.id == this.code_repo_id) {
+                    this.repos.update(cx, |repos, cx| {
+                        repos.upsert(repo);
+                        cx.notify();
+                    });
+                }
+            },
+        );
     }
 }

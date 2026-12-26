@@ -275,9 +275,8 @@ H3 was red (`plans/P962-red.md`). The later full GPUI run on `b85b507cbb` passed
 Open:
 
 - `bun run check:phase bca85ca9` not run on the current tree. It is the gate for marking this row Done.
-- Pending list: 2 cases (`scripts/checks/baselines/gpui-pending.json`): `graph-blank-rows` "a relayout that races a scroll
-  and a click…", `ui-leftovers` "the notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner
-  decision).
+- Pending list: 0 cases (`scripts/checks/baselines/gpui-pending.json`). The last one, the notes toolbar case, is
+  dropped (`plans/P968.md` 5.3).
 
 ### P963: Wire correctness (Done)
 

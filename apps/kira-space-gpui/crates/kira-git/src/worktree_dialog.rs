@@ -426,10 +426,11 @@ impl Render for WorktreeDialog {
         })
         .size(ToggleSize::KiraLg)
         .variant(ToggleVariant::Outline);
-        let start = column(Space::S2)
+        // An HTML fieldset draws no gap under its legend.
+        let start = column(Space::S0)
             .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))
             .child(div().flex().child(mode));
-        let mut body = column(Space::S4)
+        let mut body = column(Space::S5)
             .id("worktree-body")
             .child(path)
             .child(start);

@@ -4113,6 +4113,7 @@ dependencies = [
  "base64 0.22.1",
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-grid",

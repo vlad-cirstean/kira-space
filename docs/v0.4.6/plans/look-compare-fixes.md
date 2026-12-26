@@ -57,8 +57,10 @@ Data masking review and table list UI, both being dropped. Gallery states: fixtu
 
 All 24 rows fixed. Parts of rows 5, 7, 8, 12, 14, 18, 20 and 23 that stay under 4px are accepted.
 
-Seen by eye, left:
+Seen by eye after that, fixed too:
 
-- ADE task Activity tab: the add button sits 8px left of the web's.
-- Create worktree dialog: the gap under "Start from" is 5px more than the web's.
-- Settings prompts: the editor is a little narrower, so one sentence wraps one word earlier.
+- ADE task Activity tab: the add button sat 8px left of the web's (text button size on an icon button).
+- Create worktree dialog: the gap under "Start from" was 5px more than the web's (gap under a legend; body gap
+  is now the web's 12px).
+- Settings prompts: a sentence wrapped one word earlier (second frame around the editor, wider right padding in
+  every code editor, see `vendor/gpui-component/KIRA-PATCH.md`).

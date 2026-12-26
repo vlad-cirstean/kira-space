@@ -211,8 +211,8 @@ historical prose.
   and a test never contends with a `bun run dev` session. Anything needing a server builds
   one over its own temp `KIRA_SPACE_HOME` — never the fixed path.
 - **A test binary panics if it resolves an app home with `KIRA_SPACE_HOME` unset** (`kirapaths.Home`, non-`production` builds). A package whose tests reach one calls `testx.RunWithTempHomes` from `TestMain`.
-- **`bun run dev` runs the one dev loop** (`cd apps/kira-space && wails3 task dev`): native window,
-  Vite dev server on port 9246.
+- **`bun run dev` runs the one dev loop** (`scripts/dev.sh`): builds the phone app, `kira-backend` and
+  `kira-app`, then starts the app. No hot reload: rerun after a change. Arguments go to `kira-app`.
 - **The perf probes are opt-in and assert nothing.**
   `KIRA_GIT_PERF=1 go test -run 'TestGraphStreamPerf|TestG8PerfBaseline' ./apps/kira-space/internal/flows/gitflow/ -v`
   prints one `key=value` line per probe. No threshold assertion, deliberately: this container's
@@ -1180,7 +1180,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 Rust workspace with its own pinned toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt
 packages: [`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).
 
-Build and run the app. It starts the `kira-backend` beside its own binary; set `KIRA_SPACE_HOME` to keep it off
+`bun run dev` builds and runs the app (`scripts/dev.sh`). By hand, it starts the `kira-backend` beside its own binary; set `KIRA_SPACE_HOME` to keep it off
 `~/.kira-space`:
 
 ```sh

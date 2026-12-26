@@ -26,6 +26,7 @@ unicode-normalization.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+kira-backend = { workspace = true, features = ["fake"] }
 
 [lints]
 workspace = true

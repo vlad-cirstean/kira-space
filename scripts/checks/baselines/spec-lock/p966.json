@@ -137,6 +137,18 @@
       "old": "34acdeac034516489e08d2c1266a6adc1a62c0ac",
       "new": "3d46acbbdb33a8e2b456fdbb869a6ab657bc8ad0",
       "reason": "Window focus never polls runs on GPUI too"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/graph-blank-rows.spec.ts",
+      "old": "ed46fcb19a0e8d622aed1712ae51f3b6b1d74a9b",
+      "new": "bda1abab2ebdd31c3c285e9527befe0c1ea3d5cc",
+      "reason": "Drop the graph relayout race case: it drives the browser layout worker, which GPUI has none of. kira-git tests/painted_row.rs holds rows painted and the click on its row across a publish, scroll included"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/layoutWorkerProbe.ts",
+      "old": "a5e476ca5b87b7e46380a680d45c92dbfb923c9c",
+      "new": null,
+      "reason": "Drop the graph relayout race case: it drives the browser layout worker, which GPUI has none of. kira-git tests/painted_row.rs holds rows painted and the click on its row across a publish, scroll included"
     }
   ],
   "desktopAdded": 1,

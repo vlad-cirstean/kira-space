@@ -388,4 +388,38 @@ mod tests {
             names(&["c", "a", "b", "d"])
         );
     }
+
+    #[test]
+    fn filtered_and_inserted_rows_map_to_their_page_rows() {
+        let rows: Vec<_> = (0..10).map(|n| json!([n.to_string()])).collect();
+        let page = table(&json!({ "columns": [{ "name": "a" }], "rows": rows })).unwrap();
+        let mut pending = Pending::default();
+        let ids = [pending.add_insert(["a"]), pending.add_insert(["a"])];
+        let source = |shown: Option<Vec<usize>>| {
+            PageSource::new(
+                Rc::new(RowIndex::new(Rc::new(page.clone()), None)),
+                vec![0],
+                pending.clone(),
+                Meta {
+                    shown: shown.map(Rc::new),
+                    ..Meta::default()
+                },
+                SharedString::default(),
+            )
+        };
+        let mapped = |source: &PageSource| {
+            (0..source.row_count())
+                .map(|at| (source.record(at), source.insert_id(at)))
+                .collect::<Vec<_>>()
+        };
+        let inserted = [(10, Some(ids[0])), (11, Some(ids[1]))];
+
+        let plain: Vec<_> = (0..10).map(|row| (row, None)).chain(inserted).collect();
+        assert_eq!(mapped(&source(None)), plain);
+        // Inserted rows follow the filtered ones and keep the rows past the page.
+        let mut filtered = vec![(3, None), (7, None), (9, None)];
+        filtered.extend(inserted);
+        assert_eq!(mapped(&source(Some(vec![3, 7, 9]))), filtered);
+        assert_eq!(mapped(&source(Some(Vec::new()))), inserted);
+    }
 }

@@ -431,6 +431,12 @@
       "old": null,
       "new": "bce5dbc6835b7c10c920c7309b4ee1ea5e512fb0",
       "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "ee1fe7209b4f62c95331ffba60930ed09ed0bf40",
+      "new": "827fc671e2f16e5eaeca976c00a048e4267de71a",
+      "reason": "Drop the notes toolbar aria-pressed case: GPUI notes are plain Markdown with no formatting toolbar. Owner, relayed by the main session: \"For notes i only care to rebder the md\""
     }
   ]
 }

@@ -9,7 +9,6 @@ use kira_ui::grow;
 use kira_ui::list::list_row;
 use kira_ui::row;
 use kira_ui::scale;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -44,7 +43,6 @@ use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggl
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{SplitPane, detail_header, split_panes};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, LLM_PROMPTS_SERVICE_LIST, LLM_PROMPTS_SERVICE_PREVIEW,
@@ -538,12 +536,8 @@ impl LlmPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let editor = self.editor(view, window, cx);
-        let framed = div()
-            .h(px(scale::SCHEMA_H))
-            .border(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .rounded(Space::S1.px())
-            .child(editor);
+        // The editor draws the frame.
+        let framed = div().h(px(scale::SCHEMA_H)).child(editor);
         let mut column = column(Space::S3).child(mark("llm-prompt-editor", framed));
         for problem in self.problems(&view.id) {
             column = column.child(error_line("llm-prompt-error", problem.message));
