@@ -267,8 +267,9 @@ test('a Main tab row is as tall as its minimum height', async ({ relaunch }) => 
   const { window: page } = await openPlan(relaunch, panel());
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
-  const rows = page.locator(`${t('ade-main-tab')} ${t('ade-task-branch')}`);
+  const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);
   await expect(rows.first()).toBeVisible();
+  await expect(rows.and(page.locator(t('ade-task-branch-pr'))).first()).toBeVisible();
   for (const row of await rows.all()) {
     await expectAtRowHeight(row);
   }

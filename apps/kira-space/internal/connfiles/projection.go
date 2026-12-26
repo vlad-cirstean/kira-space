@@ -151,7 +151,7 @@ var configColumns = func() []string {
 		c.Preconnect, c.PreconnectSidecar, c.PreconnectDelaySec, c.AutoExplain, c.ThrottlePerSec, c.ExplainThresholdRows,
 		c.MCPEnabled, c.MCPDescription, c.MCPReadMode, c.MCPWriteMode, c.MCPDdlMode, c.MCPMaskedMode,
 		c.MCPAutoExplain, c.MCPReviewRead, c.MCPReviewWrite, c.MCPReviewDdl, c.MCPReviewMasked,
-		c.MCPStatementTimeoutSec, c.MCPTablesJSON, c.MaskReviewOn,
+		c.MCPStatementTimeoutSec, c.MCPTablesJSON, c.MaskReviewOn, c.MCPHeld,
 	}
 }()
 
@@ -179,7 +179,7 @@ func configArgs(c model.ConnectionFields) ([]any, error) {
 		c.Name, c.Kind, c.Color, c.Mode, b2i(c.ReadOnly), c.Host, c.Port, c.Database, c.Username, string(opts),
 		c.Preconnect, b2i(c.PreconnectSidecar), c.PreconnectDelaySec, b2i(c.AutoExplain), c.ThrottlePerSec, c.ExplainThresholdRows,
 		b2i(c.McpEnabled), c.McpDescription, c.McpReadMode, c.McpWriteMode, c.McpDdlMode, c.McpMaskedMode, b2i(c.McpAutoExplain),
-		c.McpReview.Read, c.McpReview.Write, c.McpReview.Ddl, c.McpReview.Masked, c.McpStatementTimeoutSec, tables, b2i(c.MaskReviewOn),
+		c.McpReview.Read, c.McpReview.Write, c.McpReview.Ddl, c.McpReview.Masked, c.McpStatementTimeoutSec, tables, b2i(c.MaskReviewOn), b2i(c.McpHeld),
 	}, nil
 }
 
@@ -188,20 +188,26 @@ func configArgs(c model.ConnectionFields) ([]any, error) {
 func (l *Loader) upsert(tx *sql.Tx, stem string, f File, valueJSON string) (string, *File, error) {
 	fields := f.Fields()
 	fields.Name = strings.TrimSpace(fields.Name)
-	args, err := configArgs(fields)
-	if err != nil {
-		return "", nil, err
-	}
 	now := kiratime.NowMs()
 	c := kiraschema.Connections
 	d := l.o.Dialect
 	var id, prev string
-	sel := d.Select(c.ID, c.ConfigJSON).From(c.Table)
+	var hold int
+	sel := d.Select(c.ID, c.ConfigJSON, c.MCPQueriesHold).From(c.Table)
 	sel.Where(sel.Equal(c.Stem, stem))
-	err = sqlb.QueryRow(tx, sel).Scan(&id, &prev)
+	err := sqlb.QueryRow(tx, sel).Scan(&id, &prev, &hold)
 	var old *File
+	found := !errors.Is(err, sql.ErrNoRows)
+	if found && err != nil {
+		return "", nil, fmt.Errorf("connfiles: read %s: %w", stem, err)
+	}
+	hold = holdStep(hold, f, &fields)
+	args, err := configArgs(fields)
+	if err != nil {
+		return "", nil, err
+	}
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
+	case !found:
 		id = l.o.newID()
 		order, err := sqlb.NextSortOrder(tx, d, c.Table, c.SortOrder, nil)
 		if err != nil {
@@ -212,8 +218,6 @@ func (l *Loader) upsert(tx *sql.Tx, stem string, f File, valueJSON string) (stri
 		if _, err := sqlb.Exec(tx, ib); err != nil {
 			return "", nil, fmt.Errorf("connfiles: insert %s: %w", stem, err)
 		}
-	case err != nil:
-		return "", nil, fmt.Errorf("connfiles: read %s: %w", stem, err)
 	default:
 		var o File
 		if prev != "" && json.Unmarshal([]byte(prev), &o) == nil {
@@ -223,7 +227,7 @@ func (l *Loader) upsert(tx *sql.Tx, stem string, f File, valueJSON string) (stri
 		for i, col := range configColumns {
 			ub.SetMore(ub.Assign(col, args[i]))
 		}
-		ub.SetMore(ub.Assign(c.ConfigJSON, valueJSON), ub.Assign(c.UpdatedAt, now)).Where(ub.Equal(c.ID, id))
+		ub.SetMore(ub.Assign(c.ConfigJSON, valueJSON), ub.Assign(c.MCPQueriesHold, hold), ub.Assign(c.UpdatedAt, now)).Where(ub.Equal(c.ID, id))
 		if _, err := sqlb.Exec(tx, ub); err != nil {
 			return "", nil, fmt.Errorf("connfiles: update %s: %w", stem, err)
 		}

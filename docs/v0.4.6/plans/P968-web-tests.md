@@ -5,7 +5,7 @@ Tables for `P968.md` 5.3, 5.6 and 6.2. Reasons why each `@web` test needs a brow
 
 ## 1. `@web` tests (5.3)
 
-158 tests: bench 9, browser 18, covered 17, port 1, ported 103, rust 10. Counted per test, including tests inside tagged `describe` blocks.
+158 tests: bench 9, browser 17, covered 18, ported 103, rust 11. Counted per test, including tests inside tagged `describe` blocks.
 
 Verdicts:
 
@@ -68,7 +68,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | ported | the same test runs on GPUI |
 | `repo-config-file.spec.ts`:47 | the file text is highlighted as YAML | ported | the same test runs on GPUI |
 | `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | ported | the same test runs on GPUI |
-| `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a preview tab keeps it open |
+| `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a tree row pins its diff tab |
 | `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | ported | the same test runs on GPUI (GPUI now marks the file name `file-tree-name`) |
 | `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | ported | `studio/tooltips.spec.ts` a status bar trigger opens its tooltip above @desktop |
 | `repo-graph-branch-order.spec.ts`:129 | sibling branches that interleave render contiguously, each with a real edge to the fork | rust | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`; `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it` |
@@ -87,7 +87,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | ported | the same test runs on GPUI (drawn cells after each chunk) |
 | `repo-workspace.spec.ts`:880 | the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) | ported | the same test runs on GPUI (letter spacing: GPUI text has none to set) |
 | `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | ported | the same test runs on GPUI |
-| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | browser | No Monaco and no draggable diff divider in GPUI (side-by-side diff has a fixed split, unlike the web sash), so there is no hover border. |
+| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | covered | `repo-workspace.spec.ts` — the split of a side-by-side diff drags: the GPUI `diff-sash` turns grey under the pointer and while dragged (no Monaco, so no sash token) |
 | `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | ported | the same test runs on GPUI; found the column handle drew no hover or drag line, fixed |
 | `selection-colour.spec.ts`:54 | text selection is the grey --kira-select-text | ported | `selection-colour.spec.ts` — selected field text is drawn on the grey --kira-select-text @desktop |
 | `selection-colour.spec.ts`:188 | a keyboard-focused checked switch rings 2px outside its edge | ported | the same test runs on GPUI; found the ring lost on a checked switch, fixed |
@@ -146,13 +146,13 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | ported | `studio/proof-image.spec.ts` contract: an image step saves a PNG @desktop |
 | `studio/proof-markdown.spec.ts`:129 | contract: the drawn svg holds no script, image or outside link | rust | kira-markdown `render.rs` `an_svg_reaching_outside_is_refused`; `source.rs` `nothing_that_loads_or_leaves_survives` |
 | `studio/proof-markdown.spec.ts`:151 | contract: a remote image node is never fetched | rust | kira-markdown `source.rs` `nothing_that_loads_or_leaves_survives`; `render.rs` `a_diagram_cannot_load_files_or_override_the_theme` |
-| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | rust | `kira-data` `proof::shot::frame` `a_markdown_step_is_drawn_with_its_table` (GPUI redraws the picture from state; a spec cannot read a clipboard image) |
+| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | rust | `kira-data` `proof::shot::frame` `a_markdown_step_is_drawn_with_its_table` (GPUI redraws the picture from state; a spec cannot read a clipboard image); `studio/proof-shot.spec.ts` the drawn screenshot matches the pane: markdown |
 | `studio/proof-window.spec.ts`:55 | the explanation and summary show in full at the larger size | ported | the same test runs on GPUI |
 | `studio/proof-window.spec.ts`:178 | proof text selects | ported | `studio/proof-window.spec.ts` proof header and step text select @desktop (fixed: they did not) |
 | `studio/proof-window.spec.ts`:190 | proof document text selects | ported | `studio/proof-window.spec.ts` proof document values select @desktop (fixed: they did not) |
 | `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | ported | `studio/proof-window.spec.ts` a restored result scroll returns with its rows drawn @desktop; the fling half is the web list's velocity runway, which the GPUI grid has not |
-| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | rust | `kira-data` `proof::shot::frame` `the_scroll_and_the_selected_cell_are_drawn` (GPUI redraws the picture from state, so there is no screen to compare pixels with) |
-| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | rust | `kira-data` `proof::shot::frame` `an_open_cell_editor_is_drawn_under_the_result` |
+| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | rust | `kira-data` `proof::shot::frame` `the_scroll_and_the_selected_cell_are_drawn` (GPUI redraws the picture from state, so there is no screen to compare pixels with); `studio/proof-shot.spec.ts` the drawn screenshot matches the pane: a scrolled table with a chosen cell and its editor |
+| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | rust | `kira-data` `proof::shot::frame` `an_open_cell_editor_is_drawn_under_the_result`; `studio/proof-shot.spec.ts` the drawn screenshot matches the pane: a scrolled table with a chosen cell and its editor |
 | `studio/proof-window.spec.ts`:440 | save screenshots writes every tab into a new Desktop folder with no picker | ported | the same test runs on GPUI |
 | `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | ported | `studio/proof-window.spec.ts` the menu shows and changes where screenshots go @desktop (fixed: the path drew in capitals) |
 | `studio/scroll-trace.spec.ts`:35 | __kiraScrollTrace — inert until start(), documented shape on stop() | browser | `__kiraScrollTrace` is a hook of the web renderer; GPUI has no such global. |
@@ -188,7 +188,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 
 ## 2. Unit specs (5.6)
 
-184 specs under `tests/unit` and the packages. `scripts/`, `site/`, `tests/mobile` and `tests/twins` specs are tooling or phone and are
+184 specs. `scripts/`, `site/`, `tests/mobile` and `tests/twins` specs are tooling or phone and are
 not listed.
 
 "Module stays" means reached from `frontend/mobile` or `tests/mobile` imports (checked by import
@@ -339,12 +339,12 @@ test" are parser-like and recommended for P966.
 | `git-core/src/graph/displayOrder.spec.ts` | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`, `a_fork_parent_loaded_later_gives_the_one_page_order`, `random_children_first_dags_stay_a_permutation_with_parents_below` |
 | `git-core/src/graph/lanes.spec.ts` | kira-git-state `graph/lanes_tests.rs` `a_merge_in_converges_in_one_pass_and_across_pages`, `a_branch_out_edge_that_converges_keeps_its_run_lane` |
 | `git-core/src/graph/rowPlan.spec.ts` | kira-git-state `graph/row_plan_tests.rs` `a_shared_ancestor_lands_in_the_first_tip_group_whatever_the_paging`, `a_long_branch_collapses_to_its_tip_and_a_placeholder`, `each_run_of_a_branch_collapses_on_its_own` |
-| `git-core/src/model/diff.spec.ts` | kira-git-state `diff.rs` `lines_map_inside_and_outside_the_hunks`, `shifts_follow_the_hunk_before_and_stay_on_the_file` |
+| `git-core/src/model/diff.spec.ts` | kira-git-state `diff.rs` `lines_map_inside_and_outside_the_hunks`, `a_line_between_hunks_takes_the_shift_of_the_one_before_it`, `an_added_or_deleted_file_clamps_the_missing_side_to_the_first_line` |
 | `git-core/src/model/operation.spec.ts` | kira-git-state `operation.rs` `a_half_done_operation_gates_moves_and_is_named` |
 | `git-core/src/model/reviewRanges.spec.ts` | kira-git-state `review_ranges.rs` `ranges_merge_clamp_and_cover`, `selections_and_hunks_give_their_lines` |
 | `git-core/src/model/status.spec.ts` | none |
 | `git-core/src/model/tag.spec.ts` | none |
-| `git-core/src/preflight/tag.spec.ts` | kira-git-state `ref_name.rs` `only_the_three_forms_git_cannot_judge_are_refused` (`classifyTagCreate` verdicts: none) |
+| `git-core/src/preflight/tag.spec.ts` | kira-git-state `ref_name.rs` `a_ref_name_git_would_misread_is_refused`, `an_existing_tag_needs_force_and_keeps_its_annotation` |
 | `git-core/src/search/matcher.spec.ts` | kira-git-state `search_tests.rs` `toggles_decide_which_subjects_match`, `fields_and_the_sha_prefix`, `refs_match_names_annotations_and_change_requests` |
 | `git-core/src/search/query.spec.ts` | kira-git-state `search_tests.rs` `toggles_decide_which_subjects_match`, `fields_and_the_sha_prefix`, `refs_match_names_annotations_and_change_requests` |
 | `git-core/src/settings/schema.spec.ts` | none (Go `TestRepoSettings_GetSetRoundTrip` holds storage, not coercion) |

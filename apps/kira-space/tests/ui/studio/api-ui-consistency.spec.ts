@@ -449,11 +449,8 @@ test('the request body: a resolved {{variable}} has a colour of its own', async 
 
   // GPUI lays a tint behind the reference instead of recolouring its letters.
   if (otherDriver(page)) {
-    const resolved = await uiStyle(resolvedSpan, 'background-color');
-    const unknown = await uiStyle(unknownSpan, 'background-color');
-    expect(resolved).not.toBe('');
-    expect(unknown).not.toBe('');
-    expect(resolved).not.toBe(unknown);
+    expect(await uiStyle(resolvedSpan, 'background-color')).toBe('rgba(100, 190, 173, 0.22)');
+    expect(await uiStyle(unknownSpan, 'background-color')).toBe('rgba(213, 180, 73, 0.18)');
     return;
   }
 

@@ -376,3 +376,6 @@ Performance:
 - **GPUI test host: an unmarked one-character label can go unseen (P970).** `width_probe` in `kira-testhost/src/shaped.rs`
   accepts a lone character that any recorded line holds: GPUI's line wrapper measures characters through the same
   `layout_line` call, once per font and size, and the text system gets no flag telling a measurement from a label.
+- **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
+  after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
+  (`connfiles/upgrade.go`). Delete at v0.5.0.

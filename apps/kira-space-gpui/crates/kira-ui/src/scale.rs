@@ -478,7 +478,7 @@ pub const CONTAINER_NAME_W: f32 = 260.0;
 /// The `fr` tracks of the container table's name, image and ports columns.
 pub const CONTAINER_SHARES: [f32; 3] = [1.2, 1.4, 0.8];
 pub const CONTAINER_ROW_H: f32 = 30.0;
-/// Docker panel rows: the indent of a compose group.
+/// One nesting step: a compose group's rows, a task panel's branch rows.
 pub const GROUP_INDENT: f32 = 14.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;

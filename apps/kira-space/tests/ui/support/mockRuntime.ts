@@ -341,6 +341,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   connectionsUpdateCredentials: 'ConnectionsService.UpdateCredentials',
   connectionsDuplicate: 'ConnectionsService.Duplicate',
   connectionsDelete: 'ConnectionsService.Delete',
+  connectionsDismissMcpNotice: 'ConnectionsService.DismissMcpNotice',
   connectionsReorder: 'ConnectionsService.Reorder',
   connectionsReveal: 'ConnectionsService.Reveal',
   connectionsSecretsStatus: 'ConnectionsService.SecretsStatus',

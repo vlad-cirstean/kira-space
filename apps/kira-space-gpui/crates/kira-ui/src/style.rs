@@ -342,6 +342,18 @@ pub trait KiraStyle: Styled + Sized {
         self.max_w(width.px())
     }
 
+    /// Text of `size`, at most `count` digits of the UI font wide: the web's `max-w-[Nch]`.
+    fn max_chars(self, count: u16, size: TextSize, cx: &App) -> Self {
+        let text = cx.text_system();
+        let face = text.resolve_font(&gpui::font(crate::theme::UI_FONT));
+        let size_px = size.size();
+        // A face with no digit takes the web's fallback for `ch`, half the size.
+        let digit = text
+            .advance(face, size_px, '0')
+            .map_or(size_px / 2.0, |advance| advance.width);
+        self.text_scale(size).max_w(digit * f32::from(count))
+    }
+
     /// A box as wide as it is high.
     fn square(self, side: Height) -> Self {
         self.size(side.px())

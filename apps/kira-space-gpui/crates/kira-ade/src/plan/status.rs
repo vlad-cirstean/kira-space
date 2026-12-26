@@ -17,7 +17,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::FocusSessionArgs;
@@ -127,7 +127,7 @@ impl PlanView {
                 // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the chips.
                 let step = div()
                     .flex_none()
-                    .max_wide(Width::W30)
+                    .max_chars(20, TextSize::Sm, cx)
                     .truncate()
                     .child(text(card.step.clone()));
                 cell.child(mark("ade-task-step", step))
