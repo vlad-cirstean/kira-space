@@ -85,15 +85,11 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 Review findings `review-P969-P964B1` (CI-1 to CI-4, CI-6, B1-1 to B1-3), `review-P965p2-f2` 2 and nits 11, 12,
 the `review-P965-l0` important set (fix commits `a8cc5b34dd`, `c1645bc8f6`; findings not re-seeded), stale diff tab,
 repo settings form, stream calendar button, masking prompt, services Run, NFC path, ADE Later family chip focus,
-<<<<<<< HEAD
 ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2,
 Review code command (served by the ADE Plan view), `menu_events` subscriptions (kept: shared UI specs push those
 channels), P962 Result and known-open text, `handover/`.
-=======
-ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2.
 Also dropped: File view fold chevron on line 1 (vendored `gpui-base` shows it on the caret's line, Monaco on hover
 only; not worth another vendor patch); File view inline blame (draws after the caret line, look picture
 `git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
 rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
 (already `empty_state` and `action_button`, as the web's).
->>>>>>> 3f0726be1e (docs: close the review, git and ops open items)
