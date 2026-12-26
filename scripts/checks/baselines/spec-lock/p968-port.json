@@ -173,8 +173,26 @@
       "old": "bff0f449f0a0787cb40a8edb22187658e238446c",
       "new": "d9a40bb1228e75b366bf0ba49b245bca7f4cc25d",
       "reason": "save screenshots runs on GPUI with its window scale; GPUI sibling for the image step save; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "affa08eb53a0c42d71dbc6ab1108cd9e7934e1ce",
+      "new": "2ccee5beb9926c34a4a910c244f2ca17711e042e",
+      "reason": "filter label runs on GPUI by its drawn colour; desktop test holds the grouped search total; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "c202c1d9d60afcdcab18ddffc25026bb99c76778",
+      "new": "7ddc4769bf7cce9b3bb727e18992a23f129f5e31",
+      "reason": "filter label runs on GPUI by its drawn colour; desktop test holds the grouped search total; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "d9a40bb1228e75b366bf0ba49b245bca7f4cc25d",
+      "new": "ff3602fed16f024b3f44bd614915fa6e36c646de",
+      "reason": "filter label runs on GPUI by its drawn colour; desktop test holds the grouped search total; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 29,
-  "desktopAdded": 10
+  "webOnlyDropped": 30,
+  "desktopAdded": 11
 }
