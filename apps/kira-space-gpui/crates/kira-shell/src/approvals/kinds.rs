@@ -1550,7 +1550,7 @@ impl RequestView {
     pub(super) fn element(&self, cx: &App) -> gpui::Div {
         let kept = held_ranges(&self.url, &self.kept);
         let line = request_line(&self.method, &self.url, &kept);
-        let mut inner = column(Space::S1).child(mark("api-approval-url", line));
+        let mut inner = column(Space::S2).child(mark("api-approval-url", line));
         match &self.body {
             _ if self.form.is_some() => {
                 let form = self.form.as_deref().unwrap_or_default();
