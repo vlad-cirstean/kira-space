@@ -38,10 +38,10 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-2. **Pending list** (specs, `gpui-pending.json`): 1 case listed. P966 wants the list at zero and P968 gates on it.
-   - `ui-leftovers` "notes toolbar toggles expose aria-pressed": not ported, not dropped. GPUI notes have no toolbar
-     (plain Markdown, `gpui-migration-plan.md` Q4 default), so this is a dropped feature and stays with the owner.
-     `P968.md` 5.3 drops the case and its row at removal.
+2. **Pending list** (specs, `gpui-pending.json`): 0 cases listed, as P966 and the P968 gate want.
+   - Decided 2026-12-26, taken off the list: `ui-leftovers` "notes toolbar toggles expose aria-pressed". GPUI notes
+     have no formatting toolbar (plain Markdown, `gpui-migration-plan.md` Q4 default), so the spec case is deleted.
+     Owner said in chat, relayed by the main session, verbatim: "For notes i only care to rebder the md".
    - Decided 2026-12-26, taken off the list: `graph-blank-rows` "relayout that races a scroll and a click". The case
      drove the browser's layout worker, which GPUI has none of, so the spec case and its probe are deleted.
      `kira-git/tests/painted_row.rs` holds rows painted and the click on its row across a publish, scroll included.

@@ -22,8 +22,8 @@ No look dump is committed yet (packet A2), so none is cited. Once A2 lands, styl
 
 Web-only branches that go with the web driver and have no row: `ade-v2-notes` `expectToolbar` web
 branch, `rich-editor` choice in the Add popover, `aria-roledescription` choice in
-`ade-v2-proof-chain`. `ui-leftovers` "the notes toolbar toggles expose aria-pressed" stays pending
-until removal: the rich toolbar goes with the web UI.
+`ade-v2-proof-chain`. `ui-leftovers` "the notes toolbar toggles expose aria-pressed" is dropped: no formatting
+toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 
 | Test (`apps/kira-space/tests/ui/`) | Claim in title | Verdict | Evidence or claim to port |
 |---|---|---|---|

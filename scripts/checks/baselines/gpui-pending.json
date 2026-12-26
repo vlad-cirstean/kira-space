@@ -1,6 +1,4 @@
 {
   "base": "c695ed9ef2945292982873f5e19bfe8cb7497e86",
-  "metrics": {
-    "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
-  }
+  "metrics": {}
 }

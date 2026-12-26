@@ -72,6 +72,9 @@ Main GPUI rows, rerun on the chapter tip (line numbers have moved since the run 
   cost was the test host's line probe, which re-highlighted the whole document each frame; the product draws no probe.
   It now parses once per text and styles the lines on screen.
 
+Later: `ui-leftovers` 70 (notes toolbar) is deleted and off `gpui-pending.json`. Owner said in chat, relayed by the main
+session, verbatim: "For notes i only care to rebder the md".
+
 ## Ten pending cases (proof 9, graph 1)
 
 Run with `KIRA_UI_PENDING=include`. All ten stay in `gpui-pending.json`. No product code or spec changed.
