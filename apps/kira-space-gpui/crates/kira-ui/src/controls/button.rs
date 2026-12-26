@@ -180,6 +180,7 @@ pub struct ActionButton {
     pressed: Option<bool>,
     expanded: Option<bool>,
     align_start: bool,
+    bare: bool,
     ring: bool,
     shortcut: Option<Chord>,
     chip_mark: Option<SharedString>,
@@ -209,6 +210,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         pressed: None,
         expanded: None,
         align_start: false,
+        bare: false,
         ring: false,
         shortcut: None,
         chip_mark: None,
@@ -334,6 +336,13 @@ impl ActionButton {
     #[must_use]
     pub fn align_start(mut self) -> Self {
         self.align_start = true;
+        self
+    }
+
+    /// No hairline box, as a raw web `<button class="border-0">`; the focus ring stays.
+    #[must_use]
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
         self
     }
 
@@ -494,6 +503,7 @@ impl RenderOnce for ActionButton {
             })
             .focus_ring()
             .when(self.align_start, |el| el.justify_start())
+            .when(self.bare, |el| el.border_0())
             .when(self.ring && focus.is_focused(window), |el| {
                 el.border_color(colours::FOCUS.hsla())
             });

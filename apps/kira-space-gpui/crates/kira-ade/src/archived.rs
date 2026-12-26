@@ -15,7 +15,7 @@ use kira_ui::controls::muted;
 use kira_ui::controls::sized;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::{IconSize, Space};
+use kira_ui::scale::{IconSize, Radius, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{column, row};
@@ -137,6 +137,7 @@ impl PlanView {
             .child(
                 div()
                     .bg(task_hue(archived.task.color).bands().0.hsla())
+                    .rounded_t(Radius::Md.px())
                     .child(self.archived_header(&archived, cx))
                     .child(self.archived_tab_row(task_id, tab, cx)),
             )

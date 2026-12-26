@@ -18,7 +18,7 @@ use crate::controls::measured;
 use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
-use crate::scale::{Height, POPOVER_EDGE, POPOVER_PAD};
+use crate::scale::{Height, POPOVER_EDGE, POPOVER_PAD, Space};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -177,6 +177,8 @@ impl RenderOnce for PickerPopover {
                 _ => button.control_height(),
             })
             .framed()
+            .px(Space::S4.px())
+            .gap(Space::S3.px())
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())
             .children(self.icon.map(|name| icon(name).size(13.0)))

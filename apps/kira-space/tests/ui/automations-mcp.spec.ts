@@ -248,6 +248,20 @@ test('contract: the settings switch reads the file, applies the edit and saves o
   });
 });
 
+test('Mod+Enter saves the run file from the dialog', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: base(form('mcp'), [{ channel: IPC.customScriptsSaveFile, response: file('saved') }]),
+  });
+  await openDialog(page);
+  await dialog(page).locator('[data-testid="run-file-tab-mcp"]').click();
+  await dialog(page).locator('[data-testid="script-mcp-enabled"]').click();
+  await expect(dialog(page).locator('[data-testid="run-file-save"]')).toBeEnabled();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect
+    .poll(() => control.log().find((e) => e.channel === IPC.customScriptsSaveFile)?.args)
+    .toEqual({ file: 'ship.yaml', text: form('mcp').text, baseHash: file('read').hash });
+});
+
 test('contract: a run started by an agent reads Agent run in Operations', async ({ relaunch }) => {
   const script = contract('automations', 'CustomScriptsService.Create#failed', {
     schema: customScriptSchema,

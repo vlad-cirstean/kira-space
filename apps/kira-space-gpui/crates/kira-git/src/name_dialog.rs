@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, submits};
 use kira_git_state::ref_name::validate_ref_name;
 use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
@@ -22,7 +22,7 @@ use kira_ui::scale::Space;
 
 use kira_wire::gitpreflight::StashBranchPreflight;
 
-use crate::dialogs::{closable, close_on_success, flag_box, keep_latest, submitting};
+use crate::dialogs::{closable, close_on_success, flag_box, keep_latest, submit_footer};
 use crate::ref_menu::Ask;
 use crate::repo_settings::Closed;
 
@@ -323,6 +323,11 @@ impl Render for NameDialog {
         )
         .body(body);
         let button = ("ref-name-confirm", t(cx, confirm, &[]), Tone::Primary);
-        submitting(surface, button, verdict.ready, Self::submit, cx)
+        let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.submit(cx);
+        submits(
+            submit_footer(surface, button, verdict.ready, run, cx),
+            run,
+            cx,
+        )
     }
 }
