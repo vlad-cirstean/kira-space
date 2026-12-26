@@ -6,6 +6,7 @@ use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
+use kira_ui::controls::muted_label;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use std::collections::HashSet;
@@ -199,10 +200,10 @@ impl MobilePane {
 
     fn enabled_row(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_ENABLED_LABEL, &[]);
-        let mut body = column(Space::S0)
+        let mut body = column(Space::S1)
             .flex_1()
             .min_w_0()
-            .child(text(label.clone()))
+            .child(muted_label(label.clone()))
             .child(field_help(t(
                 cx,
                 space::SETTINGS_MOBILE_ACCESS_ENABLED_DESCRIPTION,
@@ -439,7 +440,7 @@ impl MobilePane {
                         fire(call, "cannot set the phone permissions", cx);
                     }),
             )
-            .child(text(label))
+            .child(muted_label(label))
             .into_any_element()
     }
 
@@ -649,10 +650,10 @@ impl Render for MobilePane {
                         }),
                 )
                 .child(
-                    column(Space::S0)
+                    column(Space::S1)
                         .flex_1()
                         .min_w_0()
-                        .child(text(label))
+                        .child(muted_label(label))
                         .child(field_help(t(
                             cx,
                             space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_DESCRIPTION,

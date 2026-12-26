@@ -17,7 +17,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::scale::DENSITY_ROW_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
 use kira_wire::model::{Appearance, AppearancePatch};
 
@@ -259,7 +259,7 @@ impl AppearancePane {
             };
             field_error("font-unavailable", message).into_any_element()
         };
-        let body = column(Space::S1)
+        let body = column(Space::S2)
             // The box takes its words' width, as the web's select.
             .child(div().flex().child(div().flex_none().child(form_select(
                 "settings-font-family",
@@ -280,6 +280,7 @@ impl AppearancePane {
                         SharedString::from(DATA_FONT)
                     })
                     .truncate()
+                    .text_scale(TextSize::Sm)
                     .child(text(t(cx, theme::FONT_FAMILY_PREVIEW_LABEL, &[]))),
             ))
             .child(note);
