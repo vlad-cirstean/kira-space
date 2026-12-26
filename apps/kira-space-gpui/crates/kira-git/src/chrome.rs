@@ -10,7 +10,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
 use kira_ui::scale::IconSize;
 use kira_ui::{
-    controls::{BadgeVariant, badge, empty_state},
+    controls::{BadgeVariant, badge, empty_state, error_alert},
     icon::icon,
     mark::{mark, text},
     panel::{Toolbar, toolbar},
@@ -90,12 +90,13 @@ impl RepoGraphView {
     pub(crate) fn blocked_panel(&self, opened: &RepoOpenResult, cx: &Context<Self>) -> AnyElement {
         match opened.git.as_ref().filter(|git| git.kind != "ok") {
             Some(status) => self.unusable_panel(status, cx),
-            None => self.no_repository(cx),
+            None => self.no_repository(None, cx),
         }
     }
 
     /// Offers the workspace's folder to open again, as it may have become a repository since.
-    fn no_repository(&self, cx: &Context<Self>) -> AnyElement {
+    /// `open_error` is why the last pick failed.
+    pub(crate) fn no_repository(&self, open_error: Option<&str>, cx: &Context<Self>) -> AnyElement {
         let panel = empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
             .icon("source-control")
             .fill(true);
@@ -103,6 +104,14 @@ impl RepoGraphView {
             Some(repo) => panel.child(self.folder_picker(repo, cx)),
             None => panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[])),
         };
+        let said = open_error.map(|error| {
+            t(
+                cx,
+                git::NO_REPOSITORY_OPEN_ERROR_ERROR,
+                &[("error", Arg::from(error))],
+            )
+        });
+        let panel = panel.children(error_alert("no-repository-pick-error", said));
         mark("no-repository-panel", panel).into_any_element()
     }
 
@@ -114,9 +123,11 @@ impl RepoGraphView {
             current: false,
         }]);
         let session = self.session.clone();
+        let view = cx.weak_entity();
         let picker = project_picker("no-repository", options, picker_labels(cx))
             .placeholder(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
             .on_select(move |path, _, cx| {
+                view.update(cx, |view, _| view.picked_folder = true).ok();
                 session.update(cx, |session, cx| session.switch_to(path, cx));
             });
         inline_picker(picker).into_any_element()

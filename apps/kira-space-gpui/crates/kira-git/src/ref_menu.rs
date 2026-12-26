@@ -1,5 +1,6 @@
 //! The menus of a branch, tag or stash, and what their items ask for.
 
+use crate::refs_popover::local_name;
 use crate::review::ReviewRequests;
 use crate::toolbar::remote_names;
 use std::rc::Rc;
@@ -149,7 +150,7 @@ impl RefMenu {
             Target::Remote { name, checkout } => {
                 let seed = WorktreeSeed {
                     mode: "newBranch",
-                    branch: checkout.clone(),
+                    branch: local_name(&name).to_owned(),
                     start_point: Some(name),
                 };
                 let checkout = self.checkout(checkout, cx);

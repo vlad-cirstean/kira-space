@@ -89,6 +89,18 @@
       "old": "3f066ae3821f389308de3e0c4b7930d6422fab76",
       "new": "fbc6a09d2e8d34a09fa6d32e0e701997f22512ca",
       "reason": "comment rewrap"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "dd775e0e3b31fce6ce31d5ee6f4be014b3c36ffe",
+      "new": "b148e911b363f12ab3d89509b46b58ea03ac4a06",
+      "reason": "New worktree local name, No repository open error"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "4b9f8ab971b43a6f1cfaf90d97cf9fb671412546",
+      "new": "51e8b8fc992048687ff679f6c9d93bd757a9898b",
+      "reason": "New worktree local name, No repository open error"
     }
   ],
   "desktopAdded": 1

@@ -223,3 +223,19 @@ test('a stash row names its entry, origin, auto flag, untracked flag and file co
   await expect(row).toContainText('3 files');
   await expect(row).toHaveAttribute('data-kira-tip', `Base: ${SHA_A.slice(0, 7)} A commit`);
 });
+
+test('New worktree on a remote branch proposes its local name', async ({ relaunch }) => {
+  const page = await openRefsPopover(relaunch, {
+    'refs.list': {
+      ...PICKER_RESULTS['refs.list'],
+      remoteBranches: [
+        refRow('origin/topic', { refname: 'refs/remotes/origin/topic', kind: 'remoteBranch' }),
+      ],
+    },
+    'worktree.list': { worktrees: [] },
+  });
+  const row = page.locator('[data-row-id="remote:refs/remotes/origin/topic"]');
+  await row.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('[data-testid="menu-item-createWorktreeHere"]').click();
+  await expect(page.getByRole('textbox', { name: 'New branch name' })).toHaveValue('topic');
+});
