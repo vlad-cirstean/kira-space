@@ -341,7 +341,7 @@ impl NumberField {
         cx: &App,
     ) -> AnyElement {
         let error = self.error(cx);
-        let mut body = column(Space::S1).child(
+        let mut body = column(Space::S2).child(
             number_stepper(self.testid, &self.input)
                 .label(label)
                 .disabled(self.disabled)
