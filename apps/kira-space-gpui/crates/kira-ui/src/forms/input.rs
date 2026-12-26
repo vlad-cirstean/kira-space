@@ -12,8 +12,11 @@ use gpui::{
     IntoElement, ParentElement as _, Pixels, RenderOnce, Role, SharedString, Styled as _, Window,
     div, px,
 };
+use gpui_base::input::InputBaseState;
 use gpui_base::{Button, NumberInput};
-use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_component::input::{
+    Input, InputEvent, InputModeKind, InputState, Textarea, TextareaState,
+};
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use super::suggest::pair_wrapping;
@@ -895,8 +898,8 @@ pub struct SearchField {
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
 /// Keeps a placeholder set at construction in the current language.
-pub fn sync_placeholder(
-    input: &Entity<InputState>,
+pub fn sync_placeholder<M: InputModeKind>(
+    input: &Entity<InputBaseState<M>>,
     placeholder: SharedString,
     window: &mut Window,
     cx: &mut App,

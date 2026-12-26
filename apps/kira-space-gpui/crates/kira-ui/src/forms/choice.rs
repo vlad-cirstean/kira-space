@@ -116,6 +116,8 @@ pub struct FormCheckbox {
     plain: bool,
     field_label: bool,
     code: Option<SharedString>,
+    /// The line under the label and its test id.
+    description: Option<(SharedString, SharedString)>,
     on_change: Option<Change>,
 }
 
@@ -135,6 +137,7 @@ pub fn form_checkbox(
         plain: false,
         field_label: false,
         code: None,
+        description: None,
         on_change: None,
     }
 }
@@ -174,6 +177,17 @@ impl FormCheckbox {
     #[must_use]
     pub fn code(mut self, code: impl Into<SharedString>) -> Self {
         self.code = Some(code.into());
+        self
+    }
+
+    /// A muted line under the label, the web's `FieldContent`; `testid` marks it.
+    #[must_use]
+    pub fn description(
+        mut self,
+        testid: impl Into<SharedString>,
+        description: impl Into<SharedString>,
+    ) -> Self {
+        self.description = Some((testid.into(), description.into()));
         self
     }
 
@@ -276,17 +290,46 @@ impl gpui::RenderOnce for FormCheckbox {
                 .child(text(SharedString::from(after.to_owned()))),
             None => label.child(text(self.label)),
         };
+        let described = self.description.is_some();
+        let label = mark("checkbox-label", label);
+        let label = match self.description {
+            Some((testid, words)) => div()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .gap(px(lengths::S_1))
+                .child(label)
+                .child(mark(
+                    testid,
+                    div()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_SUBTLE.hsla())
+                        .child(text(words)),
+                ))
+                .into_any_element(),
+            None => label.into_any_element(),
+        };
         let checkbox = div()
             .flex()
-            .items_center()
+            .map(|el| {
+                if described {
+                    el.items_start()
+                } else {
+                    el.items_center()
+                }
+            })
             .gap(px(if self.plain || self.field_label {
                 lengths::S_3
             } else {
                 lengths::S_4
             }))
-            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-            .child(square)
-            .child(mark("checkbox-label", label));
+            .when(self.disabled && !described, |el| el.opacity(DISABLED_ALPHA))
+            .child(
+                div()
+                    .when(self.disabled && described, |el| el.opacity(DISABLED_ALPHA))
+                    .child(square),
+            )
+            .child(label);
         el.radius_sm()
             .child(checkbox)
             .when(self.indeterminate, |el| el.relative().child(dash()))

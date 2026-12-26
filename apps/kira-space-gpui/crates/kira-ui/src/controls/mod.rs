@@ -22,7 +22,9 @@ pub use badge::{
     Badge, BadgeVariant, ChipVariant, Hue, badge, branch_chip, chip, colour_chip,
     named_colour_chip, path_chip, value_chip,
 };
-pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
+pub use button::{
+    ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button, picker_trigger,
+};
 pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};

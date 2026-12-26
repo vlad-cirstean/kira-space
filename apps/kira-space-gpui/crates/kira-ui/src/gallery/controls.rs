@@ -15,10 +15,10 @@ use crate::controls::{
     detail_section, disclosure, empty_state, error_alert, error_alert_around, error_chip,
     flush_detail_section, focus_for, full_error, glyph_line_sm, icon_button, inked_of,
     inline_state, kbd, key_value_list, key_value_row, medium_of, meter, module_start, muted_label,
-    muted_label_noted, muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line, progress,
-    progress_toned, query_view, quoted, remark, row_error, save_error, script_progress, sized_of,
-    skeleton, spinner, spinner_line, split_button, status_dot, status_letter, subtle, swatch,
-    toned_of, ui_of, value_button, value_chip,
+    muted_label_noted, muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line,
+    picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error, save_error,
+    script_progress, sized_of, skeleton, spinner, spinner_line, split_button, status_dot,
+    status_letter, subtle, swatch, toned_of, ui_of, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -33,6 +33,7 @@ pub const WIDGETS: &[&str] = &[
     "action_button",
     "icon_button",
     "split_button",
+    "picker_trigger",
     "badge",
     "branch_chip",
     "path_chip",
@@ -212,6 +213,10 @@ fn buttons() -> impl IntoElement {
                         .into_any_element()
                 })
                 .collect(),
+        ))
+        .child(section(
+            "picker_trigger",
+            vec![picker_trigger("button-picker", div().child("No environment")).into_any_element()],
         ))
         .child(section(
             "action_button: sizes",
