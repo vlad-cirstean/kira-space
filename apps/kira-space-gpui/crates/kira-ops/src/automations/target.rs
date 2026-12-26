@@ -104,6 +104,7 @@ impl TargetDialog {
     fn picked(&mut self, pick: Pick, cx: &mut Context<Self>) {
         pick.apply(&mut self.task_id, &mut self.branch_id);
         self.error = None;
+        self.saving.reset();
         self.ask_preview(cx);
         cx.notify();
     }
@@ -119,6 +120,7 @@ impl TargetDialog {
             branch_id: self.branch_id.clone(),
         };
         let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_SET_SCHEDULE_TARGET, (args,), cx);
+        self.error = None;
         self.saving.run(
             cx,
             |this: &mut Self| &mut this.saving,
@@ -152,7 +154,12 @@ impl Render for TargetDialog {
         {
             surface = surface.body(fields);
         }
-        for strip in error_alert("schedule-target-error", self.error.clone()) {
+        // The save's failure, else the preview's.
+        let failed = self.saving.error().map(str::to_owned);
+        for strip in error_alert(
+            "schedule-target-error",
+            failed.or_else(|| self.error.clone()),
+        ) {
             surface = surface.body(strip);
         }
         let surface = submit_footer_without_chip(

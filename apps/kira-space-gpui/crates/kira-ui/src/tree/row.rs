@@ -115,12 +115,19 @@ pub fn pick_row(
     selected: bool,
     active: bool,
 ) -> Stateful<Div> {
-    let body = row(Space::S2)
+    let mut body = row(Space::S2)
         .id(id.into())
         .size_full()
         .pl(Space::S4.px() + Space::S5.px() * depth as f32)
         .pr(Space::S4.px())
         .cursor_pointer();
+    // The web rings the keyboard stop while the list holds focus; over the row, it moves nothing.
+    if active {
+        let ring = div().absolute().inset_0().framed();
+        body = body
+            .relative()
+            .child(ring.border_color(colours::FOCUS.hsla()));
+    }
     if selected {
         body.bg(colours::SELECT.hsla())
     } else if active {

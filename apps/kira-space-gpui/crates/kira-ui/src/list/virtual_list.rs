@@ -166,6 +166,11 @@ impl ListHandle {
         handle.clone().tab_stop(stop)
     }
 
+    /// Drops the focus handles of rows `keep` does not name, for a list whose rows are evicted.
+    pub fn retain_rows(&self, keep: impl Fn(&str) -> bool) {
+        self.0.borrow_mut().rows.retain(|key, _| keep(key));
+    }
+
     pub(crate) fn buffer(&self) -> Buffer {
         self.0.borrow().ahead.clone()
     }

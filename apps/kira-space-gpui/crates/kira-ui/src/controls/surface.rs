@@ -636,7 +636,8 @@ impl RenderOnce for EmptyState {
             .flex()
             .flex_col()
             .items_center()
-            .justify_center()
+            // A module's front door sits at the top, as the web's does in its block parent.
+            .when(!start, |el| el.justify_center())
             .p(px(if start { lengths::S_5 } else { 24.0 }))
             .gap(px(if start { lengths::S_6 } else { lengths::S_4 }))
             .text_center()

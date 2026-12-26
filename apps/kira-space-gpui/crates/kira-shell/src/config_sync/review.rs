@@ -38,7 +38,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
 };
-use kira_ui::forms::{ToggleSize, form_checkbox, toggle_group};
+use kira_ui::forms::{ToggleSize, form_checkbox, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
@@ -245,22 +245,19 @@ impl ReviewWindow {
             let chosen = self.choices.get(&id).map_or("mine", String::as_str);
             let (weak, key) = (cx.weak_entity(), id.clone());
             controls = controls.child(
-                toggle_group(
+                single_pick(
                     format!("config-sync-choice-{id}"),
                     items,
-                    vec![SharedString::from(chosen.to_owned())],
+                    chosen.to_owned(),
+                    move |side, _, cx| {
+                        weak.update(cx, |this, cx| {
+                            this.choices.insert(key.clone(), side.to_string());
+                            cx.notify();
+                        })
+                        .ok();
+                    },
                 )
-                .size(ToggleSize::Kira)
-                .on_change(move |chosen, _, cx| {
-                    let Some(side) = chosen.first().map(ToString::to_string) else {
-                        return;
-                    };
-                    weak.update(cx, |this, cx| {
-                        this.choices.insert(key.clone(), side);
-                        cx.notify();
-                    })
-                    .ok();
-                }),
+                .size(ToggleSize::Kira),
             );
         }
         if row.kind != "unmatched" {
@@ -310,7 +307,11 @@ impl ReviewWindow {
             EditorLanguage::Yaml
         };
         let (current, after) = (held.current.clone(), held.after.clone());
-        let view = cx.new(|cx| DiffView::new(current, after, language, cx).with_fixed_font());
+        let view = cx.new(|cx| {
+            DiffView::new(current, after, language, cx)
+                .with_fixed_font()
+                .wrapped()
+        });
         self.diff = Some((key, view.clone()));
         Some(view)
     }

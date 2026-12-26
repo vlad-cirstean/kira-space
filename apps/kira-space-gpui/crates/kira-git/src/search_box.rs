@@ -2,8 +2,8 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::v_flex;
@@ -20,7 +20,7 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::forms::section_heading;
-use kira_ui::forms::{ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleVariant, search_field, single_pick};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
@@ -349,21 +349,19 @@ impl SearchBox {
         };
         let this = cx.entity().downgrade();
         row = row.child(
-            toggle_group("search-scope", items, vec![chosen.into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Sm)
-                .on_change(move |chosen, _, cx| {
-                    let scope = match chosen.first().map(SharedString::as_ref) {
-                        Some("commits") => SearchScope::Commits,
-                        Some("refs") => SearchScope::Refs,
-                        Some(_) => SearchScope::Both,
-                        None => return,
-                    };
-                    this.update(cx, |this, cx| {
-                        this.change(cx, |query| query.scope = scope);
-                    })
-                    .ok();
-                }),
+            single_pick("search-scope", items, chosen, move |value, _, cx| {
+                let scope = match value.as_ref() {
+                    "commits" => SearchScope::Commits,
+                    "refs" => SearchScope::Refs,
+                    _ => SearchScope::Both,
+                };
+                this.update(cx, |this, cx| {
+                    this.change(cx, |query| query.scope = scope);
+                })
+                .ok();
+            })
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Sm),
         );
         if let Some(count) = self.count_label(cx) {
             row = row.child(mark("search-count", muted(count).whitespace_nowrap()));

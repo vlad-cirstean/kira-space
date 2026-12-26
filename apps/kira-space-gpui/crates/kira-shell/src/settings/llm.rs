@@ -766,7 +766,9 @@ impl LlmPane {
             let original = view.default_text.clone();
             let shown = modified.clone();
             let diff = cx.new(|cx| {
-                DiffView::new(original, shown, EditorLanguage::Text, cx).with_fixed_font()
+                DiffView::new(original, shown, EditorLanguage::Text, cx)
+                    .with_fixed_font()
+                    .wrapped()
             });
             self.diff = Some((view.id.clone(), modified, diff));
         }

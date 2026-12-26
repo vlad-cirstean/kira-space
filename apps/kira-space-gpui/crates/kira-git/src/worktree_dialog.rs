@@ -22,7 +22,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_input, toggle_group,
+    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_input, single_pick,
 };
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
@@ -414,23 +414,18 @@ impl Render for WorktreeDialog {
         })
         .collect();
         let this = cx.entity().downgrade();
-        let mode = toggle_group("worktree-mode", items, vec![self.mode.into()])
-            .size(ToggleSize::KiraLg)
-            .variant(ToggleVariant::Outline)
-            .on_change(move |chosen, _, cx| {
-                // Pressing the pressed one keeps it.
-                let Some(mode) = [EXISTING, NEW, DETACH]
-                    .into_iter()
-                    .find(|m| chosen.first().is_some_and(|c| c.as_ref() == *m))
-                else {
-                    return;
-                };
-                this.update(cx, |this, cx| {
-                    this.mode = mode;
-                    this.preview(cx);
-                })
-                .ok();
-            });
+        let mode = single_pick("worktree-mode", items, self.mode, move |value, _, cx| {
+            let Some(mode) = [EXISTING, NEW, DETACH].into_iter().find(|m| value == *m) else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                this.mode = mode;
+                this.preview(cx);
+            })
+            .ok();
+        })
+        .size(ToggleSize::KiraLg)
+        .variant(ToggleVariant::Outline);
         let start = column(Space::S2)
             .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))
             .child(div().flex().child(mode));

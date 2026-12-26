@@ -30,7 +30,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
     empty_state, key_value_list, status_dot,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::tokens::colours;
@@ -233,23 +233,15 @@ impl ContainerView {
             .pad_x(Space::S4)
             .pad_y(Space::S3)
             .child(
-                toggle_group(
-                    "docker-tab",
-                    items,
-                    vec![SharedString::new_static(tab_key(tab))],
-                )
-                .size(ToggleSize::Kira)
-                // A stopped container has no shell.
-                .disabled_values((!running).then(|| tab_key(DetailTab::Terminal).into()))
-                .on_change(move |values, _, cx| {
-                    let Some(&(tab, _)) = TABS
-                        .iter()
-                        .find(|(t, _)| values.first().is_some_and(|v| v.as_ref() == tab_key(*t)))
-                    else {
+                single_pick("docker-tab", items, tab_key(tab), move |value, _, cx| {
+                    let Some(&(tab, _)) = TABS.iter().find(|(t, _)| value == tab_key(*t)) else {
                         return;
                     };
                     store.update(cx, |s, cx| s.set_tab(tab, cx));
-                }),
+                })
+                .size(ToggleSize::Kira)
+                // A stopped container has no shell.
+                .disabled_values((!running).then(|| tab_key(DetailTab::Terminal).into())),
             )
             .into_any_element()
     }

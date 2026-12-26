@@ -60,18 +60,25 @@ where
     }
 }
 
+/// The terminal a launch describes, before a window takes it.
+pub fn agent_terminal(launch: &Launch) -> TerminalLaunch {
+    TerminalLaunch {
+        tab_id: launch.terminal_id.clone(),
+        cwd: launch.cwd.clone(),
+        command: launch.command.clone(),
+        launch_kind: "agent".to_owned(),
+        ..TerminalLaunch::default()
+    }
+}
+
 /// Starts the agent terminal a launch describes.
 pub fn open_agent_terminal(launch: &Launch, window_key: &str, cx: &mut App) {
     let (cols, rows) = START_SIZE;
     let terminal = TerminalLaunch {
-        tab_id: launch.terminal_id.clone(),
-        cwd: launch.cwd.clone(),
         cols,
         rows,
         window_key: window_key.to_owned(),
-        command: launch.command.clone(),
-        launch_kind: "agent".to_owned(),
-        ..TerminalLaunch::default()
+        ..agent_terminal(launch)
     };
     TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
 }

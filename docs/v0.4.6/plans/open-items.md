@@ -6,11 +6,15 @@ Paths under `kira-*` are in `apps/kira-space-gpui/crates/`.
 
 ## A. Needs owner
 
-1. P968 removal "go" (`P968.md` 13.1). Also gated by the Mac list and the look result.
-2. P967 Mac check: `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
+Owner, 2026-12-26: "You have permission to commit the exceptions And when it s the time to remove the old app. And i ll
+handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
+wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
+
+1. P968 removal: go given. Run it when the look result is in. The Mac list does not gate it.
+2. P967 Mac check (owner, not waited for; record as unchecked on Mac): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
 3. N28: exempt `21ec0ca9c` and `3af7cf879` or name another way. `check-conventions` against `main` still gives 14 hits.
-4. GitHub ruleset required checks before any PR: list in `docs/PACKAGING.md`.
+4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
 6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
 7. Terminal: cell width 7.0 px against web 7.23; no cursor blink while focused (timer repaint at rest).
@@ -18,10 +22,14 @@ Paths under `kira-*` are in `apps/kira-space-gpui/crates/`.
 
 ## B. Ready for a writer
 
+Owner, 2026-12-26, unsaved files at quit: "use that hook no need for a confirm dialog". Keep drafts of unsaved file
+edits in app data (written while typing, flushed by GPUI `on_app_quit`, 200 ms limit), restore them on reopen, never
+write the real files. Then remove `hold_terminate` (`kira-app/src/macos.rs`) and the quit-time discard prompt. Closing
+a single tab or window keeps its prompt. Needs a plan first.
+
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
-   - No Mod+Enter submit: `launch.rs`, `plan/ask.rs`, `port.rs`.
    - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
    - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
@@ -29,8 +37,6 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Diffs the web wraps (`MonacoDiff`, `wordWrap: 'on'`: preview command, cell editor, port export, config sync,
-     prompt) do not wrap: `DiffView` never sets `soft_wrap`.
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
      RSS is inside the 850 MiB limit. The SQL overlay marks every token, so a large SQL diff now holds more marks
      (not measured).
@@ -58,6 +64,12 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
+
+Mid-chapter review nits left as they are:
+- `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
+- `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
+  page and backend agree; disabling would drop the same press.
+- A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
 
 ## C. Waiting on other work
 

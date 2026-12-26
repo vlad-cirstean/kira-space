@@ -7,7 +7,7 @@ use kira_ui::Fit;
 use kira_ui::controls::clipped;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
+use kira_ui::forms::{ToggleItem, form_checkbox, single_pick};
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
 use kira_ui::scale::Space;
@@ -275,17 +275,15 @@ impl EditView {
         });
         let picked = SharedString::new_static(if gib { "gb" } else { "mb" });
         let weak = cx.weak_entity();
-        let mut unit = toggle_group(format!("{testid}-unit"), units.to_vec(), vec![picked]);
-        if !ctx.disabled && !unlimited {
-            unit = unit.on_change(move |values, _, cx| {
-                let gib = values.first().is_some_and(|v| v.as_ref() == "gb");
-                weak.update(cx, |this, cx| {
-                    this.gib.insert(res.key(), gib);
-                    cx.notify();
-                })
-                .ok();
-            });
-        }
+        let pick = move |value: SharedString, _: &mut gpui::Window, cx: &mut gpui::App| {
+            weak.update(cx, |this, cx| {
+                this.gib.insert(res.key(), value == "gb");
+                cx.notify();
+            })
+            .ok();
+        };
+        let unit = single_pick(format!("{testid}-unit"), units.to_vec(), picked, pick)
+            .read_only(ctx.disabled || unlimited);
         let mut row = row(Space::S3).child(amount).child(unit);
         if res == Res::MemorySwap {
             let weak = cx.weak_entity();

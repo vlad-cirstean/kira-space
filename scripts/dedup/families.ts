@@ -649,6 +649,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bSTART_SIZE\b|(?<!fn )\bopen_agent_terminal\(/ },
   },
   {
+    // A single-pick `toggle_group` hands out an empty list for a press on the chosen item.
+    id: 'gpui-single-pick',
+    rs: {
+      body: /(?<![.\w]|fn )toggle_group\((?![\s\S]*\.multiple\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bsingle_pick\(/ },
+  },
+  {
     // Screens are read per site by the `hand-press` kind of gpuiBlocks.ts.
     id: 'gpui-hand-press',
     rs: {

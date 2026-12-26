@@ -900,15 +900,28 @@ pub fn icon_switch(
     }
     let selected = items.get(usize::from(second)).map(|i| i.value.clone());
     let other = items.get(1).map(|i| i.value.clone());
-    toggle_group(testid, items, selected.into_iter().collect())
+    let pick = move |value: SharedString, window: &mut Window, cx: &mut App| {
+        on_change(Some(&value) == other.as_ref(), window, cx);
+    };
+    single_pick(testid, items, selected.unwrap_or_default(), pick)
         .icon_only()
         .variant(ToggleVariant::Outline)
         .size(ToggleSize::Kira)
-        .on_change(move |values, window, cx| {
-            if let Some(value) = values.first() {
-                on_change(Some(value) == other.as_ref(), window, cx);
-            }
-        })
+}
+
+/// A toggle row where one value stays picked: `pick` runs with the pressed value. A press on the
+/// chosen one keeps it and does not run `pick`.
+pub fn single_pick(
+    testid: impl Into<SharedString>,
+    items: Vec<ToggleItem>,
+    selected: impl Into<SharedString>,
+    pick: impl Fn(SharedString, &mut Window, &mut App) + 'static,
+) -> ToggleGroup {
+    toggle_group(testid, items, vec![selected.into()]).on_change(move |values, window, cx| {
+        if let Some(value) = values.into_iter().next() {
+            pick(value, window, cx);
+        }
+    })
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -980,6 +993,15 @@ impl ToggleGroup {
     #[must_use]
     pub fn disabled_values(mut self, values: impl IntoIterator<Item = SharedString>) -> Self {
         self.disabled = values.into_iter().collect();
+        self
+    }
+
+    /// No press changes the selection; the items keep their look.
+    #[must_use]
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        if read_only {
+            self.on_change = None;
+        }
         self
     }
 

@@ -805,6 +805,7 @@ fn render_overview(
     geometry: Rc<RefCell<SelectionGeometry>>,
     row_height: Pixels,
     look: DiffOverview,
+    list: ListState,
 ) -> impl IntoElement {
     gpui::canvas(
         |_, _, _| {},
@@ -826,7 +827,9 @@ fn render_overview(
                     top
                 })
                 .collect();
-            let fits = total <= bounds.size.height;
+            // Wrapped rows are taller than counted, so the list says whether it scrolls.
+            let fits =
+                total <= bounds.size.height && list.max_offset_for_scrollbar().y <= px(0.);
             let scale = if fits { 1. } else { bounds.size.height / total };
             let geometry = geometry.borrow();
             for (lane, color) in [look.removed, look.added].into_iter().enumerate() {
@@ -1028,7 +1031,7 @@ fn render_diff(
         let geometry = state.geometry().clone();
         (
             look,
-            render_overview(rows.clone(), geometry, row_height, look),
+            render_overview(rows.clone(), geometry, row_height, look, state.list().clone()),
         )
     });
     let scrollbar = state.list().clone();
@@ -1631,6 +1634,12 @@ fn render_fold(
         .map_or(0..document.pairs().len(), |hunk| hunk.pairs());
     let lines = code.expansion_lines;
     let partial = pairs.len() > lines;
+    if let Some(look) = code.look
+        && code.mode == DiffMode::Split
+        && !document.is_single_column()
+    {
+        return render_split_fold(file, pairs, look, code, cx);
+    }
     let expand = |id: (&'static str, usize), expansion: FoldExpansion| {
         let state = code.state.clone();
         let pairs = pairs.clone();
@@ -1685,6 +1694,75 @@ fn render_fold(
                         ),
                 ),
         )
+        .into_any_element()
+}
+
+/// A fold of an editor-like split diff: one row on each side, its control in the gutter.
+fn render_split_fold(
+    file: usize,
+    pairs: std::ops::Range<usize>,
+    look: DiffLook,
+    code: &CodePresentation,
+    cx: &App,
+) -> AnyElement {
+    let half = |side: DiffSide| {
+        let (name, width) = match side {
+            DiffSide::Original => ("expand-old", code.column_width),
+            DiffSide::Modified => ("expand", code.modified_width),
+        };
+        let gutter = if code.line_number {
+            code.gutter_width
+        } else {
+            px(0.)
+        };
+        let code_left = lead_width(side, &look, code) + gutter + code.lane_width + look.sign_width;
+        let (state, pairs_) = (code.state.clone(), pairs.clone());
+        let expand = Button::new((name, pairs.start))
+            .ghost()
+            .xsmall()
+            .w_auto()
+            .text_color(cx.theme().muted_foreground)
+            .icon(IconName::ChevronsUpDown)
+            .accessibility_label(t!("Diff.ExpandLines", count = pairs.len()).to_string())
+            .on_click(move |_, _, cx| {
+                state.update(cx, |state, cx| {
+                    state.expand_fold(file, pairs_.clone(), FoldExpansion::All, cx)
+                })
+            });
+        h_flex()
+            .w(width)
+            .h_full()
+            .flex_shrink_0()
+            .when(side == DiffSide::Original, |this| {
+                this.border_r_1().border_color(cx.theme().border)
+            })
+            .child(
+                h_flex()
+                    .w(code_left)
+                    .flex_shrink_0()
+                    .justify_end()
+                    .pr_1()
+                    .child(
+                        div()
+                            .relative()
+                            .children(box_probe(code, DiffBoxKind::FoldLink))
+                            .child(expand),
+                    ),
+            )
+            .child(
+                div()
+                    .font_family(cx.theme().font_family.clone())
+                    .child(t!("Diff.UnchangedLines", count = pairs.len()).to_string()),
+            )
+    };
+    h_flex()
+        .w_full()
+        .h_6()
+        .relative()
+        .when_some(code.split_offset, |this, offset| this.left(offset))
+        .children(box_probe(code, DiffBoxKind::Fold))
+        .child(half(DiffSide::Original))
+        .child(half(DiffSide::Modified))
         .into_any_element()
 }
 
@@ -2209,7 +2287,11 @@ fn filler(side: DiffSide, look: DiffLook, code: &CodePresentation, window: &Wind
     let scale = window.scale_factor();
     h_flex()
         .w_full()
-        .h(code.row_height)
+        .map(|this| match code.soft_wrap {
+            // Takes what the other side's wrapped line leaves, none when both are as tall.
+            true => this.flex_1().min_h_0(),
+            false => this.h(code.row_height),
+        })
         .child(
             div()
                 .flex_shrink_0()
@@ -2251,8 +2333,21 @@ fn render_cell(
                 .bg(cx.theme().muted.opacity(0.3))
                 .child(div().h(code.row_height)),
         });
+    // Where the other side runs taller, by a wrapped line or a card, hatch the rest.
+    let carded = |side: DiffSide, ix: Option<usize>| {
+        ix.is_some_and(|ix| {
+            let at = code.position(file, side, ix);
+            code.annotations.lines.contains_key(&at)
+        })
+    };
+    let fill = code
+        .look
+        .filter(|_| code.soft_wrap || (carded(side.other(), other_ix) && !carded(side, ix)))
+        .map(|look| filler(side, look, &code, window).h_auto().flex_1().min_h_0());
     let Some(ix) = ix else {
-        return cell.into_any_element();
+        // With soft wrap the missing line's own hatch already stretches.
+        let below = fill.filter(|_| !code.soft_wrap);
+        return cell.children(below).into_any_element();
     };
     cell.id((
         if side == DiffSide::Original {
@@ -2275,6 +2370,7 @@ fn render_cell(
     .children(line_extras(
         file, side, ix, other_ix, changed, &code, window, cx,
     ))
+    .children(fill)
     .into_any_element()
 }
 

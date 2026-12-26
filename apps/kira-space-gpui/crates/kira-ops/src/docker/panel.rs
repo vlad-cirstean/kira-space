@@ -32,7 +32,7 @@ use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, single_pick};
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
 use kira_ui::mark::{mark, text};
@@ -199,17 +199,14 @@ impl DockerPanel {
             })
             .collect();
         let counts = counts.iter().map(|n| Some(n.to_string().into())).collect();
-        let selected = vec![SharedString::new_static(docker_store.section.key())];
+        let selected = docker_store.section.key();
         let weak = cx.weak_entity();
-        toggle_group("docker-section", items, selected)
-            .counts("docker-section-count", counts)
-            .plain_counts()
-            .size(ToggleSize::Kira)
-            .on_change(move |values, window, cx| {
-                let Some(section) = Section::ALL
-                    .into_iter()
-                    .find(|s| values.first().is_some_and(|v| v.as_ref() == s.key()))
-                else {
+        single_pick(
+            "docker-section",
+            items,
+            selected,
+            move |value, window, cx| {
+                let Some(section) = Section::ALL.into_iter().find(|s| value == s.key()) else {
                     return;
                 };
                 weak.update(cx, |this, cx| {
@@ -217,8 +214,12 @@ impl DockerPanel {
                     this.store.update(cx, |s, cx| s.set_section(section, cx));
                 })
                 .ok();
-            })
-            .into_any_element()
+            },
+        )
+        .counts("docker-section-count", counts)
+        .plain_counts()
+        .size(ToggleSize::Kira)
+        .into_any_element()
     }
 
     fn summary(&self, cx: &mut Context<Self>) -> AnyElement {

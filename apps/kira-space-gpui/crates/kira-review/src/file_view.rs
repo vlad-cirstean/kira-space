@@ -36,7 +36,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, error_alert,
     is_menu_key, save_error,
 };
-use kira_ui::forms::{ToggleVariant, toggle_group};
+use kira_ui::forms::{ToggleVariant, single_pick};
 use kira_ui::layout::{Ground, pane_root};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
@@ -836,12 +836,12 @@ impl FileView {
                 cx,
             );
             let shown = if self.reading { "reading" } else { "source" };
-            let toggle = toggle_group(format!("{prefix}-view"), items, vec![shown.into()])
-                .variant(ToggleVariant::Outline)
-                .on_change(move |selected, window, cx| {
-                    let reading = selected.iter().any(|value| value.as_ref() == "reading");
-                    view.update(cx, |this, cx| this.set_reading(reading, window, cx));
-                });
+            let id = format!("{prefix}-view");
+            let toggle = single_pick(id, items, shown, move |value, window, cx| {
+                let reading = value == "reading";
+                view.update(cx, |this, cx| this.set_reading(reading, window, cx));
+            })
+            .variant(ToggleVariant::Outline);
             bar = bar.child(mark(format!("{prefix}-view-toggle"), div().child(toggle)));
         }
         if can_edit {

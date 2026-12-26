@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use gpui::InteractiveElement as _;
 use kira_ui::controls::{ButtonVariant, Tone, action_button, status_dot};
-use kira_ui::forms::{Orientation, ToggleItem, field, form_input, form_textarea, toggle_group};
+use kira_ui::forms::{Orientation, ToggleItem, field, form_input, form_textarea, single_pick};
 
 use self::prelude::*;
 use super::edit_store::Draft;
@@ -178,20 +178,15 @@ pub(super) fn choice(
             icon: None,
         })
         .collect();
-    let group = toggle_group(testid, items, vec![picked.to_owned().into()]);
-    if disabled {
-        return group.into_any_element();
-    }
     let weak = cx.weak_entity();
-    group
-        .on_change(move |values, _, cx| {
-            let Some(value) = values.first() else { return };
-            weak.update(cx, |this, cx| {
-                this.change_draft(|draft| pick(draft, value), cx)
-            })
-            .ok();
+    single_pick(testid, items, picked.to_owned(), move |value, _, cx| {
+        weak.update(cx, |this, cx| {
+            this.change_draft(|draft| pick(draft, &value), cx)
         })
-        .into_any_element()
+        .ok();
+    })
+    .read_only(disabled)
+    .into_any_element()
 }
 
 /// One text control of the form.

@@ -23,7 +23,7 @@ use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button, toggle_group,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, single_pick, toggle_button,
 };
 use kira_ui::log::{LogLine, log_lines};
 use kira_ui::mark::{mark, text};
@@ -308,24 +308,18 @@ impl LogsView {
             })
             .collect();
         let weak = cx.weak_entity();
-        let tail = toggle_group(
-            "docker-logs-tail",
-            tails,
-            vec![self.tail.to_string().into()],
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::Kira)
-        .on_change(move |values, _, cx| {
-            let Some(tail) = values.first().and_then(|v| v.parse().ok()) else {
-                return;
-            };
+        let pick = move |value: SharedString, _: &mut Window, cx: &mut App| {
+            let Ok(tail) = value.parse() else { return };
             weak.update(cx, |this, cx| {
                 this.tail = tail;
                 this.schedule_open(cx);
                 cx.notify();
             })
             .ok();
-        });
+        };
+        let tail = single_pick("docker-logs-tail", tails, self.tail.to_string(), pick)
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira);
         let shown = self.shown.clone();
         let none = shown.is_empty();
         let text = move |_: &App| {

@@ -340,6 +340,8 @@ pub struct DiffView {
     glyph_margin: bool,
     /// Draws in Monaco's own face, whatever the data font.
     fixed_font: bool,
+    /// Long lines break at the column, as the web's `wordWrap: 'on'`.
+    wrap: bool,
     /// What was asked for while comparing.
     landing: Option<bool>,
     revealing: Option<(DiffSide, usize)>,
@@ -402,6 +404,7 @@ impl DiffView {
             inked: Rc::default(),
             glyph_margin: true,
             fixed_font: false,
+            wrap: false,
             landing: None,
             revealing: None,
             query: None,
@@ -799,6 +802,13 @@ impl DiffView {
         self
     }
 
+    /// For the diffs the web draws with `MonacoDiff`, which wraps; its other two diffs scroll.
+    #[must_use]
+    pub fn wrapped(mut self) -> Self {
+        self.wrap = true;
+        self
+    }
+
     fn face(&self) -> SharedString {
         match self.fixed_font {
             true => kira_ui::style::code_font(),
@@ -902,6 +912,7 @@ impl Render for DiffView {
                     // Monaco draws no box of its own.
                     .border_0()
                     .rounded_none()
+                    .soft_wrap(self.wrap)
                     // One hunk holds the whole file, so this draws no row above it.
                     .hunk_separator(DiffHunkSeparator::LineInfo)
                     .line_span_highlights({

@@ -34,7 +34,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_state, skeleton};
 use kira_ui::controls::{DATA_FONT, LinkLook, Press, is_popup_key, link_words};
-use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::nav::{Step, step};
 use kira_ui::overlay::point_popover;
@@ -75,12 +75,18 @@ fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
         taken.push(held);
         taken
     };
-    let total = weights.iter().sum::<usize>();
-    let mut limit = weights.iter().copied().max().unwrap_or(0);
-    while limit < total && fill(limit).len() > count {
-        limit += 1;
+    // Weights are pixel heights: a search, not a step per pixel.
+    let mut low = weights.iter().copied().max().unwrap_or(0);
+    let mut high = weights.iter().sum::<usize>().max(low);
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if fill(middle).len() > count {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
     }
-    let mut taken = fill(limit);
+    let mut taken = fill(low);
     taken.resize(count, 0);
     taken
 }
@@ -1174,18 +1180,15 @@ impl PlanView {
                 .collect();
             let view = cx.entity();
             let picked = item.clone();
-            toggle_group("ade-links-card-kind", items, vec![item.kind.clone().into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .icon_only()
-                .on_change(move |selected, _, cx| {
-                    let kind = selected
-                        .first()
-                        .and_then(|value| KINDS.into_iter().find(|k| *k == value.as_ref()));
-                    if let Some(kind) = kind {
-                        view.update(cx, |this, cx| this.set_kind(&picked, kind, cx));
-                    }
-                })
+            let id = "ade-links-card-kind";
+            single_pick(id, items, item.kind.clone(), move |value, _, cx| {
+                if let Some(kind) = KINDS.into_iter().find(|k| value == *k) {
+                    view.update(cx, |this, cx| this.set_kind(&picked, kind, cx));
+                }
+            })
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .icon_only()
         });
         let origin = self.origin_session(
             &format!("link-{}", item.key),

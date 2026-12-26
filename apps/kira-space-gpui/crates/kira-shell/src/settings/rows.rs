@@ -20,7 +20,7 @@ use kira_core::text::{t, toggle_items};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
-use kira_ui::forms::{ToggleSize, ToggleVariant, field, form_switch, number_stepper, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleVariant, field, form_switch, number_stepper, single_pick};
 use kira_ui::mark::mark;
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
@@ -212,18 +212,13 @@ pub(crate) fn choice(
     let items = toggle_items(values, cx);
     let values: Vec<&'static str> = values.iter().map(|(value, _)| *value).collect();
     row(Space::S0).child(
-        toggle_group(testid, items, vec![SharedString::from(selected.to_owned())])
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg)
-            .on_change(move |chosen, _, cx| {
-                // Pressing the pressed one keeps it.
-                if let Some(value) = chosen
-                    .first()
-                    .and_then(|c| values.iter().find(|v| **v == c.as_ref()))
-                {
-                    pick(value, cx);
-                }
-            }),
+        single_pick(testid, items, selected.to_owned(), move |chosen, _, cx| {
+            if let Some(value) = values.iter().find(|v| chosen == **v) {
+                pick(value, cx);
+            }
+        })
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg),
     )
 }
 

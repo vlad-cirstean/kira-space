@@ -22,7 +22,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity,
     action_button, alert, badge, key_value_list,
 };
-use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
+use kira_ui::forms::{ToggleItem, form_textarea, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
@@ -250,14 +250,12 @@ impl PastePanel {
                     })
                     .collect();
                 let this = cx.entity().downgrade();
-                row = row.child(
-                    toggle_group(
-                        format!("paste-credentials-pick-{}", field_id(field)),
-                        items,
-                        vec![at.to_string().into()],
-                    )
-                    .on_change(move |values, _, cx| {
-                        let Some(index) = values.first().and_then(|v| v.parse().ok()) else {
+                row = row.child(single_pick(
+                    format!("paste-credentials-pick-{}", field_id(field)),
+                    items,
+                    at.to_string(),
+                    move |value, _, cx| {
+                        let Ok(index) = value.parse() else {
                             return;
                         };
                         this.update(cx, |this, cx| {
@@ -266,8 +264,8 @@ impl PastePanel {
                             cx.notify();
                         })
                         .ok();
-                    }),
-                );
+                    },
+                ));
             } else {
                 row = row
                     .child(div().flex_1().min_w_0().child(data_text(

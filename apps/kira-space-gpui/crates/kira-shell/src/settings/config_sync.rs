@@ -35,9 +35,8 @@ use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
     CONFIG_SYNC_SERVICE_APPLY, CONFIG_SYNC_SERVICE_FETCH_NOW, CONFIG_SYNC_SERVICE_PREVIEW,
     CONFIG_SYNC_SERVICE_REMOVE_REPO, CONFIG_SYNC_SERVICE_SET_FETCH_MINUTES,
-    CONFIG_SYNC_SERVICE_SET_MODE, CONFIG_SYNC_SERVICE_SET_REPO, CONFIG_SYNC_SERVICE_STATUS,
-    ConfigSyncApplyArgs, ConfigSyncFetchArgs, ConfigSyncMinutesArgs, ConfigSyncModeArgs,
-    ConfigSyncSetRepoArgs,
+    CONFIG_SYNC_SERVICE_SET_MODE, CONFIG_SYNC_SERVICE_SET_REPO, ConfigSyncApplyArgs,
+    ConfigSyncFetchArgs, ConfigSyncMinutesArgs, ConfigSyncModeArgs, ConfigSyncSetRepoArgs,
 };
 use kira_wire::configsync::{ModuleInfo, Status};
 
@@ -45,14 +44,15 @@ use crate::config_sync::{ConfigSync, module_label, open_review};
 
 type Modes = SelectState<Vec<Choice>>;
 
-/// The status after a pull applied in place; `None` when a conflict needs the review window.
-fn pull(cx: &App) -> impl Future<Output = Result<Option<Status>, CallError>> + use<> {
+/// Applies a pull in place; `false` when a conflict needs the review window. The status it leaves
+/// comes by the push every change sends.
+fn pull(cx: &App) -> impl Future<Output = Result<bool, CallError>> + use<> {
     let preview = client::call(CONFIG_SYNC_SERVICE_PREVIEW, [], cx);
     let cx = cx.to_async();
     async move {
         let preview = preview.wait().await?;
         if preview.rows.iter().any(|row| row.kind == "conflict") {
-            return Ok(None);
+            return Ok(false);
         }
         let args = ConfigSyncApplyArgs {
             token: preview.token,
@@ -60,12 +60,11 @@ fn pull(cx: &App) -> impl Future<Output = Result<Option<Status>, CallError>> + u
         };
         let apply = cx.update(|cx| client::call(CONFIG_SYNC_SERVICE_APPLY, (args,), cx));
         apply.wait().await?;
-        let status = cx.update(|cx| {
+        cx.update(|cx| {
             let pulled = t(cx, space::SETTINGS_CONFIG_SYNC_PULLED_ANNOUNCE, &[]);
             announce(pulled, cx);
-            client::call(CONFIG_SYNC_SERVICE_STATUS, [], cx)
         });
-        status.wait().await.map(Some)
+        Ok(true)
     }
 }
 
@@ -202,19 +201,12 @@ impl ConfigSyncPane {
     fn pull_now(&mut self, cx: &mut Context<Self>) {
         self.conflict = false;
         self.action.reset();
-        let shared = self.shared.clone();
         self.pull.run(
             cx,
             |this| &mut this.pull,
-            move |cx| {
-                held(cx, pull(cx), move |result, cx| {
-                    if let Ok(Some(status)) = result {
-                        shared.update(cx, |shared, cx| shared.set(status.clone(), cx));
-                    }
-                })
-            },
-            |status, this, cx| {
-                if status.is_none() {
+            |cx| held(cx, pull(cx), |_, _| {}),
+            |applied, this, cx| {
+                if !applied {
                     this.conflict = true;
                     open_review(cx);
                 }

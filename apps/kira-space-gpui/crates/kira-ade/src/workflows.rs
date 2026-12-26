@@ -336,11 +336,12 @@ impl WorkflowsPage {
         self.leave(
             move |this, cx| {
                 let args = ImportPlaybookArgs { path };
-                let call = client::call(bridge::ADE_TASK_SERVICE_IMPORT_PLAYBOOK, (args,), cx);
                 this.action.run(
                     cx,
                     |this: &mut Self| &mut this.action,
-                    move |_| call.wait(),
+                    move |cx| {
+                        client::call(bridge::ADE_TASK_SERVICE_IMPORT_PLAYBOOK, (args,), cx).wait()
+                    },
                     |entry, this, cx| {
                         this.import_open = false;
                         this.take(entry, cx);
@@ -358,11 +359,12 @@ impl WorkflowsPage {
                 let args = NewPlaybookArgs {
                     name: t(cx, space::ADE_WORKFLOWS_PAGE_NEW_LABEL, &[]),
                 };
-                let call = client::call(bridge::ADE_TASK_SERVICE_NEW_PLAYBOOK, (args,), cx);
                 this.action.run(
                     cx,
                     |this: &mut Self| &mut this.action,
-                    move |_| call.wait(),
+                    move |cx| {
+                        client::call(bridge::ADE_TASK_SERVICE_NEW_PLAYBOOK, (args,), cx).wait()
+                    },
                     |entry, this, cx| this.take(entry, cx),
                 );
             },

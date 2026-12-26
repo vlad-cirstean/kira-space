@@ -564,6 +564,7 @@ impl RenderOnce for Panels {
                     .size_full()
                     .child(text("Column"))
                     .child(resize_grip(
+                        gpui::Axis::Horizontal,
                         "gallery-grip",
                         "Resize the column",
                         &grip,

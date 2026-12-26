@@ -630,6 +630,10 @@ impl ReviewView {
             }
             return None;
         }
+        // Only these reach the keys below: a row per commit is not built for any other.
+        if !Roving::takes(&event.keystroke.key) {
+            return None;
+        }
         let rows: Vec<ListRow> = (0..store.len())
             .map(|row| {
                 let sha = store.sha(row);

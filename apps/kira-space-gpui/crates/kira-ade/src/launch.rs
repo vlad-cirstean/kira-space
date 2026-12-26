@@ -470,11 +470,11 @@ impl PlanView {
             hosts,
             ..editor.saved.clone()
         };
-        let call = update_sandbox(editor.task_id.clone(), sandbox, cx);
+        let task_id = editor.task_id.clone();
         self.hosts_save.run(
             cx,
             |this: &mut Self| &mut this.hosts_save,
-            move |_| call,
+            move |cx| update_sandbox(task_id, sandbox, cx),
             |(), this, cx| this.close_hosts(cx),
         );
         cx.notify();

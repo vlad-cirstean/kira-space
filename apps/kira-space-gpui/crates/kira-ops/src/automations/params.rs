@@ -5,8 +5,8 @@ use kira_ui::scale::Space;
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _,
-    Render, SharedString, Subscription, Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
+    ParentElement as _, Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
@@ -15,7 +15,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::forms::{
     Listed, Pick, SelectSize, ToggleItem, field, form_checkbox, form_input, form_select,
-    secret_input, sync_placeholder, toggle_group,
+    secret_input, single_pick, sync_placeholder,
 };
 use kira_ui::mark::mark;
 use kira_wire::scripts::Param;
@@ -253,23 +253,15 @@ impl ParamsForm {
                     .filter(|_| self.disabled)
                     .map(|item| item.value.clone())
                     .collect();
-                let group = toggle_group(
-                    format!("run-param-option-{name}"),
-                    items,
-                    vec![selected.into()],
-                )
-                .disabled_values(off)
-                .on_change(move |chosen: Vec<SharedString>, _, cx| {
-                    // A press on the chosen one keeps it.
-                    let Some(chosen) = chosen.first() else {
-                        return;
-                    };
+                let choose = move |chosen: SharedString, _: &mut Window, cx: &mut App| {
                     let value = (!chosen.is_empty()).then(|| chosen.to_string());
                     pick.update(cx, |this, cx| {
                         this.set_value(&key, value.into_iter().collect(), cx);
                     })
                     .ok();
-                });
+                };
+                let id = format!("run-param-option-{name}");
+                let group = single_pick(id, items, selected, choose).disabled_values(off);
                 mark(input_id, div().child(group))
                     .data("slot", "secondary-tabs")
                     .into_any_element()

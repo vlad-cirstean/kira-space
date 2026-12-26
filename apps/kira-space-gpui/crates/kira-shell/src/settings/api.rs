@@ -6,7 +6,7 @@ use gpui::{
 use kira_i18n::messages::catalog::studio;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -161,19 +161,16 @@ impl ApiPane {
             })
             .collect();
         let draft = self.draft.clone();
-        let toggles = toggle_group(
+        let toggles = single_pick(
             "settings-api-httpVersion",
             items,
-            vec![current.http_version.clone().into()],
+            current.http_version.clone(),
+            move |version, _, cx| {
+                write(&draft, cx, |p| p.http_version = Some(version.to_string()));
+            },
         )
         .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
-        .on_change(move |chosen, _, cx| {
-            // Pressing the pressed one keeps it.
-            if let Some(version) = chosen.first() {
-                write(&draft, cx, |p| p.http_version = Some(version.to_string()));
-            }
-        });
+        .size(ToggleSize::KiraLg);
         let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
             write(&this.draft, cx, |p| p.http_version = Some(d.http_version));
         });

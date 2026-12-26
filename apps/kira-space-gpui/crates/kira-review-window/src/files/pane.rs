@@ -32,7 +32,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
-use kira_ui::forms::{search_field, toggle_group};
+use kira_ui::forms::{search_field, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{PANE_GAP, SplitPane, pane_frame, split_panes};
@@ -545,16 +545,16 @@ impl TaskFiles {
 
     fn mode(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let value = if self.searching { "search" } else { "files" };
-        let picked = cx.listener(|this, value: &Vec<SharedString>, _, cx| {
-            if let Some(value) = value.first() {
-                this.searching = value == "search";
-                cx.notify();
-            }
+        let picked = cx.listener(|this, value: &SharedString, _, cx| {
+            this.searching = value == "search";
+            cx.notify();
         });
-        toggle_group("ade-files-mode", mode_items(cx), vec![value.into()])
+        let pick = move |value: SharedString, window: &mut Window, cx: &mut App| {
+            picked(&value, window, cx);
+        };
+        single_pick("ade-files-mode", mode_items(cx), value, pick)
             .variant(kira_ui::forms::ToggleVariant::Outline)
             .size(kira_ui::forms::ToggleSize::Kira)
-            .on_change(move |value, window, cx| picked(&value, window, cx))
     }
 
     fn notices(&self, cx: &App) -> Vec<AnyElement> {

@@ -23,7 +23,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
     error_alert_around, tool_button,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, single_pick};
 use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
@@ -368,18 +368,21 @@ impl DefinitionView {
         ];
         let pane = {
             let view = view.clone();
-            toggle_group("definition-pane", panes, vec![self.pane.into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .on_change(move |next, window, cx| {
-                    let next = match next.first().map(SharedString::as_ref) {
-                        Some("source") => "source",
-                        Some(_) => "structure",
-                        // A single-select group never empties.
-                        None => return,
+            single_pick(
+                "definition-pane",
+                panes,
+                self.pane,
+                move |next, window, cx| {
+                    let next = if next == "source" {
+                        "source"
+                    } else {
+                        "structure"
                     };
                     view.update(cx, |view, cx| view.set_pane(next, window, cx));
-                })
+                },
+            )
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
         };
         let search_tip = if self.pane == "source" {
             studio::DEFINITION_SEARCH_SOURCE_TOOLTIP

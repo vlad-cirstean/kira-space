@@ -1,5 +1,6 @@
 //! The column header marks and the three drag handles on the column boundaries.
 
+use gpui::Axis;
 use gpui::{
     AnyElement, App, Context, DragMoveEvent, FocusHandle, InteractiveElement as _,
     IntoElement as _, ParentElement as _, Styled as _, div, px,
@@ -143,14 +144,15 @@ impl RepoGraphView {
         let hit = Space::S4.px();
         let view = cx.weak_entity();
         let handle = resize_grip(
+            Axis::Horizontal,
             ("column-resize", column.index()),
             t(app, label, &[]),
             focus,
             column,
             move |key, _, cx| {
                 let width = match key {
-                    GripKey::Left => drawn - sign * GRAPH_KEY_STEP,
-                    GripKey::Right => drawn + sign * GRAPH_KEY_STEP,
+                    GripKey::Back => drawn - sign * GRAPH_KEY_STEP,
+                    GripKey::On => drawn + sign * GRAPH_KEY_STEP,
                     // Past a bound, which `set_column` holds it to.
                     GripKey::Home => 0.0,
                     GripKey::End => f32::MAX,

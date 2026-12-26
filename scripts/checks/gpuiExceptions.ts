@@ -46,11 +46,6 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'gpui-list-key-arms',
-    at: 'kira-shell/src/approvals/kinds.rs#row',
-    why: 'the matrix row grip resizes by key',
-  },
-  {
-    id: 'gpui-list-key-arms',
     at: 'kira-api/src/environments/table.rs#cell_key',
     why: 'matrix keys',
   },
