@@ -29,7 +29,7 @@ use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::{Commands, ModuleChords};
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, run_shortcut};
 use kira_core::persisted::Persisted;
@@ -130,7 +130,7 @@ pub(crate) struct SidePanel {
     store: Entity<Automations>,
     running: Entity<LiveRuns>,
     restore: Entity<RestoreBanner>,
-    chords: Vec<Registration>,
+    chords: ModuleChords,
     search: SearchField<Self>,
     query: String,
     collapsed: Vec<String>,
@@ -182,7 +182,7 @@ impl SidePanel {
             store,
             running,
             restore,
-            chords: Vec::new(),
+            chords: ModuleChords::default(),
             search,
             query: kept,
             collapsed: Persisted::read(COLLAPSED_KEY, cx).unwrap_or_default(),
@@ -203,28 +203,26 @@ impl SidePanel {
 
     /// The new-script chords, while this module is the one shown.
     fn hold_chords(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.win.mode.read(cx).active() != "automations" {
-            self.chords.clear();
-            return;
-        }
-        if !self.chords.is_empty() {
-            return;
-        }
-        for (id, smart) in [
-            (ShortcutId::AppNew, false),
-            (ShortcutId::AppNewAlternate, true),
-        ] {
-            let weak = cx.weak_entity();
-            self.chords.push(Commands::register(
-                window,
-                id,
-                move |window, cx| {
-                    Actions::run(ShowProjectPanel, window.window_handle(), cx);
-                    weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
-                },
-                cx,
-            ));
-        }
+        let shown = self.win.mode.read(cx).active() == "automations";
+        self.chords.hold(shown, || {
+            [
+                (ShortcutId::AppNew, false),
+                (ShortcutId::AppNewAlternate, true),
+            ]
+            .map(|(id, smart)| {
+                let weak = cx.weak_entity();
+                Commands::register(
+                    window,
+                    id,
+                    move |window, cx| {
+                        Actions::run(ShowProjectPanel, window.window_handle(), cx);
+                        weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
+                    },
+                    cx,
+                )
+            })
+            .into()
+        });
     }
 
     fn set_query(&mut self, query: &str, cx: &mut Context<Self>) {

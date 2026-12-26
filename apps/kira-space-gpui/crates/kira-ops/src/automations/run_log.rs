@@ -16,7 +16,6 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_query::hub;
 use kira_ui::controls::{ButtonSize, ButtonVariant};
 use kira_ui::mark::mark;
 use kira_wire::bridge as b;
@@ -41,20 +40,7 @@ fn chunks(chunks: Vec<LogChunk>) -> Vec<TailChunk> {
 
 impl RunLog {
     pub(crate) fn new(run_id: String, cx: &mut Context<Self>) -> Self {
-        let weak = cx.weak_entity();
         let watched = run_id.clone();
-        let push = hub::subscribe(w::SCRIPT_RUN_LOG_APPENDED, cx, move |push, cx| {
-            let Ok(event) = push.payload else { return };
-            if event.run_id != watched {
-                return;
-            }
-            weak.update(cx, |this: &mut Self, cx| {
-                if this.tail.pushed(chunks(event.chunks)) {
-                    cx.notify();
-                }
-            })
-            .ok();
-        });
         let call = client::call(
             b::SCRIPT_RUNS_SERVICE_READ_LOG,
             (ReadLogArgs {
@@ -63,7 +49,9 @@ impl RunLog {
             },),
             cx,
         );
-        LogTail::load(
+        let push = LogTail::follow(
+            w::SCRIPT_RUN_LOG_APPENDED,
+            move |event| (event.run_id == watched).then(|| chunks(event.chunks)),
             async move {
                 let page = call.wait().await.map_err(|error| error_text(&error))?;
                 Ok((chunks(page.chunks), page.truncated))

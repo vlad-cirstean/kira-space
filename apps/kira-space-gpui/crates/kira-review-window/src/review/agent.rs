@@ -17,7 +17,7 @@ use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::log;
-use kira_core::terminals::{START_SIZE, Status, TerminalSession, TerminalStore, hand_over};
+use kira_core::terminals::{START_SIZE, TerminalSession, TerminalStore, hand_over};
 use kira_core::text::t;
 use kira_core::view::agent_start::{
     self, ServiceNames, ServicesGate, ensure_services, open_agent_terminal, when_prepared,
@@ -48,19 +48,6 @@ use super::header;
 use crate::queries;
 
 const SCOPE: &str = "review";
-/// The entry of a terminal that runs an agent in `cwd`.
-fn agent_entry(terminal_id: &str, cwd: &str) -> TerminalSession {
-    TerminalSession {
-        tab_id: terminal_id.to_owned(),
-        code_repo_id: String::new(),
-        cwd: cwd.to_owned(),
-        command: String::new(),
-        status: Status::Running,
-        exit_code: None,
-        error: None,
-        shell: String::new(),
-    }
-}
 
 pub(crate) struct AgentPane {
     window_key: String,
@@ -157,7 +144,7 @@ impl AgentPane {
     }
 
     fn adopt(&mut self, arrival: &ReviewAgentArrival, cx: &mut Context<Self>) {
-        let entry = agent_entry(&arrival.terminal_id, &arrival.cwd);
+        let entry = TerminalSession::running(&arrival.terminal_id, &arrival.cwd);
         let window_key = self.window_key.clone();
         self.claimed.clone_from(&arrival.terminal_id);
         TerminalStore::shared(cx).update(cx, |store, cx| {
@@ -185,11 +172,10 @@ impl AgentPane {
             self.view = None;
             if self.arrived && self.claimed != terminal {
                 self.claimed.clone_from(&terminal);
-                let entry = agent_entry(&terminal, &cwd);
                 let window_key = self.window_key.clone();
                 cx.defer(move |cx| {
                     store.update(cx, |store, cx| {
-                        store.adopt(entry, START_SIZE, "", &window_key, true, cx);
+                        store.claim(&terminal, &cwd, START_SIZE, &window_key, cx);
                     });
                 });
             }

@@ -18,7 +18,6 @@ use kira_i18n::{
 };
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_query::hub;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, ScriptState, action_button, error_alert, script_progress,
 };
@@ -75,27 +74,19 @@ fn tail(chunks: Vec<LogChunk>) -> Vec<TailChunk> {
 
 impl Setup {
     pub(crate) fn new(branch_id: String, facts: SetupFacts, cx: &mut Context<Self>) -> Self {
-        let weak = cx.weak_entity();
         let watched = branch_id.clone();
-        let push = hub::subscribe(ADETASK_LOG, cx, move |push, cx| {
-            let Ok(event) = push.payload else { return };
-            if event.kind != "setup" || event.id != watched {
-                return;
-            }
-            weak.update(cx, |this: &mut Self, cx| {
-                if this.log.pushed(tail(event.chunks)) {
-                    cx.notify();
-                }
-            })
-            .ok();
-        });
         let args = ReadLogArgs {
             kind: "setup".to_string(),
             id: branch_id.clone(),
             after_seq: 0,
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_READ_LOG, (args,), cx);
-        LogTail::load(
+        let push = LogTail::follow(
+            ADETASK_LOG,
+            move |event| {
+                let ours = event.kind == "setup" && event.id == watched;
+                ours.then(|| tail(event.chunks))
+            },
             async move {
                 let page = call.wait().await.map_err(|error| error_text(&error))?;
                 Ok((tail(page.chunks), page.truncated))

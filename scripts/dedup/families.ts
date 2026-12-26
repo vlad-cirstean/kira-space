@@ -748,6 +748,31 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A second strict decoder. `kira-studio`'s tree path keeps a malformed escape as written.
+    id: 'gpui-percent-decode',
+    rs: {
+      body: /[!=]=\s*b'%'|\bb'%'\s*=>/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/percent|kira-studio\/src\/path)\.rs$/,
+    },
+    lib: { rs: /\bdecode_strict\(/ },
+  },
+  {
+    // A module's chord hold, which is taken once while shown and dropped when not.
+    id: 'gpui-module-chords',
+    rs: {
+      body: /\bchords\.is_empty\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/commands\.rs$/,
+    },
+  },
+  {
+    // A terminal taken by a hand-built entry. `TerminalStore::claim` builds it.
+    id: 'gpui-terminal-claim',
+    rs: {
+      body: /\bstore\.adopt\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core|kira-testhost)\//,
+    },
+  },
+  {
     // Hiding or removing a repository by hand: both also close its workspace and update `CodeRepos`.
     id: 'gpui-repo-removal',
     rs: {

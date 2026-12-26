@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use super::reference::spans;
-use super::template::{decode_component, encode_component};
+use kira_core::percent::decode_strict;
+
+use super::template::encode_component;
 
 /// `base`, then the query without `?`, then the fragment without `#`.
 pub fn split(text: &str) -> (&str, &str, &str) {
@@ -22,7 +24,7 @@ pub struct Pair {
 }
 
 pub fn parse_query(query: &str) -> Vec<Pair> {
-    let decode = |s: &str| decode_component(s).unwrap_or_else(|| s.to_owned());
+    let decode = |s: &str| decode_strict(s).unwrap_or_else(|| s.to_owned());
     query
         .split('&')
         .filter(|pair| !pair.is_empty())

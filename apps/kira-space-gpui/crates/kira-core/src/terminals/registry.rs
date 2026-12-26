@@ -40,6 +40,23 @@ pub struct TerminalSession {
     pub shell: String,
 }
 
+impl TerminalSession {
+    /// A terminal that already runs in `cwd`, as the server reports one that another view takes.
+    #[must_use]
+    pub fn running(tab_id: &str, cwd: &str) -> Self {
+        Self {
+            tab_id: tab_id.to_owned(),
+            code_repo_id: String::new(),
+            cwd: cwd.to_owned(),
+            command: String::new(),
+            status: Status::Running,
+            exit_code: None,
+            error: None,
+            shell: String::new(),
+        }
+    }
+}
+
 /// One terminal event with its data already decoded.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Output {

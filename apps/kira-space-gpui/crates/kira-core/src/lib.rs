@@ -24,6 +24,7 @@ pub mod mode;
 pub mod opened;
 pub mod oplog;
 pub mod per_window;
+pub mod percent;
 pub mod persisted;
 pub mod prompts;
 pub mod repos;

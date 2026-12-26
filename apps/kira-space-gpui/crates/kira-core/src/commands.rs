@@ -75,6 +75,21 @@ impl Drop for Registration {
     }
 }
 
+/// The chords of one module, held only while it is the shown one.
+#[derive(Default)]
+pub struct ModuleChords(Vec<Registration>);
+
+impl ModuleChords {
+    /// Registers when the module is shown and holds nothing, releases when it is not.
+    pub fn hold(&mut self, shown: bool, register: impl FnOnce() -> Vec<Registration>) {
+        if !shown {
+            self.0.clear();
+        } else if self.0.is_empty() {
+            self.0 = register();
+        }
+    }
+}
+
 impl Commands {
     /// Sets up the registry and runs a chord's command. Once, at start, after `shortcuts::bind`.
     /// A chord the active window has no handler for goes on to the focused element, so a plain

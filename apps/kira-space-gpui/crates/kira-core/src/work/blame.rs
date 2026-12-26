@@ -4,8 +4,12 @@
 use std::rc::Rc;
 
 use gpui::{App, Entity};
+use kira_i18n::messages::catalog::common;
+use kira_i18n::{Translator, format};
 
+use crate::clock::Clock;
 use crate::per_window::PerWindow;
+use crate::text::t;
 
 /// `blame.line` sentinel for a line in no commit yet.
 pub const UNCOMMITTED_SHA: &str = "0000000000000000000000000000000000000000";
@@ -24,6 +28,17 @@ pub enum BlameLine {
         author_time_seconds: i64,
         summary: String,
     },
+}
+
+/// `<author>, <age>` of a commit.
+pub fn byline(translator: &Translator, author: &str, author_time_seconds: i64, cx: &App) -> String {
+    let now = Clock::now(cx).as_millisecond();
+    let age = format::age_compact(translator, author_time_seconds, now);
+    t(
+        cx,
+        common::COMMA_PAIR_LABEL,
+        &[("first", author.into()), ("second", age.into())],
+    )
 }
 
 /// A commit subject on one line, at most 120 characters, so it never widens the scrollbar.
