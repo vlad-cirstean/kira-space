@@ -47,7 +47,13 @@
       "old": "b57dc24611ef6c677275f1fefd78df3b0612e5c3",
       "new": "582fd46331305a908b15ec586ad51ac8a21b00c7",
       "reason": "masking copy names the null tests (a0be691882); the assertion follows the new words"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "8f2d1a7bdd696bc399fcf1399563d04edeae0fa5",
+      "new": "f1e876d0529ea2b25f60f1045268006f8fcb0cf3",
+      "reason": "@desktop: fails 15 of 15 on the web UI, which P968 removes; web pinning stays covered by the @web dblclick-event test beside it; owner approved"
     }
   ],
-  "desktopAdded": 6
+  "desktopAdded": 7
 }
