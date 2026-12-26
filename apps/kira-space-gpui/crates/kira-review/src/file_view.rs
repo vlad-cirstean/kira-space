@@ -436,7 +436,8 @@ impl FileView {
             label: self.spec.path.clone().into(),
             readonly,
             flush: true,
-            soft_wrap: false,
+            wrap: kira_editor::Wrap::Off,
+            fixed_font: false,
             auto_close: false,
         };
         let editor = Editor::new(options, text, window, cx);

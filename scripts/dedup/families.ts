@@ -283,6 +283,17 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'gpui-appearance',
+    rs: {
+      // A row takes `style::row_height`, data text `DATA_FONT`: a token or a family name is the
+      // value at the default settings.
+      body: /lengths::ROW_HEIGHT\b|\bfont(?:_family)?\(\s*"JetBrains Mono"/,
+      // The owner, and the boxes the web keeps at a fixed height.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-ui\/src\/(?:style|scale|controls\/(?:button|code_block)|forms\/choice|log\/(?:lines|oplog)|picker\/(?:combobox|popover))\.rs|kira-data\/src\/proof\/shot\/|kira-bench\/)|(?:^|\/)apps\/kira-space-gpui\/examples\//,
+    },
+  },
+  {
     id: 'library-switch',
     // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },

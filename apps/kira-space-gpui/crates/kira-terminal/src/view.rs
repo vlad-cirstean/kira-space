@@ -26,10 +26,10 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::{client, error::error_text};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::Mark;
 use kira_ui::overlay::context_menu;
 use kira_ui::overlay::menu::{MenuEntry, Row};
+use kira_ui::style::resolve_font;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -155,21 +155,8 @@ struct Files {
     links: Vec<(Link, Span)>,
 }
 
-/// Stand-ins for CSS `monospace`, which names no font here.
+/// Stand-ins for CSS `monospace`, as the web's terminal gets from the browser.
 const MONOSPACE: [&str; 2] = ["Menlo", "DejaVu Sans Mono"];
-
-/// The face a font stack draws with: its first installed family, else a monospace one, as the
-/// web's terminal does.
-fn family(stack: &str, installed: &[String]) -> SharedString {
-    stack
-        .split(',')
-        .map(|name| name.trim().trim_matches(['\'', '"']))
-        .chain(MONOSPACE)
-        .find(|name| installed.iter().any(|font| font == name))
-        .unwrap_or(DATA_FONT)
-        .to_owned()
-        .into()
-}
 
 #[derive(Clone)]
 struct Metrics {
@@ -290,7 +277,7 @@ impl TerminalView {
         }
         // From the font's own metrics: a shaped probe would draw text no mark records.
         let text = window.text_system();
-        let family = family(&stack, &text.all_font_names());
+        let family = resolve_font(&stack, &MONOSPACE, &text.all_font_names());
         let face = text.resolve_font(&font(family.clone()));
         let width = text
             .advance(face, font_size, 'M')

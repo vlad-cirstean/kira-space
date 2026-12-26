@@ -136,7 +136,7 @@ pub(super) fn response() {
             let options = EditorOptions {
                 label: "bench".into(),
                 readonly: true,
-                soft_wrap: true,
+                wrap: kira_editor::Wrap::On,
                 ..EditorOptions::default()
             };
             let editor = Editor::new(options, "", window, cx);

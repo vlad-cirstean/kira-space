@@ -76,17 +76,17 @@ const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
 
 /// Monaco's gutter: the numbers end five characters from the edge and the text starts
 /// `GUTTER_GAP` after them. The library adds its own inset before the column.
-fn gutter(window: &Window, cx: &App) -> GutterStyle {
+fn gutter(face: SharedString, window: &Window, cx: &App) -> GutterStyle {
     const INSET: Pixels = px(lengths::S_3);
     GutterStyle::default()
         .with_gap(GUTTER_GAP)
-        .with_min_number_width(digit_width(window, cx) * scale::GUTTER_DIGITS - INSET)
+        .with_min_number_width(digit_width(face, window, cx) * scale::GUTTER_DIGITS - INSET)
 }
 
 /// The width of one digit of the code face.
-pub(crate) fn digit_width(window: &Window, cx: &App) -> Pixels {
+pub(crate) fn digit_width(face: SharedString, window: &Window, cx: &App) -> Pixels {
     let text = window.text_system();
-    let font = gpui::font(DATA_FONT);
+    let font = gpui::font(face);
     text.layout_width(text.resolve_font(&font), cx.theme().mono_font_size, '0')
 }
 
@@ -182,6 +182,37 @@ pub(crate) fn init(cx: &mut App) {
     ]);
 }
 
+impl EditorOptions {
+    /// What the web's `CodeTextEditor` draws: it always wraps, and passes no font family.
+    pub fn code_text() -> Self {
+        Self {
+            wrap: Wrap::On,
+            fixed_font: true,
+            ..Self::default()
+        }
+    }
+}
+
+/// How an editor breaks long lines.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Wrap {
+    /// By the Appearance word wrap, as the web's `MonacoHost`.
+    #[default]
+    Setting,
+    On,
+    Off,
+}
+
+impl Wrap {
+    fn on(self) -> bool {
+        match self {
+            Self::Setting => kira_ui::style::word_wrap(),
+            Self::On => true,
+            Self::Off => false,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EditorOptions {
     pub language: EditorLanguage,
@@ -190,7 +221,10 @@ pub struct EditorOptions {
     pub readonly: bool,
     /// Blends into its surface: no border or background of its own.
     pub flush: bool,
-    pub soft_wrap: bool,
+    pub wrap: Wrap,
+    /// Draws in Monaco's own face, whatever the data font: the web's editors that pass no
+    /// family.
+    pub fixed_font: bool,
     /// Types the closing bracket or quote with the opening one.
     pub auto_close: bool,
 }
@@ -257,6 +291,8 @@ fn factory(language: EditorLanguage) -> InputHighlighterFactory {
 pub struct Editor {
     state: Entity<EditorState>,
     options: EditorOptions,
+    /// Whether long lines break now.
+    wrapped: bool,
     /// The text of the last `set_text`, whose change event is not the user's.
     synced: Option<SharedString>,
     /// The document as of its last change, for the mark.
@@ -291,7 +327,7 @@ find_host!(
 );
 
 impl Editor {
-    /// An empty editable editor of a form, named `label`.
+    /// An empty editable code editor of a form, named `label`.
     pub fn empty(
         language: EditorLanguage,
         label: SharedString,
@@ -301,7 +337,7 @@ impl Editor {
         let options = EditorOptions {
             language,
             label,
-            ..EditorOptions::default()
+            ..EditorOptions::code_text()
         };
         Self::new(options, String::new(), window, cx)
     }
@@ -313,7 +349,7 @@ impl Editor {
         cx: &mut App,
     ) -> Entity<Self> {
         init(cx);
-        let (language, wrap, text) = (options.language, options.soft_wrap, text.into());
+        let (language, wrap, text) = (options.language, options.wrap.on(), text.into());
         let auto_close = options.auto_close;
         let shown = text.clone();
         let state = cx.new(|cx| {
@@ -342,6 +378,7 @@ impl Editor {
             Self {
                 state,
                 options,
+                wrapped: wrap,
                 synced: None,
                 text: shown,
                 cursor: 0,
@@ -361,6 +398,14 @@ impl Editor {
                 _subscriptions: [changes, moves],
             }
         })
+    }
+
+    /// The family it draws in.
+    fn face(&self) -> SharedString {
+        match self.options.fixed_font {
+            true => kira_ui::style::code_font(),
+            false => DATA_FONT.into(),
+        }
     }
 
     fn on_input(&mut self, state: Entity<EditorState>, event: &InputEvent, cx: &mut Context<Self>) {
@@ -532,6 +577,7 @@ impl Editor {
 
     /// Paints the blame after the text is laid out, so it follows the caret and the scroll.
     fn blame_layer(&self, blame: SharedString) -> impl IntoElement {
+        let face = self.face();
         let state = self.state.clone();
         canvas(
             |_, _, _| {},
@@ -550,7 +596,7 @@ impl Editor {
                 let size = cx.theme().mono_font_size;
                 let run = TextRun {
                     len: blame.len(),
-                    font: gpui::font(DATA_FONT).italic(),
+                    font: gpui::font(face.clone()).italic(),
                     color: colours::FG.hsla(),
                     background_color: None,
                     underline: None,
@@ -577,6 +623,7 @@ impl Editor {
     /// itself and records none. Each carries the colours the highlighter gives that line alone,
     /// which is what a spec can read of them. A release build draws none.
     fn line_probe(&self) -> impl IntoElement {
+        let face = self.face();
         let state = self.state.clone();
         let (matches, current) = (self.walk.matches.clone(), self.walk.current);
         let problems = self.problems.clone();
@@ -585,7 +632,7 @@ impl Editor {
         let probed = self.probed.clone();
         canvas(
             move |area: Bounds<Pixels>, window, cx| {
-                let font: SharedString = DATA_FONT.into();
+                let font = face.clone();
                 let size = cx.theme().mono_font_size;
                 let text = state.read(cx).text().clone();
                 let mut shown = Vec::new();
@@ -1003,16 +1050,23 @@ impl Editor {
 
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let wrap = self.options.wrap.on();
+        if wrap != self.wrapped {
+            self.wrapped = wrap;
+            self.state
+                .update(cx, |state, cx| state.set_soft_wrap(wrap, window, cx));
+        }
         let input = gpui_component::input::Editor::new(&self.state)
             .readonly(self.options.readonly)
             .active_line(self.file_viewer)
             .gutter_style(match self.line_numbers {
-                true => gutter(window, cx),
+                true => gutter(self.face(), window, cx),
                 false => GutterStyle::default().with_gap(px(0.)),
             })
             .h(gpui::relative(1.))
             .appearance(!self.options.flush)
-            .bordered(!self.options.flush);
+            .bordered(!self.options.flush)
+            .font_family(self.face());
         // A fitted editor has no numbers and a frame of its own: the smallest size pads least.
         let input = match self.line_numbers {
             true => input,

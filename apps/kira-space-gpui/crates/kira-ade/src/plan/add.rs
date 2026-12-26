@@ -145,7 +145,7 @@ impl PlanView {
         let options = EditorOptions {
             language: EditorLanguage::Markdown,
             label: t(cx, space::COMMON_NOTES_LABEL, &[]).into(),
-            soft_wrap: true,
+            wrap: kira_editor::Wrap::On,
             ..EditorOptions::default()
         };
         let notes = Editor::new(options, &draft.notes, window, cx);

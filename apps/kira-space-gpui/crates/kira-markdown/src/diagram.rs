@@ -130,7 +130,8 @@ fn failed(
         label: t(cx, studio::PROOF_DIAGRAM_SOURCE_LABEL, &[]).into(),
         readonly: true,
         flush: true,
-        soft_wrap: true,
+        wrap: kira_editor::Wrap::On,
+        fixed_font: false,
         auto_close: false,
     };
     State::Failed {

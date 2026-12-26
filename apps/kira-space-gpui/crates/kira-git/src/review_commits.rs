@@ -246,7 +246,7 @@ impl ReviewView {
                         files.embed(&filter, mode, cx);
                     });
                     let rows = files.read(cx).row_count().clamp(1, CAP);
-                    rows as f32 * lengths::ROW_HEIGHT + lengths::S_2
+                    rows as f32 * f32::from(kira_ui::style::row_height()) + lengths::S_2
                 }
                 None => REVIEW_NOTE_H,
             };
