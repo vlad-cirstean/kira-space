@@ -1,45 +1,17 @@
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, settle, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { openVariableHistory, openVariablesTab } from './support/apiRows';
-import { connectionRow } from './support/tree';
+import { openConnectionTab } from './support/connectionForm';
+import { ordersTree } from './support/ordersTree';
 
-// An answer that lands after its view moved on shows nothing, and two secrets ask one after another.
+// An answer that lands after its view moved on shows nothing, and two secrets ask one after
+// another.
 
 const NOW = '2026-01-01T00:00:00.000Z';
-
-const TREE = {
-  collections: [
-    {
-      id: 'col-1',
-      name: 'Orders API',
-      file: 'orders-api.yaml',
-      sortOrder: 0,
-      createdAt: NOW,
-      updatedAt: NOW,
-      environment: '',
-    },
-  ],
-  items: [
-    {
-      id: 'item-1',
-      collectionId: 'col-1',
-      parentId: null,
-      kind: 'request',
-      name: 'Health check',
-      sortOrder: 0,
-      method: 'GET',
-      url: 'https://api.example.com/healthz',
-      createdAt: NOW,
-      updatedAt: NOW,
-      protocol: 'http',
-    },
-  ],
-};
+const TREE = ordersTree('orders-api.yaml');
 
 const variable = (name: string, isSecret: boolean, sortOrder: number) => ({
   id: `var-${name}`,
@@ -135,7 +107,7 @@ test('Copy as curl asks for its secrets one after another', async ({ relaunch })
   await page
     .locator('[data-testid="collection-row"][data-id="col-1"] [data-testid="tree-twisty"]')
     .click();
-  await page.locator('[data-testid="collection-row"][data-id="item-1"]').dblclick();
+  await page.locator('[data-testid="collection-row"][data-id="item-health"]').dblclick();
   await page.click('[data-testid="http-copy-as-curl"]');
   await page.click('[data-testid="copy-as-curl-reveal"]');
 
@@ -151,41 +123,15 @@ test('Copy as curl asks for its secrets one after another', async ({ relaunch })
   await expect(command).toHaveValue(/first-word\/second-word/);
 });
 
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-
 test('a password reveal answered after its field went shows nothing', async ({ relaunch }) => {
-  const id = list()[0]?.id ?? '';
-  const form = contract<object>('connection-form', 'form#read');
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: list() },
-      {
-        channel: IPC.connectionConfigView,
-        response: contract<ConnectionConfigView>(
-          'connection-files',
-          'ConnectionConfigService.View',
-        ),
-      },
-      {
-        channel: IPC.connectionConfigFile,
-        response: {
-          ...contract<ConnectionFileDetail>('connection-form', 'file#read'),
-          file: 'local.yaml',
-          id,
-        },
-      },
-      { channel: IPC.connectionConfigForm, response: form },
-      {
-        channel: IPC.connectionsReveal,
-        args: { id, confirmed: false },
-        response: { password: 'late-pass-word', uri: null, error: null, outcome: 'revealed' },
-        hold: true,
-      },
-    ],
-  });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator('[data-testid="connection-name"]')).toHaveValue('Pg');
+  const file = contract<{ text: string; value: unknown }>('connection-form', 'form#read');
+  const { page, control } = await openConnectionTab(relaunch, file, 'general', [
+    {
+      channel: IPC.connectionsReveal,
+      response: { password: 'late-pass-word', uri: null, error: null, outcome: 'revealed' },
+      hold: true,
+    },
+  ]);
   const input = page.locator('[data-testid="connection-password"]');
 
   await page.click('[data-testid="connection-password-reveal"]');
