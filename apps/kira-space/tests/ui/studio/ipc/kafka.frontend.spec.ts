@@ -1,0 +1,138 @@
+import { controlSnapshots, portSnapshots } from '../../../ipc/kafka/kafka.fixture';
+import type { ControlSnapshot } from '../../../ipc/support/types';
+import { expect, part, studioTest as test } from '../../fixtures';
+import { assertTooltipShows } from '../support/tooltip';
+import { connectionRow, expandRow, findRow, openRowMenu } from '../support/tree';
+
+interface TreeNodeLike {
+  name: string;
+  path: string;
+  kind: string;
+}
+
+function nodePathByName(name: string, kind?: string): string {
+  for (const snap of controlSnapshots as ControlSnapshot[]) {
+    if (snap.channel !== 'kira:tree:children') continue;
+    const nodes = (snap.response as { nodes?: TreeNodeLike[] } | undefined)?.nodes ?? [];
+    const node = nodes.find((n) => n.name === name && (!kind || n.kind === kind));
+    if (node) return node.path;
+  }
+  throw new Error(`no captured tree node named ${name} in kafka.fixture.ts`);
+}
+
+const ORDERS_TOPIC_PATH = nodePathByName('orders', 'topic');
+const EMPTY_TOPIC_PATH = nodePathByName('empty-topic', 'topic');
+const CONSUMER_GROUP_PATH = nodePathByName('kira-test-group', 'consumerGroup');
+
+test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offsetWindow), definitions', async ({
+  relaunch,
+  consoleErrors,
+}) => {
+  const { window: page } = await relaunch({ control: controlSnapshots, stream: portSnapshots });
+
+  const connRow = connectionRow(page);
+  await expect(connRow).toBeVisible();
+  await openRowMenu(page, '');
+  await page.click('[data-testid="menu-item-connect"]');
+  const statusDot = connRow.locator(part('status-dot'));
+  await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
+  await assertTooltipShows(page, statusDot, 'Kafka');
+
+  await expandRow(page, '');
+  const ordersTopicRow = await findRow(page, ORDERS_TOPIC_PATH);
+  await expect(ordersTopicRow).toHaveAttribute('data-kind', 'topic');
+  const emptyTopicRow = await findRow(page, EMPTY_TOPIC_PATH);
+  await expect(emptyTopicRow).toHaveAttribute('data-kind', 'topic');
+  const groupsFolder = await findRow(page, '#consumerGroup');
+  await expect(groupsFolder).toBeVisible();
+  await expect(groupsFolder).toContainText('Consumer groups');
+  await groupsFolder.locator('[data-testid="tree-twisty"]').click();
+  const groupRow = await findRow(page, CONSUMER_GROUP_PATH);
+  await expect(groupRow).toHaveAttribute('data-kind', 'consumerGroup');
+
+  await expect(ordersTopicRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
+
+  await ordersTopicRow.dblclick();
+  const view = page.locator(`[data-testid="stream-view"][data-path="${ORDERS_TOPIC_PATH}"]`);
+  await expect(view).toBeVisible();
+  // ViewHead renders the "<connection> / " prefix inside the title element.
+  await expect(view.locator('[data-testid="stream-target"]')).toHaveText(/ \/ orders$/);
+  await expect(view.locator('[data-testid="stream-poll"]')).toHaveCount(0);
+  await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(7, { timeout: 15_000 });
+  await expect(view.locator('[data-testid="stream-next"]')).toBeDisabled();
+
+  // kafkaCaps has no maxPageSize — all four page-size choices stay present.
+  await expect(view.locator('[data-testid="stream-page-size-10"]')).toBeVisible();
+  await expect(view.locator('[data-testid="stream-page-size-100"]')).toBeVisible();
+  await expect(view.locator('[data-testid="stream-page-size-1000"]')).toBeVisible();
+  await expect(view.locator('[data-testid="stream-page-size-10000"]')).toBeVisible();
+
+  const firstRow = view.locator('[data-testid="stream-row"]').first();
+  await expect(firstRow.locator('[data-testid="stream-key"]')).toHaveText(/^\s*key-\d\s*$/);
+  await expect(firstRow.locator('[data-testid="stream-headers"]')).toContainText('seed');
+  await expect(firstRow.locator('[data-testid="stream-body"]')).toContainText('seq');
+
+  const tombstoneRow = view.locator('[data-testid="stream-row"]').last();
+  await expect(tombstoneRow.locator('[data-testid="stream-key"]')).toHaveText('key-6');
+  await expect(tombstoneRow.locator('[data-testid="stream-body"]')).toHaveAttribute(
+    'aria-label',
+    'Null (tombstone)',
+  );
+
+  await firstRow.locator('[data-testid="stream-body"]').click();
+  const cellPanel = page.locator('[data-testid="cell-editor-panel"]');
+  await expect(cellPanel).toHaveAttribute('data-read-only', 'true');
+  await expect(cellPanel.locator('[data-testid="cell-editor-generate"]')).toHaveCount(0);
+
+  await view.locator('[data-testid="stream-filter-partition"]').click();
+  const partitionMenu = page.locator('[data-testid="stream-partition-menu"]');
+  await expect(partitionMenu).toBeVisible();
+  await expect(
+    partitionMenu.locator('[data-testid^="stream-filter-partition-option-"]'),
+  ).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  await firstRow.click({ button: 'right' });
+  const menu = page.locator('[data-testid="context-menu"]');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[data-testid="menu-item-copy-key"]')).toBeVisible();
+  await expect(menu.locator('[data-testid="menu-item-copy-body"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await emptyTopicRow.dblclick();
+  const emptyView = page.locator(`[data-testid="stream-view"][data-path="${EMPTY_TOPIC_PATH}"]`);
+  await expect(emptyView).toBeVisible();
+  await expect(emptyView.locator('[data-testid="stream-row"]')).toHaveCount(0, { timeout: 15_000 });
+  await expect(emptyView.locator('[data-testid="stream-list"]')).toContainText('No messages');
+
+  await openRowMenu(page, CONSUMER_GROUP_PATH);
+  await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await openRowMenu(page, ORDERS_TOPIC_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  const topicDef = page.locator('[data-testid="definition-view"]');
+  await expect(topicDef).toBeVisible();
+  const partitionsSection = topicDef.locator(
+    '[data-testid="definition-properties"][data-title="Partitions"]',
+  );
+  await expect(partitionsSection).toBeVisible({ timeout: 10_000 });
+  await expect(partitionsSection.locator('[data-testid="definition-row"]')).toHaveCount(2);
+  const configSection = topicDef.locator(
+    '[data-testid="definition-properties"][data-title="Configuration"]',
+  );
+  await expect(configSection).toBeVisible();
+  await expect(configSection.locator('[data-testid="definition-row"]')).toHaveCount(33);
+
+  await openRowMenu(page, CONSUMER_GROUP_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  const groupDef = page.locator('[data-testid="definition-view"]');
+  await expect(groupDef).toBeVisible();
+  const offsetsSection = groupDef.locator(
+    '[data-testid="definition-properties"][data-title="Committed offsets"]',
+  );
+  await expect(offsetsSection).toBeVisible({ timeout: 10_000 });
+  await expect(offsetsSection.locator('[data-testid="definition-row"]')).toHaveCount(2);
+
+  expect(consoleErrors).toEqual([]);
+});
