@@ -5,6 +5,11 @@ line taken from a note and not re-checked. Paths under `kira-*` are in `apps/kir
 
 ## A. Needs owner
 
+Owner, 2026-12-26: "I don t care about these things. Only big behaviour changes like dropping an feature or whatever.
+Otherwise decide youreself". So: tests that cannot be ported, limits, small parity choices and leftovers are decided
+without asking, with the decision and its reason recorded where the item lives. Ask only for a dropped feature or
+another big behaviour change.
+
 Owner, 2026-12-26: "You have permission to commit the exceptions And when it s the time to remove the old app. And i ll
 handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
 wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
