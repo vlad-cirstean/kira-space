@@ -252,6 +252,9 @@ State: fixed. `remove_button` in `kira-ui` controls; `list_section` in `ops/repo
 Owner: a default `reload` in `ade/draft_editor.rs` `DraftPane` over one `reread` future, and
 `save_call`. Size: about 50 lines. Guard: none, two sites.
 
+State: fixed. `DraftPane::reload` is the one body over each pane's `reread`; both writes go through
+`save_call`.
+
 ### 16. Body language from a content type
 
 `api/curl.rs:589` and `api/raw_text.rs:122`, both `code_language`: two tables of one map. They differ on

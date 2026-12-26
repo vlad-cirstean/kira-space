@@ -10,13 +10,13 @@ use kira_ui::forms::section_heading;
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use std::future::Future;
+use serde::de::DeserializeOwned;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div,
+    Subscription, Task, Window, div,
 };
 use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
@@ -27,8 +27,8 @@ use kira_editor::{EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::CallError;
 use kira_query::client::{self, Keep};
+use kira_query::client::{Call, CallError};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -240,35 +240,23 @@ impl FilePane {
         self.doc.draft.can_save() && self.view(cx).is_some_and(|v| !self.over(&v))
     }
 
-    fn write<T: 'static, F>(
+    fn write<T: DeserializeOwned + 'static>(
         &mut self,
         cx: &mut Context<Self>,
-        send: impl FnOnce(String, &mut App) -> F,
+        send: impl FnOnce(String, String, &mut App) -> Call<T> + 'static,
         hash: fn(&T) -> String,
-        store: impl FnOnce(T, &mut App) + 'static,
-    ) where
-        F: Future<Output = Result<T, CallError>> + 'static,
-    {
-        let written: Rc<std::cell::RefCell<Option<T>>> = Default::default();
-        let kept = written.clone();
-        // The base hash is the draft's own, handed to the call when it is made.
-        let base = self.doc.draft.base_hash().to_owned();
-        let call = send(base, cx);
-        self.doc.draft.save(
+        store: fn(T, &mut App),
+    ) {
+        self.doc.draft.save_call(
             cx,
-            |this| &mut this.doc.draft,
-            move |_, _| async move {
-                call.await.map(|view| {
-                    let next = hash(&view);
-                    *kept.borrow_mut() = Some(view);
-                    next
-                })
+            |this: &mut Self| &mut this.doc.draft,
+            send,
+            move |view, cx| {
+                let next = hash(&view);
+                store(view, cx);
+                next
             },
-            move |_, cx| {
-                if let Some(view) = written.borrow_mut().take() {
-                    store(view, cx);
-                }
-            },
+            |_, _| {},
         );
     }
 
@@ -527,11 +515,10 @@ impl DraftPane for FilePane {
         match &self.file {
             File::Context(_) => {
                 let method = bridge::AGENT_CONTEXT_SERVICE_SAVE;
-                let text = self.doc.draft.draft().clone();
                 self.write(
                     cx,
-                    move |base_hash, cx| {
-                        client::call(method, (agentctx::SaveArgs { text, base_hash },), cx).wait()
+                    move |text, base_hash, cx| {
+                        client::call(method, (agentctx::SaveArgs { text, base_hash },), cx)
                     },
                     |v| v.hash.clone(),
                     put_context,
@@ -539,11 +526,10 @@ impl DraftPane for FilePane {
             }
             File::Settings { .. } => {
                 let method = bridge::AGENT_SETTINGS_SERVICE_SAVE;
-                let text = self.doc.draft.draft().clone();
                 self.write(
                     cx,
-                    move |base_hash, cx| {
-                        client::call(method, (agentcfg::SaveArgs { text, base_hash },), cx).wait()
+                    move |text, base_hash, cx| {
+                        client::call(method, (agentcfg::SaveArgs { text, base_hash },), cx)
                     },
                     |v| v.hash.clone(),
                     put_settings,
@@ -562,30 +548,15 @@ impl DraftPane for FilePane {
         cx.notify();
     }
 
-    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
-        let call = match &self.file {
+    const RELOAD: &'static str = "agent file reload";
+
+    fn reread(&mut self, cx: &mut Context<Self>) -> Task<Result<Source<String>, CallError>> {
+        match &self.file {
             File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
             File::Settings { .. } => {
                 reread!(bridge::AGENT_SETTINGS_SERVICE_GET, put_settings, cx)
             }
-        };
-        cx.spawn(async move |this, cx| {
-            let result = call.await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(source) if keep => {
-                        this.doc.draft.clear_error();
-                        this.doc.draft.overwrite(&source);
-                        this.save(cx);
-                    }
-                    Ok(source) => this.doc.draft.reset_to(Some(&source)),
-                    Err(error) => kira_core::log::warn("ade", "agent file reload", Some(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        }
     }
 }
 
