@@ -9,8 +9,8 @@ use gpui_component::input::InputState;
 use crate::controls::{
     TINT, Tone, clipped, clipped_tip, close_button, copy_button, cut, data_of, data_text,
     field_help, focus_for, glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted,
-    muted_sm, note, reset_button, show_more, sized, text_with_data, tint, toned, toned_icon,
-    tool_button,
+    muted_sm, note, reset_button, show_more, sized, spinner_line, text_with_data, tint, toned,
+    toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -137,6 +137,7 @@ fn quiet_text() -> impl IntoElement {
             "gallery-clipped-tip",
             clipped_tip("gallery-clipped-tip-text", "A line cut where its box ends"),
         ))
+        .child(mark("gallery-spinner-line", spinner_line("Starting")))
         .child(mark(
             "gallery-hint-of",
             hint_of(text_with_data("A hint", "hint")),

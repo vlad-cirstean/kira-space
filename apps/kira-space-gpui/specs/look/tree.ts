@@ -158,7 +158,7 @@ interface Into {
 /** What `mark` and its descendants add to their parent. A mark out of sight, or one only one side
  * names, adds its content and no node of its own. */
 function collect(mark: MarkNode, under: string, origin: Rect, into: Into): void {
-  if ((mark.opacity ?? 1) <= 0.01 || mark.clear) return;
+  if ((mark.opacity ?? 1) <= 0.01 || mark.clear || mark.hidden) return;
   const below = veiled(under, mark.veil);
   const own = mark.background ? blend(mark.background, below) : null;
   const behind = own ?? below;
