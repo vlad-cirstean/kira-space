@@ -91,7 +91,9 @@ test('a refused Restart shows its error on the panel', async ({ relaunch }) => {
   );
 });
 
-test('the tab menu lists Restart, Close and Copy session ID in order', async ({ relaunch }) => {
+test('the tab menu lists Restart, Close and Copy session ID in order', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });

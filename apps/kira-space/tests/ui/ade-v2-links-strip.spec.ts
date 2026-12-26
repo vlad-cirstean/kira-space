@@ -188,7 +188,9 @@ test('contract: opening a pasted link sends the URL the backend opens', async ({
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual(args);
 });
 
-test('Enter opens in the browser; Space opens the card, Esc closes it', async ({ relaunch }) => {
+test('Enter opens in the browser; Space opens the card, Esc closes it', {
+  tag: '@desktop',
+}, async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
   const runbook = listed().find((a) => a.title === 'Runbook');
