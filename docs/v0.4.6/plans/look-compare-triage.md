@@ -88,3 +88,20 @@ callers pass marked `text(…)`. Gallery-only bug. Fixed.
 
 The widget spec `controls.spec.ts` also failed on GPUI (4 spinners, wants 3) since 9fc6dca209: a `spinner_line`
 sample on the controls page had no web twin. Moved to the panels page. All 100 widget specs pass.
+
+## By-eye pass
+
+Rule: a clear difference, about 4px or more, gets fixed; the rest is accepted. List, fixes and accepted classes:
+`look-compare-fixes.md`.
+
+| | states | unaccepted | accepted | dead rows |
+|---|---|---|---|---|
+| before (4610b96673) | 195 | 14,110 | 1,483 | 1 |
+| after | 195 | 13,911 | 1,490 | 0 |
+
+- Accepted classes are judged on the pictures and written in `look-compare-fixes.md`. They have no
+  `accepted.ts` rows, so the count stays high.
+- Of 13,911: gallery 1,880 (fixture difference), `colour-band--*` 844 (repeats), node on one side 2,847,
+  geometry 5,385.
+- The count barely moves: most fixes are a few boxes, and the walker and wrapper artefacts above dominate it.
+- The dead row (`automations-panel--run-dialog` root height) is deleted.

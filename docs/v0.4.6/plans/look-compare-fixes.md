@@ -15,7 +15,7 @@ accepted. Input: `specs/look/compare.ts --pictures` at 4610b96673, web over GPUI
 | 5 | ADE history column | rows lack the 12px indent |
 | 6 | ADE archived task | badge to title gap 9px short |
 | 7 | ADE agent settings | editor far shorter; environment rows 8px looser |
-| 8 | ADE repos page | fact label column 29px wide, rows 1.5px tall, header band 12px long |
+| 8 | ADE repos page | fact label column 29px wide, rows 1.5px tall |
 | 9 | ADE review, orchestrator idle | text to Start gap 6px short |
 | 10 | data view toolbars | row count text brighter and larger than the web's |
 | 11 | data grid, staged rows | pending count and apply buttons sit left, web right-aligns them |
@@ -42,7 +42,7 @@ accepted. Input: `specs/look/compare.ts --pictures` at 4610b96673, web over GPUI
 - Data grid headers show `product_id` whole; the web cuts it.
 - Terminal cursor: the web terminal is a canvas.
 - Scroll positions the drivers set differently: plan list, exec rules, sessions menu, docker section strip.
-- Web scrollbars take 12px of a scrolling list; GPUI's overlay it.
+- Web scrollbars take 12px of a scrolling list; GPUI's overlay it. The repos page header band reads 12px longer for this.
 - Text wraps at another word by a few pixels (measure differs).
 - Focus highlight on a disclosure row in two dialogs.
 - Proof, operations, approvals, automations, browse, console, docker lists, git graph and dialogs, settings panes not
@@ -52,3 +52,13 @@ accepted. Input: `specs/look/compare.ts --pictures` at 4610b96673, web over GPUI
 
 Data masking review and table list UI, both being dropped. Gallery states: fixture difference
 (`look-compare-triage.md`).
+
+## Result
+
+All 24 rows fixed. Parts of rows 5, 7, 8, 12, 14, 18, 20 and 23 that stay under 4px are accepted.
+
+Seen by eye, left:
+
+- ADE task Activity tab: the add button sits 8px left of the web's.
+- Create worktree dialog: the gap under "Start from" is 5px more than the web's.
+- Settings prompts: the editor is a little narrower, so one sentence wraps one word earlier.
