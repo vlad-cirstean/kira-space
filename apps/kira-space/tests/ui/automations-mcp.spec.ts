@@ -16,7 +16,6 @@ import {
   type RelaunchOptions,
   scroll,
   settle,
-  style,
 } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
