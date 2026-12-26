@@ -227,3 +227,12 @@ export async function cssColour(page: UiPage, name: string): Promise<string> {
   });
   return colour;
 }
+
+/** Device pixels per CSS pixel; the headless GPUI window has a scale factor of 2. */
+export async function pixelRatio(page: UiPage): Promise<number> {
+  let ratio = 2;
+  await onWeb(page, async () => {
+    ratio = await webEval(page, () => window.devicePixelRatio);
+  });
+  return ratio;
+}

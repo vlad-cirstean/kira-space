@@ -150,6 +150,8 @@ pub(crate) struct RepoGraphView {
     reveal_failures: u64,
     /// The app's first answer failed.
     boot_failure: Option<String>,
+    /// The No repository panel asked for this open, so a failure stays on it.
+    pub(crate) picked_folder: bool,
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
@@ -455,6 +457,7 @@ impl RepoGraphView {
                 reveal_failure: None,
                 reveal_failures: 0,
                 boot_failure: None,
+                picked_folder: false,
                 reveal: None,
                 search_box,
                 find_key: None,
@@ -1760,6 +1763,11 @@ impl Render for RepoGraphView {
             ),
             Opening::Failed(error) => ("connected", None, Some(error_text(error))),
         };
+        let pick_error = boot_error.clone().filter(|_| self.picked_folder);
+        let boot_error = boot_error.filter(|_| !self.picked_folder);
+        if matches!(session.opening(), Opening::Answered(_)) {
+            self.picked_folder = false;
+        }
         let unborn = session
             .refs
             .read(cx)
@@ -1803,6 +1811,8 @@ impl Render for RepoGraphView {
             );
         } else if let Some(status) = &self.unusable {
             root = root.child(self.unusable_panel(status, cx));
+        } else if let Some(error) = &pick_error {
+            root = root.child(self.no_repository(Some(error), cx));
         } else if let Some(opened) = blocked {
             root = root.child(self.blocked_panel(&opened, cx));
         } else if ready {
