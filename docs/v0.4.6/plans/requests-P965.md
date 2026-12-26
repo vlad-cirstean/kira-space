@@ -215,7 +215,7 @@ used to hide. `own/kira-shell` is back within its baseline. Done.
 
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Engine tile fixed (`e78c5abcd6`). Open:
-  the tab is inside the shared widget, nothing visible.
+  Fixed: the tab is built on `chip`.
 - `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
@@ -736,11 +736,10 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
 ## P965 Part 2: kira-shell, kira-app
 
 - `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open: a test id only, nothing visible.
-- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
-  only split the held-key latch. One hit stays. Open: accepted, no behaviour difference.
-- `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
-  The operations row stays (`gpui-hand-row`). Open: internal duplication, nothing visible; a new shared
-  block is too large for this sweep.
+- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there. Fixed: the
+  family reads `chorded(div()`.
+- `kira-ui`: no table row block for `pressable`, row menu and row tint. Fixed: the operations row is a `list_row`
+  with `overlay` for its hover buttons.
 
 ## API and shell dialog look check
 
