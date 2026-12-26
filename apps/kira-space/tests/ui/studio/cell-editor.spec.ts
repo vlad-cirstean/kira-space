@@ -554,6 +554,28 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(diffToggle).toBeDisabled();
   expect(await editorText(page)).toBe(originalSample);
 
+  // A long line wraps in the diff, and both sides stay aligned below it.
+  await page.locator(`[data-testid="cell-editor-panel"] ${part('editor-lines')}`).click();
+  await page.keyboard.press(SELECT_ALL);
+  await page.keyboard.type(`"${'wrapped '.repeat(40)}"`);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('after');
+  await page.locator('[data-testid="cell-editor-format"]').focus();
+  await diffToggle.click();
+  const numberTop = async (side: string, line: string): Promise<number> => {
+    const number = diffPane
+      .locator(`${part(`diff-${side}`)} ${part('editor-line-numbers')}`)
+      .getByText(line, { exact: true });
+    return (await number.boundingBox())?.y ?? 0;
+  };
+  await expect(diffPane.locator(part('diff-modified'))).toBeVisible();
+  await expect
+    .poll(async () => (await numberTop('modified', '2')) - (await numberTop('modified', '1')))
+    .toBeGreaterThan(30);
+  await diffToggle.click();
+  await page.click('[data-testid="toolbar-discard-changes"]');
+  await expect(diffToggle).toBeDisabled();
+
   // Collapse connection 1's root first: its rows share connection 2's `data-path`, which
   // findRow()/expandRow() match on.
   const firstConnRow = connectionRow(page);
