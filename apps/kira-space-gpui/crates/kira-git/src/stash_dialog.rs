@@ -118,7 +118,7 @@ impl Render for StashDialog {
         let button = ("stash-confirm", label, Tone::Primary);
         let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.submit(cx);
         submits(
-            submit_footer_without_chip(surface, button, true, run, cx),
+            submit_footer_without_chip(surface, button, true, false, run, cx),
             run,
             cx,
         )
