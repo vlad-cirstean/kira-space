@@ -31,9 +31,58 @@ pub(crate) enum PanelEvent {
     Close,
 }
 
-pub(crate) struct FindPanel {
+/// The field and the three toggles of a find bar over editor text.
+pub struct FindField {
     input: Entity<InputState>,
-    query: FindQuery,
+    options: FindOptions,
+    _changes: Subscription,
+}
+
+impl FindField {
+    /// `changed` runs on every edit of the text.
+    pub fn new<V: 'static>(
+        options: FindOptions,
+        window: &mut Window,
+        cx: &mut Context<V>,
+        changed: fn(&mut V, &mut Context<V>),
+    ) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx));
+        let changes = cx.subscribe(&input, move |view, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                changed(view, cx);
+            }
+        });
+        Self {
+            input,
+            options,
+            _changes: changes,
+        }
+    }
+
+    pub fn input(&self) -> &Entity<InputState> {
+        &self.input
+    }
+
+    pub fn options(&self) -> FindOptions {
+        self.options
+    }
+
+    pub fn toggle(&mut self, option: FindOption) {
+        self.options.toggle(option);
+    }
+
+    pub fn query(&self, cx: &App) -> FindQuery {
+        FindQuery {
+            text: self.input.read(cx).value().to_string(),
+            match_case: self.options.match_case,
+            whole_word: self.options.whole_word,
+            regex: self.options.regex,
+        }
+    }
+}
+
+pub(crate) struct FindPanel {
+    field: FindField,
     counter: SharedString,
     none: bool,
     /// The host's text can be written.
@@ -41,36 +90,29 @@ pub(crate) struct FindPanel {
     /// The replace row is shown.
     replacing: bool,
     with: Entity<InputState>,
-    _changes: Subscription,
 }
 
 impl EventEmitter<PanelEvent> for FindPanel {}
 
 impl FindPanel {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx));
-        let changes = cx.subscribe(&input, |this, input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                this.query.text = input.read(cx).value().to_string();
-                cx.emit(PanelEvent::Query);
-            }
+        let field = FindField::new(FindOptions::default(), window, cx, |_, cx| {
+            cx.emit(PanelEvent::Query)
         });
         let hint = t(cx, common::ACTION_REPLACE_LABEL, &[]);
         let with = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
         Self {
-            input,
+            field,
             none: true,
             replaceable: false,
             replacing: false,
             with,
-            query: FindQuery::default(),
             counter: SharedString::default(),
-            _changes: changes,
         }
     }
 
-    pub(crate) fn query(&self) -> FindQuery {
-        self.query.clone()
+    pub(crate) fn query(&self, cx: &App) -> FindQuery {
+        self.field.query(cx)
     }
 
     /// Focuses the input, filled with a one line selection. With `replace` the replace row opens,
@@ -85,17 +127,17 @@ impl FindPanel {
     ) {
         self.replaceable = replaceable;
         self.replacing = replaceable && (self.replacing || replace);
+        let input = self.field.input().clone();
         if !selected.is_empty() && !selected.contains('\n') {
-            self.query.text = selected.to_owned();
-            let value = self.query.text.clone();
-            self.input
-                .update(cx, |input, cx| input.set_value(value, window, cx));
+            let value = selected.to_owned();
+            input.update(cx, |input, cx| input.set_value(value, window, cx));
         }
-        let field = match self.replacing && replace && !self.query.text.is_empty() {
-            true => &self.with,
-            false => &self.input,
+        let found = !input.read(cx).value().is_empty();
+        let focused = match self.replacing && replace && found {
+            true => self.with.clone(),
+            false => input,
         };
-        field.update(cx, |input, cx| input.focus(window, cx));
+        focused.update(cx, |input, cx| input.focus(window, cx));
         cx.emit(PanelEvent::Query);
     }
 
@@ -111,12 +153,7 @@ impl FindPanel {
     }
 
     fn toggle(&mut self, option: FindOption, cx: &mut Context<Self>) {
-        let on = match option {
-            FindOption::MatchCase => &mut self.query.match_case,
-            FindOption::WholeWord => &mut self.query.whole_word,
-            FindOption::Regex => &mut self.query.regex,
-        };
-        *on = !*on;
+        self.field.toggle(option);
         cx.emit(PanelEvent::Query);
         cx.notify();
     }
@@ -193,11 +230,7 @@ impl FindPanel {
 impl Render for FindPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let labels = find_labels(common::ACTION_CLOSE_LABEL, cx);
-        let options = FindOptions {
-            match_case: self.query.match_case,
-            whole_word: self.query.whole_word,
-            regex: self.query.regex,
-        };
+        let options = self.field.options();
         let replace_row = self.replacing.then(|| self.replace_row(cx));
         let toggle = self.replaceable.then(|| {
             let view = cx.entity().downgrade();
@@ -223,15 +256,20 @@ impl Render for FindPanel {
             }
         };
         let panel = cx.entity().downgrade();
-        let bar = find_bar("editor-find", &self.input, self.counter.clone(), labels)
-            .invalid(self.query.invalid())
-            .no_matches(self.none)
-            .options(options, move |option, _, cx| {
-                panel.update(cx, |this, cx| this.toggle(option, cx)).ok();
-            })
-            .on_next(send(PanelEvent::Next))
-            .on_previous(send(PanelEvent::Previous))
-            .on_close(send(PanelEvent::Close));
+        let bar = find_bar(
+            "editor-find",
+            self.field.input(),
+            self.counter.clone(),
+            labels,
+        )
+        .invalid(self.field.query(cx).invalid())
+        .no_matches(self.none)
+        .options(options, move |option, _, cx| {
+            panel.update(cx, |this, cx| this.toggle(option, cx)).ok();
+        })
+        .on_next(send(PanelEvent::Next))
+        .on_previous(send(PanelEvent::Previous))
+        .on_close(send(PanelEvent::Close));
         let bar = bar.when_some(toggle, |bar, toggle| bar.child(toggle));
         // Built only while open.
         let widget = div().key_context(CONTEXT).child(bar).children(replace_row);
@@ -287,7 +325,7 @@ fn on_panel<H: FindHost>(
 ) {
     match event {
         PanelEvent::Query => {
-            let query = panel.read(cx).query();
+            let query = panel.read(cx).query(cx);
             host.query_changed(query, cx);
         }
         PanelEvent::Next => host.step(true, cx),
