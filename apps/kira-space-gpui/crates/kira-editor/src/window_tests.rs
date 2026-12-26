@@ -72,6 +72,26 @@ fn keys_the_library_lacks(cx: &mut TestAppContext) {
     assert_eq!(cx.read(|cx| editor.read(cx).selection(cx)), 1..3);
 }
 
+/// The marks are read while the change event of an edit, an undo or a redo is still queued.
+#[gpui::test]
+fn marks_follow_a_text_that_just_changed(cx: &mut TestAppContext) {
+    let (editor, cx) = open(EditorLanguage::Text, "ab\nxé", cx);
+    select(&editor, 0..2, cx);
+    cx.simulate_keystrokes("ctrl-shift-alt-down");
+    assert_eq!(text(&editor, cx), "ab\nab\nxé");
+
+    // After the move, byte 1 of "é\na" is inside "é", and so is byte 1 of nothing before it.
+    cx.update(|window, cx| editor.update(cx, |editor, cx| editor.set_text("a\né", window, cx)));
+    cx.run_until_parked();
+    select(&editor, 0..1, cx);
+    cx.simulate_keystrokes("alt-down");
+    assert_eq!(text(&editor, cx), "é\na");
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(text(&editor, cx), "a\né");
+    cx.simulate_keystrokes("ctrl-shift-z");
+    assert_eq!(text(&editor, cx), "é\na");
+}
+
 #[gpui::test]
 fn next_occurrence_types_at_both(cx: &mut TestAppContext) {
     let (editor, cx) = open(EditorLanguage::Text, "id, id", cx);
@@ -79,6 +99,31 @@ fn next_occurrence_types_at_both(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("ctrl-d ctrl-d");
     cx.simulate_input("x");
     assert_eq!(text(&editor, cx), "x, x");
+}
+
+/// Monaco's multi-caret keys: whole words from a bare caret, every caret's line, one undo step.
+#[gpui::test]
+fn keys_act_at_every_caret(cx: &mut TestAppContext) {
+    let (editor, cx) = open(EditorLanguage::Text, "id idx id", cx);
+    select(&editor, 1..1, cx);
+    cx.simulate_keystrokes("ctrl-shift-l");
+    cx.simulate_input("x");
+    assert_eq!(text(&editor, cx), "x idx x");
+
+    cx.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.set_text("id\nidx\nid\nz", window, cx)
+        });
+    });
+    cx.run_until_parked();
+    select(&editor, 0..0, cx);
+    cx.simulate_keystrokes("ctrl-d ctrl-d");
+    cx.simulate_keystrokes("ctrl-shift-k");
+    assert_eq!(text(&editor, cx), "idx\nz");
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(text(&editor, cx), "id\nidx\nid\nz", "one undo step");
+    cx.simulate_keystrokes("ctrl-shift-alt-down");
+    assert_eq!(text(&editor, cx), "id\nid\nidx\nid\nid\nz");
 }
 
 #[gpui::test]
@@ -243,6 +288,16 @@ fn the_diff_draws_and_finds(cx: &mut TestAppContext) {
     cx.read(|cx| assert_eq!(view.read(cx).find_counter(), "0/0"));
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
+
+    view.update(cx, |view, cx| view.find(&query, cx));
+    cx.simulate_keystrokes("f3");
+    cx.run_until_parked();
+    cx.simulate_input("select");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("f3");
+    cx.read(|cx| assert_eq!(view.read(cx).find_counter(), "2/2"));
+    cx.simulate_keystrokes("shift-f3");
+    cx.read(|cx| assert_eq!(view.read(cx).find_counter(), "1/2"));
 }
 
 #[gpui::test]

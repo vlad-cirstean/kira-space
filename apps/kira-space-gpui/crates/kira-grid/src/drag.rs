@@ -41,11 +41,16 @@ impl GridView {
         }
     }
 
-    /// How far `pointer` is left or right and above or below the body's cells.
+    /// How far `pointer` is left or right and above or below the body's cells. A drag over row
+    /// numbers only scrolls up and down.
     fn past_edge(&self, pointer: Point<Pixels>) -> (f64, f64) {
         let (x, y) = self.in_body(pointer);
         let past = |at: f64, from: f64, to: f64| (at - from).min(0.0) + (at - to).max(0.0);
-        (past(x, GUTTER, self.size.0), past(y, 0.0, self.size.1))
+        let across = match self.selection {
+            Selection::Rows { .. } => 0.0,
+            _ => past(x, GUTTER, self.size.0),
+        };
+        (across, past(y, 0.0, self.size.1))
     }
 
     fn in_body(&self, pointer: Point<Pixels>) -> (f64, f64) {
@@ -92,13 +97,7 @@ impl GridView {
                 let row = if dy == 0.0 { far } else { row };
                 let next = self.selection.click_row(row, true, false);
                 self.select(next, cx);
-                self.reveal(
-                    Pos {
-                        row,
-                        column: self.first_shown(),
-                    },
-                    cx,
-                );
+                self.reveal_row(row, cx);
             }
             _ => {
                 let column = if dx < 0.0 {
@@ -124,10 +123,6 @@ impl GridView {
             x < end
         });
         found.unwrap_or_else(|| self.widths.len().saturating_sub(1))
-    }
-
-    fn first_shown(&self) -> usize {
-        self.column_at(self.left)
     }
 }
 
