@@ -8,14 +8,12 @@ use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::collections::HashMap;
 
-use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, form_input, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge as b;
@@ -134,18 +132,11 @@ impl FileDialog {
                 icon: None,
             })
             .collect();
-        let group = toggle_group(
-            "smart-model-option",
-            toggles,
-            vec![SharedString::from(shown)],
-        )
-        .on_change(move |chosen: Vec<SharedString>, _, cx| {
-            if let Some(value) = chosen.first().map(ToString::to_string) {
-                weak.update(cx, |this, cx| {
-                    this.set_smart("model", Some(Json::String(value)), cx);
-                })
-                .ok();
-            }
+        let group = single_pick("smart-model-option", toggles, shown, move |value, _, cx| {
+            weak.update(cx, |this, cx| {
+                this.set_smart("model", Some(Json::String(value.to_string())), cx);
+            })
+            .ok();
         });
         let cap_value = at(&self.form.model, &["smart", "max_budget_usd"]).and_then(Json::as_f64);
         // Text that means the model's number stays as typed, so "0." can go on to "0.5".

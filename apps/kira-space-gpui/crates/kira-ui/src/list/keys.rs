@@ -415,6 +415,15 @@ impl Roving {
     pub fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
         self.0.key_down(event, window, cx);
     }
+
+    /// The keys `key_down` acts on for rows with no label and no row menu, for a host that
+    /// builds its rows only for those.
+    pub fn takes(key: &str) -> bool {
+        matches!(
+            key,
+            "enter" | "space" | "up" | "down" | "home" | "end" | "left" | "right"
+        )
+    }
 }
 
 #[cfg(test)]

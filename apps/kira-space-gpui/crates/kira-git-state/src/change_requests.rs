@@ -226,6 +226,14 @@ impl ChangeRequests {
         }
     }
 
+    /// A new graph view's state: said only when it differs from the last word, which a session
+    /// keeps across its graph tabs.
+    pub fn start_focus(&mut self, focused: bool, cx: &mut Context<Self>) {
+        if focused != self.focused {
+            self.sync_focus(focused, cx);
+        }
+    }
+
     pub fn sync_focus(&mut self, focused: bool, cx: &mut Context<Self>) {
         self.focused = focused;
         let Some(repo_id) = self.repo_id.clone() else {

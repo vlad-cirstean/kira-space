@@ -34,8 +34,8 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
-    form_input, form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button,
-    toggle_group,
+    form_input, form_textarea, number_stepper, pair_wrapping, secret_input, single_pick,
+    toggle_button,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -518,21 +518,16 @@ impl FileDialog {
             ),
         ];
         let this = cx.entity().downgrade();
-        let selected = vec![if uri { "uri" } else { "fields" }.into()];
-        let mut group = toggle_group("mode", items, selected)
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg);
-        if !disabled {
-            group = group.on_change(move |values, _, cx| {
-                if let Some(value) = values.first() {
-                    let value = value.to_string();
-                    this.update(cx, |this, cx| {
-                        this.set_leaf(&["mode"], Some(value.into()), cx);
-                    })
-                    .ok();
-                }
-            });
-        }
+        let selected = if uri { "uri" } else { "fields" };
+        let group = single_pick("mode", items, selected, move |value, _, cx| {
+            this.update(cx, |this, cx| {
+                this.set_leaf(&["mode"], Some(value.to_string().into()), cx);
+            })
+            .ok();
+        })
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
+        .read_only(disabled);
         field(t(cx, common::MODE_LABEL, &[]))
             .child(div().flex().child(group))
             .into_any_element()

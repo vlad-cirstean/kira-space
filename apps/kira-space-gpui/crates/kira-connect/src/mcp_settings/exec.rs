@@ -27,7 +27,7 @@ use kira_ui::controls::{
     inline_state, muted_label,
 };
 use kira_ui::controls::{data_of, data_text};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, single_pick};
 use kira_ui::mark::{break_anywhere, mark, text};
 use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
@@ -145,24 +145,22 @@ impl ExecPane {
     fn unknown(&self, settings: &DbMcpSettings, cx: &mut Context<Self>) -> impl IntoElement {
         let label = t(cx, studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_LABEL, &[]);
         let pane = cx.weak_entity();
-        let choice = toggle_group(
+        let choice = single_pick(
             "settings-db-mcp-exec-unknown",
             action_items(cx),
-            vec![settings.exec_unknown.clone().into()],
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
-        .disabled_values(self.held_values())
-        .on_change(move |chosen, _, cx| {
-            if let Some(value) = chosen.first() {
+            settings.exec_unknown.clone(),
+            move |value, _, cx| {
                 let patch = DbMcpPatch {
                     exec_unknown: Some(value.to_string()),
                     ..DbMcpPatch::default()
                 };
                 pane.update(cx, |this, cx| this.write(Write::Unknown, patch, cx))
                     .ok();
-            }
-        });
+            },
+        )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
+        .disabled_values(self.held_values());
         let body = match settings.exec_unknown.as_str() {
             "ask" => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_ASK_BODY,
             "deny" => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_DENY_BODY,
@@ -264,32 +262,31 @@ impl ExecPane {
             let pane = cx.weak_entity();
             let all = settings.exec_defaults.clone();
             let (binary, effect, current) = (tool.binary.clone(), effect.clone(), held.clone());
-            let choice = toggle_group(
+            let choice = single_pick(
                 testid,
                 action_items(cx),
-                vec![level(&held, &effect).0.to_string().into()],
+                level(&held, &effect).0.to_string(),
+                move |value, _, cx| {
+                    let mut next = current.clone();
+                    let action = Action(value.to_string().into());
+                    match effect.as_str() {
+                        "read" => next.read = action,
+                        "write" => next.write = action,
+                        _ => next.destructive = action,
+                    }
+                    let mut all = all.clone();
+                    all.insert(binary.clone(), next);
+                    let patch = DbMcpPatch {
+                        exec_defaults: Some(all),
+                        ..DbMcpPatch::default()
+                    };
+                    let what = Write::Defaults(binary.clone());
+                    pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
+                },
             )
             .variant(ToggleVariant::Outline)
             .size(ToggleSize::KiraLg)
-            .disabled_values(self.held_values())
-            .on_change(move |chosen, _, cx| {
-                let Some(value) = chosen.first() else { return };
-                let mut next = current.clone();
-                let action = Action(value.to_string().into());
-                match effect.as_str() {
-                    "read" => next.read = action,
-                    "write" => next.write = action,
-                    _ => next.destructive = action,
-                }
-                let mut all = all.clone();
-                all.insert(binary.clone(), next);
-                let patch = DbMcpPatch {
-                    exec_defaults: Some(all),
-                    ..DbMcpPatch::default()
-                };
-                let what = Write::Defaults(binary.clone());
-                pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
-            });
+            .disabled_values(self.held_values());
             body = body.child(field(label).child(div().flex().child(choice)));
         }
         if tool.review {

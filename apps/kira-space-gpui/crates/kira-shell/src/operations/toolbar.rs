@@ -18,7 +18,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, measured};
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button, toggle_group,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, single_pick, toggle_button,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
@@ -121,9 +121,8 @@ impl OpsPanel {
             .collect();
         let selected = tabs
             .iter()
-            .filter(|(_, value, _)| *value == status)
-            .map(|(key, _, _)| SharedString::new_static(key))
-            .collect();
+            .find(|(_, value, _)| *value == status)
+            .map_or("", |(key, _, _)| *key);
         let counts = tabs
             .iter()
             .map(|(_, value, _)| {
@@ -131,24 +130,19 @@ impl OpsPanel {
             })
             .collect();
         let pick = cx.weak_entity();
-        toggle_group("ops-tab", items, selected)
-            .counts("ops-tab-count", counts)
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::Kira)
-            .on_change(move |values, _, cx| {
-                // A press on the chosen tab leaves it.
-                let Some(&(_, value, _)) = tabs
-                    .iter()
-                    .find(|(key, _, _)| values.first().is_some_and(|v| v == key))
-                else {
-                    return;
-                };
-                pick.update(cx, |this, cx| {
-                    this.edit(cx, |log| log.status_filter = value);
-                })
-                .ok();
+        single_pick("ops-tab", items, selected, move |value, _, cx| {
+            let Some(&(_, value, _)) = tabs.iter().find(|(key, _, _)| value == *key) else {
+                return;
+            };
+            pick.update(cx, |this, cx| {
+                this.edit(cx, |log| log.status_filter = value);
             })
-            .into_any_element()
+            .ok();
+        })
+        .counts("ops-tab-count", counts)
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
+        .into_any_element()
     }
 
     pub(super) fn toolbar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

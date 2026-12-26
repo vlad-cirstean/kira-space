@@ -13,8 +13,8 @@ pub(crate) use choice::check_square;
 pub use choice::{
     Change, Choice, FormCheckbox, FormRadioGroup, FormSelect, FormSwitch, Listed, Pick, SelectSize,
     TagsInput, ToggleGroup, ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, form_checkbox,
-    form_radio, form_radio_group, form_select, form_switch, icon_switch, pick_select, tags_input,
-    toggle_button, toggle_group,
+    form_radio, form_radio_group, form_select, form_switch, icon_switch, pick_select, single_pick,
+    tags_input, toggle_button, toggle_group,
 };
 pub use date::{DateField, date_field};
 pub use field::{Field, Orientation, SectionHeading, field, field_legend, section_heading};

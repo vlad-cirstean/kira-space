@@ -22,7 +22,7 @@ use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{ToggleGroup, ToggleItem, ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::{ToggleGroup, ToggleItem, ToggleSize, ToggleVariant, single_pick};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 
@@ -417,17 +417,12 @@ fn toggles(
             icon: None,
         })
         .collect();
-    toggle_group(group, items, vec![selected.into()])
-        .item_prefix(prefix)
-        .variant(variant)
-        .size(ToggleSize::Kira)
-        .on_change(move |next, window, cx| {
-            // A press on the selected item empties the selection, and still picks it.
-            let value = next
-                .first()
-                .and_then(|next| values.iter().find(|v| **v == next.as_ref()))
-                .copied()
-                .unwrap_or(selected);
+    single_pick(group, items, selected, move |next, window, cx| {
+        if let Some(value) = values.iter().find(|v| next == **v) {
             pick(value, window, cx);
-        })
+        }
+    })
+    .item_prefix(prefix)
+    .variant(variant)
+    .size(ToggleSize::Kira)
 }

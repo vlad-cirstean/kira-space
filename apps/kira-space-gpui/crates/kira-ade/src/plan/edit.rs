@@ -15,7 +15,7 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::mark;
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
@@ -307,29 +307,28 @@ impl PlanView {
             label: label.into(),
             icon: None,
         };
-        let units = toggle_group(
+        let units = single_pick(
             "ade-estimate-unit",
             vec![
                 item("h", t(cx, space::ADE_ESTIMATE_HOURS_OPTION, &[])),
                 item("d", t(cx, space::ADE_ESTIMATE_DAYS_OPTION, &[])),
             ],
-            vec![SharedString::from(open.unit)],
+            open.unit,
+            move |unit, _, cx| {
+                let unit = if unit == "d" { "d" } else { "h" };
+                unit_view.update(cx, |this, cx| {
+                    if let Some(open) = this.estimate_of(slot) {
+                        open.unit = unit;
+                        if !open.input.read(cx).value().trim().is_empty() {
+                            this.commit_estimate(slot, cx);
+                        }
+                        cx.notify();
+                    }
+                });
+            },
         )
         .variant(ToggleVariant::Outline)
-        .size(ToggleSize::Kira)
-        .on_change(move |chosen, _, cx| {
-            let Some(unit) = chosen.first() else { return };
-            let unit = if unit == "d" { "d" } else { "h" };
-            unit_view.update(cx, |this, cx| {
-                if let Some(open) = this.estimate_of(slot) {
-                    open.unit = unit;
-                    if !open.input.read(cx).value().trim().is_empty() {
-                        this.commit_estimate(slot, cx);
-                    }
-                    cx.notify();
-                }
-            });
-        });
+        .size(ToggleSize::Kira);
         let clear = (!open.saved.is_empty()).then(|| {
             let view = view.clone();
             action_button("ade-estimate-clear")

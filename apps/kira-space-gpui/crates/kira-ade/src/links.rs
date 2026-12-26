@@ -36,7 +36,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_state, skeleton};
-use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -1167,18 +1167,15 @@ impl PlanView {
                 .collect();
             let view = cx.entity();
             let picked = item.clone();
-            toggle_group("ade-links-card-kind", items, vec![item.kind.clone().into()])
-                .variant(ToggleVariant::Outline)
-                .size(ToggleSize::Kira)
-                .icon_only()
-                .on_change(move |selected, _, cx| {
-                    let kind = selected
-                        .first()
-                        .and_then(|value| KINDS.into_iter().find(|k| *k == value.as_ref()));
-                    if let Some(kind) = kind {
-                        view.update(cx, |this, cx| this.set_kind(&picked, kind, cx));
-                    }
-                })
+            let id = "ade-links-card-kind";
+            single_pick(id, items, item.kind.clone(), move |value, _, cx| {
+                if let Some(kind) = KINDS.into_iter().find(|k| value == *k) {
+                    view.update(cx, |this, cx| this.set_kind(&picked, kind, cx));
+                }
+            })
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .icon_only()
         });
         let origin = self.origin_session(
             &format!("link-{}", item.key),

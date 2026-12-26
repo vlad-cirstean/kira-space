@@ -63,11 +63,6 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 Mid-chapter duplication review, left open:
 
-- Pick-one toggle row hand-wired in `kira-ops`, `kira-connect`, `kira-shell`, `kira-git` and `kira-api` (finding
-  F10). The git and ops fixer reports it fixed, in commits not on `origin` yet (push blocked, waiting for the
-  user). Open until they land. It goes with that review's F5: one single-pick constructor in
-  `kira_ui::forms` that keeps the value on a second press, its primitives row, and a guard on `.first()` in a
-  toggle's `on_change`.
 - `apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts` presses F5, which does nothing on web: Refresh
   by F5 is a native menu accelerator there. `grid-connection-drop.spec.ts` has the form that drives both
   (`REFRESH_BY`).

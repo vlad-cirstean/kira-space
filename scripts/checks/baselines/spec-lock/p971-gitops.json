@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/automations-recurring.spec.ts",
+      "old": "6fedbaea51fb0e95fd48c4085fddcff531400052",
+      "new": "0205edf694441fd55ba0fb4935201e164d28ecd1",
+      "reason": "a refused schedule-target save must show its error"
+    }
+  ]
+}
