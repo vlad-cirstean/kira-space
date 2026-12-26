@@ -12,7 +12,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div,
+    Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -22,7 +22,7 @@ use kira_editor::{EditorLanguage, EditorOptions, ProblemMark, ProblemMarks};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, CallError, Keep};
 use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
@@ -184,41 +184,26 @@ impl DraftPane for PlaybookPane {
         cx.notify();
     }
 
-    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
+    const RELOAD: &'static str = "playbook reload";
+
+    fn reread(&mut self, cx: &mut Context<Self>) -> Task<Result<Source<String>, CallError>> {
         let args = FileNameArgs {
             file_name: self.file_name.clone(),
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, (args.clone(),), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(fresh) => {
-                        let source = Source {
-                            value: fresh.text.clone(),
-                            hash: fresh.hash.clone(),
-                        };
-                        client::set_answer(
-                            bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT,
-                            (args,),
-                            fresh,
-                            cx,
-                        );
-                        if keep {
-                            this.doc.draft.clear_error();
-                            this.doc.draft.overwrite(&source);
-                            this.save(cx);
-                        } else {
-                            this.doc.draft.reset_to(Some(&source));
-                        }
-                    }
-                    Err(error) => kira_core::log::warn("ade", "playbook reload", Some(&error)),
-                }
-                cx.notify();
+        cx.spawn(async move |_, cx| {
+            call.wait().await.map(|fresh| {
+                let source = Source {
+                    value: fresh.text.clone(),
+                    hash: fresh.hash.clone(),
+                };
+                cx.update(|cx| {
+                    let method = bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT;
+                    client::set_answer(method, (args,), fresh, cx);
+                });
+                source
             })
-            .ok();
         })
-        .detach();
     }
 }
 
