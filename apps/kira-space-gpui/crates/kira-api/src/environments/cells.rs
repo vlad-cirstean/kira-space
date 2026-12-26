@@ -17,10 +17,12 @@ use kira_ui::Space;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{clipped, clipped_inked, data_of};
+use kira_ui::controls::{clipped, clipped_inked, clipped_tip, data_of};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::layout::focus_cell;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tipped;
+use kira_ui::style::{TextSize, revealed};
 use kira_ui::tokens::colours;
 
 use super::actions;
@@ -275,18 +277,26 @@ impl EnvironmentsView {
                     kind,
                     inherited,
                     broken: owner.broken,
+                    focused: focus.is_focused(window),
                 },
                 cx,
             );
         }
         if shared && editing.is_none() {
-            content = content.child(div().flex_1()).child(
-                div().child(
-                    kira_ui::icon("hubot")
-                        .sized(IconSize::Xs)
-                        .ink(colours::FG_SUBTLE),
+            let robot = kira_ui::icon("hubot")
+                .sized(IconSize::Xs)
+                .ink(colours::FG_SUBTLE);
+            content = content.child(div().flex_1()).child(tipped(
+                SharedString::from(format!("{cell_id}-shared-tip")),
+                "matrix-shared-tip",
+                t(
+                    cx,
+                    workbench::ENVIRONMENTS_VARIABLES_CELL_SHARED_TOOLTIP,
+                    &[],
                 ),
-            );
+                div(),
+                robot,
+            ));
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
         let click_focus = focus.clone();
@@ -306,6 +316,7 @@ impl EnvironmentsView {
                 }
             }),
         )
+        .group(SharedString::from(cell_id.clone()))
         .child(content);
         let cell = mark(cell_id, cell).focus(focus).data("kind", kind);
         let cell = if shared {
@@ -385,8 +396,11 @@ impl EnvironmentsView {
             kind,
             inherited,
             broken,
+            focused,
         } = shown;
-        let mono = |value: String| data_of(clipped(value));
+        let cell_id = format!("matrix-cell-{name}-{}", owner.id);
+        let part = |suffix: &str| SharedString::from(format!("{cell_id}-{suffix}"));
+        let mono = |value: String| data_of(clipped_tip(part("value"), value));
         let variable = matrix.variable(&owner.id, name);
         let set_button = |cx: &mut Context<Self>| {
             let view = cx.entity();
@@ -409,9 +423,16 @@ impl EnvironmentsView {
                 let value = variable.map(|v| v.value.clone()).unwrap_or_default();
                 let overridden = !owner.is_environment() && matrix.overridden_everywhere(name);
                 content.child(if overridden {
-                    data_of(clipped_inked(colours::FG_SUBTLE, value))
+                    let line = data_of(clipped_inked(colours::FG_SUBTLE, value));
+                    let hint = t(
+                        cx,
+                        workbench::ENVIRONMENTS_VARIABLES_CELL_OVERRIDDEN_TOOLTIP,
+                        &[],
+                    );
+                    let id = part("overridden");
+                    tipped(id, "matrix-overridden-tip", hint, div().min_w_0(), line)
                 } else {
-                    mono(value)
+                    mono(value).into_any_element()
                 })
             }
             "secret" if variable.is_some_and(|v| v.secret_set) => {
@@ -474,13 +495,45 @@ impl EnvironmentsView {
                         v.value.clone()
                     }
                 });
-                content.child(mono(value).italic().text_color(colours::FG_SUBTLE.hsla()))
+                let collection = matrix.default_owner().map(|d| d.name.clone());
+                let hint = t(
+                    cx,
+                    workbench::ENVIRONMENTS_VARIABLES_CELL_INHERITED_TOOLTIP,
+                    &[
+                        ("collection", collection.unwrap_or_default().into()),
+                        ("environment", owner.name.clone().into()),
+                    ],
+                );
+                let line = data_of(clipped(value))
+                    .italic()
+                    .text_color(colours::FG_SUBTLE.hsla());
+                let id = part("inherited");
+                content.child(tipped(
+                    id,
+                    "matrix-inherited-tip",
+                    hint,
+                    div().min_w_0(),
+                    line,
+                ))
             }
             "missing" => content
                 .text_color(colours::WARN.hsla())
                 .child(kira_ui::icon("warning").sized(IconSize::Xs))
                 .child(text(t(cx, common::UNSET_STATUS, &[]))),
-            _ => content,
+            _ => {
+                let line = subtle(t(
+                    cx,
+                    workbench::ENVIRONMENTS_VARIABLES_CELL_SET_DEFAULT_PLACEHOLDER,
+                    &[],
+                ))
+                .text_scale(TextSize::Sm);
+                // Clear until the pointer is over the cell; the focused cell shows it.
+                content.child(if focused {
+                    line.into_any_element()
+                } else {
+                    revealed(line, cell_id.clone()).into_any_element()
+                })
+            }
         }
     }
 }
@@ -492,4 +545,5 @@ struct Shown<'a> {
     kind: &'static str,
     inherited: Option<&'a kira_wire::model::Variable>,
     broken: bool,
+    focused: bool,
 }

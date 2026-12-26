@@ -444,9 +444,9 @@ impl EnvironmentsView {
         if collections.len() > 1 {
             let at = view.clone();
             bar = bar.child(
-                button("matrix-collection-picker", collection.into(), "library").on_press(
-                    move |window, cx| {
-                        let point = window.mouse_position();
+                button("matrix-collection-picker", collection.into(), "library").on_press_at(
+                    move |drawn, window, cx| {
+                        let point = drawn.bottom_left();
                         at.update(cx, |this, cx| this.collection_menu(window, point, cx));
                     },
                 ),
@@ -462,9 +462,9 @@ impl EnvironmentsView {
                 .gap_by(Space::S3)
                 .children(collection_owner.then(|| kira_ui::icon("library").sized(IconSize::Sm)))
                 .child(text(name));
-            bar = bar.child(picker_trigger("matrix-env-picker", value).on_press(
-                move |window, cx| {
-                    let point = window.mouse_position();
+            bar = bar.child(picker_trigger("matrix-env-picker", value).on_press_at(
+                move |drawn, window, cx| {
+                    let point = drawn.bottom_left();
                     at.update(cx, |this, cx| this.owner_menu(window, point, cx));
                 },
             ));
