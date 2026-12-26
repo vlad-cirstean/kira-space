@@ -1651,7 +1651,7 @@
         "title": "New columns on {name} need a masking review"
       },
       "mcpHeld": {
-        "title": "MCP is off for {name}: this kind has no masking now"
+        "title": "MCP is off for {name}, which has no masking now"
       },
       "mcpQueriesHeld": {
         "title": "Query access is off for restricted connection {name}"
