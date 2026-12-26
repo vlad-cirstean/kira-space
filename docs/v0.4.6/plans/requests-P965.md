@@ -29,7 +29,7 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
 - `kira-connect` privacy tab: review labels are muted with a 6 px gap on the web. Rule checkboxes use
   `field_label`.
 - `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
-- `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
+- `kira-ui`: tooltip opens below the trigger, the web's above (console run); (tooltip fixed) `segmented` toggle has no border;
   disabled toolbar buttons report opacity 1.
   Open: GPUI tooltips open below by default, web above; changing the default moves every tooltip. Toggle border and disabled opacity not re-measured.
 - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its
