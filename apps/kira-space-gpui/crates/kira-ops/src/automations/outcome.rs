@@ -6,10 +6,9 @@ use gpui::{
 use gpui_component::h_flex;
 use kira_core::announce;
 use kira_core::behaviour::action::{AsyncAction, held};
-use kira_core::clock::Clock;
+use kira_core::runs::{OutcomeLine, outcome_lines};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
-use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -188,33 +187,13 @@ impl RunResult {
             .text_scale(TextSize::Sm)
             .child(mark("run-outcome-reason", div().child(text(reason))));
         if let Some(out) = out {
-            if !out.summary.is_empty() {
-                block = block.child(mark(
-                    "run-outcome-summary",
-                    div().child(text(out.summary.clone())),
-                ));
-            }
-            if let Some(usd) = out.cost_usd {
-                let cost = format::currency(Clock::locale(cx), usd);
-                let line = t(cx, common::COST_LABEL, &[("value", cost.into())]);
-                block = block.child(mark("run-outcome-cost", muted(line)));
-            }
-            if !out.permission_denials.is_empty() {
-                let tools = out.permission_denials.join(", ");
-                let line = t(
-                    cx,
-                    msg::RUN_OUTCOME_DENIED_LABEL,
-                    &[("tools", tools.into())],
-                );
-                block = block.child(mark("run-outcome-denials", muted(line)));
-            }
-            if let Some(code) = out.exit_code {
-                let line = t(
-                    cx,
-                    msg::RUN_OUTCOME_EXIT_CODE_LABEL,
-                    &[("code", code.into())],
-                );
-                block = block.child(mark("run-outcome-exit", muted(line)));
+            for (kind, line) in outcome_lines(out, cx) {
+                block = block.child(match kind {
+                    OutcomeLine::Summary => mark("run-outcome-summary", div().child(text(line))),
+                    OutcomeLine::Cost => mark("run-outcome-cost", muted(line)),
+                    OutcomeLine::Denied => mark("run-outcome-denials", muted(line)),
+                    OutcomeLine::ExitCode => mark("run-outcome-exit", muted(line)),
+                });
             }
             for (testid, body) in [
                 ("run-outcome-error", &out.last_error),
