@@ -112,7 +112,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port | placeholder is muted and elapsed caption is secondary text, never disabled |
 | `studio/approvals-exec-layout.spec.ts`:260 | the raw command toggle is not upper-cased by style | ported | the same test runs on GPUI |
 | `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | port | opened stored row lays out as a grid |
-| `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | port | Mongo FILTER label lights up once a filter applies |
+| `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | ported | the same test runs on GPUI |
 | `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
 | `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | port | both completion popups use the data font |
 | `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port |
