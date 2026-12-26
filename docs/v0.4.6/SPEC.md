@@ -290,8 +290,8 @@ Phase check from `bca85ca9` green on Linux (below).
 Phase check from `bca85ca9` green on Linux on `ff56fc2fad`: rule checks, lint, duplication, Go tests, real-window specs (17),
 clippy, Rust tests and generated wire code. Commits after `ff56fc2fad` are not covered by it.
 
-Latest full GPUI run, on `8923bf4bb9`: 2,388 passed, 139 failed. 2 of the failures are not in `gpui-pending.json`; fix in
-progress.
+Latest full GPUI run, on `b85b507cbb` (2026-12-26): 2,628 of 2,629 passed; the 2 pending cases are left out. The one
+failure was real and is fixed (`67b761cdca`).
 
 ### P964: Windows and system integration (Done)
 
