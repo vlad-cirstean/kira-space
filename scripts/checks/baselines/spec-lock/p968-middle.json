@@ -1,5 +1,5 @@
 {
-  "webOnlyDropped": 2,
+  "webOnlyDropped": 6,
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
@@ -18,6 +18,30 @@
       "old": null,
       "new": "93df14df7501516e02369e43c5eceaea718b3b4c",
       "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "4968ed87de62819c771235bc718e403d22a2279c",
+      "new": "64d861143ab607997b3b126d4e54b793bba8ad8c",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "df8c0cfe0e0aca780dcd5518db0da967b9d7f924",
+      "new": "1573ba4899a9e72f8d92b5704aed22b1cf868a79",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-field-caret.spec.ts",
+      "old": "6d31f246c429b476e6ecd9dd401574239ad9b3e6",
+      "new": "fb880f1b224515468ef13447ce842ba8fa40b9b5",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "2ccee5beb9926c34a4a910c244f2ca17711e042e",
+      "new": "d5f75e6b9369bfcbac435f044b3ea220a04922c7",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
     }
   ]
 }

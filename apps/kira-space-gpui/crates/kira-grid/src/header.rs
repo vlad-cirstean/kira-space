@@ -6,7 +6,8 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, SharedString, Styled as _, div, px,
+    MouseMoveEvent, ParentElement as _, SharedString, Styled as _, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
@@ -17,6 +18,7 @@ use crate::view::{Drag, GUTTER, GridView, Resize, row_height};
 use crate::{GridEvent, KeyMark};
 
 const RESIZE_HANDLE: f32 = lengths::S_3;
+const RESIZE_LINE: f32 = 2.0;
 
 impl GridView {
     pub(crate) fn header(
@@ -98,8 +100,20 @@ impl GridView {
         let meta = &self.source.columns()[column];
         let info = self.source.header(column);
         let width = self.widths[column];
+        // The web's line: grey under the pointer, one step up while dragged.
+        let pressed = self.resize.is_some_and(|resize| resize.column == column);
+        let line = div()
+            .mx_auto()
+            .w(px(RESIZE_LINE))
+            .h_full()
+            .when(pressed, |line| line.bg(colours::RESIZE_ACTIVE.hsla()))
+            .when(!pressed, |line| {
+                line.group_hover("grid-resize", |s| s.bg(colours::RESIZE_HOVER.hsla()))
+            });
         let handle = div()
             .id(("resize", column))
+            .group("grid-resize")
+            .child(mark("grid-resize-line", line))
             .absolute()
             .top_0()
             .right_0()

@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { center, expectDragging, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
@@ -77,19 +78,21 @@ test('ops dock handle: grey hover, grey drag', async ({ relaunch }) => {
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
-apiTest(
-  'line handle: grey idle divider, grey hover, grey drag',
-  { tag: '@web' },
-  async ({ relaunch }) => {
-    const { window: page } = await relaunch();
-    await openHttpModeAndNewRequest(page);
-    const handle = page
-      .locator('[data-testid="http-request-view"]')
-      .locator('[role="separator"][aria-label="Resize request pane"]');
-    await expect.poll(() => shadow(handle)).toContain(IDLE_LINE);
-    await expectHoverAndDrag(page, handle, bg, 'y');
-  },
-);
+apiTest('line handle: grey idle divider, grey hover, grey drag', async ({ relaunch }) => {
+  const { window: page } = await relaunch();
+  await openHttpModeAndNewRequest(page);
+  const view = page.locator('[data-testid="http-request-view"]');
+  const handle = view.locator('[role="separator"][aria-label="Resize request pane"]');
+  // The web's handle draws the idle line itself; GPUI's is the pane's bottom border.
+  await expect
+    .poll(async () => {
+      if (!otherDriver(page)) return shadow(handle);
+      const pane = view.locator('[data-testid="request-splitter-pane-0"]');
+      return style(pane, 'border-bottom-color');
+    })
+    .toContain(IDLE_LINE);
+  await expectHoverAndDrag(page, handle, bg, 'y');
+});
 
 apiTest('monaco sash hover border is grey', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await relaunch();
@@ -102,39 +105,38 @@ apiTest('monaco sash hover border is grey', { tag: '@web' }, async ({ relaunch }
   expect(['#52525b', '#52525bff']).toContain(value);
 });
 
-studioTest(
-  'slickgrid column handle: grey hover, grey drag',
-  { tag: '@web' },
-  async ({ relaunch }) => {
-    const CONNECTION_ID = 'conn-resize-colour';
-    const control: ControlSnapshot[] = [
-      ...newConnectionControl(
-        postgresCreateArgs('Resize Colour DB'),
-        postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
-      ),
-      ...orderItemsFixture(CONNECTION_ID).control,
-    ];
-    const { window: page } = await relaunch({
-      control,
-      stream: orderItemsFixture(CONNECTION_ID).port,
-    });
-    await connectAndExpand(page, 'Resize Colour DB');
-    await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
+  const CONNECTION_ID = 'conn-resize-colour';
+  const control: ControlSnapshot[] = [
+    ...newConnectionControl(
+      postgresCreateArgs('Resize Colour DB'),
+      postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
+    ),
+    ...orderItemsFixture(CONNECTION_ID).control,
+  ];
+  const { window: page } = await relaunch({
+    control,
+    stream: orderItemsFixture(CONNECTION_ID).port,
+  });
+  await connectAndExpand(page, 'Resize Colour DB');
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
 
-    const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
-    await expect(header).toBeVisible();
-    const handle = header.locator(part('grid-resize-handle'));
-    await expect(handle).toHaveCount(1);
-    const after = (el: UiLocator) =>
-      webEval(el, (n) => getComputedStyle(n, '::after').backgroundColor);
+  const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
+  await expect(header).toBeVisible();
+  const handle = header.locator(part('grid-resize-handle'));
+  await expect(handle).toHaveCount(1);
+  // The line is the web handle's `::after`; GPUI marks it inside the handle.
+  const after = async (el: UiLocator) =>
+    otherDriver(page)
+      ? style(el.locator('[data-testid="grid-resize-line"]'), 'background-color')
+      : webEval(el, (n) => getComputedStyle(n, '::after').backgroundColor);
 
-    await handle.hover();
-    await expect.poll(() => after(handle)).toBe(HOVER);
-    const at = await center(handle);
-    await page.mouse.down();
-    await page.mouse.move(at.x + 30, at.y, { steps: 4 });
-    await expect.poll(() => after(handle)).toBe(DRAG);
-    expectNeutral(await after(handle));
-    await page.mouse.up();
-  },
-);
+  await handle.hover();
+  await expect.poll(() => after(handle)).toBe(HOVER);
+  const at = await center(handle);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 30, at.y, { steps: 4 });
+  await expect.poll(() => after(handle)).toBe(DRAG);
+  expectNeutral(await after(handle));
+  await page.mouse.up();
+});

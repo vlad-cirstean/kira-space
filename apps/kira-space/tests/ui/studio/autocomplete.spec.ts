@@ -1,4 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { onWeb } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, settle, style, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { expectLit } from '../support/twoDrivers';
@@ -435,18 +436,19 @@ test('autocomplete — the plain-field popup and the console popup both render (
   expect(consoleErrors).toEqual([]);
 });
 
-test('autocomplete — both popups use the same data font (D8)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('autocomplete — both popups use the same data font (D8)', async ({ relaunch }) => {
   const { page, plainPopup } = await openPlainPopup(relaunch);
   const plainRowFont = await style(plainPopup.getByRole('option').first(), 'font-family');
   const suggestWidget = await openConsolePopup(page);
   // Each suggestion row's `.main` div carries the data font inline from MonacoHost's `fontFamily`,
   // unlike the widget chrome.
-  const suggestRowFont = await style(
-    suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`).first(),
-    'font-family',
-  );
+  // GPUI draws a row's text straight in the row.
+  const row = suggestWidget.locator(part('editor-list-row'));
+  let main = row;
+  await onWeb(page, async () => {
+    main = suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`);
+  });
+  const suggestRowFont = await style(main.first(), 'font-family');
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);
 });
 
