@@ -9,11 +9,14 @@ use kira_query::client;
 use kira_query::key::Prefix;
 use kira_ui::column;
 use kira_ui::controls::hint;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity, action_button, key_value_list,
+};
 use kira_ui::forms::field_legend;
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::{IconSize, icon};
 
 use kira_wire::bridge::{APP_SERVICE_INFO, AppInfo};
 
@@ -47,23 +50,33 @@ impl Render for AboutPane {
                 |this: &mut Self| &mut this.opening,
                 cx,
             );
-            view = view
-                .child(hint(t(cx, common::VERSION_LABEL, &[])))
-                .child(mark(
+            let link = row(Space::S2)
+                .child(text(info.repo_url.clone()))
+                .child(icon("link-external").sized(IconSize::Sm));
+            let rows = key_value_list(
+                KeyValueDensity::Default,
+                KeyValueColumns::Auto,
+                [] as [(String, String); 0],
+            )
+            .element(
+                t(cx, common::VERSION_LABEL, &[]),
+                mark(
                     "settings-about-version",
                     div().child(text(info.app_version)),
-                ))
-                .child(hint(t(cx, space::SETTINGS_ABOUT_GITHUB_LABEL, &[])))
-                .child(
-                    row(Space::S0).child(
-                        action_button("settings-about-github")
-                            .label(info.repo_url)
-                            .icon("link-external")
-                            .variant(ButtonVariant::Link)
-                            .size(ButtonSize::KiraLg)
-                            .on_press(open),
-                    ),
-                );
+                ),
+            )
+            .element(
+                t(cx, space::SETTINGS_ABOUT_GITHUB_LABEL, &[]),
+                row(Space::S0).child(
+                    action_button("settings-about-github")
+                        .content(link)
+                        .name(t(cx, space::SETTINGS_ABOUT_GITHUB_ARIA, &[]))
+                        .variant(ButtonVariant::Link)
+                        .size(ButtonSize::Inline)
+                        .on_press(open),
+                ),
+            );
+            view = view.child(rows);
         } else {
             let retry = |_: &mut Window, cx: &mut App| {
                 client::invalidate(&Prefix::method(APP_SERVICE_INFO), cx);
