@@ -3,7 +3,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::data_text;
-use kira_ui::controls::hint;
+use kira_ui::controls::{hint, muted_label};
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
@@ -152,7 +152,7 @@ impl FileTypesPane {
             available,
             cx,
         );
-        let mut head = column(Space::S0).child(text(label));
+        let mut head = column(Space::S1).child(muted_label(label));
         if selves > 0 && !on {
             head = head.child(mark(
                 format!("file-types-some-{id}"),
