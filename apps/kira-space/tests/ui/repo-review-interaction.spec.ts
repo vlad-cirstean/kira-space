@@ -428,3 +428,19 @@ test('a kept review comes back with its filter and diff mode', async ({ relaunch
     .poll(async () => (await gitStreamParams(page, 'review.fileDiff')).at(-1))
     .toMatchObject({ mode: 'range' });
 });
+
+test('a repository that fails to open says so in the review view and offers Retry', async ({
+  relaunch,
+}) => {
+  const failure = { __error: { code: 'internal', message: 'repository is locked' } };
+  const page = await openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
+    results: { 'repo.open': failure, 'repo.list': failure },
+  });
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await expect(host.locator('[data-testid="boot-error"]')).toContainText(
+    'Couldn’t load the repository: ',
+  );
+  await expect(host.locator('[data-testid="boot-retry"]')).toHaveText('Retry');
+});

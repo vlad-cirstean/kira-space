@@ -28,6 +28,7 @@ behaviour change found: nothing here needs the owner.
   over an empty branch list (`review.rs:775`) in place of the hint.
 - Fix: retry with `session.update(cx, |s, cx| s.open(cx))`, `boot-error` and `boot-retry` testids and
   `git::APP_BOOT_ERROR_ERROR`, as `view.rs` does. Show `REVIEW_NO_REPO_EMPTY_HINT` for a blocked open.
+- Fixer A: a blocked open draws the hint as an empty state in the panel.
 
 ## Minor
 
@@ -101,6 +102,9 @@ marks. Correct
   (`kira-ui/src/controls/press.rs`) and `row_error.rs` already measure them; share that probe. Move the
   one-offs in `kira-ops/src/docker/common.rs:349` and `kira-shell/src/operations/toolbar.rs:191` to
   it. Add the `primitives.md` row and a `families.ts` family for `mouse_position()` in a press.
+- Fixer A: a menu hangs under its button's left edge. Review code by key on several choices hangs
+  under the card head, also when a branch row is focused (web: under the row). The blame menu key
+  hangs under the caret.
 
 ### D5 Async buttons turn grey with no spinner
 
@@ -135,6 +139,8 @@ Fix: `.pending(..)`; keep `.disabled(..)` for the other conditions.
   local name differs finds nothing.
 - Fix: add the status to `detail`, `b.upstream` to `keywords`, and the subject as the option's tip if
   `PickerOption` can carry one; else extend it.
+- Fixer A: status and upstream keyword done. Commit subject on hover left: `PickerOption`
+  (`kira-ui/src/picker/rank.rs`) carries no tip, and `kira-ui` is outside this stream.
 
 ### D8 Variables matrix does not explain itself
 

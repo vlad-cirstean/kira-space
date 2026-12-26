@@ -1021,3 +1021,9 @@ test('a refused stale plan write shows the conflict text and keeps the plan', as
   const sent = control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
   expect(sent[0]?.args).toMatchObject({ orderRev: 'rev-1' });
 });
+
+test('a right click on a day band outside its label opens the day menu', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await bandOf(page, 0).locator('[data-testid="ade-band-rule"]').click({ button: 'right' });
+  await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
+});
