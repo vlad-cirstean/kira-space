@@ -801,6 +801,10 @@ func TestClickHouse_ReadConditions(t *testing.T) {
 	testsupport.ClickHouseRun(t, fixture)
 	cfg := fixture.Config
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
+		testsupport.ReadNoImplicitOrder(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "nested_json"))),
+		testsupport.DescribeNested(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "p972_nested")),
+			[]string{"CREATE TABLE p972_nested (id UInt32, name Nullable(String), a Array(String), m Map(String, String), t Tuple(a String), l LowCardinality(String)) ENGINE = MergeTree ORDER BY id"},
+			[]string{"DROP TABLE p972_nested"}, nodePath(cfg.ID), []string{"a", "m", "t"}),
 		testsupport.ReadConditions(testsupport.ConditionsCase{
 			Name: "clickhouse", Database: nodePath(cfg.ID),
 			Table: nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "p535_cond")),

@@ -85,7 +85,8 @@ func typeClassFor(declared string) page.TypeClass {
 }
 
 // computeOrderBySql uses the requested sort, else the sorting key verbatim so reads stay in place.
-func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) {
+// noImplicit leaves an unsorted read unordered.
+func computeOrderBySql(sort *model.SortSpec, target ReadTarget, noImplicit bool) (string, error) {
 	if sort != nil && sort.Kind == "text" {
 		return sort.Text, nil
 	}
@@ -104,6 +105,9 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 			return "", err
 		}
 		return adapters.BuildOrderBy(terms, quoteIdent), nil
+	}
+	if noImplicit {
+		return "", nil
 	}
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
@@ -166,7 +170,7 @@ func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx
 	if err != nil {
 		return page.TabularPage{}, err
 	}
-	orderBySQL, err := computeOrderBySql(req.Sort, target)
+	orderBySQL, err := computeOrderBySql(req.Sort, target, req.NoImplicitOrder)
 	if err != nil {
 		return page.TabularPage{}, err
 	}

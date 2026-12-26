@@ -469,6 +469,10 @@ func TestSqlite(t *testing.T) {
 
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
 		testsupport.PingAnswers(),
+		testsupport.ReadNoImplicitOrder(nodePath(cfg.ID, seg("database", "main"), seg("table", "customers"))),
+		testsupport.DescribeNested(nodePath(cfg.ID, seg("database", "main"), seg("table", "p972_nested")),
+			[]string{"CREATE TABLE p972_nested (id INTEGER PRIMARY KEY, name TEXT, a JSON, b JSONB, c, d BLOB)"},
+			[]string{"DROP TABLE p972_nested"}, nodePath(cfg.ID, seg("database", "main")), []string{"a", "b", "c"}),
 		testsupport.FilterNarrowsResult(
 			nodePath(cfg.ID, seg("database", "main"), seg("table", "customers")),
 			"region_id = 1", 1, // only Acme Co is in region 1
