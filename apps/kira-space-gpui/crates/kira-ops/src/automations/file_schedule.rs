@@ -113,7 +113,7 @@ impl FileDialog {
         .detach();
     }
 
-    fn preset_menu(&self, window: &mut Window, cx: &mut Context<Self>) {
+    fn preset_menu(&self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let weak = cx.weak_entity();
         let items = PRESETS
             .iter()
@@ -136,7 +136,7 @@ impl FileDialog {
                 )
             })
             .collect();
-        open_menu(window, window.mouse_position(), items, cx);
+        open_menu(window, at, items, cx);
     }
 
     fn set_schedule_on(&mut self, on: bool, cx: &mut Context<Self>) {
@@ -273,9 +273,11 @@ impl FileDialog {
             div().child(text(t(cx, msg::SCHEDULE_PRESETS_OPTION, &[]))),
         )
         .size(ButtonSize::KiraLg)
-        .on_press(move |window, cx| {
-            weak.update(cx, |this, cx| this.preset_menu(window, cx))
-                .ok();
+        .on_press_at(move |drawn, window, cx| {
+            weak.update(cx, |this, cx| {
+                this.preset_menu(drawn.bottom_left(), window, cx);
+            })
+            .ok();
         });
         let input = self
             .example_line(
