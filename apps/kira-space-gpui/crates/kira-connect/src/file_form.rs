@@ -8,6 +8,7 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::field_help;
 use kira_ui::controls::reset_button;
 use kira_ui::controls::toned;
+use kira_ui::forms::field_error;
 use kira_ui::layout::spacer;
 use kira_ui::scale::config_yaml_height;
 use std::rc::Rc;
@@ -34,8 +35,8 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_input,
-    form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_input, form_textarea,
+    number_stepper, pair_wrapping, secret_input, toggle_button,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -69,7 +70,7 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
 }
 
 pub(crate) fn failure(testid: &str, body: String) -> impl IntoElement {
-    mark(testid.to_owned(), div().children(error_text([body])))
+    field_error(testid.to_owned(), body)
 }
 
 /// A link button inside a line of a problem.

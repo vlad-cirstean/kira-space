@@ -27,6 +27,7 @@ pub mod overlays;
 pub mod palette;
 pub mod panel_search;
 pub mod query_state;
+pub mod refresh;
 pub mod relative;
 pub mod reveal;
 pub mod run_state;

@@ -214,6 +214,9 @@ Data views share `data/paged.rs:505,513`. Others draw the same tool button with 
 Owner: `kira-core` view, moved from `data/paged.rs`. Size: about 30 lines. Guard: none, the label and
 tip differ by site.
 
+State: fixed. `refresh_button`, `view_refresh_button` and `refresh_action` in
+`core/view/refresh.rs`. `ops/docker/common.rs` keeps its own button: its words differ.
+
 ### 13. Error line of a form
 
 `field_error` (`ui/forms/input.rs:1286`) is written again at `ops/automations/form_parts.rs:190` and
@@ -225,6 +228,9 @@ rename `field_error`.
 Owner: `field_error`, plus a form without a test id. Size: 10 to 15 lines.
 Guard: `div().children(error_text([` outside `kira-ui`. A path before `error_text` must match too.
 
+State: fixed. `error_block` beside `field_error` in `ui/forms/input.rs`; family `gpui-error-line`.
+`add.rs` keeps its padded block.
+
 ### 14. Remove button of a form row
 
 `ops/automations/file_params.rs:620` and `ops/repo_file/form.rs:238` (adds tooltip and disabled). In
@@ -233,6 +239,8 @@ empty line, error and add button.
 
 Owner: `kira-ui` controls for the button, one section helper inside `form.rs`. Size: about 40 lines.
 Guard: none.
+
+State: fixed. `remove_button` in `kira-ui` controls; `list_section` in `ops/repo_file/form.rs`.
 
 ### 15. Reload and save of an ADE file pane
 

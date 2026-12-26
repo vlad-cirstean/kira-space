@@ -26,7 +26,7 @@ use kira_core::dialogs::confirm::Tone as Answer;
 use kira_core::view::dialog_host::{guarded, primary_button};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
-use kira_ui::forms::error_text;
+use kira_ui::forms::error_block;
 use kira_ui::grow;
 use kira_ui::scale::Space;
 use std::ops::Deref;
@@ -35,7 +35,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::per_window::PerWindow;
@@ -419,7 +419,7 @@ impl Render for SettingsView {
         let status = match self.saving.error() {
             Some(error) => mark(
                 "settings-save-error",
-                div().flex_1().children(error_text([error.to_owned()])),
+                error_block(error.to_owned()).flex_1(),
             ),
             None => mark(
                 "settings-footer-status",

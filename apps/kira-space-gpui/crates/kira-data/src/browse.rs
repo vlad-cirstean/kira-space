@@ -5,6 +5,7 @@ mod list;
 mod menu;
 
 use kira_core::view::confirm::ask_view;
+use kira_core::view::refresh::view_refresh_button;
 use kira_ui::panel::ToolbarKind;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::BROWSE_LIST_MAX_W;
@@ -54,7 +55,6 @@ use kira_wire::model::{MutationRowOp, TabRecord, TreeNode};
 use serde_json::json;
 
 use crate::keyvalue::{Host, KeyValuePane};
-use crate::paged::refresh_button;
 use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "browse";
@@ -426,7 +426,7 @@ impl BrowseView {
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let refresh = view.clone();
-        let refresh = refresh_button("browse-refresh", false, cx)
+        let refresh = view_refresh_button("browse-refresh", cx)
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
         let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
             let view = cx.entity();

@@ -6,6 +6,7 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::overlays::{self, OverlayRegistry};
+use kira_core::view::refresh::view_refresh_button;
 use kira_git_state::graph_view::Loading;
 use kira_git_state::notice::auto_fetch_stopped;
 use kira_i18n::Arg;
@@ -253,17 +254,13 @@ fn refresh_button(
     change_pending: bool,
     cx: &mut Context<RepoGraphView>,
 ) -> ActionButton {
-    let name = t(cx, common::ACTION_REFRESH_LABEL, &[]);
-    let card = if change_pending {
-        tip(t(cx, git::TOOLBAR_REFRESH_PENDING_HINT, &[]))
-    } else {
-        tip(name.clone()).shortcut(chord(ShortcutId::ViewRefresh, cx))
-    };
-    let button = tool_button("refresh-button", "refresh", name)
-        .tooltip(card)
+    let mut button = view_refresh_button("refresh-button", cx)
         .pending(loading == Loading::Refreshing)
         .disabled(matches!(loading, Loading::LoadingMore | Loading::Streaming))
         .on_press(press(cx, |this, _, cx| this.refresh(cx)));
+    if change_pending {
+        button = button.tooltip(tip(t(cx, git::TOOLBAR_REFRESH_PENDING_HINT, &[])));
+    }
     if change_pending {
         button.dot(Tone::Info)
     } else {
