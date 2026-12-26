@@ -19,7 +19,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
 6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
-7. Terminal: cell width 7.0 px against web 7.23; no cursor blink while focused (timer repaint at rest).
 8. Plan Later shelf selected-row outline (`kira-ade/src/plan/later.rs`): the `list_row` move waits on a decision.
 
 ## B. Ready for a writer
