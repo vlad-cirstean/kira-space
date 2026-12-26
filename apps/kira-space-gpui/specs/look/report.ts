@@ -16,7 +16,7 @@ const matches = (row: Accepted, finding: Finding): boolean =>
       Math.abs(finding.gpui - finding.web) <= row.within)) &&
   row.prop.test(finding.prop);
 
-/** Mirrored rows' findings whose two sides differ in number, so a box one side lacks still fails. */
+/** Mirrored rows' findings whose sides differ in number, so a box one side lacks still fails. */
 function unmirrored(findings: Finding[], rows: readonly Accepted[]): Set<Finding> {
   const out = new Set<Finding>();
   for (const row of rows.filter((candidate) => candidate.mirrored)) {

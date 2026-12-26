@@ -793,7 +793,8 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bsave_failure\(/ },
   },
   {
-    // Hiding or removing a repository by hand: both also close its workspace and update `CodeRepos`.
+    // Hiding or removing a repository by hand: both also close its workspace and update
+    // `CodeRepos`.
     id: 'gpui-repo-removal',
     rs: {
       body: /\bCODE_WORKSPACE_SERVICE_(?:SET_REPO_HIDDEN|REMOVE_REPO)\b/,
@@ -801,7 +802,8 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in `data.rs`.
+    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
+    // `data.rs`.
     id: 'gpui-data-request',
     rs: {
       body: /\.request\(\s*"data:/,
@@ -809,7 +811,8 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules of
+    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules
+    // of
     // its own.
     id: 'gpui-search-pattern',
     rs: {
