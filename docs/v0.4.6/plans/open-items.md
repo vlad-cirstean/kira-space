@@ -46,13 +46,14 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings CLI tools, About, File types (error state alone compared, no mocks for their reads); paste
-     credentials and DataGrip dialogs.
-   - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
-     editor, file and diff editor.
-   - Git search, worktree, force push and rebase dialogs, S3 upload.
+   - Settings File types error state; paste credentials and DataGrip dialogs.
+   - Truncated result, Mongo and Redis consoles, list, set, sorted set and stream Redis keys, SQS, file and diff
+     editor.
+   - Git search, create worktree and rebase dialogs.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
+   - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
+     buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of
    `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
