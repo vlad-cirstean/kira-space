@@ -31,31 +31,19 @@ mod view;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Entity, Global, WeakEntity, Window, WindowId};
+use gpui::{AnyView, App, AppContext as _, Global, Window};
 use kira_core::actions::Actions;
 use kira_core::actions::RerunStatements;
 use kira_core::commands::Registration;
+use kira_core::per_window::PerWindow;
 use kira_core::slices::{PreparedOpener, Slice, SliceWindow};
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::TabKind;
-use kira_core::tabs::store::TabsStore;
 use kira_core::windows::WindowRole;
 use kira_studio::objects::Uploads;
 use kira_studio::sql::OpenSchema;
 use kira_wire::model::TabRecord;
 use kira_wire::prepared;
-
-/// The tab store of each window, for the views a tab opens.
-#[derive(Default)]
-struct Windows(HashMap<WindowId, Entity<TabsStore>>);
-
-impl Global for Windows {}
-
-/// Each window's "Schema (DDL)" holder, for the request to open it.
-#[derive(Default)]
-struct SchemaHosts(HashMap<WindowId, WeakEntity<console::SchemaHost>>);
-
-impl Global for SchemaHosts {}
 
 /// The statements a console opened by Re-run has still to run, by tab.
 #[derive(Default)]
@@ -116,15 +104,11 @@ impl Slice for DataSlice {
         cx: &mut App,
     ) -> Vec<Registration> {
         kira_studio::stream::install(cx);
-        let id = window.window_handle().window_id();
-        cx.default_global::<Windows>()
-            .0
-            .insert(id, win.stores.tabs.clone());
+        let key = win.key.clone();
         let schema = Actions::serve::<OpenSchema>(
             window,
             move |action, window, cx| {
-                let host = cx.try_global::<SchemaHosts>().and_then(|h| h.0.get(&id));
-                if let Some(host) = host.and_then(WeakEntity::upgrade) {
+                if let Some(host) = PerWindow::<console::SchemaHost>::get(&key, cx) {
                     console::open_schema(&host, action.connection_id, window, cx);
                 }
             },
@@ -161,11 +145,7 @@ impl Slice for DataSlice {
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
-        let host = cx.new(|cx| console::SchemaHost::new(window, cx));
-        let id = window.window_handle().window_id();
-        cx.default_global::<SchemaHosts>()
-            .0
-            .insert(id, host.downgrade());
+        let host = PerWindow::of(&win.key, cx, |cx| console::SchemaHost::new(window, cx));
         let uploads = Uploads::of(&win.key, cx);
         let tabs = win.stores.tabs.clone();
         let upload = cx.new(|cx| objects::UploadHost::new(uploads, tabs, window, cx));
@@ -179,8 +159,7 @@ impl Slice for DataSlice {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        let id = window.window_handle().window_id();
-        let tabs = cx.try_global::<Windows>()?.0.get(&id)?.clone();
+        let tabs = win.stores.tabs.clone();
         match tab.kind.as_str() {
             definition::KIND => Some(
                 cx.new(|cx| definition::DefinitionView::new(tab, tabs, window, cx))

@@ -1,13 +1,13 @@
 //! Starting a script: the tab that already runs it, the run dialog when it asks for something,
 //! else a terminal.
 
-use std::collections::HashMap;
 use std::collections::HashSet;
 
-use gpui::{App, Entity, Global, Task, Window, WindowId};
+use gpui::{App, Entity, Task, Window};
 use kira_core::actions::{OpenRun, RunAutomation};
 use kira_core::layout::LayoutStore;
 use kira_core::mode::ModeStore;
+use kira_core::per_window::PerWindow;
 use kira_core::runs::is_live;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::OpenTab;
@@ -17,6 +17,7 @@ use kira_core::tabs::state::{ScriptRunState, TerminalState, to_json};
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::TerminalStore;
 use kira_core::terminals::registry::Status;
+use kira_core::windows::Windows;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_wire::bridge as b;
@@ -39,21 +40,15 @@ pub(crate) struct Win {
     pub(crate) layout: Entity<LayoutStore>,
 }
 
-/// The windows' stores, for a routed prompt, which names none.
-#[derive(Default)]
-struct Windows(HashMap<WindowId, Win>);
-
-impl Global for Windows {}
-
 impl Win {
-    pub(crate) fn register(&self, window: &Window, cx: &mut App) {
-        let id = window.window_handle().window_id();
-        cx.default_global::<Windows>().0.insert(id, self.clone());
+    /// Keeps the window's stores for a routed prompt, which names none.
+    pub(crate) fn register(&self, cx: &mut App) {
+        PerWindow::of(&self.key, cx, |_| self.clone());
     }
 
     pub(crate) fn current(window: &Window, cx: &App) -> Option<Self> {
-        let id = window.window_handle().window_id();
-        cx.try_global::<Windows>()?.0.get(&id).cloned()
+        let key = Windows::key_of(window.window_handle().window_id(), cx)?;
+        Some(PerWindow::<Self>::get(&key, cx)?.read(cx).clone())
     }
 
     pub(crate) fn of(win: &SliceWindow) -> Self {

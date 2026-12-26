@@ -40,11 +40,22 @@ impl<T: 'static> PerWindow<T> {
         entity
     }
 
+    /// The window's entity, if one was made.
+    pub fn get(window_key: &str, cx: &App) -> Option<Entity<T>> {
+        cx.try_global::<Self>()?.0.get(window_key).cloned()
+    }
+
     pub fn forget(window_key: &str, cx: &mut App) {
         if cx.has_global::<Self>() {
             cx.global_mut::<Self>().0.remove(window_key);
         }
     }
+}
+
+/// Runs `forget` for every closed window: state a window holds outside one entity. Call it once,
+/// when that state is first made.
+pub fn on_forget(forget: fn(&str, &mut App), cx: &mut App) {
+    cx.default_global::<Forgetters>().0.push(forget);
 }
 
 /// `of(window_key, cx)` for a type one default entity per window holds.

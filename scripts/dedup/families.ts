@@ -762,6 +762,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // State kept by window id outlives its window. `PerWindow` drops it on close.
+    id: 'gpui-per-window',
+    rs: {
+      body: /Map<\s*(?:gpui::)?WindowId\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/overlays\.rs$/,
+    },
+  },
+  {
     // A walk of the commit graph read by hand: the shared store copy and the credit loop.
     id: 'gpui-commit-walk',
     rs: {
