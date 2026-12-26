@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { CONTROL, FIXTURE, makeDocs, openWidgets, readSnapshot } from './documentsFixture';
+import { CONTROL, makeDocs, openWidgets, pagedDocsStream } from './documentsFixture';
 import {
   type Frame,
   type FrameMetrics,
@@ -101,11 +101,7 @@ test('documents scroll', async ({ relaunch }) => {
   const docs = makeDocs(DOCS);
   const { window: page } = await relaunch({
     control: CONTROL,
-    stream: [
-      readSnapshot(100, docs, true),
-      readSnapshot(10000, docs, false),
-      ...FIXTURE.port.slice(1),
-    ],
+    stream: pagedDocsStream(docs),
   });
 
   await openWidgets(page);

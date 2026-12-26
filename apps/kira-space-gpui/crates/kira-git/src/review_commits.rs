@@ -226,7 +226,7 @@ impl ReviewView {
                 })
                 .collect()
         };
-        let filter = self.filter.read(cx).value().to_string();
+        let filter = self.list_filter.clone();
         let mode = self.list_mode;
         let mut heights = HashMap::new();
         for (row, sha, detail) in open {

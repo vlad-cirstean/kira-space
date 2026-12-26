@@ -5,45 +5,17 @@ import {
   measureFlick,
   RssSampler,
 } from '@workbench/testing/ui/perfProbe';
-import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { connectAndExpand, connectionCreateArgs } from '../../ui/studio/support/connect';
-import {
-  APP_CHILDREN,
-  APP_PATH,
-  connectAndExpandControl,
-  postgresConnectionSummary,
-} from '../../ui/studio/support/postgresFixture';
+import { connectAndExpand } from '../../ui/studio/support/connect';
+import { APP_PATH } from '../../ui/studio/support/postgresFixture';
 import { expandRow } from '../../ui/studio/support/tree';
-import { IPC } from '../../ui/support/ipcChannels';
+import { largeSchemaControl } from '../support/largeSchema';
 
 // Project tree: one schema with NTABLES (default 5000) tables, expand time plus momentum flicks.
 
 const CONNECTION_ID = 'conn-perf-tree';
 const NTABLES = Number(process.env.NTABLES ?? 5000);
-const nodes = [
-  ...APP_CHILDREN,
-  ...Array.from({ length: NTABLES }, (_, i) => ({
-    kind: 'table' as const,
-    name: `bulk_table_${String(i).padStart(5, '0')}`,
-    path: `${APP_PATH}/table:bulk_table_${i}`,
-    hasChildren: false,
-    detail: `~${i} rows`,
-  })),
-];
-const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Perf DB', 'cyan'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'cyan'),
-  },
-  ...connectAndExpandControl(CONNECTION_ID).map((snap) =>
-    snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
-      ? { ...snap, response: { nodes, source: 'server', truncated: false } }
-      : snap,
-  ),
-];
+const CONTROL = largeSchemaControl(CONNECTION_ID, NTABLES);
 
 test('perf: project tree, large schema', async ({ relaunch }, info) => {
   test.setTimeout(180_000);
