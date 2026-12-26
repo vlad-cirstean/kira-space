@@ -191,7 +191,7 @@ fn kind_glyph(kind: &str) -> &'static str {
 }
 
 /// The words and badge of an artifact status.
-fn status_face(status: &str, cx: &App) -> (String, Tone) {
+pub(crate) fn status_face(status: &str, cx: &App) -> (String, Tone) {
     let (label, tone) = match status {
         "open" => (common::ACTION_OPEN_LABEL, Tone::Info),
         "merged" => (common::MERGED_STATUS, Tone::Ok),
