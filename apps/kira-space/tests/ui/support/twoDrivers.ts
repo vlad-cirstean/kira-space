@@ -198,3 +198,32 @@ export async function paddingTop(el: UiLocator, first: UiLocator): Promise<numbe
   if (!outer || !inner) throw new Error('paddingTop: no box');
   return inner.y - outer.y;
 }
+
+/** The interface font: what the web's `body` takes; GPUI has no such element and names it Inter. */
+export async function interfaceFont(page: UiPage): Promise<string> {
+  let family = 'Inter';
+  await onWeb(page, async () => {
+    family = await style(page.locator('body'), 'font-family');
+  });
+  return family;
+}
+
+/** The colour a `--kira-*` variable resolves to, as a computed style reads it. */
+export async function cssColour(page: UiPage, name: string): Promise<string> {
+  let colour = tokenRgb(name);
+  await onWeb(page, async () => {
+    colour = await webEval(
+      page,
+      (n) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = `var(${n})`;
+        document.body.appendChild(probe);
+        const found = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return found;
+      },
+      name,
+    );
+  });
+  return colour;
+}

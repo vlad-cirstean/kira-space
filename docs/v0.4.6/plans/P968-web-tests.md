@@ -50,7 +50,7 @@ until removal: the rich toolbar goes with the web UI.
 | `ade-v2-task-row.spec.ts`:464 | a plan head keeps its key whole beside the title (${name}) | port | plan head keeps its key whole beside the title, both lists |
 | `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | port | long step is cut at 20 characters and its tooltip holds the full name |
 | `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | port | long task title stays inside the colour band at every width and font size (the branch-name test does not cover the title) |
-| `agent-usage.spec.ts`:178 | the readout uses the interface font like the rest of the bar | port | readout uses the interface font |
+| `agent-usage.spec.ts`:178 | the readout uses the interface font like the rest of the bar | ported | the same test runs on GPUI |
 | `approvals-alignment.spec.ts`:517 | every Studio kind lines up | port | every Studio approval kind lines up |
 | `approvals-alignment.spec.ts`:647 | task requests line up | port | task requests line up |
 | `approvals-payload.spec.ts`:65 | an ADE approval does not load Monaco | browser | Monaco does not exist in the GPUI app, so there is no lazy editor bundle to load or not load. |
@@ -136,7 +136,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | port | chrome uses the interface font, which differs from the data font |
 | `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | port | grow field wraps long text without caret or highlight drifting |
 | `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | port | deleting a connection drops its tabs and their stored state (tree half: `leaks.spec.ts` — deleting a connection takes its row out of the tree and leaves the other) |
-| `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | port | mode tab icon draws at its design size, centred |
+| `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | ported | `studio/mode-switch.spec.ts` a mode tab’s icon is 16px and centred in its tab @desktop (web ink bounds are web only) |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |
 | `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | ported | `studio/proof-grid-lines.spec.ts` table cells draw grid lines in the grid line colour @desktop |
 | `studio/proof-grid-lines.spec.ts`:55 | key-value rows draw lines | ported | same spec, key-value rows are ruled @desktop (found rows ruled in the border colour, fixed) |
@@ -176,7 +176,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/tabs.spec.ts`:164 | the overflowing tab strip does not hide its overflow | covered | `studio/tabs.spec.ts` — the tab strip scrolls once tabs overflow it (P31 D6/D7) |
 | `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | ported | `studio/tooltips.spec.ts` a title bar trigger opens its tooltip below @desktop |
 | `studio/tooltips.spec.ts`:273 | tooltips — shifts back on-screen near a horizontal viewport edge | ported | same test: the last title bar button's tooltip stays inside the window |
-| `studio/workbench.spec.ts`:5 | the workbench is inset from the window edge on two sides, none from the title bar (P31 D8) | port | workbench is inset from two window edges, none from the title bar |
+| `studio/workbench.spec.ts`:5 | the workbench is inset from the window edge on two sides, none from the title bar (P31 D8) | ported | `studio/workbench.spec.ts` the workbench is inset from the window edge on the sides and bottom only @desktop |
 | `studio/workbench.spec.ts`:28 | the scrollbar corner is not left at Chromium's opaque-white default (P42 F17) | browser | The claim is about Chromium/WebKit's scrollbar-corner pseudo-element, which GPUI does not have. |
 | `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | port | container resize that keeps the grid sends no resize; a real change sends one (`redraws_do_not_restart_the_resize_wait` does not assert this) |
 | `terminal-paste.spec.ts`:8 | a native paste carrying ESC reaches the pty without it | covered | `apps/kira-space-gpui/specs/terminal.spec.ts` — paste with and without bracketed mode strips control characters |
@@ -184,7 +184,7 @@ until removal: the rich toolbar goes with the web UI.
 | `ui-leftovers.spec.ts`:682 | a tooltip layer sits above TextPromptDialog | port | tooltip draws above the text prompt dialog |
 | `ui-leftovers.spec.ts`:711 | tree rows and toolbar buttons use the default cursor; a link button uses pointer | port | tree rows and toolbar buttons use the default cursor; link button uses pointer |
 | `window-chrome.spec.ts`:81 | the title bar title sits inside the drag region, clear of the window controls | port | title sits in the drag region, clear of window controls |
-| `window-chrome.spec.ts`:230 | the metrics readout takes the interface font and its tooltip the elevated ground | port | metrics readout takes the interface font; its tooltip the elevated ground |
+| `window-chrome.spec.ts`:230 | the metrics readout takes the interface font and its tooltip the elevated ground | ported | the same test runs on GPUI |
 
 ## 2. Unit specs (5.6)
 

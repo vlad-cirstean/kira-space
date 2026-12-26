@@ -4,6 +4,7 @@ import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
+import { interfaceFont } from './support/twoDrivers';
 
 // The Claude Code usage limits item in the ADE status bar, and its Settings switch.
 
@@ -175,12 +176,10 @@ test('the loading state says it is reading', async ({ relaunch }) => {
   );
 });
 
-test('the readout uses the interface font like the rest of the bar', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   const family = (selector: string) => style(page.locator(selector).first(), 'font-family');
-  expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));
+  expect(await family('[data-testid="agent-usage-text"]')).toBe(await interfaceFont(page));
 });
 
 test('contract: a session snapshot shows its windows', async ({ relaunch }) => {
