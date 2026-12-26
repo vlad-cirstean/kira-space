@@ -88,7 +88,7 @@
 
 ### L4. Delete Line and Copy Line act on one caret
 
-- Where: `kira-editor/src/view.rs:750`.
+- Where: `kira-editor/src/view.rs:751`.
 - Fact: both go through `edit`, which uses the active selection only and drops the other carets.
 - Scenario: three carets, Delete Line. One line goes, two carets vanish. Monaco acts on each.
 - Fix: same multi-caret path as M3.
