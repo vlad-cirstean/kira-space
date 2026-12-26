@@ -631,11 +631,7 @@ impl ReviewView {
             return None;
         }
         // Only these reach the keys below: a row per commit is not built for any other.
-        let key = event.keystroke.key.as_str();
-        if !matches!(
-            key,
-            "enter" | "space" | "up" | "down" | "home" | "end" | "left" | "right"
-        ) {
+        if !Roving::takes(&event.keystroke.key) {
             return None;
         }
         let rows: Vec<ListRow> = (0..store.len())
