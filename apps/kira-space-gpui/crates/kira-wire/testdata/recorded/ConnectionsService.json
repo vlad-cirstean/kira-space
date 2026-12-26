@@ -144,6 +144,13 @@
       "status": "disconnected"
     }
   },
+  "ConnectionsService.DismissMcpNotice": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
   "ConnectionsService.Duplicate": {
     "args": [
       {

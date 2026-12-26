@@ -156,7 +156,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	preconnectSupervisor := preconnect.New()
 	connectionsSvc = connections.New(connections.Deps{
 		Conns: repositories.Connections, Files: connFiles, Metadata: repositories.Metadata,
-		Auth: authorizer, Backend: router, Preconnect: preconnectSupervisor,
+		Auth: authorizer, Backend: router, Preconnect: preconnectSupervisor, Prompts: w.Prompts,
 	})
 	connectionsSvc.Start()
 	deps.Connections = connectionsSvc
@@ -309,6 +309,8 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	dbm.apiFiles.Start()
 	dbm.envFiles.Start()
 	dbm.connFiles.Start()
+	// An unchanged folder reports nothing, so held connections are announced here.
+	dbm.connectionsSvc.SyncNotices()
 
 	w.Router = dbm.router
 	w.App = &bridge.AppService{Deps: deps}
