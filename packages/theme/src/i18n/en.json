@@ -13820,10 +13820,10 @@
             "label": "How masking is enforced"
           },
           "limitsBestEffort": {
-            "body": "Best effort only. Filtering on a masked column can show which rows match, and a view that renames a column can slip through."
+            "body": "A browse refuses a sort on a masked column, and any filter on one except is-empty. It also refuses views on a connection with masking."
           },
           "limitsCheck": {
-            "body": "Kira checks for new columns on connect, on refresh and every 30 seconds. A column added in the last 30 seconds can slip through. A renamed column counts as new."
+            "body": "Kira checks for new columns on connect, on refresh and every 30 seconds, and again when a browsed table holds a column it has not seen. A renamed column counts as new."
           },
           "limitsMatch": {
             "body": "Rules match by column name, ignoring case; the table is ignored. A copy kept under another name is not masked."
@@ -14712,7 +14712,7 @@
           "hint": "This server restarted since it was last enabled; its registration command needs a fresh token to show again."
         },
         "preview": {
-          "description": "Holds each query result until you send it on. Masking is already applied to what you see. A write has already run by the time its result shows; withholding hides the result, it does not undo the change. A connection’s MCP tab can override this per mode.",
+          "description": "Holds each query result until you send it on. Masking covers table browsing only, so query results show real values. A write has already run by the time its result shows; withholding hides the result, it does not undo the change. A connection’s MCP tab can override this per mode.",
           "label": "Review results before the AI gets them"
         },
         "queriesHeld": {
