@@ -9,12 +9,15 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::subtle;
 use kira_ui::controls::tint;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{Press, pressable};
 use kira_ui::grow;
 use kira_ui::icon::engine_icon;
 use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::{GripKey, resize_grip};
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
@@ -1947,15 +1950,9 @@ impl KeptRow {
     ) -> kira_ui::controls::ActionButton {
         let me = cx.weak_entity();
         let label = t(cx, label, &[]);
-        action_button(testid)
-            .icon(icon)
-            .name(label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::IconSm)
-            .tooltip(tooltip_card(label))
-            .on_press(move |window, cx| {
-                me.update(cx, |this, cx| press(this, window, cx)).ok();
-            })
+        tool_button(testid, icon, label).on_press(move |window, cx| {
+            me.update(cx, |this, cx| press(this, window, cx)).ok();
+        })
     }
 
     fn value(&mut self, cx: &mut Context<Self>) -> gpui::Div {
@@ -1975,7 +1972,10 @@ impl KeptRow {
         if self.u.secret {
             row = row.child(match &self.revealed {
                 Some(value) => data("kept-value-revealed", value.clone()),
-                None => data("kept-value-secret", "••••••••".into()),
+                None => mark(
+                    "kept-value-secret",
+                    data_of(subtle("••••••••")).flex_1().truncate(),
+                ),
             });
             if self.revealed.is_some() {
                 row = row.child(copy(self, cx));
@@ -2058,7 +2058,7 @@ impl Render for KeptRow {
                 studio::KEPT_KIND_PLAIN_LABEL,
             )
         };
-        let mut line = row(Space::S2)
+        let mut line = row(Space::S3)
             .min_w_0()
             .child(mark("kept-name", name))
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
@@ -2205,6 +2205,7 @@ impl Render for KeptPanel {
             .label(t(cx, studio::KEPT_MANAGE_LABEL, &[]))
             .variant(ButtonVariant::Link)
             .size(ButtonSize::Inline)
+            .small_text()
             .on_press(manage_kept);
         let head = div()
             .flex()
@@ -2956,42 +2957,40 @@ impl Preview {
             }
             let aria = [("column", label.into())];
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
-            let grip = div()
-                .id(("db-mcp-preview-column-grip", at))
-                .absolute()
-                .top_0()
-                .bottom_0()
-                .right_0()
-                .w(px(scale::COLUMN_GRIP))
-                .cursor_col_resize()
-                .track_focus(&self.grips[at])
-                .focus_visible(|style| style.bg(colours::FOCUS.hsla()))
-                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                    let Some(width) = size_after_key(
-                        &event.keystroke.key,
-                        ("left", "right"),
-                        (this.widths[at], scale::RESULT_KEY_STEP),
-                        (scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W),
-                    ) else {
-                        return;
-                    };
-                    cx.stop_propagation();
-                    this.widths[at] = width;
-                    cx.notify();
-                }))
-                .on_drag(ColumnDrag { column: at }, |_, _, _, cx| cx.new(|_| Nothing))
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
-                        this.drag_from = Some((event.position, this.widths[at]));
-                    }),
-                )
-                .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
-                    if event.click_count() == 2 {
-                        this.widths[at] = this.measured[at];
+            let view = cx.weak_entity();
+            let grip = resize_grip(
+                ("db-mcp-preview-column-grip", at),
+                aria.clone(),
+                &self.grips[at],
+                ColumnDrag { column: at },
+                move |key, _, cx| {
+                    view.update(cx, |this, cx| {
+                        let (min, max) = (scale::RESULT_COLUMN_W.0, scale::RESULT_COLUMN_DRAGGED_W);
+                        let width = match key {
+                            GripKey::Left => this.widths[at] - scale::RESULT_KEY_STEP,
+                            GripKey::Right => this.widths[at] + scale::RESULT_KEY_STEP,
+                            GripKey::Home => min,
+                            GripKey::End => max,
+                        };
+                        this.widths[at] = width.clamp(min, max);
                         cx.notify();
-                    }
-                }));
+                    })
+                    .ok();
+                },
+            )
+            .w(px(scale::COLUMN_GRIP))
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
+                    this.drag_from = Some((event.position, this.widths[at]));
+                }),
+            )
+            .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
+                if event.click_count() == 2 {
+                    this.widths[at] = this.measured[at];
+                    cx.notify();
+                }
+            }));
             div()
                 .relative()
                 .flex_none()

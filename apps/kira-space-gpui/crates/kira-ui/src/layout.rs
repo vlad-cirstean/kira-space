@@ -6,15 +6,15 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, ClickEvent, Div, ElementId, Fill, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas,
-    div, fill, pattern_slash, px,
+    div, fill, pattern_slash, px, relative,
 };
 use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
 use crate::mark::mark;
 use crate::scale::{
-    ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, HATCH_GAP, HATCH_LINE, Height, Radius, Space,
-    TITLEBAR_INSET_LEFT,
+    BODY_LINE, ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, HATCH_GAP, HATCH_LINE, Height, Radius,
+    Space, TITLEBAR_INSET_LEFT,
 };
 use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours};
@@ -139,6 +139,16 @@ pub fn window_band(filled: bool) -> Div {
 /// `body` on a fill of its own, such as the band of a coloured record.
 pub fn backed(fill: Colour, body: impl IntoElement) -> Div {
     div().bg(fill.hsla()).child(body)
+}
+
+/// A column of pieces that came from data.
+pub fn data_column(gap: Space) -> Div {
+    column(gap).font_data()
+}
+
+/// A box that sets the web's body line height for every size inside it.
+pub fn body_box() -> Div {
+    div().line_height(relative(BODY_LINE))
 }
 
 /// A line of pieces that came from data.

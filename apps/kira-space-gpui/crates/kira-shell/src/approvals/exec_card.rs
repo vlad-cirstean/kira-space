@@ -3,6 +3,7 @@
 use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::inked;
+use kira_ui::controls::medium_of;
 use kira_ui::grow;
 use kira_ui::scale;
 use kira_ui::scale::Height;
@@ -306,7 +307,7 @@ impl ExecCard {
             let picture = icon(action_icon(&words, &self.effect))
                 .size(scale::EXEC_ICON)
                 .ink(tone_colour(tone).hsla());
-            let said = div().medium().child(text(words.join(" ")));
+            let said = medium_of(text(words.join(" ")));
             let said = kira_ui::row(Space::S2)
                 .child(picture)
                 .child(mark("exec-action-words", said).font_data());

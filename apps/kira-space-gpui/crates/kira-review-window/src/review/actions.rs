@@ -252,7 +252,7 @@ impl Render for Actions {
         let press = cx.listener(|this, (): &(), _, cx| this.open_files(cx));
         let files = action_button("ade-review-open-files")
             .variant(ButtonVariant::Title)
-            .icon("files")
+            .icon("list-tree")
             .label(t(cx, common::MODULE_FILES_LABEL, &[]))
             .tooltip(tooltip_card(t(
                 cx,

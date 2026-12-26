@@ -553,9 +553,12 @@ impl DataView {
                 });
             });
         let (filtered, sorted) = (self.filter.is_some(), self.sort.is_some());
-        self.filters
-            .where_box
-            .update(cx, |field, cx| field.set_prefix_active(filtered, cx));
+        // A failed read marks the clause box, as the web's does.
+        let failed = self.state.status == Status::Error;
+        self.filters.where_box.update(cx, |field, cx| {
+            field.set_prefix_active(filtered, cx);
+            field.set_invalid(failed, cx);
+        });
         self.filters
             .order_box
             .update(cx, |field, cx| field.set_prefix_active(sorted, cx));

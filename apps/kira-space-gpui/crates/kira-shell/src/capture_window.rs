@@ -16,6 +16,7 @@ use kira_query::client;
 use kira_query::hub;
 use kira_ui::column;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_of;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, error_alert,
     inline_state, kbd,
@@ -266,11 +267,7 @@ impl CaptureWindow {
         }
         let enter = || t(cx, common::KEY_ENTER_LABEL, &[]);
         let close = t(cx, common::ACTION_CLOSE_LABEL, &[]);
-        let mut hints = div()
-            .flex()
-            .justify_end()
-            .gap_by(Space::S3)
-            .text_color(colours::FG_MUTED.hsla());
+        let mut hints = div().flex().justify_end().gap_by(Space::S3);
         if self.notice.is_empty() {
             hints = hints
                 .child(mark(
@@ -290,7 +287,9 @@ impl CaptureWindow {
                 .child(Self::hint(enter(), close.clone()))
                 .child(Self::hint(t(cx, common::KEY_ESCAPE_LABEL, &[]), close));
         }
-        body.child(spacer()).child(hints).into_any_element()
+        body.child(spacer())
+            .child(muted_of(hints))
+            .into_any_element()
     }
 }
 

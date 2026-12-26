@@ -205,8 +205,14 @@ impl PlanView {
         let head = column(Space::S2)
             .pad_x(Space::S5)
             .pad_y(Space::S4)
-            .child(chips)
-            .child(mark("ade-panel-title", sized(TextSize::Lg, title)))
+            .child(
+                chips.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(mark("ade-panel-title", sized(TextSize::Lg, title))),
+                ),
+            )
             .child(mark("ade-panel-facts", muted(facts).truncate()))
             .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
             .children(error)

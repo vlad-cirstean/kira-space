@@ -1,6 +1,7 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
 use kira_ui::forms::section_heading;
+use kira_ui::layout::backed;
 use kira_ui::scale::{Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Radius, Space};
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
@@ -20,7 +21,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text, key::Prefix};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, RowMenu as _, action_button, alert, empty_state,
-    error_alert,
+    error_alert, sized_of,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
@@ -368,12 +369,8 @@ impl PlanView {
             .pad_y(Space::S2)
             .child(div().flex_1().min_w_0().child(row))
             .child(self.panel_actions(card, cx));
-        mark(
-            "ade-panel-bar-band",
-            div()
-                .bg(card.hue.bands().0.hsla())
-                .child(mark("panel-bar", bar).data("slot", "panel-bar")),
-        )
+        let bar = mark("panel-bar", bar).data("slot", "panel-bar");
+        mark("ade-panel-bar-band", backed(card.hue.bands().0, bar))
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -518,14 +515,9 @@ impl PlanView {
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
                     )
-                    .children(title.map(|field| {
-                        div()
-                            .flex()
-                            .flex_1()
-                            .min_w_0()
-                            .text_scale(TextSize::Lg)
-                            .child(field)
-                    })),
+                    .children(
+                        title.map(|field| sized_of(TextSize::Lg, field).flex().flex_1().min_w_0()),
+                    ),
             );
         // Empty notes take no padding: the tab row then sits right under the band.
         let mut notes: Vec<AnyElement> = runs

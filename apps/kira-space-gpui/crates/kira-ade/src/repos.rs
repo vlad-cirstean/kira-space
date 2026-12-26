@@ -2,6 +2,7 @@
 //! folders.
 
 use kira_ui::controls::colour_dot;
+use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::scale::{Dot, Space, Width};
@@ -556,7 +557,7 @@ impl ReposPage {
         kira_ui::row(Space::S3)
             .items_start()
             .child(muted(label).wide(Width::W24).flex_none())
-            .child(mark(testid, div().min_w_0().child(text(value))).font_data())
+            .child(mark(testid, data_text(value).min_w_0()).font_data())
     }
 
     fn identity(&self, repo: &Repo, color: &str, cx: &mut Context<Self>) -> impl IntoElement {
@@ -628,10 +629,11 @@ impl ReposPage {
             };
             let label = t(cx, tip, &[]);
             action_button("ade-repos-repo-hide")
-                .label(label.clone())
+                .name(label.clone())
                 .tooltip(tooltip_card(label))
                 .icon(if repo.hidden { "eye" } else { "eye-closed" })
                 .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
                 .pressed(repo.hidden)
                 .on_press(move |_, cx| {
                     let id = id.clone();
@@ -643,10 +645,11 @@ impl ReposPage {
             let (page, id, name) = (cx.weak_entity(), repo.id.clone(), repo.name.clone());
             let label = t(cx, space::ADE_REPOS_REMOVE_TOOLTIP, &[]);
             action_button("ade-repos-repo-remove")
-                .label(label.clone())
+                .name(label.clone())
                 .tooltip(tooltip_card(label))
-                .icon("trash")
+                .icon("close")
                 .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
                 .on_press(move |_, cx| {
                     let (id, name) = (id.clone(), name.clone());
                     page.update(cx, |this, cx| this.confirm_remove(id, name, cx))
@@ -665,12 +668,18 @@ impl ReposPage {
                     .to_owned()
             }
         });
-        let head = row(Space::S2)
-            .child(icon("repo"))
+        let root = repo.root.trim_end_matches(['/', '\\']);
+        let parent_dir = root.rfind(['/', '\\']).map(|at| root[..=at].to_owned());
+        let title = row(Space::S0)
+            .min_w_0()
+            .children(parent_dir.map(muted))
             .child(mark(
                 "ade-repos-selected",
                 div().child(text(repo.name.clone())),
-            ))
+            ));
+        let head = row(Space::S2)
+            .child(icon("repo"))
+            .child(title)
             .children(source.map(|s| badge("ade-repos-repo-source").label(s)))
             .when(repo.hidden, |el| {
                 el.child(badge("ade-repos-repo-hidden-badge").label(t(

@@ -19,6 +19,7 @@ use gpui::{
     Subscription, Window, anchored, canvas, deferred, div, px,
 };
 
+use crate::controls::chip;
 use crate::icon::{file_icon, icon};
 use crate::list::drag_ghost;
 use crate::mark::{mark, text};
@@ -568,30 +569,25 @@ impl TabStrip {
         let promote = self.on_promote.clone();
         let id = tab.id.clone();
         let closable = !tab.pinned && close.is_some();
-        let mut body = div()
+        let ink = if tab.active {
+            colours::FG.hsla()
+        } else {
+            colours::FG_MUTED.hsla()
+        };
+        let mut body = chip(None, ink, None)
             .id(ElementId::Name(format!("tab-{}", tab.id).into()))
             .role(Role::Tab)
             .aria_selected(tab.active)
-            .flex()
-            .items_center()
             .gap(px(lengths::S_2))
             .h(px(lengths::CONTROL_H_LG))
             .flex_none()
-            .radius_sm()
-            .border_1()
-            .border_color(gpui::transparent_black())
             .max_w(px(TAB_MAX_W))
             .px(px(if tab.pinned {
                 lengths::S_2
             } else {
                 lengths::S_3
             }))
-            .text_scale(TextSize::Md)
-            .text_color(if tab.active {
-                colours::FG.hsla()
-            } else {
-                colours::FG_MUTED.hsla()
-            });
+            .text_scale(TextSize::Md);
         if !tab.active && tab.selected.is_none() && tab.tint.is_none() {
             body = body.hover(|style| style.bg(colours::BG_INPUT.hsla()));
         }

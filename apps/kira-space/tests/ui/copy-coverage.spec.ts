@@ -47,6 +47,7 @@ import {
   openPlan,
   selectTask,
 } from './support/adeV2';
+import { responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -391,18 +392,10 @@ studioTest.describe('databases module', () => {
   });
 
   studioTest('DB MCP response review dialog', async ({ relaunch }) => {
-    const [item] = contract<ApprovalItem[]>('dbmcp-preview', 'ApprovalsService.List');
-    if (!item) throw new Error('contract has no item');
-    const { window: page } = await relaunch({
-      control: [
-        {
-          channel: IPC.dbMcpPendingResponse,
-          response: contract('dbmcp-preview', 'DbMcpService.PendingResponse'),
-        },
-      ],
-    });
+    const { item, control } = responseReview();
+    const { window: page } = await relaunch({ control });
     await setPseudoLocale(page);
-    await pushApprovals(page, [liveItem(item)]);
+    await pushApprovals(page, [item]);
     const dialog = loc(page, 'approvals-dialog');
     await expect(loc(page, 'db-mcp-preview-table')).toBeVisible();
     await expectCatalogText(dialog, { allow: ALLOW });

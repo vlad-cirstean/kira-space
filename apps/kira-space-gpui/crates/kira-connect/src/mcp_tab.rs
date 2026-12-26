@@ -15,8 +15,9 @@ use kira_studio::connections::mcp::{
 };
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::TextSize;
 use kira_ui::Width;
-use kira_ui::controls::{hint, muted_label_noted};
+use kira_ui::controls::{InlineKind, hint, inline_state, muted_label_noted};
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
     number_stepper, pair_wrapping, toggle_group,
@@ -213,15 +214,14 @@ impl FileDialog {
                 .into_any_element(),
             ],
             RowCheck::None => vec![
-                note(
-                    "connection-mcp-rows-none",
-                    t(
+                inline_state(InlineKind::Empty)
+                    .marked("connection-mcp-rows-none")
+                    .child(text(t(
                         cx,
                         studio::PROJECT_CONNECTION_DIALOG_MCP_ROWS_NONE_BODY,
                         &[],
-                    ),
-                )
-                .into_any_element(),
+                    )))
+                    .into_any_element(),
             ],
             RowCheck::Plan => {
                 let set = self
@@ -450,6 +450,7 @@ impl FileDialog {
                 .flex()
                 .flex_wrap()
                 .gap_by(Space::S1)
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(t(cx, common::MCP_ACCESS_LABEL, &[])))
                 .child(mark(

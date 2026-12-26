@@ -17,13 +17,20 @@ async function dragBy(page: UiPage, handle: UiLocator, dx: number): Promise<void
   await page.mouse.up();
 }
 
+/** Home takes the minimum, End the maximum. */
+async function expectBounds(page: UiPage, handle: UiLocator): Promise<void> {
+  const bound = async (name: string) => Number(await handle.getAttribute(name));
+  await page.keyboard.press('Home');
+  await expect.poll(() => now(handle)).toBe(await bound('aria-valuemin'));
+  await page.keyboard.press('End');
+  await expect.poll(() => now(handle)).toBe(await bound('aria-valuemax'));
+}
+
 test('detail pane — drag, arrows, Home and End resize within bounds', async ({ relaunch }) => {
   const page = await openCommitDetail(relaunch);
   const handle = page.getByRole('separator', { name: 'Resize detail pane', exact: true });
   await expect(handle).toBeVisible();
   const start = await now(handle);
-  const min = Number(await handle.getAttribute('aria-valuemin'));
-  const max = Number(await handle.getAttribute('aria-valuemax'));
 
   await dragBy(page, handle, -60);
   await expect.poll(() => now(handle)).toBeGreaterThan(start + 40);
@@ -35,20 +42,16 @@ test('detail pane — drag, arrows, Home and End resize within bounds', async ({
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => now(handle)).toBe(dragged);
 
-  await page.keyboard.press('Home');
-  await expect.poll(() => now(handle)).toBe(min);
-  await page.keyboard.press('End');
-  await expect.poll(() => now(handle)).toBe(max);
+  await expectBounds(page, handle);
 });
 
-test('commit grid columns — drag and arrows resize the graph column, Home hits the minimum', async ({
+test('commit grid columns — drag and arrows resize the graph column, Home and End hit the bounds', async ({
   relaunch,
 }) => {
   const page = await openCommitDetail(relaunch);
   const handle = page.getByRole('separator', { name: 'Resize graph column', exact: true });
   await expect(handle).toBeVisible();
   const start = await now(handle);
-  const min = Number(await handle.getAttribute('aria-valuemin'));
 
   await dragBy(page, handle, 30);
   await expect.poll(() => now(handle)).toBeGreaterThan(start);
@@ -60,6 +63,5 @@ test('commit grid columns — drag and arrows resize the graph column, Home hits
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => now(handle)).toBe(dragged);
 
-  await page.keyboard.press('Home');
-  await expect.poll(() => now(handle)).toBe(min);
+  await expectBounds(page, handle);
 });

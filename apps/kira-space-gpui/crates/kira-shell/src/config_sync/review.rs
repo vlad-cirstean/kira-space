@@ -5,21 +5,20 @@ use crate::field_error;
 use kira_core::text::short_sha;
 use kira_ui::Ground;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::forms::section_heading;
 use kira_ui::grow;
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::pane_root;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Space;
 use kira_ui::spacer;
-use kira_ui::style::FocusRing as _;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Side, ruled, title_band};
 use std::collections::BTreeMap;
-use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
@@ -160,7 +159,7 @@ impl ReviewWindow {
         cx.notify();
     }
 
-    fn unit(&self, row: &Row, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn unit(&self, row: &Row, cx: &mut Context<Self>) -> AnyElement {
         let id = row.id.clone();
         let selected = self.selected == id;
         let repo = if row.repo.is_empty() {
@@ -188,42 +187,45 @@ impl ReviewWindow {
         );
         let weak = cx.weak_entity();
         let pick = id.clone();
-        let press: Press = Rc::new(move |_, cx| {
+        let press = move |_: &mut Window, cx: &mut App| {
             weak.update(cx, |this, cx| {
                 this.selected = pick.clone();
                 cx.notify();
             })
             .ok();
-        });
-        let select_id = SharedString::from(format!("config-sync-select:{id}"));
-        let focus = focus_for(&select_id, window, cx);
-        let mut select = pressable(select_id, &focus, false, Some(press))
-            .focus_ring()
-            .flex()
-            .flex_col()
-            .gap_by(Space::S1)
-            .child(head);
+        };
+        let mut lines = column(Space::S1).child(head);
         if !repo.is_empty() {
-            select = select.child(mark(
+            lines = lines.child(mark(
                 format!("config-sync-row-repo-{id}"),
                 muted(repo.clone()),
             ));
         }
         if !row.problem.is_empty() {
-            select = select.child(field_error(
+            lines = lines.child(field_error(
                 format!("config-sync-row-problem-{id}"),
                 row.problem.clone(),
             ));
         }
         if !row.unset_secrets.is_empty() {
             let names = [("names", row.unset_secrets.join(", ").into())];
-            select = select.child(muted(t(
+            lines = lines.child(muted(t(
                 cx,
                 space::CONFIG_SYNC_ROW_UNSET_SECRETS_HINT,
                 &names,
             )));
         }
-        let select = mark(format!("config-sync-select-{id}"), select).flag("pressed", selected);
+        let select = list_row(format!("config-sync-select-{id}"), unit_key(row))
+            .focus_key(SharedString::from(format!("config-sync-select:{id}")))
+            .inset(Space::S0)
+            .look(RowLook {
+                ring: true,
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .body(lines)
+            .on_press(press)
+            .data("pressed", selected.to_string());
 
         let mut controls = kira_ui::row(Space::S3);
         if row.kind == "conflict" {
@@ -307,12 +309,7 @@ impl ReviewWindow {
         Some(view)
     }
 
-    fn content(
-        &mut self,
-        preview: Option<Preview>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn content(&mut self, preview: Option<Preview>, cx: &mut Context<Self>) -> AnyElement {
         let Some(preview) = preview else {
             let words = t(cx, space::CONFIG_SYNC_WINDOW_LOADING_LOADING, &[]);
             return query_state(QueryVariant::Pane, QueryState::Loading, cx)
@@ -347,7 +344,7 @@ impl ReviewWindow {
                     .banded(),
             );
             for row in held {
-                list = list.child(self.unit(row, window, cx));
+                list = list.child(self.unit(row, cx));
             }
         }
         let diff = match self.diff(&preview, cx) {
@@ -371,7 +368,7 @@ impl ReviewWindow {
 }
 
 impl Render for ReviewWindow {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.preview.as_ref().map(|q| q.state(cx));
         let preview = state.as_ref().and_then(|s| s.data).cloned();
         let failure = state
@@ -409,7 +406,7 @@ impl Render for ReviewWindow {
             "config-sync-title",
             div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
         ));
-        let content = self.content(preview, window, cx);
+        let content = self.content(preview, cx);
         let mut view = pane_root(Ground::Base).child(title);
         if let Some(failure) = failure {
             view = view.child(

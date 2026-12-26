@@ -488,7 +488,7 @@ impl PlanView {
                 }
             })
             .children(attach)
-            .child(div().h(Extent::H80.px()).child(picker))
+            .child(picker.max_height(f32::from(Extent::H80.px())))
             .into_any_element()
     }
 
@@ -824,7 +824,7 @@ impl PlanView {
             point_popover("ade-card-add-menu", at)
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_card_add(cx)))
-                .child(div().h(Extent::H60.px()).child(picker))
+                .child(picker.max_height(f32::from(Extent::H60.px())))
                 .child(div().children(error))
                 .child(div().pad(Space::S2).child(add_branch))
                 .into_any_element(),
