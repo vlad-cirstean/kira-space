@@ -13604,7 +13604,7 @@
             "label": "Read masked data"
           },
           "maskedEnforceHit": {
-            "body": "A filter or sort on a masked or unreviewed column, a table off the allow list, or a view on a masked connection is refused with the reason. Masked columns only take is-empty filters."
+            "body": "A filter or sort on a masked or unreviewed column, a table off the allow list, or a view on a masked connection is refused with the reason. Masked columns only take “is null” and “is not null” filters."
           },
           "maskedEnforceLimits": {
             "body": "Masking still matches by column name. The row check, timeout and throttle apply; engines with no estimate (SQLite) skip the row check."
@@ -13820,7 +13820,7 @@
             "label": "How masking is enforced"
           },
           "limitsBestEffort": {
-            "body": "A browse refuses a sort on a masked column, and any filter on one except is-empty. It also refuses views on a connection with masking."
+            "body": "A browse refuses a sort on a masked column, and any filter on one except “is null” and “is not null”. It also refuses views on a connection with masking."
           },
           "limitsCheck": {
             "body": "Kira checks for new columns on connect, on refresh and every 30 seconds, and again when a browsed table holds a column it has not seen. A renamed column counts as new."
