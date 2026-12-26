@@ -2,7 +2,7 @@
  * `toHaveScreenshot`. With `KIRA_LOOK=<dir>` either driver writes what it drew as
  * `<dir>/<web|gpui>/<state>.json`, which `specs/look/compare.ts` pairs; `KIRA_LOOK_PICTURES=1` adds
  * a PNG of the whole window beside it. */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import {
   expect,
@@ -136,4 +136,16 @@ export async function look(
   const base = region ? tree.under : tree.background;
   const png = await write('gpui', stateOf(name), { base, tree: blank(tree, masked) });
   if (LOOK_PICTURES) await driver.screenshot(png);
+  if (process.env.KIRA_LOOK_IDLE) await countIdleDraws(page as UiPage, driver, stateOf(name));
+}
+
+/** `KIRA_LOOK_IDLE=1`: what the state left alone still draws in ten seconds, a line per state in
+ * `<dir>/idle.jsonl`. It moves the app's clock, so a test's later steps may fail. */
+async function countIdleDraws(page: UiPage, driver: UiDriverOps, state: string): Promise<void> {
+  // The first wait lets what the screen started finish.
+  await driver.settle(page, 'idle', 2000);
+  const before = await driver.draws();
+  await driver.settle(page, 'idle', 10_000);
+  const draws = (await driver.draws()) - before;
+  await appendFile(join(LOOK_DIR as string, 'idle.jsonl'), `${JSON.stringify({ state, draws })}\n`);
 }

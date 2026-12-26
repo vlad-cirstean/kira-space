@@ -497,7 +497,8 @@ impl Driver {
             | Command::Emit { .. }
             | Command::Stream { .. }
             | Command::Clock { .. }
-            | Command::Retention {} => Err(Error::bad("not with --window")),
+            | Command::Retention {}
+            | Command::Draws {} => Err(Error::bad("not with --window")),
         }
     }
 

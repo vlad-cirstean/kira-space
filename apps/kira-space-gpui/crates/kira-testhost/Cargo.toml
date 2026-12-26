@@ -14,7 +14,7 @@ kira-gallery = { path = "../kira-gallery" }
 kira-i18n.workspace = true
 kira-ui = { workspace = true, features = ["record"] }
 kira-wire.workspace = true
-gpui = { workspace = true, features = ["leak-detection", "test-support"] }
+gpui = { workspace = true, features = ["leak-detection", "profiler", "test-support"] }
 gpui_platform = { workspace = true, features = ["test-support"] }
 gpui-base.workspace = true
 gpui-component.workspace = true

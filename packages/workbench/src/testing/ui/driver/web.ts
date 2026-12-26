@@ -60,6 +60,8 @@ export interface UiDriverOps {
   /** Counts, by type, what the app made since it started and still holds. Only an app that tracks
    * its objects answers. */
   retention(): Promise<Record<string, number>>;
+  /** How often the app's window has drawn; only an app that counts its frames answers. */
+  draws(): Promise<number>;
   /** Writes a PNG of the window; only in a look run. */
   screenshot(path: string): Promise<void>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
