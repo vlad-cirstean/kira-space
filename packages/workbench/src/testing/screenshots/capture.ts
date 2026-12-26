@@ -18,12 +18,12 @@ export const SCALE = 2;
 export const FRAME = {
   radius: 16,
   /** Transparent canvas around the window; holds the baked shadow. */
-  margin: { top: 32, right: 56, bottom: 80, left: 56 },
+  margin: { top: 24, right: 24, bottom: 24, left: 24 },
   /** Traffic-light SVG box inside the window: first centre at 20,17. */
   lights: { x: 14, y: 11, width: 52, height: 12 },
   rim: 'inset 0 0 0 1px rgb(255 255 255 / 0.1)',
   outline: '0 0 0 0.5px rgb(0 0 0 / 0.5)',
-  shadow: '0 18px 48px rgb(0 0 0 / 0.45)',
+  shadow: '0 4px 20px rgb(0 0 0 / 0.45)',
 } as const;
 
 // Fontsource packages live in the site workspace, so resolve from there.
@@ -184,13 +184,19 @@ async function trimTransparent(png: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-export async function saveShot(name: string, png: Buffer): Promise<string> {
+/** `framed` pictures keep `FRAME.margin` as drawn: trimming follows the shadow's downward offset
+ * and leaves uneven borders. */
+export async function saveShot(
+  name: string,
+  png: Buffer,
+  { framed = false }: { framed?: boolean } = {},
+): Promise<string> {
   if (isAbsolute(name) || name.split('/').includes('..') || /\.[a-z0-9]+$/i.test(name)) {
     throw new Error(`saveShot name must be a relative path without extension: ${name}`);
   }
   const file = join(OUT_DIR, `${name}.webp`);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, await encodeWebp(await trimTransparent(png)));
+  await writeFile(file, await encodeWebp(framed ? png : await trimTransparent(png)));
   return file;
 }
 
