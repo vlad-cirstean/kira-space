@@ -180,9 +180,7 @@ pub(crate) fn for_row(
                 announce::copy(url.clone(), copied, cx);
             },
         );
-        if let MenuItem::Item { entry, .. } = &mut copy_url {
-            entry.disabled = row.url.is_empty();
-        }
+        copy_url = copy_url.enabled(!row.url.is_empty());
         return vec![
             open,
             MenuItem::Separator,

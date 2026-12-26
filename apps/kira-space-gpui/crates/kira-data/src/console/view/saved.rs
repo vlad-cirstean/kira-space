@@ -1,10 +1,9 @@
 //! The saved queries popover: apply, pin, rename or delete one, or save the document under a name.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement,
-    ParentElement as _, Styled as _, Window, div, point, px,
+    AnyElement, App, Context, FocusHandle, IntoElement, ParentElement as _, Styled as _, Window,
+    div, point, px,
 };
-use gpui_component::input::InputState;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
@@ -17,8 +16,8 @@ use kira_ui::overlay::point_popover;
 use kira_ui::scale::{SAVED_MENU_X, SAVED_MENU_Y};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
-    QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
-    QUERIES_SERVICE_TOUCH, QueriesIdArgs, QueriesListArgs, QueriesSaveConsoleArgs,
+    QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE, QueriesListArgs,
+    QueriesSaveConsoleArgs,
 };
 use kira_wire::model::{ConsoleBody, SavedQuery};
 use std::rc::Rc;
@@ -26,21 +25,17 @@ use std::rc::Rc;
 use super::ConsoleView;
 use super::schema::{Held, hold};
 use crate::paged::RowStop;
-use crate::saved_row::{Acts, Guarded, saved_row, update_saved};
-use crate::view::{save_prompt, say};
-
-/// What the name prompt is for.
-enum Naming {
-    Current,
-    Renaming(Box<SavedQuery>),
-}
+use crate::saved_row::{
+    Acts, Guarded, NamePrompt, Naming, delete_saved, saved_row, touch_saved, update_saved,
+};
+use crate::view::say;
 
 #[derive(Default)]
 pub(crate) struct Saved {
     open: bool,
     /// Held once first opened, so reopening reads nothing and a push renews it.
     list: Held<Vec<SavedQuery>>,
-    naming: Option<(Naming, Entity<InputState>)>,
+    naming: Option<NamePrompt>,
     /// The focus the prompt took, for the popover to hear Escape again.
     back: Option<FocusHandle>,
     /// The overwrite question is open.
@@ -61,12 +56,10 @@ fn entry_acts() -> Acts<ConsoleView> {
             view.update_saved(entry, None, next, window, cx);
         },
         rename: Some(|view, entry, window, cx| {
-            view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
+            view.name_prompt(Naming::Saved(Box::new(entry)), window, cx);
         }),
         delete: |view, entry, _, cx| {
-            let args = QueriesIdArgs { id: entry.id };
-            let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
-            view.written(call.wait(), cx);
+            view.written(delete_saved(entry.id, cx), cx);
         },
     }
 }
@@ -155,12 +148,7 @@ impl ConsoleView {
             Ok(body) => body,
             Err(error) => return self.saved_failed(error, cx),
         };
-        let args = QueriesIdArgs {
-            id: entry.id.clone(),
-        };
-        // Only the menu's order rides on it.
-        let call = client::call(QUERIES_SERVICE_TOUCH, (args,), cx);
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+        touch_saved(entry.id.clone(), cx);
         self.close_saved(cx);
         self.editor.update(cx, |editor, cx| {
             // Selecting first would have undo bring the selection back with the text.
@@ -175,14 +163,7 @@ impl ConsoleView {
 
     fn name_prompt(&mut self, of: Naming, window: &mut Window, cx: &mut Context<Self>) {
         self.saved.back = window.focused(cx);
-        let input = cx.new(|cx| InputState::new(window, cx));
-        input.update(cx, |input, cx| {
-            if let Naming::Renaming(entry) = &of {
-                input.set_value(entry.name.clone(), window, cx);
-            }
-            input.focus(window, cx);
-        });
-        self.saved.naming = Some((of, input));
+        self.saved.naming = Some(NamePrompt::open(of, window, cx));
         cx.notify();
     }
 
@@ -192,17 +173,17 @@ impl ConsoleView {
         }
     }
 
-    fn named(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((of, _)) = self.saved.naming.take() else {
+    fn named(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(prompt) = self.saved.naming.take() else {
             return;
         };
         self.refocus(window, cx);
         cx.notify();
-        if name.is_empty() {
+        let Some((of, name)) = prompt.submitted(cx) else {
             return;
-        }
+        };
         match of {
-            Naming::Renaming(entry) => self.update_saved(*entry, Some(name), None, window, cx),
+            Naming::Saved(entry) => self.update_saved(*entry, Some(name), None, window, cx),
             Naming::Current => {
                 let args = QueriesSaveConsoleArgs {
                     connection_id: self.connection_id.clone(),
@@ -304,18 +285,17 @@ impl ConsoleView {
                     save.update(cx, |view, cx| view.name_prompt(Naming::Current, window, cx));
                 }),
         );
-        let prompt = self.saved.naming.as_ref().map(|(of, input)| {
-            let title = match of {
-                Naming::Current => studio::CONSOLE_SAVED_MENU_NAME_TITLE_TITLE,
-                Naming::Renaming(_) => studio::CONSOLE_SAVED_MENU_RENAME_TITLE_TITLE,
-            };
+        let prompt = self.saved.naming.as_ref().map(|naming| {
             let submit = view.clone();
             let cancel = view.clone();
-            let value = input.clone();
-            save_prompt(title, input, cx)
+            naming
+                .draw(
+                    studio::CONSOLE_SAVED_MENU_NAME_TITLE_TITLE,
+                    studio::CONSOLE_SAVED_MENU_RENAME_TITLE_TITLE,
+                    cx,
+                )
                 .on_submit(move |window, cx| {
-                    let name = value.read(cx).value().trim().to_string();
-                    submit.update(cx, |view, cx| view.named(name, window, cx));
+                    submit.update(cx, |view, cx| view.named(window, cx));
                 })
                 .on_close(move |window, cx| {
                     cancel.update(cx, |view, cx| {

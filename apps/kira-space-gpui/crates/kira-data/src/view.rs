@@ -1,9 +1,7 @@
 //! What the data views share.
 
-use kira_core::view::dialog_host::run_later;
 use kira_query::error::{error_text, has_code};
 use kira_ui::{Space, row};
-use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
@@ -272,14 +270,8 @@ pub(crate) fn view_action<V: 'static>(
     cx: &mut Context<V>,
     run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
 ) -> MenuItem {
-    let view = cx.entity().downgrade();
-    let run = Rc::new(run);
-    MenuItem::action(entry, None, danger, move |cx| {
-        let run = run.clone();
-        run_later(view.clone(), handle, cx, move |view, window, cx| {
-            run(view, window, cx);
-        });
-    })
+    let item = MenuItem::on_view(entry, cx.entity().downgrade(), handle, run);
+    if danger { item.danger() } else { item }
 }
 
 /// Where the identifier ending at `caret` starts.

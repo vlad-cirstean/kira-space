@@ -502,33 +502,47 @@ pub(crate) fn row_list<V: 'static>(
 }
 
 /// The Refresh button of a toolbar, with its shortcut on the tooltip.
-pub(crate) fn refresh_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
+pub(crate) fn refresh_button(id: &'static str, disabled: bool, cx: &App) -> ActionButton {
     let label = view::say(common::ACTION_REFRESH_LABEL, cx);
     tool_button(id, "refresh", label.clone())
         .tooltip(tooltip_card(label).shortcut(chord(ShortcutId::ViewRefresh, cx)))
-        .disabled(loading)
+        .disabled(disabled)
 }
 
-/// A Stop button that keeps its colour while a read runs.
+/// A Stop button, red while a read runs.
 pub(crate) fn halt_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
     let label = view::say(common::ACTION_STOP_LABEL, cx);
-    tool_button(id, "debug-stop", label).disabled(!loading)
+    let stop = tool_button(id, "debug-stop", label).disabled(!loading);
+    if loading {
+        stop.tone(Tone::Error)
+    } else {
+        stop
+    }
 }
 
-/// The Stop button of a toolbar, red while a read runs.
+/// The Stop button of a paged view's toolbar.
 pub(crate) fn stop_button<H: PageHost>(
     id: &'static str,
     loading: bool,
     cx: &mut Context<H>,
 ) -> ActionButton {
-    let label = view::say(common::ACTION_STOP_LABEL, cx);
-    let stop = tool_button(id, "debug-stop", label)
-        .disabled(!loading)
-        .on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)));
-    if loading {
-        stop.tone(Tone::Error)
+    halt_button(id, loading, cx).on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)))
+}
+
+/// The exact-count button of a toolbar: red once a count failed, amber while the count is stale.
+pub(crate) fn count_button(
+    id: &'static str,
+    tip: SharedString,
+    failed: bool,
+    stale: bool,
+) -> ActionButton {
+    let count = tool_button(id, "symbol-number", tip);
+    if failed {
+        count.tone(Tone::Error)
+    } else if stale {
+        count.tone(Tone::Warn)
     } else {
-        stop
+        count
     }
 }
 

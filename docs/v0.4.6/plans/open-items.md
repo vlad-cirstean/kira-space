@@ -131,6 +131,10 @@ UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `Numb
 `gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
 visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
 literal colours).
+Duplication review, finding 17: the history button, clear button and count button are shared. The filter bar rows stay per
+view: the grid marks a failed read on its where box, the documents bar reverts on Escape, field widths differ. The count tooltip's
+exact, approximate and stale words stay grid only, as the web's document toolbar has none.
+
 Done since the last read: large-diff memory (`P971-editor-memory.md`; declined step F only), P971 main items, check
 holes R1 to R13, `review-mid-api.md` M1 to M3 and L1 to L8, `review-mid-data.md` F3, P966 review M1 to M6, L1, L2, L4,
 L5.

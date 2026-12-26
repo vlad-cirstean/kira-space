@@ -4,7 +4,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, relative};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
@@ -172,12 +172,7 @@ impl CellPanel {
             items: rows,
         }];
         let at = window.mouse_position();
-        let id = window.window_handle().window_id();
-        if let Some(overlays) = OverlayRegistry::of(id, cx) {
-            overlays
-                .menu
-                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
-        }
+        open_menu(window, at, items, cx);
     }
 
     /// The format picker's words, for a picture of the panel.
