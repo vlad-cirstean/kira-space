@@ -5,6 +5,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { keyGeometry } from './support/taskKey';
+import { webStyle } from './support/twoDrivers';
 
 // Task row: agent indicator leads, the read-only status cell follows. Backend half:
 // adeflow TestTaskStepCell.
@@ -131,22 +132,25 @@ test('a task card has a head band in its colour, branch rows stay on the plan gr
   await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
 });
 
-test('a task card has a 1px edge in its colour (no left rail) and no outline', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a task card has a 1px edge in its colour (no left rail) and no outline', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, parkedDeps());
   await page.locator(t('ade-load-all')).click();
   const readCard = async (e: UiLocator) => ({
+    // A card scrolled out of the list paints nothing to read on GPUI.
+    seen: await e.scrollIntoViewIfNeeded(),
     id: await e.getAttribute('data-task-id'),
     current: (await e.getAttribute('aria-current')) === 'true',
     left: await style(e, 'border-left-width'),
     right: await style(e, 'border-right-width'),
     bottom: await style(e, 'border-bottom-width'),
     top: await style(e, 'border-top-width'),
-    topStyle: await style(e, 'border-top-style'),
+    topStyle: await webStyle(e, 'border-top-style', 'solid'),
     topColor: await style(e, 'border-top-color'),
-    band: await style(e, '--band'),
-    outline: await style(e, 'outline-style'),
+    // Neither a custom property nor an outline exists on GPUI.
+    band: await webStyle(e, '--band', 'set'),
+    outline: await webStyle(e, 'outline-style', 'none'),
     leftColor: await style(e, 'border-left-color'),
   });
   const read = async () => Promise.all((await page.locator(t('ade-card')).all()).map(readCard));

@@ -68,15 +68,15 @@ test('the Sessions row keeps its height as the reply changes', async ({ relaunch
   }
 });
 
-test('the plan card clamps at two lines and keeps its height', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the plan card clamps at two lines and keeps its height', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);
   const card = page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
   const said = card.locator(t('ade-card-last-said'));
   const short = await height(said);
+  // Two lines for a one-line reply, with no padding under the clamp for a third to peek into.
+  expect(short).toBeCloseTo((await lineHeight(said)) * 2, 0);
   const cardH = (await card.boundingBox())?.height ?? 0;
   control.respond(IPC.adeTaskSessions, sessionsWithReply(LONG));
   await emitSessions(page);
@@ -84,5 +84,4 @@ test('the plan card clamps at two lines and keeps its height', { tag: '@web' }, 
   expect(Math.abs(long - short)).toBeLessThan(0.5);
   expect(Math.abs(((await card.boundingBox())?.height ?? 0) - cardH)).toBeLessThan(0.5);
   expect(await style(said, '-webkit-line-clamp')).toBe('2');
-  expect(await style(said, 'padding-bottom')).toBe('0px');
 });

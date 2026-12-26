@@ -1,6 +1,6 @@
 // Contract ade-last-said, backend half: adeflow TestSessionLastSaid.
 
-import { expect, style, tagName, test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import {
   adeFixture,
   emitSessions,
@@ -13,6 +13,7 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+import { expectDescribes } from './support/twoDrivers';
 
 // The agent's newest reply shows under its session on the task's Main tab, the Sessions tab and
 // the plan card, clamped to two lines.
@@ -86,20 +87,18 @@ test('contract: a long reply ends with an ellipsis and holds no block element', 
   expect(await button.getByRole('paragraph', { includeHidden: true }).count()).toBe(0);
 });
 
-test('the reply is phrasing content, named apart from the tab button', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the reply is phrasing content, named apart from the tab button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsAt('long') },
   ]);
   await selectTask(page, TASK);
   const said = main(page).locator(t('ade-main-last-said'));
-  expect(await tagName(said)).toBe('SPAN');
+  await expect(said).toContainText('word');
   // Inside the button: the reply stays out of its accessible name.
   const button = main(page).getByRole('button');
   expect(await button.getAttribute('aria-label')).not.toContain('word');
-  const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
-  await expect(page.locator(`#${describedBy}`)).toContainText('word');
+  // A browser also names the element kind and the description; GPUI has neither.
+  await expectDescribes(button, said, 'word');
 });
 
 test('a running session with no reply says so, a stopped one shows an empty block', async ({

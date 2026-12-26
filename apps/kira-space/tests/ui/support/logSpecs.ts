@@ -1,5 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { webPage } from '@workbench/testing/ui/driver/web';
+import { clipboard, otherDriver, selectedText } from '@workbench/testing/ui/driver/web';
 import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/webOnly';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { IPC } from './ipcChannels';
@@ -12,6 +12,8 @@ export const longLog = (n: number) =>
     text: `${i === 0 ? '\u001b[32mfirst\u001b[0m' : `line ${i + 1}`} of the log\n`,
   }));
 
+/** Drags from one log line to the next and returns what a copy would take: the page selection on
+ * web, the picked rows copied on GPUI. */
 export async function dragSelect(page: UiPage, rows: UiLocator): Promise<string> {
   const first = rows.and(page.locator('[data-index="1"]'));
   const second = rows.and(page.locator('[data-index="2"]'));
@@ -23,7 +25,9 @@ export async function dragSelect(page: UiPage, rows: UiLocator): Promise<string>
   await page.mouse.down();
   await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 5 });
   await page.mouse.up();
-  return webPage(page).evaluate(() => window.getSelection()?.toString() ?? '');
+  if (!otherDriver(page)) return selectedText(page);
+  await page.keyboard.press('ControlOrMeta+C');
+  return clipboard.read(page);
 }
 
 /** The `longLog(n)` text as Copy log writes it: ANSI stripped, one line each. */
