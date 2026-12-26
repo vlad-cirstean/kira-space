@@ -13,7 +13,7 @@ use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -40,6 +40,7 @@ use kira_ui::controls::{AlertVariant, InlineKind, error_alert};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
 };
+use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{SplitPane, split_panes};
@@ -484,7 +485,7 @@ impl LlmPane {
             if rows.is_empty() {
                 continue;
             }
-            let mut section = column(Space::S0).child(muted(t(cx, label, &[])).into_any_element());
+            let mut section = column(Space::S0).child(section_heading(t(cx, label, &[])));
             for view in rows {
                 let arguments = arguments_of(all, &view.id);
                 section = section.child(self.row(view, &arguments, view.id == selected, cx));
@@ -544,7 +545,9 @@ impl LlmPane {
             .border_color(colours::BORDER.hsla())
             .rounded(Space::S1.px())
             .child(editor);
-        let mut column = column(Space::S3).child(mark("llm-prompt-editor", framed));
+        let mut column = column(Space::S3)
+            .text_scale(TextSize::Sm)
+            .child(mark("llm-prompt-editor", framed));
         for problem in self.problems(&view.id) {
             column = column.child(error_line("llm-prompt-error", problem.message));
         }
@@ -713,13 +716,15 @@ impl LlmPane {
             .justify_between()
             .child(clipped(title(view, cx)).min_w_0())
             .child(self.reset(view, cx));
-        let mut column = column(Space::S3)
-            .child(head)
-            .child(muted(description).into_any_element());
+        // The web header's paragraphs: small, with no gap between them.
+        let mut about = column(Space::S0)
+            .text_scale(TextSize::Sm)
+            .child(muted(description));
         if !view.used_by_key.is_empty() {
-            column = column.child(muted(by_key(&view.used_by_key, &names, cx)).into_any_element());
+            about = about.child(muted(by_key(&view.used_by_key, &names, cx)));
         }
-        column = column.child(muted(t(cx, applies, &names)).into_any_element());
+        about = about.child(muted(t(cx, applies, &names)));
+        let mut column = column(Space::S3).child(head).child(about);
         if !view.invalid.is_empty() {
             let cause = view.invalid.clone();
             let words = t(cx, prompts::INVALID_BODY, &[("cause", cause.into())]);
