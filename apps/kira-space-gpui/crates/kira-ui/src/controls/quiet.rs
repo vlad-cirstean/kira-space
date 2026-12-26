@@ -62,6 +62,11 @@ pub fn muted_xs_of(body: impl IntoElement) -> Div {
     muted_of(body).text_scale(TextSize::Xs)
 }
 
+/// Muted words one step smaller around an element that draws them, such as a row of pieces.
+pub fn muted_sm_of(body: impl IntoElement) -> Div {
+    muted_of(body).text_scale(TextSize::Sm)
+}
+
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)
@@ -103,6 +108,11 @@ pub fn sized_of(size: TextSize, body: impl IntoElement) -> Div {
 /// Medium weight around an element that draws its own words.
 pub fn medium_of(body: impl IntoElement) -> Div {
     div().medium().child(body)
+}
+
+/// The UI font around a control inside a data cell.
+pub fn ui_of(body: impl IntoElement) -> Div {
+    div().font_ui().child(body)
 }
 
 /// Italic words in a status tone: a remark about what follows.
@@ -177,14 +187,18 @@ pub fn data_of(body: impl IntoElement) -> Div {
 
 /// One line of text, cut with an ellipsis where its box ends.
 pub fn clipped(body: impl Into<SharedString>) -> Div {
-    let body = body.into();
-    // A line break would draw a second line even in a truncated box.
-    let body = if body.contains('\n') {
-        one_line(&body).into()
-    } else {
-        body
-    };
-    div().truncated(Truncate::End).child(text(body))
+    div()
+        .truncated(Truncate::End)
+        .child(text(single_line(body.into())))
+}
+
+/// One line cut at its box's edge with no ellipsis: the web's `truncate` on a flex box, whose text
+/// overflows as an anonymous item.
+pub fn cut(body: impl Into<SharedString>) -> Div {
+    div()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .child(text(single_line(body.into())))
 }
 
 /// [`clipped`] in a colour of its own.
@@ -225,4 +239,13 @@ pub fn glyph_line_sm(
                 .child(icon(name).sized(IconSize::Xs))
                 .child(words),
         )
+}
+
+/// A line break would draw a second line even in a box that does not wrap.
+fn single_line(body: SharedString) -> SharedString {
+    if body.contains('\n') {
+        one_line(&body).into()
+    } else {
+        body
+    }
 }

@@ -6,18 +6,27 @@ use gpui::{
     Window, div,
 };
 
-use crate::scale::{COLUMN_KEY_STEP, Space};
+use crate::scale::Space;
 use crate::tokens::colours;
 
+/// A key on a [`resize_grip`]: the two arrows, then the keys that take a bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GripKey {
+    Left,
+    Right,
+    Home,
+    End,
+}
+
 /// A grip for a `relative` head cell, named `label`. A drag carries `drag` to the host's
-/// `on_drag_move`. Right and Left give `on_step` one step more or less; Home gives a step past any
-/// floor, which the host holds the width to. `focus` needs `tab_stop(true)`.
+/// `on_drag_move`. Arrows, Home and End reach `on_key`; the host owns the step and the bounds.
+/// `focus` needs `tab_stop(true)`.
 pub fn resize_grip<T: Clone + 'static>(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
     focus: &FocusHandle,
     drag: T,
-    on_step: impl Fn(f32, &mut Window, &mut App) + 'static,
+    on_key: impl Fn(GripKey, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
     div()
         .id(id)
@@ -34,16 +43,17 @@ pub fn resize_grip<T: Clone + 'static>(
         .on_drag(drag, |_, _, _, cx| cx.new(|_| Empty))
         .on_key_down(move |event: &KeyDownEvent, window, cx| {
             let key = &event.keystroke;
-            let step = match key.key.as_str() {
-                "right" => COLUMN_KEY_STEP,
-                "left" => -COLUMN_KEY_STEP,
-                "home" => f32::MIN,
+            let pressed = match key.key.as_str() {
+                "right" => GripKey::Right,
+                "left" => GripKey::Left,
+                "home" => GripKey::Home,
+                "end" => GripKey::End,
                 _ => return,
             };
             if key.modifiers.modified() {
                 return;
             }
             cx.stop_propagation();
-            on_step(step, window, cx);
+            on_key(pressed, window, cx);
         })
 }

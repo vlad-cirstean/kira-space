@@ -6,17 +6,19 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::value_button;
 use kira_ui::controls::{Press, focus_for};
 use kira_ui::controls::{data_of, hint_of};
 use kira_ui::controls::{hint, inked};
+use kira_ui::layout::row;
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::PointPopover;
 use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::VARIABLE_ROW_MIN_H;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -359,16 +361,9 @@ pub(crate) trait VarPopover: RequestView {
                 studio::API_VARIABLES_REQUEST_TITLE_LABEL,
                 &[],
             ))))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S1)
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(label))
-                    .children(chip),
-            );
+            .child(muted_sm_of(
+                row(Space::S1).child(text(label)).children(chip),
+            ));
 
         let mut list = div()
             .id("request-variables-rows")

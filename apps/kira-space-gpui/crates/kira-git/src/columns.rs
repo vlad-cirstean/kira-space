@@ -1,13 +1,13 @@
 //! The column header marks and the three drag handles on the column boundaries.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, DragMoveEvent, Empty, FocusHandle,
-    InteractiveElement as _, IntoElement as _, KeyDownEvent, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, App, Context, DragMoveEvent, FocusHandle, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, Styled as _, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
+use kira_ui::panel::{GripKey, resize_grip};
 use kira_ui::scale::{
     GRAPH_KEY_STEP, GRAPH_MAX_COLUMN, GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, Space,
 };
@@ -141,38 +141,36 @@ impl RepoGraphView {
         let drawn = column.drawn(self.fit);
         // Pointer target; the line drawn inside it is 2px.
         let hit = Space::S4.px();
-        let handle = div()
-            .id(("column-resize", column.index()))
-            .role(gpui::Role::Splitter)
-            .aria_label(t(app, label, &[]))
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .left(px(column.boundary(self.fit)) - hit / 2.0)
-            .w(hit)
-            .flex()
-            .justify_center()
-            .cursor_col_resize()
-            .track_focus(focus)
-            .on_drag(column, |_, _, _, cx| cx.new(|_| Empty))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let step = match event.keystroke.key.as_str() {
-                    "right" => sign * GRAPH_KEY_STEP,
-                    "left" => -sign * GRAPH_KEY_STEP,
-                    // Past the floor, which `set_column` holds it to.
-                    "home" => -drawn,
-                    _ => return,
+        let view = cx.weak_entity();
+        let handle = resize_grip(
+            ("column-resize", column.index()),
+            t(app, label, &[]),
+            focus,
+            column,
+            move |key, _, cx| {
+                let width = match key {
+                    GripKey::Left => drawn - sign * GRAPH_KEY_STEP,
+                    GripKey::Right => drawn + sign * GRAPH_KEY_STEP,
+                    // Past a bound, which `set_column` holds it to.
+                    GripKey::Home => 0.0,
+                    GripKey::End => f32::MAX,
                 };
-                cx.stop_propagation();
-                this.set_column(column, drawn + step, cx);
-            }))
-            .child(
-                div()
-                    .w(Space::S1.px())
-                    .h_full()
-                    .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
-            )
-            .group("column-resize");
+                view.update(cx, |this, cx| this.set_column(column, width, cx))
+                    .ok();
+            },
+        )
+        .right_auto()
+        .left(px(column.boundary(self.fit)) - hit / 2.0)
+        .w(hit)
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .w(Space::S1.px())
+                .h_full()
+                .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
+        )
+        .group("column-resize");
         let (floor, limit) = self.column_range(column, app);
         mark("grid-resize-handle", handle)
             .data("valuenow", drawn.round().to_string())

@@ -92,10 +92,13 @@ pub fn tipped(
 /// The width the hint of a detailed card wraps at.
 const HINT_MAX_W: f32 = 280.0;
 
+/// The pointer height under which a one-line card, then a detailed one, opens below.
+const TIP_ROOM: f32 = 64.0;
+const TIP_DETAIL_ROOM: f32 = 200.0;
+
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
     text: SharedString,
-    above: bool,
     rows: Vec<(SharedString, SharedString)>,
     blocks: Vec<(SharedString, Rc<dyn Fn() -> AnyElement>)>,
     hint: Option<SharedString>,
@@ -117,7 +120,6 @@ impl std::fmt::Debug for TooltipCard {
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),
-        above: false,
         rows: Vec::new(),
         blocks: Vec::new(),
         hint: None,
@@ -131,13 +133,6 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
 }
 
 impl TooltipCard {
-    /// Centres the card over a trigger at the window's bottom edge, as a status bar item's sits.
-    #[must_use]
-    pub fn above(mut self) -> Self {
-        self.above = true;
-        self
-    }
-
     /// The test id of the control the card describes: the card's `data-for`.
     #[must_use]
     pub(crate) fn owner(mut self, owner: impl Into<SharedString>) -> Self {
@@ -514,7 +509,8 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
     let drawn = COVERS.get();
     move |window, cx| {
         let card = card.clone();
-        let above = card.above;
+        let detailed = !card.rows.is_empty() || !card.blocks.is_empty() || card.body.is_some();
+        let room = if detailed { TIP_DETAIL_ROOM } else { TIP_ROOM };
         // The card draws its own frame, so that covered it leaves none behind.
         let frame = gpui_component::tooltip::Tooltip::element(move |_, _| {
             (COVERS.get() == drawn)
@@ -527,10 +523,11 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
         // The wrapper follows the pointer; this keeps the card clear of its trigger.
         .py(px(lengths::S_2))
         .shadow_none();
-        if !above {
+        // The web opens above its trigger and flips down where the window leaves no room.
+        let at = window.mouse_position();
+        if at.y < px(room) {
             return frame.build(window, cx);
         }
-        let at = window.mouse_position();
         let view = frame.m_0().build(window, cx);
         cx.new(|_| AboveTip { view, at }).into()
     }

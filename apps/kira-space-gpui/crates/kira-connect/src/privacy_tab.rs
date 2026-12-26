@@ -9,6 +9,7 @@ use kira_ui::controls::close_button;
 use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
+use kira_ui::controls::{note_of, sized};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::ruled;
@@ -217,7 +218,7 @@ impl PrivacyView {
 
 /// A line of a section in the text colour.
 fn line(testid: &'static str, body: String) -> impl IntoElement {
-    mark(testid, div().text_scale(TextSize::Sm).child(text(body)))
+    mark(testid, sized(TextSize::Sm, body))
 }
 
 /// A value shown in the data font.
@@ -592,19 +593,15 @@ impl FileDialog {
             ));
         }
         let (input, output) = example(kind, true, kind.correlates(), cx);
-        view.child(
-            div()
-                .flex()
+        view.child(note_of(
+            Tone::Muted,
+            kira_ui::row(Space::S2)
                 .flex_wrap()
-                .items_center()
-                .gap_by(Space::S2)
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(t(cx, explanation(kind), &[])))
                 .child(data(input))
                 .child(icon("arrow-right").sized(IconSize::Xs))
                 .child(mark("mask-rule-add-example", data(output))),
-        )
+        ))
         .into_any_element()
     }
 

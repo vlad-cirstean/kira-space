@@ -62,11 +62,11 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             if !kind.pinned() && selection.is_multi(WORKBENCH_TAB_SCOPE, &tab.id) {
                 item.selected = Some(t(cx, workbench::TAB_STRIP_SELECTED_STATUS, &[]).into());
             }
-            item = item
-                .dirty(kind.is_dirty_tab(tab, cx))
-                .pinned(kind.pinned())
-                .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue))
-                .tint(kind.rail_colour(tab, cx).and_then(tint));
+            item = item.dirty(kind.is_dirty_tab(tab, cx)).pinned(kind.pinned());
+            // A pinned tab carries no connection colour.
+            if let Some(colour) = kind.rail_colour(tab, cx).filter(|_| !kind.pinned()) {
+                item = item.rail(hue(&colour)).tint(tint(colour));
+            }
             item = match kind.icon(tab, cx) {
                 TabIcon::Named(name) => item.icon(name),
                 TabIcon::File(path) => item.file_icon(path),
@@ -386,6 +386,8 @@ pub struct TabStripView {
     shown: String,
     /// One colour name for every tab's rail, over each kind's own.
     rail: Option<&'static str>,
+    /// Whether the strip ends in the new tab button.
+    adds: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -413,8 +415,16 @@ impl TabStripView {
             menu,
             shown: String::new(),
             rail: None,
+            adds: true,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// A strip of a window that opens its tabs from elsewhere: no new tab button.
+    #[must_use]
+    pub fn without_add(mut self) -> Self {
+        self.adds = false;
+        self
     }
 
     /// Every tab wears the rail of colour `name`.
@@ -452,7 +462,10 @@ impl Render for TabStripView {
         let (menus, menu) = (self.store.clone(), self.menu.clone());
         let (escape, hinted, torn) = (self.store.clone(), self.store.clone(), self.store.clone());
         let slot = key.clone();
-        let add = new_tab::button(&key, &self.store, &self.workspace, cx);
+        let add = self
+            .adds
+            .then(|| new_tab::button(&key, &self.store, &self.workspace, cx))
+            .flatten();
         let strip = tab_strip(TEST_ID, items);
         let strip = match add {
             Some(add) => strip.actions(add),

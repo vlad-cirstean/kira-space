@@ -17,13 +17,13 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_of;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::controls::{clipped, hint_of};
 use kira_ui::forms::form_checkbox;
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -249,18 +249,12 @@ impl HttpView {
         keys: &Roving,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let quiet = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
         let mut meta = div()
             .flex()
             .items_center()
             .gap_by(Space::S2)
-            .child(
-                div()
-                    .min_wide(Width::W16)
-                    .text_color(quiet)
-                    .child(at.clone()),
-            )
+            .child(muted_of(at.clone()).min_wide(Width::W16))
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
