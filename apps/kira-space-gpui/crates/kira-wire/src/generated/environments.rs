@@ -46,7 +46,7 @@ pub struct EffectiveVariable {
     pub source: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct RevealResult {
     #[serde(deserialize_with = "crate::required")]
@@ -54,4 +54,14 @@ pub struct RevealResult {
     #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
+}
+
+impl std::fmt::Debug for RevealResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RevealResult")
+            .field("value", &self.value.as_ref().map(|_| ".."))
+            .field("error", &self.error)
+            .field("outcome", &self.outcome)
+            .finish()
+    }
 }
