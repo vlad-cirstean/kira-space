@@ -340,6 +340,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\breveal::(?:gate|reveal)\(|\b(?:gate|reveal)\(\s*(?:ask|this|self)\b/ },
   },
   {
+    id: 'gpui-heap-release',
+    // Freed heap goes back through `kira_core::heap`: it owns the `unsafe` and the platform gate.
+    rs: {
+      body: /\bmalloc_trim\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
+    },
+    lib: { rs: /\bheap::release_(?:now|freed)\(/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {

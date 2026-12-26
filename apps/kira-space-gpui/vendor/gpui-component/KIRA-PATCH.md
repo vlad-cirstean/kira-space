@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for sixteen changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for eighteen changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -55,3 +55,9 @@ not erase a changed word's fill.
 
 `src/diff/mod.rs`: `Diff::line_span_highlights` asks the app for one line's span highlights as it draws
 the line. `span_highlights` takes the whole set and indexes it on every draw.
+
+`src/diff/state.rs`: `DiffState::is_presented` says whether highlighting is in, so the app can release
+the heap that work freed.
+
+`src/highlighter`: `after_tree_drops` runs a closure behind the syntax trees queued for the drop
+thread. A release before they are gone left about 160 MB of a 5 MB diff's trees in the heap.
