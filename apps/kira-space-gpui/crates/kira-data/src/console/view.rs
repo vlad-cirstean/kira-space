@@ -34,6 +34,7 @@ use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
+use kira_core::view::refresh::refresh_button;
 use kira_core::view::run_state::{observe_ops, run_state};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_grid::{GridEvent, GridMarks, GridView};
@@ -557,13 +558,9 @@ impl ConsoleView {
             .pad_x(Space::S4)
             .min_h(Height::Bar.px())
             .child(
-                tool_button(
-                    "console-refresh",
-                    "refresh",
-                    say(common::ACTION_REFRESH_LABEL, cx),
-                )
-                .disabled(connected || self.starting)
-                .on_press(press(|view, _, cx| view.reconnect(cx))),
+                refresh_button("console-refresh", cx)
+                    .disabled(connected || self.starting)
+                    .on_press(press(|view, _, cx| view.reconnect(cx))),
             )
             .child(
                 halt_button("console-stop", running, cx)

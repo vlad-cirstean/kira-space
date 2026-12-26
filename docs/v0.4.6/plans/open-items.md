@@ -28,17 +28,7 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 
 ## B. Ready for a writer
 
-1. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
-   - 2: connect's `file_dialog.rs` does not use `ConfigPane` (`kira-editor/src/config_pane.rs`).
-   - 6: commit walk read twice; `kira-git-state/src/review.rs` `read_walk` still applies pages on the UI thread.
-   - 7: `HashMap<WindowId, _>` globals in `kira-data/src/lib.rs` (two) and `kira-ops/src/automations/flow.rs`
-     have no removal; `kira-git/src/lib.rs` has its own `on_window_closed`.
-   - 11: `kira-ade/src/setup.rs` still runs its own 1 s timer loop.
-   - 16: hand-built refresh buttons beside `paged::refresh_button`; `paged::halt_button` is a second Stop.
-   - 17: two `filter_bar` (grid, documents).
-   - 18: console saved queries and filter history keep own saved-list actions.
-   - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-2. **Look coverage**: states compared by eye and fixed (`P965.md`). Still without a picture: drag.
+1. **Look coverage**: states compared by eye and fixed (`P965.md`). Still without a picture: drag.
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
      buttons show their Mod+Enter keys; key/value rows are 12 px narrower than the web's.
 
@@ -72,7 +62,7 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 6. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 7. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-8. P971: delta reviews and both duplication reviews done; delta findings fixed. Open: B1, then H6.
+8. P971: delta reviews and both duplication reviews done; delta findings fixed. Open: H6.
 9. P972 leftovers (row Done): `scripts/verify-packaging.sh` on macOS and `test:claude:db` not run.
 10. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
