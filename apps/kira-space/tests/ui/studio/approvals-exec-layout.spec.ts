@@ -257,9 +257,7 @@ test('contract: the header names the curl host once and a CLI keeps tool and ser
   await expect(page.locator(`${t('approval-target-part')}[data-part="server"]`)).toHaveCount(1);
 });
 
-test('the raw command toggle is not upper-cased by style', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the raw command toggle is not upper-cased by style', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
   await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCSS('text-transform', 'none');
