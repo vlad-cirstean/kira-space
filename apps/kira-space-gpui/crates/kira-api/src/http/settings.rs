@@ -6,6 +6,7 @@ use gpui::{
     SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::held;
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
 use kira_core::per_window::PerWindow;
@@ -14,7 +15,6 @@ use kira_core::text::t;
 use kira_i18n::Translator;
 use kira_i18n::format::{self, join_sentences};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::error::error_text;
 use kira_studio::api::request::{HttpState, Settings};
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -439,7 +439,7 @@ impl HttpView {
                 &[],
             )))
             .child(div().flex().child(edit));
-        if let Some(error) = self.jar_error.clone() {
+        if let Some(error) = self.jar.error().map(str::to_owned) {
             pane = pane.child(mark(
                 "http-settings-clear-jar-error",
                 toned(Tone::Error, error),
@@ -459,16 +459,14 @@ fn clear_jar(window: gpui::AnyWindowHandle, cx: &mut Context<HttpView>) {
         t(cx, common::ACTION_CLEAR_LABEL, &[]),
     );
     confirm(question, cx, window, |view, cx| {
-        view.jar_error = None;
-        let call = kira_query::client::call(HTTP_SERVICE_CLEAR_COOKIES, [(); 0], cx);
-        cx.spawn(async move |view, cx| {
-            let result = call.wait().await;
-            view.update(cx, |view, cx| {
-                view.jar_error = result.err().map(|e| error_text(&e).into());
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        view.jar.run(
+            cx,
+            |view| &mut view.jar,
+            |cx| {
+                let call = kira_query::client::call(HTTP_SERVICE_CLEAR_COOKIES, [(); 0], cx);
+                held(cx, call.wait(), |_, _| {})
+            },
+            |(), _, _| {},
+        );
     });
 }

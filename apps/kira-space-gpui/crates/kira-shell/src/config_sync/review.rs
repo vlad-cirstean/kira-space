@@ -25,7 +25,7 @@ use gpui::{
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::{t, toggle_items};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_editor::{DiffView, EditorLanguage};
@@ -131,8 +131,14 @@ impl ReviewWindow {
         self.action.run_latest(
             cx,
             |this| &mut this.action,
-            move |_| call.wait(),
-            |_, _, cx| client::invalidate(&Prefix::method(CONFIG_SYNC_SERVICE_PREVIEW), cx),
+            move |cx| {
+                held(cx, call.wait(), |result, cx| {
+                    if result.is_ok() {
+                        client::invalidate(&Prefix::method(CONFIG_SYNC_SERVICE_PREVIEW), cx);
+                    }
+                })
+            },
+            |_, _, _| {},
         );
     }
 
@@ -153,7 +159,7 @@ impl ReviewWindow {
         self.action.run(
             cx,
             |this| &mut this.action,
-            move |_| call.wait(),
+            move |cx| held(cx, call.wait(), |_, _| {}),
             |_, _, cx| close(cx),
         );
         cx.notify();

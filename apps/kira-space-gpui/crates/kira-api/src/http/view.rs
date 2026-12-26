@@ -2,6 +2,7 @@
 
 use gpui::{App, Context, Entity, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::content_type::content_type_for;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
@@ -34,7 +35,7 @@ pub(crate) struct HttpView {
     pub(super) editors: Editors,
     pub(super) settings: SettingsInputs,
     pub(super) run: Run,
-    pub(super) jar_error: Option<gpui::SharedString>,
+    pub(super) jar: AsyncAction,
     pub(super) settings_scroll: gpui::ScrollHandle,
     /// The response area's editor and its own choices.
     pub(super) response: super::response::ResponseArea,
@@ -82,7 +83,7 @@ impl HttpView {
             editors,
             settings,
             run: Run::default(),
-            jar_error: None,
+            jar: AsyncAction::default(),
             settings_scroll: gpui::ScrollHandle::new(),
             response,
             request_find: Find::new(window, cx),

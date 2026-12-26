@@ -16,7 +16,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce::announce;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
 use kira_core::slices::SettingsDraft;
@@ -119,14 +119,18 @@ impl ConfigSyncPane {
 
     /// Sends a change and shows the status it answers with.
     fn change(&mut self, call: Call<Status>, cx: &mut Context<Self>) {
+        let shared = self.shared.clone();
         self.action.run_latest(
             cx,
             |this| &mut this.action,
-            move |_| call.wait(),
-            |status, this, cx| {
-                this.editing = false;
-                this.shared.update(cx, |shared, cx| shared.set(status, cx));
+            move |cx| {
+                held(cx, call.wait(), move |result, cx| {
+                    if let Ok(status) = result {
+                        shared.update(cx, |shared, cx| shared.set(status.clone(), cx));
+                    }
+                })
             },
+            |_, this, _| this.editing = false,
         );
         cx.notify();
     }

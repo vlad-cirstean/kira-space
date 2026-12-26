@@ -8,7 +8,6 @@ use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::workbench;
 use kira_query::client;
-use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -55,42 +54,32 @@ impl EnvironmentsView {
         self.revealed
             .forget_where(|key| matches!(key, Key::History(_)));
         self.history = None;
-        self.history_asked += 1;
-        let asked = self.history_asked;
         let call = client::call(
             bridge::VARIABLES_SERVICE_HISTORY,
             (VariablesHistoryArgs { variable_id },),
             cx,
         );
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                if this.history_asked != asked {
-                    return;
-                }
-                match result {
-                    Ok(entries) => {
-                        let entries = entries
-                            .into_iter()
-                            .map(|e| {
-                                let at = history_at(&e.recorded_at);
-                                (e, cx.new(|cx| RelativeTime::new(at, cx)))
-                            })
-                            .collect();
-                        this.history = Some(History { at, entries });
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.history_read.run_latest(
+            cx,
+            |this| &mut this.history_read,
+            move |_| call.wait(),
+            move |entries, this, cx| {
+                let entries = entries
+                    .into_iter()
+                    .map(|e| {
+                        let at = history_at(&e.recorded_at);
+                        (e, cx.new(|cx| RelativeTime::new(at, cx)))
+                    })
+                    .collect();
+                this.history = Some(History { at, entries });
+                this.error = None;
+            },
+        );
     }
 
     fn close_history(&mut self, cx: &mut Context<Self>) {
         self.history = None;
-        self.history_asked += 1;
+        self.history_read.abort();
         self.revealed()
             .forget_where(|key| matches!(key, Key::History(_)));
         cx.notify();

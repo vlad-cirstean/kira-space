@@ -6,8 +6,8 @@ use gpui::{
     div,
 };
 use gpui_component::input::InputState;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Question;
-use kira_core::log;
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     SecretEntry, secret_delete_button, secret_set_button, secret_value_input, storage_off,
@@ -16,7 +16,6 @@ use kira_core::view::dialog_host::submits;
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Keep};
-use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
@@ -31,8 +30,6 @@ use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 use super::actions;
 use super::data::refresh;
 
-const SCOPE: &str = "api-secrets";
-
 #[derive(Clone, PartialEq, Eq)]
 struct Target {
     owner: String,
@@ -44,15 +41,16 @@ pub(super) struct SecretsSection {
     target: Option<Target>,
     value: Entity<InputState>,
     visible: bool,
-    saving: bool,
-    /// Moves with each open and close of the entry dialog: a save answers only its own.
-    opened: u64,
+    /// The entry dialog's save. A closed dialog's failure shows on the list.
+    saving: AsyncAction,
+    /// A failed delete.
     error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl actions::ShowsError for SecretsSection {
     fn show_error(&mut self, error: Option<String>) {
+        self.saving.reset();
         self.error = error;
     }
 }
@@ -71,8 +69,7 @@ impl SecretsSection {
             target: None,
             value,
             visible: false,
-            saving: false,
-            opened: 0,
+            saving: AsyncAction::default(),
             error: None,
             _subscriptions: subscriptions,
         }
@@ -80,8 +77,9 @@ impl SecretsSection {
 
     fn open(&mut self, target: Target, window: &mut Window, cx: &mut Context<Self>) {
         self.target = Some(target);
-        self.opened += 1;
-        self.saving = false;
+        // Never under another secret: an older save's failure is only logged.
+        self.saving.abort();
+        self.saving.reset();
         self.error = None;
         self.clear(window, cx);
         let focus = self.value.clone();
@@ -101,8 +99,6 @@ impl SecretsSection {
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.target = None;
-        self.opened += 1;
-        self.saving = false;
         self.clear(window, cx);
         cx.notify();
     }
@@ -113,41 +109,29 @@ impl SecretsSection {
         };
         let mut value = Secret::default();
         value.set(self.value.read(cx).value().to_string());
-        if value.is_empty() || self.saving {
+        if value.is_empty() || self.saving.pending() {
             return;
         }
-        self.saving = true;
         self.error = None;
-        let opened = self.opened;
         let args = ApiSecretArgs {
             name: target.name,
             value: value.take(),
             owner: target.owner,
         };
-        let call = client::call(bridge::API_CONFIG_SERVICE_SET_SECRET, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                refresh(cx);
-                let own = this.opened == opened;
-                if own {
-                    this.saving = false;
-                }
-                match result {
-                    Ok(_) if own => this.close(window, cx),
-                    Ok(_) => {}
-                    // A closed dialog's failure shows on the list; never under another secret.
-                    Err(error) if own || this.target.is_none() => {
-                        this.error = Some(error_text(&error));
-                    }
-                    Err(error) => log::error(SCOPE, "secret save failed", Some(&error.to_string())),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.saving.run_in(
+            window,
+            cx,
+            |this| &mut this.saving,
+            move |cx| {
+                let call = client::call(bridge::API_CONFIG_SERVICE_SET_SECRET, (args,), cx);
+                held(cx, call.wait(), |_, cx| refresh(cx))
+            },
+            |_, this, window, cx| this.close(window, cx),
+        );
+    }
+
+    fn shown_error(&self) -> Option<&str> {
+        self.saving.error().or(self.error.as_deref())
     }
 
     fn ask_delete(&mut self, target: Target, window: &mut Window, cx: &mut Context<Self>) {
@@ -174,8 +158,8 @@ impl SecretsSection {
             name: &target.name,
             input: &self.value,
             visible: self.visible,
-            error: self.error.as_deref(),
-            blocked: self.saving,
+            error: self.shown_error(),
+            blocked: self.saving.pending(),
             pending: false,
         }
         .dialog(|this| &mut this.visible, Self::close, Self::submit, cx);
@@ -261,7 +245,8 @@ impl Render for SecretsSection {
             }
             section = section.child(mark(format!("api-secret-{}", target.name), row));
         }
-        let error = self.error.clone().filter(|_| self.target.is_none());
+        let error = self.shown_error().filter(|_| self.target.is_none());
+        let error = error.map(str::to_owned);
         section = section.children(error_alert("api-secret-error", error));
         if let Some(target) = self.target.clone() {
             section = section.child(self.set_dialog(&target, cx));

@@ -4,7 +4,7 @@ use kira_ui::controls::inked;
 use std::rc::Rc;
 
 use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Subscription, Window};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::t;
 use kira_core::view::dialog_host::framed;
 use kira_i18n::messages::catalog::studio;
@@ -69,7 +69,10 @@ impl CredentialsDialog {
         self.update.run(
             cx,
             |this| &mut this.update,
-            |cx| client::call(CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, (args,), cx).wait(),
+            |cx| {
+                let call = client::call(CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, (args,), cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |_, this, cx| {
                 this.dialogs.update(cx, |d, cx| d.close_credentials(cx));
             },

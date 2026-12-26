@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::scripts::CustomScripts;
 use kira_core::stores::Shared;
 use kira_core::text::t;
@@ -53,7 +53,7 @@ impl ScriptsPane {
             cx,
             |this: &mut Self| &mut this.toggle,
             |cx| {
-                cx.spawn(async move |_, cx| {
+                let expose = cx.spawn(async move |_, cx| {
                     let read = FileArgs { file: file.clone() };
                     let view = cx
                         .update(|cx| client::call(CUSTOM_SCRIPTS_SERVICE_FILE, (read,), cx))
@@ -85,7 +85,8 @@ impl ScriptsPane {
                         .wait()
                         .await?;
                     Ok(None)
-                })
+                });
+                held(cx, expose, |_, _| {})
             },
             |refusal, this, _| this.refusal = refusal,
         );
