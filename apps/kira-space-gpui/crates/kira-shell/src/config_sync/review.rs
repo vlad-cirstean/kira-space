@@ -55,9 +55,19 @@ pub(crate) struct ReviewWindow {
     choices: BTreeMap<String, String>,
     selected: String,
     /// The diff of the chosen row's file, kept while that file stays chosen.
-    diff: Option<((String, String), Entity<DiffView>)>,
-    action: AsyncAction,
+    diff: Option<ShownDiff>,
+    /// Pull and Deactivate each have their own, or a Deactivate would drop the pull's answer.
+    pulling: AsyncAction,
+    deactivating: AsyncAction,
     _subscriptions: Vec<Subscription>,
+}
+
+struct ShownDiff {
+    /// Module and file.
+    key: (String, String),
+    /// Current and after, as the view holds them.
+    texts: (String, String),
+    view: Entity<DiffView>,
 }
 
 /// The key `SetDeactivated` takes: the file, or file#entry.
@@ -106,7 +116,8 @@ impl ReviewWindow {
             choices: BTreeMap::new(),
             selected: String::new(),
             diff: None,
-            action: AsyncAction::default(),
+            pulling: AsyncAction::default(),
+            deactivating: AsyncAction::default(),
             _subscriptions,
         }
     }
@@ -128,9 +139,9 @@ impl ReviewWindow {
             off,
         };
         let call = client::call(CONFIG_SYNC_SERVICE_SET_DEACTIVATED, (args,), cx);
-        self.action.run_latest(
+        self.deactivating.run_latest(
             cx,
-            |this| &mut this.action,
+            |this| &mut this.deactivating,
             move |cx| {
                 held(cx, call.wait(), |result, cx| {
                     if result.is_ok() {
@@ -156,9 +167,9 @@ impl ReviewWindow {
             (ConfigSyncApplyArgs { token, choices },),
             cx,
         );
-        self.action.run(
+        self.pulling.run(
             cx,
-            |this| &mut this.action,
+            |this| &mut this.pulling,
             move |cx| held(cx, call.wait(), |_, _| {}),
             |_, _, cx| close(cx),
         );
@@ -294,10 +305,18 @@ impl ReviewWindow {
             .iter()
             .find(|f| f.module == row.module && &f.file == file)?;
         let key = (held.module.clone(), held.file.clone());
-        if let Some((shown, view)) = &self.diff
-            && *shown == key
+        let texts = (held.current.clone(), held.after.clone());
+        if let Some(shown) = &mut self.diff
+            && shown.key == key
         {
-            return Some(view.clone());
+            if shown.texts != texts {
+                shown.texts = texts.clone();
+                let (current, after) = texts;
+                shown
+                    .view
+                    .update(cx, |view, cx| view.set_texts(current, after, cx));
+            }
+            return Some(shown.view.clone());
         }
         let language = if row.file.ends_with(".md") {
             EditorLanguage::Markdown
@@ -306,13 +325,17 @@ impl ReviewWindow {
         } else {
             EditorLanguage::Yaml
         };
-        let (current, after) = (held.current.clone(), held.after.clone());
+        let (current, after) = texts.clone();
         let view = cx.new(|cx| {
             DiffView::new(current, after, language, cx)
                 .with_fixed_font()
                 .wrapped()
         });
-        self.diff = Some((key, view.clone()));
+        self.diff = Some(ShownDiff {
+            key,
+            texts,
+            view: view.clone(),
+        });
         Some(view)
     }
 
@@ -382,7 +405,8 @@ impl Render for ReviewWindow {
             .as_ref()
             .and_then(|s| s.error)
             .map(error_text)
-            .or_else(|| self.action.error().map(str::to_owned));
+            .or_else(|| self.pulling.error().map(str::to_owned))
+            .or_else(|| self.deactivating.error().map(str::to_owned));
         let commit = preview
             .as_ref()
             .map_or_else(String::new, |p| p.commit.clone());
@@ -402,7 +426,7 @@ impl Render for ReviewWindow {
             .label(t(cx, common::ACTION_PULL_LABEL, &[]))
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::KiraLg)
-            .disabled(token.is_none() || self.action.pending())
+            .disabled(token.is_none() || self.pulling.pending())
             .on_press(move |_, cx| {
                 if let Some((token, rows)) = &token {
                     weak.update(cx, |this, cx| this.pull(token.clone(), rows, cx))

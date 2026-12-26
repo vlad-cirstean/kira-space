@@ -107,6 +107,12 @@
       "old": "3b0ffffded6e9d417f573715c3a50c05fb5e47ee",
       "new": "7c477a0a95b8eb71c12d39c2fee7194e0d45c4e6",
       "reason": "Operations Automations facet"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "50f29e350b46787daea8c0d42a22f167eecdd475",
+      "new": "d95c02b62c909af5a539250b17f30cc5cc27a08c",
+      "reason": "Config sync review: diff after Deactivate, Deactivate during pull"
     }
   ],
   "desktopAdded": 1

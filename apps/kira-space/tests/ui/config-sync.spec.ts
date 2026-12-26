@@ -150,3 +150,46 @@ configSyncReviewTest(
     await expect(row).not.toContainText('have-it');
   },
 );
+
+const reviewControl = (extra: ControlSnapshot[]): ControlSnapshot[] => [
+  ...withStatus({ showToast: false }),
+  { channel: IPC.configSyncIsReviewWindow, response: true },
+  { channel: IPC.configSyncPreview, response: preview },
+  { channel: IPC.configSyncSetDeactivated, response: status },
+  ...extra,
+];
+const deactivateExtra = (page: UiPage) =>
+  page.locator(t('config-sync-deactivate-connections/extra.yaml')).click();
+
+configSyncReviewTest(
+  'the review diff follows the preview read again after Deactivate',
+  async ({ relaunch }) => {
+    const files = (preview.files as { file: string; after: string }[]).map((f) =>
+      f.file === 'team.yaml' ? { ...f, after: 'name: team\nhost: other.example.com\n' } : f,
+    );
+    const { window: page } = await relaunch({
+      control: reviewControl([
+        { channel: IPC.configSyncPreview, response: { ...preview, token: 'tok-2', files } },
+      ]),
+    });
+    await page.locator(t('config-sync-select-connections/team.yaml')).click();
+    await expect(page.locator(t('config-sync-diff'))).toContainText('db.example.com');
+    await deactivateExtra(page);
+    await expect(page.locator(t('config-sync-diff'))).toContainText('other.example.com');
+  },
+);
+
+configSyncReviewTest(
+  'a Deactivate during a pull still lets the pull close the window',
+  async ({ relaunch }) => {
+    const { window: page, control } = await relaunch({
+      control: reviewControl([{ channel: IPC.configSyncApply, response: applied, hold: true }]),
+    });
+    await page.locator(t('config-sync-pull')).click();
+    await expect.poll(() => calls(control, IPC.configSyncApply)).toHaveLength(1);
+    await deactivateExtra(page);
+    await expect.poll(() => calls(control, IPC.configSyncSetDeactivated)).toHaveLength(1);
+    control.release(IPC.configSyncApply);
+    await expect.poll(() => calls(control, IPC.configSyncCloseReview)).toHaveLength(1);
+  },
+);
