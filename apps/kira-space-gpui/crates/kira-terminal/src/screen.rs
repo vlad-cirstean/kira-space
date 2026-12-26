@@ -9,7 +9,7 @@ use alacritty_terminal::Term;
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{self, Config};
-use alacritty_terminal::vte::ansi::{Processor, Rgb, StdSyncHandler};
+use alacritty_terminal::vte::ansi::{CursorShape, CursorStyle, Processor, Rgb, StdSyncHandler};
 use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Global, Subscription, Task};
 use kira_core::tabs::Tabs;
 use kira_core::terminals::TerminalStore;
@@ -78,6 +78,11 @@ impl Screen {
         let size = Rc::new(Cell::new(start));
         let config = Config {
             scrolling_history: scrollback,
+            // As the web's `cursorBlink: true`.
+            default_cursor_style: CursorStyle {
+                shape: CursorShape::Block,
+                blinking: true,
+            },
             ..Default::default()
         };
         let dimensions = TermSize::new(start.num_cols.into(), start.num_lines.into());

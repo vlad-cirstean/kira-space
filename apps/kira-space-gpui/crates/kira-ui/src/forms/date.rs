@@ -1,10 +1,12 @@
 //! The box that holds one date and opens a calendar on a press: gpui-component's `DatePicker`,
 //! with its words recorded for the look compare.
 
-use gpui::{App, Entity, IntoElement, RenderOnce, Window};
+use gpui::{App, Entity, IntoElement, RenderOnce, Styled as _, Window, px};
 use gpui_component::date_picker::{DatePicker, DatePickerState};
+use gpui_component::{Sizable as _, Size};
 
 use crate::mark::painted;
+use crate::tokens::lengths;
 
 #[derive(IntoElement)]
 pub struct DateField {
@@ -32,6 +34,9 @@ impl RenderOnce for DateField {
         if let Some(picked) = self.state.read(cx).date().format(self.format) {
             painted(&picked);
         }
-        DatePicker::new(&self.state).placeholder(self.placeholder)
+        DatePicker::new(&self.state)
+            .placeholder(self.placeholder)
+            .with_size(Size::Small)
+            .h(px(lengths::CONTROL_H_LG))
     }
 }

@@ -555,30 +555,56 @@ impl RenderOnce for Combobox {
                         colours::FG_SUBTLE.hsla()
                     } else {
                         colours::FG.hsla()
-                    })
-                    .child(mark(
-                        format!("{}-name", self.testid),
-                        div().truncated(Truncate::End).child(label_text(option, &r)),
-                    ));
+                    });
+                    let mut head = vec![
+                        mark(
+                            format!("{}-name", self.testid),
+                            div().truncated(Truncate::End).child(label_text(option, &r)),
+                        )
+                        .into_any_element(),
+                    ];
                     if let Some(detail) = &option.detail {
-                        row = row.child(
-                            div()
-                                .truncated(Truncate::End)
-                                .flex_1()
-                                .text_scale(TextSize::Sm)
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(detail.clone())),
-                        );
+                        let detail = div()
+                            .truncated(Truncate::End)
+                            .flex_1()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(detail.clone()));
+                        head.push(detail.into_any_element());
                     }
                     if option.current {
-                        row = row.child(
-                            div()
-                                .flex_none()
+                        let current = div()
+                            .flex_none()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(self.labels.current.clone()));
+                        head.push(current.into_any_element());
+                    }
+                    row = match &option.subtitle {
+                        // Two lines: the row grows past one line's height.
+                        Some(subtitle) => {
+                            let head = div()
+                                .flex()
+                                .items_center()
+                                .min_w_0()
+                                .gap(px(lengths::S_3))
+                                .children(head);
+                            let second = div()
+                                .truncated(Truncate::End)
                                 .text_scale(TextSize::Sm)
                                 .text_color(colours::FG_MUTED.hsla())
-                                .child(text(self.labels.current.clone())),
-                        );
-                    }
+                                .child(text(subtitle.clone()));
+                            let column = div()
+                                .flex()
+                                .flex_col()
+                                .min_w_0()
+                                .flex_1()
+                                .child(head)
+                                .child(second);
+                            row.h_auto().py(px(lengths::S_3)).child(column)
+                        }
+                        None => row.children(head),
+                    };
                     if on {
                         row = row.bg(colours::SELECT.hsla());
                     }

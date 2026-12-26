@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyView, App, Context, Global, InteractiveElement as _, IntoElement, KeyUpEvent,
-    ModifiersChangedEvent, ParentElement as _, Render, Styled as _, Window, div,
+    ModifiersChangedEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
 
 /// A chord taken and its key not seen released.
@@ -27,15 +27,43 @@ pub fn take_key(held: bool, cx: &mut App) -> bool {
 
 /// [`take_key`] for a chord that arrives as an action, which does not say whether the key is held.
 pub fn take_action(cx: &mut App) -> bool {
-    !std::mem::replace(&mut cx.default_global::<Latch>().spent, true)
+    match key_repeat() {
+        Some(repeat) => !repeat,
+        None => !std::mem::replace(&mut cx.default_global::<Latch>().spent, true),
+    }
+}
+
+/// Whether the key press being handled is a repeat, where the platform can say.
+#[cfg(target_os = "macos")]
+fn key_repeat() -> Option<bool> {
+    use objc2_app_kit::{NSApplication, NSEventType};
+    let app = NSApplication::sharedApplication(objc2::MainThreadMarker::new()?);
+    let event = app.currentEvent()?;
+    (event.r#type() == NSEventType::KeyDown).then(|| event.isARepeat())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn key_repeat() -> Option<bool> {
+    None
 }
 
 fn release(cx: &mut App) {
     cx.default_global::<Latch>().spent = false;
 }
 
-/// A window's view under the release watch: the release counts wherever the focus went.
-pub(crate) struct ReleaseWatch(pub(crate) AnyView);
+/// A window's view under the release watch: the release counts wherever the focus went. A change of
+/// activation counts as one, as the other app takes the real release.
+pub(crate) struct ReleaseWatch {
+    view: AnyView,
+    _activation: Subscription,
+}
+
+impl ReleaseWatch {
+    pub(crate) fn new(view: AnyView, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let _activation = cx.observe_window_activation(window, |_, _, cx| release(cx));
+        Self { view, _activation }
+    }
+}
 
 impl Render for ReleaseWatch {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -51,6 +79,6 @@ impl Render for ReleaseWatch {
                     release(cx);
                 }
             })
-            .child(self.0.clone())
+            .child(self.view.clone())
     }
 }

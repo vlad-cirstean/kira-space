@@ -30,7 +30,7 @@ use kira_ui::mark::Mark;
 use kira_ui::overlay::context_menu;
 use kira_ui::overlay::menu::{MenuEntry, Row};
 use kira_ui::style::resolve_font;
-use kira_ui::timer::Debounce;
+use kira_ui::timer::{Debounce, Interval};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
@@ -48,6 +48,8 @@ use crate::screen::{self, Screen};
 const RESIZE_DELAY: Duration = Duration::from_millis(100);
 /// A monospace cell in ems, for a font without the probed glyph.
 const FALLBACK_ADVANCE: f32 = 0.6;
+/// Half of the web cursor's one second blink.
+const BLINK: Duration = Duration::from_millis(500);
 const SCOPE: &str = "terminal";
 
 /// The web renderer's paste filter: an embedded bracketed-paste end marker would run the rest.
@@ -118,6 +120,7 @@ struct Cell {
 struct Frame {
     rows: Vec<Vec<Cell>>,
     cursor: Option<(usize, usize)>,
+    blinking: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -167,6 +170,16 @@ struct Metrics {
     cell: (Pixels, Pixels),
 }
 
+/// The blink of a focused cursor. Held only while one is drawn, so a terminal at rest has no timer.
+struct Blink {
+    /// The cell it blinks at; a move starts over, lit.
+    at: (usize, usize),
+    lit: bool,
+    /// Whether the view drew since the last tick: a view out of the tree stops its own timer.
+    drawn: bool,
+    _tick: Interval,
+}
+
 /// The screen of one terminal tab. The process and its output belong to the terminals store.
 pub struct TerminalView {
     tab_id: SharedString,
@@ -198,6 +211,7 @@ pub struct TerminalView {
     moved: Option<(usize, usize)>,
     /// The focus last seen, to report only changes of it.
     focused: bool,
+    blink: Option<Blink>,
     menu: Option<(Point<Pixels>, Link)>,
     watching: Vec<Subscription>,
 }
@@ -232,6 +246,7 @@ impl TerminalView {
                 pressed: None,
                 moved: None,
                 focused: false,
+                blink: None,
                 menu: None,
                 watching,
             }
@@ -286,9 +301,8 @@ impl TerminalView {
             });
         let height = f32::from(text.ascent(face, font_size))
             + f32::from(text.descent(face, font_size)).abs();
-        // Whole device pixels, as xterm.js does, so adjacent block glyphs leave no seam.
-        let scale = window.scale_factor();
-        let cell = (px((width * scale).floor() / scale), px(height.ceil()));
+        // The width stays fractional, as the web's DOM renderer lays its cells out.
+        let cell = (px(width), px(height.ceil()));
         let metrics = Metrics {
             stack,
             family,
@@ -425,7 +439,12 @@ impl TerminalView {
             .then(|| point_to_viewport(offset, content.cursor.point))
             .flatten()
             .map(|p| (p.column.0, p.line));
-        Some(Frame { rows, cursor })
+        Some(Frame {
+            rows,
+            cursor,
+            // A program can ask for a steady cursor.
+            blinking: term.cursor_style().blinking,
+        })
     }
 
     /// The viewport cell under a window position, clamped to the grid, and the half that was hit.
@@ -587,14 +606,56 @@ impl TerminalView {
         self.send(report.to_vec(), cx);
     }
 
+    /// Whether the cursor is lit now; `at` is the cell of a focused, blinking cursor.
+    fn blink(
+        &mut self,
+        at: Option<(usize, usize)>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(at) = at else {
+            self.blink = None;
+            return true;
+        };
+        if let Some(blink) = self.blink.as_mut().filter(|b| b.at == at) {
+            blink.drawn = true;
+            return blink.lit;
+        }
+        let tick = Interval::while_shown(BLINK, window.window_handle(), cx, |this, cx| match this
+            .blink
+            .as_mut()
+        {
+            Some(blink) if blink.drawn => {
+                blink.drawn = false;
+                blink.lit = !blink.lit;
+                cx.notify();
+            }
+            _ => this.blink = None,
+        });
+        self.blink = Some(Blink {
+            at,
+            lit: true,
+            drawn: true,
+            _tick: tick,
+        });
+        true
+    }
+
     fn watch_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let focus = self.focus.clone();
         self.watching.extend([
-            cx.on_focus(&focus, window, |this, _, cx| this.set_focused(true, cx)),
-            cx.on_blur(&focus, window, |this, _, cx| this.set_focused(false, cx)),
+            cx.on_focus(&focus, window, |this, _, cx| {
+                this.set_focused(true, cx);
+                cx.notify();
+            }),
+            cx.on_blur(&focus, window, |this, _, cx| {
+                this.set_focused(false, cx);
+                cx.notify();
+            }),
             cx.observe_window_activation(window, |this, window, cx| {
                 let focused = window.is_window_active() && this.focus.is_focused(window);
                 this.set_focused(focused, cx);
+                cx.notify();
             }),
         ]);
     }
@@ -1106,7 +1167,15 @@ impl Pen<'_> {
         self.text(text, style, at, None);
     }
 
-    fn frame(&mut self, frame: &Frame, origin: Point<Pixels>, theme: &Theme, focused: bool) {
+    /// `lit` is the focused cursor's blink phase.
+    fn frame(
+        &mut self,
+        frame: &Frame,
+        origin: Point<Pixels>,
+        theme: &Theme,
+        focused: bool,
+        lit: bool,
+    ) {
         let (cw, ch) = self.metrics.cell;
         let at = |column: usize, row: usize| origin + point(cw * column as f32, ch * row as f32);
         let cells = |columns: usize| size(cw * columns as f32, ch);
@@ -1133,7 +1202,10 @@ impl Pen<'_> {
                 }
                 start = end;
             }
-            let cursor = frame.cursor.filter(|&(_, r)| r == y).map(|(c, _)| c);
+            let cursor = frame
+                .cursor
+                .filter(|&(_, r)| r == y && (lit || !focused))
+                .map(|(c, _)| c);
             // A block with the keyboard, its outline without it, as xterm draws it.
             if let Some(x) = cursor.filter(|&x| x < row.len()) {
                 let width = if row[x].wide { 2 } else { 1 };
@@ -1198,6 +1270,12 @@ impl Render for TerminalView {
         };
         let frame = self.snapshot(&theme, cx);
         let rows = frame.as_ref().map(|f| self.rows(f)).unwrap_or_default();
+        let blinking = frame
+            .as_ref()
+            .filter(|f| f.blinking)
+            .filter(|_| self.focus.is_focused(window) && window.is_window_active())
+            .and_then(|f| f.cursor);
+        let lit = self.blink(blinking, window, cx);
         let view = cx.entity();
         let (input, focus) = (cx.entity(), self.focus.clone());
         let marked = self.marked.clone();
@@ -1224,7 +1302,7 @@ impl Render for TerminalView {
                     window,
                     cx,
                 };
-                pen.frame(&frame, origin, &theme, focused);
+                pen.frame(&frame, origin, &theme, focused, lit);
                 if let (Some(marked), Some(cursor)) = (marked, cursor) {
                     pen.marked(marked, cursor.origin, &theme);
                 }
@@ -1306,8 +1384,31 @@ mod tests {
     use kira_backend::Backend as _;
     use kira_backend::fake::Fake;
 
-    use super::{Metrics, RESIZE_DELAY, TerminalView};
+    use super::{BLINK, Metrics, RESIZE_DELAY, TerminalView};
     use crate::screen;
+
+    #[gpui::test]
+    fn a_blink_stops_once_its_view_is_not_drawn(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, _| gpui::Empty);
+        let view = cx.update(|cx| {
+            let fake = Fake::new();
+            kira_query::client::install(fake.clone(), cx);
+            kira_query::hub::install(fake.events(), cx);
+            TerminalView::new("t", cx)
+        });
+        window
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.blink(Some((0, 0)), window, cx))
+            })
+            .ok();
+        let tick = || {
+            cx.executor().advance_clock(BLINK);
+            cx.run_until_parked();
+            view.read_with(cx, |view, _| view.blink.as_ref().map(|b| b.lit))
+        };
+        assert_eq!(tick(), Some(false));
+        assert_eq!(tick(), None);
+    }
 
     #[gpui::test]
     fn redraws_do_not_restart_the_resize_wait(cx: &mut TestAppContext) {

@@ -2,6 +2,7 @@
 //! the service at once, outside the dialog's draft.
 
 use kira_ui::column;
+use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
@@ -346,7 +347,7 @@ impl ConfigSyncPane {
             "config-sync-repo",
             column(Space::S1)
                 .child(mark("config-sync-repo-url", data_text(status.url.clone())))
-                .child(hint(status.branch.clone()))
+                .child(data_of(hint(status.branch.clone())))
                 .child(row(Space::S3).child(change).child(remove)),
         )
         .into_any_element()

@@ -100,6 +100,8 @@ pub(crate) struct DefinitionView {
     tabs: Entity<TabsStore>,
     pane: &'static str,
     loaded: Option<Loaded>,
+    /// The connection session `loaded` was read under.
+    read_in: Option<i64>,
     error: Option<String>,
     loading: AsyncAction,
     reconnecting: bool,
@@ -155,6 +157,7 @@ impl DefinitionView {
             tabs,
             pane: pane_of(&tab.state),
             loaded: None,
+            read_in: None,
             error: None,
             loading: AsyncAction::default(),
             reconnecting: false,
@@ -233,6 +236,7 @@ impl DefinitionView {
         };
         let document = definition::text(&loaded.definition);
         self.loaded = Some(loaded);
+        self.read_in = view::session(&self.connection_id, cx);
         self.source
             .update(cx, |editor, cx| editor.set_language(language, cx));
         self.document = Some(document);
@@ -518,7 +522,8 @@ impl Render for DefinitionView {
                     .child(field),
             );
         }
-        if !connected && self.loaded.is_some() {
+        let stale = self.loaded.is_some() && view::outdated(&self.connection_id, self.read_in, cx);
+        if stale {
             root = root.child(view::stale_strip(
                 "definition-stale",
                 "definition-stale-reconnect",

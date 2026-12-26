@@ -101,7 +101,6 @@ impl SelectionGeometry {
         })
     }
 
-    /// The widest painted source line, measured from its first text run.
     /// Where a line's painted text starts, if it is in this frame.
     pub fn line_top(&self, file: usize, side: DiffSide, line_ix: usize) -> Option<Pixels> {
         self.runs
@@ -111,6 +110,7 @@ impl SelectionGeometry {
             .reduce(Pixels::min)
     }
 
+    /// The widest painted source line, measured from its first text run.
     pub fn painted_width(&self) -> Pixels {
         self.runs
             .iter()

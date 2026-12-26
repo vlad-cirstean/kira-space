@@ -123,3 +123,15 @@ test('a bracket or quote typed over a selection wraps it in the composer fields'
   await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-body"]'));
   await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-headers"]'));
 });
+
+test('Enter in the key field sends nothing', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: [...kafkaPorts],
+  });
+  await openTopic(page);
+  await compose(page, { key: 'k1', body: 'hello' });
+  await page.locator('[data-testid="stream-add-message-key"]').press('Enter');
+  await expect(page.locator('[data-testid="stream-add-message-submit"]')).toBeEnabled();
+  expect(await sentMutates(stream)).toHaveLength(0);
+});

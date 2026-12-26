@@ -21,6 +21,15 @@ use kira_review::file_view::{FileSpec, FileView, FileViewEvent, Mode, Reveal};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
+/// Whether tab `id` just became the one its slot shows; `shown` holds the last answer.
+pub(crate) fn came_to_front(tabs: &TabsStore, id: &str, shown: &mut bool) -> bool {
+    let now = tabs
+        .tab(id)
+        .is_some_and(|tab| tabs.active_id(&tabs.key_of(tab)) == Some(id));
+    let was = std::mem::replace(shown, now);
+    now && !was
+}
+
 pub(crate) struct FileTab {
     view: Entity<FileView>,
     tabs: Entity<TabsStore>,
@@ -158,15 +167,10 @@ impl FileTab {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let tabs = tabs.read(cx);
-        let shown = tabs
-            .tab(&self.id)
-            .is_some_and(|tab| tabs.active_id(&tabs.key_of(tab)) == Some(self.id.as_str()));
-        if shown && !self.shown {
+        if came_to_front(tabs.read(cx), &self.id, &mut self.shown) {
             self.view.update(cx, |view, cx| view.reread(window, cx));
             self.claim_blame(cx);
         }
-        self.shown = shown;
     }
 
     /// Takes the window's blame readout, as the tab its slot shows.

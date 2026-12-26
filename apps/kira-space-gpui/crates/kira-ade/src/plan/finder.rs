@@ -6,10 +6,12 @@ use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _,
 use kira_ade_state::board::calendar::iso_to_offset;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{PickerOption, combobox};
+use kira_ui::scale::Width;
 use kira_wire::adewire::HistoryEntry;
 
 use super::PlanView;
@@ -47,7 +49,8 @@ impl PlanView {
                     facts.push(entry.jira_key.clone());
                 }
                 facts.push(labels.join(" · "));
-                facts.push(Clock::iso_date(entry.archived_at, cx));
+                let at = date_time(Clock::locale(cx), entry.archived_at, &Clock::zone(cx));
+                facts.push(at.unwrap_or_default());
                 if entry.merged_at.is_some() {
                     facts.push(t(cx, common::MERGED_STATUS, &[]));
                 }
@@ -125,6 +128,7 @@ impl PlanView {
             })
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_finder(cx)));
             point_popover("ade-archived-finder", finder.at)
+                .width(f32::from(Width::W96.px()))
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_finder(cx)))
                 .child(picker)

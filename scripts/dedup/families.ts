@@ -885,6 +885,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A mutation sent past the seam reaches no other tab on what it wrote.
+    id: 'gpui-committed-write',
+    rs: {
+      body: /\bdata::mutate\(/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/committed\.rs$/,
+    },
+  },
+  {
     // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
     // `data.rs`.
     id: 'gpui-data-request',

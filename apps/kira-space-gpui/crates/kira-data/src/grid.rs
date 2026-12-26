@@ -31,6 +31,7 @@ use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
 use kira_i18n::messages::catalog::studio;
 use kira_query::{client, hub};
+use kira_studio::committed;
 use kira_studio::data::Read;
 use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
@@ -45,6 +46,7 @@ use kira_wire::model::{ObjectMeta, SortSpec, SortTerm, TabRecord};
 use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
+use crate::dirty;
 use crate::filter_history::History;
 use crate::find::{self, Find};
 use crate::paged::{
@@ -53,7 +55,6 @@ use crate::paged::{
 use crate::pager::{self, Paged, page_size_of, sync_jump, tab_page_size};
 use crate::view::say;
 use crate::view::{self, patch_tab};
-use crate::{committed, dirty};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::tab_requests::{TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
