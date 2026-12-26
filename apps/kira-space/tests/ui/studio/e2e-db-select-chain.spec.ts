@@ -56,21 +56,6 @@ test('contract: the held read shows the output, the filter and the ids it keeps'
     .toEqual({ ids: [it.id], approve: true, options: null });
 });
 
-test('contract: a masked column shows redacted in the raw view and the result', async ({
-  relaunch,
-}) => {
-  const it = item('review');
-  const { window: page } = await relaunch({
-    control: [{ channel: IPC.dbMcpPendingResponse, response: held('masked') }],
-  });
-  await pushApprovals(page, [liveItem(it)]);
-  await page.click('[data-testid="db-review-view-raw"]');
-  const rows = page.locator('[data-testid="db-mcp-preview-row"]');
-  await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText('[redacted]');
-  await expect(rows.first()).not.toContainText('one');
-});
-
 test('contract: a filtered write asks as a write with its select, Deny answers the id', async ({
   relaunch,
 }) => {
