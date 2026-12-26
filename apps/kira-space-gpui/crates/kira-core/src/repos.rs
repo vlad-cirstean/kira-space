@@ -16,6 +16,7 @@ use kira_wire::bridge::{
 use kira_wire::channels::ADETASK_REPOS;
 use kira_wire::model::CodeRepo;
 
+use crate::behaviour::answer::listed;
 use crate::dialogs::confirm::Question;
 use crate::log;
 use crate::terminals::canonical_path;
@@ -185,16 +186,11 @@ impl CodeRepos {
         self.seq += 1;
         let seq = self.seq;
         let call = client::call(CODE_WORKSPACE_SERVICE_LIST_REPOS, [], cx);
-        cx.spawn(async move |this, cx| match call.wait().await {
-            Ok(list) => {
-                this.update(cx, |this, cx| {
-                    if this.seq == seq {
-                        this.accept(list, cx);
-                    }
-                })
-                .ok();
+        let (scope, failed) = ("codeRepos", "cannot list repos");
+        listed(call.wait(), cx, scope, failed, move |this, list, cx| {
+            if this.seq == seq {
+                this.accept(list, cx);
             }
-            Err(error) => log::warn("codeRepos", "cannot list repos", Some(&error)),
         })
         .detach();
     }

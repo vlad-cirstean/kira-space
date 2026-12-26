@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyWindowHandle, App, ClipboardItem, WeakEntity, WindowId};
+use gpui::{AnyWindowHandle, App, WeakEntity, WindowId};
 use kira_core::actions::{Actions, OpenEnvironments};
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -176,9 +176,8 @@ pub(crate) fn for_row(
             None,
             false,
             move |_, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
                 let copied = t(cx, studio::COMMON_COPIED_URL_ANNOUNCE, &[]);
-                announce(copied, cx);
+                announce::copy(url.clone(), copied, cx);
             },
         );
         if let MenuItem::Item { entry, .. } = &mut copy_url {

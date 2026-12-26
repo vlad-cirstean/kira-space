@@ -7,34 +7,28 @@ use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Side, ruled};
-use std::time::Duration;
 
 use gpui::{
-    App, ClipboardItem, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
+use kira_core::announce;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::kinds::TERMINAL;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_terminal::TerminalView;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::tokens::colours;
 
-/// How long the Copy button says it copied.
-const COPIED_FOR: Duration = Duration::from_millis(1500);
-
 pub(crate) struct PreparedTerminal {
     tab_id: String,
     tabs: Entity<TabsStore>,
     view: Entity<TerminalView>,
-    copied: bool,
-    reset: Debounce<Self>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -57,8 +51,6 @@ impl PreparedTerminal {
             tab_id,
             tabs,
             view,
-            copied: false,
-            reset: Debounce::new(COPIED_FOR),
             _subscriptions: subscriptions,
         }
     }
@@ -70,7 +62,12 @@ impl PreparedTerminal {
         (!script.is_empty()).then(|| script.to_owned().into())
     }
 
-    fn bar(&mut self, script: SharedString, cx: &mut Context<Self>) -> impl IntoElement {
+    fn bar(
+        &mut self,
+        script: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let takes = self.view.read(cx).takes_paste(cx);
         let button = |id: &'static str, label: String| {
             action_button(id)
@@ -78,24 +75,17 @@ impl PreparedTerminal {
                 .variant(ButtonVariant::Dialog)
                 .size(ButtonSize::Kira)
         };
-        let copied = if self.copied {
-            t(cx, common::COPY_COPIED_ANNOUNCE, &[])
+        let state = Copied::keyed(format!("prepared-script:{}", self.tab_id), window, cx);
+        let words = if state.read(cx).on() {
+            common::COPY_COPIED_ANNOUNCE
         } else {
-            t(cx, common::ACTION_COPY_LABEL, &[])
+            common::ACTION_COPY_LABEL
         };
-        let me = cx.weak_entity();
         let value = script.clone();
-        let copy = button("prepared-script-copy", copied).on_press(move |_, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(value.to_string()));
-            me.update(cx, |this, cx| {
-                this.copied = true;
-                this.reset.call(cx, |this, cx| {
-                    this.copied = false;
-                    cx.notify();
-                });
-                cx.notify();
-            })
-            .ok();
+        let copy = button("prepared-script-copy", t(cx, words, &[])).on_press(move |_, cx| {
+            let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+            announce::copy(value.to_string(), said, cx);
+            state.update(cx, Copied::show);
         });
         let (view, value) = (self.view.clone(), script.clone());
         let mut insert = button(
@@ -147,8 +137,8 @@ impl PreparedTerminal {
 }
 
 impl Render for PreparedTerminal {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let bar = self.script(cx).map(|script| self.bar(script, cx));
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bar = self.script(cx).map(|script| self.bar(script, window, cx));
         column(Space::S0)
             .size_full()
             .children(bar)

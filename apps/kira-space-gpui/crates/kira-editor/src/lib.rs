@@ -13,6 +13,7 @@ mod find_panel;
 mod fitted;
 mod highlight;
 mod lsp;
+mod marks;
 mod monaco;
 mod service;
 mod view;
@@ -31,6 +32,7 @@ pub use diff::{DiffCaret, DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, Diff
 pub use find::FindQuery;
 pub use find_panel::find_labels;
 pub use fitted::FittedCode;
+pub use marks::{ProblemMark, ProblemMarks};
 pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
     Hover, HoverSource, Severity,

@@ -9,9 +9,9 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Task, Window};
-use kira_core::restore::Picks;
+use kira_core::restore::{Picks, Starting, script_launch, script_tab};
 use kira_core::slices::SliceWindow;
-use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
+use kira_core::tabs::repo::OpenTerminal;
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::store::{Launch, TerminalStore};
 use kira_query::client;
@@ -26,8 +26,6 @@ use kira_wire::sessionrestore::{self, State};
 /// How often an open offer with nothing ready is read again: an engine may still start.
 const POLL: Duration = Duration::from_millis(5000);
 const WORKSPACE: &str = "automations";
-const COLS: i64 = 80;
-const ROWS: i64 = 24;
 
 pub(crate) struct RestoreHost {
     window_key: String,
@@ -40,8 +38,8 @@ pub(crate) struct RestoreHost {
     restoring: AsyncAction,
     /// Failures of the last restore by row or container id.
     errors: HashMap<String, String>,
-    /// Terminals the restore started that have not answered yet: row id and terminal id.
-    starting: Vec<(String, String)>,
+    /// Terminals the restore started that have not answered yet.
+    starting: Starting,
     /// The restore answered with no failure; closes once every terminal is up.
     answered: bool,
     _fetch: Option<Task<()>>,
@@ -69,7 +67,7 @@ impl RestoreHost {
             picks: Picks::default(),
             restoring: AsyncAction::default(),
             errors: HashMap::new(),
-            starting: Vec::new(),
+            starting: Starting::default(),
             answered: false,
             _fetch: None,
             _poll: None,
@@ -216,17 +214,7 @@ impl RestoreHost {
             let open = OpenTerminal {
                 workspace_id: WORKSPACE.into(),
                 cwd: terminal.cwd.clone(),
-                launch: Some(TerminalLaunch {
-                    command: item.command.clone(),
-                    label: item.script_name.clone(),
-                    color: Some(item.color.clone()),
-                    kind: Some("script".into()),
-                    script_id: item.script_id.clone(),
-                    launch_token: terminal.token.clone(),
-                    task_id: item.task_id.clone(),
-                    branch_id: item.branch_id.clone(),
-                    ..TerminalLaunch::default()
-                }),
+                launch: Some(script_tab(item, terminal.token.clone())),
                 ..OpenTerminal::default()
             };
             let opened = self
@@ -235,15 +223,7 @@ impl RestoreHost {
             // Started here, not at the view's first layout: the tab may sit in a hidden module.
             terminals.push((
                 item.run_id.clone(),
-                Launch {
-                    tab_id: opened.id,
-                    cwd: terminal.cwd.clone(),
-                    command: item.command.clone(),
-                    launch_kind: "script".into(),
-                    script_id: item.script_id.clone(),
-                    launch_token: terminal.token.clone(),
-                    ..Launch::default()
-                },
+                script_launch(item, opened.id, terminal),
             ));
         }
         for (row, launch) in terminals {
@@ -252,25 +232,12 @@ impl RestoreHost {
     }
 
     fn start(&mut self, row: &str, launch: Launch, cx: &mut Context<Self>) {
-        self.starting.push((row.to_owned(), launch.tab_id.clone()));
-        let launch = Launch {
-            cols: COLS,
-            rows: ROWS,
-            window_key: self.window_key.clone(),
-            ..launch
-        };
-        TerminalStore::shared(cx).update(cx, |store, cx| store.open(launch, cx));
+        self.starting.open(row, &self.window_key, launch, cx);
     }
 
     /// Takes the answers of the started terminals; closes the dialog when everything is up.
     fn settle(&mut self, cx: &mut Context<Self>) {
-        if !self.answered {
-            return;
-        }
-        let store = TerminalStore::shared(cx);
-        self.errors
-            .extend(store.read(cx).take_failed(&mut self.starting));
-        if !self.starting.is_empty() {
+        if !self.answered || !self.starting.settle(&mut self.errors, cx) {
             return;
         }
         self.answered = false;
