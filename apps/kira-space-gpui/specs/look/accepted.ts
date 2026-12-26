@@ -420,14 +420,6 @@ export const ACCEPTED: Accepted[] = [
     reason: 'the web lines are 19.5px and GPUI snaps them to 18, moving what follows',
   },
   {
-    state: /^automations-panel--run-dialog$/,
-    testid: /^\(root\)$/,
-    web: /^225\./,
-    within: 1.6,
-    prop: /^h$/,
-    reason: 'GPUI snaps boxes to whole pixels and the web keeps fractions, adding up along a row',
-  },
-  {
     state: /^docker/,
     testid: /^docker-overview$/,
     within: 7,
