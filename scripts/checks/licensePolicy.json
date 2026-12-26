@@ -86,17 +86,26 @@
       "arc-swap": {
         "reviewed": "2026-12-24"
       },
+      "ashpd": {
+        "reviewed": "2026-12-26"
+      },
       "async-channel": {
         "reviewed": "2026-12-22"
       },
       "base64": {
         "reviewed": "2026-12-22"
       },
+      "block2": {
+        "reviewed": "2026-12-26"
+      },
       "fancy-regex": {
         "reviewed": "2026-12-24"
       },
       "flatbuffers": {
         "reviewed": "2026-12-22"
+      },
+      "futures-util": {
+        "reviewed": "2026-12-26"
       },
       "global-hotkey": {
         "reviewed": "2026-12-22"
@@ -165,6 +174,9 @@
         "reviewed": "2026-12-24"
       },
       "objc2-core-graphics": {
+        "reviewed": "2026-12-26"
+      },
+      "objc2-foundation": {
         "reviewed": "2026-12-26"
       },
       "qrcode": {

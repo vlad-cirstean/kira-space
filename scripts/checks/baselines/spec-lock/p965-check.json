@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "61387b7b059cc95a1521c273f378f3d8d0f2519c",
+      "new": "26cd9f6cc8fa15b42263328595713c8048b3ce6c",
+      "reason": "drop parentElement, which no spec calls"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "73b83eb2a9ad26ed02b60a0f2a5bb3b4011ec41c",
+      "new": "89e66b8693597a27ca4c888332117f444d60db23",
+      "reason": "drop parentElement, which no spec calls"
+    }
+  ]
+}
