@@ -598,7 +598,13 @@ impl gpui::RenderOnce for FormSwitch {
                 SWITCH_OFF_X,
             )
         };
-        let edge = if ring { colours::FOCUS } else { edge };
+        // A checked switch's edge is as light as the focus grey, so its ring stands outside.
+        let outer = ring && checked;
+        let edge = if ring && !checked {
+            colours::FOCUS
+        } else {
+            edge
+        };
         // Drawn here: gpui-component's switch has no edge and fills the off track with a colour
         // close to the panel's.
         let track = SwitchTrack::new((ElementId::from(self.testid.clone()), "track"))
@@ -631,11 +637,23 @@ impl gpui::RenderOnce for FormSwitch {
             .track_focus(&focus)
             .flex_none()
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-            .child(track);
+            .child(div().relative().child(track).when(outer, |el| {
+                let ring = div()
+                    .absolute()
+                    .top(px(-SWITCH_RING))
+                    .left(px(-SWITCH_RING))
+                    .w(px(SWITCH_W + 2.0 * SWITCH_RING))
+                    .h(px(SWITCH_H + 2.0 * SWITCH_RING))
+                    .rounded_full()
+                    .border_1()
+                    .border_color(colours::FOCUS.hsla());
+                el.child(mark("switch-ring", ring))
+            }));
         if let Some(change) = self.on_change {
             switch = switch.on_change(move |next, _, window, cx| change(next, window, cx));
         }
         mark(self.testid, switch)
+            .focus(&focus)
             .data("slot", "switch")
             .flag("mixed", self.mixed)
             .widget(Widget {
@@ -660,6 +678,8 @@ const SWITCH_H: f32 = 14.0;
 const SWITCH_KNOB: f32 = 10.0;
 const SWITCH_OFF_X: f32 = 2.0;
 const SWITCH_ON_X: f32 = 12.0;
+/// The ring's outer edge past the track's: 2px of gap and the 1px line.
+const SWITCH_RING: f32 = 3.0;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ToggleVariant {
