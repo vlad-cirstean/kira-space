@@ -3683,6 +3683,19 @@ impl Drop for SyntaxHighlighter {
     }
 }
 
+/// The drop thread takes values in order, so `after` runs behind every drop queued before it.
+pub(super) fn queue_after_drops(after: impl FnOnce() + Send + 'static) {
+    struct OnDrop<F: FnOnce()>(Option<F>);
+    impl<F: FnOnce()> Drop for OnDrop<F> {
+        fn drop(&mut self) {
+            if let Some(after) = self.0.take() {
+                after();
+            }
+        }
+    }
+    drop_in_background(OnDrop(Some(after)));
+}
+
 /// Drop `value` on a shared background thread, or right here if that thread cannot be started.
 fn drop_in_background(value: impl Send + 'static) {
     static DROPPER: OnceLock<Option<mpsc::Sender<Box<dyn Send>>>> = OnceLock::new();
