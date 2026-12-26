@@ -512,7 +512,14 @@ impl SettingsHost {
                 self.view = Some(cx.new(|cx| SettingsView::new(key, model, window, cx)));
             }
             (false, true) => self.view = None,
-            _ => {}
+            // A deep link to a dialog already open.
+            (true, true) => {
+                let section = model.update(cx, |model, _| model.take_section());
+                if let (Some(section), Some(view)) = (section, &self.view) {
+                    view.update(cx, |view, cx| view.show(section, window, cx));
+                }
+            }
+            (false, false) => {}
         }
         self.layers
             .sync(&mut self.layer, self.view.is_some(), window, cx);

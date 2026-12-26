@@ -36,7 +36,6 @@ pub const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
 pub struct Desktop {
     backend: Arc<dyn Backend>,
     settings: PathBuf,
-    jobs: async_channel::Sender<host::UiJob>,
     ui_jobs: async_channel::Receiver<host::UiJob>,
     lifecycle: Lifecycle,
 }
@@ -50,7 +49,7 @@ impl Desktop {
     ) -> Result<Self, Failure> {
         let (jobs, ui_jobs) = async_channel::unbounded();
         let lifecycle = Lifecycle::default();
-        let calls = Arc::new(host::Host::new(jobs.clone(), lifecycle.clone()));
+        let calls = Arc::new(host::Host::new(jobs, lifecycle.clone()));
         let exiting = lifecycle.exiting.clone();
         let backend =
             start::backend(version, program, data_dir, calls, exiting).map_err(|error| {
@@ -62,7 +61,6 @@ impl Desktop {
         Ok(Self {
             backend,
             settings: start::settings_path(data_dir),
-            jobs,
             ui_jobs,
             lifecycle,
         })
@@ -79,17 +77,6 @@ impl Desktop {
 
     /// The platform application, with the hooks that must be set before it runs.
     pub fn application(&self) -> Application {
-        crate::hold_terminate({
-            let (jobs, lifecycle) = (self.jobs.clone(), self.lifecycle.clone());
-            move || {
-                let may = lifecycle.may_end();
-                // The app's own quit: it answers for what is unsaved before the backend is asked.
-                if !may {
-                    jobs.try_send(Box::new(crate::window::quit)).ok();
-                }
-                may
-            }
-        });
         let application = application();
         os_events::hook_launch(&application, self.backend.clone());
         application
@@ -101,7 +88,6 @@ impl Desktop {
         let Self {
             backend,
             settings,
-            jobs: _,
             ui_jobs,
             lifecycle,
         } = self;

@@ -20,7 +20,7 @@ use super::rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
 };
 use crate::controls::{ButtonSize, ButtonVariant, action_button, is_menu_key};
-use crate::forms::form_input;
+use crate::forms::{InputAppearance, form_input};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
@@ -480,11 +480,12 @@ impl RenderOnce for Combobox {
             let mut child = 0;
             for section in sections {
                 if let Some(label) = section.label.filter(|_| ranked.grouped) {
+                    // The web's heading takes no style of its own: its selector misses the label.
                     let heading = div()
-                        .px(px(lengths::S_4))
-                        .h(px(lengths::H_SM))
-                        .text_scale(TextSize::Xs)
-                        .text_color(colours::FG_SUBTLE.hsla())
+                        .px(px(lengths::S_2))
+                        .pt(px(lengths::S_2))
+                        .text_scale(TextSize::Md)
+                        .text_color(colours::FG.hsla())
                         .child(text(label));
                     list = list.child(match &self.group_mark {
                         Some(testid) => mark(testid.clone(), heading)
@@ -642,7 +643,10 @@ impl RenderOnce for Combobox {
                     .search_id
                     .clone()
                     .unwrap_or_else(|| format!("{}-search", self.testid).into());
-                div().p(px(lengths::S_3)).child(form_input(testid, &input))
+                div()
+                    .p(px(lengths::S_2))
+                    .pb_0()
+                    .child(form_input(testid, &input).appearance(InputAppearance::Search))
             }))
             .children(self.top)
             .child(body);

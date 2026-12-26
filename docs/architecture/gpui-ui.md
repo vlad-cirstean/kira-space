@@ -55,7 +55,8 @@ Each member declares `[package.metadata.kira] layer`. [`scripts/checks/crates.ts
 3. `kira_app::start` installs the query client and event hub, the window registries, shortcuts, commands, the
    slices, their boot steps and the menu.
 4. `boot` then watches OS events, runs backend host calls on the UI thread and watches for a lost backend.
-5. Quit: `Persisted::flush`, then backend shutdown.
+5. Quit: `Persisted::flush`, then backend shutdown. A quit macOS starts (Dock, logout, shutdown) asks nothing.
+   `FlushBarriers` do not run for it.
 
 Windows open from backend host calls (`gpui-backend.md`).
 
