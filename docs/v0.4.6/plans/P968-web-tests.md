@@ -407,4 +407,4 @@ test" are parser-like and recommended for P966.
 | `heap-startup` | `start` `first_frame_ms` <= 450 | heap after reload has no meaning natively |
 | `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5 | none |
 
-Last web numbers: `docs/PERF.md` section 2.22.
+Last web numbers, and the specs that did not finish: `docs/PERF.md` section 2.22.
