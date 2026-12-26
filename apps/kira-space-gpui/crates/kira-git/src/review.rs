@@ -5,6 +5,7 @@ use kira_core::repos::CodeRepos;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_query::error::error_text;
 use kira_ui::controls::clipped;
+use kira_ui::controls::empty_state;
 use kira_ui::controls::muted;
 use kira_ui::controls::subtle;
 use kira_ui::panel::{Toolbar, toolbar};
@@ -927,13 +928,12 @@ impl Render for ReviewView {
             .flex_col()
             .size_full()
             .min_h_0();
-        let failed = match self.session.read(cx).opening() {
-            kira_git_state::session::Opening::Failed(error)
-                if !self.locked || self.known_repo_id.is_empty() =>
-            {
-                Some(error_text(error))
+        let (failed, blocked) = match self.session.read(cx).opening() {
+            Opening::Failed(error) if !self.locked || self.known_repo_id.is_empty() => {
+                (Some(error_text(error)), false)
             }
-            _ => None,
+            Opening::Answered(opened) => (None, opened.kind != "ok"),
+            _ => (None, false),
         };
         // The side panel names its repository; the locked window has its own header.
         let head = self.repos.as_ref().and_then(|repos| {
@@ -942,16 +942,28 @@ impl Render for ReviewView {
         });
         let root = root.children(head);
         if let Some(error) = failed {
-            let state = query_state(
-                QueryVariant::Pane,
-                QueryState::Failed {
-                    message: error.into(),
-                    retry: None,
-                },
-                cx,
-            )
-            .element();
+            let args = [("error", Arg::from(error.as_str()))];
+            let message = t(cx, git::APP_BOOT_ERROR_ERROR, &args);
+            let session = self.session.clone();
+            let retry = move |_: &mut Window, cx: &mut App| {
+                session.update(cx, |session, cx| session.open(cx));
+            };
+            let failure = QueryState::Failed {
+                message: message.into(),
+                retry: Some(Rc::new(retry)),
+            };
+            let state = query_state(QueryVariant::Pane, failure, cx)
+                .error_testid("boot-error")
+                .retry_testid("boot-retry")
+                .element();
             return mark("repo-review-host", root.child(state));
+        }
+        if blocked {
+            let hint = empty_state(t(cx, git::REVIEW_START_TITLE, &[]))
+                .icon("repo")
+                .description(t(cx, git::REVIEW_NO_REPO_EMPTY_HINT, &[]))
+                .fill(true);
+            return mark("repo-review-host", root.child(hint));
         }
         if self.review.read(cx).branch().is_none() {
             let body = self.no_branch(cx);
