@@ -2,6 +2,7 @@
 //! (mode, layout, tabs, workspace). Role comes before tabs: a wrong role would load another
 //! window's tabs and save over them.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 
 use gpui::{AppContext as _, Context, Entity, Task};
@@ -96,11 +97,11 @@ impl WindowBoot {
                 });
                 let mode = ensure
                     .await
-                    .map_err(|e| ("windows ensure", e.to_string()))?
+                    .map_err(|e| ("windows ensure", error_text(&e)))?
                     .mode;
                 let identity = WindowIdentity::resolve(key.clone(), cx)
                     .await
-                    .map_err(|e| ("window role", e.to_string()))?;
+                    .map_err(|e| ("window role", error_text(&e)))?;
                 let tabs = this
                     .update(cx, |boot, cx| {
                         boot.identity = Some(identity.clone());
@@ -110,7 +111,7 @@ impl WindowBoot {
                         stores.tabs.update(cx, |t, cx| t.hydrate(cx))
                     })
                     .map_err(|e| ("window tabs", e.to_string()))?;
-                tabs.await.map_err(|e| ("window tabs", e.to_string()))?;
+                tabs.await.map_err(|e| ("window tabs", error_text(&e)))?;
                 this.update(cx, |boot, cx| {
                     if let Some(stores) = &boot.stores {
                         stores.workspace.update(cx, |w, cx| w.settle_restored(cx));

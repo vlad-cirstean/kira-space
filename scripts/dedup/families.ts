@@ -726,6 +726,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // What a failed call says, and which code it carried.
+    id: 'gpui-call-error',
+    rs: {
+      name: /^error_text$/,
+      body: /matches!\([^;{]*CallError::Remote|CallError::Remote\(\w+\)\s*=>\s*\w+\.message|fn error_text\(\w+: &(?:\w+::)*CallError\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-query\/src\/error|kira-ui\/src\/forms\/input)\.rs$/,
+    },
+  },
+  {
     // A settings write outside the store skips its queue and can overtake a patch.
     id: 'gpui-settings-write',
     rs: {

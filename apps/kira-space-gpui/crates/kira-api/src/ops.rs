@@ -10,7 +10,7 @@ use kira_core::text::t;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_query::client::{self, Call, CallError};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, has_code};
 use kira_query::key::Prefix;
 use kira_studio::api::order::{Picked, RowKind, topmost};
 use kira_studio::api::tree::{Row, collection_key, item_key, reveal_keys, subtree_ids};
@@ -339,7 +339,7 @@ impl CollectionsPanel {
             }
             let opened = match loaded {
                 Ok(saved) => bind(&this.tabs, &id, &name, Some(saved), cx),
-                Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
+                Err(error) if has_code(&error, "E_NOT_FOUND") => {
                     bind(&this.tabs, &id, &name, None, cx)
                 }
                 Err(error) => return this.fail(&error, cx),
@@ -482,11 +482,10 @@ impl CollectionsPanel {
 
 /// A request is read ahead of a write, and may have been deleted since the listing.
 fn saved_gone(error: &CallError, cx: &App) -> String {
-    match error {
-        CallError::Remote(error) if error.code == "E_NOT_FOUND" => {
-            t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
-        }
-        error => error_text(error),
+    if has_code(error, "E_NOT_FOUND") {
+        t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
+    } else {
+        error_text(error)
     }
 }
 

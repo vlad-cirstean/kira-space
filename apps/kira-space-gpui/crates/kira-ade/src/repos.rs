@@ -30,6 +30,7 @@ use kira_core::workspace::WorkspaceStore;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{
     client::{self, Keep},
+    error::error_text,
     key::Key,
     query::Query,
 };
@@ -984,7 +985,7 @@ impl Render for ReposPage {
         };
         let error = self.action.error().map(|e| e.to_owned()).or_else(|| {
             let queries = self.queries.as_ref()?;
-            queries.repos.state(cx).error.map(|e| e.to_string())
+            queries.repos.state(cx).error.map(error_text)
         });
         let error = error_alert("ade-repos-error", error).strip();
         let (testid, content) = match self.tab {

@@ -1,6 +1,7 @@
 //! The files a reviewed branch changes, each one's diff, and the reviewed marks, sent in the
 //! order they were made.
 
+use kira_query::error::error_text;
 use std::collections::VecDeque;
 use std::time::Duration;
 
@@ -377,7 +378,7 @@ impl ReviewFiles {
             this.update(cx, |this, cx| {
                 match read {
                     Ok(diff) => this.diff = Some(diff),
-                    Err(error) => this.diff_error = Some(error.to_string()),
+                    Err(error) => this.diff_error = Some(error_text(&error)),
                 }
                 cx.notify();
             })
@@ -495,7 +496,7 @@ impl ReviewFiles {
                 let call = marked_lines(&self.window, params, cx);
                 cx.spawn(async move |_, _| match call.await {
                     Ok(result) => Ok(vec![(path, result.review)]),
-                    Err(error) => Err((error.to_string(), false)),
+                    Err(error) => Err((error_text(&error), false)),
                 })
             }
             Mark::Many { paths, reviewed } => {
@@ -522,7 +523,7 @@ impl ReviewFiles {
                             .map(|r| (r.path, r.review))
                             .collect())
                     }
-                    Err(error) => Err((error.to_string(), true)),
+                    Err(error) => Err((error_text(&error), true)),
                 })
             }
         })

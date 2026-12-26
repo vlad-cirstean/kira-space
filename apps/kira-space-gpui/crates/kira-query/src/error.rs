@@ -13,6 +13,11 @@ pub fn error_text(error: &CallError) -> String {
     }
 }
 
+/// Whether the backend failed the call with this code.
+pub fn has_code(error: &CallError, code: &str) -> bool {
+    matches!(error, CallError::Remote(wire) if wire.code == code)
+}
+
 /// Whether a failed load offers Retry. A code outside the list is retryable.
 pub fn is_retryable(error: &CallError) -> bool {
     !matches!(error, CallError::Remote(wire) if matches!(

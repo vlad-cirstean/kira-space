@@ -1,5 +1,6 @@
 //! [`Engine`] over the `engine` named stream: one JSON request, one FlatBuffers reply.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -97,7 +98,7 @@ impl Engine for StreamEngine {
                     details: error.details,
                 }));
             }
-            Err(error) => return Task::ready(Err(failed(error.to_string()))),
+            Err(error) => return Task::ready(Err(failed(error_text(&error)))),
         };
         if !has_timeout(op) {
             return cx.spawn(async move |_| reply(request).await);

@@ -6,7 +6,7 @@ use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{backend, studio};
 use kira_query::client::{self, CallError};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, has_code};
 use kira_studio::api::dynamic::{generate, is_catalogued};
 use kira_studio::api::reference::ReferenceKind;
 use kira_studio::api::request::HttpState;
@@ -192,7 +192,7 @@ impl HttpView {
                 self.run.response = Some(Rc::new(response));
                 self.show_response(cx);
             }
-            Err(CallError::Remote(e)) if e.code == CANCELLED_CODE => self.run.cancelled = true,
+            Err(error) if has_code(&error, CANCELLED_CODE) => self.run.cancelled = true,
             Err(error) => {
                 self.run.response = None;
                 self.run.error = Some(error_text(&error));

@@ -8,7 +8,7 @@ use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client::{self, CallError};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, has_code};
 use kira_studio::api::dynamic::generate;
 use kira_studio::api::grpc::TlsMode;
 use kira_studio::api::template::{Generate, Values, resolve};
@@ -210,7 +210,7 @@ impl GrpcView {
                 self.run.result = Some(result);
                 self.run.note();
             }
-            Err(CallError::Remote(e)) if e.code == CANCELLED_CODE => self.run.cancelled = true,
+            Err(error) if has_code(&error, CANCELLED_CODE) => self.run.cancelled = true,
             Err(error) => self.run.error = Some(error_text(&error)),
         }
         cx.notify();

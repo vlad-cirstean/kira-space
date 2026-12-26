@@ -11,7 +11,11 @@ use base64::engine::general_purpose::STANDARD;
 use gpui::{App, AppContext as _, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::workbench;
-use kira_query::{client, error::error_text, hub};
+use kira_query::{
+    client,
+    error::{error_text, has_code},
+    hub,
+};
 use kira_wire::Channel;
 use kira_wire::bridge::{
     TERMINAL_SERVICE_ADOPT, TERMINAL_SERVICE_CLAIM, TERMINAL_SERVICE_CLOSE,
@@ -606,7 +610,7 @@ fn adopt_args(launch: &Launch) -> AdoptArgs {
 }
 
 fn is_contract(error: &CallError) -> bool {
-    matches!(error, CallError::Remote(wire) if wire.code == "E_CONTRACT")
+    has_code(error, "E_CONTRACT")
 }
 
 impl From<kira_wire::terminal::AdoptResult> for AdoptedOutput {

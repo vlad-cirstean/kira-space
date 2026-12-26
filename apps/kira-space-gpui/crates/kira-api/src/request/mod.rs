@@ -29,8 +29,8 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::{self, CallError};
-use kira_query::error::error_text;
+use kira_query::client;
+use kira_query::error::{error_text, has_code};
 use kira_query::key::Prefix;
 use kira_studio::api::request::HttpState;
 use kira_ui::controls::{BadgeVariant, badge};
@@ -239,10 +239,10 @@ pub(crate) fn settle_write<V: RequestView, R: DeserializeOwned + 'static>(
             Err(error) => Some(error),
         });
         match refused {
-            Ok(Some(CallError::Remote(error))) if error.code == "E_CONFLICT" => {
+            Ok(Some(error)) if has_code(&error, "E_CONFLICT") => {
                 handle
                     .update(cx, |_, window, cx| {
-                        confirm_overwrite(this, error.message, done, window, cx);
+                        confirm_overwrite(this, error_text(&error), done, window, cx);
                     })
                     .ok();
                 return;
