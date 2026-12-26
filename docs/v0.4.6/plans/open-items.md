@@ -126,5 +126,5 @@ UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `Numb
 visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
 literal colours).
 Duplication review, finding 17: the history button, clear button and count button are shared. The filter bar rows stay per
-view (grid: where and order editors; documents: search and sort fields with their own error row). The count tooltip's
+view: the grid marks a failed read on its where box, the documents bar reverts on Escape, field widths differ. The count tooltip's
 exact, approximate and stale words stay grid only, as the web's document toolbar has none.
