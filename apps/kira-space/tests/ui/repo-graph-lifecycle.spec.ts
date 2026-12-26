@@ -134,6 +134,26 @@ test('a folder that is no repository is offered to open again', async ({ relaunc
   await expect(panel).toBeVisible();
 });
 
+test('a folder that fails to open says why on the panel', async ({ relaunch }) => {
+  const page = await openPortGraph(relaunch, {
+    chunks: [],
+    results: {
+      'repo.open': {
+        __sequence: [
+          { kind: 'notARepository', path: PORT_REPO.root },
+          { __error: { code: 'E_GIT', message: 'the disk is gone' } },
+        ],
+      },
+    },
+  });
+  const panel = page.locator('[data-testid="no-repository-panel"]');
+  await expect(panel).toContainText('Open a repository');
+  await page.locator(`[data-testid="no-repository-option-${PORT_REPO.root}"]`).click();
+  await expect(panel.locator('[data-testid="no-repository-pick-error"]')).toContainText(
+    'the disk is gone',
+  );
+});
+
 test('the graph tells the backend whether it is looked at', async ({ relaunch }) => {
   const page = await openPortGraphWithFile(relaunch, {
     file: 'a.ts',
