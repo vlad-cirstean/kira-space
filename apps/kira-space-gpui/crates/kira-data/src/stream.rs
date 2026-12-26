@@ -554,7 +554,7 @@ impl StreamView {
         };
         let body = body
             .children(find::bar(self, cx))
-            .child(div().flex_1().min_h_0().child(main))
+            .child(mark("stream-list", div().flex_1().min_h_0().child(main)))
             .children(self.compose_popover(cx));
         celleditor::dock(body.into_any_element(), &self.cell_panel, &self.layout, cx)
     }
