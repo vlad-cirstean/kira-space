@@ -98,9 +98,9 @@ impl Render for RestoreHost {
             dismiss_label: None,
             dismissing: false,
             rows: &rows,
-            pending: self.pending,
+            pending: self.pending(),
             unasked: true,
-            call_error: &self.call_error,
+            call_error: self.restoring.error().unwrap_or_default(),
         };
         restore_dialog(self, sheet, cx)
     }

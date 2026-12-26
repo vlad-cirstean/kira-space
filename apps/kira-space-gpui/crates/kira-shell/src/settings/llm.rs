@@ -240,7 +240,8 @@ impl LlmPane {
         let call = client::call(LLM_PROMPTS_SERVICE_PREVIEW, (args,), cx);
         let id_kept = id.clone();
         let task = cx.spawn(async move |this, cx| {
-            let answer = call.wait().await.map_err(|error| error.to_string());
+            let answer = call.wait().await;
+            let answer = answer.map_err(|error| kira_query::error::error_text(&error));
             this.update(cx, |this, cx| {
                 // Only a drafted entry blocks Save: a stored override gone invalid falls back to
                 // the default.

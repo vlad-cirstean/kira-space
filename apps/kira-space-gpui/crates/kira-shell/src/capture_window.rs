@@ -6,7 +6,7 @@ use gpui::{
     Render, Role, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::clock::Clock;
 use kira_core::shortcuts::{ShortcutId, chord, is_mac};
 use kira_core::slices::SliceWindow;
@@ -190,7 +190,7 @@ impl CaptureWindow {
         self.confirm.run(
             cx,
             |this| &mut this.confirm,
-            move |_| call.wait(),
+            move |cx| held(cx, call.wait(), |_, _| {}),
             |result, this, _| this.notice = result.notice,
         );
         cx.notify();

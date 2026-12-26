@@ -2,6 +2,7 @@
 //! router entry.
 
 use gpui::{App, Context, IntoElement, Render, Window};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
@@ -47,55 +48,13 @@ fn running_work(counts: [i64; 4], cx: &App) -> String {
     t(cx, message, &[("work", work.into())])
 }
 
-/// A read or write of a prompt: its pending flag and failure.
-#[derive(Default)]
-struct Act {
-    pending: bool,
-    error: String,
-}
-
-/// Awaits a call, then applies its answer or records its failure.
-fn settle<V: 'static, T: serde::de::DeserializeOwned + 'static>(
-    call: kira_query::client::Call<T>,
-    act: fn(&mut V) -> &mut Act,
-    apply: fn(&mut V, T),
-    cx: &mut Context<V>,
-) {
-    cx.spawn(async move |this, cx| {
-        let answer = call.wait().await;
-        this.update(cx, |view, cx| {
-            act(view).pending = false;
-            match answer {
-                Ok(value) => {
-                    act(view).error.clear();
-                    apply(view, value);
-                }
-                Err(error) => act(view).error = error.to_string(),
-            }
-            cx.notify();
-        })
-        .ok();
-    })
-    .detach();
-}
-
-fn run<V: 'static>(
-    call: kira_query::client::Call<()>,
-    act: fn(&mut V) -> &mut Act,
-    view: &mut V,
-    cx: &mut Context<V>,
-) {
-    act(view).pending = true;
-    cx.notify();
-    settle(call, act, |_, ()| {}, cx);
-}
-
 /// A prompt that stops or leaves work, showing its own pending and failure.
 fn asks(
     title: String,
     message: String,
     label: String,
-    act: &Act,
+    act: &AsyncAction,
+    read: &AsyncAction,
     top: &Cell<bool>,
     cx: &App,
 ) -> Confirm {
@@ -108,43 +67,55 @@ fn asks(
     )
     .tone(Tone::Danger)
     .top(top.get())
-    .pending(act.pending)
-    .error(act.error.clone())
+    .pending(act.pending())
+    .error(act.error().or(read.error()).unwrap_or_default().to_owned())
 }
 
-/// A button's press: makes its call, if it has one, and follows it in the prompt.
+/// A button's press: makes its call and follows it in the prompt.
 fn press<V: 'static>(
-    act: fn(&mut V) -> &mut Act,
-    make: impl Fn(&mut App) -> Option<kira_query::client::Call<()>> + 'static,
+    act: fn(&mut V) -> &mut AsyncAction,
+    make: impl Fn(&mut App) -> kira_query::client::Call<()> + 'static,
     cx: &mut Context<V>,
 ) -> impl Fn(&mut Window, &mut App) + 'static {
     let prompt = cx.weak_entity();
+    let make = Rc::new(make);
     move |_, cx| {
-        let Some(call) = make(cx) else { return };
-        prompt.update(cx, |view, cx| run(call, act, view, cx)).ok();
+        let make = make.clone();
+        prompt
+            .update(cx, |view, cx| {
+                let work = move |cx: &mut Context<V>| {
+                    let call = make(cx);
+                    held(cx, call.wait(), |_, _| {})
+                };
+                act(view).run(cx, act, work, |(), _, _| {});
+            })
+            .ok();
     }
 }
 
 pub(super) struct QuitPrompt {
     top: Rc<Cell<bool>>,
     status: Option<QuitStatus>,
-    act: Act,
+    read: AsyncAction,
+    act: AsyncAction,
 }
 
 impl QuitPrompt {
     pub(super) fn new(top: Rc<Cell<bool>>, cx: &mut Context<Self>) -> Self {
         let call = client::call(LIFECYCLE_SERVICE_QUIT_STATUS, [], cx);
-        settle(
-            call,
-            |v: &mut Self| &mut v.act,
-            |v, s| v.status = Some(s),
-            cx,
-        );
-        Self {
+        let mut this = Self {
             top,
             status: None,
-            act: Act::default(),
-        }
+            read: AsyncAction::default(),
+            act: AsyncAction::default(),
+        };
+        this.read.run(
+            cx,
+            |v: &mut Self| &mut v.read,
+            move |_| call.wait(),
+            |status, v, _| v.status = Some(status),
+        );
+        this
     }
 }
 
@@ -180,18 +151,18 @@ impl Render for QuitPrompt {
                 let args = (LifecycleConfirmQuitArgs {
                     work: work.to_owned(),
                 },);
-                Some(client::call(LIFECYCLE_SERVICE_CONFIRM_QUIT, args, cx))
+                client::call(LIFECYCLE_SERVICE_CONFIRM_QUIT, args, cx)
             }
         };
-        let act: fn(&mut Self) -> &mut Act = |v| &mut v.act;
-        let cancel = |cx: &mut App| Some(client::call(LIFECYCLE_SERVICE_CANCEL_QUIT, [], cx));
+        let act: fn(&mut Self) -> &mut AsyncAction = |v| &mut v.act;
+        let cancel = |cx: &mut App| client::call(LIFECYCLE_SERVICE_CANCEL_QUIT, [], cx);
         let title = t(
             cx,
             workbench::QUIT_CONFIRM_TITLE,
             &[("app", PRODUCT.into())],
         );
         let message = join_sentences(&message.iter().map(String::as_str).collect::<Vec<_>>());
-        let mut view = asks(title, message, label, &self.act, &self.top, cx)
+        let mut view = asks(title, message, label, &self.act, &self.read, &self.top, cx)
             .ring_close(true)
             .on_confirm(press(act, quit("stop"), cx))
             .on_cancel(press(act, cancel, cx));
@@ -209,7 +180,8 @@ pub(super) struct StopWorkPrompt {
     /// Empty: every host.
     host: String,
     live: Option<Summary>,
-    act: Act,
+    read: AsyncAction,
+    act: AsyncAction,
 }
 
 impl StopWorkPrompt {
@@ -220,13 +192,20 @@ impl StopWorkPrompt {
             (WorkHostArgs { host: host.clone() },),
             cx,
         );
-        settle(call, |v: &mut Self| &mut v.act, |v, l| v.live = Some(l), cx);
-        Self {
+        let mut this = Self {
             top,
             host,
             live: None,
-            act: Act::default(),
-        }
+            read: AsyncAction::default(),
+            act: AsyncAction::default(),
+        };
+        this.read.run(
+            cx,
+            |v: &mut Self| &mut v.read,
+            move |_| call.wait(),
+            |live, v, _| v.live = Some(live),
+        );
+        this
     }
 }
 
@@ -257,17 +236,17 @@ impl Render for StopWorkPrompt {
             let args = (WorkHostArgs {
                 host: stop_host.clone(),
             },);
-            Some(client::call(WORK_SERVICE_STOP_ALL, args, cx))
+            client::call(WORK_SERVICE_STOP_ALL, args, cx)
         };
         let dismiss = move |cx: &mut App| {
             let args = (WorkHostArgs {
                 host: dismiss_host.clone(),
             },);
-            Some(client::call(WORK_SERVICE_DISMISS_STOP_ALL, args, cx))
+            client::call(WORK_SERVICE_DISMISS_STOP_ALL, args, cx)
         };
         let label = t(cx, common::ACTION_STOP_ALL_LABEL, &[]);
-        let act: fn(&mut Self) -> &mut Act = |v| &mut v.act;
-        asks(title, message, label, &self.act, &self.top, cx)
+        let act: fn(&mut Self) -> &mut AsyncAction = |v| &mut v.act;
+        asks(title, message, label, &self.act, &self.read, &self.top, cx)
             .disabled(!something)
             .on_confirm(press(act, stop, cx))
             .on_cancel(press(act, dismiss, cx))
