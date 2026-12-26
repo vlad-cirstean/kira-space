@@ -73,6 +73,12 @@ Owner: `query/query.rs`, one `open(method, args, keep, cx)` that logs the key er
 gives `data(cx)`. Extend `Query::watched`, add no second type. Size: 120 to 150 lines.
 Guard: `.map(|key| Query::new(&key` outside `kira-query`.
 
+State: fixed. `Query::open`, `Query::watched` and `Answer::data` in `query/query.rs`; family
+`gpui-query-open`. Left for after parity push, named as guard exceptions: `connect/panel.rs:95`,
+`api/environments/status.rs:43` (the second read of the environment list), `shell/config_sync/review.rs:112`,
+`shell/settings/hosts.rs:707`. `connect/file_dialog.rs:241,244` is an exception too: another fixer
+owns it. Reads left in the forbidden `kira-ade` and `connect` files keep `state(cx).data`.
+
 ### 3. Text box that follows a model value
 
 - Keyed boxes with last seen value: `ops/automations/form_parts.rs:15` (`Boxes`, `BoxHost`).

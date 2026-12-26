@@ -47,8 +47,7 @@ use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -61,7 +60,7 @@ use kira_wire::model::Settings;
 use kira_wire::{Method, NoArgs};
 use serde::de::DeserializeOwned;
 
-/// A read a pane follows while it lives: the query, or nothing when its key cannot be built.
+/// A read a pane follows while it lives.
 struct Followed<T: 'static> {
     query: Option<Query<T>>,
     _subscription: Option<Subscription>,
@@ -80,10 +79,7 @@ where
     T: DeserializeOwned + PartialEq + Send + Sync + 'static,
 {
     fn new<V: 'static>(method: Method<NoArgs, T>, cx: &mut Context<V>) -> Self {
-        let query = Key::new(method, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let _subscription = query.as_ref().map(|q| q.observe(cx));
+        let (query, _subscription) = Query::watched(method, &[(); 0], Keep::Idle, cx);
         Self {
             query,
             _subscription,
@@ -371,7 +367,7 @@ impl SettingsView {
     }
 
     fn nav(&self, cx: &mut Context<Self>) -> AnyElement {
-        let agent = self.agent.as_ref().and_then(|q| q.state(cx).data.cloned());
+        let agent = self.agent.data(cx).cloned();
         let entries = SECTIONS
             .iter()
             .map(|section| SettingsEntry {

@@ -10,6 +10,7 @@ use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
+use kira_query::query::Answer as _;
 use kira_ui::column;
 use kira_ui::controls::field_help;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -172,7 +173,7 @@ impl AdvancedPane {
             description: Some(t(
                 cx,
                 space::SETTINGS_ADVANCED_IGNORE_REPO_SETTINGS_DESCRIPTION,
-                &agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx),
+                &agent_names(self.info.data(cx), cx),
             )),
             on: sources == "user",
             disabled: false,

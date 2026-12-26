@@ -13,7 +13,6 @@ use kira_core::view::save_failure::save_failure;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_query::client::{Call, Keep};
-use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonVariant, action_button, error_alert_around};
 use kira_ui::layout::row;
@@ -90,7 +89,7 @@ macro_rules! pane_parts {
 macro_rules! stored_view {
     ($visibility:vis $view:ty) => {
         $visibility fn view<'a>(&'a self, cx: &'a gpui::App) -> Option<&'a $view> {
-            self.stored.as_ref().and_then(|q| q.state(cx).data)
+            kira_query::query::Answer::data(&self.stored, cx)
         }
     };
 }
@@ -165,10 +164,7 @@ where
         ..EditorOptions::code_text()
     };
     let editor = Editor::new(options, "", window, cx);
-    let stored = Key::new(method, &(args,))
-        .map_err(|error| kira_core::log::warn("config", "config file", Some(&error)))
-        .ok()
-        .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+    let stored = Query::open(method, &(args,), Keep::WhileOpen, cx);
     (editor, stored)
 }
 

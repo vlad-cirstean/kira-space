@@ -328,6 +328,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bquery_state\(/ },
   },
   {
+    // A read is opened by `Query::open` or `watched`, which log a key that cannot be built.
+    id: 'gpui-query-open',
+    rs: {
+      body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
+      // The owner, then sites other work in progress holds.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+    },
+    lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
