@@ -1,10 +1,8 @@
 // The real app on real databases: a SQLite file, and Postgres, MariaDB and Kafka in containers
-// (`testsupport`'s own, from Go). The container cases are skipped without a Docker engine, and fail
-// under KIRA_FLOW_DOCKER=require. Needs Xvfb, openbox and Go.
+// (`testsupport`'s own, from Go). Needs docker, Xvfb, openbox and Go.
 
 import { Database } from 'bun:sqlite';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { SQL } from 'bun';
 import { type App, find, type Program, textOf, until, useStage } from './desktop';
@@ -22,17 +20,6 @@ import {
 
 let app: App;
 const stage = useStage(() => app);
-
-const engine = (): boolean => {
-  try {
-    execFileSync('docker', ['info'], { stdio: 'ignore', timeout: 10_000 });
-    return true;
-  } catch {
-    if (process.env.KIRA_FLOW_DOCKER === 'require') throw new Error('docker: no engine');
-    return false;
-  }
-};
-const docker = engine();
 
 interface Config {
   host: string;
@@ -116,7 +103,7 @@ const SERVERS = [
   },
 ] as const;
 
-describe.skipIf(!docker)('in a container', () => {
+describe('in a container', () => {
   for (const server of SERVERS) {
     const name = `Real ${server.kind}`;
     const open = (table: string) =>

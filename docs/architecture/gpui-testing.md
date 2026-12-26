@@ -111,8 +111,7 @@ runs hold no colour.
 
 `real-*.spec.ts` run whole features this way: git on a real repository, Studio on real database servers, containers,
 two windows. They also need `dbus-daemon` (a private session where `internal/flowtest/fakeportal` answers the folder
-dialog) and docker (Go `testsupport` starts the database servers). Without docker the server cases skip;
-`KIRA_FLOW_DOCKER=require` makes that a failure.
+dialog) and docker (Go `testsupport` starts the database servers); without it those cases fail.
 
 ### Tree
 
