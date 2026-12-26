@@ -379,7 +379,6 @@ impl ActionButton {
         self
     }
 
-    /// What the button draws after its icon and label. The caller names the button then.
     /// Small words in the regular weight, for a link beside a heading.
     #[must_use]
     pub fn small_text(mut self) -> Self {
@@ -387,6 +386,7 @@ impl ActionButton {
         self
     }
 
+    /// What the button draws after its icon and label. The caller names the button then.
     #[must_use]
     pub fn content(mut self, content: impl IntoElement) -> Self {
         self.content = Some(content.into_any_element());
