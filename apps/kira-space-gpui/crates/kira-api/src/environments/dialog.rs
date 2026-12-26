@@ -653,7 +653,7 @@ impl FileDialog {
         let mut head = div()
             .flex()
             .items_center()
-            .gap_by(Space::S2)
+            .gap_by(Space::S4)
             .child(
                 form_checkbox(format!("api-agent-available-{name}"), available)
                     .bare()
@@ -670,7 +670,7 @@ impl FileDialog {
                 &[],
             ))));
         }
-        let mut block = div().flex().flex_col().gap_by(Space::S1).child(head);
+        let mut block = div().flex().flex_col().gap_by(Space::S2).child(head);
         if secret && agent {
             let hosts: Vec<String> = row["agentHosts"]
                 .as_array()
@@ -721,6 +721,7 @@ impl FileDialog {
                     .pl(Width::W8.px())
                     .flex()
                     .flex_col()
+                    .gap_by(Space::S2)
                     .child(tags)
                     .children(error.map(|error| {
                         mark(
@@ -730,11 +731,8 @@ impl FileDialog {
                     })),
             );
             block = block.child(
-                inked(
-                    colours::FG_SUBTLE,
-                    t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]),
-                )
-                .pl(Width::W8.px()),
+                hint(t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]))
+                    .pl(Width::W8.px()),
             );
         }
         mark(format!("api-agent-row-{name}"), block).into_any_element()
@@ -1013,7 +1011,11 @@ trait Body {
 
 impl Body for kira_ui::overlay::Dialog {
     fn children_body(mut self, tabs: Option<AnyElement>, body: Vec<AnyElement>) -> Self {
-        for child in tabs.into_iter().chain(body) {
+        if let Some(tabs) = tabs {
+            // The web's tab bar is its own strip under the header, which the body scrolls below.
+            self = self.pinned(div().flex().items_center().tall(Height::Bar).child(tabs));
+        }
+        for child in body {
             self = self.body(child);
         }
         self

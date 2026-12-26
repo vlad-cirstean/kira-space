@@ -27,7 +27,7 @@ use crate::icon::icon;
 use crate::layout::column;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
-use crate::scale::{IconSize, Space};
+use crate::scale::{HAIRLINE, IconSize, Space};
 use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
@@ -987,7 +987,9 @@ impl gpui::RenderOnce for ToggleGroup {
         let (counts, count_testid) = (self.counts, self.count_testid);
         let tooltips = self.tooltips;
         let prefix = self.item_prefix.unwrap_or_else(|| self.testid.clone());
-        let joins = self.variant == ToggleVariant::Outline;
+        let outline = self.variant == ToggleVariant::Outline;
+        // The web wraps a tooltipped item alone, so it keeps its own border and both rounded ends.
+        let joins = outline && tooltips.is_empty() && !self.icon_only;
         let focuses: Vec<FocusHandle> = self
             .items
             .iter()
@@ -1047,8 +1049,8 @@ impl gpui::RenderOnce for ToggleGroup {
         let row = div()
             .flex()
             .items_center()
-            // Toggles that share no edge sit apart.
-            .when(!joins, |el| el.gap(px(lengths::S_1)))
+            // Outline toggles touch; the others sit apart.
+            .when(!outline, |el| el.gap(px(lengths::S_1)))
             .children(buttons)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let Some(at) = focuses.iter().position(|f| f.is_focused(window)) else {
@@ -1129,23 +1131,28 @@ impl gpui::RenderOnce for TagsInput {
                 .child(
                     mark(
                         "tags-input-item-text",
-                        div().child(selectable(
+                        div().py(px(lengths::S_1)).child(selectable(
                             SharedString::from(format!("{}-text-{index}", self.testid)),
                             tag.clone(),
                         )),
                     )
                     .data("slot", "tags-input-item-text"),
                 )
+                // A bare glyph: a button box would set the chip's height, and the margins give
+                // back the room of its clear border.
                 .child(
-                    crate::controls::action_button(format!("{}-remove-{index}", self.testid))
-                        .variant(crate::controls::ButtonVariant::Ghost)
-                        .size(crate::controls::ButtonSize::IconSm)
-                        .icon("close")
-                        .label(self.remove_label.clone())
-                        .disabled(self.disabled)
-                        .when_some(remove, |button, remove| {
-                            button.on_press(move |w, c| remove(index, w, c))
-                        }),
+                    div().mx(-px(HAIRLINE)).child(
+                        crate::controls::action_button(format!("{}-remove-{index}", self.testid))
+                            .variant(crate::controls::ButtonVariant::Toolbar)
+                            .size(crate::controls::ButtonSize::Inline)
+                            .icon("close")
+                            .icon_size(f32::from(IconSize::Xs.px()))
+                            .name(self.remove_label.clone())
+                            .disabled(self.disabled)
+                            .when_some(remove, |button, remove| {
+                                button.on_press(move |w, c| remove(index, w, c))
+                            }),
+                    ),
                 );
             mark("tags-input-item", entry)
         });
