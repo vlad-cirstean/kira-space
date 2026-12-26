@@ -125,11 +125,11 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/control-sizing.spec.ts`:303 | a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | ported | the same test runs on GPUI |
-| `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | port | HTTP request pane toggles are rounded |
+| `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port | row-density toggle group: connected outline, 4px outer corners |
 | `studio/control-sizing.spec.ts`:453 | console result tabs use the tab-strip type size (P121 T4) | ported | the same test runs on GPUI |
-| `studio/control-sizing.spec.ts`:483 | the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123) | port | chrome type scale sizes on their roles |
-| `studio/control-sizing.spec.ts`:520 | the SQL grid still tracks Data font size after the chrome scale lands (P123) | port | SQL grid tracks the Data font size |
+| `studio/control-sizing.spec.ts`:483 | the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123) | ported | the same test runs on GPUI |
+| `studio/control-sizing.spec.ts`:520 | the SQL grid still tracks Data font size after the chrome scale lands (P123) | ported | the same test runs on GPUI |
 | `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | port | long statement wraps inside its editor |
 | `studio/dbmcp-approval.spec.ts`:301 | contract: the statement is syntax highlighted | port | approval statement is syntax highlighted |
 | `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | port | data surfaces use the data font |
