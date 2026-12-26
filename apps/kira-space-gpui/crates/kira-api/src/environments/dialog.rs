@@ -1008,8 +1008,8 @@ trait Body {
 impl Body for kira_ui::overlay::Dialog {
     fn children_body(mut self, tabs: Option<AnyElement>, body: Vec<AnyElement>) -> Self {
         if let Some(tabs) = tabs {
-            // The web's tab bar is its own strip under the header, which the body scrolls below.
-            self = self.pinned(div().flex().items_center().tall(Height::Bar).child(tabs));
+            // The web's tab bar is its own strip under the header.
+            self = self.tab_strip(tabs);
         }
         for child in body {
             self = self.body(child);
