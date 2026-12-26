@@ -309,9 +309,9 @@ impl DatagripImport {
         let mut line = div()
             .flex()
             .items_center()
-            .gap_by(Space::S2)
+            .gap_by(Space::S3)
             .tall(Height::ControlLg)
-            .pad_x(Space::S3)
+            .pad_x(Space::S5)
             .when(!row.importable, |el| {
                 el.text_color(colours::FG_MUTED.hsla())
             });
@@ -529,9 +529,9 @@ impl DatagripImport {
             let line = div()
                 .flex()
                 .items_center()
-                .gap_by(Space::S2)
+                .gap_by(Space::S3)
                 .tall(Height::ControlLg)
-                .pad_x(Space::S3)
+                .pad_x(Space::S5)
                 .child(icon(glyph).sized(IconSize::Sm).ink(colour.hsla()))
                 .child(clipped(row.name.clone()).min_w_0().max_wide(Width::W56))
                 .child(div().flex_1())

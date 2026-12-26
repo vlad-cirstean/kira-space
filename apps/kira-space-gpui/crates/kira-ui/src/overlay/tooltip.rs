@@ -20,6 +20,7 @@ use crate::controls::Chord;
 use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
+use crate::scale::HAIRLINE;
 use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
 use crate::scale::Width;
 use crate::style::{KiraStyle as _, TextSize};
@@ -333,11 +334,14 @@ impl TooltipCard {
                 .child(title)
                 .children(self.shortcut.clone().map(shortcut_mark))
         });
+        let ruled = title.is_some() && !(self.rows.is_empty() && self.blocks.is_empty());
+        let rule = ruled.then(|| div().h(px(HAIRLINE)).bg(colours::BORDER.hsla()));
         let column = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_3))
             .children(title)
+            .children(rule)
             .children(self.rows.iter().map(line))
             .children(self.blocks.iter().map(block))
             .children(self.body.as_ref().map(|body| body()))
@@ -375,6 +379,8 @@ fn shortcut_mark(chord: Chord) -> impl IntoElement {
 
 impl RenderOnce for TooltipCard {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The web pads a card of details alike on all sides, a plain one tighter above and below.
+        let detailed = self.attribute.is_some() || self.detailed();
         let body = if let Some(attribute) = &self.attribute {
             div()
                 .text_scale(TextSize::Md)
@@ -409,8 +415,8 @@ impl RenderOnce for TooltipCard {
                 .children(self.shortcut.map(shortcut_mark))
         };
         let body = body
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .px(px(lengths::S_4))
+            .py(px(if detailed { lengths::S_4 } else { lengths::S_2 }))
             .floating_surface();
         let mut card = mark(self.testid, body);
         if let Some(owner) = self.owner {
