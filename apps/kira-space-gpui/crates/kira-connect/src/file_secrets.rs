@@ -1,24 +1,18 @@
 //! The password and URI of a connection file: typed values are written only, a saved value shows
 //! only through the gated reveal.
 
-use std::time::Duration;
-
-use gpui::{AppContext as _, AsyncWindowContext, Context, Entity, Task, WeakEntity, Window};
+use gpui::{App, AppContext as _, Context, Entity, Window};
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_view;
+use kira_core::view::reveal::{Answer, Ask, Revealed, Reveals, reveal};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
-use kira_query::error::error_text;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 
-use crate::file_dialog::FileDialog;
+use crate::file_dialog::{FileDialog, Section};
 
-/// A revealed value hides itself again.
-const REVEAL_GRACE: Duration = Duration::from_secs(5 * 60);
-
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum SecretKind {
     Password,
     Uri,
@@ -46,50 +40,155 @@ pub(crate) fn secret_name(reference: &str) -> Option<&str> {
 
 pub(crate) struct SecretField {
     pub(crate) input: Entity<InputState>,
-    /// The saved value while shown. The input then holds it read-only, and it is not typed text.
-    pub(crate) revealed: bool,
     pub(crate) visible: bool,
     /// The store took the typed value: the input empties at the next render.
     pub(crate) written: bool,
     pub(crate) error: Option<String>,
-    /// Drops the answer of a reveal that was asked before the last change.
-    asked: u64,
-    grace: Option<Task<()>>,
+    /// Whether a value was saved and could be fetched, at the last render.
+    flags: (bool, bool),
 }
 
 impl SecretField {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<FileDialog>) -> Self {
         Self {
             input: cx.new(|cx| InputState::new(window, cx)),
-            revealed: false,
             visible: false,
             written: false,
             error: None,
-            asked: 0,
-            grace: None,
+            flags: (false, false),
         }
     }
 
-    /// The text the user typed, not a revealed one.
-    pub(crate) fn typed(&self, cx: &gpui::App) -> Option<String> {
-        let value = self.input.read(cx).value();
-        (!self.revealed && !value.is_empty()).then(|| value.to_string())
-    }
-
-    pub(crate) fn clear(&mut self, window: &mut Window, cx: &mut Context<FileDialog>) {
-        self.asked += 1;
-        self.grace = None;
-        self.visible = false;
-        let had = std::mem::replace(&mut self.revealed, false);
-        if had || !self.input.read(cx).value().is_empty() {
+    fn empty(&self, window: &mut Window, cx: &mut Context<FileDialog>) {
+        if !self.input.read(cx).value().is_empty() {
             self.input
                 .update(cx, |input, cx| input.set_value("", window, cx));
         }
-        cx.notify();
+    }
+}
+
+impl Reveals for FileDialog {
+    type Key = SecretKind;
+
+    fn revealed(&mut self) -> &mut Revealed<Self> {
+        &mut self.revealed
+    }
+
+    fn ask(&self, key: &SecretKind, cx: &App) -> Ask {
+        let kind = *key;
+        let (title, message, failed) = match kind {
+            SecretKind::Password => (
+                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_TITLE,
+                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_BODY,
+                studio::PROJECT_PASSWORD_REVEAL_FAILED_ERROR,
+            ),
+            SecretKind::Uri => (
+                studio::PROJECT_URI_REVEAL_CONFIRM_TITLE,
+                studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
+                studio::PROJECT_URI_REVEAL_FAILED_ERROR,
+            ),
+        };
+        let question = Question::plain(
+            t(cx, title, &[]),
+            t(cx, message, &[("name", self.name(cx).into())]),
+            t(cx, common::ACTION_REVEAL_LABEL, &[]),
+        );
+        let id = self.connection_id(cx).unwrap_or_default();
+        Ask::new(question, t(cx, failed, &[]), move |confirmed, cx| {
+            let call = client::call(
+                CONNECTIONS_SERVICE_REVEAL,
+                (ConnectionsRevealArgs {
+                    id: id.clone(),
+                    confirmed,
+                },),
+                cx,
+            );
+            cx.spawn(async move |_| {
+                call.wait().await.map(|r| {
+                    let value = match kind {
+                        SecretKind::Password => r.password,
+                        SecretKind::Uri => r.uri,
+                    };
+                    // A stored secret can be empty: that shows as such.
+                    Answer::new(r.outcome, Some(value.unwrap_or_default()), r.error)
+                })
+            })
+        })
+    }
+
+    fn failed(&mut self, key: &SecretKind, message: String) {
+        self.secret(*key).error = Some(message);
+    }
+
+    fn shown(&mut self, key: &SecretKind, window: &mut Window, cx: &mut Context<Self>) {
+        // Typed since the eye was pressed: the typed text stays.
+        if !self.secret_ref(*key).input.read(cx).value().is_empty() {
+            self.revealed.forget(key);
+            return;
+        }
+        let Some(mut value) = self.revealed.take(key) else {
+            return;
+        };
+        let field = self.secret(*key);
+        field.visible = true;
+        field
+            .input
+            .update(cx, |input, cx| input.set_value(value.take(), window, cx));
+    }
+
+    fn expired(&mut self, key: &SecretKind, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_secret(*key, window, cx);
     }
 }
 
 impl FileDialog {
+    /// The text the user typed, not a revealed one.
+    pub(crate) fn typed(&self, kind: SecretKind, cx: &App) -> Option<String> {
+        if self.revealed.get(&kind).is_some() {
+            return None;
+        }
+        let value = self.secret_ref(kind).input.read(cx).value();
+        (!value.is_empty()).then(|| value.to_string())
+    }
+
+    /// Empties the field, shown or typed, and drops any reveal of it.
+    pub(crate) fn clear_secret(
+        &mut self,
+        kind: SecretKind,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.revealed.forget(&kind);
+        let field = self.secret(kind);
+        field.visible = false;
+        field.empty(window, cx);
+        cx.notify();
+    }
+
+    /// A field that is gone, or whose saved value changed, keeps no shown value and waits for no
+    /// answer. Typed text stays.
+    pub(crate) fn settle_secrets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let general = self.section == Section::General && !self.picking;
+        for kind in SecretKind::ALL {
+            let present = general && self.has_secret(kind);
+            let flags = (
+                self.saved_secret(kind),
+                self.connection_id(cx).is_some() && self.storage_available(cx),
+            );
+            let changed = std::mem::replace(&mut self.secret(kind).flags, flags) != flags;
+            if present && !changed {
+                continue;
+            }
+            let shown = self.revealed.get(&kind).is_some();
+            self.revealed.forget(&kind);
+            let field = self.secret(kind);
+            field.visible = false;
+            if shown {
+                field.empty(window, cx);
+            }
+        }
+    }
+
     /// The eye: hides a shown value, toggles a typed one, else fetches the saved one.
     pub(crate) fn toggle_secret(
         &mut self,
@@ -97,135 +196,15 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let saved = self.saved_secret(kind);
-        let field = self.secret(kind);
-        if field.revealed {
-            field.clear(window, cx);
-        } else if field.typed(cx).is_some() || !saved {
+        if self.revealed.get(&kind).is_some() {
+            self.clear_secret(kind, window, cx);
+        } else if self.typed(kind, cx).is_some() || !self.saved_secret(kind) {
+            let field = self.secret(kind);
             field.visible = !field.visible;
             cx.notify();
-        } else {
-            self.reveal(kind, false, window, cx);
+        } else if self.connection_id(cx).is_some() {
+            self.secret(kind).error = None;
+            reveal(self, kind, window, cx);
         }
-    }
-
-    fn reveal(
-        &mut self,
-        kind: SecretKind,
-        confirmed: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(id) = self.connection_id(cx) else {
-            return;
-        };
-        let field = self.secret(kind);
-        field.asked += 1;
-        field.error = None;
-        let asked = field.asked;
-        let call = client::call(
-            CONNECTIONS_SERVICE_REVEAL,
-            (ConnectionsRevealArgs { id, confirmed },),
-            cx,
-        );
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                if this.secret(kind).asked != asked {
-                    return;
-                }
-                let answer = match result {
-                    Ok(answer) => answer,
-                    Err(error) => {
-                        this.reveal_failed(kind, error_text(&error), cx);
-                        return;
-                    }
-                };
-                match answer.outcome.as_str() {
-                    // Typed since the eye was pressed: the typed text stays.
-                    "revealed" if this.secret(kind).typed(cx).is_some() => {}
-                    "revealed" => {
-                        let value = match kind {
-                            SecretKind::Password => answer.password,
-                            SecretKind::Uri => answer.uri,
-                        };
-                        this.show_secret(kind, value.unwrap_or_default(), window, cx);
-                    }
-                    "cancelled" => {}
-                    "confirmation-required" if !confirmed => {
-                        this.confirm_reveal(kind, window, cx);
-                    }
-                    _ => {
-                        let message = answer.error.unwrap_or_else(|| {
-                            t(
-                                cx,
-                                match kind {
-                                    SecretKind::Password => {
-                                        studio::PROJECT_PASSWORD_REVEAL_FAILED_ERROR
-                                    }
-                                    SecretKind::Uri => studio::PROJECT_URI_REVEAL_FAILED_ERROR,
-                                },
-                                &[],
-                            )
-                        });
-                        this.reveal_failed(kind, message, cx);
-                    }
-                }
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn reveal_failed(&mut self, kind: SecretKind, message: String, cx: &mut Context<Self>) {
-        self.secret(kind).error = Some(message);
-        cx.notify();
-    }
-
-    fn show_secret(
-        &mut self,
-        kind: SecretKind,
-        value: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let task = cx.spawn_in(
-            window,
-            async move |this: WeakEntity<Self>, cx: &mut AsyncWindowContext| {
-                cx.background_executor().timer(REVEAL_GRACE).await;
-                this.update_in(cx, |this, window, cx| this.secret(kind).clear(window, cx))
-                    .ok();
-            },
-        );
-        let field = self.secret(kind);
-        field.revealed = true;
-        field.visible = true;
-        field.grace = Some(task);
-        field
-            .input
-            .update(cx, |input, cx| input.set_value(value, window, cx));
-        cx.notify();
-    }
-
-    fn confirm_reveal(&mut self, kind: SecretKind, window: &mut Window, cx: &mut Context<Self>) {
-        let name = self.name(cx);
-        let (title, message) = match kind {
-            SecretKind::Password => (
-                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_TITLE,
-                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_BODY,
-            ),
-            SecretKind::Uri => (
-                studio::PROJECT_URI_REVEAL_CONFIRM_TITLE,
-                studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
-            ),
-        };
-        let question = Question::plain(
-            t(cx, title, &[]),
-            t(cx, message, &[("name", name.into())]),
-            t(cx, common::ACTION_REVEAL_LABEL, &[]),
-        );
-        ask_view(question, window, cx, move |this, window, cx| {
-            this.reveal(kind, true, window, cx);
-        });
     }
 }

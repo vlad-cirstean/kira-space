@@ -16,6 +16,7 @@ use kira_core::dialogs::confirm::Question;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
+use kira_core::view::reveal::{GRACE, Revealed};
 use kira_editor::{Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, Severity};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
@@ -167,6 +168,7 @@ pub(crate) struct FileDialog {
     pub(crate) inputs: Inputs,
     pub(crate) password: SecretField,
     pub(crate) uri: SecretField,
+    pub(crate) revealed: Revealed<Self>,
     pub(crate) editor: Entity<Editor>,
     pub(crate) tables: Listed<TablesListing>,
     pub(crate) tables_memo: Memo<mcp_tables::DerivedKey, mcp_tables::Derived>,
@@ -250,6 +252,7 @@ impl FileDialog {
             inputs,
             password,
             uri,
+            revealed: Revealed::new(GRACE),
             editor,
             tables,
             tables_memo: Memo::default(),
@@ -448,7 +451,9 @@ impl FileDialog {
     }
 
     pub(crate) fn typed_any(&self, cx: &gpui::App) -> bool {
-        self.password.typed(cx).is_some() || self.uri.typed(cx).is_some()
+        SecretKind::ALL
+            .iter()
+            .any(|&kind| self.typed(kind, cx).is_some())
     }
 
     pub(crate) fn saving(&self) -> bool {
@@ -551,7 +556,7 @@ impl FileDialog {
         let mut kinds = Vec::new();
         let mut calls = Vec::new();
         for kind in SecretKind::ALL {
-            let Some(value) = self.secret_ref(kind).typed(cx) else {
+            let Some(value) = self.typed(kind, cx) else {
                 continue;
             };
             let Some(name) = secret_name(self.text_of(&[kind.key()])) else {
@@ -829,7 +834,7 @@ impl FileDialog {
 
     /// A first typed value names the secret the file will point at.
     fn typed_secret(&mut self, kind: SecretKind, cx: &mut Context<Self>) {
-        if self.secret_ref(kind).typed(cx).is_some() && self.text_of(&[kind.key()]).is_empty() {
+        if self.typed(kind, cx).is_some() && self.text_of(&[kind.key()]).is_empty() {
             let reference = format!("${{secret:{}.{}}}", self.stem(), kind.key());
             self.set_leaf(&[kind.key()], Some(reference.into()), cx);
         }
@@ -840,9 +845,10 @@ impl FileDialog {
     fn sync_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for kind in SecretKind::ALL {
             if std::mem::take(&mut self.secret(kind).written) {
-                self.secret(kind).clear(window, cx);
+                self.clear_secret(kind, window, cx);
             }
         }
+        self.settle_secrets(window, cx);
         for kind in SecretKind::ALL {
             self.placeholder_secret(kind, window, cx);
         }

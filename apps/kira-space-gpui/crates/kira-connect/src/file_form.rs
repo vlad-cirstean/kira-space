@@ -462,7 +462,7 @@ impl FileDialog {
         } else {
             view = view.child(self.network_fields(cx));
         }
-        let shows_secret = uri_mode || (!is_aws(&kind) && !is_file(&kind));
+        let shows_secret = SecretKind::ALL.iter().any(|&kind| self.has_secret(kind));
         if shows_secret && !self.storage_available(cx) {
             view = view.child(note(
                 "connection-secret-storage-off",
@@ -470,6 +470,16 @@ impl FileDialog {
             ));
         }
         mark("connection-section-general", view).into_any_element()
+    }
+
+    /// Whether the General tab draws this secret's field.
+    pub(crate) fn has_secret(&self, kind: SecretKind) -> bool {
+        let engine = self.text_of(&["kind"]);
+        let uri_mode = self.text_of(&["mode"]) == "uri";
+        match kind {
+            SecretKind::Uri => uri_mode,
+            SecretKind::Password => !uri_mode && !is_aws(engine) && !is_file(engine),
+        }
     }
 
     fn pick_kind(&mut self, next: &str, cx: &mut Context<Self>) {
@@ -624,7 +634,7 @@ impl FileDialog {
         };
         let saved = self.saved_secret(kind);
         let fetchable =
-            !saved || self.connection_id(cx).is_some() || field_state.typed(cx).is_some();
+            !saved || self.connection_id(cx).is_some() || self.typed(kind, cx).is_some();
         let reveal_label = t(
             cx,
             if fetchable {
@@ -642,7 +652,7 @@ impl FileDialog {
             .font_data()
             .visible(field_state.visible)
             .revealable(fetchable)
-            .readonly(field_state.revealed)
+            .readonly(self.revealed.get(&kind).is_some())
             .disabled(self.form.undecodable || !self.storage_available(cx))
             .on_toggle(move |window, cx| toggle(&(), window, cx));
         let mut view = field(label).child(input);
