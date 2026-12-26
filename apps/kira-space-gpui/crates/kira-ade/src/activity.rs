@@ -93,7 +93,7 @@ fn draft(label: String, value: &str, window: &mut Window, cx: &mut Context<PlanV
     let options = EditorOptions {
         language: EditorLanguage::Markdown,
         label: label.into(),
-        soft_wrap: true,
+        wrap: kira_editor::Wrap::On,
         ..EditorOptions::default()
     };
     let editor = Editor::new(options, value.to_string(), window, cx);

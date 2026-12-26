@@ -891,8 +891,17 @@ Left:
 - Fixed on the approval cards: Raw command toggle 2 px short (it now has the web button's 1 px border),
   gap under the request address 2 px short, gaps between typed-value rows (so around "Replace earlier
   values") 2 px short.
-- Left on the approval cards, outside those three: the kubectl command card's headline is 2 px shorter
-  than the web's, and its values start 9 px further left.
+- Fixed on the kubectl command card: headline 2 px shorter than the web's, values 9 px further left.
+- The other four kinds (`db.exemption`, `script.run`, `task.create`, `worktree.prepare`) pictured, closed
+  and with details (`tests/visual/approval-kinds.spec.ts`, `picture: false`). Fixed:
+  - details rows stood 2 to 6 px apart, web 6; script params and env had unaligned values and large names;
+  - task brief sat in a padded ground of its own; web is flush;
+  - on every card: verdict icon 2 px small, fact icon 1 px large, verdict line gap 4 px (web 8),
+    countdown a size large and too bright, Details chevron 1 px large.
+- Left on the approval cards:
+  - name and value lists past three rows fold behind "+N more" on the web; GPUI lists all. Not pictured;
+    seen in `ApprovalPairs.vue`.
+  - SQL formatter: web keeps a trailing comment on its line (`notes /* big */`), GPUI breaks before it.
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
 
 ## Data-font key/value lists and the run file command box

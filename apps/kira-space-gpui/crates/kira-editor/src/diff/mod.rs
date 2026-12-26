@@ -309,12 +309,17 @@ pub struct DiffView {
     state: Option<Entity<DiffState>>,
     /// The comparison of long texts; `None` once its result is in.
     preparing: Option<Task<()>>,
+    /// Long texts were compared and the heap their work freed is not yet released.
+    releasing: bool,
+    highlighting: Option<Subscription>,
     shown: Vec<(DiffSide, usize)>,
     alone: Vec<(DiffSide, usize, usize)>,
     /// Shared with the drawn diff, which reads them line by line.
     inked: Rc<[Vec<Inked>; 2]>,
     /// Whether the original column of a split diff has the room of Monaco's glyph margin.
     glyph_margin: bool,
+    /// Draws in Monaco's own face, whatever the data font.
+    fixed_font: bool,
     /// What was asked for while comparing.
     landing: Option<bool>,
     revealing: Option<(DiffSide, usize)>,
@@ -370,10 +375,13 @@ impl DiffView {
             drawn: Vec::new(),
             state: None,
             preparing: None,
+            releasing: false,
+            highlighting: None,
             shown: Vec::new(),
             alone: Vec::new(),
             inked: Rc::default(),
             glyph_margin: true,
+            fixed_font: false,
             landing: None,
             revealing: None,
             query: None,
@@ -443,6 +451,7 @@ impl DiffView {
     /// Takes the comparison in, and does what was asked for while it ran.
     fn show(&mut self, prepared: Prepared, cx: &mut Context<Self>) {
         self.preparing = None;
+        self.releasing = self.original.len() + self.modified.len() > INLINE_BYTES;
         self.anchors = prepared.anchors;
         self.shown = prepared.shown;
         self.alone = prepared.alone;
@@ -469,6 +478,10 @@ impl DiffView {
                     .with_inline_unit(Some(DiffInlineUnit::Character))
             }),
         });
+        self.highlighting = self
+            .state
+            .as_ref()
+            .map(|state| cx.observe(state, Self::release_highlighted));
         self.unfold(marked(&self.marks), cx);
         if let Some(query) = self.query.clone() {
             self.find(&query, cx);
@@ -480,6 +493,15 @@ impl DiffView {
             self.reveal_line(side, line, cx);
         }
         cx.notify();
+    }
+
+    /// The library highlights after the first draw; what that and the comparison freed is
+    /// released once, when it is in.
+    fn release_highlighted(&mut self, state: Entity<DiffState>, cx: &mut Context<Self>) {
+        if self.releasing && state.read(cx).is_presented() {
+            self.releasing = false;
+            kira_core::heap::release_freed(cx);
+        }
     }
 
     /// How tall a card under a line may grow before it scrolls: most of the view, never less
@@ -749,13 +771,27 @@ impl DiffView {
         })
     }
 
+    /// For the diffs the web passes no font family: Monaco's own face, whatever the setting.
+    #[must_use]
+    pub fn with_fixed_font(mut self) -> Self {
+        self.fixed_font = true;
+        self
+    }
+
+    fn face(&self) -> SharedString {
+        match self.fixed_font {
+            true => kira_ui::style::code_font(),
+            false => kira_ui::style::data_font(),
+        }
+    }
+
     /// The gutter, fills and filler of the web's diff editor.
     fn look(&self, window: &Window, cx: &Context<Self>) -> DiffLook {
         // Monaco's columns: five characters at least, a glyph margin one line high.
         let room = f32::from(u8::try_from(self.number_digits.max(5)).unwrap_or(u8::MAX));
         let size = cx.theme().mono_font_size;
         DiffLook {
-            number_width: crate::view::digit_width(window, cx) * room,
+            number_width: crate::view::digit_width(self.face(), window, cx) * room,
             original_lead: if self.glyph_margin {
                 size * 1.5
             } else {
@@ -832,7 +868,7 @@ impl Render for DiffView {
         });
         let body = match diff {
             Some(diff) => body.child(
-                diff
+                diff.font_family(self.face())
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
                     // Monaco draws no box of its own.

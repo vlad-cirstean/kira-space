@@ -103,7 +103,7 @@ impl PlaybookPane {
         let options = EditorOptions {
             language: EditorLanguage::Markdown,
             label: t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_FIELD_ARIA, &[]).into(),
-            ..EditorOptions::default()
+            ..EditorOptions::code_text()
         };
         Self {
             file_name,

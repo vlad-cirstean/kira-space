@@ -416,10 +416,11 @@ impl Render for RepoSettingsDialog {
         .body(self.body(cx));
         let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
         let button = ("repo-settings-save", label, Ahead::Primary);
-        let ready = self.valid && !self.saving.pending();
+        let saving = self.saving.pending();
+        let ready = self.valid && !saving;
         let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.save(cx);
         submits(
-            submit_footer_without_chip(surface, button, ready, run, cx),
+            submit_footer_without_chip(surface, button, ready, saving, run, cx),
             run,
             cx,
         )

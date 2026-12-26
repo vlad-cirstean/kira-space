@@ -65,7 +65,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::overlay::tooltip::{tooltip, tooltip_card, tooltip_of};
-use kira_ui::style::{FocusRing as _, faded};
+use kira_ui::style::{FocusRing as _, faded, row_height};
 use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{
@@ -1219,7 +1219,7 @@ struct QueryDetails {
 impl Render for QueryDetails {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let words = |m: Message| t(cx, m, &[]);
-        let mut column = column(Space::S1).child(mark(
+        let mut column = column(Space::S3).child(mark(
             "db-approval-detail-mode",
             detail_row(
                 words(studio::DB_MCP_APPROVAL_DETAIL_DECLARED_LABEL),
@@ -2310,7 +2310,7 @@ impl Render for ResponseDetails {
                 .highlights(self.colours.clone())
                 .mark_highlights("colorized-token"),
         );
-        let mut column = column(Space::S0).child(mark(
+        let mut column = column(Space::S3).child(mark(
             "db-mcp-preview-statement",
             detail_row(
                 t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
@@ -2981,7 +2981,7 @@ impl Preview {
         div()
             .flex()
             .items_center()
-            .h(px(scale::ARGV_ROW))
+            .h(row_height())
             .child(div().flex_none().w(px(scale::ARGV_CHEVRON)))
             .children(cells)
             .into_any_element()
@@ -3048,7 +3048,7 @@ impl Preview {
                     0.0,
                     0.0,
                     f64::from(natural).max(shown),
-                    f64::from(scale::ARGV_ROW),
+                    f64::from(f32::from(row_height())),
                 ))
             }
         };
@@ -3173,7 +3173,7 @@ impl Preview {
                     key,
                     ("up", "down"),
                     (this.row_height(at), scale::RESULT_KEY_STEP),
-                    (scale::ARGV_ROW, scale::RESULT_ROW_MAX_H),
+                    (f32::from(row_height()), scale::RESULT_ROW_MAX_H),
                 ) else {
                     return;
                 };
@@ -3203,7 +3203,7 @@ impl Preview {
         });
         let row = pressable(("db-mcp-preview-row", at), &state.focus, false, Some(press))
             .flex()
-            .min_h(px(scale::ARGV_ROW))
+            .min_h(row_height())
             .focus_ring()
             .aria_expanded(open)
             .when_some(state.height, |el, h| el.h(px(h)))
@@ -3230,8 +3230,10 @@ impl Preview {
             .bounds
             .borrow()
             .get(&(at, 0))
-            .map_or(scale::ARGV_ROW, |b| f32::from(b.size.height));
-        self.rows[at].height.unwrap_or(drawn.max(scale::ARGV_ROW))
+            .map_or(f32::from(row_height()), |b| f32::from(b.size.height));
+        self.rows[at]
+            .height
+            .unwrap_or(drawn.max(f32::from(row_height())))
     }
 
     fn table(&self, grid: &Grid, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -3255,7 +3257,7 @@ impl Preview {
                 if let Some((from, height)) = this.drag_from {
                     let height = height + f32::from(event.event.position.y - from.y);
                     this.rows[at].height =
-                        Some(height.clamp(scale::ARGV_ROW, scale::RESULT_ROW_MAX_H));
+                        Some(height.clamp(f32::from(row_height()), scale::RESULT_ROW_MAX_H));
                     cx.notify();
                 }
             }))
@@ -3338,7 +3340,7 @@ fn text_width(line: &str, window: &mut Window) -> f32 {
     let size = window.text_style().font_size.to_pixels(window.rem_size());
     let run = TextRun {
         len: line.len(),
-        font: font("JetBrains Mono") as Font,
+        font: font(kira_ui::controls::DATA_FONT) as Font,
         color: colours::FG.hsla(),
         background_color: None,
         underline: None,

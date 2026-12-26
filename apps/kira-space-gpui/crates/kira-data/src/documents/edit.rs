@@ -106,8 +106,8 @@ impl DocumentView {
             label: say(studio::COMMON_DOCUMENTS_ARIA, cx),
             readonly: false,
             flush: false,
-            soft_wrap: false,
             auto_close: true,
+            ..EditorOptions::default()
         };
         let editor = Editor::new(options, original.clone(), window, cx);
         editor.update(cx, |editor, cx| editor.focus(window, cx));

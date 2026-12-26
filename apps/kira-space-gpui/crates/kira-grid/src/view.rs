@@ -11,7 +11,7 @@ use gpui::{
 };
 use kira_ui::style::font_size;
 use kira_ui::tokens::colours;
-use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
+use kira_ui::{KiraStyle as _, TextSize, mark, text};
 
 use crate::clipboard::columns_to_tsv;
 use crate::layout::{self, ScrollTop};
@@ -102,7 +102,7 @@ pub struct GridView {
 impl EventEmitter<GridEvent> for GridView {}
 
 pub(crate) fn row_height() -> f64 {
-    f64::from(f32::from(Density::Comfortable.row_height()))
+    f64::from(f32::from(kira_ui::style::row_height()))
 }
 
 /// The widths a source gets before the user drags any: measured, then floored by their headers.
@@ -252,6 +252,12 @@ impl GridView {
         floor_headers(&mut self.widths, source.as_ref());
         self.source = source;
         cx.notify();
+    }
+
+    /// Keeps the scroll position a row and part of one after the row density changed.
+    fn follow_density(&mut self) {
+        let rows = self.source.row_count();
+        self.top = self.top.scrolled(0.0, rows, row_height(), self.size.1);
     }
 
     /// Measures again after the Appearance font size changed; dragged widths stay.
@@ -643,6 +649,7 @@ impl Focusable for GridView {
 impl Render for GridView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_font_size();
+        self.follow_density();
         let focus = self.focus_handle(cx);
         let rows = self.source.row_count();
         let height = row_height();

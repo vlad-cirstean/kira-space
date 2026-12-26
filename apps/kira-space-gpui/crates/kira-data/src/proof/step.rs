@@ -203,7 +203,7 @@ impl StepView {
                 language: language(&step.language),
                 label: say(studio::CONSOLE_PLAN_ROOT_QUERY_LABEL, cx),
                 readonly: true,
-                soft_wrap: true,
+                wrap: kira_editor::Wrap::On,
                 flush: true,
                 ..EditorOptions::default()
             };

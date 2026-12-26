@@ -253,7 +253,6 @@ impl GrpcView {
             label: t(cx, common::BODY_LABEL, &[]).into(),
             readonly: true,
             flush: true,
-            soft_wrap: true,
             ..EditorOptions::default()
         };
         let editor = Editor::new(options, json, window, cx);

@@ -231,7 +231,7 @@ impl Render for ForcePushDialog {
         let run =
             |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.push_with_lease(cx);
         submits(
-            submit_footer_without_chip(surface, button, ready, run, cx),
+            submit_footer_without_chip(surface, button, ready, false, run, cx),
             run,
             cx,
         )
