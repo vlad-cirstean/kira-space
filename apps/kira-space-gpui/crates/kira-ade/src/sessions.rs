@@ -3,6 +3,7 @@
 use kira_ui::column;
 use kira_ui::controls::colour_dot;
 use kira_ui::controls::{clipped, data_of, muted};
+use kira_ui::controls::{filled_mark, ring_mark, sized};
 use kira_ui::scale::{Dot, Radius, Space, Width};
 use kira_ui::{Ground, pane_root};
 use std::collections::HashMap;
@@ -115,31 +116,15 @@ pub(crate) fn by_recent(sessions: &mut [Session]) {
 
 pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
-    let letter_dot = |letter: &'static str| {
-        kira_ui::row(Space::S0)
-            .size(Dot::Lg.px())
-            .justify_center()
-            .rounded_full()
-            .text_scale(TextSize::Xs)
-            .child(text(letter))
-    };
+    let letter = |letter: &str| sized(TextSize::Xs, letter.to_owned());
     let drawn = match kind {
-        ActivityKind::Input => letter_dot("!")
-            .bg(colours::WARN.hsla())
-            .text_color(colours::BG_CHROME.hsla()),
+        ActivityKind::Input => filled_mark(Dot::Lg.px(), colours::WARN).child(letter("!")),
         ActivityKind::Working => dot(colours::OK),
         ActivityKind::Unseen => dot(colours::INFO)
             .framed()
             .border_color(colours::INFO.hsla()),
-        ActivityKind::Waiting => letter_dot("z")
-            .framed_thick()
-            .border_color(colours::INFO.hsla())
-            .text_color(colours::INFO.hsla()),
-        ActivityKind::Idle => div()
-            .size(Dot::Md.px())
-            .rounded_full()
-            .framed_thick()
-            .border_color(colours::FG_SUBTLE.hsla()),
+        ActivityKind::Waiting => ring_mark(Dot::Lg.px(), colours::INFO, true).child(letter("z")),
+        ActivityKind::Idle => ring_mark(Dot::Md.px(), colours::FG_SUBTLE, true),
         ActivityKind::Stopped => div()
             .size(Dot::Sm.px())
             .round(Radius::Sm)

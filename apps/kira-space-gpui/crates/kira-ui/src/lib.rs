@@ -30,8 +30,8 @@ mod wrap;
 
 pub use icon::{KiraIcon, icon};
 pub use layout::{
-    Ground, Separator, Side, column, data_line, elbow, grow, hatch, pane_root, row, ruled,
-    ruled_row, separator, spacer, title_band,
+    Ground, Separator, Side, column, data_line, drop_slot, elbow, grow, hatch, pane_root, rail_bar,
+    row, rule_line, ruled, ruled_row, separator, spacer, title_band,
 };
 pub use mark::{Mark, Pending, Text, mark, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};

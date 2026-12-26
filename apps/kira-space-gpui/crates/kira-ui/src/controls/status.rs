@@ -137,6 +137,34 @@ pub fn skeleton(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
     )
 }
 
+/// A round mark around a glyph or a letter, outlined in `colour`, which also inks what it holds.
+pub fn ring_mark(size: gpui::Pixels, colour: Colour, thick: bool) -> Div {
+    let ring = round_mark(size);
+    let ring = if thick {
+        ring.framed_thick()
+    } else {
+        ring.framed()
+    };
+    ring.border_color(colour.hsla()).text_color(colour.hsla())
+}
+
+/// [`ring_mark`] filled solid, for a state that asks for attention.
+pub fn filled_mark(size: gpui::Pixels, fill: Colour) -> Div {
+    round_mark(size)
+        .bg(fill.hsla())
+        .text_color(colours::BG_CHROME.hsla())
+}
+
+fn round_mark(size: gpui::Pixels) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(size)
+        .rounded_full()
+}
+
 /// The dot of a record colour: its band, or the slash that stands for no colour.
 pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
     let dot = div().flex_none().size(px(size)).rounded_full();

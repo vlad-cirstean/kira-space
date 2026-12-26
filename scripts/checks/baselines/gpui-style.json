@@ -12,7 +12,7 @@
     "literal/kira-git": 1,
     "literal/kira-ops": 5,
     "literal/kira-shell": 3,
-    "look/kira-ade": 92,
+    "look/kira-ade": 70,
     "look/kira-api": 38,
     "look/kira-connect": 41,
     "look/kira-core": 0,
@@ -30,7 +30,6 @@
     "preset/kira-ui": 38,
     "px/kira-terminal": 8,
     "px/kira-ui": 57,
-    "shape/kira-ade": 7,
     "step/kira-terminal": 5,
     "step/kira-ui": 2,
     "weight/kira-data": 4

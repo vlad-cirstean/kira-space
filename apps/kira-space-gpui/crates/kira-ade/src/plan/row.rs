@@ -1,5 +1,6 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
+use kira_ui::controls::filled_mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
     ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, Height, IconSize, LEAD_INDENT, Leading,
@@ -906,25 +907,20 @@ fn context_line(row: &BranchLine) -> Option<AnyElement> {
 fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
     let tip = tag_tip(&row.tag, cx);
     let (glyph, urgent) = (tag_glyph(&row.tag), is_urgent(&row.tag));
-    let body = div()
-        .id(SharedString::from(format!("ade-tag-{}", row.id)))
-        .flex_none()
-        .role(Role::Image)
-        .aria_label(SharedString::from(tag_label(&row.tag, cx)))
-        .delayed_tooltip(tooltip(tip, None))
-        .child(icon(glyph).sized(IconSize::Sm));
+    let mark_glyph = icon(glyph).sized(IconSize::Sm);
     // An urgent state fills its circle; the rest only colour the glyph.
     let body = if urgent {
-        body.size(px(TAG_CELL_W))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .bg(solid_colour(row.tag.tone()).hsla())
-            .text_color(colours::BG_CHROME.hsla())
+        filled_mark(px(TAG_CELL_W), solid_colour(row.tag.tone())).child(mark_glyph)
     } else {
-        body.text_color(tone_colour(row.tag.tone()).hsla())
+        div()
+            .flex_none()
+            .child(mark_glyph.ink(tone_colour(row.tag.tone()).hsla()))
     };
+    let body = body
+        .id(SharedString::from(format!("ade-tag-{}", row.id)))
+        .role(Role::Image)
+        .aria_label(SharedString::from(tag_label(&row.tag, cx)))
+        .delayed_tooltip(tooltip(tip, None));
     let mut tag = mark("ade-tag", body)
         .kind(row.tag.kind())
         .tone(row.tag.tone().name())
