@@ -25,7 +25,8 @@ func (s *Server) resolveReadGated(connectionID string) (summary model.Connection
 		res, out, err = errResult(err.Error())
 		return summary, res, out, err, true
 	}
-	if m := modesOf(summary); m.read == "deny" && !accessOf(summary).Masked.Allowed {
+	g := s.gate(summary)
+	if m := modesOf(g); m.read == "deny" && !accessOf(g).Masked.Allowed {
 		res, out, err = errResult(fmt.Sprintf("connection %q's MCP permissions deny read statements and masked reads; change them in the connection's MCP tab", summary.Name))
 		return summary, res, out, err, true
 	}
@@ -251,6 +252,10 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 	}
 	// The declared mode picks the connection: read uses the read lane (engine refuses writes),
 	// write and ddl the main one.
+	if msg := s.stillAllowed(args.ConnectionID, rv.mode); msg != "" {
+		res, out, err = errResult(msg)
+		return res, out, err, set, false
+	}
 	var resp adapterhost.ExecuteResponse
 	started := time.Now()
 	if rv.mode == modeRead {
@@ -350,8 +355,12 @@ func (s *Server) holdResponse(ctx context.Context, args runQueryArgs, rv queryRe
 // may change during review. Texts say the statement ran.
 func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQueryArgs, rendered maskset) string {
 	name := rv.summary.Name
-	if _, rerr := s.resolveEnabled(args.ConnectionID); rerr != nil {
+	summary, rerr := s.resolveEnabled(args.ConnectionID)
+	if rerr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: %s", name, rerr.Error()), rv)
+	}
+	if rv.mode != modeMasked && s.gate(summary).restricted {
+		return ranSuffix(fmt.Sprintf("query against %q ran, but the connection became restricted while its result was in review, so the result was withheld.", name), rv)
 	}
 	now, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal == nil && merr == nil {
@@ -428,13 +437,14 @@ func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv quer
 		res, out, err = errResult(msg)
 		return rv, res, out, err, true
 	}
-	if msg := checkMode(rv.summary, args.Mode); msg != "" {
+	g := s.gate(rv.summary)
+	if msg := checkMode(g, args.Mode); msg != "" {
 		res, out, err = errResult(msg)
 		return rv, res, out, err, true
 	}
 	rv.mode = args.Mode
 	var msg string
-	if rv.verdict, msg = gateMode(rv.summary, rv.mode); msg != "" {
+	if rv.verdict, msg = gateMode(g, rv.mode); msg != "" {
 		res, out, err = errResult(msg)
 		return rv, res, out, err, true
 	}
@@ -473,7 +483,7 @@ func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv quer
 		class = adapters.ClassUnknown
 	}
 	rv.class = class
-	if msg := tightenByClass(rv.summary, rv.mode, class); msg != "" {
+	if msg := tightenByClass(g, rv.mode, class); msg != "" {
 		res, out, err = errResult(msg)
 		return rv, res, out, err, true
 	}
@@ -489,7 +499,7 @@ func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv quer
 }
 
 // checkMode refuses a missing or unknown mode, naming what the connection allows.
-func checkMode(summary model.ConnectionSummary, mode string) string {
+func checkMode(summary gated, mode string) string {
 	if modeRank[mode] == 0 && mode != modeRead {
 		return fmt.Sprintf("run_query needs mode: read, write or ddl. Connection %q allows: %s", summary.Name, accessOf(summary).Summary)
 	}
@@ -498,8 +508,11 @@ func checkMode(summary model.ConnectionSummary, mode string) string {
 
 // gateMode is the permission gate on the declared mode alone: the verdict or a denied mode's
 // refusal text.
-func gateMode(summary model.ConnectionSummary, mode string) (verdict, refusal string) {
+func gateMode(summary gated, mode string) (verdict, refusal string) {
 	verdict = modeVerdict(summary, mode)
+	if verdict == "deny" && summary.restricted && mode != modeMasked {
+		return verdict, fmt.Sprintf("connection %q does not allow %s over MCP: %s", summary.Name, mode, restrictedReason)
+	}
 	if verdict == "deny" {
 		msg := fmt.Sprintf("connection %q does not allow %s over MCP. Allowed: %s", summary.Name, mode, accessOf(summary).Summary)
 		if mode == modeRead && accessOf(summary).Masked.Allowed {
@@ -511,7 +524,7 @@ func gateMode(summary model.ConnectionSummary, mode string) (verdict, refusal st
 }
 
 // tightenByClass refuses a statement that looks more powerful than its declared mode.
-func tightenByClass(summary model.ConnectionSummary, mode string, class adapters.OpClass) string {
+func tightenByClass(summary gated, mode string, class adapters.OpClass) string {
 	if classRank(class) <= modeRank[mode] {
 		return ""
 	}
@@ -522,6 +535,17 @@ func tightenByClass(summary model.ConnectionSummary, mode string, class adapters
 	return fmt.Sprintf("this statement looks like %s; run it with mode=%s. Connection %q allows: %s", class, classMode(class), summary.Name, allowed)
 }
 
+// stillAllowed re-reads the connection right before it is used: exposure, mode or restriction may
+// have changed since the gate. "" means go on.
+func (s *Server) stillAllowed(connectionID, mode string) string {
+	summary, err := s.resolveEnabled(connectionID)
+	if err != nil {
+		return err.Error()
+	}
+	_, refusal := gateMode(s.gate(summary), mode)
+	return refusal
+}
+
 // isReadOnlyRefusal reports whether err is an engine or app-lane write refusal: postgres 25006,
 // mysql 1792/1290, sqlite 8, clickhouse 164.
 func isReadOnlyRefusal(err error) bool { return adapters.IsReadOnlyRefusal(err) }
@@ -529,7 +553,7 @@ func isReadOnlyRefusal(err error) bool { return adapters.IsReadOnlyRefusal(err) 
 // readOnlyRefusal words a lane refusal for the agent; on a masked connection the engine text is
 // withheld.
 func (s *Server) readOnlyRefusal(summary model.ConnectionSummary, err error, masked bool) (*mcp.CallToolResult, any, error) {
-	allowed := accessOf(summary).Summary
+	allowed := accessOf(s.gate(summary)).Summary
 	if masked {
 		return errResult(fmt.Sprintf("the database refused a write on the read-only connection (message withheld, this connection has active PII masking rules). Use mode=write or mode=ddl. Connection %q allows: %s", summary.Name, allowed))
 	}
@@ -602,8 +626,13 @@ func (s *Server) recheckAfterApproval(ctx context.Context, args runQueryArgs, rv
 		res, out, err = errResult(rerr.Error())
 		return res, out, err, true
 	}
-	if v := modeVerdict(resummary, rv.mode); v == "deny" {
-		res, out, err = errResult(fmt.Sprintf("connection %q now denies %s over MCP. Allowed: %s", resummary.Name, rv.mode, accessOf(resummary).Summary))
+	g := s.gate(resummary)
+	if v := modeVerdict(g, rv.mode); v == "deny" {
+		msg := fmt.Sprintf("connection %q now denies %s over MCP. Allowed: %s", resummary.Name, rv.mode, accessOf(g).Summary)
+		if g.restricted && rv.mode != modeMasked {
+			msg += ". It is a " + restrictedReason
+		}
+		res, out, err = errResult(msg)
 		return res, out, err, true
 	}
 	if res, out, err := s.checkStatementTables(ctx, resummary, args.Path, args.SQL); res != nil || err != nil {
@@ -664,6 +693,10 @@ func (s *Server) explainPreflight(args explainQueryArgs) (model.ConnectionSummar
 	if msg := needsDatabasePath(summary, args.Path); msg != "" {
 		return summary, modes{}, msg, nil
 	}
+	g := s.gate(summary)
+	if g.restricted {
+		return summary, modes{}, fmt.Sprintf("connection %q does not allow explain over MCP: %s", summary.Name, restrictedReason), nil
+	}
 	// Unsupported kinds are refused before connecting: nothing this call does can succeed.
 	if !queryplan.Supported(summary.Kind) {
 		return summary, modes{}, fmt.Sprintf("connection %q (%s) has no EXPLAIN this app can parse", summary.Name, summary.Kind), nil
@@ -673,7 +706,7 @@ func (s *Server) explainPreflight(args explainQueryArgs) (model.ConnectionSummar
 	if !queryplan.Explainable(args.SQL) {
 		return summary, modes{}, "explain only accepts a SELECT or WITH statement", nil
 	}
-	m := modesOf(summary)
+	m := modesOf(g)
 	if m.read == "deny" {
 		return summary, m, fmt.Sprintf("connection %q's MCP permissions deny read statements; change them in the connection's MCP tab", summary.Name), nil
 	}
@@ -703,8 +736,12 @@ func (s *Server) awaitExplainApproval(ctx context.Context, args explainQueryArgs
 		res, out, err = errResult(rerr.Error())
 		return summary, res, out, err, true
 	}
-	if rm := modesOf(resummary); rm.read == "deny" {
-		res, out, err = errResult(fmt.Sprintf("connection %q's MCP permissions now deny read statements; change them in the connection's MCP tab", resummary.Name))
+	if g := s.gate(resummary); g.restricted || modesOf(g).read == "deny" {
+		msg := fmt.Sprintf("connection %q's MCP permissions now deny read statements; change them in the connection's MCP tab", resummary.Name)
+		if g.restricted {
+			msg = fmt.Sprintf("connection %q now denies explain over MCP: %s", resummary.Name, restrictedReason)
+		}
+		res, out, err = errResult(msg)
 		return summary, res, out, err, true
 	}
 	return resummary, nil, nil, nil, false
@@ -778,6 +815,9 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 		Statements:   statements,
 	}
 	applyStatementTimeout(&req, summary, modeRead)
+	if msg := s.stillAllowed(args.ConnectionID, modeRead); msg != "" {
+		return errResult(msg)
+	}
 	resp, err := s.cfg.Query.ExecuteRead(ctx, req)
 	if err != nil {
 		if mk != nil {

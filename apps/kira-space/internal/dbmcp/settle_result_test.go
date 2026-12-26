@@ -151,17 +151,15 @@ func TestRecheckHeld(t *testing.T) {
 	}
 }
 
-// The allow list can shrink while a statement awaits approval: the approved statement is refused.
-func TestRecheckAfterApprovalRefusesUnlistedTable(t *testing.T) {
+// The connection can become restricted while a statement awaits approval: the approved statement
+// is refused.
+func TestRecheckAfterApprovalRefusesRestrictedConnection(t *testing.T) {
 	summary := model.ConnectionSummary{ID: "c1", Name: "conn"}
-	summary.Kind, summary.McpEnabled, summary.McpWriteMode, summary.McpTables = "sqlite", true, "prompt", []string{"other"}
-	s := &Server{cfg: Config{
-		Conns: &fakeConnsMutable{summary: summary},
-		Query: tablerQuery{tr: adapterhost.TablesResult{Refs: []tableref.Ref{{Name: "notes"}}}},
-	}}
+	summary.Kind, summary.McpEnabled, summary.McpWriteMode, summary.McpTables = "sqlite", true, "prompt", []string{}
+	s := &Server{cfg: Config{Conns: &fakeConnsMutable{summary: summary}, MaskRules: fakeMaskRulesNone{}}}
 	rv := queryResolution{summary: summary, mode: modeWrite}
-	res, _, _, done := s.recheckAfterApproval(context.Background(), runQueryArgs{ConnectionID: "c1", SQL: "update notes set x = 1"}, &rv)
-	if !done || res == nil || !res.IsError || !strings.Contains(resultText(res), "not listed: notes") {
-		t.Fatalf("done=%v res=%v; want a refusal naming the unlisted table", done, res)
+	res, _, _, done := s.recheckAfterApproval(context.Background(), runQueryArgs{ConnectionID: "c1"}, &rv)
+	if !done || res == nil || !res.IsError || !strings.Contains(resultText(res), restrictedReason) {
+		t.Fatalf("done=%v res=%v; want a restricted refusal", done, res)
 	}
 }

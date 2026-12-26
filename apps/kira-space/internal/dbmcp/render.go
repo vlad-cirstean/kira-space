@@ -902,7 +902,7 @@ func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *plan
 	if res.HasMore {
 		next := p.offset + pg.RowCount
 		if next > browseMaxOffset {
-			note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
+			note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column", browseMaxOffset)
 			if p.stable && len(res.Order) == 1 {
 				// A single key column makes gt or lt an exact keyset step.
 				note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)

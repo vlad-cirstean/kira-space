@@ -70,11 +70,30 @@ func (s *Server) reviewViewOf(c model.ConnectionSummary) reviewView {
 	}
 }
 
-// modesOf reads c's own MCP permission fields. An inherit masked value follows read.
-func modesOf(c model.ConnectionSummary) modes {
+// gated is a connection as the gates see it: restricted (table list, column review or mask rules)
+// means browse_table only; masked means it has mask rules.
+type gated struct {
+	model.ConnectionSummary
+	restricted bool
+	masked     bool
+}
+
+// gate is the only way to a gated value. A failed rule read counts as masked, so restricted.
+func (s *Server) gate(c model.ConnectionSummary) gated {
+	rules, err := s.cfg.MaskRules.List(c.ID)
+	masked := err != nil || len(rules) > 0
+	return gated{ConnectionSummary: c, restricted: masked || c.McpTables != nil || c.MaskReviewOn, masked: masked}
+}
+
+// modesOf reads c's own MCP permission fields. An inherit masked value follows read, except on a
+// MongoDB connection with mask rules: documents open only on the user's own browse setting.
+func modesOf(c gated) modes {
 	m := modes{read: c.McpReadMode, write: c.McpWriteMode, ddl: c.McpDdlMode, masked: c.McpMaskedMode}
 	if m.masked == "" || m.masked == model.McpMaskedInherit {
 		m.masked = m.read
+		if c.masked && c.Kind == "mongodb" {
+			m.masked = "deny"
+		}
 	}
 	return m
 }
@@ -202,9 +221,11 @@ func (a connectionAccess) of(mode string) modeAccess {
 	return a.Read
 }
 
+const restrictedReason = "restricted connection; read rows with browse_table"
+
 // accessOf is the one place permissions, read-only flag and kind become per-mode access; list and
 // every gate read it.
-func accessOf(c model.ConnectionSummary) connectionAccess {
+func accessOf(c gated) connectionAccess {
 	m := modesOf(c)
 	one := func(mode, configured string) modeAccess {
 		switch {
@@ -222,6 +243,10 @@ func accessOf(c model.ConnectionSummary) connectionAccess {
 		return modeAccess{Reason: "permission denied"}
 	}
 	a := connectionAccess{Read: one(modeRead, m.read), Write: one(modeWrite, m.write), DDL: one(modeDDL, m.ddl)}
+	if c.restricted {
+		denied := modeAccess{Reason: restrictedReason}
+		a.Read, a.Write, a.DDL = denied, denied, denied
+	}
 	// A read: neither read_only nor the write console matters, only the kind's browse support.
 	if HasBrowse(c.Kind) {
 		a.Masked = one(modeRead, m.masked)
@@ -244,15 +269,18 @@ func accessOf(c model.ConnectionSummary) connectionAccess {
 		}
 	}
 	a.Summary = "none"
-	if len(parts) > 0 {
+	switch {
+	case len(parts) > 0:
 		a.Summary = strings.Join(parts, ", ")
+	case c.restricted && a.Masked.Allowed:
+		a.Summary = "browse only"
 	}
 	return a
 }
 
 // modeVerdict gates a declared mode: only the mode's own permission decides, never the statement
 // text.
-func modeVerdict(c model.ConnectionSummary, mode string) string {
+func modeVerdict(c gated, mode string) string {
 	ma := accessOf(c).of(mode)
 	switch {
 	case !ma.Allowed:

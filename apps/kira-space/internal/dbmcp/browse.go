@@ -214,7 +214,7 @@ func unknownColumnMessage(relation, column string, meta model.ObjectMeta) string
 func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.ObjectMeta, args browseTableArgs, mk maskset) (browsePlan, string) {
 	p := browsePlan{relation: sh.relation, limit: sh.limit, offset: sh.offset, count: sh.count}
 	if (meta.Kind == "view" || meta.Kind == "matview") && !mk.Empty() {
-		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column. Use run_query where read is allowed."
+		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column."
 	}
 	r := browseRules{relation: sh.relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns))}
 	for _, c := range meta.Columns {
@@ -559,15 +559,20 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 		res, out, err = errResult(err.Error())
 		return rv, sh, res, out, err, true
 	}
+	g := s.gate(rv.summary)
 	if !HasBrowse(rv.summary.Kind) {
-		res, out, err = errResult(fmt.Sprintf("connection %q (%s) has no structured browse; use run_query (mode read) where read is allowed", rv.summary.Name, rv.summary.Kind))
+		msg := fmt.Sprintf("connection %q (%s) has no structured browse", rv.summary.Name, rv.summary.Kind)
+		if accessOf(g).Read.Allowed {
+			msg += "; use run_query (mode read)"
+		}
+		res, out, err = errResult(msg)
 		return rv, sh, res, out, err, true
 	}
 	rv.mode, rv.class = modeMasked, adapters.ClassRead
-	rv.verdict = modeVerdict(rv.summary, modeMasked)
+	rv.verdict = modeVerdict(g, modeMasked)
 	if rv.verdict == "deny" {
-		msg := fmt.Sprintf("connection %q does not allow masked reads over MCP. Allowed: %s", rv.summary.Name, accessOf(rv.summary).Summary)
-		if modesOf(rv.summary).read != "deny" {
+		msg := fmt.Sprintf("connection %q does not allow masked reads over MCP. Allowed: %s", rv.summary.Name, accessOf(g).Summary)
+		if accessOf(g).Read.Allowed {
 			msg += ". Use run_query (mode read)"
 		}
 		res, out, err = errResult(msg)
