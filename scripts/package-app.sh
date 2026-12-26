@@ -83,7 +83,7 @@ for target in darwin-arm64 linux-amd64 linux-arm64; do
     -o "$RESOURCES/runner/$target/kira-runner" ./apps/kira-space/cmd/kira-runner
 done
 
-cp "$BUILD/darwin/icons.icns" "$BUILD/darwin/entitlements.plist" "$IN/"
+cp "$BUILD/darwin/icons.icns" "$IN/"
 if [ "$STAGE" = 0 ]; then
   # actool also writes an .icns; only Assets.car is taken, the tracked icons.icns stays.
   mkdir "$WORK/assets"

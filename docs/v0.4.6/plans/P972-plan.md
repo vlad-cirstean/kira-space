@@ -10,7 +10,9 @@ Paths below are relative to `apps/kira-space/internal/` unless they start with `
 ## 1. Goal
 
 - Table restrictions and masking stay for postgres, mysql, mariadb, sqlite, clickhouse and mongodb.
-- Restricted connection: agent reads with `browse_table` only. No `run_query`, `explain` included.
+- Restrictions and masks apply to browsing only: `browse_table`, plus `list` and `describe` filtering. `run_query`,
+  `explain` included, follows the allow, ask or deny setting, unchecked and unmasked. Browse only means query modes
+  deny.
 - MongoDB gets `browse_table` and field masking, nested fields included.
 - Four SQL parser libraries, their glue, wazero and the macOS entitlement go.
 - redis, s3, kafka and sqs lose masking. One that has mask rules has MCP off, with a notice.
@@ -70,22 +72,15 @@ New primitives rows: `mask.Applies`, `mask.Set.Document`, the held-MCP notice (e
 
 ## 4. Design
 
-### 4.1 Restricted gate
+### 4.1 Restrictions apply to browsing
 
-- Restricted means any of: `McpTables != nil` (empty list too), `MaskReviewOn`, at least one mask rule.
-- New `gated` value in `dbmcp/permissions.go`: `ConnectionSummary` plus `restricted` and `masked`. One `Server` method
-  builds it. A failed rule read counts as restricted and masked.
-- `accessOf`, `modesOf`, `modeVerdict`, `gateMode` and `checkMode` take `gated`. A plain summary no longer compiles
-  there, so no caller can forget the check.
-- Restricted: `read`, `write` and `ddl` are not allowed. Reason: `restricted connection; read rows with browse_table`.
-  This holds for every kind, so a wrongly exposed Redis connection refuses too.
-- Gate runs before connect in `resolveVerdict` and `explainPreflight`. It repeats after approval
-  (`recheckAfterApproval`, explain re-check) and right before `Execute`.
-- A held result (`recheckHeld`) is withheld when the connection became restricted while the call waited.
-- `describe` and `list` stay. `describe` drops `foreignKeys` and `referencedBy` entries outside the list.
-- `list` drops `explain`, `params` and the query modes for a restricted connection and says `browse only`.
-- Texts that point to `run_query` change: view refusal, `browseMaxOffset` note.
-- Mode words in the file stay as they are. Removing the restriction brings them back.
+- Owner, 2026-12-26, overrides the earlier "browse mode only": see the decision line in `P972-findings.md`.
+- No restricted gate. `read`, `write` and `ddl` follow their setting on every connection, restricted or not.
+- Custom queries are not checked against the table list, column review or mask rules. Their results are not masked.
+- `browse_table` enforces the table list, masks and column review. `describe` and `list` filter by the list;
+  `describe` drops `foreignKeys` and `referencedBy` entries outside it.
+- `list` keeps the query modes, `explain` and `params`.
+- Held results are re-checked for exposure and mode; masks only for a browse.
 
 ### 4.2 SQL browse gaps
 
@@ -94,8 +89,8 @@ New primitives rows: `mask.Applies`, `mask.Set.Document`, the held-MCP notice (e
   `pg_type`; its `typeClassFor` calls them text today.
 - On a connection with masking, browse without `columns` leaves nested columns out and names them in a note. Naming one
   in `columns`, or in a filter other than `isNull` and `notNull`, or in `order`, is refused. No column left: refused.
-- **Masked key order.** New `ReadRequest.NoImplicitOrder`, passed through `adapterhost.BrowseRequest`. Set when the key
-  is masked or withheld. Adapters then add no tiebreaker and no default sort. `maskedKeyPagingNote` stays.
+- **Masked key order.** New `ReadRequest.NoImplicitOrder`, passed through `adapterhost.BrowseRequest`. Set on every
+  browse with masking: an adapter's tiebreaker can differ from the key `dbmcp` finds. Adapters then add no tiebreaker and no default sort. `maskedKeyPagingNote` stays.
 - Honest limit: with no sort an engine often returns rows in stored order, which can be key order. Goes to known open
   items.
 - Masking by name misses a copy under another name, and equal values share a tag. Both stay by design; column review is
@@ -148,7 +143,7 @@ New primitives rows: `mask.Applies`, `mask.Set.Document`, the held-MCP notice (e
 - One predicate, `mask.Applies(kind)`: six kinds. `maskreview.Applies` stays the five SQL kinds.
 - `MaskRulesService` refuses writes on other kinds.
 - Remove masking from the key-value and stream renderers, `Set.ApplyColumn`, `KeyValuePage.FieldsAreColumns`
-  and its setter calls in the redis adapter. The gate in 4.1 already refuses such a connection.
+  and its setter calls in the redis adapter. The hold in 4.6 keeps MCP off for such a connection.
 - GPUI: Privacy tab only for `mask.Applies` kinds, or when the file still holds masks.
 
 ### 4.6 Upgrade rule
@@ -171,12 +166,13 @@ stays in every later 0.4 patch, and is dropped at v0.5.0. Files are never rewrit
 - Removing the rules in the dialog also sets `mcp.enabled: false` in the draft. MCP comes back only when the user turns
   it on.
 
-**mongodb with masks.** `inherit` does not follow `read` while mask rules exist: it means deny. The user sets
-`mcp.masked` once. No marker, no file change. Reads were fully blocked there before, so nothing that worked stops. The
-rule is permanent, not upgrade code. The MCP tab explains it.
+**Six kinds, restricted connections with a query mode on.** The parsers protected them. Never expose them silently.
 
-**Six kinds, other restricted connections.** Stricter only: `run_query` stops. No hold and no prompt; the refusal names
-`browse_table`, and the MCP tab says browse only.
+- Restricted: `mcp.tables` set (empty too), column review on, or a mask rule.
+- On upgrade, set `read`, `write` and `ddl` to deny and show a notice. The user can turn them back on.
+- `masked: inherit` follows `read`. Store the previous `read` value in `masked` first, or browsing goes too.
+- MongoDB with mask rules: reads were fully blocked before, so `masked` stays `inherit` and follows the new deny.
+- Only the upgrade does this. A restriction added later, or a mode turned back on, stays as the user set it.
 
 **At v0.5.0:** drop `McpHeld`, its column, the prompt kind and the tolerance; validation refuses `masks` on these kinds.
 A row still held keeps `mcp_enabled=0`. Leave a `v0.5 minor bump` comment at each spot, as
@@ -187,14 +183,13 @@ A row still held keeps `mcp_enabled=0`. Leave a `v0.5 minor bump` comment at eac
 - `adapters/tablerefs.go`, `adapterhost/tablerefs.go`, `adapters/{postgres,mysqlfamily,clickhouse,sqlite,mongo}/tablerefs*.go`
   with tests. `mongo/console.go` and `literal.go` stay.
 - `dbmcp/tables_gate.go`: `statementTabler`, `checkStatementTables`, `tablesRefusal`.
-- `dbmcp/review_gate.go`: `stmtTables`, `statementRefs`, `ranReviewRefusal`, `settleResult`'s statement part. Keep its
-  mode and exemption handling if any other caller needs it.
-- `dbmcp/render.go`: alias, set-operation, projection, tokenizer and risky-syntax code with its errors. Keep tabular,
-  browse and withheld rendering.
+- `dbmcp/review_gate.go`: `stmtTables`, `statementRefs`, `ranReviewRefusal`, `settleResult`, `checkColumnReview`.
+- `dbmcp/render.go`: all `run_query` masking, with alias, set-operation, projection, tokenizer and risky-syntax code.
+  Keep tabular, browse and withheld rendering.
 - `adapters/errors.go`: `SQLQuotingHazard`. `StripSQLComments` stays; it shares `lexSQLComments`.
 - `maskreview`: `Recheck`, `rescan`, `usable`, `withAliases`, `known.go` parts used only by them, `ColumnReview.Recheck`.
-  `dbmcp`'s `MarkStale` call and interface method go too: MCP writes end on such connections. The service keeps it.
-- `maskPlanForMaskedConnection`: keep only what the browse plan summary needs.
+  `dbmcp` keeps `MarkStale`: MCP writes still happen on reviewed connections.
+- `maskPlanForMaskedConnection`: removed; the browse plan summary carries no row values.
 - `go.mod`, `go.sum`: AfterShip ClickHouse parser, tidb parser, rqlite/sql, go-pgquery, and indirect pingcap, wazero,
   wazero-helpers. Same in `apps/kira-space/tests/claude/go.mod`. Use `go mod tidy`; expect 13 modules gone.
 - `NOTICES.md`, `scripts/checks/licensePolicy.json`: their entries.
@@ -205,9 +200,9 @@ A row still held keeps `mcp_enabled=0`. Leave a `v0.5 minor bump` comment at eac
 
 ### 4.8 GPUI
 
+- Stream C's GPUI and `tests/ui` half waits for P968.
 - `kira-studio/src/connections/mcp.rs`: `browsable` gains mongodb; `maskable(kind)`; `restricted(form)`.
-- MCP tab: restricted connection shows read, write and DDL as unavailable with one line of why. Values stay in the file.
-  Auto explain is disabled there except for browse on kinds with an estimate. MongoDB with masks shows `inherit` as deny.
+- MCP and Privacy tabs: restricted connection with a query mode on says restrictions do not apply to custom queries.
 - Privacy tab for MongoDB: rules take a field or dotted path; the hint explains both. No column review section.
 - Held connection: banner in the MCP and Privacy tabs, rules shown read-only with Remove all. MCP settings list
   (`mcp_settings/connections.rs`) shows a held state.
@@ -222,8 +217,8 @@ new screens. Otherwise skip. Shared TypeScript that the phone or specs still use
 
 ### 4.9 Agent texts and docs
 
-- Repo `internal/llmprompts/registry.go`: `run_query`, `browse_table`, `describe`, `list` and server instructions. Say
-  that a restricted connection has `browse_table` only and that MongoDB paths are dotted. Keep within
+- Repo `internal/llmprompts/registry.go`: `browse_table`, `describe`, `list` and server instructions. Say that
+  restrictions apply to browsing only and that MongoDB paths are dotted. `run_query` says it since stream A. Keep within
   `toollist_budget_test.go`. Regenerate goldens.
 - `connfiles/schema.go`: `masks`, `mcp.masked`, `mcp.tables` text; regenerate `connection.schema.json` and AGENTS.md text.
 - `docs/architecture/studio-mcp.md`, `storage.md`, `kira-db-state-audit.md`, `docs/PACKAGING.md`, `README.md`,
@@ -239,9 +234,9 @@ Feature tests run the same scenario on both sides of the bridge, with a shared c
 
 | Scenario | Flow test (`flows/dbmcpflow` unless named) | UI spec (`apps/kira-space/tests/ui/studio`, GPUI driver) |
 |---|---|---|
-| Restricted connection is browse only | `restricted_test.go`: list, mask, review each refuse read, write, ddl, explain; restriction added during approval; held result withheld | `connection-mcp-access.spec.ts` |
+| Restrictions apply to browsing only | `tables_test.go`, `mask_journey_test.go`: browse refuses an unlisted table and masks; `run_query` follows its mode, unmasked | `connection-mcp-access.spec.ts`: note shown with a query mode on |
 | SQL browse gaps | `browse_test.go`: nested column dropped and refused, masked key order, foreign key names | Backend only; no screen |
-| MongoDB browse and masking | `engine_mongo_browse_test.go`, real container: filters, paging, count, table list, nested, arrays, `_id`, cut body, view | `connection-privacy.spec.ts`, `connection-mcp-masked.spec.ts`: rule by path, inherit shown as deny |
+| MongoDB browse and masking | `engine_mongo_browse_test.go`, real container: filters, paging, count, table list, nested, arrays, `_id`, cut body, view | `connection-privacy.spec.ts`, `connection-mcp-masked.spec.ts`: rule by path |
 | Held connection | `held_test.go`: old file, invalid file with old row, synced file, keep off, remove rules | `connection-mcp-held.spec.ts`: prompt, banner, both buttons |
 
 - Unit tests, complex logic only: `mask/document_test.go` (depth, paths, arrays, wrappers, repeated keys, cut body);
@@ -250,11 +245,11 @@ Feature tests run the same scenario on both sides of the bridge, with a shared c
   Complete suite: every operator, through the `Scenario`/`Requires` seam. Add `NoImplicitOrder` per relational engine
   and ClickHouse.
 - Rewrite `mask_journey_test.go`, `maskreview_test.go`, `tables_test.go`, `engine_masking_test.go`,
-  `engine_select_test.go`: their masked reads move to browse; statement spelling cases become one refusal case.
+  `engine_select_test.go`: their masked reads move to browse; statement spelling cases become one unmasked case.
 - Delete tests of removed code with it.
 - `wirerecord`: record the new field, method and prompt kind in both directions (P963 check).
-- Opt-in, local, tokens: `bun run test:claude:db`, since tool texts change. Restate `TestDbMcpBrowsePreferredThroughClaude`:
-  a masked connection now has no other way to read, so its known flakiness may end; if so delete its open item.
+- Opt-in, local, tokens: `bun run test:claude:db`, since tool texts change. `TestDbMcpBrowsePreferredThroughClaude`:
+  a masked browse-only connection has no other way to read.
 
 ## 6. Work order and streams
 
@@ -263,7 +258,7 @@ Step 0, one writer, small, lands first: fields `ColumnMeta.Nested`, `ReadRequest
 
 Then three streams with no order between them:
 
-| Files | A: gate and parser removal | B: engines and document masking | C: upgrade hold and GPUI |
+| Files | A: browse gaps and parser removal | B: engines and document masking | C: upgrade hold and GPUI |
 |---|---|---|---|
 | `dbmcp/**` | owner | | |
 | `maskreview/**`, `adapterhost/**` | owner | | |
@@ -278,10 +273,10 @@ Then three streams with no order between them:
 `StatementTables` methods sit in the deleted `tablerefs.go` files, so A and B do not meet in the adapters.
 
 Last step, one writer, after the join: MongoDB browse in `dbmcp` (4.3 path rules, preview, document result, 4.4 use),
-`FieldsAreColumns` removal (`page/builder.go`, `adapters/redis`), tool texts, flow tests of section 5, docs of 4.9. It needs A's `gated` and B's conditions and
-walker.
+`FieldsAreColumns` removal (`page/builder.go`, `adapters/redis`), tool texts, flow tests of section 5, docs of 4.9.
+It needs B's conditions and walker.
 
-Commits stay releasable: A's gate lands before its deletions, and MongoDB joins `browseKinds` only in the commit that
+A release needs A's deletions and C's upgrade rule (4.6) together. C's Go half takes migration `0153`. MongoDB joins `browseKinds` only in the commit that
 applies `mask.Set.Document`.
 
 Checks: per working agreement. Extra wave-gate items: `go mod tidy` leaves no diff in both modules; a grep shows none of
@@ -307,15 +302,13 @@ Work proceeds on the default unless the owner says otherwise.
 
 1. **MongoDB rule meaning.** Default: a plain name matches at any depth; a dotted rule matches one path.
 2. **Matched object.** Default: redact it whole. Other: mask every value inside, which shows its field names.
-3. **MongoDB with masks after upgrade.** Default: stays closed until the user sets the browse permission; no prompt.
-   Other: MCP off with the same notice as Redis.
+3. **MongoDB with masks after upgrade.** Settled by 4.6: query modes and inherited browse are deny, with the notice.
 4. **MongoDB order on a masked connection.** Default: `_id` only. Other: allow other fields but leave out documents where
    that field is an object or array.
 5. **JSON and array columns on a masked SQL connection.** Default: left out with a note, refused when named. Other: refuse
    the whole table.
 6. **Old mask rules on Redis, S3, Kafka and SQS.** Default: stay in the file until the user removes them. Other: delete
    them at upgrade.
-7. **Restricted SQL connection losing `run_query`.** Default: release note, MCP tab line and refusal text only. Other: a
-   one-time prompt per connection.
+7. **Restricted SQL connection losing `run_query`.** Settled by the owner: it keeps it (4.1, 4.6).
 8. **MongoDB `like`.** Default: supported, case sensitive. An unanchored pattern scans the collection; only the statement
    timeout stops it.

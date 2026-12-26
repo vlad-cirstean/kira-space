@@ -858,7 +858,7 @@ var (
 
 var DbmcpToolRunQuery = define(Entry{
 	ID: "dbmcp.tool.run_query", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "run_query",
-	Default: "One statement for joins, grouped aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused with the mode to use. Rows stop at maxRows; truncated says so.",
+	Default: "One statement for joins, grouped aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused with the mode to use. Rows stop at maxRows; truncated says so. No table limits or masking.",
 }, NoVars{})
 
 var (
@@ -870,7 +870,7 @@ var (
 	_ = arg(DbmcpToolRunQuery.id, "explain", studioApp, NextCall, `Plan only, mode read.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "includeRaw", studioApp, NextCall, `With explain: the raw plan text too.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "params", studioApp, NextCall, `Temporary variable names in placeholder order, never values. Syntax: the connection's paramSyntax in list.`, NoVars{})
-	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on the result JSON {columns, rows, rowCount, truncated}, after masking. Cells are text or null; use tonumber. Returns at most 64 KiB.`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on the result JSON {columns, rows, rowCount, truncated}. Cells are text or null; use tonumber. Returns at most 64 KiB.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "keep", studioApp, NextCall, `Names to jq filters on the same JSON. Each result is stored as a temporary plain variable for later params; you never see it. At most 8; only when the query succeeds.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption", studioApp, NextCall, `Only after a limit refusal; the refusal says how.`, NoVars{})

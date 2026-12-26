@@ -22,6 +22,7 @@ type BrowseRequest struct {
 	Sort             *model.SortSpec // structured only
 	PageSize         int
 	Offset           int
+	NoImplicitOrder  bool
 	StatementTimeout time.Duration
 	TimeoutByEngine  bool
 }
@@ -66,7 +67,7 @@ func (r *Router) Browse(ctx context.Context, req BrowseRequest) (page.Page, erro
 		p, err := lane.adapter.Read(ctx, adapters.ReadRequest{
 			Path: path, Projection: req.Projection, Sort: req.Sort, PageSize: req.PageSize,
 			Cursor: model.PageCursor{Mode: "offset", Offset: req.Offset}, Conditions: req.Conditions,
-			StatementTimeout: req.StatementTimeout,
+			NoImplicitOrder: req.NoImplicitOrder, StatementTimeout: req.StatementTimeout,
 		}, op)
 		if err != nil {
 			return nil, err

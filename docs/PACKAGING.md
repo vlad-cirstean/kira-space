@@ -31,7 +31,7 @@ Steps of `scripts/package-app.sh`:
 2. `bun run build:mobile` (the backend embeds the phone app).
 3. Release build of `kira-app`; `go build` of `kira-backend` and the three runners.
 4. `actool` compiles `build/appicon-xmas.icon` to `Assets.car`.
-5. Stage binaries, runners, icons, `Assets.car`, the version-stamped `Info.plist`, `entitlements.plist` and
+5. Stage binaries, runners, icons, `Assets.car`, the version-stamped `Info.plist` and
    `Packager.toml` (plus a `version` line) in a temporary input directory.
 6. `cargo-packager --formats app,dmg`, then `codesign --verify --deep --strict`.
 7. Move the results into `apps/kira-space/bin`. A failed run leaves the previous bundle.
@@ -60,13 +60,12 @@ Kira Space.app/Contents/
 ## 2. Config summary
 
 **`apps/kira-space/build/Packager.toml`**: product name, identifier, the two binaries, icon, resources, our plist
-(`info-plist-path`), ad-hoc `signing-identity = "-"` and the entitlements file.
+(`info-plist-path`) and ad-hoc `signing-identity = "-"`.
 
 **Signing.** `cargo-packager` signs every Mach-O inside out, then the app, then the DMG. It always adds the hardened
-runtime to binaries, ad hoc included, and has no switch. `build/darwin/entitlements.plist` grants
-`com.apple.security.cs.allow-unsigned-executable-memory`: without it `wazero` (the SQL parser in `kira-backend`) falls
-back to its interpreter. Every signed file gets the same entitlements. The signing identifier of `kira-backend` is its
-file name.
+runtime to binaries, ad hoc included, and has no switch. No file gets entitlements: nothing generates machine code at run
+time, and `scripts/verify-packaging.sh` rejects `com.apple.security.cs.allow-unsigned-executable-memory`. The signing
+identifier of `kira-backend` is its file name.
 
 **DMG.** `cargo-packager`'s default layout (no background, 128 px icons, the `create-dmg` script it downloads from
 GitHub at a pinned commit). With `CI=true` it skips the Finder layout step, so an image built in CI has no window
