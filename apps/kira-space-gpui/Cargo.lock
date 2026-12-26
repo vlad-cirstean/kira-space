@@ -4058,6 +4058,7 @@ dependencies = [
  "kira-terminal",
  "kira-ui",
  "kira-wire",
+ "libc",
  "serde_json",
 ]
 
