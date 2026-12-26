@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use crate::overlay::DelayedTooltip as _;
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
@@ -200,6 +201,7 @@ const LABEL_COLUMN: f32 = 120.0;
 #[derive(IntoElement)]
 pub struct Field {
     label: Option<SharedString>,
+    data_label: bool,
     required: bool,
     description: Option<SharedString>,
     errors: Vec<SharedString>,
@@ -208,6 +210,7 @@ pub struct Field {
     narrow: bool,
     changed: Option<SharedString>,
     key: Option<SharedString>,
+    action: Option<AnyElement>,
     children: Vec<AnyElement>,
     fit: Option<Fit>,
 }
@@ -215,6 +218,7 @@ pub struct Field {
 pub fn field(label: impl Into<SharedString>) -> Field {
     Field {
         label: Some(label.into()),
+        data_label: false,
         required: false,
         description: None,
         errors: Vec::new(),
@@ -223,6 +227,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         narrow: false,
         changed: None,
         key: None,
+        action: None,
         children: Vec::new(),
         fit: None,
     }
@@ -255,6 +260,20 @@ impl Field {
     #[must_use]
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// A label that came from data, such as a parameter's name: in the data font.
+    #[must_use]
+    pub fn data_label(mut self) -> Self {
+        self.data_label = true;
+        self
+    }
+
+    /// A control at the far end of the label's row, such as a settings row's reset button.
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.action = Some(action.into_any_element());
         self
     }
 
@@ -304,8 +323,10 @@ impl RenderOnce for Field {
                 .child(status_dot(Tone::Warn, false, Some(name.clone())))
                 .delayed_tooltip(tooltip_of(tooltip_card(name)))
         });
+        let data = self.data_label;
         let label = self.label.map(|label| {
             div()
+                .when(data, |el| el.font_data())
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_1))
@@ -319,6 +340,16 @@ impl RenderOnce for Field {
                         .then(|| div().text_color(colours::ERROR.hsla()).child(text("*"))),
                 )
                 .children(changed)
+        });
+        let action = self.action;
+        let label = label.map(|label| match action {
+            Some(action) => div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(label)
+                .child(action),
+            None => label,
         });
         let errors_testid = self.errors_testid;
         let errors = error_text(self.errors).map(|errors| match errors_testid {
@@ -353,15 +384,16 @@ impl RenderOnce for Field {
             }));
             if self.orientation == Orientation::Responsive {
                 el.items_start().children(label.map(|label| {
-                    slot_label(label.w(px(LABEL_COLUMN)).h(px(lengths::CONTROL_H_LG)))
+                    slot_label(label.w(px(LABEL_COLUMN)).h(px(lengths::CONTROL_H_LG)), data)
                 }))
             } else {
-                el.items_center().children(label.map(slot_label))
+                el.items_center()
+                    .children(label.map(|label| slot_label(label, data)))
             }
         } else {
             el.flex_col()
                 .gap(px(lengths::S_2))
-                .children(label.map(slot_label))
+                .children(label.map(|label| slot_label(label, data)))
         };
         let marked = mark("field", el.child(body))
             .data("slot", "field")
@@ -370,6 +402,7 @@ impl RenderOnce for Field {
     }
 }
 
-fn slot_label(label: impl IntoElement) -> impl IntoElement {
-    mark("field-label", label).data("slot", "field-label")
+fn slot_label(label: impl IntoElement, data_font: bool) -> impl IntoElement {
+    let slot = mark("field-label", label).data("slot", "field-label");
+    if data_font { slot.font_data() } else { slot }
 }

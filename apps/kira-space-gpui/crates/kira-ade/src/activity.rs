@@ -1138,7 +1138,10 @@ impl PlanView {
             )
             .child(content)
             .children(record.and_then(|r| {
-                let pending = self.reviewing.contains(&r.branch_id);
+                let pending = self
+                    .reviewing
+                    .get(&r.branch_id)
+                    .is_some_and(AsyncAction::pending);
                 open_review_button(r, pending, cx.weak_entity(), cx)
             }))
             .children(record.and_then(|r| self.undo_child(r, cx)))

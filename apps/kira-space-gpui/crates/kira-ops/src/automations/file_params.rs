@@ -1,31 +1,37 @@
 //! The Parameters tab and the saved values section under the YAML.
 
 use kira_ui::Fit;
-use kira_ui::controls::muted;
+use kira_ui::controls::{muted, muted_sm_of};
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Window};
+use gpui::{
+    AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Styled as _, Window,
+};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
 };
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{form_input, secret_input};
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, CardVariant, action_button, badge, card, data_text,
+};
+use kira_ui::forms::{field_legend, form_input, secret_input, sync_placeholder};
 use kira_ui::mark::mark;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scripts::SetSecretsArgs;
 
 use super::file_dialog::FileDialog;
-use super::file_tabs::choice;
 use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::run_model::{flag_at, is_smart, list_at, one_or_many, param_errors, strings, text_at};
+use super::vars::param_env;
+use crate::choice::choice;
 
 /// A literal variable name, not copy.
 const PARAM_VAR: &str = "$KIRA_PARAM_<NAME>";
@@ -164,7 +170,10 @@ impl FileDialog {
                 })
                 .ok();
             });
-        let mut line = row(Space::S2).child(input.fit(Fit::Grow));
+        if !saved {
+            sync_placeholder(&state, t(cx, common::UNSET_STATUS, &[]).into(), window, cx);
+        }
+        let mut line = row(Space::S3).child(input.font_data().fit(Fit::Grow));
         if saved {
             let weak = cx.weak_entity();
             let held = name.to_owned();
@@ -364,9 +373,15 @@ impl FileDialog {
         ];
         let group = type_group(index, &items, &kind, cx);
         let weak = cx.weak_entity();
+        sync_placeholder(
+            &state,
+            t(cx, common::FIELD_NAME_LABEL, &[]).into(),
+            window,
+            cx,
+        );
         let remove = remove_button(
             format!("param-remove-{index}"),
-            "trash",
+            "close",
             t(
                 cx,
                 msg::PARAMS_REMOVE_TOOLTIP,
@@ -383,9 +398,9 @@ impl FileDialog {
             })
             .ok();
         });
-        let mut out = column(Space::S3).child(
-            row(Space::S2)
-                .child(form_input(testid, &state).fit(Fit::Grow))
+        let mut out = column(Space::S3).p(Space::S5.px()).child(
+            row(Space::S3)
+                .child(form_input(testid, &state).font_data().fit(Fit::Grow))
                 .child(group)
                 .child(remove),
         );
@@ -393,9 +408,12 @@ impl FileDialog {
             let token = if is_smart(&self.form.model) {
                 format!("{{{name}}}")
             } else {
-                format!("$KIRA_PARAM_{}", name.to_uppercase())
+                param_env(&name)
             };
-            out = out.child(mark(format!("param-token-{index}"), muted(token)));
+            out = out.child(mark(
+                format!("param-token-{index}"),
+                muted_sm_of(data_text(token)),
+            ));
         }
         for message in errors {
             out = out.child(error_line(format!("param-error-{index}"), message.clone()));
@@ -417,13 +435,15 @@ impl FileDialog {
                 window,
                 cx,
             );
+            let example = t(cx, common::STATE_DEFAULT_OPTION, &[]);
+            sync_placeholder(&state, example.into(), window, cx);
             out = out.child(form_input(testid, &state));
         } else if kind == "text" {
             out = out.child(self.secret_row(index, &name, window, cx));
         } else {
             out = out.child(self.option_rows(index, param, window, cx));
         }
-        let mut flags = row(Space::S2).child(Self::check(
+        let mut flags = row(Space::S6).child(Self::check(
             format!("param-required-{index}"),
             t(cx, common::REQUIRED_LABEL, &[]),
             flag_at(param, &["required"]),
@@ -458,7 +478,9 @@ impl FileDialog {
                 cx,
             ));
         }
-        mark("param-row", out.child(flags)).into_any_element()
+        card(CardVariant::Section)
+            .child(mark("param-row", out.child(flags)))
+            .into_any_element()
     }
 
     pub(super) fn params_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -485,9 +507,12 @@ impl FileDialog {
                 &[("variable", PARAM_VAR.into())],
             )
         };
-        let mut out = column(Space::S3)
-            .child(row(Space::S2).child(add))
-            .child(muted(words));
+        let head = row(Space::S3)
+            .items_center()
+            .child(field_legend(t(cx, common::FIELD_PARAMETERS_LABEL, &[])))
+            .child(spacer())
+            .child(add);
+        let mut out = column(Space::S6).child(column(Space::S2).child(head).child(muted(words)));
         for (index, param) in rows.iter().enumerate() {
             let messages = errors.get(index).cloned().unwrap_or_default();
             out = out.child(self.param_row(index, param, &messages, window, cx));
@@ -529,8 +554,11 @@ impl FileDialog {
             None => {
                 let hint = t(cx, msg::FILE_SECRETS_HINT, &[]);
                 let write = secret_write(id);
+                let title = t(cx, msg::FILE_SECRETS_TITLE, &[]);
                 let section = cx.new(|cx| {
-                    ConfigSecrets::new("run-secret", hint, write, window, cx).guard_discard()
+                    ConfigSecrets::new("run-secret", hint, write, window, cx)
+                        .title(title)
+                        .guard_discard()
                 });
                 self.saved_section = Some(section.clone());
                 section

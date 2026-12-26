@@ -1,5 +1,6 @@
 //! What a preview says would run.
 
+use super::form_parts::error_line;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::h_flex;
 use kira_core::clock::Clock;
@@ -8,10 +9,8 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
-use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::toned;
 use kira_ui::controls::{CardVariant, ChipVariant, branch_chip, card, chip, path_chip};
 use kira_ui::icon::icon;
 use kira_ui::layout::{column, data_column};
@@ -244,10 +243,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         ));
     }
     if !preview.secret_issue.is_empty() {
-        rows = rows.child(mark(
-            "run-secret-issue",
-            toned(Tone::Error, preview.secret_issue.clone()),
-        ));
+        rows = rows.child(error_line("run-secret-issue", preview.secret_issue.clone()));
     }
     if smart {
         rows = rows.child(line(

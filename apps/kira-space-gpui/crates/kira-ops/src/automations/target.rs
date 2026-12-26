@@ -3,7 +3,7 @@
 use gpui::{Context, IntoElement, ParentElement as _, Render, Subscription, Window, div};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, primary_button};
+use kira_core::view::dialog_host::{DialogView, framed, primary_button, submits};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -112,6 +112,9 @@ impl TargetDialog {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
+        if self.saving {
+            return;
+        }
         let args = SetScheduleTargetArgs {
             id: self.script_id.clone(),
             task_id: self.task_id.clone(),
@@ -164,7 +167,7 @@ impl Render for TargetDialog {
         for strip in error_alert("schedule-target-error", self.error.clone()) {
             surface = surface.body(strip);
         }
-        surface.footer(
+        let surface = surface.footer(
             primary_button(
                 "schedule-target-save",
                 t(cx, common::ACTION_SAVE_LABEL, &[]),
@@ -174,6 +177,7 @@ impl Render for TargetDialog {
             .on_press(move |_, cx| {
                 save.update(cx, |this, cx| this.save(cx)).ok();
             }),
-        )
+        );
+        submits(surface, |this, _, cx| this.save(cx), cx)
     }
 }

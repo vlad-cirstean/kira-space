@@ -22,8 +22,9 @@ pub use field_table::{FieldRow, FieldTable, FieldTableSpec, FieldsChanged};
 pub use inline_edit::{EditLogic, InlineEdit, Step};
 pub use input::{
     Align, BoxLook, CellTextarea, FormInput, FormTextarea, InputAppearance, InputGroup, InputSize,
-    NumberStepper, SearchField, SecretInput, cell_textarea, error_text, form_input, form_textarea,
-    framed, input_group, number_stepper, search_field, secret_input, sync_placeholder,
+    NumberStepper, SearchField, SecretInput, cell_textarea, error_text, field_error, form_input,
+    form_textarea, framed, input_group, number_stepper, search_field, secret_input,
+    sync_placeholder,
 };
 pub use save_bar::{SaveBar, save_bar};
 pub use suggest::{

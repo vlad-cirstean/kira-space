@@ -705,6 +705,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bresize_grip\(/ },
   },
   {
+    // A write's pending mark kept by hand beside its spawn. `AsyncAction` holds both.
+    id: 'gpui-hand-mark',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()[\s\S]*?\.\w*(?:pending|busy|saving|sending|submitting|reviewing|reading|taking)\w*(?:\s*=\s*true\b|\.insert\()/,
+      // Held to the ADE crate only: the other crates still keep their marks by hand.
+      notIn: /^(?!.*crates\/kira-ade\/)/,
+    },
+  },
+  {
     id: 'gpui-row-menu',
     rs: {
       body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,

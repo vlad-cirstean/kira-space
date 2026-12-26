@@ -14,7 +14,6 @@ use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::REF_DOT_COLUMN_W;
 use kira_ui::scale::Space;
-use kira_ui::style::row_focus_fill;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -38,12 +37,12 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, Tone,
-    action_button, alert, badge, error_alert, pressable, status_dot, tool_button,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
+    error_alert, status_dot, tool_button,
 };
 use kira_ui::forms::{InlineEdit, search_field, sync_placeholder};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
+use kira_ui::list::{ListHandle, ListRow, Roving, RowLook, list_row, roving};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tipped, tooltip_card, tooltip_of};
 use kira_ui::style::KiraStyle as _;
@@ -433,64 +432,65 @@ impl RefsPopover {
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
             .children(content);
-        let press = match open {
-            Open::Nothing => None,
+        let tab = if stop { "0" } else { "-1" };
+        let main = match &parts.tip {
+            Some(tip) => main.delayed_tooltip(tooltip_of(tooltip_card(tip.clone()))),
+            None => main,
+        };
+        let mut row = list_row("branch-row", id.clone())
+            .focus_key(format!("ref-{id}"))
+            .focus_handle(&handle)
+            .inset(Space::S2)
+            .look(RowLook {
+                gap: Some(Space::S1),
+                focus: Some(colours::SELECT.hsla()),
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .body(mark("branch-row-main", main))
+            .data("row-id", id)
+            .data("tabindex", tab);
+        if let Some(tip) = parts.tip {
+            row = row.data("kira-tip", tip);
+        }
+        let this = cx.weak_entity();
+        match open {
+            Open::Nothing => {}
             open => {
-                let this = cx.weak_entity();
-                Some(Rc::new(move |_: &mut Window, cx: &mut App| {
+                row = row.on_press(move |_, cx| {
                     this.update(cx, |this, cx| this.open_row(&open, cx)).ok();
-                }) as Press)
+                });
             }
-        };
-        let row = row_focus_fill(pressable(
-            SharedString::from(format!("ref-{id}")),
-            &handle,
-            false,
-            press,
-        ))
-        .flex()
-        .items_center()
-        .gap_by(Space::S1)
-        .pad_x(Space::S2)
-        .child(mark("branch-row-main", main))
-        .children(parts.control.map(row_action));
-        let row = match &parts.tip {
-            Some(tip) => row.delayed_tooltip(tooltip_of(tooltip_card(tip.clone()))),
-            None => row,
-        };
-        let row = match target {
-            None => row,
-            Some(target) => {
-                let this = cx.entity().downgrade();
-                let pressed = target.clone();
-                let menu = cx.weak_entity();
-                let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
-                let open: MenuAt = Rc::new(move |at, window, cx| {
-                    menu.update(cx, |this, cx| {
-                        this.open_menu(target.clone(), at, window, cx)
+        }
+        let mut more = None;
+        if let Some(target) = target {
+            let this = cx.entity().downgrade();
+            let pressed = target.clone();
+            let menu = cx.weak_entity();
+            let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
+            row = row.row_menu(move |at, window, cx| {
+                menu.update(cx, |this, cx| {
+                    this.open_menu(target.clone(), at, window, cx)
+                })
+                .ok();
+            });
+            more = Some(tool_button("row-actions", "ellipsis", label).on_press(
+                move |window, cx| {
+                    let target = pressed.clone();
+                    this.update(cx, |this, cx| {
+                        this.open_menu(target, window.mouse_position(), window, cx)
                     })
                     .ok();
-                });
-                row.row_menu(&handle, open).child(row_action(
-                    tool_button("row-actions", "ellipsis", label).on_press(move |window, cx| {
-                        let target = pressed.clone();
-                        this.update(cx, |this, cx| {
-                            this.open_menu(target, window.mouse_position(), window, cx)
-                        })
-                        .ok();
-                    }),
-                ))
-            }
-        };
-        let tab = if stop { "0" } else { "-1" };
-        let row = mark("branch-row", row)
-            .data("row-id", id)
-            .data("tabindex", tab)
-            .focus(&handle);
-        match parts.tip {
-            Some(tip) => row.data("kira-tip", tip).into_any_element(),
-            None => row.into_any_element(),
+                },
+            ));
         }
+        if parts.control.is_some() || more.is_some() {
+            let buttons = kira_ui::row(Space::S1)
+                .children(parts.control)
+                .children(more);
+            row = row.action(buttons);
+        }
+        row.into_any_element()
     }
 
     /// The capped rows of one section, its empty line and the button for the rest.

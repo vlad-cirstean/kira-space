@@ -18,9 +18,9 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::column;
-use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
-use kira_ui::forms::number_stepper;
+use kira_ui::controls::{InlineKind, field_help, hint, inline_state, muted_label};
+use kira_ui::forms::{field_legend, number_stepper};
 use kira_ui::grow;
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
@@ -35,6 +35,7 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 use crate::approvals::KeptRow;
 
 use super::reset_button;
+use super::rows::field_set;
 
 const RETENTION: (i64, i64) = (5, 240);
 const RETENTION_TESTID: &str = "settings-kept-retention";
@@ -155,8 +156,10 @@ impl KeptPane {
             self.sync_rows(data.entries, cx);
             if self.rows.is_empty() {
                 let minutes = [("minutes", data.retention_minutes.into())];
-                let empty = hint(t(cx, studio::SETTINGS_KEPT_EMPTY_EMPTY, &minutes));
-                let empty = mark("settings-kept-empty", div().child(empty));
+                let words = t(cx, studio::SETTINGS_KEPT_EMPTY_EMPTY, &minutes);
+                let empty = inline_state(InlineKind::Empty)
+                    .marked("settings-kept-empty")
+                    .child(text(words));
                 return (empty.into_any_element(), false);
             }
             let rows = self
@@ -204,8 +207,12 @@ impl KeptPane {
             },
         );
         let words = grow()
-            .child(text(t(cx, studio::SETTINGS_KEPT_RETENTION_LABEL, &[])))
-            .child(hint(t(
+            .child(muted_label(t(
+                cx,
+                studio::SETTINGS_KEPT_RETENTION_LABEL,
+                &[],
+            )))
+            .child(field_help(t(
                 cx,
                 studio::SETTINGS_KEPT_RETENTION_DESCRIPTION,
                 &[],
@@ -213,7 +220,11 @@ impl KeptPane {
         let stepper = div()
             .wide(Width::W24)
             .child(number_stepper(RETENTION_TESTID, &self.input).invalid(invalid));
-        let row = row(Space::S2).child(words).child(stepper).child(reset);
+        let row = row(Space::S2)
+            .items_start()
+            .child(words)
+            .child(stepper)
+            .child(reset);
         let mut column = column(Space::S1).child(row);
         if invalid {
             let range = [("min", RETENTION.0.into()), ("max", RETENTION.1.into())];
@@ -231,7 +242,7 @@ impl KeptPane {
 impl Render for KeptPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (body, any) = self.body(cx);
-        let mut head = row(Space::S0).justify_between().child(text(t(
+        let mut head = row(Space::S0).justify_between().child(field_legend(t(
             cx,
             common::TEMPORARY_VARIABLES_LABEL,
             &[],
@@ -250,15 +261,11 @@ impl Render for KeptPane {
             );
         }
         let intro = hint(t(cx, studio::SETTINGS_KEPT_INTRO_DESCRIPTION, &[]));
-        let mut column = column(Space::S2)
-            .min_w_0()
-            .child(head)
-            .child(intro)
-            .child(body);
-        column = column.children(error_alert(
+        let mut set = column(Space::S6).child(intro).child(body);
+        set = set.children(error_alert(
             "settings-kept-clear-error",
             self.clear.error().map(str::to_owned),
         ));
-        column.child(self.retention_field(window, cx))
+        field_set(head, set.child(self.retention_field(window, cx))).min_w_0()
     }
 }

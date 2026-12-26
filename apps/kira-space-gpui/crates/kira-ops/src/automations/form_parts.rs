@@ -1,16 +1,15 @@
 //! Rows the run file's tabs are built from, and the text boxes that follow the model.
 
-use kira_ui::controls::Tone;
-use kira_ui::controls::toned;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use gpui::ParentElement as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement, SharedString,
-    Subscription, Window,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_ui::forms::form_checkbox;
+use kira_ui::forms::{error_text, form_checkbox};
 use kira_ui::mark::mark;
 
 use super::file_dialog::FileDialog;
@@ -178,6 +177,7 @@ impl FileDialog {
     ) -> AnyElement {
         let weak = cx.weak_entity();
         form_checkbox(testid, label)
+            .field_label()
             .checked(checked)
             .disabled(disabled)
             .on_change(move |checked, _, cx: &mut App| {
@@ -188,5 +188,5 @@ impl FileDialog {
 }
 
 pub(crate) fn error_line(testid: impl Into<SharedString>, words: String) -> AnyElement {
-    mark(testid, toned(Tone::Error, words)).into_any_element()
+    mark(testid, div().children(error_text([words]))).into_any_element()
 }

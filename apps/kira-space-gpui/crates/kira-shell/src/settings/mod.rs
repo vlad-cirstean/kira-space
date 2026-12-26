@@ -10,6 +10,7 @@ mod cache;
 mod capture;
 mod cli_tools;
 mod config_sync;
+mod data;
 mod draft;
 mod file_types;
 mod git;
@@ -141,6 +142,11 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             view: Rc::new(|_, window, cx| cx.new(|cx| mcp_kept::KeptPane::new(window, cx)).into()),
         },
         SettingsPane {
+            section: "Data",
+            order: 0,
+            view: Rc::new(|draft, _, cx| cx.new(|cx| data::DataPane::new(draft, cx)).into()),
+        },
+        SettingsPane {
             section: "Cache",
             order: 0,
             view: Rc::new(|draft, window, cx| {
@@ -224,13 +230,8 @@ pub(crate) fn reset_button(
     cx: &App,
     reset: impl Fn(&mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    action_button(testid)
-        .label(t(cx, common::ACTION_RESET_TO_DEFAULT_LABEL, &[]))
-        .icon("discard")
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::KiraIcon)
-        .disabled(at_default)
-        .on_press(reset)
+    let label = t(cx, common::ACTION_RESET_TO_DEFAULT_LABEL, &[]);
+    kira_ui::controls::reset_button(testid, label, at_default).on_press(reset)
 }
 
 fn section_label(section: &str, agent: Option<&Info>, cx: &App) -> String {

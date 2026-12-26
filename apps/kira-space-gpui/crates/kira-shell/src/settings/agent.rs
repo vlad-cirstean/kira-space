@@ -12,7 +12,6 @@ use kira_query::client;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
-use kira_ui::grow;
 use kira_ui::mark::mark;
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -305,21 +304,16 @@ impl AgentPane {
             })
             .ok();
         };
-        row(Space::S3)
-            .items_start()
-            .child(
-                grow().child(
-                    field(label)
-                        .description(t(cx, space::SETTINGS_AGENT_PROVIDER_DESCRIPTION, &[]))
-                        .children(select),
-                ),
-            )
-            .child(reset_button(
-                "settings-reset-agent-provider".to_owned(),
-                at_default,
-                cx,
-                reset,
-            ))
+        let reset = reset_button(
+            "settings-reset-agent-provider".to_owned(),
+            at_default,
+            cx,
+            reset,
+        );
+        field(label)
+            .description(t(cx, space::SETTINGS_AGENT_PROVIDER_DESCRIPTION, &[]))
+            .action(reset)
+            .children(select)
             .into_any_element()
     }
 }
@@ -341,7 +335,7 @@ impl Render for AgentPane {
                 continue;
             }
             let row = self.row(leaf, &current, index > 0 && !current.notify_enabled, cx);
-            view = view.child(div().when(index > 0, |d| d.pl(Space::S5.px())).child(row));
+            view = view.child(div().when(index > 0, |d| d.pl(Space::S6.px())).child(row));
         }
         view = view.child(
             row(Space::S0).child(

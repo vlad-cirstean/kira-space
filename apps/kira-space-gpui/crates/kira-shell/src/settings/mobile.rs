@@ -6,6 +6,7 @@ use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
+use kira_ui::controls::muted_label;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use std::collections::HashSet;
@@ -31,9 +32,9 @@ use kira_query::client;
 use kira_query::hub;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, field_help,
-    inline_state, muted,
+    inline_state,
 };
-use kira_ui::forms::field_legend;
+use kira_ui::forms::{field, field_legend};
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
 use kira_wire::agentsvc::Info;
@@ -199,10 +200,10 @@ impl MobilePane {
 
     fn enabled_row(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_ENABLED_LABEL, &[]);
-        let mut body = column(Space::S0)
+        let mut body = column(Space::S1)
             .flex_1()
             .min_w_0()
-            .child(text(label.clone()))
+            .child(muted_label(label.clone()))
             .child(field_help(t(
                 cx,
                 space::SETTINGS_MOBILE_ACCESS_ENABLED_DESCRIPTION,
@@ -381,14 +382,14 @@ impl MobilePane {
         let unchanged = self.typed_port(cx) == Some(status.port);
         let port = self.typed_port(cx);
         let pane = cx.weak_entity();
-        let mut field = column(Space::S1)
-            .child(muted(t(cx, common::PORT_LABEL, &[])))
-            .child(number_stepper("mobile-access-port", &self.port));
+        let mut port_field = field(t(cx, common::PORT_LABEL, &[]))
+            .child(number_stepper("mobile-access-port", &self.port).into_any_element());
         if let Some(error) = &error {
-            field = field.child(field_error("mobile-access-port-error", error.clone()));
+            port_field = port_field.error_at("mobile-access-port-error", error.clone());
         }
-        // In a row of its own, so the button keeps its width.
-        field
+        column(Space::S2)
+            .child(port_field)
+            // In a row of its own, so the button keeps its width.
             .child(
                 row(Space::S0).child(
                     action_button("mobile-access-apply-port")
@@ -439,7 +440,7 @@ impl MobilePane {
                         fire(call, "cannot set the phone permissions", cx);
                     }),
             )
-            .child(text(label))
+            .child(muted_label(label))
             .into_any_element()
     }
 
@@ -649,10 +650,10 @@ impl Render for MobilePane {
                         }),
                 )
                 .child(
-                    column(Space::S0)
+                    column(Space::S1)
                         .flex_1()
                         .min_w_0()
-                        .child(text(label))
+                        .child(muted_label(label))
                         .child(field_help(t(
                             cx,
                             space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_DESCRIPTION,

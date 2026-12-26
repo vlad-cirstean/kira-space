@@ -192,7 +192,7 @@ pub(crate) struct PlanView {
     card_repo: AsyncAction,
     pub(crate) ops: Ops,
     /// Tasks whose archive risk is being read.
-    reading_risk: HashSet<String>,
+    reading_risk: HashMap<String, AsyncAction>,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
     estimate: AsyncAction,
@@ -204,7 +204,9 @@ pub(crate) struct PlanView {
     /// The session a question chip is opening.
     opening: AsyncAction,
     /// Branches whose review window is being asked for.
-    pub(crate) reviewing: HashSet<String>,
+    pub(crate) reviewing: HashMap<String, AsyncAction>,
+    /// The send of each dialog by instance; it outlives its dialog.
+    sends: HashMap<u64, AsyncAction>,
     /// Asked by the card menu; the next draw opens it.
     pending_estimate: Option<String>,
     /// Where the card menu last opened.
@@ -410,7 +412,7 @@ impl PlanView {
             drag: PlanDrag::default(),
             jump: jump::Jump::default(),
             ops: Ops::default(),
-            reading_risk: HashSet::new(),
+            reading_risk: HashMap::new(),
             renaming: None,
             archived_children: None,
             estimating: None,
@@ -419,7 +421,8 @@ impl PlanView {
             add_anchor: std::rc::Rc::default(),
             sandbox_ack: AsyncAction::default(),
             opening: AsyncAction::default(),
-            reviewing: HashSet::new(),
+            reviewing: HashMap::new(),
+            sends: HashMap::new(),
             pending_estimate: None,
             menu_at: Point::default(),
             refresh: AsyncAction::default(),

@@ -13,10 +13,10 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, Tone, action_button, badge, error_alert, glyph_line_sm, muted_sm,
-    note, sized, spinner_line,
+    ButtonSize, ButtonVariant, action_button, badge, error_alert, glyph_line_sm, muted_sm, sized,
+    spinner_line,
 };
-use kira_ui::forms::{form_checkbox, section_heading};
+use kira_ui::forms::{error_text, form_checkbox, section_heading};
 use kira_ui::layout::{column, data_line, row};
 use kira_ui::scale;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -27,8 +27,9 @@ use kira_ui::{
 };
 
 use super::{Row, RowState};
+use crate::dialogs::confirm::Tone;
 use crate::text::t;
-use crate::view::dialog_host::{framed, submits};
+use crate::view::dialog_host::{framed, primary_button, submits};
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -173,10 +174,7 @@ pub fn restore_dialog<V: RestoreDialog>(
         );
     }
     let out = out.footer(
-        action_button("restore-submit")
-            .label(label)
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
+        primary_button("restore-submit", label, Tone::Primary)
             .pending(sheet.pending)
             .disabled(chosen == 0)
             .on_press(move |w, cx| submit(&(), w, cx)),
@@ -346,7 +344,7 @@ fn draw_row<V: RestoreDialog>(
 }
 
 fn failure(words: &str) -> gpui::Div {
-    note(Tone::Error, words.to_owned())
+    div().children(error_text([words.to_owned()]))
 }
 
 /// Ready and waiting rows under their group headings.
