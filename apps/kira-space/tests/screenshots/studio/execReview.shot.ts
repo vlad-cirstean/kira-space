@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
+import { captureCrop } from '@workbench/testing/screenshots/app';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
-import { captureCrop } from '@workbench/testing/screenshots/crop';
 import { liveItem } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { expect, studioTest, test } from '../../ui/fixtures';
@@ -9,7 +9,6 @@ import { seedApprovals } from '../../ui/support/approvals';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildStory';
-import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST } from '../support/storyApi';
 
 type Rec = Record<string, unknown>;
@@ -208,8 +207,7 @@ for (const card of CARDS) {
     });
     const el = win.locator(`[data-testid="approval-item-${item.id}"]`);
     await expect(el).toContainText(card.contains, { timeout: 20_000 });
-    await win.clock.setFixedTime(CAPTURE_NOW + 1000);
-    await expandApprovalsDialog(win);
+    await win.clock.runFor(1000);
     if (card.raw) await win.locator(t('exec-approval-raw-toggle')).click();
     await captureCrop(win, {
       id: card.id,
@@ -277,7 +275,9 @@ test('exec review: refusals in the audit trail', async ({ relaunch, consoleError
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
     viewport: { width: 1024, height: 1400 },
-    control: storyBoard([{ channel: IPC.adeTaskDbAudit, response: { entries } }]),
+    control: storyBoard([
+      { channel: IPC.adeTaskDbAudit, response: { entries, total: entries.length } },
+    ]),
   });
   await win.locator(t('ade-plan')).waitFor();
   await win
@@ -338,7 +338,7 @@ for (const [id, file, key] of [
     });
     await openSettings(page);
     await page.click(t('settings-section-Studio MCP exec'));
-    await expect(page.locator(t('settings-exec-tool-kubectl'))).toBeVisible();
+    await page.locator(t('settings-exec-tool-kubectl')).waitFor({ state: 'attached' });
     if (id === 'exec-review-gh-rule')
       await page.locator(t('settings-exec-tool-gh')).scrollIntoViewIfNeeded();
     await captureCrop(page, {

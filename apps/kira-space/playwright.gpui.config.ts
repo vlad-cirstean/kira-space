@@ -38,8 +38,20 @@ export default defineConfig({
   testDir: './tests/ui',
   globalSetup: '../../packages/workbench/src/testing/ui/lookSetup.ts',
   globalTeardown: '../kira-space-gpui/specs/look/teardown.ts',
-  // A look run draws the states of the `visual` specs; see `specs/look/compare.ts`.
-  projects: process.env.KIRA_LOOK ? [{ name: 'look', testDir: './tests/visual' }] : undefined,
+  // A look run draws the states of the `visual` specs; see `specs/look/compare.ts`. A shot run
+  // writes the site's pictures (`bun run screenshots`); the phone shots stay on the web config.
+  projects: process.env.KIRA_LOOK
+    ? [{ name: 'look', testDir: './tests/visual' }]
+    : process.env.KIRA_SHOTS
+      ? [
+          {
+            name: 'screenshots',
+            testDir: './tests/screenshots',
+            testMatch: '**/*.shot.ts',
+            testIgnore: '**/phone.shot.ts',
+          },
+        ]
+      : undefined,
   // `@web` tags a test that only a browser can run.
   grepInvert: [WEB_TAG, ...pending()],
   workers: '100%',

@@ -4,7 +4,6 @@ import {
   apiTest,
   expect,
   studioTest,
-  style,
   test,
   type UiLocator,
   type UiPage,

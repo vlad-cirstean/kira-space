@@ -1,4 +1,5 @@
-import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { connectionSummary } from '../../ui/studio/support/engineFixture';
 import { connectionRow, expandRow, findRow } from '../../ui/studio/support/tree';
@@ -29,7 +30,7 @@ test('mongodb documents', async ({ relaunch, consoleErrors }) => {
   await expect(row).toBeVisible();
   await row.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await expandRow(page, '');
@@ -39,6 +40,6 @@ test('mongodb documents', async ({ relaunch, consoleErrors }) => {
   await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
-  await page.clock.setFixedTime(CAPTURE_NOW + 1000);
+  await page.clock.runFor(1000);
   await shoot(page, 'studio-mongo-documents', consoleErrors);
 });

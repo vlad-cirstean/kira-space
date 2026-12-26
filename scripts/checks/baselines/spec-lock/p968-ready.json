@@ -53,6 +53,12 @@
       "old": "1fa365beee479215d6b6366628b3639d082d9fd6",
       "new": "b5e62993ba4b93148811ba41862485fe286f8afa",
       "reason": "The grid example leaves the testhost: its claims move to a real-window spec (P968 6.2)"
+    },
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "2164530c788d81665a2752dbe783618c31264e99",
+      "new": "97eea40b04aeb25a2cba893b176591d412371b47",
+      "reason": "Site shots run on the GPUI driver (P968 8.3)"
     }
   ]
 }

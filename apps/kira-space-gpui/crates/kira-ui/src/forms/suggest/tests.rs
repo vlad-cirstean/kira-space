@@ -12,6 +12,7 @@ impl SuggestSource for OnDemand {
     fn offers(&self, _: &str, caret: usize, all: bool, _: &mut gpui::App) -> Option<Offers> {
         all.then(|| Offers {
             from: caret,
+            to: caret,
             offers: vec![Offer::new("host")],
         })
     }
