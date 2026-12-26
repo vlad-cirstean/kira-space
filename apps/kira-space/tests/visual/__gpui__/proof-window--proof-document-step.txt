@@ -53,7 +53,7 @@
                 "editor-line" {"box":[52,118,188,18],"bg":"#1b1b1e"}
                   text "{\"query\":{\"match_all\":{}}}" {"x":52,"right":239.2,"cy":127,"runs":[[0,1,"#d4d4d8",12,400,"data"],[1,8,"#9cdcfe",12,400,"data"],[8,10,"#d4d4d8",12,400,"data"],[10,21,"#9cdcfe",12,400,"data"],[21,26,"#d4d4d8",12,400,"data"]]}
                 "editor-line-numbers" {"box":[6,118,36,18],"bg":"#1b1b1e"}
-                  text "1" {"x":34,"right":41.2,"cy":127,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                  text "1" {"x":34,"right":41.2,"cy":127,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
               "editor-native-input" {"box":[6,110,1428,34],"bg":"#1b1b1e"}
         "proof-step-result" {"box":[6,144,1428,814],"bg":"#1b1b1e"}
           "virtual-list" {"box":[6,144,1428,814],"cut":[10,148,1420,806],"bg":"#1b1b1e"}

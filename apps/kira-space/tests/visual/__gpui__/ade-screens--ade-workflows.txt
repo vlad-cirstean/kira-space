@@ -67,8 +67,8 @@
                             "ade-wf-import" {"box":[93,74,127,22],"bg":"#1b1b1e"}
                               text "Import playbook" {"x":119,"right":212.36,"cy":85,"runs":[[0,15,"#a1a1aa",12,500,"ui"]]}
                               "icon" {"attrs":{"data-icon":"cloud-download"},"box":[100,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                            "ade-wf-new" {"box":[224,74,115,22],"bg":"#1b1b1e"}
-                              text "New playbook" {"x":250,"right":331.71,"cy":85,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+                            "ade-wf-new" {"box":[224,74,115,22],"cut":[224,74,82,22],"bg":"#1b1b1e"}
+                              text "New playbook" {"x":250,"right":331.71,"cy":85,"cut":[250,76,56,18],"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
                               "icon" {"attrs":{"data-icon":"add"},"box":[231,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                             "ade-wf-playbooks" {"box":[14,110,284,16.5],"bg":"#1b1b1e"}
                               text "Playbooks" {"x":18,"right":71.71,"cy":118.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
@@ -106,35 +106,35 @@
                                   "editor" {"box":[320,186,896,180],"bg":"#1b1b1e","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
                                     "editor-lines" {"box":[320,186,896,180],"bg":"#1b1b1e","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
                                       "editor-line" {"box":[367,195,108,18],"bg":"#1b1b1e"}
-                                        text "# Release check" {"x":367,"right":475,"cy":204,"runs":[[0,1,"#6e9fd8",12,400,"data"],[1,2,"#1b1b1e~",12,400,"data"],[2,15,"#6e9fd8",12,400,"data"]]}
+                                        text "# Release check" {"x":367,"right":475,"cy":204,"runs":[[0,1,"#6e9fd8",12,400,"data"],[1,2,"#d4d4d8",12,400,"data"],[2,15,"#6e9fd8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,195,37,18],"bg":"#1b1b1e"}
-                                        text "1" {"x":349,"right":356.2,"cy":204,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "1" {"x":349,"right":356.2,"cy":204,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,213,37,18],"bg":"#1b1b1e"}
-                                        text "2" {"x":349,"right":356.2,"cy":222,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "2" {"x":349,"right":356.2,"cy":222,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line" {"box":[367,231,325,18],"bg":"#1b1b1e"}
-                                        text "What this playbook is for and when to use it." {"x":367,"right":691,"cy":240,"runs":[[0,45,"#1b1b1e~",12,400,"data"]]}
+                                        text "What this playbook is for and when to use it." {"x":367,"right":691,"cy":240,"runs":[[0,45,"#d4d4d8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,231,37,18],"bg":"#1b1b1e"}
-                                        text "3" {"x":349,"right":356.2,"cy":240,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "3" {"x":349,"right":356.2,"cy":240,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,249,37,18],"bg":"#1b1b1e"}
-                                        text "4" {"x":349,"right":356.2,"cy":258,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "4" {"x":349,"right":356.2,"cy":258,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line" {"box":[367,267,101,18],"bg":"#1b1b1e"}
-                                        text "## First phase" {"x":367,"right":467.8,"cy":276,"runs":[[0,2,"#6e9fd8",12,400,"data"],[2,3,"#1b1b1e~",12,400,"data"],[3,14,"#6e9fd8",12,400,"data"]]}
+                                        text "## First phase" {"x":367,"right":467.8,"cy":276,"runs":[[0,2,"#6e9fd8",12,400,"data"],[2,3,"#d4d4d8",12,400,"data"],[3,14,"#6e9fd8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,267,37,18],"bg":"#1b1b1e"}
-                                        text "5" {"x":349,"right":356.2,"cy":276,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "5" {"x":349,"right":356.2,"cy":276,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,285,37,18],"bg":"#1b1b1e"}
-                                        text "6" {"x":349,"right":356.2,"cy":294,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "6" {"x":349,"right":356.2,"cy":294,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line" {"box":[367,303,137,18],"bg":"#1b1b1e"}
-                                        text "What to do and why." {"x":367,"right":503.8,"cy":312,"runs":[[0,19,"#1b1b1e~",12,400,"data"]]}
+                                        text "What to do and why." {"x":367,"right":503.8,"cy":312,"runs":[[0,19,"#d4d4d8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,303,37,18],"bg":"#1b1b1e"}
-                                        text "7" {"x":349,"right":356.2,"cy":312,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "7" {"x":349,"right":356.2,"cy":312,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,321,37,18],"bg":"#1b1b1e"}
-                                        text "8" {"x":349,"right":356.2,"cy":330,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "8" {"x":349,"right":356.2,"cy":330,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line" {"box":[367,339,317,18],"bg":"#1b1b1e"}
-                                        text "Done when: the outcome that ends this phase." {"x":367,"right":683.8,"cy":348,"runs":[[0,44,"#1b1b1e~",12,400,"data"]]}
+                                        text "Done when: the outcome that ends this phase." {"x":367,"right":683.8,"cy":348,"runs":[[0,44,"#d4d4d8",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,339,37,18],"bg":"#1b1b1e"}
-                                        text "9" {"x":349,"right":356.2,"cy":348,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                        text "9" {"x":349,"right":356.2,"cy":348,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                       "editor-line-numbers" {"box":[320,357,37,18],"cut":[320,357,37,9],"bg":"#1b1b1e"}
-                                        text "10" {"x":342,"right":356.4,"cy":366,"cut":[342,357,14.4,9],"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                        text "10" {"x":342,"right":356.4,"cy":366,"cut":[342,357,14.4,9],"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,75,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}

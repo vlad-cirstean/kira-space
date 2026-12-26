@@ -2,15 +2,17 @@
 //! unseen boxes laid over the rows as drawn, whose clicks fall through to them.
 
 use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Bounds, IntoElement, ParentElement as _, Pixels, SharedString, Styled as _, div,
-    point, px, size,
+    AnyElement, Bounds, HighlightStyle, Hsla, IntoElement, ParentElement as _, Pixels,
+    SharedString, Styled as _, div, point, px, size,
 };
 use gpui_component::diff::{DiffBox, DiffBoxKind, DiffSide};
 use kira_ui::mark::{mark, text};
 use kira_ui::roots::roots_at;
+use kira_ui::style::unpainted;
 
 use super::DiffMarks;
 
@@ -26,6 +28,9 @@ pub(super) struct Sides {
     /// The caret's line, when it is on the modified side.
     pub(super) active: Option<usize>,
     pub(super) marks: Rc<DiffMarks>,
+    /// The colours the diff paints its text and its line numbers in.
+    pub(super) ink: Hsla,
+    pub(super) number_ink: Hsla,
     /// The line whose number shows the add mark.
     pub(super) offered: Option<usize>,
 }
@@ -56,7 +61,10 @@ fn around(boxes: &[Bounds<Pixels>]) -> Option<Bounds<Pixels>> {
 
 /// A line number's text, under the mark its line carries.
 fn marked(sides: &Sides, side: DiffSide, number: usize) -> AnyElement {
-    let label = text(number.to_string());
+    let label = div()
+        .text_color(sides.number_ink)
+        .child(text(number.to_string()))
+        .into_any_element();
     let testid = match side {
         DiffSide::Original => None,
         DiffSide::Modified if sides.marks.numbers.contains_key(&number) => {
@@ -66,19 +74,26 @@ fn marked(sides: &Sides, side: DiffSide, number: usize) -> AnyElement {
     };
     match testid {
         Some(testid) => mark(testid, div().size_full().child(label)).into_any_element(),
-        None => label.into_any_element(),
+        None => label,
     }
 }
 
-fn lines(
-    at: Vec<(Bounds<Pixels>, String)>,
-    within: Bounds<Pixels>,
-    deleted: bool,
-) -> Option<AnyElement> {
-    let all = around(&at.iter().map(|(bounds, _)| *bounds).collect::<Vec<_>>())?;
-    let rows = at
-        .into_iter()
-        .map(|(bounds, line)| mark("editor-line", placed(bounds, all).child(text(line))));
+/// A line as drawn: where, its text and the ranges painted in a colour of their own.
+type Drawn = (Bounds<Pixels>, String, Vec<(Range<usize>, Hsla)>);
+
+fn lines(at: Vec<Drawn>, within: Bounds<Pixels>, deleted: bool) -> Option<AnyElement> {
+    let all = around(&at.iter().map(|(bounds, ..)| *bounds).collect::<Vec<_>>())?;
+    let rows = at.into_iter().map(|(bounds, line, colours)| {
+        let colours = colours.into_iter().map(|(range, colour)| {
+            let style = HighlightStyle {
+                color: Some(colour),
+                ..Default::default()
+            };
+            (range, style)
+        });
+        let line = text(line).highlights(colours);
+        mark("editor-line", placed(bounds, all).child(line))
+    });
     let container = mark("editor-lines", placed(all, within).children(rows));
     Some(match deleted {
         true => container.data("diff", "delete").into_any_element(),
@@ -99,6 +114,7 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                 position,
                 changed,
                 inline,
+                colours,
             } if mine(&found.bounds) => {
                 let line = sides.line(position.side(), position.line()).to_owned();
                 let gone = position.side() == DiffSide::Original;
@@ -107,7 +123,7 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                     other.push(mark("diff-char-delete", cell).into_any_element());
                 }
                 if sides.inline && *changed && gone {
-                    deleted.push((found.bounds, line));
+                    deleted.push((found.bounds, line, colours.clone()));
                     continue;
                 }
                 if *changed {
@@ -119,7 +135,7 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
                             .into_any_element(),
                     );
                 }
-                kept.push((found.bounds, line));
+                kept.push((found.bounds, line, colours.clone()));
             }
             DiffBoxKind::Number { position } if mine(&found.bounds) => {
                 if position.side() != side {
@@ -175,11 +191,12 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
         DiffSide::Original => "diff-original",
         DiffSide::Modified => "diff-modified",
     };
-    let area = div()
+    // Not drawn: the recorded colours are the ones the diff paints.
+    let area = unpainted(div())
         .w(within.size.width)
         .h(within.size.height)
         .relative()
-        .text_color(kira_ui::mark::unseen())
+        .text_color(sides.ink)
         .children(lines(kept, within, false))
         .children(lines(deleted, within, true))
         .children(other);

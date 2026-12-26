@@ -84,7 +84,7 @@
           "editor" {"box":[373,283.5,694,360.5],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
             "editor-lines" {"box":[373,283.5,694,360.5],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
               "editor-line-numbers" {"box":[373,291.5,36,18],"bg":"#1b1b1e"}
-                text "1" {"x":401,"right":408.2,"cy":300.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                text "1" {"x":401,"right":408.2,"cy":300.5,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
         "schema-parse-summary" {"box":[373,656,694,49],"bg":"#212935~","painted":true,"radius":[6,6,6,6]}
           "alert" {"box":[373,656,694,49],"bg":"#2c3b50~","painted":true,"radius":[6,6,6,6]}
             text "Paste output from pg_dump --schema-only, SHOW CREATE TABLE or .schema. Use whichever your connection’s engine gives you." {"x":404,"right":1057,"cy":680.5,"runs":[[0,120,"#8e8e97",11,400,"ui"]]}

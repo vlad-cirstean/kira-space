@@ -122,27 +122,27 @@
                           "editor-line" {"box":[318,144,195,18],"bg":"#1b1b1e"}
                             text "-- order totals by customer" {"x":318,"right":512.4,"cy":153,"runs":[[0,27,"#7f9a6f",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,144,36,18],"bg":"#1b1b1e"}
-                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "editor-line" {"box":[318,162,396,18],"bg":"#1b1b1e"}
-                            text "select customer_id, sum(quantity * unit_price) as total" {"x":318,"right":714,"cy":171,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#1b1b1e~",12,400,"data"],[7,18,"#93c6e8",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"],[19,20,"#1b1b1e~",12,400,"data"],[20,23,"#ff00ff",12,400,"data"],[23,24,"#ffd700",12,400,"data"],[24,32,"#93c6e8",12,400,"data"],[32,33,"#1b1b1e~",12,400,"data"],[33,34,"#778899",12,400,"data"],[34,35,"#1b1b1e~",12,400,"data"],[35,45,"#93c6e8",12,400,"data"],[45,46,"#ffd700",12,400,"data"],[46,47,"#1b1b1e~",12,400,"data"],[47,49,"#6e9fd8",12,400,"data"],[49,50,"#1b1b1e~",12,400,"data"],[50,55,"#93c6e8",12,400,"data"]]}
+                            text "select customer_id, sum(quantity * unit_price) as total" {"x":318,"right":714,"cy":171,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"],[7,18,"#93c6e8",12,400,"data"],[18,20,"#d4d4d8",12,400,"data"],[20,23,"#ff00ff",12,400,"data"],[23,24,"#ffd700",12,400,"data"],[24,32,"#93c6e8",12,400,"data"],[32,33,"#d4d4d8",12,400,"data"],[33,34,"#778899",12,400,"data"],[34,35,"#d4d4d8",12,400,"data"],[35,45,"#93c6e8",12,400,"data"],[45,46,"#ffd700",12,400,"data"],[46,47,"#d4d4d8",12,400,"data"],[47,49,"#6e9fd8",12,400,"data"],[49,50,"#d4d4d8",12,400,"data"],[50,55,"#93c6e8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,162,36,18],"bg":"#1b1b1e"}
-                            text "2" {"x":300,"right":307.2,"cy":171,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "2" {"x":300,"right":307.2,"cy":171,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "editor-line" {"box":[318,180,116,18],"bg":"#1b1b1e"}
-                            text "from order_items" {"x":318,"right":433.2,"cy":189,"runs":[[0,4,"#6e9fd8",12,400,"data"],[4,5,"#1b1b1e~",12,400,"data"],[5,16,"#93c6e8",12,400,"data"]]}
+                            text "from order_items" {"x":318,"right":433.2,"cy":189,"runs":[[0,4,"#6e9fd8",12,400,"data"],[4,5,"#d4d4d8",12,400,"data"],[5,16,"#93c6e8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,180,36,18],"bg":"#1b1b1e"}
-                            text "3" {"x":300,"right":307.2,"cy":189,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "3" {"x":300,"right":307.2,"cy":189,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "editor-line" {"box":[318,198,173,18],"bg":"#1b1b1e"}
-                            text "where status = 'shipped'" {"x":318,"right":490.8,"cy":207,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#1b1b1e~",12,400,"data"],[6,12,"#93c6e8",12,400,"data"],[12,13,"#1b1b1e~",12,400,"data"],[13,14,"#778899",12,400,"data"],[14,15,"#1b1b1e~",12,400,"data"],[15,24,"#d29a7e",12,400,"data"]]}
+                            text "where status = 'shipped'" {"x":318,"right":490.8,"cy":207,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#d4d4d8",12,400,"data"],[6,12,"#93c6e8",12,400,"data"],[12,13,"#d4d4d8",12,400,"data"],[13,14,"#778899",12,400,"data"],[14,15,"#d4d4d8",12,400,"data"],[15,24,"#d29a7e",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,198,36,18],"bg":"#1b1b1e"}
-                            text "4" {"x":300,"right":307.2,"cy":207,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "4" {"x":300,"right":307.2,"cy":207,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "editor-line" {"box":[318,216,144,18],"bg":"#1b1b1e"}
-                            text "group by customer_id" {"x":318,"right":462,"cy":225,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#1b1b1e~",12,400,"data"],[6,8,"#6e9fd8",12,400,"data"],[8,9,"#1b1b1e~",12,400,"data"],[9,20,"#93c6e8",12,400,"data"]]}
+                            text "group by customer_id" {"x":318,"right":462,"cy":225,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#d4d4d8",12,400,"data"],[6,8,"#6e9fd8",12,400,"data"],[8,9,"#d4d4d8",12,400,"data"],[9,20,"#93c6e8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,216,36,18],"bg":"#1b1b1e"}
-                            text "5" {"x":300,"right":307.2,"cy":225,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "5" {"x":300,"right":307.2,"cy":225,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "editor-line" {"box":[318,234,144,18],"bg":"#1b1b1e"}
-                            text "order by total desc;" {"x":318,"right":462,"cy":243,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#1b1b1e~",12,400,"data"],[6,8,"#6e9fd8",12,400,"data"],[8,9,"#1b1b1e~",12,400,"data"],[9,14,"#93c6e8",12,400,"data"],[14,15,"#1b1b1e~",12,400,"data"],[15,19,"#6e9fd8",12,400,"data"],[19,20,"#d4d4d8",12,400,"data"]]}
+                            text "order by total desc;" {"x":318,"right":462,"cy":243,"runs":[[0,5,"#6e9fd8",12,400,"data"],[5,6,"#d4d4d8",12,400,"data"],[6,8,"#6e9fd8",12,400,"data"],[8,9,"#d4d4d8",12,400,"data"],[9,14,"#93c6e8",12,400,"data"],[14,15,"#d4d4d8",12,400,"data"],[15,19,"#6e9fd8",12,400,"data"],[19,20,"#d4d4d8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,234,36,18],"bg":"#1b1b1e"}
-                            text "6" {"x":300,"right":307.2,"cy":243,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "6" {"x":300,"right":307.2,"cy":243,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}

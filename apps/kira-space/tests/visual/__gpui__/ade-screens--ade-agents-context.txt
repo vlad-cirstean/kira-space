@@ -72,15 +72,15 @@
                               "editor" {"box":[18,142.5,896,160],"bg":"#1b1b1e","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
                                 "editor-lines" {"box":[18,142.5,896,160],"bg":"#1b1b1e","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
                                   "editor-line" {"box":[65,151.5,65,18],"bg":"#1b1b1e"}
-                                    text "Use tabs." {"x":65,"right":129.8,"cy":160.5,"runs":[[0,9,"#1b1b1e~",12,400,"data"]]}
+                                    text "Use tabs." {"x":65,"right":129.8,"cy":160.5,"runs":[[0,9,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,151.5,37,18],"bg":"#1b1b1e"}
-                                    text "1" {"x":47,"right":54.2,"cy":160.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "1" {"x":47,"right":54.2,"cy":160.5,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                                   "editor-line" {"box":[65,169.5,238,18],"bg":"#1b1b1e"}
-                                    text "Run the checks before you commit." {"x":65,"right":302.6,"cy":178.5,"runs":[[0,33,"#1b1b1e~",12,400,"data"]]}
+                                    text "Run the checks before you commit." {"x":65,"right":302.6,"cy":178.5,"runs":[[0,33,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,169.5,37,18],"bg":"#1b1b1e"}
-                                    text "2" {"x":47,"right":54.2,"cy":178.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "2" {"x":47,"right":54.2,"cy":178.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,187.5,37,18],"bg":"#1b1b1e"}
-                                    text "3" {"x":47,"right":54.2,"cy":196.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "3" {"x":47,"right":54.2,"cy":196.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                           "ade-context-savebar" {"box":[18,314.5,896,26],"bg":"#1b1b1e"}
                             "ade-context-size" {"box":[18,319,99,16.5],"bg":"#1b1b1e"}
                               text "44 of 32,768 bytes" {"x":18,"right":116.93,"cy":327.25,"runs":[[0,18,"#8e8e97",11,400,"ui"]]}

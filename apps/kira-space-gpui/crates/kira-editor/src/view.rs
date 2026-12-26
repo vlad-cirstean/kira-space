@@ -940,6 +940,9 @@ impl Editor {
                 let pitch: String = (' '..='~').flat_map(|c| [c, 'W', c, 'i']).collect();
                 kira_ui::mark::painted(&pitch);
                 let lines = text.lines_len();
+                // The library paints the caret's line number in the text's colour.
+                let (ink, number_ink) = (cx.theme().foreground, cx.theme().muted_foreground);
+                let caret = state.read(cx).cursor_position().line as usize;
                 let rows = state.read(cx).visible_row_range().unwrap_or_default();
                 let rows = rows.start.min(lines)..rows.end.min(lines);
                 let offset = |row| match row < lines {
@@ -962,12 +965,13 @@ impl Editor {
                         continue;
                     };
                     let colours = line_runs(&all, start, line.len());
+                    // Not drawn: the recorded colours are the ones the library paints.
                     let line = unpainted(div())
                         .font_family(font.clone())
                         .text_size(size)
                         .whitespace_nowrap()
                         .h(at.size.height)
-                        .text_color(kira_ui::mark::unseen())
+                        .text_color(ink)
                         .child(
                             kira_ui::mark::text(line)
                                 .highlights(colours)
@@ -984,7 +988,7 @@ impl Editor {
                         .text_size(size)
                         .w(width)
                         .h(at.size.height)
-                        .text_color(kira_ui::mark::unseen())
+                        .text_color(if row == caret { ink } else { number_ink })
                         .child(kira_ui::mark::text((row + 1).to_string()));
                     if numbered {
                         shown.push((

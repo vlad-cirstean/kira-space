@@ -206,7 +206,7 @@
                           "editor-line" {"box":[318,144,22,18],"bg":"#1b1b1e"}
                             text "sel" {"x":318,"right":339.6,"cy":153,"runs":[[0,3,"#93c6e8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,144,36,18],"bg":"#1b1b1e"}
-                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
