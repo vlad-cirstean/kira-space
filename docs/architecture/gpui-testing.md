@@ -109,6 +109,11 @@ A `terminal-row` carries what its first visible cell is drawn with (`data-color`
 `data-italic`, `data-underline`) and the columns of its wide cells (`data-wide`): the row's text is not painted, so its
 runs hold no colour.
 
+`real-*.spec.ts` run whole features this way: git on a real repository, Studio on real database servers, containers,
+two windows. They also need `dbus-daemon` (a private session where `internal/flowtest/fakeportal` answers the folder
+dialog) and docker (Go `testsupport` starts the database servers). Without docker the server cases skip;
+`KIRA_FLOW_DOCKER=require` makes that a failure.
+
 ### Tree
 
 ```
