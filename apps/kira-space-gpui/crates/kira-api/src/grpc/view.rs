@@ -28,6 +28,7 @@ use crate::environments::ShowsError;
 use crate::http::{Draft as SaveDraft, rows_of};
 use crate::request::{
     BodySource, Extra, FieldSource, Find, HistoryHost as _, RequestView, SharedScope, TabCore,
+    field_spec,
 };
 
 pub(crate) struct GrpcView {
@@ -54,37 +55,25 @@ impl ShowsError for GrpcView {
 }
 
 fn metadata_spec(scope: &SharedScope, cx: &App) -> FieldTableSpec {
-    let say = |m| gpui::SharedString::from(t(cx, m, &[]));
-    let value = say(common::FIELD_VALUE_LABEL);
-    let description = say(common::FIELD_DESCRIPTION_LABEL);
     let names = scope.clone();
     let values = scope.clone();
-    FieldTableSpec {
-        prefix: "grpc-metadata".into(),
-        container_testid: "grpc-metadata-table".into(),
-        name_label: say(common::FIELD_KEY_LABEL),
-        value_label: value.clone(),
-        description_label: description.clone(),
-        name_placeholder: say(studio::GRPC_METADATA_NAME_PLACEHOLDER),
-        value_placeholder: value,
-        description_placeholder: description,
-        enabled_name: say(studio::KEY_VALUE_ENABLED_ARIA),
-        remove_name: say(common::ACTION_REMOVE_LABEL),
-        show_enabled: true,
-        name_source: Some(Rc::new(move |_| {
-            Rc::new(FieldSource {
-                scope: names.clone(),
-                extra: Extra::MetadataName,
-            })
-        })),
-        value_source: Some(Rc::new(move |name| {
-            Rc::new(FieldSource {
-                scope: values.clone(),
-                extra: Extra::MetadataValue(name.clone()),
-            })
-        })),
-        ..FieldTableSpec::default()
-    }
+    let mut spec = field_spec("grpc-metadata", scope, cx);
+    spec.container_testid = "grpc-metadata-table".into();
+    spec.name_placeholder = t(cx, studio::GRPC_METADATA_NAME_PLACEHOLDER, &[]).into();
+    spec.show_enabled = true;
+    spec.name_source = Some(Rc::new(move |_| {
+        Rc::new(FieldSource {
+            scope: names.clone(),
+            extra: Extra::MetadataName,
+        })
+    }));
+    spec.value_source = Some(Rc::new(move |name| {
+        Rc::new(FieldSource {
+            scope: values.clone(),
+            extra: Extra::MetadataValue(name.clone()),
+        })
+    }));
+    spec
 }
 
 impl GrpcView {

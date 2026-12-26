@@ -5,6 +5,8 @@ use gpui::{AnyElement, AppContext as _, Context, Entity, IntoElement, Pixels, Po
 use gpui_component::input::InputState;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
+use kira_query::client::CallError;
+use kira_query::error::error_text;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::list::list_row;
 use kira_ui::overlay::point_popover;
@@ -144,7 +146,7 @@ fn load<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
                     view.history_mut().recent = recent;
                 }
                 (Err(error), _) | (_, Err(error)) => {
-                    view.history_failed(error.to_string());
+                    view.history_failed(error_text(&error));
                 }
             }
             cx.notify();
@@ -194,15 +196,15 @@ fn apply_saved<H: HistoryHost>(
 }
 
 /// Runs a saved-list write, then reads the lists again.
-fn written<H: HistoryHost, R: 'static, E: std::fmt::Display + 'static>(
-    reply: impl Future<Output = Result<R, E>> + 'static,
+fn written<H: HistoryHost, R: 'static>(
+    reply: impl Future<Output = Result<R, CallError>> + 'static,
     cx: &mut Context<H>,
 ) {
     cx.spawn(async move |this, cx| {
         let reply = reply.await;
         this.update(cx, |view, cx| {
             if let Err(error) = reply {
-                view.history_failed(error.to_string());
+                view.history_failed(error_text(&error));
             }
             load(view, cx);
         })

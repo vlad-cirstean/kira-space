@@ -2,6 +2,7 @@
 //! goes with its screen: the source holds its output until the target adopts it.
 
 use gpui::{App, Context, Entity, Subscription, WeakEntity};
+use kira_query::error::error_text;
 use kira_query::{client, hub};
 use kira_wire::bridge::{
     TABS_SERVICE_CAPABILITIES, TABS_SERVICE_CLOSE_EMPTY_WINDOW, TABS_SERVICE_INBOUND,
@@ -286,7 +287,7 @@ async fn run_move(
             drop,
         };
         let call = cx.update(|cx| client::call(TABS_SERVICE_MOVE, (args,), cx));
-        call.wait().await.map_err(|e| e.to_string())
+        call.wait().await.map_err(|e| error_text(&e))
     }
     .await;
     let kept = match &result {
@@ -316,7 +317,7 @@ async fn run_move(
     if empty {
         let args = (TabsListArgs { window_key },);
         let call = cx.update(|cx| client::call(TABS_SERVICE_CLOSE_EMPTY_WINDOW, args, cx));
-        call.wait().await.map_err(|e| e.to_string())?;
+        call.wait().await.map_err(|e| error_text(&e))?;
     }
     Ok(())
 }

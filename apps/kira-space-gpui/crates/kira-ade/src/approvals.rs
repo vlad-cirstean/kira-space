@@ -150,7 +150,7 @@ impl ApprovalKind for TaskCreate {
         cx: &mut App,
     ) -> AnyView {
         let brief = item.payload["brief"].as_str().unwrap_or_else(|| {
-            broken(item, view, cx);
+            ApprovalsView::refuse_payload(&item.id, view, cx);
             ""
         });
         let body = cx.new(|_| {
@@ -176,14 +176,6 @@ impl ApprovalKind for TaskCreate {
         let workflow = field(&item.payload, "workflow").filter(|w| !w.is_empty());
         Some(cx.new(|_| ChildDetails { workflow, repos }).into())
     }
-}
-
-fn broken(item: &Item, view: &Entity<ApprovalsView>, cx: &mut App) {
-    let id = item.id.clone();
-    view.update(cx, |view, cx| {
-        view.mark_broken(&id);
-        cx.notify();
-    });
 }
 
 /// The prepare script of someone else's branch that an agent wants to run: approve or deny only.
@@ -246,7 +238,7 @@ impl ApprovalKind for WorktreePrepare {
         cx: &mut App,
     ) -> AnyView {
         let body = body(item, cx).unwrap_or_else(|| {
-            broken(item, view, cx);
+            ApprovalsView::refuse_payload(&item.id, view, cx);
             Body {
                 note: SharedString::default(),
                 repos: Vec::new(),

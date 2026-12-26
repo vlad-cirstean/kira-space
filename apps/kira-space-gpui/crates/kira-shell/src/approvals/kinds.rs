@@ -2,6 +2,7 @@
 
 use super::fold::folded;
 use crate::field_error;
+use kira_core::approvals::json_cell;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
@@ -868,11 +869,7 @@ pub(super) fn where_data(text: String, label: &'static str) -> WherePart {
 
 /// A payload the kind cannot read: the card says so and offers Deny only.
 pub(super) fn unreadable(item: &Item, view: &Entity<ApprovalsView>, cx: &mut App) -> AnyView {
-    let id = item.id.clone();
-    view.update(cx, |view, cx| {
-        view.mark_broken(&id);
-        cx.notify();
-    });
+    ApprovalsView::refuse_payload(&item.id, view, cx);
     cx.new(|_| Nothing).into()
 }
 
@@ -2590,14 +2587,6 @@ struct Grid {
     rows: Vec<Vec<Option<String>>>,
 }
 
-fn cell_text(value: &serde_json::Value) -> Option<String> {
-    match value {
-        serde_json::Value::Null => None,
-        serde_json::Value::String(text) => Some(text.clone()),
-        other => Some(other.to_string()),
-    }
-}
-
 /// A run_query result as columns and rows with its footnote; none when it is not one.
 fn read_result(
     source: &str,
@@ -2617,7 +2606,7 @@ fn read_result(
         list(name)?
             .iter()
             .map(|record| {
-                let cells = keys.iter().map(|key| record.get(key).and_then(cell_text));
+                let cells = keys.iter().map(|key| record.get(key).and_then(json_cell));
                 record.is_object().then(|| cells.collect())
             })
             .collect()
@@ -2651,7 +2640,7 @@ fn read_result(
                 .map(|row| {
                     let row = row.as_array()?;
                     // A row of another width would put a value under the wrong column.
-                    (row.len() == columns.len()).then(|| row.iter().map(cell_text).collect())
+                    (row.len() == columns.len()).then(|| row.iter().map(json_cell).collect())
                 })
                 .collect::<Option<Vec<_>>>()?;
             Some(Grid { columns, rows })

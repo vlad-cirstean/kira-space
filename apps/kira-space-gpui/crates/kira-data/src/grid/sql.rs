@@ -3,14 +3,11 @@
 use gpui::{App, Context};
 use kira_grid::SqlWriter;
 use kira_studio::connections::Connections;
-use kira_studio::path;
 use kira_studio::sql::{SqlDialect, quote_ident, quote_literal};
 
 use super::DataView;
 
 /// Path kinds that are part of a table's name in a statement.
-const QUALIFIED: [&str; 4] = ["schema", "table", "view", "matview"];
-
 pub(super) struct Writer(pub(super) Option<SqlDialect>);
 
 impl SqlWriter for Writer {
@@ -29,16 +26,6 @@ impl SqlWriter for Writer {
             _ => format!("X'{hex}'"),
         }
     }
-}
-
-pub(super) fn qualified_name(table: &str) -> String {
-    table
-        .split('/')
-        .filter_map(|segment| segment.split_once(':'))
-        .filter(|(kind, _)| QUALIFIED.contains(kind))
-        .map(|(_, name)| path::decode(name))
-        .collect::<Vec<_>>()
-        .join(".")
 }
 
 impl DataView {

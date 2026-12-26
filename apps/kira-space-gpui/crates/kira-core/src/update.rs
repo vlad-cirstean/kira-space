@@ -1,10 +1,10 @@
 //! The app update: the polled status, each window's dialog, the one popup per new target, and
 //! app info.
 
+use kira_query::error::has_code;
 use std::collections::HashSet;
 
 use gpui::{App, Context, Entity, EntityId, EventEmitter, Subscription};
-use kira_backend::CallError;
 use kira_query::client;
 use kira_wire::bridge::{
     APP_SERVICE_INFO, AppInfo, PROMPTS_SERVICE_DISMISS, PROMPTS_SERVICE_RAISE,
@@ -90,7 +90,7 @@ impl AppUpdate {
     /// A cancelled install is no error.
     pub fn install_error(&self) -> Option<&str> {
         match self.install.cause() {
-            Some(CallError::Remote(wire)) if wire.code == "E_CANCELLED" => None,
+            Some(error) if has_code(error, "E_CANCELLED") => None,
             _ => self.install.error(),
         }
     }

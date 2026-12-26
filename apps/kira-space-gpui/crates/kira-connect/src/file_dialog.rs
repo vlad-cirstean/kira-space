@@ -16,15 +16,14 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::dialogs::confirm::Question;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::config_secrets::send_typed;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
-use kira_core::view::toasts::toast_lost;
 use kira_core::work::git_credential::Secret;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
-use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
@@ -185,13 +184,10 @@ fn send_secrets(
         }
         Ok(())
     };
-    held(cx, work, move |result, cx| match result {
-        Ok(()) => client::invalidate(&Prefix::service("ConnectionConfigService"), cx),
-        Err(error) if dialog.upgrade().is_none() => {
-            toast_lost(format!("{name}: {}", error_text(error)), cx);
-        }
-        Err(_) => {}
-    })
+    let landed = |cx: &mut gpui::App| {
+        client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+    };
+    send_typed(work, dialog, name, landed, cx)
 }
 
 pub(crate) struct FileDialog {
@@ -642,22 +638,19 @@ impl FileDialog {
         self.seen = Some((source.hash.clone(), source.value.clone()));
     }
 
-    /// Forgets the form edits not yet in the text, before the draft is dropped.
-    fn supersede_form(&mut self) {
+    /// Forgets the form edits not yet in the text, before the draft is replaced.
+    fn cancel_form_waits(&mut self) {
         self.apply_wait.cancel();
         self.decode_wait.cancel();
-        self.form.supersede();
     }
 
     pub(crate) fn discard(&mut self, cx: &mut Context<Self>) {
         let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
-        self.supersede_form();
-        self.draft.reset_to(source.as_ref());
+        self.cancel_form_waits();
         if let Some(source) = &source {
             self.take_source(source);
         }
-        config_draft::decode(self, cx);
-        cx.notify();
+        config_draft::discard(self, source.as_ref(), cx);
     }
 
     /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
@@ -676,14 +669,12 @@ impl FileDialog {
                     hash: detail.hash,
                 };
                 this.take_source(&source);
+                this.cancel_form_waits();
                 if keep {
-                    this.draft.clear_error();
-                    this.draft.overwrite(&source);
+                    config_draft::keep(this, &source);
                     this.write(cx);
                 } else {
-                    this.supersede_form();
-                    this.draft.reset_to(Some(&source));
-                    config_draft::decode(this, cx);
+                    config_draft::discard(this, Some(&source), cx);
                 }
             },
         );

@@ -1,5 +1,6 @@
 //! The review of one uncommitted file of a task branch's worktree.
 
+use kira_query::error::error_text;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -92,7 +93,7 @@ impl ReviewSource for WorkingSource {
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_REVIEW_WORKING_FILE, (args,), cx);
         cx.background_executor().spawn(async move {
-            let file = call.wait().await.map_err(|error| error.to_string())?;
+            let file = call.wait().await.map_err(|error| error_text(&error))?;
             Ok(Loaded::Diff(reviewed(
                 &file.body,
                 &file.reviewed_ranges,
@@ -116,7 +117,7 @@ impl ReviewSource for WorkingSource {
         cx.spawn(async move |cx| {
             let answer = call.wait().await;
             let refused = answer.as_ref().err().map(|error| MarkError {
-                message: error.to_string(),
+                message: error_text(error),
                 moved: is_conflict(error),
             });
             if refused.as_ref().is_none_or(|refused| refused.moved) {
@@ -140,7 +141,7 @@ impl ReviewSource for WorkingSource {
             let mut comments = call
                 .wait()
                 .await
-                .map_err(|error| error.to_string())?
+                .map_err(|error| error_text(&error))?
                 .comments;
             // A removed comment has no line here; the Comments pane still lists it.
             comments.retain(|c| {
@@ -178,7 +179,7 @@ impl ReviewSource for WorkingSource {
                 if is_conflict(&error) {
                     cx.update(|cx| moved(repo_id, branch, path, cx));
                 }
-                Err(error.to_string())
+                Err(error_text(&error))
             }
         })
     }
