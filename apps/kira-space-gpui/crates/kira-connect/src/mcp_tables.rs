@@ -15,6 +15,7 @@ use gpui::{
 };
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::collate::natural_cmp;
@@ -24,7 +25,7 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::connections::mcp::lists_tables;
 use kira_ui::Width;
-use kira_ui::forms::{field_legend, form_checkbox, search_field};
+use kira_ui::forms::{field_legend, search_field};
 use kira_ui::list::{ListRow, virtual_list};
 use kira_wire::Json;
 use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
@@ -122,32 +123,29 @@ impl FileDialog {
             return legended(view, cx);
         }
         let chosen = self.chosen_tables();
-        let this = cx.entity().downgrade();
         let all = div()
             .flex()
             .flex_col()
             .child(
-                form_checkbox(
+                view_checkbox(
                     "connection-mcp-tables-all",
                     t(
                         cx,
                         studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_LABEL,
                         &[],
                     ),
-                )
-                .field_label()
-                .checked(chosen.is_none())
-                .disabled(!enabled)
-                .on_change(move |all, _, cx| {
-                    this.update(cx, |this, cx| {
+                    chosen.is_none(),
+                    cx,
+                    |this: &mut Self, all, _, cx| {
                         if all {
                             this.set_leaf(&["mcp", "tables"], None, cx);
                         } else {
                             this.set_tables(Vec::new(), cx);
                         }
-                    })
-                    .ok();
-                }),
+                    },
+                )
+                .field_label()
+                .disabled(!enabled),
             )
             .child(
                 field_help(t(
@@ -221,28 +219,25 @@ impl FileDialog {
         } = &*derived;
         let (on, selected, total) = (*on, *selected, *total);
         let every = derived.clone();
-        let this = cx.entity().downgrade();
         let bar = div()
             .flex()
             .items_center()
             .gap_by(Space::S2)
             .child(
-                form_checkbox(
+                view_checkbox(
                     "connection-mcp-tables-select-all",
                     t(
                         cx,
                         studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_SELECT_ALL_LABEL,
                         &[],
                     ),
+                    on > 0 && on == shown.len(),
+                    cx,
+                    move |this: &mut Self, all, _, cx| this.toggle_tables(&every.shown, all, cx),
                 )
                 .bare()
-                .checked(on > 0 && on == shown.len())
                 .indeterminate(on > 0 && on < shown.len())
-                .disabled(!enabled || shown.is_empty())
-                .on_change(move |all, _, cx| {
-                    this.update(cx, |this, cx| this.toggle_tables(&every.shown, all, cx))
-                        .ok();
-                }),
+                .disabled(!enabled || shown.is_empty()),
             )
             .child(
                 search_field(

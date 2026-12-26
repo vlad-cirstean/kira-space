@@ -5,6 +5,7 @@ use crate::field_error;
 use kira_core::approvals::json_cell;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::approval::data_pair;
+use kira_core::view::choice::view_checkbox;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
@@ -64,7 +65,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, copy_button,
 };
 use kira_ui::forms::{Tint, field_legend, section_heading};
-use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
@@ -532,17 +533,17 @@ fn review_option(
         "db-mcp-approval-review-result"
     };
     let label = t(cx, studio::DB_MCP_APPROVAL_REVIEW_RESULT_SHORT_LABEL, &[]);
-    let (view, id) = (view.clone(), item.id.clone());
-    let checkbox = form_checkbox(testid, label)
-        .plain()
-        .checked(review.review_result || ticked)
-        .disabled(review.review_result)
-        .on_change(move |on, _, cx| {
-            view.update(cx, |view, cx| {
+    let id = item.id.clone();
+    let on = review.review_result || ticked;
+    let checkbox = view
+        .update(cx, |_, cx| {
+            view_checkbox(testid, label, on, cx, move |view, on, _, cx| {
                 view.set_option(&id, serde_json::json!({ "reviewResult": on }));
                 cx.notify();
-            });
-        });
+            })
+        })
+        .plain()
+        .disabled(review.review_result);
     let mut holder = div().id("approval-review").flex_none().child(checkbox);
     if review.review_result {
         let why = if exec {

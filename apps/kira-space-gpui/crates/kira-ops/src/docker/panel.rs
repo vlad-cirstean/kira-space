@@ -1,6 +1,7 @@
 //! The side panel: engine chip, section switch and the section's list.
 
 use gpui_component::{h_flex, v_flex};
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::view::refresh::refresh_button;
 use kira_ui::controls::Press;
@@ -31,7 +32,7 @@ use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_fiel
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{Tone, empty_state, spinner, status_dot};
-use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, single_pick};
+use kira_ui::forms::{ToggleItem, ToggleSize, single_pick};
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
 use kira_ui::mark::{mark, text};
@@ -236,23 +237,21 @@ impl DockerPanel {
                 &[("count", running.into())],
             )
         };
-        let store = self.store.clone();
         layout::row(Space::S3)
             .flex_none()
             .pad_x(Space::S3)
             .tall(Height::Control)
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(
-                form_checkbox(
-                    "docker-show-stopped",
-                    t(cx, docker::PANEL_SHOW_STOPPED_LABEL, &[]),
-                )
-                .checked(show_stopped)
-                .on_change(move |on, _, cx| {
-                    store.update(cx, |s, cx| s.set_show_stopped(on, cx));
-                }),
-            )
+            .child(view_checkbox(
+                "docker-show-stopped",
+                t(cx, docker::PANEL_SHOW_STOPPED_LABEL, &[]),
+                show_stopped,
+                cx,
+                |this: &mut Self, on, _, cx| {
+                    this.store.update(cx, |s, cx| s.set_show_stopped(on, cx));
+                },
+            ))
             .child(spacer())
             .child(mark("docker-summary", div().child(text(summary))))
             .into_any_element()

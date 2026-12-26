@@ -355,6 +355,16 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
   },
   {
+    // A checkbox that writes into a view is `view_checkbox`.
+    id: 'gpui-view-checkbox',
+    rs: {
+      body: /\bform_checkbox\([^;]*?\.on_change\([^;]*?\.update\(/,
+      // The gallery demo binds through `&mut App`, with no `Context` of its view.
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/(?:forms\/choice\.rs$|gallery\/)/,
+    },
+    lib: { rs: /\bview_checkbox\(/ },
+  },
+  {
     // A redraw each second while something runs is `each_second`.
     id: 'gpui-second-tick',
     rs: {

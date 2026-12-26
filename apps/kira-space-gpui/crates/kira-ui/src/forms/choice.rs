@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
+    AnyElement, App, Context, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
@@ -140,6 +140,23 @@ pub fn form_checkbox(
         description: None,
         on_change: None,
     }
+}
+
+/// A checkbox writing its new state into the view.
+pub fn view_checkbox<V: 'static>(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    checked: bool,
+    cx: &Context<V>,
+    set: impl Fn(&mut V, bool, &mut Window, &mut Context<V>) + 'static,
+) -> FormCheckbox {
+    let view = cx.weak_entity();
+    form_checkbox(testid, label)
+        .checked(checked)
+        .on_change(move |checked, window, cx| {
+            view.update(cx, |view, cx| set(view, checked, window, cx))
+                .ok();
+        })
 }
 
 impl FormCheckbox {

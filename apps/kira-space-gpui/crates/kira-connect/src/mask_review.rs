@@ -17,6 +17,7 @@ use gpui::{
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::tree_panel::row_height;
@@ -31,9 +32,7 @@ use kira_studio::mask::review::{
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, detail_section, field_help,
 };
-use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, single_pick,
-};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, single_pick};
 use kira_ui::list::{ListRow, virtual_list};
 use kira_wire::Json;
 use kira_wire::bridge::{MASK_RULES_SERVICE_REVIEW_COLUMNS, MaskReviewColumnsArgs};
@@ -290,7 +289,6 @@ impl FileDialog {
         saved: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let this = cx.entity().downgrade();
         let summary = match status(on, loaded, open) {
             Status::Off => t(
                 cx,
@@ -319,21 +317,19 @@ impl FileDialog {
                     .flex_col()
                     // No gap: the box makes this row as tall as web's label and its gap.
                     .child(
-                        form_checkbox(
+                        view_checkbox(
                             "connection-privacy-review-on",
                             t(
                                 cx,
                                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_LABEL,
                                 &[],
                             ),
+                            on,
+                            cx,
+                            |this: &mut Self, on, window, cx| this.review_switch(on, window, cx),
                         )
                         .field_label()
-                        .checked(on)
-                        .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
-                        .on_change(move |on, window, cx| {
-                            this.update(cx, |this, cx| this.review_switch(on, window, cx))
-                                .ok();
-                        }),
+                        .disabled(self.form.undecodable || (!on && (!loaded || !saved))),
                     )
                     .child(
                         div()

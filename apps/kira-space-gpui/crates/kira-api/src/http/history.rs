@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::method::method_badge;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
@@ -20,7 +21,6 @@ use kira_ui::controls::muted;
 use kira_ui::controls::muted_of;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::controls::{clipped_tip, hint_of};
-use kira_ui::forms::form_checkbox;
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -223,19 +223,16 @@ impl HttpView {
             "name",
             Arg::from(format!("{} {}", entry.method, entry.sent_at)),
         )];
-        let view = cx.weak_entity();
         let id = entry.id.clone();
-        let check = form_checkbox(
+        let check = view_checkbox(
             "http-history-checkbox",
             t(cx, common::ACTION_SELECT_ITEM_ARIA, &args),
+            on,
+            cx,
+            move |view, on, _, cx| view.toggle_selected(&id, on, cx),
         )
         .bare()
-        .checked(on)
-        .disabled(!on && selected.len() >= 2)
-        .on_change(move |on, _, cx| {
-            view.update(cx, |view, cx| view.toggle_selected(&id, on, cx))
-                .ok();
-        });
+        .disabled(!on && selected.len() >= 2);
         // A tick is no pick of the row.
         row_action(check).into_any_element()
     }

@@ -34,8 +34,7 @@ use kira_query::query::Query;
 use kira_studio::environments::file_form;
 use kira_ui::Fit;
 use kira_ui::forms::{
-    BoxHost, Boxes, Field, ToggleItem, field, field_error, field_legend, form_checkbox, form_input,
-    tags_input,
+    BoxHost, Boxes, Field, ToggleItem, field, field_error, field_legend, form_input, tags_input,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -556,18 +555,19 @@ impl FileDialog {
             workbench::ENVIRONMENTS_AGENT_ACCESS_AVAILABLE_ARIA,
             &[("name", name.clone().into())],
         );
-        let view = cx.entity();
         let mut head = div()
             .flex()
             .items_center()
             .gap_by(Space::S4)
             .child(
-                form_checkbox(format!("api-agent-available-{name}"), available)
-                    .bare()
-                    .checked(agent)
-                    .on_change(move |on, _, cx| {
-                        view.update(cx, |this, cx| this.toggle_agent(index, on, cx));
-                    }),
+                view_checkbox(
+                    format!("api-agent-available-{name}"),
+                    available,
+                    agent,
+                    cx,
+                    move |this, on, _, cx| this.toggle_agent(index, on, cx),
+                )
+                .bare(),
             )
             .child(data_of(sized(TextSize::Md, name.clone())));
         if secret {

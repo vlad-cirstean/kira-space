@@ -12,10 +12,11 @@ use gpui::{
 };
 use kira_core::behaviour::reorder::move_block;
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
+use kira_core::view::choice::view_checkbox;
 use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{form_checkbox, search_field};
+use kira_ui::forms::search_field;
 use kira_ui::overlay::{DelayedTooltip as _, point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use serde_json::json;
@@ -177,25 +178,27 @@ impl DataView {
 
     fn column_row(&self, name: &str, shown: bool, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let (toggle, reveal, moved) = (view.clone(), view.clone(), view.clone());
+        let (reveal, moved) = (view.clone(), view.clone());
         let stepped = (view, name.to_owned());
         let owned = name.to_owned();
         let key = self.is_key(name);
-        let checkbox = form_checkbox("columns-menu-item", owned.clone())
-            .checked(shown)
-            .disabled(key)
-            .on_change(move |checked, _, cx| {
-                toggle.update(cx, |view, cx| {
-                    if let Some(draft) = &mut view.columns {
-                        if checked {
-                            draft.shown.insert(owned.clone());
-                        } else {
-                            draft.shown.remove(&owned);
-                        }
-                        cx.notify();
+        let checkbox = view_checkbox(
+            "columns-menu-item",
+            owned.clone(),
+            shown,
+            cx,
+            move |view: &mut Self, checked, _, cx| {
+                if let Some(draft) = &mut view.columns {
+                    if checked {
+                        draft.shown.insert(owned.clone());
+                    } else {
+                        draft.shown.remove(&owned);
                     }
-                });
-            });
+                    cx.notify();
+                }
+            },
+        )
+        .disabled(key);
         // A disabled box takes no hover of its own, so its wrapper carries the tip.
         let checkbox = div()
             .id(SharedString::from(format!("column-check-{name}")))

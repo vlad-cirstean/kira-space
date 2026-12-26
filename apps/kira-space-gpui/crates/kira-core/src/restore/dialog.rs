@@ -17,7 +17,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, action_button, badge, clipped_tip, error_alert, glyph_line_sm,
     muted_sm, muted_sm_of, sized, spinner_line,
 };
-use kira_ui::forms::{form_checkbox, section_heading};
+use kira_ui::forms::section_heading;
 use kira_ui::layout::{column, data_line, row};
 use kira_ui::scale;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -30,6 +30,7 @@ use kira_ui::{
 use super::{Row, RowState};
 use crate::dialogs::confirm::Tone;
 use crate::text::t;
+use crate::view::choice::view_checkbox;
 use crate::view::dialog_host::{framed, submit_footer_without_chip, submits};
 
 /// What the person picked in the dialog.
@@ -245,18 +246,21 @@ fn draw_row<V: RestoreDialog>(
     let ready = row.state == RowState::Ready;
     let lead = if ready {
         let id = row.id.clone();
-        let toggle = cx.listener(move |this: &mut V, on: &bool, _, cx| {
-            if *on {
-                this.picks_mut().excluded.remove(&id);
-            } else {
-                this.picks_mut().excluded.insert(id.clone());
-            }
-            cx.notify();
-        });
-        form_checkbox("restore-row-toggle", row.label.clone())
-            .checked(view.picks().checked(&row.id))
-            .on_change(move |on, w, cx| toggle(&on, w, cx))
-            .into_any_element()
+        view_checkbox(
+            "restore-row-toggle",
+            row.label.clone(),
+            view.picks().checked(&row.id),
+            cx,
+            move |this: &mut V, on, _, cx| {
+                if on {
+                    this.picks_mut().excluded.remove(&id);
+                } else {
+                    this.picks_mut().excluded.insert(id.clone());
+                }
+                cx.notify();
+            },
+        )
+        .into_any_element()
     } else {
         spinner_line(row.label.clone()).into_any_element()
     };
@@ -311,21 +315,24 @@ fn draw_row<V: RestoreDialog>(
         })
         .when_some(row.choice.clone().filter(|_| ready), |d, choice| {
             let id = row.id.clone();
-            let set = cx.listener(move |this: &mut V, on: &bool, _, cx| {
-                this.picks_mut().choices.insert(id.clone(), *on);
-                cx.notify();
-            });
             let checked = view.picks().checked(&row.id);
             d.child(
                 div()
                     .pl(px(RESTORE_UNDER_LABEL))
                     .pt(px(lengths::S_3))
                     .child(
-                        form_checkbox("restore-option-toggle", choice.label)
-                            .secondary()
-                            .checked(checked && view.picks().choice_on(row))
-                            .disabled(!checked || choice.required)
-                            .on_change(move |on, w, cx| set(&on, w, cx)),
+                        view_checkbox(
+                            "restore-option-toggle",
+                            choice.label,
+                            checked && view.picks().choice_on(row),
+                            cx,
+                            move |this: &mut V, on, _, cx| {
+                                this.picks_mut().choices.insert(id.clone(), on);
+                                cx.notify();
+                            },
+                        )
+                        .secondary()
+                        .disabled(!checked || choice.required),
                     ),
             )
         });

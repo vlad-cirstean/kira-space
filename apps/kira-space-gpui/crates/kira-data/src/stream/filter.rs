@@ -1,5 +1,6 @@
 //! The Kafka browse filter: where to start, which partitions, and the filters used this session.
 
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_query::client::CallError;
 use kira_ui::Fit;
@@ -17,7 +18,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
 use kira_ui::controls::{ButtonVariant, action_button, tool_button};
-use kira_ui::forms::{field_error, form_checkbox, form_input};
+use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use kira_wire::Json;
@@ -387,12 +388,10 @@ impl StreamView {
                     let args = [("id", Arg::from(number.as_str()))];
                     let label = say_with(studio::STREAM_PARTITION_LABEL, &args, cx);
                     let testid = format!("stream-filter-partition-option-{id}");
-                    let toggle = view.clone();
-                    let option = form_checkbox(testid, label)
-                        .checked(self.filter_row.applied.partitions.contains(&id))
-                        .on_change(move |_, _, cx| {
-                            toggle.update(cx, |view, cx| view.toggle_partition(id, cx));
-                        });
+                    let on = self.filter_row.applied.partitions.contains(&id);
+                    let option = view_checkbox(testid, label, on, cx, move |view, _, _, cx| {
+                        view.toggle_partition(id, cx);
+                    });
                     popover = popover.child(option);
                 }
             }

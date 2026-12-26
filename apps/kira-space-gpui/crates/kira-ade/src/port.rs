@@ -19,6 +19,7 @@ use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::{
     DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
@@ -33,7 +34,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
     empty_state,
 };
-use kira_ui::forms::{Pick, form_checkbox, pick_select};
+use kira_ui::forms::{Pick, pick_select};
 use kira_ui::log::op_log_code_block;
 use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scroll::ThumbsOf as _;
@@ -547,22 +548,23 @@ impl PortDialog {
         let id = item.id.clone();
         let selectable = item.state == "new" || item.state == "conflict";
         let picked = self.picked.contains(&id);
-        let this = cx.entity();
         let pick = id.clone();
-        let check = form_checkbox(format!("ade-port-check-{id}"), id.clone())
-            .bare()
-            .checked(picked)
-            .disabled(!selectable)
-            .on_change(move |on, _, cx| {
-                this.update(cx, |this, cx| {
-                    if on {
-                        this.picked.insert(pick.clone());
-                    } else {
-                        this.picked.remove(&pick);
-                    }
-                    cx.notify();
-                });
-            });
+        let check = view_checkbox(
+            format!("ade-port-check-{id}"),
+            id.clone(),
+            picked,
+            cx,
+            move |this, on, _, cx| {
+                if on {
+                    this.picked.insert(pick.clone());
+                } else {
+                    this.picked.remove(&pick);
+                }
+                cx.notify();
+            },
+        )
+        .bare()
+        .disabled(!selectable);
         let mut head = row(Space::S4)
             .child(check)
             .child(data_line(id.clone()).flex_1().truncate());
@@ -745,23 +747,24 @@ impl PortDialog {
 
     fn file_row(&mut self, file: &agentport::ExportFile, cx: &mut Context<Self>) -> AnyElement {
         let role = file.role.clone();
-        let this = cx.entity();
         let pick = role.clone();
         let name = file_name(&file.path).to_owned();
-        let check = form_checkbox(format!("ade-port-file-check-{role}"), name.clone())
-            .bare()
-            .checked(self.roles.contains(&role))
-            .disabled(!file.changed)
-            .on_change(move |on, _, cx| {
-                this.update(cx, |this, cx| {
-                    if on {
-                        this.roles.insert(pick.clone());
-                    } else {
-                        this.roles.remove(&pick);
-                    }
-                    cx.notify();
-                });
-            });
+        let check = view_checkbox(
+            format!("ade-port-file-check-{role}"),
+            name.clone(),
+            self.roles.contains(&role),
+            cx,
+            move |this, on, _, cx| {
+                if on {
+                    this.roles.insert(pick.clone());
+                } else {
+                    this.roles.remove(&pick);
+                }
+                cx.notify();
+            },
+        )
+        .bare()
+        .disabled(!file.changed);
         let (variant, status) = if !file.changed {
             (BadgeVariant::Default, space::ADE_PORT_FILE_UNCHANGED_STATUS)
         } else if file.exists {
@@ -807,19 +810,17 @@ impl PortDialog {
     }
 
     fn server_list(&self, preview: &ExportPreview, cx: &mut Context<Self>) -> AnyElement {
-        let this = cx.entity();
-        let check = form_checkbox(
+        let check = view_checkbox(
             "ade-port-servers-check",
             t(cx, space::ADE_PORT_SERVERS_TITLE, &[]),
-        )
-        .checked(self.servers)
-        .disabled(preview.cli_missing)
-        .on_change(move |on, _, cx| {
-            this.update(cx, |this, cx| {
+            self.servers,
+            cx,
+            |this, on, _, cx| {
                 this.servers = on;
                 cx.notify();
-            });
-        });
+            },
+        )
+        .disabled(preview.cli_missing);
         let mut section = column(Space::S2).min_w_0().child(check);
         for server in &preview.servers {
             let (variant, action) = if server.action == "replace" {

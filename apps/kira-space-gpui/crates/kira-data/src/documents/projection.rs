@@ -1,5 +1,6 @@
 //! The fields popover: the top-level fields the read returns, applied when it closes.
 
+use kira_core::view::choice::view_checkbox;
 use kira_ui::Space;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
@@ -9,7 +10,6 @@ use gpui::{AnyElement, Context, Pixels, Point, Window, div};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::{Connections, document};
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::form_checkbox;
 use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use serde_json::json;
@@ -128,22 +128,24 @@ impl DocumentView {
             popover = popover.child(text(empty));
         }
         for name in &draft.names {
-            let (view, owned) = (view.clone(), name.clone());
-            let checkbox = form_checkbox("document-projection-menu-item", name.clone())
-                .checked(draft.selected.contains(name))
-                .on_change(move |checked, _, cx| {
-                    view.update(cx, |view, cx| {
-                        if let Some(draft) = &mut view.fields {
-                            if checked {
-                                draft.selected.insert(owned.clone());
-                            } else {
-                                draft.selected.remove(&owned);
-                            }
-                            draft.all_chosen = false;
-                            cx.notify();
+            let owned = name.clone();
+            let checkbox = view_checkbox(
+                "document-projection-menu-item",
+                name.clone(),
+                draft.selected.contains(name),
+                cx,
+                move |view: &mut Self, checked, _, cx| {
+                    if let Some(draft) = &mut view.fields {
+                        if checked {
+                            draft.selected.insert(owned.clone());
+                        } else {
+                            draft.selected.remove(&owned);
                         }
-                    });
-                });
+                        draft.all_chosen = false;
+                        cx.notify();
+                    }
+                },
+            );
             popover = popover.child(checkbox);
         }
         let connections = Connections::shared(cx);

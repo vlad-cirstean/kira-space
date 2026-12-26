@@ -19,7 +19,7 @@ use gpui_component::input::{
 
 use crate::controls::{ButtonSize, ButtonVariant, DATA_FONT, action_button};
 use crate::forms::input::field_box;
-use crate::forms::{InputSize, SuggestField, SuggestSource, form_checkbox, form_textarea};
+use crate::forms::{InputSize, SuggestField, SuggestSource, form_textarea, view_checkbox};
 use crate::mark::mark;
 use crate::tokens::lengths;
 
@@ -528,14 +528,15 @@ impl FieldTable {
         let trailing = at + 1 == self.rows.len();
         let table = cx.entity().downgrade();
         let check = self.spec.show_enabled.then(|| {
-            let table = table.clone();
-            form_checkbox(format!("{prefix}-enabled"), self.spec.enabled_name.clone())
-                .bare()
-                .checked(self.rows[at].enabled)
-                .disabled(trailing)
-                .on_change(move |on, _, cx| {
-                    table.update(cx, |this, cx| this.toggle(at, on, cx)).ok();
-                })
+            view_checkbox(
+                format!("{prefix}-enabled"),
+                self.spec.enabled_name.clone(),
+                self.rows[at].enabled,
+                cx,
+                move |this: &mut Self, on, _, cx| this.toggle(at, on, cx),
+            )
+            .bare()
+            .disabled(trailing)
         });
         let custom = self
             .spec

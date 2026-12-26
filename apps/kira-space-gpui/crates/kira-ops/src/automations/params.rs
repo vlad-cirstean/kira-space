@@ -12,10 +12,11 @@ use gpui_component::IndexPath;
 use gpui_component::input::InputState;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::forms::{
-    BoxHost, Boxes, Listed, Pick, SelectSize, ToggleItem, field, form_checkbox, form_input,
-    form_select, secret_input, single_pick, sync_placeholder,
+    BoxHost, Boxes, Listed, Pick, SelectSize, ToggleItem, field, form_input, form_select,
+    secret_input, single_pick, sync_placeholder,
 };
 use kira_ui::mark::mark;
 use kira_wire::scripts::Param;
@@ -266,30 +267,30 @@ impl ParamsForm {
                 let mut column = column(Space::S1);
                 for option in &p.options {
                     let on = current.contains(option);
-                    let pick = cx.weak_entity();
                     let (key, value, options) = (name.clone(), option.clone(), p.options.clone());
                     column = column.child(
-                        form_checkbox(format!("run-param-option-{name}-{option}"), option.clone())
-                            .checked(on)
-                            .disabled(self.disabled)
-                            .on_change(move |checked, _, cx| {
-                                pick.update(cx, |this, cx| {
-                                    let now = this.values.get(&key).cloned().unwrap_or_default();
-                                    let next = options
-                                        .iter()
-                                        .filter(|o| {
-                                            if **o == value {
-                                                checked
-                                            } else {
-                                                now.contains(o)
-                                            }
-                                        })
-                                        .cloned()
-                                        .collect();
-                                    this.set_value(&key, next, cx);
-                                })
-                                .ok();
-                            }),
+                        view_checkbox(
+                            format!("run-param-option-{name}-{option}"),
+                            option.clone(),
+                            on,
+                            cx,
+                            move |this: &mut Self, checked, _, cx| {
+                                let now = this.values.get(&key).cloned().unwrap_or_default();
+                                let next = options
+                                    .iter()
+                                    .filter(|o| {
+                                        if **o == value {
+                                            checked
+                                        } else {
+                                            now.contains(o)
+                                        }
+                                    })
+                                    .cloned()
+                                    .collect();
+                                this.set_value(&key, next, cx);
+                            },
+                        )
+                        .disabled(self.disabled),
                     );
                 }
                 mark(input_id, column).into_any_element()

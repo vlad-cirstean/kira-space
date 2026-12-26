@@ -3,6 +3,7 @@
 
 use crate::field_error;
 use kira_core::text::short_sha;
+use kira_core::view::choice::view_checkbox;
 use kira_ui::Ground;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
@@ -38,7 +39,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
 };
-use kira_ui::forms::{ToggleSize, form_checkbox, single_pick};
+use kira_ui::forms::{ToggleSize, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
@@ -270,16 +271,15 @@ impl ReviewWindow {
             );
         }
         if row.kind != "unmatched" {
-            let (weak, held) = (cx.weak_entity(), row.clone());
+            let held = row.clone();
             let label = t(cx, space::CONFIG_SYNC_ROW_DEACTIVATE_LABEL, &[]);
-            controls = controls.child(spacer()).child(
-                form_checkbox(format!("config-sync-deactivate-{id}"), label)
-                    .checked(row.deactivated)
-                    .on_change(move |off, _, cx| {
-                        weak.update(cx, |this, cx| this.deactivate(&held, off, cx))
-                            .ok();
-                    }),
-            );
+            controls = controls.child(spacer()).child(view_checkbox(
+                format!("config-sync-deactivate-{id}"),
+                label,
+                row.deactivated,
+                cx,
+                move |this: &mut Self, off, _, cx| this.deactivate(&held, off, cx),
+            ));
         }
         let fill = selected.then(|| colours::BG_INPUT.hsla());
         let body = ruled(Side::Bottom, Space::S1, fill)
