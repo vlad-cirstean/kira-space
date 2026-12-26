@@ -38,7 +38,7 @@ Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
   `field_label`. Fixed (`451a3291bf`, `17b5601a7c`): `connection-privacy-*` match.
 - `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
 - `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
-  disabled toolbar buttons report opacity 1. Tooltip fixed (`4e15fcd422`):
+  disabled toolbar buttons report opacity 1. Tooltip fixed (`00051baf62`):
   it opens above where there is room. Border fixed (`b1380d5344`).
   Open: the reported opacity is a test mark; the buttons draw dimmed.
 - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its
@@ -91,7 +91,7 @@ blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 
 ### kira-shell (L6)
 
 - Git graph tab: web is pinned and icon only; GPUI prints the title, and on file tabs keeps wider
-  chrome. Tab underline, status bar height and head bottom borders differ. Fixed (`795358ab67`), with no connection
+  chrome. Tab underline, status bar height and head bottom borders differ. Fixed (`16de65d2b6`), with no connection
   colour on a pinned tab.
 
 ### kira-editor (L1)
@@ -185,7 +185,7 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 ## M2 shell and app
 
 - `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.
-- `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Fixed (`795358ab67` for the pinned tint).
+- `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Fixed (`16de65d2b6` for the pinned tint).
 - `kira-shell`: share 75.5 % (93.0 % without layout-only), from 63.8 %. Target 75 % met. Done.
 - `kira-ui` additive edits of the share move: `layout.rs` `ruled`, `title_band`, `data_line`; `inked_medium`, `inked_semibold`; table `compact`, `ruled`, `row_height`, `gutter`, `column_heads`; toolbar `Footer`, `WindowFooter`; banded section heading; icon `ink`; `checkbox-label` mark. Done.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Done.
@@ -483,7 +483,7 @@ Low:
 
 - `eye:terminal-window`: cell width about 7.0px, web 7.23px. `kira-terminal/src/view.rs`.
   Open, owner decision: cells are floored to whole device pixels so block glyphs join without seams.
-- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded. Fixed (`7fa470c1b4`): a terminal
+- GPUI draws a solid block cursor; the web picture has none. The capture may hide it, so not concluded. Fixed (`849e59057c`): a terminal
   without the keyboard draws the outline, as xterm did. Open: no blink while focused (a timer repaint at rest;
   owner decision).
 
@@ -611,9 +611,9 @@ Low:
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`. Fixed (`77d6abe77e`):
   both 18 apart now.
 - "Read masked data" label sits about 3 low. Open: 3 px, no look state draws it.
-- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`d26e4e3d37`).
+- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`78254c242f`).
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
-  indented. Fixed (`97ee067c22`).
+  indented. Fixed (`8bc032c486`).
 
 No difference found: new connection dialog, privacy tab and review, approvals dialogs, exec review,
 operations list and detail, Advanced settings. Start view centring is the recorded `workbench-shell`
