@@ -561,7 +561,7 @@ impl Render for FileDialog {
             .top(self.top);
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         if is_smart(&self.form.model) {
-            surface = surface.body(smart_badge());
+            surface = surface.body(smart_badge(cx));
         }
         if self.view(cx).is_some_and(|v| v.editable) {
             surface = surface.tab_strip(self.tab_bar(cx));

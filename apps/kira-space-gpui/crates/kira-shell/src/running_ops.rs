@@ -253,8 +253,8 @@ impl Render for RunningOps {
             .content(div().child(text(SharedString::from(shown))))
             .name(aria)
             .tooltip(card)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |drawn, _, cx| {
+                let at = drawn.bottom_left();
                 view.update(cx, |this, cx| {
                     let at = this.open.is_none().then_some(at);
                     this.show(at, cx);

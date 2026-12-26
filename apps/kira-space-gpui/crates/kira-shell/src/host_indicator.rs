@@ -103,8 +103,8 @@ impl Render for HostIndicator {
             .size(ButtonSize::Title)
             .data("host-state", worst)
             .tooltip(tooltip_card(label))
-            .on_press(move |window: &mut Window, cx: &mut App| {
-                let at = window.mouse_position();
+            .on_press_at(move |drawn, _: &mut Window, cx: &mut App| {
+                let at = drawn.bottom_left();
                 entity.update(cx, |this, cx| {
                     let next = this.open.is_none().then_some(at);
                     this.show(next, cx);

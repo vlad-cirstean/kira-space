@@ -23,8 +23,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, CallError, Keep};
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, muted};
 use kira_ui::mark::mark;
 use kira_wire::bridge as b;
@@ -39,19 +39,18 @@ use super::host::{Slot, close, lost};
 fn offer_query<V: 'static>(
     cx: &mut Context<V>,
 ) -> (Option<Query<RestoreState>>, Vec<Subscription>) {
-    let query = Key::new(b::SCRIPT_RUNS_SERVICE_RESTORE_STATE, &[])
-        .ok()
-        .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+    let query = Query::open(
+        b::SCRIPT_RUNS_SERVICE_RESTORE_STATE,
+        &[],
+        Keep::WhileOpen,
+        cx,
+    );
     let watch = query.iter().map(|q| q.observe(cx)).collect();
     (query, watch)
 }
 
 fn items(query: &Option<Query<RestoreState>>, cx: &App) -> Vec<RestoreItem> {
-    query
-        .as_ref()
-        .and_then(|q| q.state(cx).data)
-        .map(|s| s.items.clone())
-        .unwrap_or_default()
+    query.data(cx).map(|s| s.items.clone()).unwrap_or_default()
 }
 
 /// Started runs leave the offer and the run list gains them.

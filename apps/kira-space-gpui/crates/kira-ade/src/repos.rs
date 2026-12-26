@@ -4,9 +4,9 @@
 use kira_core::folder::choose_folder;
 use kira_core::text::base_name;
 use kira_ui::controls::colour_dot;
-use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::controls::{clipped_tip, data_of};
 use kira_ui::scale::{Dot, HAIRLINE, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -40,7 +40,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, badge};
 use kira_ui::forms::form_switch;
 use kira_ui::list::{ListHandle, ListRow, list_row, virtual_list};
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip::tooltip, tooltip_card};
 use kira_ui::panel::panel;
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
@@ -562,8 +562,8 @@ impl ReposPage {
             .child(mark(testid, value))
     }
 
-    fn data_value(value: String) -> impl IntoElement {
-        data_text(value).min_w_0().font_data()
+    fn data_value(id: &str, value: String) -> impl IntoElement {
+        data_of(clipped_tip(format!("{id}-value"), value))
     }
 
     fn identity(&self, repo: &Repo, color: &str, cx: &mut Context<Self>) -> impl IntoElement {
@@ -614,12 +614,12 @@ impl ReposPage {
                         .child(Self::kv(
                             "repo-full",
                             t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
-                            Self::data_value(repo.name.clone()),
+                            Self::data_value("repo-full", repo.name.clone()),
                         ))
                         .child(Self::kv(
                             "repo-path",
                             t(cx, common::PATH_LABEL, &[]),
-                            Self::data_value(repo.path.clone()),
+                            Self::data_value("repo-path", repo.path.clone()),
                         ))
                         .child(Self::kv(
                             "repo-source",
@@ -836,7 +836,8 @@ impl ReposPage {
                 };
                 let watch = {
                     let (page, path) = (cx.weak_entity(), folder.path.clone());
-                    form_switch(
+                    let tip = t(cx, space::ADE_REPOS_FOLDER_WATCH_TOOLTIP, &[]);
+                    let switch = form_switch(
                         "ade-repos-folder-watch",
                         t(cx, space::ADE_REPOS_FOLDER_WATCH_LABEL, &[]),
                     )
@@ -861,7 +862,12 @@ impl ReposPage {
                             );
                         })
                         .ok();
-                    })
+                    });
+                    div()
+                        .id(SharedString::from(format!("watch-tip-{}", folder.path)))
+                        .flex_none()
+                        .delayed_tooltip(tooltip(tip, None))
+                        .child(switch)
                 };
                 let hide = {
                     let (page, path, hidden) =
@@ -929,10 +935,13 @@ impl ReposPage {
                 };
                 let row = row(Space::S2)
                     .child(
-                        div().flex_1().min_w_0().truncate().child(
+                        div().flex_1().min_w_0().child(
                             mark(
                                 "ade-repos-folder-path",
-                                div().child(text(SharedString::from(folder.path.clone()))),
+                                div().child(clipped_tip(
+                                    format!("ade-repos-folder-{}", folder.path),
+                                    folder.path.clone(),
+                                )),
                             )
                             .font_data(),
                         ),

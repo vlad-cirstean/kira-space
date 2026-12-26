@@ -15,6 +15,7 @@ use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::mark;
+use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width};
@@ -199,6 +200,15 @@ pub(crate) fn pager<V: Paged>(
     let page = view.position().0;
     let state = view.paged();
     let last = state.last(view.position().1);
+    // Without a count there is no last page: the button says so.
+    let last_tip = say(
+        match (&last, prefix.is_empty()) {
+            (Some(_), _) => studio::PAGER_LAST_PAGE_LABEL,
+            (None, true) => studio::GRID_PAGER_COUNT_FIRST_TOOLTIP,
+            (None, false) => studio::DOCUMENTS_PAGER_COUNT_FIRST_TOOLTIP,
+        },
+        cx,
+    );
     let input = view.jump_input();
     let value = input.read(cx).value();
     let bar = row(Space::S0)
@@ -252,6 +262,7 @@ pub(crate) fn pager<V: Paged>(
                 "chevron-right",
                 say(studio::PAGER_LAST_PAGE_LABEL, cx),
             )
+            .tooltip(tooltip_card(last_tip))
             .disabled(last.is_none())
             .on_press(press(|view| view.paged().last(view.position().1))),
         );

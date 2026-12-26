@@ -148,8 +148,8 @@ impl Render for StatusView {
             .data("value", id)
             .tooltip(tooltip_card(label).hint(hint))
             .content(content)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |drawn, window, cx| {
+                let at = drawn.bottom_left();
                 let items = view.update(cx, |this, cx| this.menu(cx));
                 open_named_menu(window, at, "api-environment-menu", items, cx);
             })

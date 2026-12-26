@@ -5,8 +5,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window,
+    AnyElement, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
+    Point, Render, SharedString, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -89,7 +89,7 @@ impl Actions {
         });
     }
 
-    fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(state) = self.requests.read(cx).state().cloned() else {
             return;
         };
@@ -120,7 +120,7 @@ impl Actions {
                 })
             })
             .collect();
-        open_menu(window, window.mouse_position(), items, cx);
+        open_menu(window, at, items, cx);
     }
 
     /// "Review posted" and the like, with a way to the request's page.
@@ -195,7 +195,9 @@ impl Actions {
         let Some(state) = state.filter(|state| state.kind == "ok") else {
             return Vec::new();
         };
-        let menu = cx.listener(|this, (): &(), window, cx| this.open_menu(window, cx));
+        let menu = cx.listener(|this, bounds: &Bounds<Pixels>, window, cx| {
+            this.open_menu(bounds.bottom_left(), window, cx);
+        });
         let conversation = cx.listener(|this, (): &(), window, cx| {
             this.open_dialog(Mode::Conversation, window, cx);
         });
@@ -208,7 +210,7 @@ impl Actions {
         row.push(
             trigger
                 .content(icon("chevron-down"))
-                .on_press(move |window, cx| menu(&(), window, cx))
+                .on_press_at(move |bounds, window, cx| menu(&bounds, window, cx))
                 .into_any_element(),
         );
         row.push(

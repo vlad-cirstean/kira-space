@@ -348,9 +348,15 @@ impl DataView {
                             status_dot(Tone::Info, false, None).data("slot", "status-dot")
                         }),
                     ))
-                    .on_press(press(cx, |view, window, cx| {
-                        view.open_columns(window.mouse_position(), window, cx);
-                    })),
+                    .bounds_into(self.columns_button.clone())
+                    .on_press_at({
+                        let view = cx.entity();
+                        move |drawn, window, cx| {
+                            view.update(cx, |view, cx| {
+                                view.open_columns(drawn.bottom_left(), window, cx);
+                            });
+                        }
+                    }),
             );
         let writable = self.writable(cx);
         let marked = self.selected_rows(cx);

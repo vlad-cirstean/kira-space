@@ -16,7 +16,6 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::column;
 use kira_ui::controls::badge;
-use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
@@ -24,13 +23,13 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, CopyButton, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, copy_button, key_value_list, named_colour_chip, tint,
 };
+use kira_ui::controls::{clipped_tip, failure_words_of};
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
 use kira_ui::list::{RowLook, list_row, measured_list};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
-use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
 use kira_ui::row;
 use kira_ui::scale;
@@ -179,12 +178,14 @@ impl OpsPanel {
             None if record.status == "error" => {
                 let error = record.error.as_deref().unwrap_or_default();
                 let first = error.split('\n').next().unwrap_or_default().to_owned();
-                failure_words(one_line(&first))
-                    .truncate()
-                    .into_any_element()
+                let words = clipped_tip(format!("op-command-words:{}", record.id), first);
+                failure_words_of(words).min_w_0().into_any_element()
             }
-            None => clipped(one_line(&format::display_value(record.command.as_deref())))
-                .into_any_element(),
+            None => clipped_tip(
+                format!("op-command-words:{}", record.id),
+                format::display_value(record.command.as_deref()),
+            )
+            .into_any_element(),
         };
         mark("op-command-cell", line.font_family(DATA_FONT).child(body))
             .font_data()
@@ -477,7 +478,10 @@ impl OpsPanel {
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
                 .font_family(DATA_FONT)
-                .child(clipped(step.argv.clone()).flex_1().min_w_0())
+                .child(div().flex_1().min_w_0().child(clipped_tip(
+                    format!("op-step-words:{index}"),
+                    step.argv.clone(),
+                )))
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)

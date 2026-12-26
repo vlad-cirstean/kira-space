@@ -146,7 +146,7 @@ pub(crate) fn kind_button(
         .variant(variant)
         .size(size)
         .disabled(disabled)
-        .on_press(move |window, cx| {
+        .on_press_at(move |drawn, window, cx| {
             let items = MaskKind::LISTED
                 .map(|kind| {
                     let (this, pick) = (this.clone(), pick.clone());
@@ -165,7 +165,7 @@ pub(crate) fn kind_button(
                     }
                 })
                 .to_vec();
-            open_menu(window, window.mouse_position(), items, cx);
+            open_menu(window, drawn.bottom_left(), items, cx);
         })
         .into_any_element()
 }

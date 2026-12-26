@@ -9,8 +9,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations, common};
 use kira_query::client::Keep;
 use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::BadgeVariant;
 use kira_wire::bridge::SCRIPT_RUNS_SERVICE_LIST;
 use kira_wire::channels::SCRIPT_RUNS_CHANGED;
@@ -48,14 +47,8 @@ impl RunList {
             limit: LIMIT,
             task_id: String::new(),
         };
-        let listed = Key::new(SCRIPT_RUNS_SERVICE_LIST, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let mut subscriptions: Vec<Subscription> = listed
-            .as_ref()
-            .map(|listed| listed.observe(cx))
-            .into_iter()
-            .collect();
+        let (listed, watch) = Query::watched(SCRIPT_RUNS_SERVICE_LIST, &(args,), Keep::Idle, cx);
+        let mut subscriptions: Vec<Subscription> = watch.into_iter().collect();
         let weak = cx.entity().downgrade();
         subscriptions.push(hub::subscribe(SCRIPT_RUNS_CHANGED, cx, move |push, cx| {
             if let Ok(run) = push.payload {
@@ -75,11 +68,7 @@ impl RunList {
 
     /// The runs, the ones only the channel told of first.
     pub fn runs<'a>(&'a self, cx: &'a App) -> impl Iterator<Item = &'a Run> {
-        let listed = self
-            .listed
-            .as_ref()
-            .and_then(|listed| listed.state(cx).data)
-            .map_or(&[][..], Vec::as_slice);
+        let listed = self.listed.data(cx).map_or(&[][..], Vec::as_slice);
         let fresh = self
             .pushed
             .values()

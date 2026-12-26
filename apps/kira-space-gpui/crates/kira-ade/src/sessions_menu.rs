@@ -2,6 +2,7 @@
 
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
+use kira_ui::controls::{clipped_tip, inked_of};
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -549,8 +550,8 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::IconSm)
         .data("session-id", id.clone())
-        .on_press(move |window, cx| {
-            let at = window.mouse_position();
+        .on_press_at(move |bounds, window, cx| {
+            let at = bounds.bottom_left();
             session_menu(&more_view, &id, at, window, cx);
         });
     let kept = div()
@@ -569,7 +570,14 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .children((!row.waiting.is_empty()).then(|| {
             mark(
                 "ade-session-status",
-                inked(colours::FG, row.waiting.clone()).min_w_0().truncate(),
+                inked_of(
+                    colours::FG,
+                    clipped_tip(
+                        format!("ade-session-waiting-{}", session.id),
+                        row.waiting.clone(),
+                    ),
+                )
+                .min_w_0(),
             )
         }))
         .children((!row.tool.is_empty()).then(|| {

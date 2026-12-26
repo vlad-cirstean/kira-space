@@ -166,7 +166,7 @@ impl Render for CliToolsPane {
                     .label(t(cx, space::SETTINGS_CLI_TOOLS_REFRESH_LABEL, &[]))
                     .variant(ButtonVariant::Dialog)
                     .size(ButtonSize::KiraLg)
-                    .disabled(self.probe.pending())
+                    .pending(self.probe.pending())
                     .on_press(move |_, cx| {
                         weak.update(cx, |this, cx| this.load(true, cx)).ok();
                     }),

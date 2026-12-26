@@ -6,6 +6,7 @@ use std::sync::Arc;
 use gpui::{App, Context, Subscription};
 use kira_backend::CallError;
 use kira_wire::{Json, Method};
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::client::{Client, Keep};
@@ -83,18 +84,53 @@ where
         cx.observe(self.inner.state(), move |view, _, cx| run(view, cx))
     }
 
-    /// A read kept while idle, redrawing `V` when it moves.
-    pub fn watched<A: 'static, V: 'static>(
-        key: &Key<A, R>,
+    /// The read of `method` with `args`. None when the arguments do not encode, which is logged.
+    pub fn open<A: Serialize + 'static>(
+        method: Method<A, R>,
+        args: &A,
+        keep: Keep,
+        cx: &mut App,
+    ) -> Option<Self> {
+        match Key::new(method, args) {
+            Ok(key) => Some(Self::new(&key, keep, cx)),
+            Err(error) => {
+                eprintln!(
+                    "warn [query] {} arguments do not encode: {error}",
+                    method.name()
+                );
+                None
+            }
+        }
+    }
+
+    /// [`Query::open`], redrawing `V` while the subscription lives.
+    pub fn watched<A: Serialize + 'static, V: 'static>(
+        method: Method<A, R>,
+        args: &A,
+        keep: Keep,
         cx: &mut Context<V>,
-    ) -> (Self, Subscription) {
-        let query = Self::new(key, Keep::Idle, cx);
-        let observed = query.observe(cx);
+    ) -> (Option<Self>, Option<Subscription>) {
+        let query = Self::open(method, args, keep, cx);
+        let observed = query.as_ref().map(|query| query.observe(cx));
         (query, observed)
     }
 
     /// Renders `V` again on every change.
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
         cx.observe(self.inner.state(), |_, _, cx| cx.notify())
+    }
+}
+
+/// The answer of a read that may not have opened.
+pub trait Answer<R> {
+    fn data<'a>(&'a self, cx: &'a App) -> Option<&'a R>;
+}
+
+impl<R> Answer<R> for Option<Query<R>>
+where
+    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    fn data<'a>(&'a self, cx: &'a App) -> Option<&'a R> {
+        self.as_ref()?.state(cx).data
     }
 }

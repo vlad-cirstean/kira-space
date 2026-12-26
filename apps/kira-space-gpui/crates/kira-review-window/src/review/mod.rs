@@ -42,7 +42,7 @@ use kira_git_state::review_request::{self, ReviewRequest};
 use kira_query::client;
 use kira_query::hub;
 use kira_query::key::Prefix;
-use kira_query::query::Query;
+use kira_query::query::{Answer as _, Query};
 
 use kira_wire::adewire::{Board, ReposResult, ReviewWindowTarget};
 use kira_wire::bridge::ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET;
@@ -181,7 +181,7 @@ impl ReviewWindow {
     }
 
     fn read_target(&self, cx: &App) -> Option<ReviewWindowTarget> {
-        self.target.as_ref()?.state(cx).data.cloned().flatten()
+        self.target.data(cx).cloned().flatten()
     }
 
     /// Builds the panes of a new target; a changed one replaces every pane.
@@ -409,15 +409,14 @@ impl ReviewWindow {
     }
 
     fn face(&self, target: &ReviewWindowTarget, cx: &App) -> Option<(String, &'static str)> {
-        let board = self.board.as_ref()?.state(cx).data?;
+        let board = self.board.data(cx)?;
         kira_core::view::hue::task_face(board, &target.task_id, &header::untitled(cx))
     }
 
     fn repo_label(&self, code_repo_id: &str, cx: &App) -> String {
         let configured = self
             .repos
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .and_then(|repos| repo_label(&repos.repos, code_repo_id));
         configured
             .or_else(|| {

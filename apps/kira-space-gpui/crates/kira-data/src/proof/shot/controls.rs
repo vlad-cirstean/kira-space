@@ -1,12 +1,12 @@
 //! The title bar's screenshot button, its menu and the strip that reports a run.
 
-use gpui::{AnyElement, App, Entity, IntoElement, ParentElement as _, Window};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement as _, Pixels, Point, Window};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_named_menu_ending;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, SplitButton, action_button, alert, split_button,
+    AlertVariant, ButtonSize, ButtonVariant, SplitButton, action_button, alert, split_button_at,
 };
 use kira_ui::overlay::{NoteLine, tooltip_card};
 use kira_ui::tokens::colours;
@@ -31,7 +31,7 @@ fn entry(testid: &'static str, label: impl Into<gpui::SharedString>, icon: &'sta
     entry
 }
 
-fn menu(run: &Entity<ShotRun>, read: &Read, window: &mut Window, cx: &mut App) {
+fn menu(run: &Entity<ShotRun>, read: &Read, at: Point<Pixels>, window: &mut Window, cx: &mut App) {
     run.update(cx, ShotRun::read_location);
     let state = run.read(cx);
     let multi = state.multi_image == Some(true);
@@ -102,7 +102,6 @@ fn menu(run: &Entity<ShotRun>, read: &Read, window: &mut Window, cx: &mut App) {
             move |cx| reset.update(cx, ShotRun::reset_location),
         ));
     }
-    let at = window.mouse_position();
     open_named_menu_ending(window, at, "proof-shot-menu", items, cx);
 }
 
@@ -155,11 +154,11 @@ impl ShotRun {
             .tooltip(tooltip_card(tip))
             .on_press(move |window, cx| start(&press_run, mode, &press_read, window, cx));
         let menu_run = run.clone();
-        split_button(
+        split_button_at(
             main,
             "proof-shot-more",
             say(studio::PROOF_SHOT_MORE_ARIA, cx),
-            move |window, cx| menu(&menu_run, &read, window, cx),
+            move |drawn, window, cx| menu(&menu_run, &read, drawn.bottom_left(), window, cx),
         )
     }
 
