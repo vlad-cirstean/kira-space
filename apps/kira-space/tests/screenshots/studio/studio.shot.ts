@@ -13,8 +13,12 @@ import {
   setupDocker,
 } from '../../ui/studio/support/dockerFixture';
 import { typeInto } from '../../ui/studio/support/editor';
-import { connectionSummary } from '../../ui/studio/support/engineFixture';
-import { gutterCell } from '../../ui/studio/support/grid';
+import {
+  connectionSummary,
+  orderItemsPage,
+  readPayload,
+} from '../../ui/studio/support/engineFixture';
+import { gridCell, gutterCell, sortIndicators } from '../../ui/studio/support/grid';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 import { emitWailsEvent } from '../../ui/support/mockRuntime';
@@ -24,6 +28,8 @@ import {
   CONNECTION_ID,
   col,
   DB_PATH,
+  ORDER_COLUMNS,
+  ORDER_ROWS,
   ORDERS_PATH,
   SCHEMA_PATH,
   SUMMARY,
@@ -53,11 +59,29 @@ async function connectAndExpand(page: Page): Promise<void> {
   await expandRow(page, SCHEMA_PATH);
 }
 
+// Every fixture order totals over 20, and the rows are written in `created_at` order.
+const WHERE = 'total > 20';
+const ORDER_BY = 'created_at ASC';
+const FILTERED_ORDERS: PortSnapshot = {
+  op: DATA_OP.read,
+  payload: {
+    ...readPayload(CONNECTION_ID, ORDERS_PATH, WHERE),
+    sort: { kind: 'text', text: ORDER_BY },
+  },
+  response: {
+    kind: 'read',
+    page: orderItemsPage(ORDER_COLUMNS, ORDER_ROWS, 100),
+    source: 'server',
+  },
+};
+
 test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const { window: page } = await relaunch({
     ...CAPTURE_LAUNCH,
+    // Off UTC, so the cell editor's local and UTC readings differ.
+    timezoneId: 'Europe/Berlin',
     control: CONTROL,
-    stream: ACME.port,
+    stream: [...ACME.port, FILTERED_ORDERS],
   });
   await connectAndExpand(page);
   await (await findRow(page, ORDERS_PATH)).dblclick();
@@ -67,7 +91,14 @@ test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const rows = page.locator('[data-testid="grid-row"]');
   await expect(rows.first()).toBeVisible({ timeout: 15_000 });
   await expect(grid).toContainText('Alice Morgan');
-  await rows.nth(2).click();
+  // Typed and applied, so the toolbar shows a query the rows agree with.
+  await page.fill('[data-testid="filter-orderby-input"]', ORDER_BY);
+  await page.fill('[data-testid="filter-where-input"]', WHERE);
+  await page.press('[data-testid="filter-where-input"]', 'Enter');
+  await expect(sortIndicators(page)).toHaveCount(1);
+  // A timestamp cell, so the cell editor shows its date readings and picker.
+  await gridCell(page, 2, 'created_at').click();
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
 
   await shoot(page, 'studio-data-grid', consoleErrors);
 
