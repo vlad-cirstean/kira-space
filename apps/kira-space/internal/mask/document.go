@@ -3,6 +3,7 @@ package mask
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -43,6 +44,48 @@ func (s Set) DocumentID(id string) (string, error) {
 		return "", errNotDocument
 	}
 	return strings.TrimSuffix(out[len(open):], "}"), nil
+}
+
+// PathUse reports how a dotted field path meets the rules: masked when a rule covers the field
+// itself, below when the path goes on into a masked field. A numeric segment can be an array index,
+// which rules do not count, so the path is checked both with and without them.
+func (s Set) PathUse(path string) (masked, below bool) {
+	segments := strings.Split(path, ".")
+	names := slices.DeleteFunc(slices.Clone(segments), isIndex)
+	for _, list := range [][]string{segments, names} {
+		var at []string
+		for i, segment := range list {
+			var matched bool
+			at, _, matched = s.matchKey(at, segment)
+			switch {
+			case !matched:
+			case i == len(list)-1:
+				masked = true
+			default:
+				below = true
+			}
+		}
+	}
+	return masked, below
+}
+
+// Holds reports whether a top-level field is masked or a dotted rule reaches into it.
+func (s Set) Holds(field string) bool {
+	if masked, _ := s.PathUse(field); masked {
+		return true
+	}
+	prefix := strings.ToLower(field) + "."
+	for name := range s.Rules {
+		if strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func isIndex(segment string) bool {
+	_, err := strconv.ParseUint(segment, 10, 64)
+	return err == nil
 }
 
 func (s Set) maskFields(doc bson.D, path []string) bson.D {

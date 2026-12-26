@@ -404,9 +404,8 @@ func renderTabularPage(pg page.TabularPage, maxRows int, mk *maskset) tabularRes
 	return res
 }
 
-// browseResult is browse_table's answer: the run_query tabular shape plus where the page sits.
-type browseResult struct {
-	tabularResult
+// browsePaging is where a browse page sits.
+type browsePaging struct {
 	Offset     int  `json:"offset"`
 	HasMore    bool `json:"hasMore"`
 	NextOffset *int `json:"nextOffset,omitempty"`
@@ -416,11 +415,49 @@ type browseResult struct {
 	PagingNote  string        `json:"pagingNote,omitempty"`
 }
 
+// browseResult is browse_table's answer: the run_query tabular shape plus where the page sits.
+type browseResult struct {
+	tabularResult
+	browsePaging
+}
+
+// browseDocumentsResult is browse_table's answer on MongoDB.
+type browseDocumentsResult struct {
+	documentResult
+	// WithheldDocuments counts documents dropped because they could not be masked.
+	WithheldDocuments int `json:"withheldDocuments,omitempty"`
+	browsePaging
+}
+
 // browseCountResult is browse_table's answer to count: true.
 type browseCountResult struct {
 	Count int64        `json:"count"`
 	Exact bool         `json:"exact"`
 	Plan  *planSummary `json:"plan,omitempty"`
+}
+
+func pagingOf(p browsePlan, rowCount int, hasMore bool) browsePaging {
+	res := browsePaging{Offset: p.offset, HasMore: hasMore, StableOrder: p.stable, PagingNote: p.pagingNote}
+	if p.sort != nil {
+		for _, term := range p.sort.Terms {
+			res.Order = append(res.Order, browseOrder{Column: term.Column, Direction: term.Direction})
+		}
+	}
+	if !hasMore {
+		return res
+	}
+	next := p.offset + rowCount
+	if next <= browseMaxOffset {
+		res.NextOffset = &next
+		return res
+	}
+	note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
+	if p.stable && len(res.Order) == 1 {
+		// A single key column makes gt or lt an exact keyset step.
+		note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)
+	}
+	res.PagingNote = strings.TrimSpace(res.PagingNote + " " + note)
+	return res
 }
 
 // renderBrowsePage renders one browse page.
@@ -434,26 +471,49 @@ func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *plan
 	if len(p.nested) > 0 {
 		t.Note = fmt.Sprintf("left out %s: nested values that masking cannot see inside", strings.Join(p.nested, ", "))
 	}
-	res := browseResult{tabularResult: t, Offset: p.offset, HasMore: pg.Position.HasMore, StableOrder: p.stable, PagingNote: p.pagingNote}
-	if p.sort != nil {
-		for _, term := range p.sort.Terms {
-			res.Order = append(res.Order, browseOrder{Column: term.Column, Direction: term.Direction})
-		}
-	}
-	if res.HasMore {
-		next := p.offset + pg.RowCount
-		if next > browseMaxOffset {
-			note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
-			if p.stable && len(res.Order) == 1 {
-				// A single key column makes gt or lt an exact keyset step.
-				note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)
+	return browseResult{tabularResult: t, browsePaging: pagingOf(p, pg.RowCount, pg.Position.HasMore)}
+}
+
+// renderBrowseDocuments renders one MongoDB browse page. Under masking a document that is cut or
+// cannot be parsed is dropped whole: its raw text could hold a masked value.
+func renderBrowseDocuments(pg page.DocumentPage, p browsePlan, mk *maskset, plan *planSummary) browseDocumentsResult {
+	docs := make([]documentEntry, 0, pg.RowCount)
+	for r := 0; r < pg.RowCount; r++ {
+		entry := documentEntry{ID: cellAt(pg.IDs, r), Body: cellAt(pg.Bodies, r)}
+		if mk != nil {
+			masked, ok := maskEntry(pg, r, entry, mk)
+			if !ok {
+				continue
 			}
-			res.PagingNote = strings.TrimSpace(res.PagingNote + " " + note)
-		} else {
-			res.NextOffset = &next
+			entry = masked
 		}
+		docs = append(docs, entry)
+	}
+	res := browseDocumentsResult{
+		documentResult:    documentResult{Kind: "document", Documents: docs, RowCount: pg.RowCount, Returned: returnedIfCut(pg.RowCount, len(docs))},
+		WithheldDocuments: pg.RowCount - len(docs),
+		browsePaging:      pagingOf(p, pg.RowCount, pg.Position.HasMore),
+	}
+	res.Plan = plan
+	if res.WithheldDocuments > 0 {
+		res.Note = fmt.Sprintf("%d document(s) withheld: too large or unreadable to mask. Name fewer fields in columns to shrink them.", res.WithheldDocuments)
 	}
 	return res
+}
+
+func maskEntry(pg page.DocumentPage, row int, entry documentEntry, mk *maskset) (documentEntry, bool) {
+	if entry.ID == nil || entry.Body == nil || page.IsTruncated(pg.IDs, row) || page.IsTruncated(pg.Bodies, row) {
+		return documentEntry{}, false
+	}
+	body, err := mk.Document(*entry.Body)
+	if err != nil {
+		return documentEntry{}, false
+	}
+	id, err := mk.DocumentID(*entry.ID)
+	if err != nil {
+		return documentEntry{}, false
+	}
+	return documentEntry{ID: &id, Body: &body}, true
 }
 
 func renderDocumentPage(pg page.DocumentPage, maxRows int) documentResult {
