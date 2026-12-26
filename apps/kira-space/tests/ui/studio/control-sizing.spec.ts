@@ -10,7 +10,7 @@ import {
   webEval,
 } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { expectFocusRing, holdsFocus } from '../support/twoDrivers';
+import { expectFocusRing, holdsFocus, typeScale } from '../support/twoDrivers';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -343,14 +343,14 @@ test('the HTTP request pane toggle items are 22px tall (P121 S14)', async ({ rel
   }
 });
 
-test('the HTTP request pane toggle items are rounded (P121 S14)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the HTTP request pane toggle items are rounded (P121 S14)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 
   for (const item of PANE_ITEMS) {
+    // GPUI paints a toggle's box, corners included, once it has a fill: press each.
+    await page.locator(item).click();
     expect(await uiStyle(page.locator(item), 'border-radius')).toBe('4px');
   }
 });
@@ -462,15 +462,13 @@ function computedFontSize(el: UiLocator): Promise<number> {
   return uiStyle(el, 'font-size').then(Number.parseFloat);
 }
 
-test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const sm = await rootVar(page, '--kira-t-sm');
-  const md = await rootVar(page, '--kira-t-md');
-  const lg = await rootVar(page, '--kira-t-lg');
+  const { sm, md, lg } = await typeScale(page);
   expect(sm).toBeGreaterThan(0);
   expect(md).toBeGreaterThan(sm);
   expect(lg).toBeGreaterThan(md);
@@ -499,9 +497,9 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   await expect(settingsDialog).toHaveCount(0);
 });
 
-test('the SQL grid still tracks Data font size after the chrome scale lands (P123)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the SQL grid still tracks Data font size after the chrome scale lands (P123)', async ({
+  relaunch,
+}) => {
   const savedSettings = {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, fontSize: 16 },
@@ -525,6 +523,9 @@ test('the SQL grid still tracks Data font size after the chrome scale lands (P12
   );
   expect(cellSize).toBeCloseTo(16, 0);
 
-  const headerSize = await computedFontSize(page.locator(part('grid-header-column')).first());
+  // GPUI names a data grid header `grid-header-cell`.
+  const headerSize = await computedFontSize(
+    page.locator(`${part('grid-header-column')}, [data-testid="grid-header-cell"]`).first(),
+  );
   expect(headerSize).toBeCloseTo(15, 0);
 });

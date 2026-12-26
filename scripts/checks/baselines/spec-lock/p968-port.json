@@ -65,8 +65,20 @@
       "old": "5e192205c46402472e73200400177a0312a6a26e",
       "new": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
       "reason": "focus ring tests run on GPUI: the ring is the box's own 1px border there; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "06b981991400f768b2a7e2e57b29885f0b91fca6",
+      "new": "2e7cf074be7d1c8f0cb8a1dd6c37fb66fc9aae51",
+      "reason": "toggle radius and type scale tests run on GPUI; toggles are pressed so GPUI paints their box; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "5773d5eb5ccafc95dcc002b739b4aa0d198b8268",
+      "new": "c10b30282545e131ae1442d45cadaf5d873bb3fe",
+      "reason": "toggle radius and type scale tests run on GPUI; toggles are pressed so GPUI paints their box; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 19,
+  "webOnlyDropped": 22,
   "desktopAdded": 2
 }
