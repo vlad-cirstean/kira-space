@@ -59,6 +59,16 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
 
+Mid-chapter duplication review, left open:
+
+- Pick-one toggle row hand-wired in `kira-ops`, `kira-connect`, `kira-shell`, `kira-git` and `kira-api` (finding
+  F10). It stays with the git and ops fixer, who does it with that review's F5: one single-pick constructor in
+  `kira_ui::forms` that keeps the value on a second press, its primitives row, and a guard on `.first()` in a
+  toggle's `on_change`.
+- `apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts` presses F5, which does nothing on web: Refresh
+  by F5 is a native menu accelerator there. `grid-connection-drop.spec.ts` has the form that drives both
+  (`REFRESH_BY`).
+
 ## C. Waiting on other work
 
 1. P971 main items M1, M3, M4, M6, M8, M10, gRPC schema spawn: in flight on `p971-main-items` (`wt-2`, not landed).
