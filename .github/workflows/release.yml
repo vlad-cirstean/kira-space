@@ -67,7 +67,7 @@ jobs:
     name: build (macOS)
     needs: tag
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 90
     outputs:
       space-sha256: ${{ steps.sums.outputs.space }}
     steps:
@@ -89,7 +89,16 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          go-cache: macos-app
           cache-save: "false"
+      - uses: ./.github/actions/rust
+        with:
+          cache: app-macos
+          cache-save: "false"
+
+      # A release has no runtime shader fallback.
+      - name: Fetch the Metal compiler when Xcode lacks it
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - run: bun run package
 
@@ -193,7 +202,7 @@ jobs:
       - name: Compose release notes
         run: |
           cat > release-notes.md <<'EOF'
-          Requires macOS 14 or later on Apple Silicon (arm64). Background: docs/PACKAGING.md and
+          Requires macOS 26 or later on Apple Silicon (arm64). Background: docs/PACKAGING.md and
           README.md.
 
           This release carries one app, **Kira Space**: git, coding agents, databases, API client,
@@ -336,16 +345,34 @@ jobs:
         run: |
           set -eu
           LOGS="$HOME/Library/Logs/Kira Space"
+          running() { pgrep -x "Kira Space" >/dev/null || pgrep -x kira-backend >/dev/null; }
           check() {
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "/Applications/Kira Space.app/Contents/Info.plist")" = com.kirathecat.kira-space
             codesign --verify --deep --strict "/Applications/Kira Space.app"
-            pkill -x "Kira Space" || true; sleep 3
+            # An older patch in the minor may be a build with no backend binary.
+            if [ -e "/Applications/Kira Space.app/Contents/MacOS/kira-backend" ]; then
+              n=0
+              until pgrep -x kira-backend >/dev/null; do
+                n=$((n + 1))
+                [ "$n" -lt 30 ] || { echo "kira-backend did not start" >&2; exit 1; }
+                sleep 1
+              done
+            fi
+            sleep 3
+            pkill -x "Kira Space" || true
+            n=0
+            while running; do
+              n=$((n + 1))
+              [ "$n" -lt 40 ] || { echo "the app did not stop" >&2; pgrep -fl "Kira Space|kira-backend" >&2; exit 1; }
+              sleep 1
+            done
           }
           version() {
             /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "/Applications/Kira Space.app/Contents/Info.plist"
           }
           sh scripts/install.sh
           test "$(version)" = "${TAG#v}"
+          test -x "/Applications/Kira Space.app/Contents/MacOS/kira-backend"
           check
           sh scripts/install.sh --tag="$TAG"
           check

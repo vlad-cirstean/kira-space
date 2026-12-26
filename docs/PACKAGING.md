@@ -4,179 +4,89 @@ See the [README](../README.md) for what the app is and how to run it.
 
 Kira Space ships as an unsigned (ad-hoc), local, arm64-only macOS build. One app, one bundle, one DMG (P537).
 
-Packaging is Wails v3's own [Task](https://taskfile.dev)-based pipeline (P57): config lives in
-`apps/kira-space/build/config.yml`, the task graph in `apps/kira-space/Taskfile.yml` and `apps/kira-space/build/darwin/Taskfile.yml`,
-and entry points in the repo-root `package.json`'s `scripts` plus `scripts/sign-bundle.sh` and
-`scripts/verify-packaging.sh`. There is no `electron-builder.yml`, no asar, and no native-module ABI
-rebuild step — all deleted with Electron in P57 M7. **As of P58f M10, there is no vendored Node
-runtime and no bundled Node engine either** — `scripts/vendor-node.sh` is deleted outright, and
-every database adapter is served in-process by the Go binary itself.
+The bundle is the GPUI app: the `kira-app` shell, the `kira-backend` Go sidecar and three runners (P967).
+`scripts/package-app.sh` builds the binaries and stages them; [`cargo-packager`](https://github.com/crabnebula-dev/cargo-packager)
+(Apache-2.0 OR MIT, pinned 0.11.8, build tool only) assembles the `.app`, signs it ad hoc and writes the DMG.
+Its config is `apps/kira-space/build/Packager.toml`. Checks: `scripts/verify-packaging.sh`.
+
+The Wails app and its Task pipeline (`apps/kira-space/Taskfile.yml`, `build/darwin/Taskfile.yml`) stay in the tree
+until P968; `bun run dev` still uses them. Nothing ships from them: `wails3 task darwin:package:dmg` run by hand
+still builds the old app.
 
 ## 1. Building locally
 
-Requires macOS arm64, Bun, Go (`go.mod`: 1.27.5), and Xcode command-line tools. Everything else —
-`bun install`, `go mod download`, and `wails3` CLI at the version `go.mod` pins — installs
-itself:
+Requires macOS 26 on arm64, Bun, Go (`go.mod`), Rust via `rustup` (the toolchain is pinned in
+`apps/kira-space-gpui/rust-toolchain.toml`), Xcode 26 (`actool`) and the Metal compiler
+(`xcodebuild -downloadComponent MetalToolchain`).
 
 ```sh
-bun run package          # installs everything first, then wails3 task darwin:package:dmg, then scripts/sign-bundle.sh
+bun run package          # prepackage runs scripts/setup.sh, then scripts/package-app.sh
 ```
 
-`bun run package` and `bun run dev` both run `bun run setup` first (wired as `prepackage`/`predev`),
-which is `scripts/setup.sh`, the one entry point for everything a fresh clone needs before building.
-It sources `scripts/lib.sh` for shared `ROOT_DIR`, `require_cmd`, `ensure_gopath_on_path`,
-`sha256_file` and `pinned_wails_version`/`go_directive` helpers, then:
+The first run builds the pinned `cargo-packager` under `.tools/` (`scripts/install-cargo-packager.sh`).
 
-- runs `bun install` and `go mod download`;
-- installs the pinned `wails3` CLI **with `GOTOOLCHAIN` pinned to `go.mod`'s own `go` directive** —
-  never `auto`, which resolves the toolchain from Wails' own floor and silently degrades the
-  bindings generator's type-checker (`setup.sh:64-71`, `:88-92`);
-  it reinstalls only when the pinned version changed, or when the installed binary's own build
-  toolchain is older than the directive (`setup.sh:73-80`);
-- delegates bindings regeneration to `wails3 task common:generate:bindings`, **for both this app
-  and Kira Space** (`apps/kira-space`, as of v1.9 P100) — a loop over the two app dirs, each gated
-  on its own identity stamp (`apps/<app>/.task/bindings.stamp`) and its own bindings directory's
-  presence (`setup.sh`'s bindings-regeneration block) — `apps/kira-space/frontend/src/studio/bridge/*.ts`
-  (and Kira Space's own equivalent) import their generated bindings directly, so `bun run build`
-  fails without them.
+Steps of `scripts/package-app.sh`:
 
-`setup.sh` does only what is missing on each run. To run just the install step (e.g. to warm up a
-machine before writing code), use `bun run setup`.
-`apps/kira-space/{bin,frontend/dist,frontend/bindings}` are gitignored (`apps/kira-space/.gitignore`).
+1. Read `info.version` from `build/config.yml`.
+2. `bun run build:mobile` (the backend embeds the phone app).
+3. Release build of `kira-app`; `go build` of `kira-backend` and the three runners.
+4. `actool` compiles `build/appicon-xmas.icon` to `Assets.car`.
+5. Stage binaries, runners, icons, `Assets.car`, the version-stamped `Info.plist`, `entitlements.plist` and
+   `Packager.toml` (plus a `version` line) in a temporary input directory.
+6. `cargo-packager --formats app,dmg`, then `codesign --verify --deep --strict`.
+7. Move the results into `apps/kira-space/bin`. A failed run leaves the previous bundle.
 
-Expected artifacts (nothing lands in `dist/` or `out/` any more):
+Artifacts:
 
-- `apps/kira-space/bin/Kira Space.dmg` — **the shipped artifact** (P10): the styled, ad-hoc-signed
-  disk image holding the app and an `/Applications` shortcut to drag it onto.
-- `apps/kira-space/bin/Kira Space.app` — the packaged, ad-hoc-signed bundle the image is built
-  from. Still produced, and still what you run locally; it is no longer what ships.
-- `apps/kira-space/bin/Kira Space` — the bare Go binary the bundle is assembled around.
+- `apps/kira-space/bin/Kira Space.dmg`: the shipped artifact, the app and an `/Applications` shortcut, ad-hoc
+  signed. `cargo-packager` names it `Kira Space_<version>_aarch64.dmg`; the script renames it.
+- `apps/kira-space/bin/Kira Space.app`: the bundle the image holds.
 
-**No app artifact carries a `.vsix`.** The VS Code extension was removed in P243 Part 2.
-
-No `.zip` is produced anywhere any more — the release workflow uploads the `.dmg` (§7).
-
-**Bundle layout** (`apps/kira-space/build/darwin/Taskfile.yml`'s `create:app:bundle`):
+**Bundle layout:**
 
 ```
-apps/kira-space/bin/Kira Space.app/
-  Contents/
-    Info.plist                       CFBundleName/CFBundleExecutable "Kira Space",
-                                     CFBundleIdentifier com.kirathecat.kira-space
-    Resources/
-      icons.icns                     fallback icon; Assets.car (compiled from appicon.icon on macos-26) is the primary (§6)
-      runner/<os>-<arch>/kira-runner static runner binaries (darwin-arm64, linux-amd64, linux-arm64), built by
-                                     `build:runner`; the desktop copies one out on first use (docs/architecture/runner.md)
-    MacOS/
-      Kira Space                     the compiled Go binary — the literal filename, space included,
-                                     must equal CFBundleExecutable or the bundle neither launches
-                                     nor codesigns
+Kira Space.app/Contents/
+  Info.plist                     build/darwin/Info.plist, version stamped, merged over cargo-packager's keys
+  MacOS/Kira Space               kira-app; the name must equal CFBundleExecutable
+  MacOS/kira-backend             Go sidecar
+  Resources/icons.icns           fallback icon
+  Resources/Assets.car           compiled icon (§6)
+  Resources/runner/<os>-<arch>/kira-runner   darwin-arm64, linux-amd64, linux-arm64
 ```
 
-There is no `runtime/` subtree any more (P58f M10) — the compiled Go binary is the whole app.
-`create:app:bundle` used to assert `runtime/{node,engine}` existed and copy that tree in before
-signing; both the guard and the copy step are gone, since there is nothing left to vendor.
-
-**Dev loop:** `bun run dev` (`cd apps/kira-space && wails3 task dev`) launches a real native window
-with hot reload — the Wails task's own dev-mode config drives the frontend build with a blocking
-`common:build:frontend` for the embedded bundle, then runs `common:dev:frontend` (the Vite dev
-server) in the background for HMR; `predev` runs `bun run setup` first. `wails3 task darwin:run`
-builds and runs a `Kira Space.dev.app` from `build/darwin/Info.dev.plist` without packaging.
+`scripts/package-app.sh --stage` builds the same tree from host binaries on any OS into `bin/stage`, without
+`Assets.car` or a DMG, unsigned off macOS. `scripts/package-smoke.sh` starts it on Linux.
 
 ## 2. Config summary
 
-**`apps/kira-space/build/config.yml`** — the source Wails generates build assets from:
+**`apps/kira-space/build/Packager.toml`**: product name, identifier, the two binaries, icon, resources, our plist
+(`info-plist-path`), ad-hoc `signing-identity = "-"` and the entitlements file.
 
-- `info.productName: "Kira Space"`, `info.productIdentifier: "com.kirathecat.kira-space"` (P57 D11:
-  the Wails build is the only build now, so P51/P52's deliberately-distinct `…-shell` identifier is
-  gone), `info.companyName`, and `info.version` — **the app's version, and the only place one is
-  defined** (see "Where the version comes from" below).
-- `dev_mode` drives `wails3 dev`: watched extensions, ignore lists, and the three dev commands.
-- Editing `info` requires `wails3 task common:update:build-assets` to regenerate the assets, which
-  overwrites hand edits under `build/` — so `Info.plist` below is regenerated, not hand-maintained.
+**Signing.** `cargo-packager` signs every Mach-O inside out, then the app, then the DMG. It always adds the hardened
+runtime to binaries, ad hoc included, and has no switch. `build/darwin/entitlements.plist` grants
+`com.apple.security.cs.allow-unsigned-executable-memory`: without it `wazero` (the SQL parser in `kira-backend`) falls
+back to its interpreter. Every signed file gets the same entitlements. The signing identifier of `kira-backend` is its
+file name.
 
-**`apps/kira-space/build/darwin/Info.plist`** — `CFBundleName` and `CFBundleExecutable` are both `Kira Space`,
-`CFBundleIdentifier` is `com.kirathecat.kira-space`, `CFBundleVersion`/`CFBundleShortVersionString`
-`0.0.0` (the scaffolded value; the *bundle's* copy is stamped at packaging time, below),
-`CFBundleIconFile` `icons`, `CFBundleIconName` `appicon`, `LSMinimumSystemVersion` `26.0.0`. That floor is hand-narrowed
-from Wails' template default of `12.0.0`, and matches the build's deployment target and the README's macOS 26+ product claim. The template hardcodes `12.0.0`, so a
-`wails3 task common:update:build-assets` run reverts both plists — re-narrow them after regenerating.
-Kira Space's plists also carry a generated document-type block (P332); rerun
-`go run ./apps/kira-space/tools/gendoctypes` after the regeneration.
-The minimum macOS is 26.0 on purpose: macOS 14 and 15 are dropped (`LSMinimumSystemVersion` in all four plists,
-`install.sh` preflight, README and site copy; S14 guards the plists). The SDK is whatever Xcode the building
-machine has, the VS Code/Electron model: newest SDK, AppKit styles by the linked SDK (larger macOS 26 traffic
-lights), the runtime OS decides availability. `build:native` sets `-mmacosx-version-min` and
-`MACOSX_DEPLOYMENT_TARGET` to `MACOS_MIN`, resolved from `xcrun --show-sdk-version`: 26.0 with an SDK 26+, else
-14.0. The fallback keeps a runner with an older SDK building. CI and release run on `macos-26` (SDK 26+), so
-CI and release binaries link SDK 26 with minos 26.0, matching dev. `verify-packaging.sh` A6 fails if a bundle
-links SDK 26+ without minos 26.0, and only prints a warning note while the SDK is below 26.
-The floor is 14 rather than 13 because Go 1.27 builds its own objects for macOS 13 minimum: a lower
-`-mmacosx-version-min` only earns a linker warning that the object file was built for a newer macOS
-than is being linked.
+**DMG.** `cargo-packager`'s default layout (no background, 128 px icons, the `create-dmg` script it downloads from
+GitHub at a pinned commit). With `CI=true` it skips the Finder layout step, so an image built in CI has no window
+layout. A local build scripts Finder, and macOS may ask for Automation permission.
+
+**`apps/kira-space/build/darwin/Info.plist`**: `CFBundleName` and `CFBundleExecutable` `Kira Space`,
+`CFBundleIdentifier com.kirathecat.kira-space`, version keys `0.0.0` (stamped in the bundle's copy),
+`CFBundleIconFile` `icons`, `CFBundleIconName` `appicon-xmas`, `LSMinimumSystemVersion` `26.0.0`, and the generated
+document-type block (rerun `go run ./apps/kira-space/tools/gendoctypes` after changing types). `cargo-packager` adds
+`CFBundleDevelopmentRegion`, `CFBundleDisplayName`, `CFBundleInfoDictionaryVersion`, `CSResourcesFileMapped` and
+`LSRequiresCarbon`.
+
+The minimum macOS is 26.0 on purpose (`LSMinimumSystemVersion`, `install.sh` preflight, README and site copy; S14
+guards the plists). The script sets `MACOSX_DEPLOYMENT_TARGET` and `-mmacosx-version-min` to 26.0.
 
 ### Where the version comes from
 
-`build/config.yml`'s `info.version` is the single source, and everything else is stamped from it at
-build time:
-
-| Consumer | How it gets there |
-|---|---|
-| The Go binary | `apps/kira-space/Taskfile.yml`'s `APP_VERSION` reads `config.yml`; `BUILD_FLAGS` links it in with `-ldflags "-X …/internal/buildinfo.Version=<version>"`, in both the dev and production branches |
-| The About dialog | `main.go`'s `application.Options.Description`. The macOS About item is the `application.About` role (`internal/shell/menutemplate.go`), which Wails renders with its own dialog — name, description, icon, and **no version field of its own** — so the version rides in the description |
-| `AppService.Info()`'s `appVersion` | reads the same `buildinfo.Version`. Nothing in the renderer calls it today; it is API surface, not a display path |
-| `Contents/Info.plist` (`CFBundleShortVersionString`, `CFBundleVersion`) — what Finder's Get Info and the version column read | `create:app:bundle` runs PlistBuddy over the bundle's *copy* after `cp`. The checked-in plist keeps its scaffolded `0.0.0`: it is a generated file, and a hand-edit there would not survive `common:update:build-assets` anyway |
-
-An unlinked build — `go run`, `go test`, `go build ./...` by hand — reports `internal/buildinfo`'s own
-literal, `0.0.0-dev`, which is how you can tell one from a real build. `verify-packaging.sh`'s **A5**
-asserts the packaged bundle's `CFBundleShortVersionString` equals `config.yml`'s `info.version`, so a
-bundle assembled around a stale plist fails the check rather than shipping quietly — and the
-PlistBuddy step itself no longer skips silently off macOS: its guard is `-x /usr/libexec/PlistBuddy`,
-and the `else` branch hard-fails `create:app:bundle` with an explicit "broken macOS environment"
-error rather than continuing past it.
-
-The root `package.json`'s `version` is **not** it — that is npm metadata for a private, unpublished
-workspace root, and nothing in the app or the build reads it.
-
-**`apps/kira-space/Taskfile.yml` + `apps/kira-space/build/darwin/Taskfile.yml`** — the task graph `bun run package` drives:
-
-| Task | What it does |
-|---|---|
-| `darwin:package:dmg` | what `bun run package` invokes: `deps: package`, then `create:dmg` |
-| `create:dmg` | `wails3 tool package --format dmg` over the built `.app` — background `darwin/dmg-background.png`, volume icon *and* file icon `darwin/icons.icns`, window 540×380. The tool adds the `/Applications` symlink and places the two icons itself. macOS only (`platforms: [darwin]`) |
-| `build:runner` | `CGO_ENABLED=0 go build` of `cmd/kira-runner` for darwin-arm64, linux-amd64, linux-arm64 into `bin/runner/<os>-<arch>/kira-runner`, version stamped from `config.yml`; `create:app:bundle` and `run` call it and copy the tree to `Contents/Resources/runner/` before signing |
-| `darwin:package` | `deps: build`, then `create:app:bundle`. Still callable on its own when all you want is the bundle |
-| `darwin:build` → `build:native` | preconditioned on `uname -s = Darwin` — there is no off-macOS branch any more (§5); `deps` = `common:go:mod:tidy`, `common:build:frontend`, `common:generate:icons`; then `go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/Kira Studio` with `GOOS=darwin CGO_ENABLED=1 GOARCH=$ARCH` (host arch unless overridden) and `MACOSX_DEPLOYMENT_TARGET=14.0` (`MACOS_MIN`: 26.0 with an SDK 26+, else 14.0, P346) |
-| `create:app:bundle` | `rm -rf`s any previous bundle, then makes `Contents/{MacOS,Resources}` and copies `icons.icns`, `Assets.car` (when actool 26 produced one), the binary and `Info.plist`, then ends unconditionally with `codesign:adhoc` — only reachable behind `build`'s own Darwin precondition, so there is no off-macOS fallback to speak of. The `rm -rf` matters: every other step only copies *into* the bundle, so without it a resource an earlier build produced outlives the build that stopped producing it |
-
-`common:build:frontend` runs the same `bun run build` the checklist above already ran; Task's
-`sources`/`generates` up-to-date checking makes the second invocation a no-op against fresh output, so
-building the renderer first is cheap insurance, not duplicated work.
-
-**`scripts/sign-bundle.sh`** — ad-hoc signing, run by `bun run package` after the Task pipeline. macOS
-only; exits 1 elsewhere.
-
-```sh
-codesign --force --deep --sign - "$APP"
-codesign --verify --deep --strict "$APP"
-```
-
-One deep sign over the whole bundle is all that is left (P58f M10) — there is no nested vendored Node
-binary or Kafka native module to sign individually any more, so the two `codesign --force --sign -`
-calls that used to precede the deep sign are gone with them. `create:app:bundle` already ran its own
-`codesign --force --deep --sign -`; `sign-bundle.sh` re-signs and then *verifies* — redundant but
-harmless, and it is the script a human or CI actually invokes.
-
-The `.dmg` is signed there too, and the order is what makes that work: `create:app:bundle` signs the
-bundle *before* `create:dmg` copies it into the image, so the copy inside is already signed and
-`sign-bundle.sh`'s later re-sign of the outer `.app` — which cannot reach inside a built image — does
-not need to. The image itself gets a plain `codesign --force --sign -`; `--deep` is deliberately
-absent, since a disk image is a flat file with no bundle tree to recurse into.
-
-**Deliberately present in the Taskfile but not wired into any `package.json` script:** `darwin:sign`
-and `darwin:sign:notarize` (`wails3 tool sign [--notarize]`, Developer ID) and
-`darwin:build:universal`/`package:universal`. Signing/notarization are deferred past v1 by
-SPEC.md §3; the app is arm64-only, so a universal binary has nothing to be universal across.
+`build/config.yml`'s `info.version` is the single source. `scripts/package-app.sh` stamps it into `kira-app`
+(`KIRA_APP_VERSION`), `kira-backend` (`internal/buildinfo.Version`), the runners and both plist version keys. A build
+outside the script reports `0.0.0-dev`. The root `package.json`'s `version` is not it.
 
 **Keychain consequence of ad-hoc signing.** Credentials are encrypted under an AES-256-GCM key held in
 a macOS Keychain generic-password item (`internal/secrets/keyring_darwin.go`, service
@@ -197,27 +107,11 @@ capability until this app is properly signed. §6.3 of
 `docs/HISTORY.md (v1.1 P14)` is where the answer, once observed on a
 real Mac, gets recorded.
 
-## 3. Verification checklist — results from this environment
+## 3. Verified off macOS
 
-This environment is **Linux, with no macOS, no `codesign`, and no `/usr/libexec/PlistBuddy`**. Nothing
-below is a claim about a real packaged bundle; the layout in §1 is read from `create:app:bundle`, not
-observed in one. It is kept as the record of *that* environment: P10 later ran the packaging on real
-macOS arm64 hardware, and what that run observed is recorded in §4's own items, not by rewriting the
-table below.
-
-| Check | Result |
-|---|---|
-| `bun run build` (vite → `apps/kira-space/frontend/dist`) | **pass** — run here this session |
-| `bun run typecheck`, `bun run lint` | **pass** |
-| `sh scripts/verify-packaging.sh` | **pass** — static checks S1/S2/S5 ran; `verify-packaging: note — skipped A1/A3/A5/N2 — "apps/kira-space/bin/Kira Space.app" not present` and `verify-packaging: note — skipped A4/N3 — "apps/kira-space/bin/Kira Space.dmg" not present`, then `verify-packaging: all checks passed` |
-| `wails3 task darwin:package` | **not run** — needs macOS (§5) |
-| `scripts/sign-bundle.sh` | **not run** — `codesign` is macOS-only and the script refuses to run off Darwin |
-| Real bundle contents, `Info.plist` values, ad-hoc signatures | **not verified** — no bundle was produced here |
-| `.app` on-disk size | **not measured** — expect substantially less than the pre-P58f figure now that there is no ~126 MB vendored `runtime/` tree to carry, likely close to the compiled Go binary's own size alone; not a recorded number |
-
-Not verifiable off macOS (needs a human on real hardware — see §4): code signature checks, Gatekeeper
-quarantine behavior, launching the app at all, `~/.kira-space/` creation, cold-start timing, packaged
-RSS, and the `.app` size.
+On Linux, `package-app.sh --stage` runs the same `cargo-packager` config and yields the layout in §1,
+`package-smoke.sh` starts it, and `verify-packaging.sh` checks it. Code signatures, `actool`, the DMG, Gatekeeper
+and the app on macOS need a Mac: the `app (macOS)` PR job covers build, signature and `verify:packaging`, §4 the rest.
 
 ## 4. Human checklist (run on macOS 26+ arm64)
 
@@ -228,14 +122,13 @@ only updated from an *observed* run, never from expectation. The items marked **
 observed on macOS 26.5.2 arm64 while wiring up the DMG; everything still marked *not yet run* needs a
 human to launch the packaged app and use it.
 
-1. `bun run package` completes and `sign-bundle.sh` prints `signed and verified`. — **pass**
-   (P10, macOS 26.5.2 arm64): printed twice, once for the `.app` and once for the `.dmg`.
+Items 1-3, 10 and 11 were observed on the Wails bundle and are not yet run on the GPUI one.
+
+1. `bun run package` completes. — *not yet run* on the GPUI bundle
 2. `codesign -dv --verbose=2 "apps/kira-space/bin/Kira Space.app"` reports `Signature=adhoc`. There is no
-   nested vendored Node binary to check separately any more (P58f M10). — **pass** (P10):
-   `Signature=adhoc`, `Identifier=com.kirathecat.kira-space`, `TeamIdentifier=not set`.
+   nested vendored Node binary to check separately any more (P58f M10). — *not yet run* on the GPUI bundle
 3. `bun run verify:packaging` passes against the real bundle — i.e. A1/A3/N2 actually execute
-   instead of reporting "skipped". — **pass** (P10): all checks passed with both artifacts present,
-   so A1/A3/N2 and P10's own A4/N3 all executed.
+   instead of reporting "skipped". — *not yet run* on the GPUI bundle
 4. Launching the app shows the workbench with the engine status dot green — "the engine" is this
    process itself now (P58f D11), so there is no vendored runtime for a missing-file check to name;
    a launch failure here is an ordinary Go panic/crash, not a missing-sidecar error. — *not yet run*
@@ -256,14 +149,10 @@ human to launch the packaged app and use it.
    process's baseline RSS to add on top of the webview and shell any more. —
    *not yet run, see `docs/PERF.md` §3, whose recorded numbers still predate this bundle*
 10. Record the `.app` on-disk size (`du -sh`, lever L-D, budget ≤ 300 MB) — expect a large drop from
-    any pre-P58f measurement, now that the ~126 MB vendored `runtime/` tree is gone. — **pass**
-    (P10): **42 MB** for the `.app`, **16 MB** for the compressed `.dmg` around it, against a
-    300 MB budget.
-11. The disk image installs the way it looks like it should (P10): it mounts, holds `Kira Space.app`
-    beside an `/Applications` symlink, and carries the app's own icon as both its Finder icon and its
-    volume icon. — **partial**: mount, contents, both icons and `Signature=adhoc` on the image were
-    verified from the shell; the drag-onto-Applications gesture and how the window *looks* when
-    Finder opens it — background, icon placement — still want a human's eyes.
+    any pre-P58f measurement, now that the ~126 MB vendored `runtime/` tree is gone. — *not yet run* on the
+    GPUI bundle (the Linux stage tree is near 290 MB, close to the budget)
+11. The disk image mounts, holds `Kira Space.app` beside an `/Applications` symlink, carries the app icon as
+    volume icon and reports `Signature=adhoc`; dragging the app onto Applications installs it. — *not yet run*
 12. **Removed in P243 Part 2** — the extension install button and `.vsix` bundling no longer exist.
 
 **P119's curl installer and in-app update, items 13-20 — none of these can run in this Linux
@@ -291,70 +180,21 @@ full step-by-step. All *not yet run*.
 20. A dev build makes no request to `github.com` or `api.github.com` at all (no update item, no dialog) — checked
     with Little Snitch or `nettop` during a `bun run dev` session.
 
-## 5. Off-macOS: what this environment could actually check
+## 5. Off-macOS: what `verify:packaging` proves
 
-Unlike the electron-builder pipeline this replaced — which assembled a complete, inspectable `.app` on
-Linux by downloading prebuilt Electron binaries, and only failed at the macOS-only `sips` step for
-`dmg` — the Wails pipeline compiles a real Go binary with `CGO_ENABLED=1` against macOS system
-frameworks. On Linux that leaves two doors, and neither was opened here:
-
-- **`build:native`** requires macOS — `darwin:build` preconditions on `uname -s = Darwin` and has no
-  off-macOS branch at all any more (§2). Not attempted.
-- **`codesign`** does not exist off Darwin at all, and there is no fallback path to reach: every step
-  that would call it is behind the same Darwin precondition. `sign-bundle.sh` exits 1 on purpose off
-  macOS.
-
-Consequently `scripts/verify-packaging.sh` degrades honestly off macOS: with no bundle it prints one
-"skipped A1/A3/A5/N2" note and one "skipped A4/N3" note and passes on the static checks alone,
-and even with a bundle it would skip A1/A3/A5/N2 for want of `codesign`/`PlistBuddy`. **A green
-`verify:packaging` on Linux proves only the static checks (S1/S2/S5/S6/S7/S8/S10/S11/S13/S18), not that
-any bundle is correct.** The static checks run over committed files, so they mean something even without a bundle. A1/A3/A5/N2
-need the real `.app`.
-
-What *is* fully verifiable off macOS: everything that feeds the bundle rather than being the bundle —
-the renderer build, typecheck, lint, the Go unit tests, and the static half of `verify:packaging`.
+`codesign`, `PlistBuddy`, `vtool` and `assetutil` do not exist off Darwin. With no bundle, `verify-packaging.sh`
+skips the artefact checks and passes on the static ones; on a stage tree it checks contents, versions, build tags and
+size. A green `verify:packaging` on Linux never proves a release bundle.
 
 ## 6. Known gaps
 
-- **Closed (P57 M7, then P58e M9, then P58f M10, in that order).** The packaging gap started as "Kafka's
-  native module was never vendored into the packaged bundle" (P57 M7): `build:engine` marked
-  `@confluentinc/kafka-javascript` `--external` and no build step vendored it, so a packaged build's
-  Kafka connections would fail at `require()` time. P58e M9 made the gap moot without closing it:
-  Kafka went native in Go (`docs/HISTORY.md (v1 P58e)`) and stopped reaching the Node engine child
-  at all, so the dead `require()` path was never exercised — `sign-bundle.sh` and
-  `verify-packaging.sh` kept probing for the native module and printing a harmless "not present" note.
-  P58f M10 closed it for real: the Node engine, `build:engine`, and every check that probed for that
-  module are deleted outright, not merely dead-code-kept. There is no native-module packaging
-  question left to have a gap in.
-- **Ad-hoc signature only** (identity `-`). The build is not distributable outside the machine that
-  built it, and SPEC.md §3 defers signing/notarization past v1. `wails3 tool sign [--notarize]` is
-  available via `darwin:sign`/`darwin:sign:notarize` but is wired into nothing.
-- **The DMG is what ships (P10).** `bun run package` runs `darwin:package:dmg`, so a build produces
-  the `.app` *and* the styled image around it, and `scripts/sign-bundle.sh` ad-hoc signs both. The
-  window is 540×380 with the app at 28% and the `/Applications` shortcut at 72% of its width
-  (positions come from `wails3 tool package` itself, not from anything in this repo); the volume
-  icon and the image's own Finder icon are both `darwin/icons.icns`, and `darwin/dmg-background.png`
-  is a flat gradient in the app icon's own palette with an arrow between the two icon positions.
-  The scaffolded `dmg-file-icon.icns`/`.png` were Wails-branded drive artwork and were deleted with
-  the same reasoning as `Assets.car`. What is still deferred is Developer ID signing and
-  notarization, which SPEC.md §3 puts past v1 — an ad-hoc-signed image is still Gatekeeper-blocked
-  on first launch (§4's checklist covers the workaround).
-- **§4 items 1, 2, 3 and 10 passed on real macOS 26.5.2 arm64 hardware (P10); item 11 is partial;
-  items 4-9 are still unrun.** Whoever next has macOS hardware should run items 4-9 and finish
-  item 11's outstanding half — the drag-onto-Applications gesture and how the Finder window looks.
-- **`Assets.car` ships, compiled from a full-bleed `appicon.icon` (P349).** On a macOS 26 host with
-  Xcode 26 (`macos-26` CI runner), `wails3 generate icons` runs `actool` over `appicon.icon`, writes
-  `darwin/Assets.car`, and overwrites `darwin/icons.icns` with actool's own render. Both are generated
-  and gitignored (`Assets.car`, `temp.plist`); `create:app:bundle` copies `Assets.car` in. The plists
-  carry `CFBundleIconName` `appicon` beside `CFBundleIconFile` `icons`; the two belong together, as
-  `CFBundleIconName` resolves against `Assets.car` first. The SVG layer is full-bleed (artwork scaled
-  to the whole 1024 canvas, no rounded clip) because the system applies the squircle mask; the old
-  pre-masked layer left a transparent margin that showed the default light fill as a white ring.
-  `icon.json` sets a document-level solid `fill` matching each background's top stop. The tracked
-  `icons.icns` and `appicon.png` are the fallback for hosts without actool 26 (never a shipped macOS
-  build). `verify-packaging.sh` S15 checks the sources; A7 checks `Assets.car` and `CFBundleIconName`
-  in the built bundles. Unverified off-macOS: the `fill` key form under actool; if actool rejects it,
-  take the form Icon Composer 26 writes.
+- **Ad-hoc signature only** (identity `-`). No Developer ID, no notarization: a disk image downloaded by a browser is
+  Gatekeeper-blocked; `install.sh`'s own download is not. With a Developer ID, `cargo-packager` imports
+  `APPLE_CERTIFICATE` and notarizes the `.app`; the DMG is signed, not notarized.
+- **§4 is unrun on the GPUI bundle.**
+- **`Assets.car` ships, compiled from a full-bleed `appicon-xmas.icon` (P349).** The SVG layer fills the whole 1024
+  canvas with no rounded clip, because the system applies the squircle mask. The tracked `icons.icns` is the
+  fallback icon. `verify-packaging.sh` checks the sources, and `Assets.car` and `CFBundleIconName` in the bundle.
 
 ## 7. CI, releases, install and update
 
@@ -424,10 +264,10 @@ repo the macOS job bills at 10x, about 190 billed minutes in total.
    from"); it asserts both writes landed before building.
 2. `tag` resolves the tag to a commit and refuses a tag that already has a published release, and
    a non-prerelease tag whose commit is not on `main`; then `build (macOS)` starts at that commit. `build` restores the setup action's
-   caches from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It runs
-   `bun run package` and `bun run package`, names each `.dmg`
-   (`kira-space-macos-arm64.dmg`), runs `verify:packaging` and the
-   bundle and disk image assert, hashes both images and uploads them as artifact `release-dmgs`.
+   caches from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
+   when Xcode lacks it, runs `bun run package` (90 minute limit), names the image
+   `kira-space-macos-arm64.dmg`, runs `verify:packaging` and the
+   bundle and disk image assert, hashes the image and uploads it as artifact `release-dmgs`.
    PR-only checks (lint, typecheck, the adapter matrix, db-compat) do not rerun here; `main` takes only
    PR merges, which the ruleset gates on PR CI, and `tag` refuses any other commit.
 3. `publish` (ubuntu) runs only when `build` passed. It first refuses a tag that moved since
@@ -445,7 +285,8 @@ repo the macOS job bills at 10x, about 190 billed minutes in total.
    release, or its assets, by hand: retention (below) keeps each minor's last release because the
    updater steps to it. `install-smoke` runs `install.sh` three times, no retry or delay: the latest-release path,
    `--tag=<tag>` over it, then (plain tag, patch not 0) a self-update from the lowest release of the tag's minor in the index,
-   without `--tag`, which must stage `<tag>`. It then asserts no run logged `using the GitHub API`.
+   without `--tag`, which must stage `<tag>`. After each install it waits for `kira-backend` to run, stops the app and
+   requires both processes gone. It then asserts no run logged `using the GitHub API`.
    Never re-dispatch `release.yml` for a tag retention deleted: `publish`
    refuses only a tag that has a published release, so it would republish an old version.
 
@@ -470,10 +311,8 @@ re-asserting the absence of the silent kind:
 - **S2** — no updater code in `apps/` or `packages/` (there has been no `src/` since P3's
   restructure and P58f's `src/engine/` deletion). Source only (P724): text files, with `bin`,
   `dist`, `dist-mobile`, `node_modules` and `bindings` excluded, same as S10.
-- **S5** — `package.json`'s `package`/`package` scripts still run
-  `wails3 task darwin:package:dmg` (P10 moved this from the plain `.app`-only task, so the shipped
-  `.dmg` always has something to upload); this check fails loudly if either packaging entry point
-  is swapped for something that could publish.
+- **S5** — `package.json`'s `package` script still runs `scripts/package-app.sh`, so the shipped `.dmg` always has
+  something to upload; it fails if the entry point is swapped for something that could publish.
 
 P29 added three more static checks, guarding §2.1/§2.2's own findings against regressing:
 
@@ -617,24 +456,3 @@ gone.
 6. Run `gh workflow run release-retention.yml -f dry_run=true`, read the plan in the run summary,
    then set the repository variable `RELEASE_RETENTION=apply` (Settings, Secrets and variables,
    Actions, Variables). Until it is set, unattended runs only dry-run.
-
-## 8. Kira Space packaging
-
-Kira Space embeds two gitignored bundles: `frontend/dist` (desktop UI) and `frontend/dist-mobile` (phone app,
-`//go:embed all:frontend/dist-mobile`; since P223 only `index.html`, `favicon.ico` and `assets/`: no
-service worker, manifest or setup page). Both must exist before `go build`. The Taskfile `build:frontend`
-task builds both (`bun run build` then `bun run build:mobile`), so packaged builds embed the real phone app.
-Clean checkout or fresh worktree: `sh scripts/prepare-worktree.sh` builds both. CI: `bun run build` chains both.
-
-**One app since P537.** Kira Space is the only bundle: `apps/kira-space/build/config.yml`,
-`apps/kira-space/Taskfile.yml` and `apps/kira-space/build/darwin/Taskfile.yml` generate and package it
-as §1-§2 describe, `CFBundleIdentifier com.kirathecat.kira-space`. `bun run package` (`cd
-apps/kira-space && wails3 task darwin:package:dmg`, then `sh scripts/sign-bundle.sh apps/kira-space
-"Kira Space"`) is the entry point. `sign-bundle.sh` takes app dir and app name as `$1`/`$2`.
-Artifacts: `apps/kira-space/bin/Kira Space.dmg`/`.app`/`Kira Space` (DMG, bundle, bare binary). The
-DMG ships as `kira-space-macos-arm64.dmg`; `release.yml` builds one app, one tag, one release (§7).
-
-**Not yet run in this environment** for the same reason as §3/§4: this sandbox is
-Linux, with no macOS, no `codesign`, and no `code` CLI to probe for. What §5's off-macOS limits say applies here — `build:native` needs macOS, `codesign`
-does not exist off Darwin — so nothing above has been observed against a real bundle, only read
-from the Taskfiles that produce one.
