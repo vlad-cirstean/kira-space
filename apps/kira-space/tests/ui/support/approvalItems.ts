@@ -1,5 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
+import { contract } from './contract';
+import { IPC } from './ipcChannels';
 
 const ORIGIN = { client: 'Claude Code 2.1.318', cwd: '~/shop', task: '', step: '', source: '' };
 
@@ -70,4 +72,19 @@ export function execRequestItem(id: string, lines: number): ApprovalItem {
     reviewOffered: false,
     reviewResult: false,
   });
+}
+
+/** A db.query response held for review, and the control that answers its rows. */
+export function responseReview() {
+  const [item] = contract<ApprovalItem[]>('dbmcp-preview', 'ApprovalsService.List');
+  if (!item) throw new Error('contract has no item');
+  return {
+    item: liveItem(item),
+    control: [
+      {
+        channel: IPC.dbMcpPendingResponse,
+        response: contract('dbmcp-preview', 'DbMcpService.PendingResponse'),
+      },
+    ],
+  };
 }

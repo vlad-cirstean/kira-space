@@ -8,7 +8,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{BadgeVariant, badge, muted_sm, sized};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::TextSize;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::adewire::ReviewWindowTarget;
 
 use kira_ui::controls::{ButtonVariant, Tone, action_button};
@@ -55,6 +55,7 @@ pub(super) fn header(
     .meta(mark(
         "ade-review-branch",
         sized(TextSize::Sm, target.branch.clone())
+            .font_data()
             .min_w_0()
             .truncate(),
     ))

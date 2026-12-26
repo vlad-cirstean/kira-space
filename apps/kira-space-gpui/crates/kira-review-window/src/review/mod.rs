@@ -213,7 +213,8 @@ impl ReviewWindow {
         else {
             return;
         };
-        let strip = cx.new(|cx| TabStripView::new(stores.tabs, stores.workspace, menu, cx));
+        let strip =
+            cx.new(|cx| TabStripView::new(stores.tabs, stores.workspace, menu, cx).without_add());
         let me = cx.weak_entity();
         let listed = pane.on_change(
             Box::new(move |cx| {

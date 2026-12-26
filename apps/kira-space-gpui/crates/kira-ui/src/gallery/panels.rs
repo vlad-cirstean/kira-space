@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, focus_for,
+    TINT, Tone, clipped, close_button, copy_button, cut, data_of, data_text, field_help, focus_for,
     glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note,
     reset_button, show_more, sized, tint, toned, toned_icon, tool_button,
 };
@@ -148,6 +148,10 @@ fn quiet_text() -> impl IntoElement {
             "gallery-clipped",
             clipped("A path too long for its box: crates/kira-ui/src/controls/quiet.rs")
                 .wide(Width::W120),
+        ))
+        .child(mark(
+            "gallery-cut",
+            cut("A value cut at its box's edge, with no ellipsis").wide(Width::W120),
         ))
         .child(mark(
             "gallery-glyph-line",

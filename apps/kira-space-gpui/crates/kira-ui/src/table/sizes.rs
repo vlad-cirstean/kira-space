@@ -7,7 +7,8 @@ use std::rc::Rc;
 use gpui::{App, DragMoveEvent, FocusHandle, IntoElement, Pixels, SharedString, Window, px};
 
 use crate::mark::mark;
-use crate::panel::resize_grip;
+use crate::panel::{GripKey, resize_grip};
+use crate::scale::COLUMN_KEY_STEP;
 
 type OnStep = Rc<dyn Fn(f32, &mut Window, &mut App)>;
 
@@ -38,7 +39,17 @@ impl ColumnGrip {
             self.label,
             &self.focus,
             ColumnDrag(self.focus.clone()),
-            move |by, window, cx| step(by, window, cx),
+            move |key, window, cx| {
+                let by = match key {
+                    GripKey::Left => -COLUMN_KEY_STEP,
+                    GripKey::Right => COLUMN_KEY_STEP,
+                    // Past any floor, which `ColumnSizes::step` holds the width to.
+                    GripKey::Home => f32::MIN,
+                    // A sized column has no upper bound to take.
+                    GripKey::End => return,
+                };
+                step(by, window, cx);
+            },
         );
         mark(self.testid, grip)
             .focus(&self.focus)

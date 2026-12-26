@@ -386,6 +386,8 @@ pub struct TabStripView {
     shown: String,
     /// One colour name for every tab's rail, over each kind's own.
     rail: Option<&'static str>,
+    /// Whether the strip ends in the new tab button.
+    adds: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -413,8 +415,16 @@ impl TabStripView {
             menu,
             shown: String::new(),
             rail: None,
+            adds: true,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// A strip of a window that opens its tabs from elsewhere: no new tab button.
+    #[must_use]
+    pub fn without_add(mut self) -> Self {
+        self.adds = false;
+        self
     }
 
     /// Every tab wears the rail of colour `name`.
@@ -452,7 +462,10 @@ impl Render for TabStripView {
         let (menus, menu) = (self.store.clone(), self.menu.clone());
         let (escape, hinted, torn) = (self.store.clone(), self.store.clone(), self.store.clone());
         let slot = key.clone();
-        let add = new_tab::button(&key, &self.store, &self.workspace, cx);
+        let add = self
+            .adds
+            .then(|| new_tab::button(&key, &self.store, &self.workspace, cx))
+            .flatten();
         let strip = tab_strip(TEST_ID, items);
         let strip = match add {
             Some(add) => strip.actions(add),

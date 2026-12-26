@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test, webEval } from './fixtures';
 import { editorText } from './studio/support/editorText';
-import { dbQueryItem } from './support/approvalItems';
+import { dbQueryItem, responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 
 // Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go
@@ -76,4 +76,26 @@ test('a db.query approval loads Monaco', { tag: '@web' }, async ({ relaunch }) =
   await pushApprovals(page, [it]);
   await expect(page.locator(t(`approval-item-${it.id}`))).toBeVisible();
   await expect.poll(() => monacoLoaded(page)).toBe(true);
+});
+
+test('the response table columns resize by key, between their bounds', async ({ relaunch }) => {
+  const { item, control } = responseReview();
+  const { window: page } = await relaunch({ control });
+  await pushApprovals(page, [item]);
+  const handle = page.locator('[data-testid="db-mcp-preview-column-resize"]').first();
+  await expect(handle).toBeVisible();
+  const read = async (name: string): Promise<number> => Number(await handle.getAttribute(name));
+  const [start, min, max] = [
+    await read('aria-valuenow'),
+    await read('aria-valuemin'),
+    await read('aria-valuemax'),
+  ];
+
+  await handle.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => read('aria-valuenow')).toBeGreaterThan(start);
+  await page.keyboard.press('Home');
+  await expect.poll(() => read('aria-valuenow')).toBe(min);
+  await page.keyboard.press('End');
+  await expect.poll(() => read('aria-valuenow')).toBe(max);
 });
