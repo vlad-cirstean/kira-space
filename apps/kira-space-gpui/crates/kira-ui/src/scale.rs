@@ -205,6 +205,9 @@ pub const ELBOW_LINE: f32 = 2.0;
 pub const POPOVER_EDGE: f32 = 8.0;
 pub const POPOVER_PAD: f32 = 12.0;
 
+/// The padding and gap of a popover surface: the web's `p-2.5 gap-2.5`.
+pub const SURFACE_PAD: f32 = 10.0;
+
 /// The Add popover: `w-120`.
 pub const ADD_POPOVER_W: f32 = 480.0;
 
