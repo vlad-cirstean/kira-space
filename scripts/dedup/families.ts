@@ -749,6 +749,22 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // An object's dotted name built from its path by hand.
+    id: 'gpui-qualified-name',
+    rs: {
+      body: /\.split\('\/'\)[\s\S]{0,300}?\.join\("\."\)/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/path\.rs$/,
+    },
+  },
+  {
+    // A window's lazily made entity kept in a hand-written slot.
+    id: 'gpui-window-slot',
+    rs: {
+      body: /slot\.update\(cx, \|slot, _\| slot\.0 = Some\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/per_window\.rs$/,
+    },
+  },
+  {
     // An app-wide store's first use written by hand.
     id: 'gpui-shared-store',
     rs: {

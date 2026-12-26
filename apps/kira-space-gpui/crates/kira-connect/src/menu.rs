@@ -18,6 +18,7 @@ use kira_query::client::CallError;
 use kira_studio::Connections;
 use kira_studio::console_defaults;
 use kira_studio::objects::{self, Upload, Uploads};
+use kira_studio::path::qualified_name;
 use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::{Tree, TreeRow, group_parent};
@@ -215,25 +216,6 @@ pub(crate) fn tab_kind(ctx: &Ctx, row: &TreeRow, cx: &App) -> Option<&'static st
         }
         _ => return None,
     })
-}
-
-/// `schema.table` of a path, built here, never asked of the engine.
-fn qualified_name(path: &str) -> String {
-    const QUALIFIED: [&str; 7] = [
-        "schema",
-        "table",
-        "view",
-        "matview",
-        "sequence",
-        "function",
-        "collection",
-    ];
-    path.split('/')
-        .filter_map(kira_studio::path::tail)
-        .filter(|(kind, _)| QUALIFIED.contains(kind))
-        .map(|(_, name)| name)
-        .collect::<Vec<_>>()
-        .join(".")
 }
 
 fn copy_name(row: &TreeRow, qualified: bool, cx: &App) -> Vec<MenuItem> {
