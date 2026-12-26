@@ -1,6 +1,7 @@
-//! What a restart cut, as the rows a restore dialog or banner offers.
+//! What a restart cut: the rows a restore dialog or banner offers, and the terminals it starts.
 
 mod dialog;
+mod started;
 
 use std::collections::HashMap;
 
@@ -13,6 +14,7 @@ use kira_wire::scriptruns::{RestoreItem, Trigger};
 use crate::text::t;
 
 pub use dialog::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog};
+pub use started::{Starting, script_launch, script_tab};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RowState {
