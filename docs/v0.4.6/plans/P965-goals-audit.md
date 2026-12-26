@@ -476,41 +476,35 @@ Has another route: ade `links.rs:1117` (link title; Open button in same card), a
 
 ## Honest count
 
-Read at `876911a484`. Four counter holes closed in a trial change, with one test each. **Not
-committed:** each hole alone raises some `look/<crate>` past its limit in `gpui-style.json`, and no
-limit is raised. `gpuiShare.ts` on the branch still has all four holes.
+Read at `e426be76ba`, with the four counter holes closed in `gpuiShare.ts`, one test each. Every
+screen crate is within its `look` limit in `gpui-style.json`.
 
-Share is shared / (shared + own).
+Share is shared / (shared + own). `look` is own per thousand of the same sum.
 
-| Crate | Committed counter, shared / own | % | Holes closed, shared / own | % | `look` now / limit |
-| --- | --- | --- | --- | --- | --- |
-| app | 6 / 0 | 100 | 6 / 0 | 100 | 0 / 0 |
-| ade | 511 / 51 | 90.9 | 502 / 55 | 90.1 | 99 / 92 |
-| api | 335 / 13 | 96.3 | 323 / 19 | 94.4 | 56 / 37 |
-| connect | 287 / 12 | 96.0 | 287 / 13 | 95.7 | 43 / 40 |
-| data | 344 / 15 | 95.8 | 343 / 28 | 92.5 | 75 / 42 |
-| git | 321 / 14 | 95.8 | 304 / 16 | 95.0 | 50 / 46 |
-| ops | 360 / 12 | 96.8 | 360 / 18 | 95.2 | 48 / 32 |
-| review-window | 86 / 2 | 97.7 | 85 / 2 | 97.7 | 23 / 23 |
-| shell | 432 / 31 | 93.3 | 417 / 33 | 92.7 | 73 / 67 |
-| kira-review | 60 / 1 | 98.4 | 60 / 1 | 98.4 | 16 / 16 |
-| kira-core | 82 / 0 | 100 | 81 / 0 | 100 | 0 / 0 |
-| All | 2,824 / 151 | 94.9 | 2,768 / 185 | 93.7 | |
+| Crate | Shared / own | % | `look` / limit |
+| --- | --- | --- | --- |
+| app | 6 / 0 | 100 | 0 / 0 |
+| ade | 518 / 46 | 91.8 | 82 / 92 |
+| api | 331 / 12 | 96.5 | 35 / 35 |
+| connect | 290 / 11 | 96.3 | 37 / 37 |
+| data | 341 / 14 | 96.1 | 39 / 39 |
+| git | 308 / 14 | 95.7 | 43 / 43 |
+| ops | 365 / 12 | 96.8 | 32 / 32 |
+| review-window | 86 / 2 | 97.7 | 23 / 23 |
+| shell | 427 / 27 | 94.1 | 59 / 59 |
+| kira-review | 60 / 1 | 98.4 | 16 / 16 |
+| kira-core | 81 / 0 | 100 | 0 / 0 |
+| All | 2,813 / 139 | 95.3 | |
 
-Every crate stays at 90 % or more. ade has no margin: one more own site puts it under.
+The ade limit stays at 92: a pending ade change may set it.
 
-Holes, and what each moves alone:
+Holes closed:
 
-- `h_flex` and `v_flex` imported from `gpui_component` counted as local: ops +6 own.
-- Calls of a local value (closure, `Fn` parameter) counted as shared: 56 calls (ade 9, api 12, core 1,
-  data 1, git 17, review-window 1, shell 15). Second pass estimated 68 from a regex scan.
-- `floating_surface`, `rule_*`, `section_head`, `framed`, `bold` not read as look: git +2, shell +2 own.
-- Look on an element no counted call starts (local function result, passed element): one own site per
-  chain, mostly in data and api.
+- `h_flex` and `v_flex` imported from `gpui_component` counted as local.
+- Calls of a local value (closure, `Fn` parameter) counted as shared.
+- `floating_surface`, `rule_*`, `section_head`, `framed`, `bold` not read as look.
+- Look on an element no counted call starts was not counted. It is now one own site per chain.
 
 Still not counted, so the figures stay upper bounds: `RowLook` fills picked by a screen, names used
 once, `.medium()` on a passed element (same name as a `Cell` and badge variant), and setters on a
 `self`, `cx` or `pen` receiver.
-
-To land: bring ade, api, connect, data, git, ops and shell back under their `look` limits in Rust,
-then apply the trial change.
