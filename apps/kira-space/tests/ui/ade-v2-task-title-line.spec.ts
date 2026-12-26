@@ -1,6 +1,10 @@
-import { expect, scroll, style, test, type UiPage, webEval } from './fixtures';
+import { defaultSettings } from '../support/appConstants';
+import { expect, style, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
+import { IPC } from './support/ipcChannels';
+import { emitWailsEvent } from './support/mockRuntime';
+import { expectCutInput } from './support/twoDrivers';
 
 // Panel header title stays inside the task colour band at any title length, width or font size.
 // Pure layout.
@@ -14,6 +18,7 @@ async function expectClear(page: UiPage): Promise<void> {
     page.locator('[data-testid^="ade-panel-tab-"]').first().boundingBox(),
   ]);
   if (!band || !title || !tab) throw new Error('panel header boxes missing');
+  expect(title.x + title.width).toBeLessThanOrEqual(band.x + band.width + 1);
   expect(title.y).toBeGreaterThanOrEqual(band.y);
   expect(title.y + title.height).toBeLessThanOrEqual(band.y + band.height + 1);
   expect(tab.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
@@ -21,19 +26,20 @@ async function expectClear(page: UiPage): Promise<void> {
   const lineHeight = await style(page.locator(t('ade-panel-title')), 'line-height').then(
     Number.parseFloat,
   );
-  expect(title.height).toBeGreaterThanOrEqual(lineHeight);
+  // GPUI snaps the box to whole pixels, so a 26.67px line draws in 26.
+  expect(title.height).toBeGreaterThanOrEqual(Math.floor(lineHeight));
 }
 
+// The appearance push both renderers apply the font size from.
 const setFont = (page: UiPage, px: number) =>
-  webEval(
-    page,
-    (v) => document.documentElement.style.setProperty('--kira-font-size', `${v}px`),
-    px,
-  );
+  emitWailsEvent(page, IPC.settingsChanged, {
+    ...defaultSettings,
+    appearance: { ...defaultSettings.appearance, fontSize: px },
+  });
 
-test('a long task title stays inside the colour band at every width and font size', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a long task title stays inside the colour band at every width and font size', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, [
     adeBoardSnapshot((b) => {
       const task = b.tasks.find((x) => x.id === 'T_alerts');
@@ -48,9 +54,7 @@ test('a long task title stays inside the colour band at every width and font siz
       const title = page.locator(t('ade-panel-title'));
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
-      const { width: scrollWidth, clientWidth } = await scroll(title).read();
-      expect(scrollWidth > clientWidth).toBe(true);
-      expect(await style(title, 'text-overflow')).toBe('ellipsis');
+      await expectCutInput(title);
       await title.focus();
       await expectClear(page);
       await title.blur();

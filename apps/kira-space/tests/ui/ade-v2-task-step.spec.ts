@@ -3,6 +3,7 @@ import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from 
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { expectCutAt20ch } from './support/twoDrivers';
 
 // The status cell shows the step the agent is on, then the wait chips; the owner edits only what
 // the task waits on. Backend half: adeflow TestTaskStepCell. Contract ade-task-step.
@@ -64,14 +65,16 @@ test('clicking the cell opens no editor', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
 });
 
-test('a long step is cut to 20 characters and its tooltip holds the full name', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a long step is cut to 20 characters and its tooltip holds the full name', async ({
+  relaunch,
+}) => {
   const name = 'Reconcile the ledger exports with the bank statements';
   const { window: page } = await openPlan(relaunch, [board({ step: name, waitingOn: '' })]);
   const step = page.locator(`${cell(TASK)} ${t('ade-task-step')}`);
-  await expect(step).toHaveClass(/max-w-\[20ch\]/);
+  // The hover scrolls the card into view; off screen it is clipped, neither visible nor hidden.
   await step.hover();
+  await expect(step).toBeVisible();
+  await expectCutAt20ch(step);
   await expect(page.locator(t('tooltip-details'))).toContainText(name);
 });
 

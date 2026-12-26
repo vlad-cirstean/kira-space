@@ -157,15 +157,12 @@ pub(crate) fn said_box(
     }
 }
 
-/// The newest reply, two lines at most.
+/// The newest reply under the card's rows, in the same two-line box as everywhere else.
 pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
-    let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
-    mark(
+    div().pad_x(Space::S4).pb(Space::S2.px()).child(said_box(
         "ade-card-last-said",
-        div()
-            .pad_x(Space::S4)
-            .pb(Space::S2.px())
-            .line_clamp(2)
-            .child(text(format!("{label} {message}"))),
-    )
+        message,
+        false,
+        cx,
+    ))
 }

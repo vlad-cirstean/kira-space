@@ -1,4 +1,4 @@
-import { otherDriver } from '@workbench/testing/ui/driver/web';
+import { otherDriver, selectedText } from '@workbench/testing/ui/driver/web';
 import { expect, part, scroll, style, test, type UiPage, webEval } from './fixtures';
 import {
   archivedTaskFx,
@@ -174,14 +174,17 @@ test('the markdown step draws at full height', async ({ relaunch }) => {
   expect(fit.height).toBeGreaterThanOrEqual(fit.svg);
 });
 
-test('the markdown step does not hide its overflow', { tag: '@web' }, async ({ relaunch }) => {
+test('the markdown step does not hide its overflow', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
-  await expect(page.locator(t('ade-proof-markdown'))).not.toHaveCSS('overflow', 'hidden');
+  const markdown = page.locator(t('ade-proof-markdown'));
+  await expect(markdown).toBeVisible();
+  const size = await scroll(markdown).read();
+  expect([size.width - size.clientWidth, size.height - size.clientHeight]).toEqual([0, 0]);
 });
 
-test('summary and step text select', { tag: '@web' }, async ({ relaunch }) => {
+test('summary and step text select', async ({ relaunch }) => {
   const long = 'A long step description that must wrap instead of ending in an ellipsis '.repeat(6);
   const list = proofs().map((p) => ({
     ...p,
@@ -197,7 +200,7 @@ test('summary and step text select', { tag: '@web' }, async ({ relaunch }) => {
   for (const target of [entry.locator(`${part('proof-summary-text')}`), description]) {
     await target.click({ clickCount: 3 });
     const text = ((await target.textContent()) ?? '').trim();
-    expect(await webEval(page, () => window.getSelection()?.toString() ?? '')).toContain(text);
+    expect((await selectedText(page)).replaceAll('\n', '')).toContain(text);
   }
   const { width: scrollWidth, clientWidth } = await scroll(description).read();
   const wrap = {

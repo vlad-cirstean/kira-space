@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { onWeb, scroll, style } from '@workbench/testing/ui/driver/web';
-import { webEval, webEvalAll } from '@workbench/testing/ui/webOnly';
+import { tagName, webEval, webEvalAll } from '@workbench/testing/ui/webOnly';
 
 const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
@@ -248,4 +248,38 @@ export async function expectLit(el: UiLocator, lit: boolean): Promise<void> {
   if (web) return;
   const assertion = expect.poll(() => style(el, 'color'));
   await (lit ? assertion : assertion.not).toBe(tokenRgb('--kira-state-on'));
+}
+
+/** A label cut at 20 characters: a class on the web; both drivers cut it with an ellipsis. */
+export async function expectCutAt20ch(el: UiLocator): Promise<void> {
+  await onWeb(el.page(), () => expect(el).toHaveClass(/max-w-\[20ch\]/));
+  await expect(el).toHaveCSS('text-overflow', 'ellipsis');
+}
+
+/** A long value in a text box: a browser scrolls it and draws an ellipsis; a GPUI input cuts it at
+ * the box, with no ellipsis and no scroll width to read. */
+export async function expectCutInput(input: UiLocator): Promise<void> {
+  await onWeb(input.page(), async () => {
+    const { width, clientWidth } = await scroll(input).read();
+    expect(width > clientWidth).toBe(true);
+    expect(await style(input, 'text-overflow')).toBe('ellipsis');
+  });
+}
+
+/** What only a browser names about a button's description: phrasing content, tied to the button. */
+export async function expectDescribes(
+  button: UiLocator,
+  text: UiLocator,
+  words: string,
+): Promise<void> {
+  await onWeb(button.page(), async () => {
+    expect(await tagName(text)).toBe('SPAN');
+    const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
+    await expect(button.page().locator(`#${describedBy}`)).toContainText(words);
+  });
+}
+
+/** The top bar's layout mode, which only a browser names. */
+export async function expectGridBar(bar: UiLocator): Promise<void> {
+  await onWeb(bar.page(), () => expect(bar).toHaveCSS('display', 'grid'));
 }
