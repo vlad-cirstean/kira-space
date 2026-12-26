@@ -17,8 +17,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md` §7 and
    `P969-plan.md` §5.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
-6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
-   In work on `fix/latency-four-reads`, not landed.
 
 ## B. Ready for a writer
 
@@ -73,6 +71,9 @@ Mid-chapter review nits left as they are:
 - GPUI No repository panel has no folder-list error or Retry (web `NoRepositoryPanel.vue`): it takes the folder from
   the window's repository list, not from a load of its own, and the graph view exists only for a listed record, so
   the state is unreachable. A failed pick does show its error.
+
+Proof screenshot errors are worded once (`kira-data/src/proof/shot/run.rs`): no test, as only a PNG encoder
+failure doubled the text and nothing can inject one.
 
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 

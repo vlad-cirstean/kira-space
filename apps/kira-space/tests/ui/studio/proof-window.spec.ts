@@ -244,6 +244,23 @@ test('the header shows the proof folder; open, reveal and delete reach the backe
     .toEqual([{ sessionId: SESSION_ID }]);
 });
 
+test('a failed delete shows the message without its code', async ({ relaunch, uiServer }) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.proofDelete, error: { code: 'E_IO', message: 'the folder is busy' } },
+      ...proofControl(),
+      ...threeSteps(),
+    ],
+  });
+  await openProofWindow(page, uiServer.url);
+  await stepsReady(page);
+  await page.locator('[data-testid="proof-delete"]').click();
+  await page.locator('[data-testid="confirm-dialog-confirm"]').click();
+  const dialog = page.locator('[data-testid="confirm-dialog-error"]');
+  await expect(dialog).toContainText('the folder is busy');
+  await expect(dialog).not.toContainText('E_IO');
+});
+
 test('scroll and the highlighted cell persist per tab and across a reload', async ({
   relaunch,
   uiServer,

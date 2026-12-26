@@ -511,7 +511,8 @@ pub(crate) fn focus_tipped(
     (control, tip)
 }
 
-/// The control beside its focus card. A column of one keeps the control's size in any row or column.
+/// The control beside its focus card. A column of one keeps the control's size in any row or
+/// column.
 pub(crate) fn tip_column(control: AnyElement, tip: Option<AnyElement>) -> Div {
     div()
         .relative()
