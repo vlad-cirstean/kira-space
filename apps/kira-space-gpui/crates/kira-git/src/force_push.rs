@@ -1,7 +1,6 @@
 //! The question before a force push: the lease by default, a protected branch typed out, plain
 //! `--force` behind its own disclosure.
 
-use crate::dialogs::submit_footer;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
@@ -10,7 +9,9 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::short_sha;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, guarded, primary_button, submits};
+use kira_core::view::dialog_host::{
+    DialogView, framed, guarded, primary_button, submit_footer_without_chip, submits,
+};
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
@@ -229,6 +230,10 @@ impl Render for ForcePushDialog {
         let button = ("force-push-confirm-lease", label, Tone::Danger);
         let run =
             |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.push_with_lease(cx);
-        submits(submit_footer(surface, button, ready, run, cx), run, cx)
+        submits(
+            submit_footer_without_chip(surface, button, ready, run, cx),
+            run,
+            cx,
+        )
     }
 }

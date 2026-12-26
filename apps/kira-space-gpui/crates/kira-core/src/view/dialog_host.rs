@@ -254,7 +254,7 @@ fn footer_button(
         .size(ButtonSize::KiraLg)
 }
 
-/// The one primary button of a dialog that [`submits`], with the chord on it.
+/// The one primary button of a dialog that [`submits`].
 pub struct SubmitFooter {
     pub testid: SharedString,
     pub label: SharedString,
@@ -264,23 +264,50 @@ pub struct SubmitFooter {
 }
 
 impl SubmitFooter {
+    /// With the chord drawn on the button.
     pub fn on<V: 'static>(
         self,
         surface: Dialog,
         submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
         cx: &Context<V>,
     ) -> Dialog {
-        let view = cx.weak_entity();
-        surface.footer(
-            primary_button(self.testid, self.label, self.tone)
-                .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .disabled(!self.ready)
-                .pending(self.pending)
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| submit(view, window, cx)).ok();
-                }),
-        )
+        let button = self
+            .button(submit, cx)
+            .shortcut(chord(ShortcutId::FormSubmit, cx));
+        surface.footer(button)
     }
+
+    fn button<V: 'static>(
+        self,
+        submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+        cx: &Context<V>,
+    ) -> ActionButton {
+        let view = cx.weak_entity();
+        primary_button(self.testid, self.label, self.tone)
+            .disabled(!self.ready)
+            .pending(self.pending)
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| submit(view, window, cx)).ok();
+            })
+    }
+}
+
+/// [`SubmitFooter`] without the chord drawn, for a dialog whose web counterpart shows none.
+pub fn submit_footer_without_chip<V: 'static>(
+    surface: Dialog,
+    (testid, label, tone): (&'static str, String, Tone),
+    ready: bool,
+    submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+    cx: &Context<V>,
+) -> Dialog {
+    let footer = SubmitFooter {
+        testid: testid.into(),
+        label: label.into(),
+        tone,
+        ready,
+        pending: false,
+    };
+    surface.footer(footer.button(submit, cx))
 }
 
 /// The Discard and Save buttons of a file dialog.
