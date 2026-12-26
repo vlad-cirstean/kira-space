@@ -27,11 +27,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
    - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
-2. **Review** (`kira-review`, `kira-review-window`):
-   - Errors by `note(Tone::Error)`: `review/agent.rs`, `review/mod.rs`, `review/removed.rs`.
-   - Diff step button and retry banner built by hand, `diff_view.rs`. `?`
-   - Files view: extra fold chevron on line 1; Source and Reading toggle has no border, `file_view.rs`. `?`
-   - File view inline blame after the cursor line draws nothing. `?`
+2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
    - Diff has no hatched filler for one-side lines. Says "unchanged lines" and drops context line 1.
    - SQL highlight colours change from the second line of a statement. `?`
@@ -39,10 +35,11 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - JSON key colour `#93c6e8`, web `#9cdcfe`. `?`
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
      RSS is inside the 850 MiB limit.
+   - Split diff drops the trailing empty line (`vendor/gpui-component/src/diff/document.rs`, `split_inclusive`)
+     and has no overview ruler.
    - `kira-editor/src/lib.rs` and `marks.rs` are also changed on `p971-main-items`; start after it lands.
-4. **Git** (`kira-git`): compare file label 9 px right; split diff lacks the trailing empty line and overview ruler. `?`
-5. **Ops** (`kira-ops`): Automations panel menu opens by right click only (`automations/side.rs`); Docker
-   unavailable retry built by hand (`docker/unavailable.rs`); toned error in `automations/outcome.rs`.
+4. **Git**: none left. The split diff leftovers are in item 3.
+5. **Ops** (`kira-ops`):
    - A minimised window keeps the Docker stats feed: no window-visibility seam in `kira-core` (P962 F1-15).
 6. **UI kit** (`kira-ui`, `kira-shell` settings):
    - Appearance font size does nothing outside its own page and the terminal (`P965-part2.md` 11.2).
@@ -88,6 +85,15 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 Review findings `review-P969-P964B1` (CI-1 to CI-4, CI-6, B1-1 to B1-3), `review-P965p2-f2` 2 and nits 11, 12,
 the `review-P965-l0` important set (fix commits `a8cc5b34dd`, `c1645bc8f6`; findings not re-seeded), stale diff tab,
 repo settings form, stream calendar button, masking prompt, services Run, NFC path, ADE Later family chip focus,
+<<<<<<< HEAD
 ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2,
 Review code command (served by the ADE Plan view), `menu_events` subscriptions (kept: shared UI specs push those
 channels), P962 Result and known-open text, `handover/`.
+=======
+ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2.
+Also dropped: File view fold chevron on line 1 (vendored `gpui-base` shows it on the caret's line, Monaco on hover
+only; not worth another vendor patch); File view inline blame (draws after the caret line, look picture
+`git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
+rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
+(already `empty_state` and `action_button`, as the web's).
+>>>>>>> 3f0726be1e (docs: close the review, git and ops open items)
