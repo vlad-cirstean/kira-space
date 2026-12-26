@@ -25,7 +25,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
-   - No Mod+Enter submit: `launch.rs`, `plan/ask.rs`, `port.rs`.
    - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
    - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
@@ -66,6 +65,12 @@ Mid-chapter duplication review, left open:
 - `apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts` presses F5, which does nothing on web: Refresh
   by F5 is a native menu accelerator there. `grid-connection-drop.spec.ts` has the form that drives both
   (`REFRESH_BY`).
+
+Mid-chapter review nits left as they are:
+- `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
+- `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
+  page and backend agree; disabling would drop the same press.
+- A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
 
 ## C. Waiting on other work
 

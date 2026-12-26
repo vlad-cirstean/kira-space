@@ -135,12 +135,14 @@ impl SyncStrip {
         let args = BranchArgs {
             branch_id: self.target.branch_id.clone(),
         };
-        let call = client::call(ADE_TASK_SERVICE_REVIEW_FETCH, (args,), cx);
         let settled = self.settling();
         self.fetching.run(
             cx,
             |this: &mut Self| &mut this.fetching,
-            |cx| held(cx, call.wait(), move |_, cx| settled(cx)),
+            |cx| {
+                let call = client::call(ADE_TASK_SERVICE_REVIEW_FETCH, (args,), cx);
+                held(cx, call.wait(), move |_, cx| settled(cx))
+            },
             |result, this, _| {
                 this.error = result.error.map(|e| e.message.into()).unwrap_or_default();
             },
@@ -154,12 +156,14 @@ impl SyncStrip {
             branch_id: self.target.branch_id.clone(),
             side: side.name().to_owned(),
         };
-        let call = client::call(ADE_TASK_SERVICE_REVIEW_UPDATE_LOCAL, (args,), cx);
         let settled = self.settling();
         self.updating.run(
             cx,
             |this: &mut Self| &mut this.updating,
-            |cx| held(cx, call.wait(), move |_, cx| settled(cx)),
+            |cx| {
+                let call = client::call(ADE_TASK_SERVICE_REVIEW_UPDATE_LOCAL, (args,), cx);
+                held(cx, call.wait(), move |_, cx| settled(cx))
+            },
             |_, _, _| {},
         );
     }

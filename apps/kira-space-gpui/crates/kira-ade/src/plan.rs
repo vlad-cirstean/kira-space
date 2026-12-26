@@ -166,7 +166,8 @@ impl Queries {
 }
 
 pub(crate) use add::watched;
-pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
+pub(crate) use flow::launch_agent_terminal;
+pub(crate) use kira_core::view::agent_start::open_agent_terminal;
 
 pub(crate) struct PlanView {
     pub(crate) tab: Tab,

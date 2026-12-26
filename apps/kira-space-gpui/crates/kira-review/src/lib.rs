@@ -9,7 +9,6 @@ pub mod file_view;
 mod language;
 pub mod model;
 pub mod multi_diff;
-mod parts;
 pub mod review;
 pub mod tree;
 
