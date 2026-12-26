@@ -6,6 +6,7 @@ use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
 use kira_core::view::reveal::{Answer, Ask, Revealed, Reveals, reveal};
+use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
@@ -153,13 +154,16 @@ impl Reveals for FileDialog {
 }
 
 impl FileDialog {
-    /// The text the user typed, not a revealed one.
-    pub(crate) fn typed(&self, kind: SecretKind, cx: &App) -> Option<String> {
-        if self.revealed.get(&kind).is_some() {
-            return None;
-        }
-        let value = self.secret_ref(kind).input.read(cx).value();
-        (!value.is_empty()).then(|| value.to_string())
+    /// Whether the field holds typed text, not a revealed value.
+    pub(crate) fn has_typed(&self, kind: SecretKind, cx: &App) -> bool {
+        self.revealed.get(&kind).is_none()
+            && !self.secret_ref(kind).input.read(cx).value().is_empty()
+    }
+
+    /// The text the user typed.
+    pub(crate) fn typed(&self, kind: SecretKind, cx: &App) -> Option<Secret> {
+        self.has_typed(kind, cx)
+            .then(|| Secret::from(self.secret_ref(kind).input.read(cx).value().to_string()))
     }
 
     /// Empties the field, shown or typed, and drops any reveal of it.
@@ -209,7 +213,7 @@ impl FileDialog {
     ) {
         if self.revealed.get(&kind).is_some() {
             self.clear_secret(kind, window, cx);
-        } else if self.typed(kind, cx).is_some() || !self.saved_secret(kind) {
+        } else if self.has_typed(kind, cx) || !self.saved_secret(kind) {
             let field = self.secret(kind);
             field.visible = !field.visible;
             cx.notify();
