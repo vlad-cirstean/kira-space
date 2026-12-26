@@ -12,7 +12,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, inked_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
@@ -84,11 +84,11 @@ impl TaskTag {
                     .sized(IconSize::Sm)
                     .ink(tone_colour(tone).hsla()),
             );
-        mark("ade-tag", body)
+        let tag = mark("ade-tag", body)
             .kind(kind)
             .tone(tone.name())
-            .data("icon", glyph)
-            .into_any_element()
+            .data("icon", glyph);
+        inked_of(tone_colour(tone), tag).into_any_element()
     }
 }
 

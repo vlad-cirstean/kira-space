@@ -1,5 +1,6 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use super::fold::folded;
 use crate::field_error;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::approval::data_pair;
@@ -883,10 +884,15 @@ impl Render for Nothing {
 }
 
 fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
-    let lines = rows
-        .iter()
-        .map(|pair| data_pair(muted(pair.name.clone()), held_text(&pair.value, kept)));
-    mark(testid, column(Space::S3).children(lines)).into_any_element()
+    let (rows, kept) = (rows.to_vec(), kept.to_vec());
+    let list = folded(testid, rows.len(), move |shown| {
+        let lines = rows
+            .iter()
+            .take(shown)
+            .map(|pair| data_pair(muted(pair.name.clone()), held_text(&pair.value, &kept)));
+        column(Space::S3).children(lines).into_any_element()
+    });
+    mark(testid, div().child(list)).into_any_element()
 }
 
 fn query_body(
