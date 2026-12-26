@@ -119,6 +119,18 @@
       "old": "d95c02b62c909af5a539250b17f30cc5cc27a08c",
       "new": "f5dd532812e4f0567152ccab65c31975d5ad8181",
       "reason": "Config sync preview type"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-pr-glyph.spec.ts",
+      "old": "121410828d07b0ec99a38334438a04d996747278",
+      "new": "cbd9df07b314443e1fd3da95bd2d5e4224be95d0",
+      "reason": "Proof window delete failure message"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "0deb1d1da372d4d4ab2577f98e763fcaf7622167",
+      "new": "bc2b16780c4d601b3eff4d31c0ac1f1206ff3292",
+      "reason": "Proof window delete failure message"
     }
   ],
   "desktopAdded": 1

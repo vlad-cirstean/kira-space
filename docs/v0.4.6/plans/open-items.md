@@ -74,6 +74,9 @@ Mid-chapter review nits left as they are:
   the window's repository list, not from a load of its own, and the graph view exists only for a listed record, so
   the state is unreachable. A failed pick does show its error.
 
+Proof screenshot errors are worded once (`kira-data/src/proof/shot/run.rs`): no test, as only a PNG encoder
+failure doubled the text and nothing can inject one.
+
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
