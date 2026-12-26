@@ -291,7 +291,10 @@ impl PlanView {
             .min_h(px(DRAG_END_H))
             .when(!empty, |el| el.pb(Space::S3.px()))
             .relative()
-            .children(band.weekend.then(|| kira_ui::hatch(colours::BORDER.hsla())))
+            .children(
+                band.weekend
+                    .then(|| mark("ade-day-hatch", kira_ui::hatch(colours::BORDER.hsla()))),
+            )
             .when(band.weekend && empty, |el| el.min_h(Height::Row.px()))
             .on_children_prepainted(move |bounds, _, _| {
                 let cards = ids

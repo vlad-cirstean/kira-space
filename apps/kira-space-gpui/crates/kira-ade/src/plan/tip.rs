@@ -440,10 +440,11 @@ impl BranchTip {
 
     fn draw(&self) -> AnyElement {
         let line = |label: String, value: AnyElement| {
-            row(Space::S3)
+            let row = row(Space::S3)
                 .items_start()
                 .child(kira_ui::controls::muted(label).flex_none().wide(Width::W24))
-                .child(div().min_w_0().flex_1().child(value))
+                .child(div().min_w_0().flex_1().child(value));
+            mark("key-value-row", row)
         };
         let note = (!self.status_note.is_empty()).then(|| {
             let note = if self.status_note.iter().any(|(var, _)| var.is_some()) {

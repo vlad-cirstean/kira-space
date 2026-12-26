@@ -5,11 +5,12 @@
 mod tests;
 mod text;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
 
 use kira_wire::model::{SortSpec, SortTerm};
 use regex::Regex;
+use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
 
 use crate::celleditor::{CellFormat, iso_utc, parse_timestamp};
@@ -351,12 +352,28 @@ pub fn preview_line(body: &str) -> String {
     body.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The top-level keys of a body that is an object, read without building its values.
+fn top_keys(body: &str) -> Option<BTreeMap<String, IgnoredAny>> {
+    serde_json::from_str(body).ok()
+}
+
+/// How many fields [`parse`] gives the root, at a fraction of its cost: a list sizes every row of a
+/// page, and builds the trees only of those it draws.
+pub fn field_count(body: &str) -> Option<usize> {
+    let keys = top_keys(body)?;
+    // A lone `$` key may be an extended JSON wrapper, which `parse` reads as a scalar.
+    if keys.len() == 1 && keys.keys().any(|k| k.starts_with('$')) {
+        return parse(body).map(|root| root.children.len());
+    }
+    Some(keys.len())
+}
+
 /// Top-level field names of the page's documents, `_id` excluded, in natural order.
 pub fn field_names<'a>(bodies: impl IntoIterator<Item = &'a str>) -> Vec<String> {
     let mut names = HashSet::new();
     for body in bodies {
-        if let Ok(Value::Object(map)) = serde_json::from_str(body) {
-            names.extend(map.into_iter().map(|(k, _)| k).filter(|k| k != "_id"));
+        if let Some(keys) = top_keys(body) {
+            names.extend(keys.into_keys().filter(|k| k != "_id"));
         }
     }
     let mut names: Vec<String> = names.into_iter().collect();
