@@ -9,10 +9,11 @@ pub(crate) use rows::{shown_text, value_column};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
+use gpui::{AnyElement, App, Bounds, Context, Entity, Pixels, Subscription, Window, div};
 use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
@@ -81,6 +82,9 @@ pub(crate) struct KeyValuePane {
     draft: Option<edit::Draft>,
     draft_error: Option<String>,
     draft_subscriptions: Vec<Subscription>,
+    /// Where the Add and Edit buttons are drawn: their popovers open under them.
+    add_at: Rc<Cell<Bounds<Pixels>>>,
+    edit_at: Rc<Cell<Bounds<Pixels>>>,
     saving: AsyncAction,
     /// The object body the cell editor holds, waiting for Save.
     object_draft: Option<String>,
@@ -147,6 +151,8 @@ impl KeyValuePane {
             draft: None,
             draft_error: None,
             draft_subscriptions: Vec::new(),
+            add_at: Rc::default(),
+            edit_at: Rc::default(),
             saving: AsyncAction::default(),
             object_draft: None,
             object_error: None,

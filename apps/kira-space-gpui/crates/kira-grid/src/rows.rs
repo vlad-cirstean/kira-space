@@ -193,14 +193,8 @@ impl GridView {
                 )
             }))
             .children(head.then(|| {
-                let ring = mark(
-                    "grid-focus",
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border(px(HAIRLINE))
-                        .border_color(colours::FOCUS),
-                );
+                // Where the keyboard goes; the selected fill alone shows it, as the web's cell.
+                let ring = mark("grid-focus", div().absolute().inset_0());
                 // The driver focuses through the handle; a click would move the selection.
                 match &self.focus {
                     Some(handle) => ring.focus(handle),
