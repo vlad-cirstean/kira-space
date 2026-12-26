@@ -16,7 +16,7 @@ use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::view_op::Move;
 use kira_ui::Space;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::KiraStyle as _;
@@ -377,7 +377,9 @@ impl DocumentView {
             studio::EDIT_BUFFER_REVERTED_TOOLTIP
         };
         let bytes = kira_i18n::format::bytes(editor.read(cx).text(cx).len() as f64);
+        // The list around it is in the data font; these controls are not.
         let actions = row(Space::S2)
+            .font_ui()
             .flex_none()
             .pad_x(Space::S4)
             .pad_y(Space::S2)
@@ -392,6 +394,7 @@ impl DocumentView {
                     .icon("expand-all")
                     .name(say(studio::API_COMMON_BEAUTIFY_LABEL, cx))
                     .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::KiraIcon)
                     .tooltip(tooltip_card(say(studio::EDIT_BUFFER_BEAUTIFY_TOOLTIP, cx)))
                     .disabled(stale)
                     .on_press(press(Self::beautify)),
@@ -401,6 +404,7 @@ impl DocumentView {
                     .icon("discard")
                     .name(say(common::REVERT_LABEL, cx))
                     .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::KiraIcon)
                     .tooltip(tooltip_card(say(revert, cx)))
                     .disabled(!changed || stale)
                     .on_press(press(Self::reset)),

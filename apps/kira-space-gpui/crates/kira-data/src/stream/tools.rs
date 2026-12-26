@@ -7,7 +7,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
+use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button, hint};
 use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
@@ -146,7 +146,7 @@ impl StreamView {
             .child(stop)
             .child(separator(Separator::Gap))
             .child(count)
-            .child(mark("stream-status", div().child(text(status))));
+            .child(mark("stream-status", hint(status)));
         if batch {
             if self.read_only(cx) {
                 bar = bar.children(self.visibility_field(cx));
