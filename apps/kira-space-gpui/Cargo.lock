@@ -4138,9 +4138,12 @@ dependencies = [
  "gpui-component",
  "kira-core",
  "kira-i18n",
+ "kira-query",
  "kira-ui",
+ "kira-wire",
  "lsp-types",
  "regex",
+ "serde",
  "similar",
  "tree-sitter",
 ]

@@ -64,6 +64,12 @@ impl ConfigForm {
     }
 }
 
+/// Whether the problem at JSON pointer `path` is `pointer` or sits under it.
+pub fn covers(path: &str, pointer: &str) -> bool {
+    path.strip_prefix(pointer)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 /// [`ConfigFormHost::form_parts`] over `form` and `draft` fields.
 #[macro_export]
 macro_rules! form_parts {

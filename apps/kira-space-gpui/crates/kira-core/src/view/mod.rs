@@ -29,6 +29,7 @@ pub mod query_state;
 pub mod relative;
 pub mod reveal;
 pub mod run_state;
+pub mod save_failure;
 pub mod swatch;
 pub mod tab_views;
 pub mod tabs;

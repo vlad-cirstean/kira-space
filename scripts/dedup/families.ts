@@ -782,6 +782,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:inline|applied)_edit\(/ },
   },
   {
+    // A refused save's Refresh and Overwrite wired by hand. The review file view saves over a
+    // changed file from its own banner, a different case.
+    id: 'gpui-save-failure',
+    rs: {
+      body: /\.conflict\((?!\))/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/save_failure\.rs$|kira-review\/src\/file_view\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\bsave_failure\(/ },
+  },
+  {
     // Hiding or removing a repository by hand: both also close its workspace and update `CodeRepos`.
     id: 'gpui-repo-removal',
     rs: {

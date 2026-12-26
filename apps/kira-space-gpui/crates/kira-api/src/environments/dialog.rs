@@ -2,7 +2,6 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
-use kira_core::view::dialog_host::framed;
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -11,13 +10,12 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{badge, data_of, hint, sized};
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::config_yaml_height;
 use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
@@ -26,21 +24,19 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded, submits};
 use kira_core::view::swatch::swatch_row;
-use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_editor::Editor;
+use kira_editor::config_pane::{self, ConfigPane};
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::client::{self, Call, Keep};
+use kira_query::client::{self, Call};
 use kira_query::error::error_text;
-use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
 use kira_ui::Fit;
-use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{
     Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend, form_checkbox,
     form_input, tags_input, toggle_group,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::DialogSize;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
 use kira_wire::bridge;
@@ -101,21 +97,12 @@ pub(crate) struct FileDialog {
     /// so an input is only rewritten when the model moved away from this.
     shown: HashMap<String, String>,
     hosts: HashMap<String, (Entity<InputState>, Subscription)>,
-    decode: Debounce<Self>,
+    reread: Debounce<Self>,
     apply: Debounce<Self>,
     secrets: Entity<SecretsSection>,
     error: Option<String>,
     top: bool,
     _subscriptions: Vec<Subscription>,
-}
-
-fn show_yaml_button(testid: &'static str, view: Entity<FileDialog>, cx: &App) -> ActionButton {
-    action_button(testid)
-        .label(t(cx, common::CONFIG_FORM_SHOW_YAML_LABEL, &[]))
-        .variant(ButtonVariant::Link)
-        .on_press(move |_, cx| {
-            view.update(cx, |this, cx| this.show_section("yaml", cx));
-        })
 }
 
 fn text_of(value: &Value) -> String {
@@ -130,24 +117,20 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let options = EditorOptions {
-            language: EditorLanguage::Yaml,
-            label: t(cx, workbench::ENVIRONMENTS_FILE_EDITOR_FILE_ARIA, &[]).into(),
-            ..EditorOptions::code_text()
-        };
-        let editor = Editor::new(options, "", window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
         let description = cx.new(|cx| InputState::new(window, cx));
-        let args = ApiFileArgs { file: file.clone() };
-        let stored = Key::new(bridge::API_CONFIG_SERVICE_FILE, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let (editor, stored) = config_pane::sources(
+            workbench::ENVIRONMENTS_FILE_EDITOR_FILE_ARIA,
+            bridge::API_CONFIG_SERVICE_FILE,
+            ApiFileArgs { file: file.clone() },
+            window,
+            cx,
+        );
         let mut subscriptions: Vec<Subscription> = follow(cx).into();
-        subscriptions.extend(config_draft::follow_file(
+        subscriptions.extend(config_pane::follow(
             stored.as_ref(),
+            &editor,
             Self::load,
-            (&editor, EditorEvent::Changed, Editor::text),
-            |this, cx| this.decode.call(cx, Self::read_draft_form),
             window,
             cx,
         ));
@@ -175,7 +158,7 @@ impl FileDialog {
             description,
             shown: HashMap::new(),
             hosts: HashMap::new(),
-            decode: Debounce::new(DECODE_DELAY),
+            reread: Debounce::new(DECODE_DELAY),
             apply: Debounce::new(APPLY_DELAY),
             secrets: cx.new(|cx| SecretsSection::new(window, cx)),
             error: None,
@@ -184,12 +167,10 @@ impl FileDialog {
         }
     }
 
-    fn detail<'a>(&'a self, cx: &'a App) -> Option<&'a bridge::ApiFileDetail> {
-        self.stored.as_ref().and_then(|q| q.state(cx).data)
-    }
+    kira_editor::stored_view!(bridge::ApiFileDetail);
 
     fn is_environment(&self, cx: &App) -> bool {
-        self.detail(cx).is_some_and(|d| d.kind == "environment")
+        self.view(cx).is_some_and(|d| d.kind == "environment")
     }
 
     fn section(&self, cx: &App) -> String {
@@ -202,7 +183,7 @@ impl FileDialog {
 
     /// Takes a read file in while the draft is untouched.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(detail) = self.detail(cx) else {
+        let Some(detail) = self.view(cx) else {
             return;
         };
         let source = Source {
@@ -210,16 +191,10 @@ impl FileDialog {
             hash: detail.hash.clone(),
         };
         self.draft.follow(Some(&source));
-        self.show_draft(window, cx);
+        config_pane::show_draft(self, window, cx);
         if self.form.decoded() != Some(self.draft.draft().as_str()) && !self.draft.dirty() {
             self.read_draft_form(cx);
         }
-    }
-
-    fn show_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let text = self.draft.draft().clone();
-        self.editor
-            .update(cx, |editor, cx| editor.set_text(text, window, cx));
     }
 
     /// Decodes the draft into the form's model.
@@ -274,13 +249,8 @@ impl FileDialog {
         if !self.can_save(cx) {
             return;
         }
-        if self.section(cx) == "yaml" {
-            self.write(cx);
-        } else {
-            // The form's last edit lands first.
-            self.apply.cancel();
-            config_draft::save(self, cx);
-        }
+        let yaml = self.section(cx) == "yaml";
+        config_pane::save(self, yaml, Self::write, cx);
     }
 
     fn write(&mut self, cx: &mut Context<Self>) {
@@ -303,48 +273,27 @@ impl FileDialog {
     }
 
     /// Reads the file afresh, then drops the edits (`keep` false) or writes them over it.
-    fn refetch(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn read_again(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
         let args = ApiFileArgs {
             file: self.file.clone(),
         };
         let call = client::call(bridge::API_CONFIG_SERVICE_FILE, (args,), cx);
-        config_draft::reread(
+        config_pane::reread(
             call,
             window,
             cx,
-            move |this: &mut Self, fresh, window, cx| {
+            move |this: &mut Self, fresh: bridge::ApiFileDetail, window, cx| {
                 seed_file_read(&fresh, cx);
                 let source = Source::text(&fresh.text, &fresh.hash);
-                if keep {
-                    this.draft.overwrite(&source);
-                    this.draft.clear_error();
-                    this.write(cx);
-                } else {
-                    this.supersede_form();
-                    this.draft.reset_to(Some(&source));
-                    this.show_draft(window, cx);
-                    this.read_draft_form(cx);
-                }
+                config_pane::adopt(this, &source, keep, Self::write, window, cx);
                 refresh(cx);
             },
-            |this, error| this.error = Some(error),
         );
     }
 
-    /// Forgets the form edits not yet in the text, before the draft is dropped.
-    fn supersede_form(&mut self) {
-        self.apply.cancel();
-        self.decode.cancel();
-        self.form.supersede();
-    }
-
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
-        self.supersede_form();
-        self.draft.reset_to(source.as_ref());
-        self.show_draft(window, cx);
-        self.read_draft_form(cx);
-        cx.notify();
+        let source = ConfigPane::source(self, cx);
+        config_pane::discard(self, source, window, cx);
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -810,19 +759,9 @@ impl FileDialog {
         mark("api-section-agent", body).into_any_element()
     }
 
-    fn unreadable(&self, show_yaml: bool, cx: &mut Context<Self>) -> AnyElement {
-        let status = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
-        let mut bar = error_alert("config-file-problem", Some(status));
-        if show_yaml {
-            let view = cx.entity();
-            bar = bar.action(show_yaml_button("config-file-problem-show-yaml", view, cx));
-        }
-        div().children(bar).into_any_element()
-    }
-
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out: Vec<AnyElement> = Vec::new();
-        let Some(detail) = self.detail(cx) else {
+        let Some(detail) = self.view(cx) else {
             let failed = self
                 .stored
                 .as_ref()
@@ -837,8 +776,7 @@ impl FileDialog {
             }
             return out;
         };
-        let (file_problem, last_good, editable) =
-            (detail.problem.clone(), detail.last_good, detail.editable);
+        let (last_good, editable) = (detail.last_good, detail.editable);
         if last_good {
             out.push(
                 mark(
@@ -850,9 +788,7 @@ impl FileDialog {
         }
         let section = self.section(cx);
         if !editable {
-            if file_problem.is_some() {
-                out.push(self.unreadable(false, cx));
-            }
+            out.extend(config_pane::unreadable(self, false, cx));
             out.push(
                 mark(
                     "api-variables-read-only",
@@ -861,31 +797,14 @@ impl FileDialog {
                 .into_any_element(),
             );
         } else if section != "yaml" {
-            let unclaimed = self.unclaimed().cloned();
-            if let Some(p) = &file_problem
-                && unclaimed
-                    .as_ref()
-                    .is_none_or(|u| u.line != p.line || u.message != p.message)
-            {
-                out.push(self.unreadable(true, cx));
-            }
-            if let Some(u) = unclaimed {
-                let view = cx.entity();
-                let message = t(
+            out.extend(config_pane::unreadable(self, true, cx));
+            if let Some(problem) = self.unclaimed().cloned() {
+                out.push(config_pane::form_problem(
+                    "api-variables-problem",
+                    "api-variables-problem-show-yaml",
+                    &problem,
                     cx,
-                    common::CONFIG_FORM_PROBLEM_STATUS,
-                    &[
-                        ("line", u.line.into()),
-                        ("message", u.message.clone().into()),
-                    ],
-                );
-                let show = show_yaml_button("api-variables-problem-show-yaml", view, cx);
-                out.extend(
-                    error_alert("api-variables-problem", Some(message))
-                        .action(show)
-                        .into_iter()
-                        .map(IntoElement::into_any_element),
-                );
+                ));
             }
             // A text that does not decode gives the form nothing to edit.
             if self.form.model.is_object() && !self.form.undecodable {
@@ -896,41 +815,11 @@ impl FileDialog {
                 });
             }
         } else {
-            if file_problem.is_some() {
-                out.push(self.unreadable(false, cx));
-            }
-            let height = config_yaml_height(self.detail(cx).map_or("", |d| &d.text));
-            out.push(
-                mark(
-                    "api-variables-text",
-                    div().h(px(height)).child(self.editor.clone()),
-                )
-                .into_any_element(),
-            );
+            out.extend(config_pane::unreadable(self, false, cx));
+            out.push(config_pane::text_editor("api-variables-text", self, cx));
             out.push(self.secrets.clone().into_any_element());
         }
-        if let Some(message) = self
-            .draft
-            .save_error()
-            .map(str::to_owned)
-            .or_else(|| self.error.clone())
-        {
-            let mut bar = save_error("api-variables", message);
-            if self.draft.conflict() {
-                let (reload, over) = (cx.entity(), cx.entity());
-                bar = bar.conflict(
-                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                    move |window, cx| {
-                        reload.update(cx, |this, cx| this.refetch(false, window, cx));
-                    },
-                    t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                    move |window, cx| {
-                        over.update(cx, |this, cx| this.refetch(true, window, cx));
-                    },
-                );
-            }
-            out.push(bar.into_any_element());
-        }
+        out.extend(config_pane::failure(self, "api-variables", cx));
         out
     }
 }
@@ -958,12 +847,24 @@ impl ConfigFormHost for FileDialog {
     }
 }
 
+impl ConfigPane for FileDialog {
+    kira_editor::pane_parts!();
+
+    fn show_yaml(&mut self, cx: &mut Context<Self>) {
+        self.show_section("yaml", cx);
+    }
+
+    fn decode_draft(&mut self, cx: &mut Context<Self>) {
+        self.read_draft_form(cx);
+    }
+}
+
 impl Render for FileDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let name = text_of(&self.form.model["name"]);
         let name = if name.is_empty() {
             kira_studio::environments::environment_name(
-                self.detail(cx).map_or("", |d| d.file.as_str()),
+                self.view(cx).map_or("", |d| d.file.as_str()),
             )
         } else {
             name
@@ -974,16 +875,13 @@ impl Render for FileDialog {
             &[("name", name.into())],
         );
         let section = self.section(cx);
-        let editable = self.detail(cx).is_some_and(|d| d.editable);
-        let tabs = (self.detail(cx).is_some() && editable).then(|| self.tabs(&section, cx));
+        let editable = self.view(cx).is_some_and(|d| d.editable);
+        let tabs = (self.view(cx).is_some() && editable).then(|| self.tabs(&section, cx));
         let body = self.body(window, cx);
-        let surface = framed("api-variables-dialog", title, cx)
-            .close_testid("api-variables-close")
-            .size(DialogSize::Xxl)
-            .fixed_height(true)
+        let ids = ("api-variables-dialog", "api-variables-close");
+        let surface = config_pane::frame(ids, title, cx)
             .dirty(self.draft.dirty())
-            .top(self.top)
-            .keep_on_outside_click();
+            .top(self.top);
         let surface = guarded(surface, Self::close, cx).children_body(tabs, body);
         let footer = SaveFooter {
             discard_testid: "api-variables-discard",

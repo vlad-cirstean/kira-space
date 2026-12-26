@@ -136,8 +136,4 @@ pub fn diff(leaves: &[Leaf], base: &Json, model: &Json) -> Vec<Edit> {
     edits
 }
 
-/// Whether the problem at JSON pointer `path` is `pointer` or sits under it.
-pub fn covers(path: &str, pointer: &str) -> bool {
-    path.strip_prefix(pointer)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-}
+pub use kira_core::behaviour::config_draft::covers;
