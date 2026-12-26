@@ -88,7 +88,7 @@ impl StreamView {
             .compose
             .as_ref()
             .is_some_and(|c| !c.body.read(cx).value().trim().is_empty());
-        written && !self.busy_writing() && !self.stale(cx)
+        written && !self.writing.pending() && !self.stale(cx)
     }
 
     fn send(&mut self, cx: &mut Context<Self>) {

@@ -26,6 +26,7 @@ use super::ansi::{AnsiColour, AnsiSegment, LogLevel, log_level_of, parse_ansi};
 use super::follow::FollowTail;
 use crate::controls::{ButtonVariant, action_button};
 use crate::mark::{mark, text};
+use crate::scale::RELAXED_LINE;
 use crate::style::{KiraStyle as _, TextSize, search_match};
 use crate::tokens::{colours, lengths};
 
@@ -120,7 +121,9 @@ pub fn log_lines(
         wrap: false,
         follow: None,
         on_follow: None,
-        line_height: px(lengths::ROW_HEIGHT - lengths::S_3),
+        line_height: px(
+            (lengths::ROW_HEIGHT - lengths::S_3).max(f32::from(TextSize::Sm.size()) * RELAXED_LINE)
+        ),
         needle: SharedString::default(),
         flush: false,
         fit: None,
@@ -620,7 +623,7 @@ impl RenderOnce for LogLines {
             levels: self.levels,
             wrap: self.wrap,
             height: self.line_height,
-            gutter: px(digits as f32 * lengths::T_SM * 0.62),
+            gutter: px(digits as f32 * f32::from(TextSize::Sm.size()) * 0.62),
             picked: picked_range(&self.lines, picked),
             state: state.clone(),
         };

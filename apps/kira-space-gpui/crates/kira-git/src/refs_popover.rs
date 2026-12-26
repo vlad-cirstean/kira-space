@@ -182,6 +182,8 @@ struct Section {
     id: &'static str,
     label: Message,
     empty: Message,
+    /// A button at the heading's far end.
+    action: Option<AnyElement>,
 }
 
 impl RefsPopover {
@@ -496,7 +498,12 @@ impl RefsPopover {
     /// The capped rows of one section, its empty line and the button for the rest.
     fn section<T>(
         &mut self,
-        Section { id, label, empty }: Section,
+        Section {
+            id,
+            label,
+            empty,
+            action,
+        }: Section,
         rows: &[T],
         cx: &mut Context<Self>,
         mut draw: impl FnMut(&mut Self, &T, &mut Context<Self>) -> AnyElement,
@@ -504,7 +511,11 @@ impl RefsPopover {
         let title = t(cx, label, &[]);
         let shown = SECTION_CAP * (1 + self.more.get(id).copied().unwrap_or(0));
         let hidden = rows.len().saturating_sub(shown);
-        let mut body = v_flex().child(section_heading(title.clone()));
+        let mut heading = section_heading(title.clone());
+        if let Some(action) = action {
+            heading = heading.action(action);
+        }
+        let mut body = v_flex().child(heading);
         for row in rows.iter().take(shown) {
             body = body.child(draw(self, row, cx));
         }
@@ -549,6 +560,7 @@ impl RefsPopover {
                         id: "local",
                         label: common::MODULE_BRANCHES_LABEL,
                         empty: git::PICKER_BRANCHES_EMPTY,
+                        action: None,
                     },
                     &lists.local,
                     cx,
@@ -599,6 +611,7 @@ impl RefsPopover {
                         id: "remote",
                         label: git::PICKER_REMOTE_BRANCHES_LABEL,
                         empty: git::PICKER_REMOTE_BRANCHES_EMPTY,
+                        action: None,
                     },
                     &lists.remote,
                     cx,
@@ -642,6 +655,7 @@ impl RefsPopover {
                     id: "tags",
                     label: git::TAG_LIST_LABEL,
                     empty: git::TAG_LIST_EMPTY,
+                    action: None,
                 },
                 &lists.tags,
                 cx,
@@ -693,6 +707,7 @@ impl RefsPopover {
                     id: "stashes",
                     label: git::STASH_LIST_LABEL,
                     empty: git::STASH_LIST_EMPTY,
+                    action: None,
                 },
                 &lists.stashes,
                 cx,
@@ -716,36 +731,41 @@ impl RefsPopover {
                     )
                 },
             )],
-            Tab::Worktrees => vec![
-                self.new_worktree(cx),
-                self.section(
-                    Section {
-                        id: "worktrees",
-                        label: common::MODULE_WORKTREES_LABEL,
-                        empty: git::WORKTREE_LIST_EMPTY,
-                    },
-                    &lists.worktrees,
-                    cx,
-                    |this, entry: &WorktreeEntry, cx| {
-                        let mut content = this.worktree_marks(entry, cx);
-                        content.push(name(worktree_label(entry)));
-                        content.push(meta(entry.path.clone()));
-                        content.extend(this.worktree_actions(entry, cx));
-                        let row = this.row(
-                            format!("worktree:{}", entry.path),
-                            Open::Nothing,
-                            content,
-                            None,
-                            RowParts::default(),
-                            cx,
-                        );
-                        match this.refusal(&entry.path, cx) {
-                            Some(refusal) => v_flex().child(row).child(refusal).into_any_element(),
-                            None => row,
-                        }
-                    },
-                ),
-            ],
+            Tab::Worktrees => vec![self.section(
+                Section {
+                    id: "worktrees",
+                    label: common::MODULE_WORKTREES_LABEL,
+                    empty: git::WORKTREE_LIST_EMPTY,
+                    action: Some(self.new_worktree(cx)),
+                },
+                &lists.worktrees,
+                cx,
+                |this, entry: &WorktreeEntry, cx| {
+                    let mut content = this.worktree_marks(entry, cx);
+                    content.push(clipped(worktree_label(entry)).into_any_element());
+                    content.push(
+                        muted_sm(entry.path.clone())
+                            .font_data()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .into_any_element(),
+                    );
+                    content.extend(this.worktree_actions(entry, cx));
+                    let row = this.row(
+                        format!("worktree:{}", entry.path),
+                        Open::Nothing,
+                        content,
+                        None,
+                        RowParts::default(),
+                        cx,
+                    );
+                    match this.refusal(&entry.path, cx) {
+                        Some(refusal) => v_flex().child(row).child(refusal).into_any_element(),
+                        None => row,
+                    }
+                },
+            )],
         }
     }
 
@@ -847,9 +867,6 @@ impl RefsPopover {
     fn new_worktree(&self, cx: &mut Context<Self>) -> AnyElement {
         let asks = self.menu.asks.clone();
         div()
-            .flex()
-            .justify_end()
-            .pad_x(Space::S4)
             .child(
                 action_button("worktree-create")
                     .variant(ButtonVariant::Toolbar)
@@ -1007,7 +1024,7 @@ impl RefsPopover {
             let (path, token) = (path.to_owned(), preflight.confirm_token.clone());
             body.child(alert(AlertVariant::Warn).child(text(dirty)))
                 .child(
-                    div().flex().child(
+                    div().flex().flex_col().child(
                         action_button("git-worktree-discard-remove")
                             .variant(ButtonVariant::DialogDanger)
                             .size(ButtonSize::Kira)

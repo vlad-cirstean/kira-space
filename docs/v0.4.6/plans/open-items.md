@@ -29,7 +29,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Diff has no hatched filler for one-side lines. Says "unchanged lines" and drops context line 1.
+   - Diff says "unchanged lines" and drops context line 1.
    - SQL highlight colours change from the second line of a statement. `?`
    - Completion menu row height, width, kind icons. `?`
    - JSON key colour `#93c6e8`, web `#9cdcfe`. `?`
@@ -37,26 +37,23 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      RSS is inside the 850 MiB limit.
    - Split diff drops the trailing empty line (`vendor/gpui-component/src/diff/document.rs`, `split_inclusive`)
      and has no overview ruler.
-   - `kira-editor/src/lib.rs` and `marks.rs` are also changed on `p971-main-items`; start after it lands.
 4. **Git**: none left. The split diff leftovers are in item 3.
 5. **Ops** (`kira-ops`):
-6. **UI kit** (`kira-ui`, `kira-shell` settings):
-   - Appearance font size does nothing outside its own page and the terminal (`P965-part2.md` 11.2).
-   - Splitter draws an extra frame at first mount; long menu does not scroll to the highlight; `NumberInput`
-     has no accessible label. `?`
-   - `field_legend` returns a restylable `Div`; `Badge` still takes raw colours. `?`
-   - Secrets editor (`kira-core/src/view/config_secrets.rs`): heading case, `gh-token` font, Delete colour differ from web. `?`
-   - `kira-shell` and `kira-ui` `tool_button.rs` are also changed on `p971-main-items`.
+6. **UI kit** (`kira-ui`, `kira-shell` settings). Other Appearance settings reach few places (greps, no run):
+   - Data font reaches only the terminal: `DATA_FONT` is a constant; the web sets `--kira-font-data`.
+   - Word wrap has no GPUI reader; the web wraps its editors by it.
+   - Row density reaches only tree panels (`kira-core/src/view/tree_panel.rs`); the web sets `--kira-row-height`.
 7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings CLI tools, About, File types; MCP panes Connections, Scripts, Exec, Temporary variables; paste
-     credentials and DataGrip dialogs.
-   - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
-     editor, file and diff editor.
-   - Git search, worktree, force push and rebase dialogs, S3 upload.
+   - Settings File types error state; paste credentials and DataGrip dialogs.
+   - Truncated result, Mongo and Redis consoles, list, set, sorted set and stream Redis keys, SQS, file and diff
+     editor.
+   - Git search, create worktree and rebase dialogs.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
+   - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
+     buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of
    `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
@@ -94,3 +91,7 @@ only; not worth another vendor patch); File view inline blame (draws after the c
 `git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
 rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
 (already `empty_state` and `action_button`, as the web's).
+UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `NumberInput` label, secrets heading case and
+`gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
+visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
+literal colours).

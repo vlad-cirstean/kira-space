@@ -350,9 +350,11 @@ impl Render for AppearancePane {
             current.font_size == defaults.font_size,
             cx,
             reset_size,
-            div()
-                .wide(Width::W24)
-                .child(self.size.render(Some(size_help), cx)),
+            div().wide(Width::W24).child(self.size.render(
+                t(cx, workbench::SETTINGS_FONT_SIZE_LABEL, &[]),
+                Some(size_help),
+                cx,
+            )),
         );
 
         let weak = cx.weak_entity();

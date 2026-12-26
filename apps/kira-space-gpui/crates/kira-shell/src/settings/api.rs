@@ -239,6 +239,7 @@ impl Render for ApiPane {
             cx,
             reset,
             self.timeout.render(
+                t(cx, studio::HTTP_SETTINGS_TIMEOUT_LABEL, &[]),
                 help(studio::SETTINGS_API_REQUEST_TIMEOUT_DESCRIPTION, cx),
                 cx,
             ),
@@ -255,8 +256,11 @@ impl Render for ApiPane {
             current.max_response_mb == defaults.max_response_mb,
             cx,
             reset,
-            self.response
-                .render(help(studio::SETTINGS_API_MAX_RESPONSE_DESCRIPTION, cx), cx),
+            self.response.render(
+                t(cx, studio::HTTP_SETTINGS_MAX_RESPONSE_LABEL, &[]),
+                help(studio::SETTINGS_API_MAX_RESPONSE_DESCRIPTION, cx),
+                cx,
+            ),
         );
         let ssl = self.switch(SSL_VERIFY, &current, cx);
         let follow = self.switch(FOLLOW_REDIRECTS, &current, cx);
@@ -273,7 +277,11 @@ impl Render for ApiPane {
             current.max_redirects == defaults.max_redirects,
             cx,
             reset,
-            self.redirects.render(off, cx),
+            self.redirects.render(
+                t(cx, studio::HTTP_SETTINGS_MAX_REDIRECTS_LABEL, &[]),
+                off,
+                cx,
+            ),
         );
         let mut view = column(Space::S5)
             .child(version)

@@ -1,7 +1,7 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{CardVariant, card};
+use kira_ui::controls::{CardVariant, Tone, card, data_text, muted_sm, toned_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::row;
@@ -90,11 +90,12 @@ fn flatten<'a>(
     }
 }
 
-fn line(warn: bool, glyph: &'static str, words: String) -> gpui::Div {
-    row(Space::S2)
+fn line(warn: bool, glyph: &'static str, calm: Tone, words: String) -> gpui::Div {
+    let body = row(Space::S2)
         .items_start()
         .child(icon(if warn { "warning" } else { glyph }))
-        .child(text(words))
+        .child(text(words));
+    toned_of(if warn { Tone::Warn } else { calm }, body)
 }
 
 impl ConsoleView {
@@ -150,10 +151,10 @@ impl ConsoleView {
             .flex_wrap()
             .pl(Space::S6.px() * depth as f32)
             .children(twisty)
-            .child(text(node.label.clone()));
+            .child(data_text(node.label.clone()));
         if let Some(rows) = node.estimated_rows {
             let args = [("count", Arg::from(rows as i64))];
-            row = row.child(text(say_with(
+            row = row.child(muted_sm(say_with(
                 studio::CONSOLE_PLAN_NODE_ROWS_LABEL,
                 &args,
                 cx,
@@ -162,10 +163,10 @@ impl ConsoleView {
         if let Some(cost) = &node.cost {
             let value = count_float(&system_locale(), cost.total);
             let args = [("value", Arg::from(value))];
-            row = row.child(text(say_with(common::COST_LABEL, &args, cx)));
+            row = row.child(muted_sm(say_with(common::COST_LABEL, &args, cx)));
         }
         if !node.detail.is_empty() {
-            row = row.child(text(node.detail.clone()));
+            row = row.child(muted_sm(node.detail.clone()).font_data());
         }
         if !node.metrics.is_empty() {
             let metrics: Vec<String> = node
@@ -173,7 +174,7 @@ impl ConsoleView {
                 .iter()
                 .map(|m| format!("{}: {}", m.label, m.value))
                 .collect();
-            row = row.child(text(metrics.join(" · ")));
+            row = row.child(muted_sm(metrics.join(" · ")));
         }
         mark("explain-plan-node", row).into_any_element()
     }
@@ -185,7 +186,7 @@ impl ConsoleView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let plan = &result.plan;
-        let verdict = line(plan.over_threshold, "check", verdict(result, cx));
+        let verdict = line(plan.over_threshold, "check", Tone::Ok, verdict(result, cx));
         let mut head = row(Space::S4).flex_wrap().child(
             mark("explain-verdict", verdict)
                 .data("over-threshold", plan.over_threshold.to_string()),
@@ -195,7 +196,7 @@ impl ConsoleView {
             let cost = div()
                 .id(("explain-native-cost", seq))
                 .delayed_tooltip(tooltip(tip, None))
-                .child(text(cost));
+                .child(muted_sm(cost));
             head = head.child(mark("explain-native-cost", cost));
         }
         let issues = if plan.issues.is_empty() {
@@ -205,7 +206,7 @@ impl ConsoleView {
             let rows = plan
                 .issues
                 .iter()
-                .map(|i| line(i.severity == "warn", "info", i.message.clone()));
+                .map(|i| line(i.severity == "warn", "info", Tone::Muted, i.message.clone()));
             let list = column(Space::S2).children(rows);
             mark("explain-issues", list).into_any_element()
         };
@@ -240,7 +241,7 @@ impl ConsoleView {
             .child(head)
             .child(mark(
                 "explain-statement",
-                div().child(text(result.statement.clone())),
+                muted_sm(result.statement.clone()).font_data(),
             ))
             .child(issues)
             .child(card(CardVariant::List).testid("explain-tree").child(tree))

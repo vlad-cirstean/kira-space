@@ -1746,6 +1746,12 @@ impl DiffState {
         self._presentation = Task::ready(());
     }
 
+    /// Whether the syntax and inline emphasis of every file are in. Observers are notified as
+    /// each lands.
+    pub fn is_presented(&self) -> bool {
+        self.presentations.iter().all(Option::is_some)
+    }
+
     /// Prepares syntax and inline emphasis for files that lack it, one file at
     /// a time on the background executor, reusing highlighters per language.
     /// Starts on first render, so builders applied after `new` take effect.

@@ -80,3 +80,20 @@ test('a delete holds the delete button until it lands', async ({ relaunch }) => 
   await expect(page.locator('[data-testid="stream-action-error"]')).toHaveCount(0);
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
 });
+
+test('a delete leaves the send form usable', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: sqsControl as ControlSnapshot[],
+    stream: [INVALIDATE, POLL, { ...DELETE, delayMs: 10_000 }, SEND],
+  });
+  await pollAndSelect(page);
+  await page.click('[data-testid="stream-delete-message"]');
+  await acceptConfirm(page);
+  await compose(page);
+  const submit = page.locator('[data-testid="stream-add-message-submit"]');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect
+    .poll(async () => (await stream.ops()).filter((o) => o.op === DATA_OP.mutate).length)
+    .toBe(2);
+});

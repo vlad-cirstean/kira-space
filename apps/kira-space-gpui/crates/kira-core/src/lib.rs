@@ -14,6 +14,7 @@ pub mod commands;
 pub mod dialogs;
 pub mod external;
 pub mod folder;
+pub mod heap;
 pub mod hosts;
 pub mod ids;
 pub mod layout;

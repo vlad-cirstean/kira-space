@@ -464,6 +464,7 @@ impl DataView {
                 )
                 .child(
                     tool_button("toolbar-commit-changes", "save", commit_tip)
+                        .variant(ButtonVariant::DialogPrimary)
                         .pending(committing)
                         .disabled(!can_write || committing || stale)
                         .on_press(press(cx, |view, window, cx| view.commit(window, cx))),

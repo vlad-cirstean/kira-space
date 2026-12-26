@@ -175,7 +175,7 @@ impl InputsPanel {
 
 impl Render for InputsPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut body = column(Space::S3);
+        let mut body = column(Space::S4);
         for field in self.fields.iter().filter(|f| !f.stored) {
             body = body.child(self.row(field, cx));
         }
@@ -202,7 +202,7 @@ impl Render for InputsPanel {
                     .filter(|f| f.stored)
                     .map(|field| self.row(field, cx))
                     .collect();
-                let content = column(Space::S3).children(rows);
+                let content = column(Space::S4).children(rows);
                 replace = replace.child(
                     mark("api-approval-stored-inputs", content).data("slot", "collapsible-content"),
                 );

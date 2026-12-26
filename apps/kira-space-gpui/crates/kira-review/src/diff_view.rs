@@ -473,6 +473,21 @@ impl DiffPane {
         })
     }
 
+    /// "Go to file" for a diff that is drawn and has a file to lead to. A pane in a list of
+    /// files leaves it to the file's header.
+    pub(crate) fn go_button(&self, cx: &App) -> Option<ActionButton> {
+        let found = self.failed.is_none() && matches!(self.state, State::Found(_));
+        let go = self.go_to_file.clone();
+        let go = go.filter(|_| found && !self.spec.uncommitted)?;
+        let button = action_button(format!("{}-go-to-file", self.spec.prefix))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .icon("go-to-file")
+            .label(t(cx, common::GO_TO_FILE_LABEL, &[]))
+            .on_press(move |_, cx| go(cx));
+        Some(button)
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (found, deleted) = match self.state {
             _ if self.failed.is_some() => (false, false),
@@ -487,10 +502,7 @@ impl DiffPane {
         }
         let prefix = self.spec.prefix;
         let steps = prefix == "repo-diff";
-        let go = self
-            .go_to_file
-            .clone()
-            .filter(|_| found && !self.spec.uncommitted && !deleted);
+        let go = steps.then(|| self.go_button(cx)).flatten();
         if !steps && go.is_none() && !deleted && !self.spec.uncommitted {
             return None;
         }
@@ -501,14 +513,7 @@ impl DiffPane {
                 .child(self.step_button(true, cx));
         }
         if let Some(go) = go {
-            bar = bar.child(
-                action_button(format!("{prefix}-go-to-file"))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .icon("go-to-file")
-                    .label(t(cx, common::GO_TO_FILE_LABEL, &[]))
-                    .on_press(move |_, cx| go(cx)),
-            );
+            bar = bar.child(go);
         }
         if deleted {
             let label = t(cx, space::REPO_VIEW_DELETED_FILE_LABEL, &[]);

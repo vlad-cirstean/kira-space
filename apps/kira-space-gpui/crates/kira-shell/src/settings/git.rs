@@ -187,8 +187,11 @@ impl Render for GitPane {
             current.fetch_auto_interval_minutes == defaults.fetch_auto_interval_minutes,
             cx,
             reset,
-            self.interval
-                .render(help(space::SETTINGS_GIT_FETCH_INTERVAL_DESCRIPTION, cx), cx),
+            self.interval.render(
+                t(cx, space::SETTINGS_GIT_FETCH_INTERVAL_LABEL, &[]),
+                help(space::SETTINGS_GIT_FETCH_INTERVAL_DESCRIPTION, cx),
+                cx,
+            ),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.path_reset = Some(d.git_path);
@@ -216,8 +219,11 @@ impl Render for GitPane {
             current.graph_font_size == defaults.graph_font_size,
             cx,
             reset,
-            self.font
-                .render(help(space::SETTINGS_GIT_GRAPH_FONT_DESCRIPTION, cx), cx),
+            self.font.render(
+                t(cx, space::SETTINGS_GIT_GRAPH_FONT_LABEL, &[]),
+                help(space::SETTINGS_GIT_GRAPH_FONT_DESCRIPTION, cx),
+                cx,
+            ),
         );
         let remote = column(Space::S6)
             .child(hint(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))

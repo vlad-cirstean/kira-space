@@ -275,6 +275,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'gpui-text-size',
+    rs: {
+      // A token is the size at the default font: text, its line and its measure take `TextSize`.
+      body: /(?:(?:text_size|line_height)\(\s*px\(\s*|f(?:32|64)::from\(\s*|\*\s*)lengths::T_/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
     id: 'library-switch',
     // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
@@ -330,6 +338,15 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-core\//,
     },
     lib: { rs: /\breveal::(?:gate|reveal)\(|\b(?:gate|reveal)\(\s*(?:ask|this|self)\b/ },
+  },
+  {
+    id: 'gpui-heap-release',
+    // Freed heap goes back through `kira_core::heap`: it owns the `unsafe` and the platform gate.
+    rs: {
+      body: /\bmalloc_trim\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
+    },
+    lib: { rs: /\bheap::release_(?:now|freed)\(/ },
   },
   {
     id: 'gpui-submit-chord',

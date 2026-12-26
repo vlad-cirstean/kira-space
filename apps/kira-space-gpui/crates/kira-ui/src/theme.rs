@@ -97,6 +97,7 @@ pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
 /// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
 /// added.
 pub fn apply(cx: &mut App) {
+    crate::style::set_font_size(lengths::FONT_SIZE);
     let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
     set_fonts(&mut config, cx);
@@ -137,6 +138,21 @@ pub fn apply(cx: &mut App) {
     // `init` leaves light mode on; `change` reloads the mode from `dark_theme`.
     Theme::global_mut(cx).dark_theme = Rc::new(config);
     Theme::change(ThemeMode::Dark, None, cx);
+}
+
+/// Takes the Appearance font size: the type scale, the body and code text, and every window.
+pub fn set_font_size(size: f32, cx: &mut App) {
+    // A host with no component theme (a bare store test) has the type scale alone.
+    if !crate::style::set_font_size(size) || !cx.has_global::<Theme>() {
+        return;
+    }
+    let theme = Theme::global_mut(cx);
+    let mut config = (*theme.dark_theme).clone();
+    config.font_size = Some(size);
+    config.mono_font_size = Some(size);
+    theme.dark_theme = Rc::new(config);
+    Theme::change(ThemeMode::Dark, None, cx);
+    cx.refresh_windows();
 }
 
 #[cfg(test)]

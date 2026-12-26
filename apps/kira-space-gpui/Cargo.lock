@@ -4093,6 +4093,7 @@ dependencies = [
  "kira-query",
  "kira-ui",
  "kira-wire",
+ "libc",
  "serde",
  "serde_json",
  "unicode-normalization",
