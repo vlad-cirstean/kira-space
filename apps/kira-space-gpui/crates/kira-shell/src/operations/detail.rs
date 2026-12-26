@@ -591,7 +591,7 @@ impl OpsPanel {
             let reset = cx.listener(|this: &mut Self, (), window, cx| {
                 this.filter
                     .update(cx, |input, cx| input.set_value("", window, cx));
-                this.edit(cx, |log| log.reset_filters());
+                this.edit(cx, |view| view.reset_filters());
             });
             body = body.child(
                 action_button("ops-clear-filters")
@@ -625,15 +625,10 @@ impl Render for OpsPanel {
         kira_ui::forms::sync_placeholder(&self.filter, placeholder.into(), window, cx);
         self.arrange(cx);
         let toolbar = self.toolbar(window, cx);
-        let (hydrated, filtered) = self.log.as_ref().map_or((false, false), |log| {
-            let log = log.read(cx);
-            (
-                log.hydrated,
-                !log.filter_text.trim().is_empty()
-                    || log.status_filter != Default::default()
-                    || !log.facet_values.is_empty(),
-            )
-        });
+        let hydrated = self.log.as_ref().is_some_and(|log| log.read(cx).hydrated);
+        let filtered = !self.view.filter_text.trim().is_empty()
+            || self.view.status_filter != Default::default()
+            || !self.view.facet_values.is_empty();
         let entity = cx.entity();
         let body = if !hydrated {
             mark("ops-loading", spacer()).into_any_element()
