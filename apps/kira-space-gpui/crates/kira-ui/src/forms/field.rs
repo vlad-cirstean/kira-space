@@ -208,6 +208,7 @@ pub struct Field {
     narrow: bool,
     changed: Option<SharedString>,
     key: Option<SharedString>,
+    action: Option<AnyElement>,
     children: Vec<AnyElement>,
     fit: Option<Fit>,
 }
@@ -223,6 +224,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         narrow: false,
         changed: None,
         key: None,
+        action: None,
         children: Vec::new(),
         fit: None,
     }
@@ -255,6 +257,13 @@ impl Field {
     #[must_use]
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// A control at the far end of the label's row, such as a settings row's reset button.
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.action = Some(action.into_any_element());
         self
     }
 
@@ -319,6 +328,16 @@ impl RenderOnce for Field {
                         .then(|| div().text_color(colours::ERROR.hsla()).child(text("*"))),
                 )
                 .children(changed)
+        });
+        let action = self.action;
+        let label = label.map(|label| match action {
+            Some(action) => div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(label)
+                .child(action),
+            None => label,
         });
         let errors_testid = self.errors_testid;
         let errors = error_text(self.errors).map(|errors| match errors_testid {
