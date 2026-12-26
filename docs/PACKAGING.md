@@ -327,8 +327,8 @@ P29 added three more static checks, guarding §2.1/§2.2's own findings against 
 - **S7** — `frontend/src/main.ts` assigns no `window.__kira*` outside its
   `if (__KIRA_DEBUG_HOOKS__)` block — the check that would have caught
   `window.__kiraGridEngine` shipping unconditionally, and catches the next hook added the same way.
-- **S8** — `apps/kira-space/main.go` calls no `os.Getenv` at all — true since `KIRA_G1_BLANK` was
-  deleted. A precise, low-false-positive invariant for the app's own entry point.
+- **S8** — the entry points (`apps/kira-space/main.go`, `cmd/kira-backend/main.go`, the GPUI app's
+  `main.rs`) read no environment switch. A self-test seeds reads into fixtures.
 - **S10** — no reference under `apps/`, `packages/` or `internal/` to `browser_download_url` or
   `releases/download` or `releases/latest/download` — rescoped by P119 to include `internal/`
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
