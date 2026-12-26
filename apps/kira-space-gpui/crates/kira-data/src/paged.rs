@@ -23,7 +23,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
-use kira_studio::page::Page;
+use kira_studio::page::{Page, PagePosition};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
@@ -50,6 +50,8 @@ pub(crate) struct Chrome {
     pub loading: Option<Task<()>>,
     pub counting: Option<Task<()>>,
     pub reconnecting: bool,
+    /// The session the shown page was read under.
+    pub read_in: Option<i64>,
     pub tr: Translator,
     pub tick: Option<Interval>,
     /// Takes the focus of a click on nothing focusable, so a filter box blurs.
@@ -64,6 +66,7 @@ impl Chrome {
             loading: None,
             counting: None,
             reconnecting: false,
+            read_in: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
             root_focus: cx.focus_handle(),
@@ -118,6 +121,10 @@ macro_rules! page_fields {
         fn chrome(&mut self) -> &mut crate::paged::Chrome {
             &mut self.chrome
         }
+
+        fn read_in(&self) -> Option<i64> {
+            self.chrome.read_in
+        }
     };
 }
 pub(crate) use page_fields;
@@ -162,14 +169,39 @@ pub(crate) trait PageHost: Sized + 'static {
     fn connection(&self) -> &str;
     fn paged_state(&mut self) -> &mut PagedState;
     fn chrome(&mut self) -> &mut Chrome;
-    /// Lets go of the page shown, so a new session reads again.
-    fn forget_page(&mut self);
+    fn read_in(&self) -> Option<i64>;
+    /// Reads the shown position again.
+    fn load_here(&mut self, cx: &mut Context<Self>);
     fn has_page(&self) -> bool;
     fn load_if_due(&mut self, cx: &mut Context<Self>);
 
     /// The shown page no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        self.has_page() && !view::connected(self.connection(), cx)
+        self.has_page() && view::outdated(self.connection(), self.read_in(), cx)
+    }
+
+    /// Applies the position of a page that landed and stamps its session. `false`: a newer read
+    /// superseded it.
+    fn accept(&mut self, op_id: &str, position: &PagePosition, cx: &mut App) -> bool {
+        if !self.paged_state().apply(op_id, position) {
+            return false;
+        }
+        let session = view::session(self.connection(), cx);
+        self.chrome().read_in = session;
+        true
+    }
+
+    /// `reload` when connected; else reconnects, which reads the shown position.
+    fn reload_or_reconnect(
+        &mut self,
+        reload: fn(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
+        if view::connected(self.connection(), cx) {
+            reload(self, cx);
+        } else {
+            self.reconnect(cx);
+        }
     }
 
     /// A live connection and no page yet, read or being read.
@@ -257,8 +289,18 @@ pub(crate) trait PageHost: Sized + 'static {
     fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
         match result {
             Ok(()) => {
-                self.paged_state().status = Status::Idle;
-                self.forget_page();
+                // A connect can answer without a connection: the page and its strip stay.
+                if !view::connected(self.connection(), cx) {
+                    return;
+                }
+                if self.has_page() {
+                    self.load_here(cx);
+                    return;
+                }
+                // The connections observer may have started the read already.
+                if self.chrome().loading.is_none() {
+                    self.paged_state().status = Status::Idle;
+                }
                 self.load_if_due(cx);
             }
             Err(error) => {

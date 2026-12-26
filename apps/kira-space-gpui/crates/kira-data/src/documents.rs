@@ -290,9 +290,12 @@ impl DocumentView {
 
     /// Drops the cached results of this collection, then reads the page again.
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        let at = Move::to(self.page_index, self.page_size);
+        self.reload_or_reconnect(Self::reload, cx);
+    }
+
+    fn reload(&mut self, cx: &mut Context<Self>) {
         let path = self.path.clone();
-        self.invalidated(&path, cx, move |view, cx| view.load(at, cx));
+        self.invalidated(&path, cx, |view, cx| view.load_here(cx));
     }
 
     fn save_closed(&self, cx: &mut Context<Self>) {
@@ -325,8 +328,8 @@ impl DocumentView {
 impl PageHost for DocumentView {
     page_fields!();
 
-    fn forget_page(&mut self) {
-        self.shown = None;
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(Move::to(self.page_index, self.page_size), cx);
     }
 
     turned_host!(shown);
@@ -344,7 +347,7 @@ impl TurnedPages for DocumentView {
         let Page::Document(page) = page else {
             return Err(Box::new(page));
         };
-        if self.state.apply(op_id, &page.position) {
+        if self.accept(op_id, &page.position, cx) {
             self.list.opened.clear();
             self.list.selected = None;
             let shown = Shown::new(&page);

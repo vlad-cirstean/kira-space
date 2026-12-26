@@ -23,6 +23,7 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::StreamView;
+use crate::paged::PageHost as _;
 use crate::view::{row_values, say, say_with};
 
 const HEADERS_EXAMPLE: &str = r#"{"source": "manual"}"#;

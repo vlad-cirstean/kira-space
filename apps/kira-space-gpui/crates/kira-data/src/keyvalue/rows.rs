@@ -18,7 +18,7 @@ use kira_ui::{mark, text};
 use super::KeyValuePane;
 use crate::find;
 use crate::find::FindHost as _;
-use crate::paged::{RowActs, RowStop, found, row_list};
+use crate::paged::{PageHost as _, RowActs, RowStop, found, row_list};
 use crate::view::{self, copy_item, say, truncated_badge, view_action};
 
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
