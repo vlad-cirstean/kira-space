@@ -330,7 +330,7 @@ impl RenderOnce for Field {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(lengths::S_1))
+            .gap(px(lengths::S_2))
             .children(self.children)
             .children(self.description.map(|description| {
                 div()
