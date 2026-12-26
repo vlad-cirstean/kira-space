@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    Subscription, Window,
 };
 use kira_core::text::t;
 use kira_core::windows::Windows;
@@ -113,10 +113,10 @@ impl ConnectionsPane {
                     Dialogs::of(&key, cx).update(cx, |d, cx| d.open_file(&file, cx));
                 }
             });
-        let controls = div().child(state).child(edit);
+        let controls = kira_ui::row(Space::S3).child(state).child(edit);
         mark(
             format!("db-mcp-connection-row-{}", conn.id),
-            row(words, controls),
+            row(words, controls, cx),
         )
         .into_any_element()
     }

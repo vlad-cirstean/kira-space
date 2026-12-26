@@ -874,7 +874,16 @@ Left:
   `Table::dividers` still leaves the last cell open, as the web's `Table columns` does.
 - About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
   the shared part.
-- Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
+- Connection rows, script rows, temporary variable rows and exec rule rows: pictured from the fixtures of
+  `tests/visual/settings-rows.spec.ts` (`picture: false`, look compare only). Fixed:
+  - list rows were 6 px lower than web: they stand on the web's `double` row (`dialog_row`);
+  - temporary variables: no list card, rows 8 px low, cross for the web's trash, `screen-full` for
+    `unfold`, intro 8 px high. The row is shared with the approval cards;
+  - exec rules: verbs and effects wrapped under the targets; targets in the UI font; buttons 6 px larger.
+  Kept: a long URL target breaks at `/` first, where the web's `break-all` breaks at any character.
+- Scrollbar gutter (`Thumbs::gutter`) and the preview's right edge (`Table::end_edge`): pictured, both
+  as web.
+- Open: a cut connection name in the project tree has no ellipsis in GPUI (seen beside the dialog).
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
 
 ## Data-font key/value lists and the run file command box

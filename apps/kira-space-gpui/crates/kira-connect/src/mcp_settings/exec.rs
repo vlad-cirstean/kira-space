@@ -21,6 +21,7 @@ use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ErrorAlert, InlineKind,
     action_button, alert, badge, card, detail_section, error_alert, field_help, hint, inline_state,
@@ -391,35 +392,29 @@ impl ExecPane {
                 values.join(", ")
             }
         };
-        let words = kira_ui::row(Space::S2)
-            .flex_wrap()
+        let words = kira_ui::row(Space::S3)
             .child(
                 badge(format!("settings-exec-rule-action-{index}"))
                     .variant(variant)
                     .label(t(cx, action_label(&rule.action.0), &[])),
             )
-            .child(text(rule.targets.join(", ")))
+            .child(data_text(rule.targets.join(", ")).min_w_0())
             .child(
                 muted(listed(
                     &rule.verbs,
                     studio::SETTINGS_EXEC_RULE_ANY_VERB_LABEL,
                 ))
-                .min_w_0(),
+                .flex_none(),
             )
             .child(
                 muted(listed(
                     &rule.effects,
                     studio::SETTINGS_EXEC_RULE_ANY_EFFECT_LABEL,
                 ))
-                .min_w_0(),
+                .flex_none(),
             );
         let button = |testid: &'static str, icon: &'static str, label: Message| {
-            let label = t(cx, label, &[]);
-            action_button(testid)
-                .icon(icon)
-                .name(label)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::IconSm)
+            tool_button(testid, icon, t(cx, label, &[]))
         };
         let pane = cx.weak_entity();
         let held = tool.clone();
@@ -454,7 +449,7 @@ impl ExecPane {
         });
         mark(
             format!("settings-exec-rule-{}", tool.binary),
-            row(words, div().child(edit).child(remove)),
+            row(words, kira_ui::row(Space::S1).child(edit).child(remove), cx),
         )
         .into_any_element()
     }

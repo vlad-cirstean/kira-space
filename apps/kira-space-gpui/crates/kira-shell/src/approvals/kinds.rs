@@ -21,6 +21,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::{GripKey, resize_grip};
 use kira_ui::row;
 use kira_ui::scale;
+use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -1975,7 +1976,7 @@ impl KeptRow {
             let all = self
                 .button(
                     "kept-value-showall".into(),
-                    "screen-full",
+                    "unfold",
                     common::ACTION_SHOW_ALL_LABEL,
                     cx,
                     |this, _, cx| this.load_full(cx),
@@ -2021,6 +2022,7 @@ impl Render for KeptRow {
         };
         let mut line = row(Space::S3)
             .min_w_0()
+            .min_h(Height::Control.px())
             .child(mark("kept-name", name))
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
             .child(mark("kept-value", self.value(cx).flex_1()));
@@ -2036,15 +2038,15 @@ impl Render for KeptRow {
             line = line.child(mark("kept-expiry", muted(words).flex_none()));
         }
         let remove = match self.remove {
-            Remove::Clear(_) => Some(("clear", common::ACTION_DELETE_LABEL)),
-            Remove::Staged { .. } => Some(("drop", common::ACTION_REMOVE_LABEL)),
+            Remove::Clear(_) => Some(("clear", "trash", common::ACTION_DELETE_LABEL)),
+            Remove::Staged { .. } => Some(("drop", "close", common::ACTION_REMOVE_LABEL)),
             Remove::None => None,
         };
-        if let Some((suffix, label)) = remove {
+        if let Some((suffix, icon, label)) = remove {
             let cross = self
                 .button(
                     format!("{}-{suffix}", self.testid),
-                    "close",
+                    icon,
                     label,
                     cx,
                     |this, _, cx| this.remove(cx),

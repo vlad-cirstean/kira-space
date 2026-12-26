@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    Subscription, Window,
 };
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::scripts::CustomScripts;
@@ -103,7 +103,7 @@ impl ScriptsPane {
             };
             words = words.child(field_help(t(cx, message, &[])).min_w_0());
         }
-        let mut controls = div();
+        let mut controls = kira_ui::row(Space::S3);
         if access.enabled && access.mode == "long" {
             let long = badge(format!("db-mcp-script-long-{}", script.id)).label(t(
                 cx,
@@ -133,7 +133,7 @@ impl ScriptsPane {
         let controls = controls.child(state).child(switch);
         mark(
             format!("db-mcp-script-row-{}", script.id),
-            row(words, controls),
+            row(words, controls, cx),
         )
         .into_any_element()
     }

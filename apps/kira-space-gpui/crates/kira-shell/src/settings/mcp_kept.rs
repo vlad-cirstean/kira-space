@@ -13,13 +13,16 @@ use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
+use kira_ui::controls::{CardVariant, card};
 use kira_ui::controls::{InlineKind, field_help, hint, inline_state, muted_label};
+use kira_ui::dialog_row;
 use kira_ui::forms::{field_legend, number_stepper};
 use kira_ui::grow;
 use kira_ui::mark::{mark, text};
@@ -35,7 +38,6 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 use crate::approvals::KeptRow;
 
 use super::reset_button;
-use super::rows::field_set;
 
 const RETENTION: (i64, i64) = (5, 240);
 const RETENTION_TESTID: &str = "settings-kept-retention";
@@ -162,15 +164,16 @@ impl KeptPane {
                     .child(text(words));
                 return (empty.into_any_element(), false);
             }
-            let rows = self
-                .rows
-                .iter()
-                .map(|(_, row)| mark("settings-kept-entry", div().min_w_0().child(row.clone())));
+            let density = tree_panel::density(cx);
+            let rows = self.rows.iter().map(|(_, row)| {
+                let line = dialog_row(Space::S0, density).child(grow().child(row.clone()));
+                mark("settings-kept-entry", line)
+            });
             let list = mark(
                 "settings-kept-list",
                 column(Space::S0).min_w_0().children(rows),
             );
-            return (list.into_any_element(), true);
+            return (card(CardVariant::List).child(list).into_any_element(), true);
         }
         let retry = |_: &mut Window, cx: &mut App| {
             client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
@@ -266,6 +269,9 @@ impl Render for KeptPane {
             "settings-kept-clear-error",
             self.clear.error().map(str::to_owned),
         ));
-        field_set(head, set.child(self.retention_field(window, cx))).min_w_0()
+        column(Space::S6)
+            .child(head)
+            .child(set.child(self.retention_field(window, cx)))
+            .min_w_0()
     }
 }
