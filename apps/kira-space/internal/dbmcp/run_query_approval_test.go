@@ -130,6 +130,22 @@ func TestRunQueryMarksColumnCheckStaleAfterFailedWrite(t *testing.T) {
 	}
 }
 
+func TestHeldResultWithheldOnceModeDenies(t *testing.T) {
+	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
+		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true, McpReadMode: "allow",
+	}}
+	s := &Server{cfg: Config{Conns: conns}}
+	rv := queryResolution{summary: conns.summary, mode: modeRead, class: adapters.ClassRead}
+	args := runQueryArgs{ConnectionID: "c1"}
+	if msg := s.recheckHeld(context.Background(), rv, args, maskset{}); msg != "" {
+		t.Fatalf("allowed read withheld: %q", msg)
+	}
+	conns.setReadMode("deny")
+	if msg := s.recheckHeld(context.Background(), rv, args, maskset{}); !strings.Contains(msg, "no longer allows read") {
+		t.Fatalf("denied read released: %q", msg)
+	}
+}
+
 type fakeMaskRulesNone struct{}
 
 func (fakeMaskRulesNone) MaskSetFor(string) (mask.Set, error)   { return mask.Set{}, nil }
