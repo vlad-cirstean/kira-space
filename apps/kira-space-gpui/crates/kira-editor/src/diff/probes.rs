@@ -10,6 +10,7 @@ use gpui::{
     SharedString, Styled as _, div, point, px, size,
 };
 use gpui_component::diff::{DiffBox, DiffBoxKind, DiffSide};
+use kira_ui::controls::Tone;
 use kira_ui::mark::{mark, text};
 use kira_ui::roots::roots_at;
 use kira_ui::style::unpainted;
@@ -61,17 +62,21 @@ fn around(boxes: &[Bounds<Pixels>]) -> Option<Bounds<Pixels>> {
 
 /// A line number's text, under the mark its line carries.
 fn marked(sides: &Sides, side: DiffSide, number: usize) -> AnyElement {
+    let marks = &sides.marks;
+    let (testid, ink) = match side {
+        DiffSide::Modified if marks.numbers.contains_key(&number) => {
+            (Some(marks.ids.number), Tone::Info.colour().hsla())
+        }
+        // The add mark is painted in place of the number.
+        DiffSide::Modified if sides.offered == Some(number) => {
+            (Some(marks.ids.add), kira_ui::mark::unseen())
+        }
+        _ => (None, sides.number_ink),
+    };
     let label = div()
-        .text_color(sides.number_ink)
+        .text_color(ink)
         .child(text(number.to_string()))
         .into_any_element();
-    let testid = match side {
-        DiffSide::Original => None,
-        DiffSide::Modified if sides.marks.numbers.contains_key(&number) => {
-            Some(sides.marks.ids.number)
-        }
-        DiffSide::Modified => (sides.offered == Some(number)).then_some(sides.marks.ids.add),
-    };
     match testid {
         Some(testid) => mark(testid, div().size_full().child(label)).into_any_element(),
         None => label,
