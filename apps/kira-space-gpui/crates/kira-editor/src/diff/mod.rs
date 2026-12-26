@@ -70,7 +70,7 @@ struct Prepared {
     shown: Vec<(DiffSide, usize)>,
     /// The runs of lines one side alone has, as side, first and last line from one.
     alone: Vec<(DiffSide, usize, usize)>,
-    inked: Vec<Inked>,
+    inked: [Vec<Inked>; 2],
 }
 
 /// Lines kept around each change; the rest folds.
@@ -145,29 +145,36 @@ fn prepare(original: &str, modified: &str, language: EditorLanguage) -> Prepared
 
 /// One overlaid colour of a line, which the library's own highlighting does not give.
 struct Inked {
-    side: DiffSide,
     /// From one.
     line: usize,
     span: Range<usize>,
     colour: Colour,
 }
 
-/// The overlay of both texts, cut into lines: each text is scanned whole, as a bracket pairs
-/// across lines.
-fn inked(original: &str, modified: &str, language: EditorLanguage) -> Vec<Inked> {
-    let sides = [
-        (DiffSide::Original, original),
-        (DiffSide::Modified, modified),
-    ];
-    let mut out = Vec::new();
-    for (side, text) in sides {
+/// Where a side's entry sits in a pair kept by side.
+fn column(side: DiffSide) -> usize {
+    usize::from(side == DiffSide::Modified)
+}
+
+/// The run of `items`, which are in line order, that is on `line`.
+fn on_line<T>(items: &[T], line: usize, of: impl Fn(&T) -> usize) -> &[T] {
+    let from = items.partition_point(|item| of(item) < line);
+    let len = items[from..].partition_point(|item| of(item) == line);
+    &items[from..from + len]
+}
+
+/// The overlay of both texts, cut into lines and kept by side, each in line order: each text is
+/// scanned whole, as a bracket pairs across lines.
+fn inked(original: &str, modified: &str, language: EditorLanguage) -> [Vec<Inked>; 2] {
+    // In `column` order.
+    [original, modified].map(|text| {
+        let mut out = Vec::new();
         let marks = monaco::marks(language, text);
         let (mut next, mut from) = (0, 0);
         for (line, content) in text.tokenize_lines().into_iter().enumerate() {
             let end = from + content.len();
             while let Some((range, colour)) = marks.get(next).filter(|(r, _)| r.start < end) {
                 out.push(Inked {
-                    side,
                     line: line + 1,
                     span: range.start - from..range.end - from,
                     colour: *colour,
@@ -176,8 +183,8 @@ fn inked(original: &str, modified: &str, language: EditorLanguage) -> Vec<Inked>
             }
             from = end;
         }
-    }
-    out
+        out
+    })
 }
 
 fn drawn(original: &str, modified: &str) -> Vec<String> {
@@ -244,6 +251,52 @@ fn hits(
     out
 }
 
+/// The find's matches, in the order it walks them, and found again by line.
+#[derive(Default)]
+struct Hits {
+    all: Vec<Hit>,
+    /// Places in `all`, by side. The lines of one side ascend as shown.
+    sides: [Vec<usize>; 2],
+}
+
+impl Hits {
+    fn new(all: Vec<Hit>) -> Self {
+        let mut sides = [Vec::new(), Vec::new()];
+        for (at, hit) in all.iter().enumerate() {
+            sides[column(hit.side)].push(at);
+        }
+        Self { all, sides }
+    }
+}
+
+/// The overlay's colours of one line, then the find's fills over them.
+fn highlights(
+    inked: &[Vec<Inked>; 2],
+    hits: &Hits,
+    current: usize,
+    at: &DiffLinePosition,
+) -> Vec<DiffSpanHighlight> {
+    let (side, line) = (column(at.side()), at.line());
+    let inked = on_line(&inked[side], line, |ink| ink.line)
+        .iter()
+        .map(|ink| {
+            DiffSpanHighlight::new(at.clone(), ink.span.clone())
+                .with_background(transparent_black())
+                .with_foreground(ink.colour.hsla())
+        });
+    let found = on_line(&hits.sides[side], line, |&n| hits.all[n].line)
+        .iter()
+        .map(|&n| {
+            let fill = if n == current {
+                colours::SEARCH_MATCH_CURRENT.hsla()
+            } else {
+                search_match()
+            };
+            DiffSpanHighlight::new(at.clone(), hits.all[n].span.clone()).with_background(fill)
+        });
+    inked.chain(found).collect()
+}
+
 pub struct DiffView {
     original: SharedString,
     modified: SharedString,
@@ -258,14 +311,15 @@ pub struct DiffView {
     preparing: Option<Task<()>>,
     shown: Vec<(DiffSide, usize)>,
     alone: Vec<(DiffSide, usize, usize)>,
-    inked: Vec<Inked>,
+    /// Shared with the drawn diff, which reads them line by line.
+    inked: Rc<[Vec<Inked>; 2]>,
     /// Whether the original column of a split diff has the room of Monaco's glyph margin.
     glyph_margin: bool,
     /// What was asked for while comparing.
     landing: Option<bool>,
     revealing: Option<(DiffSide, usize)>,
     query: Option<FindQuery>,
-    hits: Vec<Hit>,
+    hits: Rc<Hits>,
     walk: Walk,
     focus: FocusHandle,
     caret: Option<DiffCaret>,
@@ -318,12 +372,12 @@ impl DiffView {
             preparing: None,
             shown: Vec::new(),
             alone: Vec::new(),
-            inked: Vec::new(),
+            inked: Rc::default(),
             glyph_margin: true,
             landing: None,
             revealing: None,
             query: None,
-            hits: Vec::new(),
+            hits: Rc::default(),
             walk: Walk::default(),
             focus: cx.focus_handle(),
             caret: None,
@@ -392,7 +446,7 @@ impl DiffView {
         self.anchors = prepared.anchors;
         self.shown = prepared.shown;
         self.alone = prepared.alone;
-        self.inked = prepared.inked;
+        self.inked = Rc::new(prepared.inked);
         let mode = match self.inline {
             true => DiffMode::Unified,
             false => DiffMode::Split,
@@ -629,12 +683,13 @@ impl DiffView {
     /// Marks every match of `query` on the shown lines and scrolls to the first.
     pub fn find(&mut self, query: &FindQuery, cx: &mut Context<Self>) {
         self.query = Some(query.clone());
-        self.hits = hits(&self.original, &self.modified, &self.shown, query);
-        let spans = self.hits.iter().map(|hit| hit.span.clone()).collect();
+        let found = hits(&self.original, &self.modified, &self.shown, query);
+        self.hits = Rc::new(Hits::new(found));
+        let spans = self.hits.all.iter().map(|hit| hit.span.clone()).collect();
         self.walk = Walk::new(spans, 0);
         self.walk.current = 0;
         // A match inside folded lines has to show.
-        if let Some(state) = self.state.as_ref().filter(|_| !self.hits.is_empty()) {
+        if let Some(state) = self.state.as_ref().filter(|_| !self.hits.all.is_empty()) {
             state.update(cx, DiffState::expand_unchanged);
         }
         self.reveal(cx);
@@ -642,7 +697,7 @@ impl DiffView {
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
         self.query = None;
-        self.hits = Vec::new();
+        self.hits = Rc::default();
         self.walk = Walk::default();
         cx.notify();
     }
@@ -665,6 +720,7 @@ impl DiffView {
     fn reveal(&mut self, cx: &mut Context<Self>) {
         let target = self
             .hits
+            .all
             .get(self.walk.current)
             .and_then(|hit| self.position(hit, cx));
         if let (Some(state), Some(target)) = (&self.state, target) {
@@ -738,29 +794,6 @@ impl DiffView {
         let boxes = self.boxes.clone();
         diff.on_box_layout(move |at, _, _| boxes.borrow_mut().push(at.clone()))
     }
-
-    /// The overlay's colours, then the find's fills over them.
-    fn highlights(&self, cx: &Context<Self>) -> Vec<DiffSpanHighlight> {
-        let Some(path) = self.path(cx) else {
-            return Vec::new();
-        };
-        let inked = self.inked.iter().map(|ink| {
-            let at = DiffLinePosition::new(path.clone(), ink.side, ink.line);
-            DiffSpanHighlight::new(at, ink.span.clone())
-                .with_background(transparent_black())
-                .with_foreground(ink.colour.hsla())
-        });
-        let found = self.hits.iter().enumerate().filter_map(|(at, hit)| {
-            let fill = if at == self.walk.current {
-                colours::SEARCH_MATCH_CURRENT.hsla()
-            } else {
-                search_match()
-            };
-            let position = self.position(hit, cx)?;
-            Some(DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill))
-        });
-        inked.chain(found).collect()
-    }
 }
 
 impl Render for DiffView {
@@ -807,7 +840,11 @@ impl Render for DiffView {
                     .rounded_none()
                     // One hunk holds the whole file, so this draws no row above it.
                     .hunk_separator(DiffHunkSeparator::LineInfo)
-                    .span_highlights(self.highlights(cx))
+                    .line_span_highlights({
+                        let (inked, hits) = (self.inked.clone(), self.hits.clone());
+                        let current = self.walk.current;
+                        move |at| highlights(&inked, &hits, current, at)
+                    })
                     .on_line_hover_change(move |at, over, _, cx| {
                         hovering.update(cx, |this, cx| this.hover(at, over, cx));
                     })

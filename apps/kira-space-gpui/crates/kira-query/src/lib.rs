@@ -8,7 +8,6 @@ mod gate;
 pub mod hub;
 pub mod hydrate;
 pub mod key;
-pub mod mutate;
 pub mod query;
 
 #[cfg(test)]

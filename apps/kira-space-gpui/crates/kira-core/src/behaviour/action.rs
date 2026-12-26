@@ -3,9 +3,11 @@
 
 use std::future::Future;
 
-use gpui::{Context, Task};
-use kira_backend::CallError;
+use gpui::{App, Context, Task, Window};
+use kira_backend::{BackendGone, CallError};
 use kira_query::error::error_text;
+
+use crate::log;
 
 /// Pending and error of one write. An owner field, never a clone.
 #[derive(Default)]
@@ -66,14 +68,47 @@ impl AsyncAction {
         true
     }
 
-    /// Drops the run in flight: nothing is delivered.
+    /// `run` whose `done` gets the window. A closed window counts as a gone view.
+    pub fn run_in<V, T, F>(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<V>,
+        select: impl Fn(&mut V) -> &mut Self + 'static,
+        work: impl FnOnce(&mut Context<V>) -> F,
+        done: impl FnOnce(T, &mut V, &mut Window, &mut Context<V>) + 'static,
+    ) -> bool
+    where
+        V: 'static,
+        T: 'static,
+        F: Future<Output = Result<T, CallError>> + 'static,
+    {
+        if self.pending {
+            return false;
+        }
+        let work = self.begin(cx, work);
+        self.task = Some(cx.spawn_in(window, async move |owner, cx| {
+            let result = work.await;
+            owner
+                .update_in(cx, |owner, window, cx| {
+                    Self::settle(owner, cx, select, result, |value, owner, cx| {
+                        done(value, owner, window, cx)
+                    });
+                })
+                .ok();
+        }));
+        cx.notify();
+        true
+    }
+
+    /// Drops the run in flight: nothing is delivered. A `held` work still runs to its end; only the
+    /// wait is dropped.
     pub fn abort(&mut self) {
         self.task = None;
         self.pending = false;
     }
 
     /// Runs `work` and drops the run before it, which cancels that call; only the newest answer is
-    /// ever delivered.
+    /// ever delivered. A `held` work is not cancelled: only the wait for it is dropped.
     pub fn run_latest<V: 'static, T: 'static, F>(
         &mut self,
         cx: &mut Context<V>,
@@ -83,24 +118,69 @@ impl AsyncAction {
     ) where
         F: Future<Output = Result<T, CallError>> + 'static,
     {
-        self.pending = true;
-        self.reset();
-        let work = work(cx);
+        let work = self.begin(cx, work);
         self.task = Some(cx.spawn(async move |owner, cx| {
             let result = work.await;
             owner
                 .update(cx, |owner, cx| {
-                    let action = select(owner);
-                    action.pending = false;
-                    match result {
-                        Ok(value) => done(value, owner, cx),
-                        Err(error) => select(owner).fail(error),
-                    }
-                    cx.notify();
+                    Self::settle(owner, cx, select, result, done);
                 })
                 .ok();
         }));
         cx.notify();
+    }
+
+    fn begin<V, F>(&mut self, cx: &mut Context<V>, work: impl FnOnce(&mut Context<V>) -> F) -> F {
+        self.pending = true;
+        self.reset();
+        work(cx)
+    }
+
+    fn settle<V: 'static, T>(
+        owner: &mut V,
+        cx: &mut Context<V>,
+        select: impl Fn(&mut V) -> &mut Self,
+        result: Result<T, CallError>,
+        done: impl FnOnce(T, &mut V, &mut Context<V>),
+    ) {
+        select(owner).pending = false;
+        match result {
+            Ok(value) => done(value, owner, cx),
+            Err(error) => select(owner).fail(error),
+        }
+        cx.notify();
+    }
+}
+
+/// Runs `work` to its end whoever still waits. `landed` always runs, before the waiter hears. A
+/// failure nobody waits for is logged.
+pub fn held<T, W, L>(
+    cx: &App,
+    work: W,
+    landed: L,
+) -> impl Future<Output = Result<T, CallError>> + use<T, W, L>
+where
+    T: 'static,
+    W: Future<Output = Result<T, CallError>> + 'static,
+    L: FnOnce(&Result<T, CallError>, &mut App) + 'static,
+{
+    let (answer, waiter) = async_channel::bounded(1);
+    cx.spawn(async move |cx| {
+        let result = work.await;
+        cx.update(|cx| landed(&result, cx));
+        if let Err(unheard) = answer.try_send(result)
+            && let Err(error) = unheard.into_inner()
+        {
+            log::warn("action", "unwaited write failed", Some(&error));
+        }
+    })
+    .detach();
+    async move {
+        // Closed without an answer only when the app drops the task on its way out.
+        waiter
+            .recv()
+            .await
+            .unwrap_or_else(|_| Err(CallError::BackendGone(BackendGone::default())))
     }
 }
 
@@ -118,7 +198,7 @@ mod tests {
     use gpui::{AppContext as _, Context, Entity, TestAppContext};
     use kira_backend::CallError;
 
-    use super::AsyncAction;
+    use super::{AsyncAction, held};
 
     struct Owner {
         action: AsyncAction,
@@ -207,5 +287,90 @@ mod tests {
         cx.executor().advance_clock(Duration::from_millis(200));
         cx.run_until_parked();
         assert_eq!(owner.read_with(cx, |o, _| o.saved.clone()), [2]);
+    }
+
+    #[derive(Clone, Default)]
+    struct Seen {
+        ended: Rc<RefCell<Vec<u32>>>,
+        landed: Rc<RefCell<Vec<u32>>>,
+    }
+
+    fn start_held(
+        cx: &mut TestAppContext,
+        owner: &Entity<Owner>,
+        seen: &Seen,
+        value: u32,
+        millis: u64,
+        fail: bool,
+    ) {
+        let executor = cx.executor();
+        let (ended, landed) = (seen.ended.clone(), seen.landed.clone());
+        owner.update(cx, |owner, cx| {
+            let work = async move {
+                executor.timer(Duration::from_millis(millis)).await;
+                ended.borrow_mut().push(value);
+                if fail {
+                    Err(CallError::Encode("no".into()))
+                } else {
+                    Ok(value)
+                }
+            };
+            owner.action.run_latest(
+                cx,
+                |owner| &mut owner.action,
+                move |cx| held(cx, work, move |_, _| landed.borrow_mut().push(value)),
+                |value, owner, _| owner.saved.push(value),
+            );
+        });
+    }
+
+    fn settle(cx: &mut TestAppContext, millis: u64) {
+        cx.executor().advance_clock(Duration::from_millis(millis));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn held_work_outlives_its_owner(cx: &mut TestAppContext) {
+        let owner = owner(cx);
+        let seen = Seen::default();
+        start_held(cx, &owner, &seen, 1, 100, false);
+        let saved = owner.downgrade();
+        drop(owner);
+        settle(cx, 100);
+        assert!(saved.upgrade().is_none());
+        assert_eq!(*seen.ended.borrow(), [1]);
+        assert_eq!(*seen.landed.borrow(), [1]);
+    }
+
+    #[gpui::test]
+    fn held_work_replaced_by_a_newer_run_still_lands(cx: &mut TestAppContext) {
+        let owner = owner(cx);
+        let seen = Seen::default();
+        start_held(cx, &owner, &seen, 1, 100, false);
+        start_held(cx, &owner, &seen, 2, 50, false);
+        settle(cx, 200);
+        assert_eq!(*seen.ended.borrow(), [2, 1]);
+        assert_eq!(*seen.landed.borrow(), [2, 1]);
+        assert_eq!(owner.read_with(cx, |o, _| o.saved.clone()), [2]);
+    }
+
+    #[gpui::test]
+    fn an_aborted_answer_does_not_touch_the_next_run(cx: &mut TestAppContext) {
+        let owner = owner(cx);
+        let seen = Seen::default();
+        start_held(cx, &owner, &seen, 1, 50, true);
+        owner.update(cx, |o, _| o.action.abort());
+        start_held(cx, &owner, &seen, 2, 100, false);
+        settle(cx, 50);
+        owner.read_with(cx, |o, _| {
+            assert!(o.action.pending());
+            assert_eq!(o.action.error(), None);
+        });
+        settle(cx, 50);
+        owner.read_with(cx, |o, _| {
+            assert!(!o.action.pending());
+            assert_eq!(o.saved, [2]);
+        });
+        assert_eq!(*seen.landed.borrow(), [1, 2]);
     }
 }
