@@ -29,8 +29,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, Point, SharedString, Styled as _, Window, canvas, div,
-    point, px,
+    ParentElement as _, PathBuilder, Pixels, SharedString, Styled as _, Window, canvas, div, point,
+    px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
@@ -264,8 +264,6 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         &[("context", context.clone().into())],
     );
     let store = store.clone();
-    let anchor: Rc<Cell<Point<Pixels>>> = Rc::default();
-    let below = anchor.clone();
     let chip = action_button("docker-endpoint-chip")
         .variant(ButtonVariant::Field)
         .name(chip_label)
@@ -286,8 +284,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                         .ink(colours::FG_MUTED.hsla()),
                 ),
         )
-        .on_press(move |window, cx| {
-            let at = anchor.get();
+        .on_press_at(move |drawn, window, cx| {
+            let at = drawn.bottom_left();
             let entry = |id: &str, label: String, detail: Option<String>, testid: &str| Entry {
                 id: id.to_owned().into(),
                 test_id: Some(testid.to_owned().into()),
@@ -343,16 +341,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
             open_menu(window, at, vec![menu], cx);
         });
     row(Space::S2)
-        .child(
-            div().relative().child(chip).child(
-                canvas(
-                    move |bounds, _, _| below.set(bounds.bottom_left()),
-                    |_, (), _, _| {},
-                )
-                .absolute()
-                .size_full(),
-            ),
-        )
+        .child(chip)
         .when(insecure, |el| {
             el.child(mark(
                 "docker-insecure",

@@ -497,3 +497,21 @@ test('a change request link opens in the browser', async ({ relaunch }) => {
     .toHaveLength(1);
   expect(control.log().find((e) => e.channel === IPC.linkOpenExternal)?.args).toEqual({ url });
 });
+
+test('a menu opened by keyboard hangs from its button, not the pointer', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openTask(page, 'T_auth');
+  const more = page.locator('[data-testid="ade-panel-more"]');
+  await page.mouse.move(2, 2);
+  await more.press('Enter');
+  const item = page.locator('[data-testid^="menu-item-"]').first();
+  await expect(item).toBeVisible();
+  const button = await more.boundingBox();
+  const entry = await item.boundingBox();
+  if (!button || !entry) {
+    throw new Error('missing bounding box');
+  }
+  expect(entry.y).toBeGreaterThanOrEqual(button.y);
+  expect(Math.abs(entry.y - button.y)).toBeLessThan(80);
+  expect(Math.abs(entry.x - button.x)).toBeLessThan(320);
+});

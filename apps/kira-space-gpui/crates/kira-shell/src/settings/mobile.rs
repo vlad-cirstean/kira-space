@@ -2,6 +2,7 @@
 //! act on a running server, so they bypass the dialog's draft.
 
 use crate::field_error;
+use kira_query::query::Answer as _;
 use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
@@ -633,7 +634,7 @@ impl Render for MobilePane {
             ));
         }
         let label = t(cx, space::SETTINGS_MOBILE_ACCESS_AGENT_INPUT_LABEL, &[]);
-        let names = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
+        let names = agent_names(self.info.data(cx), cx);
         let pane = cx.weak_entity();
         view.child(
             row(Space::S3)

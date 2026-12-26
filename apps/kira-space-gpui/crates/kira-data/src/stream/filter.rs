@@ -18,7 +18,7 @@ use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
 use kira_ui::controls::{ButtonVariant, action_button, tool_button};
 use kira_ui::forms::{field_error, form_checkbox, form_input};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_CHILDREN, TreeChildrenArgs};
@@ -271,12 +271,12 @@ impl StreamView {
         self.apply_filter(next, cx);
     }
 
-    fn open_partitions(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_partitions(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         if self.filter_row.partitions.take().is_some() {
             cx.notify();
             return;
         }
-        self.filter_row.partitions = Some((window.mouse_position(), None));
+        self.filter_row.partitions = Some((at, None));
         self.read_partitions(cx);
     }
 
@@ -306,12 +306,12 @@ impl StreamView {
         cx.notify();
     }
 
-    fn open_calendar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_calendar(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         if self.filter_row.calendar.take().is_some() {
             cx.notify();
             return;
         }
-        let opened = Calendar::open(window, cx, |view: &mut Self, ms, window, cx| {
+        let opened = Calendar::open(at, window, cx, |view: &mut Self, ms, window, cx| {
             let since = iso_utc(ms);
             view.filter_row
                 .since
@@ -466,17 +466,27 @@ impl StreamView {
     pub(super) fn filter_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let row = &self.filter_row;
         let label = say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx);
-        let history = tool_button("stream-filter-history-button", "history", label).on_press(
-            press(cx, |view, window, cx| {
-                view.filter_row.history_at = Some(window.mouse_position());
-                cx.notify();
-            }),
+        let view = cx.entity();
+        let history = tool_button("stream-filter-history-button", "history", label).on_press_at(
+            move |drawn, _, cx| {
+                view.update(cx, |view, cx| {
+                    view.filter_row.history_at = Some(drawn.bottom_left());
+                    cx.notify();
+                });
+            },
         );
+        let view = cx.entity();
         let partitions = action_button("stream-filter-partition")
             .icon("filter")
             .label(self.partition_label(cx))
             .variant(ButtonVariant::Toolbar)
-            .on_press(press(cx, Self::open_partitions));
+            .tooltip(tooltip_card(say(
+                studio::STREAM_PARTITION_FILTER_TOOLTIP,
+                cx,
+            )))
+            .on_press_at(move |drawn, _, cx| {
+                view.update(cx, |view, cx| view.open_partitions(drawn.bottom_left(), cx));
+            });
         let clear = action_button("stream-filter-clear")
             .icon("clear-all")
             .label(say(common::ACTION_CLEAR_LABEL, cx))
@@ -494,8 +504,13 @@ impl StreamView {
             .font_data()
             .invalid(row.invalid_since);
         let pick_tip = say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx);
+        let view = cx.entity();
         let calendar = tool_button("stream-filter-timestamp-calendar", "calendar", pick_tip)
-            .on_press(press(cx, Self::open_calendar));
+            .on_press_at(move |drawn, window, cx| {
+                view.update(cx, |view, cx| {
+                    view.open_calendar(drawn.bottom_left(), window, cx);
+                });
+            });
         let mut bar = toolbar()
             .child(history)
             .child(offset.fit(Fit::Wide(Width::W40)))

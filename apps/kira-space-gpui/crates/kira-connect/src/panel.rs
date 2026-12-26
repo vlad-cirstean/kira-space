@@ -3,7 +3,7 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::full_error;
+use kira_ui::controls::{clipped_tip, full_error};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -235,13 +235,16 @@ impl ProjectPanel {
                 &[("name", name.into())],
             );
             let dialogs = self.ctx.dialogs.clone();
-            action_button(format!("tree-connection-broken-{file}"))
-                .label(label)
+            let words = clipped_tip(format!("tree-connection-broken-{file}-name"), label.clone());
+            let button = action_button(format!("tree-connection-broken-{file}"))
+                .name(label)
+                .content(div().min_w_0().child(words))
+                .align_start()
                 .icon("error")
                 .variant(ButtonVariant::Link)
                 .tone(ButtonTone::Error)
-                .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_file(&file, cx)))
-                .into_any_element()
+                .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_file(&file, cx)));
+            div().w_full().min_w_0().child(button).into_any_element()
         });
         Some(
             mark(
@@ -249,7 +252,6 @@ impl ProjectPanel {
                 div()
                     .flex()
                     .flex_col()
-                    .items_start()
                     .pad(Space::S1)
                     .children(rows.collect::<Vec<_>>()),
             )

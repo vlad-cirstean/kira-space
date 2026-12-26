@@ -36,8 +36,8 @@ use kira_core::view::dialog_host::{DialogHost, DialogView};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::api::dynamic::{FAKE_NAMES, generate};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_ui::KiraStyle as _;
@@ -283,9 +283,7 @@ impl SaveDialog {
     fn new(frame: Frame, save: SaveAs, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let initial = save.name.clone();
         let name = cx.new(|cx| InputState::new(window, cx).default_value(initial));
-        let tree = Key::new(COLLECTIONS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let tree = Query::open(COLLECTIONS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
         let target = cx
             .new(|cx| SelectState::new(SearchableVec::new(Vec::<Choice>::new()), None, window, cx));
         let mut subscriptions: Vec<Subscription> = tree.iter().map(|q| q.observe(cx)).collect();
@@ -320,7 +318,7 @@ impl SaveDialog {
 
     /// Lists the tree as it arrives, keeping the picked place.
     fn sync_places(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(tree) = self.tree.as_ref().and_then(|q| q.state(cx).data) else {
+        let Some(tree) = self.tree.data(cx) else {
             return;
         };
         let root = t(cx, studio::API_SAVE_REQUEST_COLLECTION_ROOT_OPTION, &[]);

@@ -76,9 +76,9 @@ pub(super) fn button(
     if let Some(menu) = module_menu(slot, cx) {
         let label = t(cx, common::TAB_NEW_LABEL, &[]);
         let tabs = tabs.clone();
-        let add = plus(label.clone(), tooltip_card(label)).on_press(move |window, cx| {
+        let add = plus(label.clone(), tooltip_card(label)).on_press_at(move |drawn, window, cx| {
             let items = menu(&tabs, cx);
-            open_menu(window, window.mouse_position(), items, cx);
+            open_menu(window, drawn.bottom_left(), items, cx);
         });
         return Some(actions(add));
     }
