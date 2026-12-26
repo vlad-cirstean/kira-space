@@ -34,7 +34,6 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 1. **ADE** (`kira-ade/src`):
    - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
-   - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
