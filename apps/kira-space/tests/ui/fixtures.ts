@@ -147,7 +147,6 @@ export {
   screenshot,
   stampNode,
   storedItem,
-  tagName,
   webEval,
   webEvalAll,
   webInitScript,
