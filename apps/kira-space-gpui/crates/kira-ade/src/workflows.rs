@@ -461,7 +461,7 @@ impl WorkflowsPage {
             .label(t(cx, space::ADE_WORKFLOWS_PAGE_IMPORT_LABEL, &[]))
             .icon("cloud-download")
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+            .size(ButtonSize::KiraSnug)
             .on_press(move |_, cx| {
                 page.update(cx, |this, cx| {
                     this.import_open = !this.import_open;
@@ -473,7 +473,7 @@ impl WorkflowsPage {
             .label(t(cx, space::ADE_WORKFLOWS_PAGE_NEW_LABEL, &[]))
             .icon("add")
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+            .size(ButtonSize::KiraSnug)
             .on_press(move |window, cx| {
                 other.update(cx, |this, cx| this.create(window, cx)).ok();
             });
