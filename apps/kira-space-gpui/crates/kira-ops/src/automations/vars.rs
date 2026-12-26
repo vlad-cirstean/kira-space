@@ -8,7 +8,7 @@ use std::rc::Rc;
 use gpui::{App, SharedString};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, rank};
+use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, narrow};
 
 /// What a run started from a task fills in.
 pub(crate) const BUILTIN_VARS: [&str; 6] = ["task", "jira", "repo", "branch", "base", "worktree"];
@@ -252,11 +252,7 @@ impl SuggestSource for ScriptSource {
         let from = vars.token(text, caret)?;
         let offers = vars.candidates(text, from, caret, cx);
         let word = &text[from..caret];
-        let offers = if word.is_empty() {
-            offers
-        } else {
-            rank(offers, word)
-        };
+        let offers = narrow(offers, word, word.is_empty());
         Some(Offers { from, offers })
     }
 

@@ -717,6 +717,88 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bdecode_strict\(/ },
   },
   {
+    // A local calendar date formatted by hand.
+    id: 'gpui-local-date',
+    rs: {
+      body: /\bClock::zone\(cx\)\.to_datetime\([^;]*\.date\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+    },
+  },
+  {
+    // A payload value turned into cell text by hand.
+    id: 'gpui-json-cell',
+    rs: {
+      body: /Value::String\((\w+)\) => Some\(\1\.clone\(\)\),\s*(\w+) => Some\(\2\.to_string\(\)\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/approvals\.rs$/,
+    },
+  },
+  {
+    // A previewed prompt joined by hand.
+    id: 'gpui-prompt-preview',
+    rs: {
+      body: /if \w+\.var\.is_empty\(\) \{\s*\w+\.text\.as_str\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/prompts\/mod\.rs$/,
+    },
+  },
+  {
+    // Offers kept whole or ranked, chosen by hand.
+    id: 'gpui-suggest-narrow',
+    rs: {
+      body: /else \{\s*(?:\w+::)*rank\(\w+, /,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/forms\/suggest\.rs$/,
+    },
+  },
+  {
+    // An object's dotted name built from its path by hand.
+    id: 'gpui-qualified-name',
+    rs: {
+      body: /\.split\('\/'\)[\s\S]{0,300}?\.join\("\."\)/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/path\.rs$/,
+    },
+  },
+  {
+    // A window's lazily made entity kept in a hand-written slot.
+    id: 'gpui-window-slot',
+    rs: {
+      body: /slot\.update\(cx, \|slot, _\| slot\.0 = Some\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/per_window\.rs$/,
+    },
+  },
+  {
+    // A request's stop or its key and value table spec written by hand.
+    id: 'gpui-request-flight',
+    rs: {
+      body: /kira_studio::data::cancel\([\s\S]{0,200}?\.task = None|enabled_name: say\(studio::KEY_VALUE_ENABLED_ARIA\)/,
+      notIn: /(?:^|\/)crates\/kira-api\/src\/request\/run\.rs$/,
+    },
+  },
+  {
+    // An app-wide store's first use written by hand.
+    id: 'gpui-shared-store',
+    rs: {
+      body: /\bShared(?:::<[^>]*>)?::try_get\(cx\)[\s\S]{0,300}?\bShared(?:::<[^>]*>)?::install\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/stores\.rs$/,
+    },
+  },
+  {
+    // A file or folder dialog asked by hand. The app's host answers the backend with GPUI's own.
+    id: 'gpui-file-dialog',
+    rs: {
+      body: /\bprompt_for_paths\b|\bFILES_SERVICE_CHOOSE_/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/folder\.rs$|kira-app\/src\/host\.rs$|kira-backend\/tests\/)/,
+    },
+  },
+  {
+    // A second encoder. curl's lower-case hex is its own rule.
+    id: 'gpui-percent-encode',
+    rs: {
+      // A loop over bytes: escaping chosen characters only is another job.
+      body: /\.bytes\(\)[\s\S]*"%\{\w*:02X\}/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/percent\.rs$/,
+    },
+  },
+  {
     // A module's chord hold, which is taken once while shown and dropped when not.
     id: 'gpui-module-chords',
     rs: {
@@ -797,6 +879,15 @@ export const FAMILIES: readonly Family[] = [
       body: /^(?=[\s\S]*\bspawn(?:_in)?\()[\s\S]*?\.\w*(?:pending|busy|saving|sending|submitting|reviewing|reading|taking)\w*(?:\s*=\s*true\b|\.insert\()/,
       // Held to the ADE crate only: the other crates still keep their marks by hand.
       notIn: /^(?!.*crates\/kira-ade\/)/,
+    },
+  },
+  {
+    // What a failed call says, and which code it carried.
+    id: 'gpui-call-error',
+    rs: {
+      name: /^error_text$/,
+      body: /matches!\([^;{]*CallError::Remote|CallError::Remote\(\w+\)\s*=>\s*\w+\.message|fn error_text\(\w+: &(?:\w+::)*CallError\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-query\/src\/error|kira-ui\/src\/forms\/input)\.rs$/,
     },
   },
   {

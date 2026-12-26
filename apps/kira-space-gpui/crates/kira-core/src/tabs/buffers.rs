@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use gpui::{App, AppContext as _, Context, Entity, EventEmitter};
+use gpui::{App, Context, Entity, EventEmitter};
 
 use crate::stores::Shared;
 
@@ -20,12 +20,7 @@ impl EventEmitter<FileDropped> for FileBuffers {}
 
 impl FileBuffers {
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let store = cx.new(|_| Self::default());
-        Shared::install(store.clone(), cx);
-        store
+        Shared::get_or_new(cx, |_| Self::default())
     }
 
     pub fn is_dirty(&self, tab_id: &str) -> bool {

@@ -2,6 +2,7 @@
 
 use crate::request::filter_input;
 use kira_core::dialogs::confirm::Tone as SubmitTone;
+use kira_core::per_window::in_window;
 use kira_core::view::dialog_host::{framed, primary_button, run_later, submits};
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
@@ -27,7 +28,6 @@ use gpui_component::select::SelectState;
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::log;
-use kira_core::per_window::PerWindow;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
@@ -88,17 +88,8 @@ impl DialogView for RequestDialog {
 
 type Host = DialogHost<RequestDialog>;
 
-#[derive(Default)]
-struct Hosts(Option<Entity<Host>>);
-
 pub(crate) fn host_of(key: &str, window: &mut Window, cx: &mut App) -> Entity<Host> {
-    let slot = PerWindow::<Hosts>::of(key, cx, |_| Hosts::default());
-    if let Some(host) = &slot.read(cx).0 {
-        return host.clone();
-    }
-    let host = cx.new(|cx| Host::new(window, cx));
-    slot.update(cx, |slot, _| slot.0 = Some(host.clone()));
-    host
+    in_window(key, window, cx, |window, cx| Host::new(window, cx))
 }
 
 pub(super) fn show<V: Render>(

@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::git;
+use kira_query::error::{error_text, has_code};
 use kira_wire::channels;
 use kira_wire::gitclient::HeadState;
 use kira_wire::gitpreflight::{
@@ -174,13 +175,6 @@ fn unknown(message: String) -> OpFailure {
         kind: "Unknown".into(),
         message,
         remote_message: None,
-    }
-}
-
-fn error_text(error: &CallError) -> String {
-    match error {
-        CallError::Remote(error) => error.message.clone(),
-        other => other.to_string(),
     }
 }
 
@@ -803,7 +797,7 @@ impl Ops {
         stashed: bool,
         cx: &mut Context<Self>,
     ) {
-        if matches!(error, CallError::Remote(e) if e.code == "cancelled") {
+        if has_code(error, "cancelled") {
             return;
         }
         let failure = unknown(error_text(error));

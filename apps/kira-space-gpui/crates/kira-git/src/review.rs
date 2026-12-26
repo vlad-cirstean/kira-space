@@ -3,6 +3,7 @@
 use gpui_component::v_flex;
 use kira_core::repos::CodeRepos;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_query::error::error_text;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::subtle;
@@ -913,7 +914,7 @@ impl Render for ReviewView {
             kira_git_state::session::Opening::Failed(error)
                 if !self.locked || self.known_repo_id.is_empty() =>
             {
-                Some(error.to_string())
+                Some(error_text(error))
             }
             _ => None,
         };

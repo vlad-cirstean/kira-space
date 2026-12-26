@@ -2,6 +2,7 @@
 
 use gpui_component::h_flex;
 use gpui_component::input::InputState;
+use kira_core::folder::ask_folder;
 use kira_i18n::message::Message;
 use kira_ui::Fit;
 use kira_ui::controls::{ChipVariant, data_text, hint, measured, muted, path_chip, picker_trigger};
@@ -420,28 +421,15 @@ impl FileDialog {
         .detach();
     }
 
-    fn choose_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let options = gpui::PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(t(cx, msg::DIALOG_SCRIPT_CHOOSE_FOLDER_TITLE, &[]).into()),
-        };
-        let chosen = cx.prompt_for_paths(options);
-        cx.spawn_in(window, async move |this, cx| {
-            let Ok(Ok(Some(paths))) = chosen.await else {
-                return;
-            };
-            let Some(path) = paths.first().map(|p| p.display().to_string()) else {
-                return;
-            };
-            this.update(cx, |this, cx| {
+    fn choose_folder(&mut self, cx: &mut Context<Self>) {
+        let title = t(cx, msg::DIALOG_SCRIPT_CHOOSE_FOLDER_TITLE, &[]);
+        ask_folder(title, cx, |this, chosen, cx| match chosen {
+            Ok(path) => {
                 this.set(&["path"], Some(Json::String(path)), cx);
                 this.set(&["dir"], Some(Json::String("fixed".into())), cx);
-            })
-            .ok();
-        })
-        .detach();
+            }
+            Err(error) => this.error = Some(error),
+        });
     }
 
     pub(super) fn folder_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -483,9 +471,8 @@ impl FileDialog {
                 .label(t(cx, common::ACTION_CHOOSE_LABEL, &[]))
                 .variant(ButtonVariant::Dialog)
                 .size(ButtonSize::KiraLg)
-                .on_press(move |window, cx| {
-                    weak.update(cx, |this, cx| this.choose_folder(window, cx))
-                        .ok();
+                .on_press(move |_, cx| {
+                    weak.update(cx, |this, cx| this.choose_folder(cx)).ok();
                 });
             folder = folder.child(
                 row(Space::S2)

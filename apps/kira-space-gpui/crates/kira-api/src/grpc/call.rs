@@ -2,13 +2,12 @@
 
 use std::collections::VecDeque;
 
-use gpui::{Context, Task};
+use gpui::Context;
 use kira_core::clock::Clock;
 use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client::{self, CallError};
-use kira_query::error::error_text;
 use kira_studio::api::dynamic::generate;
 use kira_studio::api::grpc::TlsMode;
 use kira_studio::api::template::{Generate, Values, resolve};
@@ -16,18 +15,14 @@ use kira_wire::bridge::{GRPC_SERVICE_CALL, GrpcCallArgs, GrpcCallEvent};
 use kira_wire::grpcclient::{CallResult, Message, MetaPair, Method, TlsConfig};
 
 use super::view::GrpcView;
-use crate::request::{RequestView as _, Shared, VarScope, is_private};
-
-const CANCELLED_CODE: &str = "E_CANCELLED";
+use crate::request::{Flight, RequestView as _, Shared, VarScope, is_private};
 
 /// The newest messages a running stream keeps.
 const HELD_MESSAGES: usize = 10_000;
 
 #[derive(Default)]
 pub(super) struct CallRun {
-    pub running: bool,
-    pub cancelled: bool,
-    pub error: Option<String>,
+    pub flight: Flight,
     pub result: Option<CallResult>,
     pub messages: VecDeque<Message>,
     /// Every message the call sent, dropped ones included.
@@ -40,7 +35,6 @@ pub(super) struct CallRun {
     noted: bool,
     /// Counts calls, so the list knows when its rows are another call's.
     pub started: u64,
-    task: Option<Task<()>>,
 }
 
 impl CallRun {
@@ -97,12 +91,12 @@ impl GrpcView {
     }
 
     pub(super) fn call(&mut self, cx: &mut Context<Self>) {
-        if self.run.running {
+        if self.run.flight.running {
             return;
         }
         // A streaming method must not go out as unary while the schema is unread.
         let Some(streaming) = self.chosen_method().map(|m| m.server_streaming) else {
-            self.run.error = Some(t(cx, studio::GRPC_CALL_METHOD_UNRESOLVED_ERROR, &[]));
+            self.run.flight.error = Some(t(cx, studio::GRPC_CALL_METHOD_UNRESOLVED_ERROR, &[]));
             cx.notify();
             return;
         };
@@ -110,7 +104,10 @@ impl GrpcView {
         let recorded = self.run.recorded;
         let started = self.run.started + 1;
         self.run = CallRun {
-            running: true,
+            flight: Flight {
+                running: true,
+                ..Flight::default()
+            },
             id: id.clone(),
             recorded,
             started,
@@ -118,13 +115,13 @@ impl GrpcView {
         };
         self.history.show_live();
         let answered = id.clone();
-        self.run.task = Some(self.run_resolved(
+        self.run.flight.task = Some(self.run_resolved(
             move |view, scope, collection_id, environment_id, cx| {
                 view.start_call(scope, streaming, collection_id, environment_id, cx)
             },
             |view, error, cx| {
-                view.run.running = false;
-                view.run.error = Some(error);
+                view.run.flight.running = false;
+                view.run.flight.error = Some(error);
                 cx.notify();
             },
             move |view, answer, cx| view.settle_call(&answered, streaming, answer, cx),
@@ -194,13 +191,10 @@ impl GrpcView {
             return;
         }
         // The stream's last event already settled it.
-        if !self.run.running {
+        if !self.run.flight.running {
             return;
         }
-        cx.default_global::<Shared>()
-            .running
-            .remove(&self.core.tab_id);
-        self.run.running = false;
+        self.run.flight.landed(&self.core.tab_id, cx);
         match answer {
             Ok(mut result) => {
                 if !streaming {
@@ -210,8 +204,9 @@ impl GrpcView {
                 self.run.result = Some(result);
                 self.run.note();
             }
-            Err(CallError::Remote(e)) if e.code == CANCELLED_CODE => self.run.cancelled = true,
-            Err(error) => self.run.error = Some(error_text(&error)),
+            Err(error) => {
+                self.run.flight.failed(&error);
+            }
         }
         cx.notify();
     }
@@ -222,17 +217,14 @@ impl GrpcView {
         }
         self.run.push(event.messages);
         if event.done {
-            cx.default_global::<Shared>()
-                .running
-                .remove(&self.core.tab_id);
-            self.run.running = false;
+            self.run.flight.landed(&self.core.tab_id, cx);
             // A failed call may still carry its status and trailers.
             if event.status.is_some() {
                 self.run.result = event.status;
             }
             match event.error {
-                Some(error) if error.code == CANCELLED_CODE => self.run.cancelled = true,
-                Some(error) => self.run.error = Some(error.message),
+                Some(error) if Flight::is_cancel(&error.code) => self.run.flight.cancelled = true,
+                Some(error) => self.run.flight.error = Some(error.message),
                 None => {}
             }
             self.run.note();
@@ -249,16 +241,13 @@ impl GrpcView {
         error: String,
         cx: &mut Context<Self>,
     ) {
-        if !self.run.running || call_id.is_some_and(|id| id != self.run.id) {
+        if !self.run.flight.running || call_id.is_some_and(|id| id != self.run.id) {
             return;
         }
         self.stop(cx);
-        cx.default_global::<Shared>()
-            .running
-            .remove(&self.core.tab_id);
-        self.run.running = false;
-        self.run.cancelled = false;
-        self.run.error = Some(error);
+        self.run.flight.landed(&self.core.tab_id, cx);
+        self.run.flight.cancelled = false;
+        self.run.flight.error = Some(error);
         self.run.note();
         // Nothing the cancelled call still says applies.
         self.run.id.clear();
@@ -266,20 +255,16 @@ impl GrpcView {
     }
 
     pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
-        if !self.run.running {
-            return;
-        }
         // Before the call leaves there is no op to cancel.
-        if cx
+        let sent = cx
             .default_global::<Shared>()
             .running
-            .contains_key(&self.core.tab_id)
+            .contains_key(&self.core.tab_id);
+        if self
+            .run
+            .flight
+            .stop(sent.then_some(self.run.id.as_str()), cx)
         {
-            kira_studio::data::cancel(&self.run.id, cx);
-        } else {
-            self.run.task = None;
-            self.run.running = false;
-            self.run.cancelled = true;
             cx.notify();
         }
     }

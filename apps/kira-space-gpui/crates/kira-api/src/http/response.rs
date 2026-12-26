@@ -384,7 +384,8 @@ impl HttpView {
             .into_any_element(),
         };
         let mut column = div().flex().flex_col().size_full().min_h_0();
-        column = column.children(error_alert("http-send-error", self.run.error.clone()).strip());
+        column =
+            column.children(error_alert("http-send-error", self.run.flight.error.clone()).strip());
         column = column.child(bar);
         column = column.children(self.find_bar(Side::Response, cx));
         column = column.children(self.history_notes(cx));

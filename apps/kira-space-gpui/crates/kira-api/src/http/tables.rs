@@ -24,16 +24,13 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{FieldKind, FormRow, HttpState, Row};
 use kira_studio::api::url;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::SuggestSource;
-use kira_ui::forms::{
-    FieldRow, FieldTable, FieldTableSpec, FieldsChanged, ToggleItem, form_input, single_pick,
-};
+use kira_ui::forms::{FieldRow, FieldTable, FieldsChanged, ToggleItem, form_input, single_pick};
 use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 
 use super::body::file_caption;
 use super::view::HttpView;
-use crate::request::{Extra, FieldSource, SharedScope};
+use crate::request::{Extra, FieldSource, SharedScope, field_spec};
 
 type Meta = Rc<RefCell<HashMap<u64, FormRow>>>;
 type TypeInputs = Rc<RefCell<HashMap<u64, (Entity<InputState>, Rc<Subscription>)>>>;
@@ -49,41 +46,6 @@ pub(super) struct Tables {
     _subscriptions: Vec<Subscription>,
 }
 
-type CellSource =
-    Rc<dyn Fn(&Entity<gpui_component::input::TextareaState>) -> Rc<dyn SuggestSource>>;
-
-fn variables_source(scope: &SharedScope) -> CellSource {
-    let scope = scope.clone();
-    Rc::new(move |_| {
-        Rc::new(FieldSource {
-            scope: scope.clone(),
-            extra: Extra::None,
-        })
-    })
-}
-
-fn spec(prefix: &'static str, scope: &SharedScope, cx: &App) -> FieldTableSpec {
-    let say = |m| SharedString::from(t(cx, m, &[]));
-    let key = say(common::FIELD_KEY_LABEL);
-    let value = say(common::FIELD_VALUE_LABEL);
-    let description = say(common::FIELD_DESCRIPTION_LABEL);
-    FieldTableSpec {
-        prefix: prefix.into(),
-        container_testid: format!("{prefix}s-table").into(),
-        name_label: key.clone(),
-        value_label: value.clone(),
-        description_label: description.clone(),
-        name_placeholder: key,
-        value_placeholder: value,
-        description_placeholder: description,
-        enabled_name: say(studio::KEY_VALUE_ENABLED_ARIA),
-        remove_name: say(common::ACTION_REMOVE_LABEL),
-        name_source: Some(variables_source(scope)),
-        value_source: Some(variables_source(scope)),
-        ..FieldTableSpec::default()
-    }
-}
-
 impl Tables {
     pub(super) fn new(
         scope: &SharedScope,
@@ -92,8 +54,8 @@ impl Tables {
     ) -> Self {
         let meta = Meta::default();
         let types = TypeInputs::default();
-        let params = spec("http-param", scope, cx);
-        let mut headers = spec("http-header", scope, cx);
+        let params = field_spec("http-param", scope, cx);
+        let mut headers = field_spec("http-header", scope, cx);
         headers.show_enabled = true;
         headers.name_placeholder = t(cx, studio::HTTP_HEADERS_NAME_PLACEHOLDER, &[]).into();
         let names = scope.clone();
@@ -110,10 +72,10 @@ impl Tables {
                 extra: Extra::HeaderValue(name.clone()),
             })
         }));
-        let mut url_encoded = spec("http-urlencoded", scope, cx);
+        let mut url_encoded = field_spec("http-urlencoded", scope, cx);
         url_encoded.show_enabled = true;
         url_encoded.container_testid = "http-urlencoded-table".into();
-        let mut form_data = spec("http-formdata", scope, cx);
+        let mut form_data = field_spec("http-formdata", scope, cx);
         form_data.show_enabled = true;
         form_data.container_testid = "http-formdata-table".into();
         let view = cx.weak_entity();

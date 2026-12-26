@@ -17,6 +17,7 @@ use gpui::{App, AppContext as _, Entity, SharedString, Window};
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::commands::Registration;
 use kira_core::per_window::PerWindow;
+use kira_core::per_window::in_window;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::{OpenTab, TabIcon, TabKind};
 use kira_core::text::t;
@@ -76,22 +77,15 @@ impl TabKind for EnvironmentsKind {
 #[derive(Default)]
 struct Focus(Option<String>);
 
-#[derive(Default)]
-struct Dialogs(Option<Entity<DialogHost>>);
-
 /// The window's one host of the variables file dialog.
 pub(crate) fn dialog_host(
     win: &SliceWindow,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<DialogHost> {
-    let slot = PerWindow::<Dialogs>::of(&win.key, cx, |_| Dialogs::default());
-    if let Some(host) = &slot.read(cx).0 {
-        return host.clone();
-    }
-    let host = cx.new(|cx| DialogHost::new(window, cx));
-    slot.update(cx, |slot, _| slot.0 = Some(host.clone()));
-    host
+    in_window(&win.key, window, cx, |window, cx| {
+        DialogHost::new(window, cx)
+    })
 }
 
 fn focus_of(key: &str, cx: &mut App) -> Entity<Focus> {

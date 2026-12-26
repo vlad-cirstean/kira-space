@@ -2,7 +2,9 @@
 
 use kira_core::behaviour::action::held;
 use kira_core::behaviour::answer::answered;
+use kira_core::folder::{choose_files, choose_save};
 use std::collections::{HashMap, HashSet};
+use std::future::Future;
 
 use gpui::{App, Context, Entity};
 use kira_core::tabs::store::TabsStore;
@@ -10,7 +12,7 @@ use kira_core::text::t;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_query::client::{self, Call, CallError};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, has_code};
 use kira_query::key::Prefix;
 use kira_studio::api::order::{Picked, RowKind, topmost};
 use kira_studio::api::tree::{Row, collection_key, item_key, reveal_keys, subtree_ids};
@@ -22,9 +24,8 @@ use kira_wire::bridge::{
     COLLECTIONS_SERVICE_REORDER_COLLECTIONS, CollectionSummary, CollectionsCreateCollectionArgs,
     CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs, CollectionsDeleteManyArgs,
     CollectionsExportArgs, CollectionsImportArgs, CollectionsItemArgs, CollectionsMoveItemsArgs,
-    CollectionsReorderCollectionsArgs, CollectionsTargetArgs, ExportReport,
-    FILES_SERVICE_CHOOSE_OPEN_MANY, FILES_SERVICE_CHOOSE_SAVE, FileFilter, FilesChooseOpenArgs,
-    FilesChooseSaveArgs,
+    CollectionsReorderCollectionsArgs, CollectionsTargetArgs, ExportReport, FileFilter,
+    FilesChooseOpenArgs,
 };
 use kira_wire::model::{CollectionItem, SavedGrpcRequest, SavedRequest};
 
@@ -339,7 +340,7 @@ impl CollectionsPanel {
             }
             let opened = match loaded {
                 Ok(saved) => bind(&this.tabs, &id, &name, Some(saved), cx),
-                Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
+                Err(error) if has_code(&error, "E_NOT_FOUND") => {
                     bind(&this.tabs, &id, &name, None, cx)
                 }
                 Err(error) => return this.fail(&error, cx),
@@ -385,13 +386,10 @@ impl CollectionsPanel {
         };
         // One transfer at a time: overlapping imports would interleave their reports.
         self.after_dialog(
-            move |cx| client::call(FILES_SERVICE_CHOOSE_OPEN_MANY, (args,), cx),
-            |c, cx| {
-                let paths: Vec<String> = c.files.into_iter().map(|f| f.path).collect();
-                (!c.canceled && !paths.is_empty()).then(|| {
-                    let args = CollectionsImportArgs { paths };
-                    client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)
-                })
+            move |cx| choose_files(args, cx),
+            |paths, cx| {
+                let args = CollectionsImportArgs { paths };
+                client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)
             },
             // A partial import's rows must show too.
             |result, cx| {
@@ -414,19 +412,16 @@ impl CollectionsPanel {
 
     /// Writes Postman v2.1; secrets export without values and gRPC requests are skipped.
     pub(crate) fn export(&mut self, row: &Row, cx: &mut Context<Self>) {
-        let args = FilesChooseSaveArgs {
-            default_name: format!("{}.postman_collection.json", row.name),
-        };
+        let default_name = format!("{}.postman_collection.json", row.name);
         let collection_id = row.id.clone();
         self.after_dialog(
-            move |cx| client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx),
-            |c, cx| {
-                let path = c.file_path.filter(|p| !c.canceled && !p.is_empty())?;
+            move |cx| choose_save(default_name, cx),
+            |path, cx| {
                 let args = CollectionsExportArgs {
                     collection_id,
                     path,
                 };
-                Some(client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx))
+                client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx)
             },
             |_, _| {},
             |this, report, cx| {
@@ -440,15 +435,16 @@ impl CollectionsPanel {
     /// Asks through a file dialog, then makes the call `next` builds from the answer; a dismissed
     /// dialog ends it with no call. Refused while a transfer runs, and then no dialog opens. Both
     /// calls run to their end without the panel; `landed` hears every end.
-    fn after_dialog<C, R>(
+    fn after_dialog<C, F, R>(
         &mut self,
-        choose: impl FnOnce(&mut App) -> Call<C> + 'static,
-        next: impl FnOnce(C, &mut App) -> Option<Call<R>> + 'static,
+        choose: impl FnOnce(&mut App) -> F + 'static,
+        next: impl FnOnce(C, &mut App) -> Call<R> + 'static,
         landed: impl FnOnce(&Result<Option<R>, CallError>, &mut App) + 'static,
         done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) where
-        C: serde::de::DeserializeOwned + 'static,
+        C: 'static,
+        F: Future<Output = Result<Option<C>, CallError>> + 'static,
         R: serde::de::DeserializeOwned + 'static,
     {
         self.transfer.run(
@@ -457,11 +453,10 @@ impl CollectionsPanel {
             move |cx| {
                 let chosen = choose(cx);
                 let work = cx.spawn(async move |_, cx| {
-                    let answer = chosen.wait().await?;
-                    match cx.update(|cx| next(answer, cx)) {
-                        Some(call) => call.wait().await.map(Some),
-                        None => Ok(None),
-                    }
+                    let Some(answer) = chosen.await? else {
+                        return Ok(None);
+                    };
+                    cx.update(|cx| next(answer, cx)).wait().await.map(Some)
                 });
                 held(cx, work, landed)
             },
@@ -482,11 +477,10 @@ impl CollectionsPanel {
 
 /// A request is read ahead of a write, and may have been deleted since the listing.
 fn saved_gone(error: &CallError, cx: &App) -> String {
-    match error {
-        CallError::Remote(error) if error.code == "E_NOT_FOUND" => {
-            t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
-        }
-        error => error_text(error),
+    if has_code(error, "E_NOT_FOUND") {
+        t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
+    } else {
+        error_text(error)
     }
 }
 

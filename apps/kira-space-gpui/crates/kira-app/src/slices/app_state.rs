@@ -1,5 +1,6 @@
 //! App-wide state: the stores every window reads, started in the web's boot order.
 
+use kira_query::error::error_text;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -60,7 +61,7 @@ impl Slice for AppState {
                 cx.spawn(
                     async move |_| match ready.with_timeout(SETTINGS_WAIT, &executor).await {
                         Ok(Ok(())) => Ok(()),
-                        Ok(Err(error)) => anyhow::bail!("settings: {error}"),
+                        Ok(Err(error)) => anyhow::bail!("settings: {}", error_text(&error)),
                         Err(_) => anyhow::bail!("the backend sent no settings"),
                     },
                 )
@@ -160,6 +161,6 @@ mod tests {
             .take()
             .expect("the step ended")
             .unwrap_err();
-        assert!(error.to_string().contains("E_DENIED: no access"), "{error}");
+        assert!(error.to_string().contains("settings: no access"), "{error}");
     }
 }

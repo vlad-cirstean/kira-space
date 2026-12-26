@@ -79,6 +79,17 @@ impl Clock {
         &cx.global::<Self>().locale
     }
 
+    /// The ISO date (`2026-01-31`) of an epoch time in the app's zone; now when out of range.
+    pub fn iso_date(ms: i64, cx: &App) -> String {
+        let at = Timestamp::from_millisecond(ms).unwrap_or_else(|_| Self::now(cx));
+        Self::zone(cx).to_datetime(at).date().to_string()
+    }
+
+    /// [`Clock::iso_date`] of now.
+    pub fn today(cx: &App) -> String {
+        Self::iso_date(Self::now(cx).as_millisecond(), cx)
+    }
+
     /// An RFC 3339 instant as a date and time in the app's zone and locale.
     pub fn date_time(value: &str, cx: &App) -> Option<String> {
         let at = value.parse::<Timestamp>().ok()?;

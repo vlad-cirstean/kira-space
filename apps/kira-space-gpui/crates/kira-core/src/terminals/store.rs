@@ -8,10 +8,14 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use gpui::{App, AppContext as _, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
+use gpui::{App, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::workbench;
-use kira_query::{client, error::error_text, hub};
+use kira_query::{
+    client,
+    error::{error_text, has_code},
+    hub,
+};
 use kira_wire::Channel;
 use kira_wire::bridge::{
     TERMINAL_SERVICE_ADOPT, TERMINAL_SERVICE_CLAIM, TERMINAL_SERVICE_CLOSE,
@@ -126,12 +130,7 @@ impl TerminalStore {
     /// The app's one store, subscribed to the terminal events from its first use, so no output
     /// races a launch.
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let store = cx.new(Self::new);
-        Shared::install(store.clone(), cx);
-        store
+        Shared::get_or_new(cx, Self::new)
     }
 
     fn new(cx: &mut Context<Self>) -> Self {
@@ -619,7 +618,7 @@ fn adopt_args(launch: &Launch) -> AdoptArgs {
 }
 
 fn is_contract(error: &CallError) -> bool {
-    matches!(error, CallError::Remote(wire) if wire.code == "E_CONTRACT")
+    has_code(error, "E_CONTRACT")
 }
 
 impl From<kira_wire::terminal::AdoptResult> for AdoptedOutput {

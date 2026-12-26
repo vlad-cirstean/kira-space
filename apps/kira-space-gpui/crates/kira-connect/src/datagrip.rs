@@ -1,6 +1,7 @@
 //! The DataGrip import of one window: pick a project, review its data sources, import the checked
 //! ones. Nothing is written before Import, and no password is read here.
 
+use kira_core::folder::choose_folder;
 use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
@@ -36,7 +37,6 @@ use kira_ui::icon::engine_icon;
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     DATA_GRIP_SERVICE_IMPORT, DATA_GRIP_SERVICE_SCAN, DataGripImportArgs, DataGripScanArgs,
-    FILES_SERVICE_CHOOSE_FOLDER, FilesChooseFolderArgs,
 };
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
@@ -220,13 +220,12 @@ impl DatagripImport {
         self.confirm.reset();
         self.scan.reset();
         let title = t(cx, studio::START_IMPORT_DATA_GRIP_LABEL, &[]);
-        let args = FilesChooseFolderArgs { title };
         self.pick.run(
             cx,
             |this| &mut this.pick,
-            |cx| client::call(FILES_SERVICE_CHOOSE_FOLDER, (args,), cx).wait(),
+            |cx| choose_folder(title, cx),
             |chosen, this, cx| {
-                if let Some(path) = kira_core::folder::picked(chosen) {
+                if let Some(path) = chosen {
                     this.read(path, cx);
                 }
             },
