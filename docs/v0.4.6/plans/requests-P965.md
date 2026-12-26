@@ -888,8 +888,11 @@ Left:
 - Approval cards, which share the temporary variable row, pictured (dialog, toast, API input, kubectl,
   kept secret, result reviews). Fixed: trash for the web's cross (the settings list keeps its trash),
   heading to row gap 2 px short, expiry text 1 px large.
-- Left on the approval cards: Raw command toggle 2 px short, gap under the request address and over
-  "Replace earlier values" 2 px off.
+- Fixed on the approval cards: Raw command toggle 2 px short (it now has the web button's 1 px border),
+  gap under the request address 2 px short, gaps between typed-value rows (so around "Replace earlier
+  values") 2 px short.
+- Left on the approval cards, outside those three: the kubectl command card's headline is 2 px shorter
+  than the web's, and its values start 9 px further left.
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
 
 ## Data-font key/value lists and the run file command box
