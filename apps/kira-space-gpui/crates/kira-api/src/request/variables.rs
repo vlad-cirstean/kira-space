@@ -370,3 +370,25 @@ impl CompletionSource for BodySource {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use super::*;
+
+    #[gpui::test]
+    fn a_hyphenated_header_name_is_completed_as_one_word(cx: &mut TestAppContext) {
+        let source = FieldSource {
+            scope: SharedScope::default(),
+            extra: Extra::HeaderName,
+        };
+        let offers = cx
+            .update(|cx| source.offers("Content-T", 9, false, cx))
+            .unwrap();
+        // From the start of the field: replacing only `T` would write `Content-Content-Type`.
+        assert_eq!(offers.from, 0);
+        let labels: Vec<_> = offers.offers.iter().map(|o| o.label.as_ref()).collect();
+        assert_eq!(labels.first(), Some(&"Content-Type"));
+    }
+}
