@@ -12,11 +12,11 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::column;
 use kira_ui::controls::data_text;
-use kira_ui::controls::hint;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, action_button, alert,
     badge, copy_button, detail_section, error_alert,
 };
+use kira_ui::controls::{code_block, hint, hint_of};
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -89,7 +89,7 @@ impl CliToolsPane {
                     .flex()
                     .flex_wrap()
                     .gap_by(Space::S4)
-                    .children(details.into_iter().map(kira_ui::controls::hint)),
+                    .children(details.into_iter().map(|d| hint_of(data_text(d)))),
             ));
         }
         if s.kind != "ok" && !s.reason.is_empty() {
@@ -104,7 +104,7 @@ impl CliToolsPane {
             ));
         }
         let mut steps = column(Space::S2);
-        for step in &tool.setup.steps {
+        for (at, step) in tool.setup.steps.iter().enumerate() {
             let label =
                 step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
             let command = step.command.clone();
@@ -117,7 +117,10 @@ impl CliToolsPane {
             steps = steps.child(
                 column(Space::S0).child(hint(label)).child(
                     row(Space::S2)
-                        .child(data_text(step.command.clone()).flex_1().min_w_0())
+                        .child(div().flex_1().min_w_0().child(code_block(
+                            format!("cli-tool-command-{provider}-{at}"),
+                            step.command.clone(),
+                        )))
                         .child(copy),
                 ),
             );
@@ -130,7 +133,7 @@ impl CliToolsPane {
                     action_button(format!("cli-tool-docs-{provider}"))
                         .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
                         .variant(ButtonVariant::Link)
-                        .size(ButtonSize::KiraLg)
+                        .size(ButtonSize::Inline)
                         .on_press(super::opens(url, |this: &mut Self| &mut this.opening, cx)),
                 ),
             );

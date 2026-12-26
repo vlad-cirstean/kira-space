@@ -19,10 +19,10 @@ use kira_studio::engine::EngineError;
 use kira_studio::objects::{Upload, Uploads};
 use kira_studio::path;
 use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::form_input;
+use kira_ui::controls::{ButtonVariant, action_button, muted_sm};
+use kira_ui::forms::{field, form_input};
+use kira_ui::mark;
 use kira_ui::{Space, column};
-use kira_ui::{mark, text};
 use kira_wire::bridge::{
     ChosenFile, FILES_SERVICE_CHOOSE_OPEN, FILES_SERVICE_CHOOSE_SAVE, FilesChooseOpenArgs,
     FilesChooseSaveArgs,
@@ -298,15 +298,24 @@ impl Render for UploadDialog {
             .on_press(move |window, cx| {
                 choose.update(cx, |view, cx| view.choose(window, cx));
             });
-        let mut body = column(Space::S4).items_start().child(choose);
+        let mut body = column(Space::S4).child(div().flex().child(choose));
         if let Some(file) = &self.chosen {
             let line = format!("{} ({})", file.name, bytes(file.size as f64));
             body = body
-                .child(mark("upload-chosen-file", div().child(text(line))))
-                .child(form_input("upload-key", &self.key).label(say(common::FIELD_KEY_LABEL, cx)))
+                .child(mark("upload-chosen-file", muted_sm(line)))
                 .child(
-                    form_input("upload-content-type", &self.content_type)
-                        .label(say(studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, cx)),
+                    field(say(common::FIELD_KEY_LABEL, cx)).child(
+                        form_input("upload-key", &self.key)
+                            .label(say(common::FIELD_KEY_LABEL, cx))
+                            .font_data(),
+                    ),
+                )
+                .child(
+                    field(say(studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, cx)).child(
+                        form_input("upload-content-type", &self.content_type)
+                            .label(say(studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, cx))
+                            .font_data(),
+                    ),
                 );
         }
         body = body.children(error_alert("upload-error", self.error.clone()));

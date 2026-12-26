@@ -370,11 +370,12 @@ impl CellPanel {
             )
             .disabled(!editable),
         );
-        if dirty {
-            row = row.child(mark(
-                "cell-editor-modified",
-                text(say(studio::EDIT_BUFFER_MODIFIED_STATUS, cx)),
-            ));
+        if dirty || staged {
+            row = row.child(
+                badge("cell-editor-modified")
+                    .variant(BadgeVariant::Warn)
+                    .label(say(studio::EDIT_BUFFER_MODIFIED_STATUS, cx)),
+            );
         }
         let beautify = |testid, glyph, tip, mode: Mode| {
             button(testid, glyph, tip, panel, move |panel, window, cx| {
