@@ -405,10 +405,20 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	f.app.Contract(t, "dbmcp-preview", "args:SettingsService.Set", setArgs)
 	f.maskColumn(t, "notes", "body")
 
+	// A custom query is held unmasked: the mask rule covers browsing only.
 	done := callAsync(sess, f.connID, read)
 	req := f.pending(t)
-	if req.Stage != "response" || req.Class != "read" || req.Statement != read {
-		t.Fatalf("pending = %+v, want a response-stage read of the statement", req)
+	if raw, err := f.app.W.DbMcp.PendingResponse(bridge.DbMcpApprovalArgs{RequestID: req.RequestID}); err != nil || !strings.Contains(raw.Text, `"one"`) {
+		t.Fatalf("held run_query = %+v (%v), want the real rows", raw, err)
+	}
+	f.answer(t, false, req.RequestID)
+	wait(t, done)
+
+	masked := map[string]any{"path": tablePath("main", "notes")}
+	done = browseAsync(sess, f.connID, masked)
+	req = f.pending(t)
+	if req.Stage != "response" || req.Class != "read" || !strings.Contains(req.Statement, `"notes"`) {
+		t.Fatalf("pending = %+v, want a response-stage browse of notes", req)
 	}
 	held, err := f.app.W.DbMcp.PendingResponse(bridge.DbMcpApprovalArgs{RequestID: req.RequestID})
 	if err != nil || held.IsError || req.Bytes != len(held.Text) {
@@ -429,7 +439,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 		t.Fatal("PendingResponse still answers after the request resolved")
 	}
 
-	done = callAsync(sess, f.connID, read)
+	done = browseAsync(sess, f.connID, masked)
 	f.answer(t, false, f.pending(t).RequestID)
 	withheld := wait(t, done)
 	if !withheld.IsError || !strings.Contains(text(withheld), "withheld") || strings.Contains(text(withheld), "[redacted]") {
@@ -451,7 +461,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 		t.Fatalf("withheld write left %d rows, want 3 (the write ran)", n)
 	}
 
-	done = callAsync(sess, f.connID, read)
+	done = browseAsync(sess, f.connID, masked)
 	req = f.pending(t)
 	f.maskColumn(t, "notes", "id")
 	f.answer(t, true, req.RequestID)
@@ -460,7 +470,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	}
 
 	f.setPreview(t, false)
-	if live := runQuery(t, sess, f.connID, read); live.IsError || !strings.Contains(text(live), "[redacted]") {
+	if live := browse(t, sess, f.connID, masked); live.IsError || !strings.Contains(text(live), "[redacted]") {
 		t.Fatalf("read with preview off = %q, want rows straight away", text(live))
 	}
 	if n := f.queueLen(t); n != 0 {

@@ -72,6 +72,16 @@ func browseAsync(sess *mcp.ClientSession, connID string, args map[string]any) ch
 	return ch
 }
 
+// browseTableOf browses one table of the fixture's SQLite database.
+func browseTableOf(t *testing.T, sess *mcp.ClientSession, connID, table string, args map[string]any) *mcp.CallToolResult {
+	t.Helper()
+	a := map[string]any{"path": tablePath("main", table)}
+	for k, v := range args {
+		a[k] = v
+	}
+	return browse(t, sess, connID, a)
+}
+
 type browseOut struct {
 	Columns []struct {
 		Name string `json:"name"`

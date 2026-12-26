@@ -388,6 +388,8 @@ impl ReviewView {
     /// Brings the files and comments stores in line with what is under review.
     fn reviewed(&mut self, cx: &mut Context<Self>) {
         self.announce_phase(cx);
+        // Every change of the commits or their expansion comes through here.
+        self.commits.rows = None;
         let review = self.review.read(cx);
         let repo_id = self.repo_id(cx);
         let branch = review.branch().map(str::to_owned);

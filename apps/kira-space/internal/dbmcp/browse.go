@@ -574,9 +574,13 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty())
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty() || rv.summary.MaskReviewOn)
 	if derr != nil {
 		return toolError(derr)
+	}
+	mk, refusal, merr = s.coverColumns(ctx, rv.summary, meta, args.Path, mk)
+	if refusal != nil || merr != nil {
+		return refusal, nil, merr
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, mk)
 	if msg != "" {
@@ -653,8 +657,8 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 	return rv, sh, nil, nil, nil, false
 }
 
-// describeRelation is the table's columns with its real kind. A masked browse passes refresh: a
-// cached entry may lack the nested flags that keep unmaskable columns out.
+// describeRelation is the table's columns with its real kind. A browse under masking or column
+// review passes refresh: a cached entry may lack new columns and the nested flags.
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
 	mongo := summary.Kind == "mongodb"
 	var meta model.ObjectMeta
@@ -710,10 +714,14 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr, set, false
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty())
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty() || rv.summary.MaskReviewOn)
 	if derr != nil {
 		res, out, err = toolError(derr)
 		return res, out, err, set, false
+	}
+	set, refusal, merr = s.coverColumns(ctx, rv.summary, meta, args.Path, set)
+	if refusal != nil || merr != nil {
+		return refusal, nil, merr, set, false
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, set)
 	if msg != "" || plan.preview(rv.summary.Kind) != preview {
