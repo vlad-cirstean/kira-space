@@ -4,6 +4,7 @@ import type { PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
+import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { acceptConfirm } from './support/dialogs';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
@@ -113,4 +114,20 @@ test('a delete answered after its tab closed still re-reads the listing', async 
   await expect.poll(relisted, { timeout: 15_000 }).toBe(before + 1);
   expect(await mutations(stream)).toHaveLength(1);
   expect(consoleErrors).toEqual([]);
+});
+
+test('Copy name on a browse row copies it and announces it', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: redisControl,
+    stream: [read] as PortSnapshot[],
+  });
+  await openBrowseNamespace(page);
+  await installClipboardSpy(page);
+  await page
+    .locator('[data-testid="browse-view"]')
+    .locator(`[data-testid="browse-row"][data-path="${KEY_PATH}"]`)
+    .click({ button: 'right' });
+  await page.click('[data-testid="menu-item-copy-name"]');
+  await expect.poll(() => lastClipboardWrite(page)).toBe('session:abc');
+  await expect(page.locator('[data-testid="app-live-region"]')).toHaveText('Copied name');
 });

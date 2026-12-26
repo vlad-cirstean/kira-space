@@ -66,6 +66,7 @@ impl AgentNotifyHost {
                 this.changed(window, cx);
             }),
             cx.observe_window_activation(window, |this, window, cx| this.changed(window, cx)),
+            cx.observe_window_visibility(window, |this, _, window, cx| this.changed(window, cx)),
             cx.observe_global_in::<AgentTasks>(window, |this, window, cx| {
                 this.changed(window, cx);
             }),
@@ -154,7 +155,7 @@ impl AgentNotifyHost {
         let terminal = tab.filter(|tab| module != "ade" && tab.kind == TERMINAL);
         let run = tab.filter(|tab| module == "automations" && tab.kind == SCRIPT_RUN);
         FocusReport {
-            focused: window.is_window_active(),
+            focused: window.is_window_active() && window.is_visible(),
             active_terminal_id: terminal.map(|tab| tab.id.clone()).unwrap_or_default(),
             ade_task_id: cx
                 .try_global::<AgentTasks>()

@@ -130,7 +130,7 @@ impl AgentUsageItem {
             info,
             usage: None,
             provider: SettingsStore::get(cx).agent.provider,
-            _poll: Interval::new(POLL, cx, |this, cx| {
+            _poll: Interval::while_shown(POLL, window.window_handle(), cx, |this, cx| {
                 this.reread(cx);
                 cx.notify();
             }),
