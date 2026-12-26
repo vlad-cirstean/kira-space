@@ -805,6 +805,7 @@ fn render_overview(
     geometry: Rc<RefCell<SelectionGeometry>>,
     row_height: Pixels,
     look: DiffOverview,
+    list: ListState,
 ) -> impl IntoElement {
     gpui::canvas(
         |_, _, _| {},
@@ -826,7 +827,9 @@ fn render_overview(
                     top
                 })
                 .collect();
-            let fits = total <= bounds.size.height;
+            // Wrapped rows are taller than counted, so the list says whether it scrolls.
+            let fits =
+                total <= bounds.size.height && list.max_offset_for_scrollbar().y <= px(0.);
             let scale = if fits { 1. } else { bounds.size.height / total };
             let geometry = geometry.borrow();
             for (lane, color) in [look.removed, look.added].into_iter().enumerate() {
@@ -1028,7 +1031,7 @@ fn render_diff(
         let geometry = state.geometry().clone();
         (
             look,
-            render_overview(rows.clone(), geometry, row_height, look),
+            render_overview(rows.clone(), geometry, row_height, look, state.list().clone()),
         )
     });
     let scrollbar = state.list().clone();
@@ -2209,7 +2212,11 @@ fn filler(side: DiffSide, look: DiffLook, code: &CodePresentation, window: &Wind
     let scale = window.scale_factor();
     h_flex()
         .w_full()
-        .h(code.row_height)
+        .map(|this| match code.soft_wrap {
+            // Takes what the other side's wrapped line leaves, none when both are as tall.
+            true => this.flex_1().min_h_0(),
+            false => this.h(code.row_height),
+        })
         .child(
             div()
                 .flex_shrink_0()
@@ -2275,6 +2282,9 @@ fn render_cell(
     .children(line_extras(
         file, side, ix, other_ix, changed, &code, window, cx,
     ))
+    .when_some(code.look.filter(|_| code.soft_wrap), |this, look| {
+        this.child(filler(side, look, &code, window))
+    })
     .into_any_element()
 }
 
