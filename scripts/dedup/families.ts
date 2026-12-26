@@ -323,6 +323,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
   {
+    id: 'gpui-reveal-gate',
+    // A secret behind the OS gate is revealed by `reveal` or `gate`: no screen matches the answer.
+    rs: {
+      body: /"confirmation-required"/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+    lib: { rs: /\breveal::(?:gate|reveal)\(|\b(?:gate|reveal)\(\s*(?:ask|this|self)\b/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {
@@ -348,6 +357,16 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
     },
     lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-table-heads-fn',
+    // A page view's head row built from the head fill and cells of its own.
+    rs: {
+      body: /\bcolumn_heads\(\)/,
+      // Only the page views and the Docker pages: a detail panel and the gallery keep theirs.
+      notIn: /^(?!.*(?:^|\/)crates\/kira-(?:data|ops)\/)/,
+    },
+    lib: { rs: /\blist_table\(/ },
   },
   {
     id: 'gpui-card',

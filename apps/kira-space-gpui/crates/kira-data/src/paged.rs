@@ -31,6 +31,7 @@ use kira_ui::Mark;
 use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::table::Cell;
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
 use kira_wire::Json;
@@ -396,6 +397,8 @@ impl RowStop {
 pub(crate) struct RowActs<V> {
     pub draw: fn(&V, usize, &RowStop, &Entity<V>, &App) -> AnyElement,
     pub select: fn(&mut V, usize, &mut Context<V>),
+    /// The keys or a Tab brought the focus to the row, which the web's lists take as selection.
+    pub moved: fn(&mut V, usize, &mut Context<V>),
     pub menu: fn(&mut V, usize, &mut Window, &mut Context<V>) -> Vec<MenuItem>,
 }
 
@@ -422,12 +425,13 @@ pub(crate) fn row_list<V: 'static>(
             (acts.draw)(view.read(cx), at, &stop, &view, cx)
         }
     };
-    let select = {
+    let on_row = |act: fn(&mut V, usize, &mut Context<V>)| {
         let (view, drawn) = (view.clone(), drawn.clone());
         move |index: usize, _: &mut Window, cx: &mut App| {
-            view.update(cx, |view, cx| (acts.select)(view, drawn[index], cx));
+            view.update(cx, |view, cx| act(view, drawn[index], cx));
         }
     };
+    let (select, moved, focused) = (on_row(acts.select), on_row(acts.moved), on_row(acts.moved));
     let menu = move |index: usize, at, window: &mut Window, cx: &mut App| {
         let items = view.update(cx, |view, cx| (acts.menu)(view, drawn[index], window, cx));
         open_menu(window, at, items, cx);
@@ -435,8 +439,8 @@ pub(crate) fn row_list<V: 'static>(
     virtual_list(id, rows, row_height(cx), render)
         .handle(handle)
         .on_select(select)
-        // Arrows move the stop only; Space and a click select.
-        .on_move(|_, _, _| {})
+        .on_move(moved)
+        .on_row_focus(focused)
         .on_menu(menu)
         .into_any_element()
 }
@@ -550,13 +554,13 @@ impl TabKind for NodeKind {
 }
 
 /// A match cell, tinted for the find bar.
-pub(crate) fn found<E: Styled>(element: E, matched: Option<bool>) -> E {
+pub(crate) fn found(cell: Cell, matched: Option<bool>) -> Cell {
     match matched {
-        Some(true) => element
-            .bg(colours::SEARCH_MATCH_CURRENT.hsla())
-            .text_color(colours::BG.hsla()),
-        Some(false) => element.bg(kira_ui::search_match()),
-        None => element,
+        Some(true) => cell
+            .ground(colours::SEARCH_MATCH_CURRENT.hsla())
+            .ink(colours::BG),
+        Some(false) => cell.ground(kira_ui::search_match()),
+        None => cell,
     }
 }
 

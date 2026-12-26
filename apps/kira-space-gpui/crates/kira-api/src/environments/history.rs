@@ -23,8 +23,9 @@ use kira_wire::bridge::{self, VariablesHistoryArgs};
 use kira_wire::model::VariableHistoryEntry;
 
 use super::cells::MASK;
-use super::reveal::{self, Key, Revealer as _};
+use super::reveal::{self, Key};
 use super::view::EnvironmentsView;
+use kira_core::view::reveal::Reveals as _;
 
 pub(super) struct History {
     at: Point<Pixels>,
@@ -51,7 +52,8 @@ impl EnvironmentsView {
             .borrow()
             .get(name)
             .map_or_else(|| window.mouse_position(), Bounds::bottom_left);
-        self.revealed.forget_history();
+        self.revealed
+            .forget_where(|key| matches!(key, Key::History(_)));
         self.history = None;
         self.history_asked += 1;
         let asked = self.history_asked;
@@ -89,7 +91,8 @@ impl EnvironmentsView {
     fn close_history(&mut self, cx: &mut Context<Self>) {
         self.history = None;
         self.history_asked += 1;
-        self.revealed().forget_history();
+        self.revealed()
+            .forget_where(|key| matches!(key, Key::History(_)));
         cx.notify();
     }
 

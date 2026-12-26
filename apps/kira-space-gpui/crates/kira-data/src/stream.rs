@@ -8,11 +8,10 @@ mod write;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, column};
-use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, FocusHandle, Subscription, Window, div};
+use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Question;
 use kira_core::layout::LayoutStore;
@@ -28,6 +27,7 @@ use kira_studio::search::Scan;
 use kira_studio::view_op::{Move, PagedState, Status};
 use kira_ui::controls::{AlertVariant, alert, badge};
 use kira_ui::list::ListHandle;
+use kira_ui::table::ColumnSizes;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TreeDescribeArgs};
@@ -92,14 +92,12 @@ pub(crate) struct StreamView {
     acknowledged: bool,
     visibility: i64,
     visibility_input: Entity<InputState>,
-    widths: BTreeMap<String, f32>,
-    /// The focus of each sized column's grip.
-    grips: [FocusHandle; rows::COLUMNS - 1],
+    sizes: ColumnSizes,
     /// The focus of each drawn value cell, keyed `row:column`.
     cell_focus: ListHandle,
     selected: Option<usize>,
-    /// The clicked column of the selected row, shown by the cell editor.
-    column: Option<usize>,
+    /// The pressed cell, as row and column, shown by the cell editor.
+    cell: Option<(usize, usize)>,
     list: ListHandle,
     action_error: Option<String>,
     /// Only a Kafka topic draws it; a queue never sets one.
@@ -135,7 +133,7 @@ impl StreamView {
         subscriptions.extend([
             cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
                 if matches!(event, PanelEvent::Close) {
-                    view.column = None;
+                    view.cell = None;
                     cx.notify();
                 }
             }),
@@ -167,11 +165,10 @@ impl StreamView {
             acknowledged: false,
             visibility,
             visibility_input,
-            widths,
-            grips: std::array::from_fn(|_| cx.focus_handle().tab_stop(true)),
+            sizes: rows::sizes(widths, cx),
             cell_focus: ListHandle::new(),
             selected: None,
-            column: None,
+            cell: None,
             list: ListHandle::new(),
             action_error: None,
             filter_row,
@@ -251,7 +248,7 @@ impl StreamView {
             Ok(Page::Stream(page)) => {
                 if self.state.apply(op_id, &page.position) {
                     self.selected = None;
-                    self.column = None;
+                    self.cell = None;
                     self.read_in = view::session(&self.connection_id, cx);
                     self.shown = Some(Rc::new(*page));
                     find::rescan(self, cx);
@@ -269,7 +266,7 @@ impl StreamView {
         let mut patch = self.filter_row.applied.state();
         let rest = json!({
             "pageSize": self.page_size,
-            "columnWidths": self.widths,
+            "columnWidths": self.sizes.widths(),
             "sqsVisibilityTimeoutSeconds": self.visibility,
         });
         if let (Some(patch), Json::Object(rest)) = (patch.as_object_mut(), rest) {
@@ -439,13 +436,13 @@ impl StreamView {
         self.shown = None;
         self.polled = false;
         self.selected = None;
-        self.column = None;
+        self.cell = None;
     }
 
     /// The clicked value as the cell editor describes it.
     fn selected_cell(&self, cx: &mut App) -> Option<Selected> {
         let page = self.shown.as_ref()?;
-        let (row, column) = (self.selected?, self.column?);
+        let (row, column) = self.cell?;
         if row >= page.row_count {
             return None;
         }

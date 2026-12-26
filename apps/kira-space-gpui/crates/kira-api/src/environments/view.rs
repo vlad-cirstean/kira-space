@@ -44,10 +44,11 @@ use super::cells::CellEdit;
 use super::data::EnvData;
 use super::dialog::DialogHost;
 use super::history::History;
-use super::reveal::{Revealed, Revealer};
+use super::reveal::Key;
 use super::{ConfigProblems, Focus, dialog_host, focus_of};
 use crate::panel::CollectionsPanel;
 use crate::request::picker_trigger;
+use kira_core::view::reveal::{Ask, GRACE, Revealed, Reveals};
 use kira_wire::model::VariableScope;
 
 /// Below this the grid shows one column, picked in the toolbar.
@@ -81,7 +82,7 @@ pub(crate) struct EnvironmentsView {
     /// The last rename: requests are not rewritten, so the tab offers a search for the old name.
     pub(super) renamed: Option<(String, String)>,
     pub(super) error: Option<String>,
-    pub(super) revealed: Revealed,
+    pub(super) revealed: Revealed<Self>,
     pub(super) history: Option<History>,
     /// Which ask for a history is the one still wanted.
     pub(super) history_asked: u64,
@@ -150,12 +151,18 @@ impl actions::ShowsError for EnvironmentsView {
     }
 }
 
-impl Revealer for EnvironmentsView {
-    fn revealed(&mut self) -> &mut Revealed {
+impl Reveals for EnvironmentsView {
+    type Key = Key;
+
+    fn revealed(&mut self) -> &mut Revealed<Self> {
         &mut self.revealed
     }
 
-    fn reveal_failed(&mut self, message: String) {
+    fn ask(&self, key: &Key, cx: &App) -> Ask {
+        key.ask(cx)
+    }
+
+    fn failed(&mut self, _: &Key, message: String) {
         self.error = Some(message);
     }
 }
@@ -204,7 +211,7 @@ impl EnvironmentsView {
             started_adding: false,
             renamed: None,
             error: None,
-            revealed: Revealed::default(),
+            revealed: Revealed::new(GRACE),
             history: None,
             history_asked: 0,
             name_cells: Rc::default(),
