@@ -1,0 +1,78 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "b3fe404894df03d26cf809c5812f717986656854",
+      "new": "03dccff41be72c45ab1428c8b2c0491e9816000a",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "90163a8e7c5777b00931bab6aaf343ab1b662b88",
+      "new": "651bbca6410136df6b042fd19292b83205b2ef7f",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/leaks.spec.ts",
+      "old": "e53b1195ab6f02000762fac7c76174639056c236",
+      "new": "6e5c9ea81001daf63df60fd29de1ecb293074133",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-image.spec.ts",
+      "old": "ebbb0c379e041bfc1afeac10b0c72da79021963d",
+      "new": "e4967ea27e85a07e57abc82b42a9215924bd6924",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "bc2b16780c4d601b3eff4d31c0ac1f1206ff3292",
+      "new": "b46017f1fdd5440fc7e4987ab3eb926857059422",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "c712b579a0807099a7ad0feb89183283a85bd387",
+      "new": "c88cd49dc29cee377e7275b12e702e8d9a7a8eaa",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/selection.ts",
+      "old": "a35b0611e8c1b82fead5d3e4ab6710c211c43a86",
+      "new": "278c41f5169843d57a91a36dcde27d66c38fed37",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-links.spec.ts",
+      "old": "6982707b67d5177549b1598683d4791dec1bab63",
+      "new": "083d60333cc7837fefd3b28a5930b60a17eaecf2",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "57ef6eea54e1a16c28d5a7699664d67a67a481f1",
+      "new": "ee1fe7209b4f62c95331ffba60930ed09ed0bf40",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/window-chrome.spec.ts",
+      "old": "4234d622b8a7e3e2b3f34a1d0125783408135076",
+      "new": "0e120aa5f4e16de901f83a19b90bc90e46ae46e1",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "035c7575fddfb0cfd1d9896173c831f68598ae74",
+      "new": "67c5592fc5db427eee3676ba5cb699e2f448ff07",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "834c4ef71af0eecaff3e056ab6adfb4f23ec7e3a",
+      "new": "1fa365beee479215d6b6366628b3639d082d9fd6",
+      "reason": "Ports the bottom 20 P968 web rows to GPUI: desktop twins, shared step helpers, a cursor and style read in the testhost driver"
+    }
+  ],
+  "webOnlyDropped": 1,
+  "desktopAdded": 13
+}
