@@ -8,11 +8,11 @@ use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyView, App, IntoElement as _, ParentElement as _, Styled as _, Window, div};
+use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_ade_state::board::tags::PrLook;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, git, space};
-use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{mark, text};
 use kira_wire::adewire::ChangeRequest;
@@ -122,10 +122,10 @@ impl PrTip {
     }
 }
 
-/// The builder for `tooltip(..)` of the glyph.
-pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+/// The card of the glyph.
+pub(super) fn card(tip: &Rc<PrTip>) -> TooltipCard {
     let tip = tip.clone();
-    tooltip_of(tooltip_card(String::new()).body(move || {
+    tooltip_card(String::new()).body(move || {
         let rows = tip.lines.iter().map(|line| {
             let value = div().min_w_0().flex_1().map(|el| match line.colour {
                 Some(colour) => el.child(inked(colour, line.value.clone())),
@@ -149,5 +149,5 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
             .child(title)
             .children(rows);
         mark("pr-glyph-tip", body).into_any_element()
-    }))
+    })
 }

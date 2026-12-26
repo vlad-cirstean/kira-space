@@ -125,6 +125,12 @@ test('one tooltip lists every reported part, one row each, stacked and left alig
   await expect(tip.locator('[data-part="autoMerge"]')).toHaveText('On');
 });
 
+test('keyboard focus on the glyph shows its tooltip', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, control());
+  await page.locator(glyph('b_hooks')).focus();
+  await expectState(page.locator(TIP).first(), 'Open');
+});
+
 test('the task view PR tooltip stacks its rows too', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, control());
   const tip = await taskTip(page, 'T_bill', 'b_bill');

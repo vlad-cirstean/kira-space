@@ -505,6 +505,49 @@ pub(crate) fn focus_tipped(
     (control, tip)
 }
 
+/// The control beside its focus card. A column of one keeps the control's size in any row or column.
+pub(crate) fn tip_column(control: AnyElement, tip: Option<AnyElement>) -> Div {
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .child(control)
+        .children(tip)
+}
+
+/// A control with its card at hover and at keyboard focus, for a caller that draws with no window.
+#[derive(IntoElement)]
+pub struct FocusCarded {
+    control: Stateful<Div>,
+    card: TooltipCard,
+    focus: FocusHandle,
+    finish: Box<dyn FnOnce(Stateful<Div>) -> AnyElement>,
+}
+
+/// `control` under `card` as [`FocusCarded`]; `finish` marks the control once the card is on it.
+pub fn focus_carded(
+    control: Stateful<Div>,
+    card: TooltipCard,
+    focus: &FocusHandle,
+    finish: impl FnOnce(Stateful<Div>) -> AnyElement + 'static,
+) -> FocusCarded {
+    FocusCarded {
+        control,
+        card,
+        focus: focus.clone(),
+        finish: Box::new(finish),
+    }
+}
+
+impl RenderOnce for FocusCarded {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let control = self.control.delayed_tooltip(tooltip_of(self.card.clone()));
+        let (control, tip) = focus_tipped(control, self.card, &self.focus, window, cx);
+        tip_column((self.finish)(control), tip)
+    }
+}
+
 thread_local! {
     /// Dialogs opened on the UI thread. GPUI shows and keeps a hover card by its control's bounds
     /// alone, so a card of a trigger drawn before the latest dialog draws nothing.
