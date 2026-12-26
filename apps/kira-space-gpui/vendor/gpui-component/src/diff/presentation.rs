@@ -54,7 +54,7 @@ enum SyntaxPaint {
 }
 
 /// One syntax span of a line. A large file holds millions, so it is 8 bytes.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct SyntaxSpan {
     start: u32,
     len: u16,
@@ -120,18 +120,40 @@ impl<T> Default for LineSpans<T> {
     }
 }
 
-impl<T> LineSpans<T> {
-    fn from_lines(per_line: Vec<Vec<T>>) -> Self {
-        let mut spans = Self::default();
-        spans.starts.reserve(per_line.len() + 1);
-        spans.starts.push(0);
-        // Sized once: grown by doubling, half of a large file's spans would be spare room.
-        spans.spans.reserve_exact(per_line.iter().map(Vec::len).sum());
-        for line in per_line {
-            spans.spans.extend(line);
-            spans.starts.push(spans.spans.len() as u32);
+impl<T: Clone + Default> LineSpans<T> {
+    /// Appends the spans of `lines`, which follow those appended before. `each` hands over
+    /// `(line, span)` pairs in any line order, the same ones on both calls: the first counts
+    /// them, so no line needs a list of its own.
+    fn append(&mut self, lines: Range<usize>, each: impl Fn(&mut dyn FnMut(usize, T))) {
+        debug_assert!(self.starts.len() <= lines.start + 1);
+        self.pad(lines.start);
+        self.starts.resize(lines.end + 1, 0);
+        let starts = &mut self.starts;
+        each(&mut |line, _| starts[line + 1] += 1);
+        // Each slot becomes its line's first index, which filling advances to the line's end.
+        let mut next = self.spans.len() as u32;
+        for slot in &mut self.starts[lines.start + 1..] {
+            let count = *slot;
+            *slot = next;
+            next += count;
         }
-        spans
+        self.spans.resize(next as usize, T::default());
+        let (starts, spans) = (&mut self.starts, &mut self.spans);
+        each(&mut |line, span| {
+            let at = &mut starts[line + 1];
+            spans[*at as usize] = span;
+            *at += 1;
+        });
+    }
+
+    /// Ends every line before `line` that has no end yet.
+    fn pad(&mut self, line: usize) {
+        self.starts.resize(line + 1, self.spans.len() as u32);
+    }
+
+    fn finish(&mut self, lines: usize) {
+        self.pad(lines);
+        self.spans.shrink_to_fit();
     }
 
     fn line(&self, ix: usize) -> &[T] {
@@ -155,7 +177,7 @@ impl FilePresentation {
         let mut paints = Paints::default();
         let max_line_length = options.syntax_max_line_length.min(MAX_SPAN_LINE);
         for side in [DiffSide::Original, DiffSide::Modified] {
-            let per_line = syntax_spans(
+            presentation.syntax[side as usize] = syntax_spans(
                 file,
                 side,
                 max_line_length,
@@ -178,7 +200,6 @@ impl FilePresentation {
                         .collect(),
                 },
             );
-            presentation.syntax[side as usize] = LineSpans::from_lines(per_line);
         }
         presentation.paints = paints.all;
         if let Some(unit) = options.inline_unit {
@@ -230,17 +251,17 @@ fn syntax_spans(
     side: DiffSide,
     max_line_length: usize,
     highlight: &mut dyn FnMut(&SharedString, &str) -> Vec<(Range<usize>, u16)>,
-) -> Vec<Vec<SyntaxSpan>> {
+) -> LineSpans<SyntaxSpan> {
     let lines = file.lines(side);
-    let mut per_line: Vec<Vec<SyntaxSpan>> =
-        (0..lines.len()).map(|_| Vec::new()).collect();
+    let mut spans = LineSpans::default();
     let language = match (file.language_override(), file.side_path(side)) {
         (Some(language), _) => language.clone(),
         (None, Some(path)) => detected_language(path),
-        (None, None) => return per_line,
+        (None, None) => SharedString::from("text"),
     };
     if language.as_str() == "text" || lines.is_empty() {
-        return per_line;
+        spans.finish(lines.len());
+        return spans;
     }
     let ranges = if file.hunks().is_empty() {
         vec![0..lines.len()]
@@ -252,30 +273,35 @@ fn syntax_spans(
         let base = lines[range.start].source().start;
         let text = &source[base..lines[range.end - 1].source().end];
         let hunk_lines = &lines[range.clone()];
-        for (capture, paint) in highlight(&language, text) {
-            let capture = capture.start + base..capture.end + base;
-            let first = hunk_lines.partition_point(|line| line.source().end <= capture.start);
-            for (offset, line) in hunk_lines[first..].iter().enumerate() {
-                let line_start = line.source().start;
-                if line_start >= capture.end {
-                    break;
-                }
-                if line.content_end() - line_start > max_line_length {
-                    continue;
-                }
-                let start = capture.start.max(line_start);
-                let end = capture.end.min(line.content_end());
-                if start < end {
-                    per_line[range.start + first + offset].push(SyntaxSpan {
-                        start: (start - line_start) as u32,
-                        len: (end - start) as u16,
-                        paint,
-                    });
+        let captures = highlight(&language, text);
+        spans.append(range.clone(), |emit| {
+            for (capture, paint) in &captures {
+                let capture = capture.start + base..capture.end + base;
+                let first = hunk_lines.partition_point(|line| line.source().end <= capture.start);
+                for (offset, line) in hunk_lines[first..].iter().enumerate() {
+                    let line_start = line.source().start;
+                    if line_start >= capture.end {
+                        break;
+                    }
+                    if line.content_end() - line_start > max_line_length {
+                        continue;
+                    }
+                    let start = capture.start.max(line_start);
+                    let end = capture.end.min(line.content_end());
+                    if start < end {
+                        let span = SyntaxSpan {
+                            start: (start - line_start) as u32,
+                            len: (end - start) as u16,
+                            paint: *paint,
+                        };
+                        emit(range.start + first + offset, span);
+                    }
                 }
             }
-        }
+        });
     }
-    per_line
+    spans.finish(lines.len());
+    spans
 }
 
 /// Compares each deleted line with the added line paired with it.
@@ -284,14 +310,7 @@ fn inline_changes(
     unit: DiffInlineUnit,
     max_line_length: usize,
 ) -> [LineSpans<Range<u32>>; 2] {
-    let mut sides: [Vec<Vec<Range<u32>>>; 2] = [
-        (0..file.lines_count(DiffSide::Original))
-            .map(|_| Vec::new())
-            .collect(),
-        (0..file.lines_count(DiffSide::Modified))
-            .map(|_| Vec::new())
-            .collect(),
-    ];
+    let mut sides: [LineSpans<Range<u32>>; 2] = Default::default();
     for pair in file.pairs() {
         let (true, Some(old_ix), Some(new_ix)) =
             (pair.is_changed(), pair.original(), pair.modified())
@@ -304,14 +323,18 @@ fn inline_changes(
             continue;
         }
         let (old_runs, new_runs) = changed_runs(old, new, unit);
-        sides[0][old_ix] = old_runs;
-        sides[1][new_ix] = new_runs;
+        for (side, ix, runs) in [(0, old_ix, old_runs), (1, new_ix, new_runs)] {
+            sides[side].append(ix..ix + 1, |emit| {
+                for run in &runs {
+                    emit(ix, run.clone());
+                }
+            });
+        }
     }
-    let [original, modified] = sides;
-    [
-        LineSpans::from_lines(original),
-        LineSpans::from_lines(modified),
-    ]
+    for side in [DiffSide::Original, DiffSide::Modified] {
+        sides[side as usize].finish(file.lines_count(side));
+    }
+    sides
 }
 
 /// Byte ranges that differ between two lines, on each side.
