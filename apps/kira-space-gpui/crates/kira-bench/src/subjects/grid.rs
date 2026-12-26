@@ -108,6 +108,16 @@ pub(super) fn run(args: Args) {
                 sample::wheel(window, cx, back, 0.0)
             })
             .await?;
+            let case = format!("{rows} rows, {columns} columns, diagonal");
+            sample::draws("grid", &case, window, cx, |cx, frame| {
+                let (dx, dy) = if frame % 100 < 50 {
+                    (3.0, 120.0)
+                } else {
+                    (-3.0, -120.0)
+                };
+                sample::wheel(window, cx, dx, dy)
+            })
+            .await?;
         }
         let case = format!("{rows} rows, {columns} columns");
         sample::emit("grid", &case, "rss_mib", sample::rss_mib());

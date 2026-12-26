@@ -335,6 +335,8 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 			}
 		}
 
+		markNested(target.Columns)
+
 		return model.ObjectMeta{
 			Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
 			QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
@@ -386,6 +388,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 		result, err := readPage(driverCtx, conn, op, target, readReq{
 			Projection: req.Projection, Filter: req.Filter, Sort: req.Sort,
 			PageSize: req.PageSize, Cursor: req.Cursor, Conditions: req.Conditions,
+			NoImplicitOrder: req.NoImplicitOrder,
 		})
 		if err != nil {
 			return nil, err

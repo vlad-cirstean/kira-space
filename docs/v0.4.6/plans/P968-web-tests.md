@@ -115,7 +115,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | ported | the same test runs on GPUI |
 | `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | browser | GPUI `write_to_clipboard` returns nothing and cannot fail, so there is no rejection to surface. |
 | `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | ported | the same test runs on GPUI |
-| `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port (taken: stream p968-bench) |
+| `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | Held. Scroll: `grid` `draw_p50_ms` <= 16 (worst case 6.43) and `draw_max_ms` <= 80 (9.93). `tests/perf/gpui/budgets.spec.ts`: cell→editor p95 <= 50 (14.3), cached tab switch p95 <= 50, the product budget, tighter than the web's asserted 300 (15.3), cached tree expand p95 <= 50 (8.7). Find key: `editor-large` <= 50 ms |
 | `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | ported | the same test runs on GPUI (open find bar stays) |
 | `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | ported | the same test runs on GPUI (the lucide and row shadow halves stay browser-only) |
 | `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
@@ -397,19 +397,25 @@ test" are parser-like and recommended for P966.
 | Web subject (`tests/perf`) | Bench subject (`kira-bench`) | Gap |
 |---|---|---|
 | `studio/grid-scroll` | `grid` | none |
-| `studio/grid-axis-scroll` | `grid` | no horizontal or wide-table case: port or owner accepts loss (taken: stream p968-bench) |
+| `studio/grid-axis-scroll` | `grid`, 61 and 200 columns: across and diagonal | held: `draw_p50_ms` <= 16 (worst 3.62), `draw_max_ms` <= 80 (6.93) |
 | `studio/console-grid-scroll` | `grid` (same view) | none |
-| `studio/documents-scroll`, `studio/documents-flick` | none | port or owner accepts loss (taken: stream p968-bench) |
-| `studio/docker-scroll` | none | port or owner accepts loss (taken: stream p968-bench) |
-| `studio/tree-scroll`, `tree-lists` | none | port or owner accepts loss (taken: stream p968-bench) |
+| `studio/documents-scroll`, `studio/documents-flick` | `gpui/lists.spec.ts` documents, 5000 | held: 456 px wheel steps (the web ladder's fastest; no momentum natively) p50 <= 16 (5.2), max <= 80 (7.1) |
+| `studio/docker-scroll` | `gpui/lists.spec.ts` docker, 400 containers | held: p50 <= 16 (6.3), max <= 80 (6.7) |
+| `studio/tree-scroll`, `tree-lists` | `gpui/lists.spec.ts` project tree 5000 tables, ADE files 5000 and 50000 | held: scroll p50 <= 16 (4.9), max <= 80 (9.2); tree expand p95 <= 50 (6.0); ADE files expand <= 139 and 244, the web's recorded times (7.6, 35.2) |
 | `studio/http-response`, `studio/http-response-body` | `response-large` `block_ms` <= 50 | none |
 | `studio/parse-callers` | none: web worker cost | owner accepts loss |
 | `graph-scroll` | `graph-repo`, `graph-busy` | none |
-| `review-window` | `diff-split`, `diff-unified` (diff only) | file list and comments of review window: port or owner accepts loss (taken: stream p968-bench) |
-| `ade-calls` | none | calls per ADE action are not counted: port or owner accepts loss (taken: stream p968-bench) |
-| `heap-ade-push` | none | port or owner accepts loss (taken: stream p968-bench) |
+| `review-window` | `diff-split`, `diff-unified`; `gpui/review.spec.ts` file list | held: boot <= 1124 (107), file open <= 955 (84), mark <= 287 (47), list scroll p50 <= 16 (9.2), max <= 80 (9.5), filter at 50,000 files <= 166 (59): the web's 316 less its 150 ms input pause. The web probe timed no comments |
+| `ade-calls` | `gpui/ade.spec.ts` | held: calls at most the web's: board open 55 (55), task open 5 (4), task switch and back 5 (1), activity tab 3 (3) |
+| `heap-ade-push` | `gpui/ade.spec.ts` push, 20 and 200 tasks | ported as the web probe is: prints, holds no time (78 and 104 ms p50; web main thread 30.6 and 40.6, settled 52.5 and 62.9). The test platform draws after every effect flush, so the figure counts several draws where a window draws once; no budget existed |
 | `heap-ram` graph, repo-file, diff, terminal | `rss_mib` of `graph-*`, `editor-*`, `diff-*`, `terminal` | idle modes and ADE shapes: no bench limit |
 | `heap-startup` | `start` `first_frame_ms` <= 450 | heap after reload has no meaning natively |
 | `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5 | none |
+
+`gpui/*.spec.ts` is `apps/kira-space/tests/perf/gpui`, run by `sh scripts/bench-gpui.sh ui`: the app in a release
+`kira-testhost`, timed by the host (`busyMs`), fixtures shared with the web probes. Not `kira-bench`: a subject there
+would need each fixture written a second time in Rust. Times in ms, measured with nothing compiling, load1 3.4 to 4.5;
+`grid` load1 3.8 falling to 0.2. The port found two faults, both fixed: the review view filtered on every keystroke
+(the web waits 150 ms), and built every file row on each draw.
 
 Last web numbers, and the specs that did not finish: `docs/PERF.md` section 2.22.

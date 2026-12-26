@@ -1496,6 +1496,17 @@ func TestPostgres_ExecuteStopsAtResultCap(t *testing.T) {
 	cfg := fixture.Config
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture), cfg,
 		testsupport.PingAnswers(),
+		testsupport.ReadNoImplicitOrder(nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "customers"))),
+		testsupport.DescribeNested(nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "p972_nested")),
+			[]string{
+				"CREATE TYPE app.p972_pair AS (a text, b text)",
+				"CREATE DOMAIN app.p972_doc AS jsonb",
+				"CREATE DOMAIN app.p972_doc2 AS app.p972_doc",
+				"CREATE DOMAIN app.p972_plain AS text",
+				"CREATE TABLE app.p972_nested (id int PRIMARY KEY, name text, j json, jb jsonb, arr text[], x xml, pair app.p972_pair, d app.p972_doc2, p app.p972_plain)",
+			},
+			[]string{"DROP TABLE app.p972_nested", "DROP DOMAIN app.p972_doc2", "DROP DOMAIN app.p972_doc", "DROP DOMAIN app.p972_plain", "DROP TYPE app.p972_pair"},
+			nodePath(fixture, seg("database", "kira_test")), []string{"j", "jb", "arr", "x", "pair", "d"}),
 		testsupport.ConsoleResultCap(nodePath(fixture, seg("database", "kira_test")), func(n int) string {
 			return fmt.Sprintf("SELECT generate_series(1, %d)", n)
 		}),

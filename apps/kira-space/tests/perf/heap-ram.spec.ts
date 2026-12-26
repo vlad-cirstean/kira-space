@@ -50,7 +50,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { repoTab } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
-import { CONTROL, FIXTURE, makeDocs, openWidgets, readSnapshot } from './studio/documentsFixture';
+import { CONTROL, makeDocs, openWidgets, pagedDocsStream } from './studio/documentsFixture';
 import {
   AGENTS_WORLD,
   APP,
@@ -796,11 +796,7 @@ studioTest.describe('Studio worlds', () => {
     const docs = makeDocs(Number(process.env.NDOCS ?? 5000));
     const { window: page } = await relaunch({
       control: CONTROL,
-      stream: [
-        readSnapshot(100, docs, true),
-        readSnapshot(10000, docs, false),
-        ...FIXTURE.port.slice(1),
-      ],
+      stream: pagedDocsStream(docs),
     });
     await pinClock(page);
     await runMemSteps({

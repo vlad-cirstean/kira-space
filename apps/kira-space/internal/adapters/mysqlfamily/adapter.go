@@ -222,6 +222,13 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 	primaryKey := adapters.PrimaryKeyFromIndexes(indexes)
 	columns := adapters.MarkPrimaryKey(rawColumns, primaryKey)
+	adapters.MarkNested(columns, typeClassFor)
+	// MariaDB's JSON is longtext plus a json_valid check.
+	if a.mariadbServer.Load() {
+		if err := markJSONChecked(ctx, exec, databaseSegment.Name, objectSegment.Name, columns); err != nil {
+			return model.ObjectMeta{}, err
+		}
+	}
 
 	var tableRows *int64
 	var comment *string
@@ -316,7 +323,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	}
 	result, err := readPage(ctx, entry, op, a.trackerFor(op.OpID), target, readReq{
 		Projection: req.Projection, Filter: req.Filter, Sort: req.Sort, PageSize: req.PageSize, Cursor: req.Cursor,
-		Conditions: req.Conditions,
+		Conditions:      req.Conditions,
+		NoImplicitOrder: req.NoImplicitOrder,
 	})
 	if err != nil {
 		return nil, timeoutError(ctx, req.StatementTimeout, err)

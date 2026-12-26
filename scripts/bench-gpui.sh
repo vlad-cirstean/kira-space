@@ -1,7 +1,8 @@
 #!/bin/sh
 # bench-gpui.sh: builds kira-bench and the backend, runs every subject in a real window under
 # Xvfb, and judges the medians against apps/kira-space-gpui/bench/limits.json.
-# Usage: scripts/bench-gpui.sh [subject...]   subjects: the first word of a case below
+# Usage: scripts/bench-gpui.sh [subject...]   subjects: the first word of a case below, or `ui` for
+# the specs of apps/kira-space/tests/perf/gpui on a release kira-testhost
 # KIRA_BENCH_OUT keeps the raw lines, KIRA_BENCH_RUNS sets the runs per case (3).
 set -eu
 cd "$(git rev-parse --show-toplevel)"
@@ -44,6 +45,7 @@ exec sh scripts/build-gate.sh batch sh -eu -c '
 grid --rows 100000
 grid --rows 1000000
 grid --rows 1000000 --cols 200
+grid --rows 1000 --cols 61
 editor-small
 editor-large
 response-large
@@ -74,5 +76,21 @@ start --backend $backend --idle
 growth
 CASES
   echo "bench-gpui: raw lines in $out" >&2
-  bun scripts/bench-gpui-judge.ts "$out" apps/kira-space-gpui/bench/limits.json
+  status=0
+  if [ -s "$out" ]; then
+    bun scripts/bench-gpui-judge.ts "$out" apps/kira-space-gpui/bench/limits.json || status=1
+  fi
+  # The budgets timed over the test host: its specs hold their own limits.
+  case "$wanted" in
+    "  " | *" ui "*)
+      sh scripts/cargo.sh build --release --locked -p kira-testhost@0.0.0
+      # Its own link: another worktree builds to the same path.
+      host="$PWD/apps/kira-space-gpui/.wrappers/kira-testhost-release"
+      mkdir -p "$(dirname "$host")"
+      cp -f "$target/kira-testhost" "$host"
+      KIRA_TESTHOST="$host" node_modules/.bin/playwright test \
+        --config=apps/kira-space/playwright.gpui-perf.config.ts || status=1
+      ;;
+  esac
+  exit "$status"
 ' bench-gpui "$@"

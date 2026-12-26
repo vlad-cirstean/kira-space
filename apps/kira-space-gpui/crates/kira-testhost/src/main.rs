@@ -15,6 +15,7 @@ use std::io::{BufRead as _, Write as _};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Instant;
 
 use gpui_kit_assets as _;
 use gpui_platform as _;
@@ -47,10 +48,15 @@ impl Host {
             }
             command => {
                 let context = self.context.as_mut().ok_or_else(no_context)?;
-                context.run(command).and_then(|result| {
+                context.take_redrawn();
+                let began = Instant::now();
+                let settled = context.run(command).and_then(|result| {
                     reply.result = result;
                     context.settle()
-                })
+                });
+                let busy = began.elapsed().saturating_sub(context.take_redrawn());
+                reply.busy_ms = Some(busy.as_secs_f64() * 1e3);
+                settled
             }
         };
         match self.context.as_mut() {
