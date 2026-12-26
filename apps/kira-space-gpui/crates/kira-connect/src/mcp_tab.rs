@@ -135,6 +135,8 @@ impl FileDialog {
         let kind = self.text_of(&["kind"]).to_owned();
         let enabled = self.mcp_on();
         let mut view = div().flex().flex_col().gap_by(Space::S5);
+        view = view.children(self.held_note(cx));
+        view = view.children(self.unrestricted_note(cx));
         view = view.child(self.check(
             "connection-mcp-enabled",
             studio::PROJECT_CONNECTION_DIALOG_MCP_EXPOSE_LABEL,

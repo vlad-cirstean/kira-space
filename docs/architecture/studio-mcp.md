@@ -218,6 +218,14 @@ One queue and one dialog per app hold every pending agent approval. Tools stay s
 - Comment stripping in statement classification must be quote- and dollar-quote-aware, because otherwise a permission bypass reopens (fixed in commit accaadf8).
 - Never strip MySQL/MariaDB /*! … */ executable-comment syntax as a real comment, because its content executes and stripping it bypasses classification (fixed in commit 16ea4f89).
 
+### The upgrade rule (v0.4.6)
+
+- No upgrade opens hidden data without a user action. Files are never rewritten to open anything.
+- Restricted connection of the six kinds with masking (`mask.Applies`), a query mode on: the upgrade sets read, write and DDL to deny, keeps the old read mode in `masked` (not on MongoDB with mask rules, where masked reads were refused), writes deny into the file and sets `mcpQueriesHeld` (`connfiles/upgrade.go`, migration `0153`). A restriction added later, or a mode turned back on, stays as set.
+- redis, s3, kafka and sqs with mask rules: `File.Fields()` turns MCP off and sets `mcpHeld`, so sync, hand edits and a second window are covered too (migration `0152` for rows that no longer parse). Removing the rules never turns MCP back on by itself.
+- Each held connection raises one `mcp-held` prompt. Keep off calls `ConnectionsService.DismissMcpNotice`, which fails when a pending hold cannot be written to the file. Closing the prompt only hides it until the next start.
+- The rule covers upgrades from v0.3.40 and v0.4.0 to v0.4.5. Drop it at v0.5.0; validation then refuses `masks` on the kinds without masking.
+
 ### The approval flow
 
 - The Studio MCP server's ApprovalBroker in internal/dbmcp/approval.go is modeled on the FIFO queue of internal/pairing.Broker; its ApprovalTimeout (`prompts.AnswerWait`) and maxPendingApprovals reuse that broker's bounds.

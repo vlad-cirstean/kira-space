@@ -15,6 +15,8 @@ mod file_form;
 mod file_secrets;
 mod filter_tree;
 mod filters_dialog;
+mod held;
+mod held_prompt;
 mod listing;
 mod mask_review;
 mod masking_prompt;
@@ -28,6 +30,7 @@ mod panel;
 mod paste_panel;
 mod privacy_tab;
 mod recent;
+mod routed_prompt;
 mod row;
 mod start;
 mod uri;
@@ -88,7 +91,8 @@ impl Slice for ConnectSlice {
 
     fn prompts(&self) -> Vec<(Kind, PromptFactory)> {
         let masking: PromptFactory = Rc::new(masking_prompt::MaskingPrompt::routed);
-        vec![(Kind::MASKING, masking)]
+        let held: PromptFactory = Rc::new(held_prompt::HeldPrompt::routed);
+        vec![(Kind::MASKING, masking), (Kind::MCP_HELD, held)]
     }
 
     fn settings_panes(&self) -> Vec<SettingsPane> {

@@ -1,0 +1,109 @@
+{
+  "ConnectionsService.List": [
+    {
+      "autoExplain": false,
+      "color": "none",
+      "createdAt": "<masked>",
+      "database": null,
+      "explainThresholdRows": 0,
+      "file": "keep.yaml",
+      "host": "localhost",
+      "id": "<id:1>",
+      "kind": "redis",
+      "maskReviewOn": false,
+      "mcpAutoExplain": true,
+      "mcpDdlMode": "deny",
+      "mcpDescription": "",
+      "mcpEnabled": false,
+      "mcpHeld": true,
+      "mcpMaskedMode": "inherit",
+      "mcpReadMode": "allow",
+      "mcpReview": {
+        "ddl": "inherit",
+        "masked": "inherit",
+        "read": "inherit",
+        "write": "inherit"
+      },
+      "mcpStatementTimeoutSec": 10,
+      "mcpTables": null,
+      "mcpWriteMode": "prompt",
+      "mode": "fields",
+      "name": "Sessions",
+      "options": {},
+      "port": 6379,
+      "preconnect": null,
+      "preconnectDelaySec": 0,
+      "preconnectSidecar": false,
+      "readOnly": false,
+      "sortOrder": 0,
+      "throttlePerSec": 0,
+      "updatedAt": "<masked>",
+      "uri": null,
+      "username": null
+    },
+    {
+      "autoExplain": false,
+      "color": "none",
+      "createdAt": "<masked>",
+      "database": null,
+      "explainThresholdRows": 0,
+      "file": "remove.yaml",
+      "host": "localhost",
+      "id": "<id:2>",
+      "kind": "redis",
+      "maskReviewOn": false,
+      "mcpAutoExplain": true,
+      "mcpDdlMode": "deny",
+      "mcpDescription": "",
+      "mcpEnabled": false,
+      "mcpHeld": true,
+      "mcpMaskedMode": "inherit",
+      "mcpReadMode": "allow",
+      "mcpReview": {
+        "ddl": "inherit",
+        "masked": "inherit",
+        "read": "inherit",
+        "write": "inherit"
+      },
+      "mcpStatementTimeoutSec": 10,
+      "mcpTables": null,
+      "mcpWriteMode": "prompt",
+      "mode": "fields",
+      "name": "Sessions",
+      "options": {},
+      "port": 6379,
+      "preconnect": null,
+      "preconnectDelaySec": 0,
+      "preconnectSidecar": false,
+      "readOnly": false,
+      "sortOrder": 1,
+      "throttlePerSec": 0,
+      "updatedAt": "<masked>",
+      "uri": null,
+      "username": null
+    }
+  ],
+  "PromptsService.List": [
+    {
+      "createdAt": 0,
+      "id": "mcp-held:<id:1>",
+      "kind": "mcp-held",
+      "origin": "",
+      "ref": "<id:1>",
+      "target": "",
+      "title": "MCP is off for Sessions, which has no masking now"
+    },
+    {
+      "createdAt": 0,
+      "id": "mcp-held:<id:2>",
+      "kind": "mcp-held",
+      "origin": "",
+      "ref": "<id:2>",
+      "target": "",
+      "title": "MCP is off for Sessions, which has no masking now"
+    }
+  ],
+  "args:ConnectionsService.DismissMcpNotice": {
+    "id": "<id:1>"
+  }
+}
