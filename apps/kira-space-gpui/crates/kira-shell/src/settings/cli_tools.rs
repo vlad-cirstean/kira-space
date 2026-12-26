@@ -75,7 +75,7 @@ impl CliToolsPane {
         let status = badge(format!("cli-tool-status-{provider}"))
             .variant(variant)
             .label(t(cx, state, &[]));
-        let mut card = column(Space::S3).child(hint(tool.cli.clone()));
+        let mut card = column(Space::S4).child(hint(tool.cli.clone()));
         let s = &tool.status;
         let details: Vec<String> = [&s.version, &s.account, &s.site]
             .into_iter()
@@ -88,7 +88,7 @@ impl CliToolsPane {
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap_by(Space::S4)
+                    .gap_by(Space::S5)
                     .children(details.into_iter().map(|d| hint_of(data_text(d)))),
             ));
         }
