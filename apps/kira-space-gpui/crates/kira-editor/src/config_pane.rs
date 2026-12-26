@@ -1,23 +1,24 @@
-//! What the run file dialog and the repo settings pane share: a stored file as a form and its
-//! YAML over one draft.
+//! A stored config file as a form and its YAML over one draft: what every dialog and pane that
+//! edits one shares. Here rather than in `kira-core`, which the editor depends on.
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
     Window, div, px,
 };
-use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
+use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost, covers};
 use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
-use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_core::view::dialog_host::framed;
+use kira_core::view::save_failure::save_failure;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_query::client::{Call, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_studio::environments::config_form::covers;
-use kira_ui::controls::{ButtonVariant, action_button, error_alert_around, save_error};
+use kira_ui::controls::{ButtonVariant, action_button, error_alert_around};
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scale::{Space, config_yaml_height};
 use kira_ui::timer::Debounce;
 use kira_wire::Method;
@@ -25,7 +26,9 @@ use kira_wire::configfs::{Problem, ViewProblem};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub(crate) trait ConfigPane: ConfigFormHost {
+use crate::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+
+pub trait ConfigPane: ConfigFormHost {
     fn editor(&self) -> &Entity<Editor>;
     /// The waiting apply and re-read of typed text.
     fn timers(&mut self) -> [&mut Debounce<Self>; 2];
@@ -40,16 +43,21 @@ pub(crate) trait ConfigPane: ConfigFormHost {
     fn file_problem(&self, cx: &App) -> Option<ViewProblem>;
     /// The problem of the draft that no field shows.
     fn unclaimed_problem(&self) -> Option<&Problem>;
+    /// Reads the form's model from the draft.
+    fn decode_draft(&mut self, cx: &mut Context<Self>) {
+        config_draft::decode(self, cx);
+    }
 }
 
 /// [`ConfigPane`]'s accessors over `editor`, `apply`, `reread`, `stored` and `error` fields.
+#[macro_export]
 macro_rules! pane_parts {
     () => {
         fn own_error(&mut self) -> &mut Option<String> {
             &mut self.error
         }
 
-        fn editor(&self) -> &gpui::Entity<kira_editor::Editor> {
+        fn editor(&self) -> &gpui::Entity<$crate::Editor> {
             &self.editor
         }
 
@@ -76,9 +84,9 @@ macro_rules! pane_parts {
         }
     };
 }
-pub(crate) use pane_parts;
 
 /// The stored file as last read, for a view holding it in `stored`.
+#[macro_export]
 macro_rules! stored_view {
     ($visibility:vis $view:ty) => {
         $visibility fn view<'a>(&'a self, cx: &'a gpui::App) -> Option<&'a $view> {
@@ -86,10 +94,9 @@ macro_rules! stored_view {
         }
     };
 }
-pub(crate) use stored_view;
 
 /// Takes the stored file in as it changes, and typed text into the draft.
-pub(crate) fn follow<H: ConfigPane, R>(
+pub fn follow<H: ConfigPane, R>(
     stored: Option<&Query<R>>,
     editor: &Entity<Editor>,
     load: fn(&mut H, &mut Window, &mut Context<H>),
@@ -105,7 +112,7 @@ where
         (editor, EditorEvent::Changed, Editor::text),
         |this: &mut H, cx| {
             let [_, reread] = this.timers();
-            reread.call(cx, config_draft::decode::<H>);
+            reread.call(cx, H::decode_draft);
         },
         window,
         cx,
@@ -113,7 +120,7 @@ where
 }
 
 /// Saves the draft: the YAML view's text as it is, the form's after its last edit lands.
-pub(crate) fn save<H: ConfigPane>(
+pub fn save<H: ConfigPane>(
     host: &mut H,
     yaml: bool,
     write: fn(&mut H, &mut Context<H>),
@@ -128,8 +135,21 @@ pub(crate) fn save<H: ConfigPane>(
     }
 }
 
+/// The frame of a file's dialog, which a click outside leaves open.
+pub fn frame<V: 'static>(
+    (testid, close_testid): (&'static str, &'static str),
+    title: String,
+    cx: &mut Context<V>,
+) -> Dialog {
+    framed(testid, title, cx)
+        .close_testid(close_testid)
+        .size(DialogSize::Xxl)
+        .fixed_height(true)
+        .keep_on_outside_click()
+}
+
 /// The YAML editor of a file and the stored file it follows.
-pub(crate) fn sources<H: 'static, A: Serialize + 'static, R>(
+pub fn sources<H: 'static, A: Serialize + 'static, R>(
     label: Message,
     method: Method<(A,), R>,
     args: A,
@@ -146,13 +166,13 @@ where
     };
     let editor = Editor::new(options, "", window, cx);
     let stored = Key::new(method, &(args,))
-        .map_err(|error| kira_core::log::warn("ops", "config file", Some(&error)))
+        .map_err(|error| kira_core::log::warn("config", "config file", Some(&error)))
         .ok()
         .map(|key| Query::new(&key, Keep::WhileOpen, cx));
     (editor, stored)
 }
 
-pub(crate) fn show_draft<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
+pub fn show_draft<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
     let text = host.form_parts().1.draft().clone();
     let editor = host.editor().clone();
     if editor.read(cx).text(cx).as_ref() != text {
@@ -162,7 +182,7 @@ pub(crate) fn show_draft<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &
 
 /// The draft is about to be replaced: neither a waiting edit nor an answer on its way belongs to
 /// the new text.
-pub(crate) fn drop_form_calls<H: ConfigPane>(host: &mut H) {
+pub fn drop_form_calls<H: ConfigPane>(host: &mut H) {
     for timer in host.timers() {
         timer.cancel();
     }
@@ -170,7 +190,7 @@ pub(crate) fn drop_form_calls<H: ConfigPane>(host: &mut H) {
 }
 
 /// Back to the stored file.
-pub(crate) fn discard<H: ConfigPane>(
+pub fn discard<H: ConfigPane>(
     host: &mut H,
     source: Option<Source<String>>,
     window: &mut Window,
@@ -179,12 +199,12 @@ pub(crate) fn discard<H: ConfigPane>(
     host.form_parts().1.reset_to(source.as_ref());
     drop_form_calls(host);
     show_draft(host, window, cx);
-    config_draft::decode(host, cx);
+    host.decode_draft(cx);
     cx.notify();
 }
 
 /// Hands `read` a fresh read of the pane's file.
-pub(crate) fn reread<H: ConfigPane, R: DeserializeOwned + 'static>(
+pub fn reread<H: ConfigPane, R: DeserializeOwned + 'static>(
     call: Call<R>,
     window: &mut Window,
     cx: &mut Context<H>,
@@ -196,7 +216,7 @@ pub(crate) fn reread<H: ConfigPane, R: DeserializeOwned + 'static>(
 }
 
 /// Takes a freshly read file: over the edits, or under them for `write` to save again.
-pub(crate) fn adopt<H: ConfigPane>(
+pub fn adopt<H: ConfigPane>(
     host: &mut H,
     source: &Source<String>,
     keep: bool,
@@ -216,7 +236,7 @@ pub(crate) fn adopt<H: ConfigPane>(
 }
 
 /// The problem message naming `pointer` or a key under it.
-pub(crate) fn error_for(form: &ConfigForm, pointer: &str) -> Option<String> {
+pub fn error_for(form: &ConfigForm, pointer: &str) -> Option<String> {
     form.problem
         .as_ref()
         .filter(|p| !p.path.is_empty() && covers(&p.path, pointer))
@@ -224,7 +244,7 @@ pub(crate) fn error_for(form: &ConfigForm, pointer: &str) -> Option<String> {
 }
 
 /// The problem no field under `claimed` shows.
-pub(crate) fn unclaimed<'a, 'p>(
+pub fn unclaimed<'a, 'p>(
     form: &'a ConfigForm,
     claimed: impl IntoIterator<Item = &'p str>,
 ) -> Option<&'a Problem> {
@@ -248,7 +268,7 @@ fn yaml_button<H: ConfigPane>(testid: &'static str, cx: &mut Context<H>) -> AnyE
 }
 
 /// "Can't be read", for the file's own problem unless the form already shows it.
-pub(crate) fn unreadable<H: ConfigPane>(
+pub fn unreadable<H: ConfigPane>(
     host: &H,
     on_form: bool,
     cx: &mut Context<H>,
@@ -268,7 +288,7 @@ pub(crate) fn unreadable<H: ConfigPane>(
 }
 
 /// The problem shown on top of the form, with the way to the YAML view.
-pub(crate) fn form_problem<H: ConfigPane>(
+pub fn form_problem<H: ConfigPane>(
     testid: &'static str,
     button: &'static str,
     problem: &Problem,
@@ -288,7 +308,7 @@ pub(crate) fn form_problem<H: ConfigPane>(
     error_alert_around(testid, body).into_any_element()
 }
 
-pub(crate) fn text_editor<H: ConfigPane>(testid: &'static str, host: &H, cx: &App) -> AnyElement {
+pub fn text_editor<H: ConfigPane>(testid: &'static str, host: &H, cx: &App) -> AnyElement {
     let height = host
         .source(cx)
         .map_or_else(|| config_yaml_height(""), |s| config_yaml_height(&s.value));
@@ -299,28 +319,14 @@ pub(crate) fn text_editor<H: ConfigPane>(testid: &'static str, host: &H, cx: &Ap
     .into_any_element()
 }
 
-/// The refused save, offering to read the file again or write over it.
-pub(crate) fn save_failure<H: ConfigPane>(
+/// The refused save of the draft, or what else failed beside it.
+pub fn failure<H: ConfigPane>(
+    host: &mut H,
     prefix: &'static str,
-    error: Option<String>,
-    conflict: bool,
     cx: &mut Context<H>,
 ) -> Option<AnyElement> {
-    let mut bar = save_error(prefix, error?);
-    if conflict {
-        let (reload, overwrite) = (cx.weak_entity(), cx.weak_entity());
-        let act = |weak: gpui::WeakEntity<H>, keep: bool| {
-            move |window: &mut Window, cx: &mut App| {
-                weak.update(cx, |this, cx| this.refetch(keep, window, cx))
-                    .ok();
-            }
-        };
-        bar = bar.conflict(
-            t(cx, common::ACTION_REFRESH_LABEL, &[]),
-            act(reload, false),
-            t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-            act(overwrite, true),
-        );
-    }
-    Some(bar.into_any_element())
+    let draft = host.form_parts().1;
+    let (error, conflict) = (draft.save_error().map(str::to_owned), draft.conflict());
+    let error = error.or_else(|| host.own_error().clone());
+    save_failure(prefix, error, conflict, H::refetch, cx).map(IntoElement::into_any_element)
 }

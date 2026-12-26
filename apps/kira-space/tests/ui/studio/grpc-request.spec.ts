@@ -200,8 +200,7 @@ test('gRPC request — choosing a method seeds the Message editor with its templ
   await page.click('[data-testid="grpc-request-pane-schema"]');
   await expect(page.locator('[data-testid="grpc-method-row"]')).toHaveCount(2);
 
-  await page.locator('[data-testid="grpc-method-row"]').nth(1).focus();
-  await page.keyboard.press('Enter');
+  await page.locator('[data-testid="grpc-method-row"]').nth(1).click();
 
   await expect(page.locator('[data-testid="grpc-request-pane"]')).toContainText('pageSize');
   const editor = page.locator('[data-testid="grpc-message-editor"]');
@@ -209,6 +208,14 @@ test('gRPC request — choosing a method seeds the Message editor with its templ
   expect(await editorText(editor)).toBe('{\n  "pageSize": 0\n}');
   await expect(page.locator('[data-testid="grpc-method-chip"]')).toContainText(
     'demo.Items/ListItems',
+  );
+
+  // The same list answers the keyboard.
+  await page.click('[data-testid="grpc-request-pane-schema"]');
+  await page.locator('[data-testid="grpc-method-row"]').nth(0).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="grpc-method-chip"]')).toContainText(
+    'demo.Echo/SayHello',
   );
 });
 

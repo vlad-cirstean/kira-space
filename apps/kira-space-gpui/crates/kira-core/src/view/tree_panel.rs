@@ -8,14 +8,13 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Empty, Entity, InteractiveElement as _,
     IntoElement as _, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point,
-    SharedString, Styled as _, Subscription, Task, WeakEntity, Window, div, px,
+    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
     ActionButton, ROW_CONTROL, icon_button, is_menu_key, measured, tool_button,
 };
-use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
 use kira_ui::style::Density;
@@ -41,42 +40,6 @@ macro_rules! tree_row_keys {
             self.rows.get(index).map(|r| r.key.clone().into())
         }
     };
-}
-
-/// An inline rename field over a row, focused once it is drawn.
-pub fn rename_field<V: 'static>(
-    testid: &'static str,
-    label: impl Into<SharedString>,
-    value: &str,
-    commit: impl Fn(&mut V, &str, &mut Context<V>) + 'static,
-    cancel: impl Fn(&mut V, &mut Context<V>) + 'static,
-    window: &mut Window,
-    cx: &mut Context<V>,
-) -> Entity<InlineEdit> {
-    let panel = cx.weak_entity();
-    let cancelled = panel.clone();
-    let label = label.into();
-    let editor = cx.new(|cx| {
-        InlineEdit::new(
-            testid,
-            label,
-            value,
-            move |name, _, cx: &mut App| {
-                panel.update(cx, |this, cx| commit(this, name, cx)).ok();
-                Task::ready(Ok(()))
-            },
-            move |_, cx: &mut App| {
-                cancelled.update(cx, |this, cx| cancel(this, cx)).ok();
-            },
-            window,
-            cx,
-        )
-    });
-    let focused = editor.clone();
-    window.defer(cx, move |window, cx| {
-        focused.update(cx, |editor, cx| editor.focus(window, cx));
-    });
-    editor
 }
 
 pub trait TreePanel: PanelSearch {

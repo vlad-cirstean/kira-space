@@ -3,7 +3,8 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use regex::{Regex, RegexBuilder};
+use kira_core::search_pattern::search_pattern;
+use regex::Regex;
 
 const CHUNK_ROWS: usize = 2000;
 /// Frame cost follows cells, not rows.
@@ -19,18 +20,9 @@ pub struct Query {
 }
 
 impl Query {
-    /// The one place text and toggles become a pattern; the error is for the find bar to show.
+    /// The error is for the find bar to show.
     pub fn compile(&self) -> Result<Regex, String> {
-        let pattern = if self.regex {
-            self.text.clone()
-        } else if self.whole_word {
-            format!(r"\b{}\b", regex::escape(&self.text))
-        } else {
-            regex::escape(&self.text)
-        };
-        RegexBuilder::new(&pattern)
-            .case_insensitive(!self.match_case)
-            .build()
+        search_pattern(&self.text, self.match_case, self.whole_word, self.regex)
             .map_err(|error| error.to_string())
     }
 }

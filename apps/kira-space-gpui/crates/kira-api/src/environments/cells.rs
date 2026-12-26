@@ -8,6 +8,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
+use kira_core::view::inline_edit::applied_edit;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Matrix, Owner};
 use kira_ui::IconSize;
@@ -24,7 +25,7 @@ use kira_ui::tokens::colours;
 
 use super::actions;
 use super::reveal::{self, Key};
-use super::view::{EnvironmentsView, inline_field};
+use super::view::EnvironmentsView;
 
 pub(super) const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
 
@@ -110,12 +111,12 @@ impl EnvironmentsView {
             let start = variable.map(|v| v.value.clone()).unwrap_or_default();
             let (owner, variable) = (owner_id.to_owned(), name.to_owned());
             let (kept_owner, kept_name) = (owner.clone(), variable.clone());
-            Field::Plain(inline_field(
+            Field::Plain(applied_edit(
                 ("matrix-cell-input", label),
                 &start,
                 true,
                 move |this, value, cx| this.commit_plain(&owner, &variable, value, cx),
-                move |this| this.close_cell(&kept_owner, &kept_name),
+                move |this, _| this.close_cell(&kept_owner, &kept_name),
                 window,
                 cx,
             ))

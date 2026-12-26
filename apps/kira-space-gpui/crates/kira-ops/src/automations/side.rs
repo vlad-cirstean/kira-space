@@ -3,6 +3,7 @@
 use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_core::view::confirm::ask_view;
+use kira_core::view::inline_edit::applied_edit;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::glyph_line_sm;
 use kira_ui::controls::muted_sm;
@@ -29,7 +30,7 @@ use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::{Commands, ModuleChords};
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, run_shortcut};
 use kira_core::persisted::Persisted;
@@ -42,7 +43,7 @@ use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{SearchField, header_button, rename_field, row_height};
+use kira_core::view::tree_panel::{SearchField, header_button, row_height};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -130,7 +131,7 @@ pub(crate) struct SidePanel {
     store: Entity<Automations>,
     running: Entity<LiveRuns>,
     restore: Entity<RestoreBanner>,
-    chords: Vec<Registration>,
+    chords: ModuleChords,
     search: SearchField<Self>,
     query: String,
     collapsed: Vec<String>,
@@ -182,7 +183,7 @@ impl SidePanel {
             store,
             running,
             restore,
-            chords: Vec::new(),
+            chords: ModuleChords::default(),
             search,
             query: kept,
             collapsed: Persisted::read(COLLAPSED_KEY, cx).unwrap_or_default(),
@@ -203,28 +204,26 @@ impl SidePanel {
 
     /// The new-script chords, while this module is the one shown.
     fn hold_chords(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.win.mode.read(cx).active() != "automations" {
-            self.chords.clear();
-            return;
-        }
-        if !self.chords.is_empty() {
-            return;
-        }
-        for (id, smart) in [
-            (ShortcutId::AppNew, false),
-            (ShortcutId::AppNewAlternate, true),
-        ] {
-            let weak = cx.weak_entity();
-            self.chords.push(Commands::register(
-                window,
-                id,
-                move |window, cx| {
-                    Actions::run(ShowProjectPanel, window.window_handle(), cx);
-                    weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
-                },
-                cx,
-            ));
-        }
+        let shown = self.win.mode.read(cx).active() == "automations";
+        self.chords.hold(shown, || {
+            [
+                (ShortcutId::AppNew, false),
+                (ShortcutId::AppNewAlternate, true),
+            ]
+            .map(|(id, smart)| {
+                let weak = cx.weak_entity();
+                Commands::register(
+                    window,
+                    id,
+                    move |window, cx| {
+                        Actions::run(ShowProjectPanel, window.window_handle(), cx);
+                        weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
+                    },
+                    cx,
+                )
+            })
+            .into()
+        });
     }
 
     fn set_query(&mut self, query: &str, cx: &mut Context<Self>) {
@@ -405,11 +404,11 @@ impl SidePanel {
     fn start_rename(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let label = t(cx, common::COLLECTION_LABEL, &[]);
         let old = name.to_owned();
-        let editor = rename_field(
-            "script-collection-rename-input",
-            label,
+        let editor = applied_edit(
+            ("script-collection-rename-input", label),
             name,
-            move |this: &mut Self, next, cx| this.rename(&old, next.to_owned(), cx),
+            false,
+            move |this: &mut Self, next, cx| this.rename(&old, next, cx),
             |this: &mut Self, cx| {
                 this.renaming = None;
                 cx.notify();

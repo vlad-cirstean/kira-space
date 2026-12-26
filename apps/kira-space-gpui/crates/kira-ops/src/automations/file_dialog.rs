@@ -22,7 +22,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
-use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded, submits};
+use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded, submits};
 use kira_core::view::toasts::toast_lost;
 use kira_core::work::git_credential::Secret;
 use kira_editor::Editor;
@@ -34,7 +34,6 @@ use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark::mark;
-use kira_ui::overlay::DialogSize;
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
@@ -53,7 +52,7 @@ use super::form_parts::Boxes;
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
 use super::vars::ScriptVars;
-use crate::config_pane::{self, ConfigPane};
+use kira_editor::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(250);
 
@@ -203,7 +202,7 @@ impl FileDialog {
         }
     }
 
-    config_pane::stored_view!(pub(super) FileView);
+    kira_editor::stored_view!(pub(super) FileView);
 
     /// Takes a read file in while the draft is untouched.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -521,19 +520,13 @@ impl FileDialog {
                 out.extend(self.form_body(window, cx));
             }
         }
-        let error = self.draft.save_error().map(str::to_owned);
-        out.extend(config_pane::save_failure(
-            "run-file",
-            error.or_else(|| self.error.clone()),
-            self.draft.conflict(),
-            cx,
-        ));
+        out.extend(config_pane::failure(self, "run-file", cx));
         out
     }
 }
 
 impl ConfigPane for FileDialog {
-    config_pane::pane_parts!();
+    kira_editor::pane_parts!();
 
     fn show_yaml(&mut self, cx: &mut Context<Self>) {
         self.show_section("yaml", cx);
@@ -571,13 +564,9 @@ impl Render for FileDialog {
             .map(|s| s.name.clone());
         let title = script.unwrap_or_else(|| config_name(&self.file).to_owned());
         let body = self.body(window, cx);
-        let surface = framed("run-file-dialog", title, cx)
-            .close_testid("run-file-close")
-            .size(DialogSize::Xxl)
-            .fixed_height(true)
+        let surface = config_pane::frame(("run-file-dialog", "run-file-close"), title, cx)
             .dirty(self.draft.dirty())
-            .top(self.top)
-            .keep_on_outside_click();
+            .top(self.top);
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         if is_smart(&self.form.model) {
             surface = surface.body(smart_badge());

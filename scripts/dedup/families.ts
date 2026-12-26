@@ -708,6 +708,80 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\b(?:form_input|form_textarea|form_select|search_field|secret_input)\(/ },
   },
   {
+    // A second strict decoder. `kira-studio`'s tree path keeps a malformed escape as written.
+    id: 'gpui-percent-decode',
+    rs: {
+      body: /[!=]=\s*b'%'|\bb'%'\s*=>/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/percent|kira-studio\/src\/path)\.rs$/,
+    },
+    lib: { rs: /\bdecode_strict\(/ },
+  },
+  {
+    // A module's chord hold, which is taken once while shown and dropped when not.
+    id: 'gpui-module-chords',
+    rs: {
+      body: /\bchords\.is_empty\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/commands\.rs$/,
+    },
+  },
+  {
+    // A terminal taken by a hand-built entry. `TerminalStore::claim` builds it.
+    id: 'gpui-terminal-claim',
+    rs: {
+      body: /\bstore\.adopt\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core|kira-testhost)\//,
+    },
+  },
+  {
+    // An inline edit built by hand, with its own weak view and focus.
+    id: 'gpui-inline-edit',
+    rs: {
+      body: /\bInlineEdit::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/view\/inline_edit\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\b(?:inline|applied)_edit\(/ },
+  },
+  {
+    // A refused save's Refresh and Overwrite wired by hand. The review file view saves over a
+    // changed file from its own banner, a different case.
+    id: 'gpui-save-failure',
+    rs: {
+      body: /\.conflict\((?!\))/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/save_failure\.rs$|kira-review\/src\/file_view\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\bsave_failure\(/ },
+  },
+  {
+    // Hiding or removing a repository by hand: both also close its workspace and update
+    // `CodeRepos`.
+    id: 'gpui-repo-removal',
+    rs: {
+      body: /\bCODE_WORKSPACE_SERVICE_(?:SET_REPO_HIDDEN|REMOVE_REPO)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/repos\.rs$|kira-wire\/|kira-testhost\/)/,
+    },
+  },
+  {
+    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
+    // `data.rs`.
+    id: 'gpui-data-request',
+    rs: {
+      body: /\.request\(\s*"data:/,
+      notIn: /(?:^|\/)crates\/(?:kira-studio\/src\/(?:data|engine)\.rs$|kira-testhost\/)/,
+    },
+  },
+  {
+    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules
+    // of
+    // its own.
+    id: 'gpui-search-pattern',
+    rs: {
+      body: /\bRegexBuilder::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-git-state\/)/,
+    },
+    lib: { rs: /\bsearch_pattern\(/ },
+  },
+  {
     // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.
     id: 'gpui-hand-grip',
     rs: {

@@ -1,6 +1,7 @@
 //! The Collections panel: header, search, the strips and the tree.
 
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::inline_edit::applied_edit;
 use kira_ui::Space;
 use kira_ui::column;
 use std::collections::BTreeSet;
@@ -12,7 +13,7 @@ use gpui::{
     Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::{Commands, ModuleChords, Registration};
 use kira_core::dialogs::context_menu::{MenuItem, defer_shortcut};
 use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
@@ -21,9 +22,7 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{
-    SearchField, TreePanel, header_button, rename_field, tree_scope,
-};
+use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
 use kira_query::error::error_text;
@@ -111,7 +110,7 @@ pub(crate) struct CollectionsPanel {
     pub(crate) export_warning: Option<String>,
     pub(crate) error: Option<String>,
     /// The module's chords, held while it is the shown one.
-    chords: Vec<Registration>,
+    chords: ModuleChords,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -192,7 +191,7 @@ impl CollectionsPanel {
             export_warning: None,
             error: None,
             problems: cx.new(|cx| ConfigProblems::new(win, window, cx)),
-            chords: Vec::new(),
+            chords: ModuleChords::default(),
             _subscriptions: subscriptions,
         };
         panel.hold_chords(window, cx);
@@ -201,46 +200,43 @@ impl CollectionsPanel {
     }
 
     fn hold_chords(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode.read(cx).active() != "api" {
-            self.chords.clear();
-            return;
-        }
-        if !self.chords.is_empty() {
-            return;
-        }
-        for (id, kind) in [
-            (ShortcutId::AppNew, tabs::HTTP),
-            (ShortcutId::AppNewAlternate, tabs::GRPC),
-        ] {
-            let tabs = self.tabs.clone();
-            self.chords.push(Commands::register(
+        let shown = self.mode.read(cx).active() == "api";
+        self.chords.hold(shown, || {
+            let mut chords: Vec<Registration> = [
+                (ShortcutId::AppNew, tabs::HTTP),
+                (ShortcutId::AppNewAlternate, tabs::GRPC),
+            ]
+            .map(|(id, kind)| {
+                let tabs = self.tabs.clone();
+                let open = move |_: &mut Window, cx: &mut App| {
+                    tabs::open(&tabs, kind, kira_wire::Json::Null, cx);
+                };
+                Commands::register(window, id, open, cx)
+            })
+            .into();
+            let weak = cx.weak_entity();
+            chords.push(Commands::register(
                 window,
-                id,
-                move |_, cx| tabs::open(&tabs, kind, kira_wire::Json::Null, cx),
+                ShortcutId::AppImport,
+                move |_, cx| {
+                    weak.update(cx, |this, cx| this.import(cx)).ok();
+                },
                 cx,
             ));
-        }
-        let weak = cx.weak_entity();
-        self.chords.push(Commands::register(
-            window,
-            ShortcutId::AppImport,
-            move |_, cx| {
-                weak.update(cx, |this, cx| this.import(cx)).ok();
-            },
-            cx,
-        ));
-        let handle = self.window;
-        self.chords.push(Commands::register(
-            window,
-            ShortcutId::AppEnvironments,
-            move |_, cx| {
-                let open = kira_core::actions::OpenEnvironments {
-                    collection_id: None,
-                };
-                kira_core::actions::Actions::run(open, handle, cx);
-            },
-            cx,
-        ));
+            let handle = self.window;
+            chords.push(Commands::register(
+                window,
+                ShortcutId::AppEnvironments,
+                move |_, cx| {
+                    let open = kira_core::actions::OpenEnvironments {
+                        collection_id: None,
+                    };
+                    kira_core::actions::Actions::run(open, handle, cx);
+                },
+                cx,
+            ));
+            chords
+        });
     }
 
     fn data<'a>(&'a self, cx: &'a App) -> Option<&'a CollectionsTree> {
@@ -605,14 +601,14 @@ impl CollectionsPanel {
             return;
         };
         let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let editor = rename_field(
-            "collection-rename-input",
-            label,
+        let editor = applied_edit(
+            ("collection-rename-input", label),
             &row.name.clone(),
+            false,
             move |this: &mut Self, name, cx| {
                 this.renaming = None;
                 this.list.focus(SharedString::from(row.key.clone()));
-                this.rename(&row, name.to_owned(), cx);
+                this.rename(&row, name, cx);
                 cx.notify();
             },
             |this: &mut Self, cx| {

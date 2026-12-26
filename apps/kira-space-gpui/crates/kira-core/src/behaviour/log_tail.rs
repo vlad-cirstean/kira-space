@@ -3,9 +3,12 @@
 use std::future::Future;
 use std::rc::Rc;
 
-use gpui::{App, Context};
+use gpui::{App, Context, Subscription};
 use kira_i18n::messages::catalog::{common, docker};
+use kira_query::hub;
 use kira_ui::log::{LogLine, LogLines, log_lines};
+use kira_wire::Channel;
+use serde::de::DeserializeOwned;
 
 use crate::text::t;
 
@@ -29,13 +32,28 @@ pub struct LogTail {
 }
 
 impl LogTail {
-    /// Reads the first page: its chunks and whether older output was dropped. `select` finds this
-    /// tail in the view that reads it.
-    pub fn load<V: 'static>(
+    /// Follows a log: reads its first page (its chunks and whether older output was dropped) and
+    /// takes what `channel` pushes until the subscription drops. `take` gives the chunks of an
+    /// event of this log, `select` finds this tail in the view that reads it.
+    pub fn follow<V: 'static, E: DeserializeOwned + 'static>(
+        channel: Channel<E>,
+        take: impl Fn(E) -> Option<Vec<TailChunk>> + 'static,
         page: impl Future<Output = Result<(Vec<TailChunk>, bool), String>> + 'static,
         select: fn(&mut V) -> &mut Self,
         cx: &mut Context<V>,
-    ) {
+    ) -> Subscription {
+        let view = cx.weak_entity();
+        let push = hub::subscribe(channel, cx, move |push, cx| {
+            let Some(chunks) = push.payload.ok().and_then(&take) else {
+                return;
+            };
+            view.update(cx, |view, cx| {
+                if select(view).pushed(chunks) {
+                    cx.notify();
+                }
+            })
+            .ok();
+        });
         cx.spawn(async move |view, cx| {
             let page = page.await;
             view.update(cx, |view, cx| {
@@ -45,6 +63,7 @@ impl LogTail {
             .ok();
         })
         .detach();
+        push
     }
 
     /// Takes the answer of the first page: its chunks and whether older output was dropped.

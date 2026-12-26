@@ -15,3 +15,10 @@ Owner delegated these open questions to the main session ("decide yourself").
 
 Not covered: the session 2 L6 merge is a permission prompt in that session, and GitHub required checks are
 an owner-only setting.
+
+## Exemption `e2fc246a9e`
+
+Reported by the coordinator session, recorded from its account: the owner approved exempting `e2fc246a9e` from the
+spec-lock per-commit rule on 2026-12-25. The answer was "4 fix" to "an earlier commit mixes a test lock entry with
+product code; it needs a one-commit exemption". The explanation of what the exemption does was given the same
+evening (2026-12-25, 20:09 UTC). No objection followed. The commit touches no spec.

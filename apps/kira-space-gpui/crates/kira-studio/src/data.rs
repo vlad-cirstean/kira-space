@@ -8,7 +8,7 @@ use kira_wire::model::{MutationRowOp, SortSpec};
 use serde_json::{Value, json};
 
 use crate::engine::{self, EngineError};
-use crate::frame::{self, Frame, Payload};
+use crate::frame::{self, Frame, Payload, Transaction};
 use crate::page::Page;
 
 /// Where a read starts.
@@ -104,6 +104,35 @@ pub fn read(read: &Read, cx: &mut App) -> Task<Result<Page, EngineError>> {
         _ => None,
     };
     send("data:read", payload, pick, cx)
+}
+
+/// What an `execute` answers.
+pub struct Executed {
+    pub pages: Vec<Page>,
+    pub transaction: Option<Transaction>,
+}
+
+/// Runs `statements` as one operation: the adapter is all or nothing.
+pub fn execute(
+    op_id: &str,
+    tab_id: &str,
+    connection_id: &str,
+    path: &str,
+    statements: &[String],
+    cx: &mut App,
+) -> Task<Result<Executed, EngineError>> {
+    let payload = json!({
+        "opId": op_id,
+        "tabId": tab_id,
+        "connectionId": connection_id,
+        "path": path,
+        "statements": statements,
+    });
+    let pick = |payload| match payload {
+        Payload::Execute { pages, transaction } => Some(Executed { pages, transaction }),
+        _ => None,
+    };
+    send("data:execute", payload, pick, cx)
 }
 
 /// `refresh` reads an already stale count again instead of the cached one.

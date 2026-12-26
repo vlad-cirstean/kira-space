@@ -1,6 +1,7 @@
 //! The tab's state, its toolbar, strips and footer.
 
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::inline_edit::applied_edit;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -97,52 +98,6 @@ pub(crate) struct EnvironmentsView {
     pub(super) narrow: bool,
     wanted: Entity<Focus>,
     _subscriptions: Vec<Subscription>,
-}
-
-/// A field over `start`, focused with its text selected.
-pub(crate) fn inline_field<V: 'static>(
-    (testid, label): (&'static str, String),
-    start: &str,
-    allow_empty: bool,
-    commit: impl Fn(&mut V, String, &mut Context<V>) + Clone + 'static,
-    cancel: impl Fn(&mut V) + 'static,
-    window: &mut Window,
-    cx: &mut Context<V>,
-) -> Entity<InlineEdit> {
-    let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
-    let field = cx.new(|cx| {
-        InlineEdit::new(
-            testid,
-            label,
-            start,
-            move |value, _, cx| {
-                let (view, value) = (commits.clone(), value.to_owned());
-                let commit = commit.clone();
-                cx.spawn(async move |cx| {
-                    cx.update(|cx| {
-                        view.update(cx, |this, cx| commit(this, value, cx)).ok();
-                    });
-                    Ok(())
-                })
-            },
-            move |_, cx| {
-                cancels
-                    .update(cx, |this, cx| {
-                        cancel(this);
-                        cx.notify();
-                    })
-                    .ok();
-            },
-            window,
-            cx,
-        )
-        .allow_empty(allow_empty)
-    });
-    let focus = field.clone();
-    window.defer(cx, move |window, cx| {
-        focus.update(cx, |field, cx| field.focus(window, cx));
-    });
-    field
 }
 
 impl actions::ShowsError for EnvironmentsView {
@@ -343,45 +298,18 @@ impl EnvironmentsView {
     }
 
     pub(super) fn start_adding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let weak = cx.weak_entity();
-        let cancel = cx.weak_entity();
-        let handle = window.window_handle();
-        let field = cx.new(|cx| {
-            InlineEdit::new(
+        let field = applied_edit(
+            (
                 "matrix-new-env-name",
                 t(cx, workbench::ENVIRONMENTS_NEW_LABEL, &[]),
-                "",
-                move |name, _, cx| {
-                    let name = name.to_owned();
-                    let weak = weak.clone();
-                    cx.spawn(async move |cx| {
-                        cx.update(|cx| {
-                            weak.update(cx, |this, cx| this.create_environment(name, cx))
-                                .ok();
-                        });
-                        Ok(())
-                    })
-                },
-                move |_, cx| {
-                    cancel
-                        .update(cx, |this, cx| {
-                            this.adding = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
-        let focus = field.clone();
-        cx.defer(move |cx| {
-            handle
-                .update(cx, |_, window, cx| {
-                    focus.update(cx, |field, cx| field.focus(window, cx));
-                })
-                .ok();
-        });
+            ),
+            "",
+            false,
+            |this: &mut Self, name, cx| this.create_environment(name, cx),
+            |this, _| this.adding = None,
+            window,
+            cx,
+        );
         self.adding = Some(field);
         cx.notify();
     }
