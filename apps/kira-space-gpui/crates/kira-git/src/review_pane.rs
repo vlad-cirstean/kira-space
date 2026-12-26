@@ -29,6 +29,7 @@ fn build(at: ReviewPaneRef, window: &mut Window, cx: &mut App) -> Rc<dyn ReviewP
             code_repo_id: &at.code_repo_id,
             known_repo_id: &at.git_repo_id,
             root: &at.root,
+            repos: None,
         };
         ReviewView::new(place, at.tabs, Some(lock), window, cx)
     });
