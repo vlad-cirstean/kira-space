@@ -4,9 +4,9 @@
 use gpui::relative;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::controls::{clipped, inked};
+use kira_ui::controls::{muted, muted_sm_of};
 use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H};
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
@@ -607,13 +607,10 @@ fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
         ..HighlightStyle::default()
     };
     let found: Vec<_> = scan.ranges(&line).map(|range| (range, style)).collect();
-    let element = div()
+    let element = muted_sm_of(text(line).highlights(found))
         .h(px(LINE))
         .pad_x(Space::S4)
-        .truncate()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(line).highlights(found));
+        .truncate();
     mark("document-search-preview", element)
         .font_data()
         .into_any_element()

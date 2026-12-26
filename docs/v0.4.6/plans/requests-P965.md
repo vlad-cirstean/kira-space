@@ -173,7 +173,15 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 
 - `kira-ui` edited by M4, additive: named lengths in `scale.rs`, `Width::W48`.
 - Smart badge now draws as the web's `SmartBadge` (13 px, info colour). Script dialog fields use
-  `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open: no look state draws either.
+  `kira-ui` `field` (muted medium label). No look state draws either. Script dialog compared by eye
+  (temporary states, every tab). Open, `kira-ops` `file_dialog`:
+  - Script tab: environment select sits left as a chevronless button, web right with chevron; command
+    box about 135 px lower.
+  - Folder tab: path plain text, web a data-font chip with folder icon; mode toggle unframed.
+  - Schedule tab: no tinted card around the fields, gaps tighter; timeout full width without the web's
+    "30m" placeholder.
+  - Tab row about 5 px lower than web.
+  - YAML tab: secrets heading "Secrets", web uppercase subtle; secret name in UI font, web mono.
 - Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
   filter: no differing box left in its states. Markdown table: text within 2 px.
 - `automations-script-body.spec.ts` "the command field suggests": fixed. A multi-line grouped field drew its textarea
@@ -634,14 +642,16 @@ Medium:
 
 Low:
 
-- YAML editor 288 high, web 252. Fixed for the connection dialog: web rests at 160 (`min-h-40`), GPUI
-  now `CONFIG_YAML_H`. Open: env and script config panes still 288, web not measured there.
+- YAML editor 288 high, web 252. Fixed: the web host is 18 px per line plus 18, at least 160
+  (`min-h-40`), measured on env (162), script (234) and repo settings (288). `config_yaml_height` in
+  connection, env, script and repo editors. GPUI counts the stored file, web the draft at mount.
 - Filters preview counts not bold. Fixed (`5237eda50e`).
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`. Fixed (`77d6abe77e`):
   both 18 apart now.
 - "Read masked data" label sits about 3 low. Now 1.4 low (row-check line is `inline_state`, as web).
-  Open: MCP tab spacing below drifts up to 11 px: `Field` body gap is `S_1` (2), web vertical field
-  gap is 4; throttle lines break in two where web flows one paragraph.
+  Fixed: `Field` body gap is `S_2` (4), checkbox descriptions use `field_help` leading, throttle notes
+  flow as one paragraph. The 11 px drift is gone. Every MCP tab line now sits within 1.6 px (checkbox
+  and field labels 1.4 low, hint text 1.4 high: line-box centring), so no offset accumulates.
 - Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`78254c242f`).
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
   indented. Fixed (`8bc032c486`).

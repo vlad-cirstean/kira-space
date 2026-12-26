@@ -4,11 +4,11 @@ use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::Tone;
-use kira_ui::controls::hint;
+use kira_ui::controls::field_help;
 use kira_ui::controls::reset_button;
 use kira_ui::controls::toned;
 use kira_ui::layout::spacer;
-use kira_ui::scale::CONFIG_YAML_H;
+use kira_ui::scale::config_yaml_height;
 use std::rc::Rc;
 
 use gpui::{
@@ -180,9 +180,10 @@ impl FileDialog {
                 body.children(error_alert("connection-file-problem", Some(message)).action(show));
         }
         if yaml {
+            let height = config_yaml_height(self.detail(cx).map_or("", |d| &d.text));
             body = body.child(mark(
                 "connection-file-text",
-                div().h(px(CONFIG_YAML_H)).child(self.editor.clone()),
+                div().h(px(height)).child(self.editor.clone()),
             ));
         } else if self.form.loaded {
             body = body.child(match self.section {
@@ -779,7 +780,6 @@ impl FileDialog {
         div()
             .flex()
             .flex_col()
-            .gap_by(Space::S1)
             .child(
                 form_checkbox(testid, t(cx, label, &[]))
                     .field_label()
@@ -790,7 +790,7 @@ impl FileDialog {
                             .ok();
                     }),
             )
-            .child(hint(t(cx, description, &[])).pl(Space::S6.px() + Space::S2.px()))
+            .child(field_help(t(cx, description, &[])).pl(Space::S6.px() + Space::S2.px()))
             .into_any_element()
     }
 
