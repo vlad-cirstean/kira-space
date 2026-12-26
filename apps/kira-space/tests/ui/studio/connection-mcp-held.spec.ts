@@ -10,6 +10,7 @@ import { connectionRow } from './support/tree';
 
 // A connection the upgrade closed to agents: the notice, the dialog tabs and the settings list.
 // Backend half: dbflow TestConnectionHeldWithoutMasking, contract connection-mcp-held.
+// `@desktop`: the web UI has no held notice.
 
 const KEY = 'connection-mcp-held';
 const dlg = '[data-testid="connection-file-dialog"]';
@@ -79,7 +80,9 @@ async function showNotice(relaunch: Relaunch, c: Case = {}) {
   return { page, control, conn };
 }
 
-test('contract: the notice says masking is gone; Keep off dismisses it', async ({ relaunch }) => {
+test('contract: the notice says masking is gone; Keep off dismisses it', {
+  tag: '@desktop',
+}, async ({ relaunch }) => {
   const { page, control } = await showNotice(relaunch);
   await expect(page.locator(notice)).toContainText('which has no masking now');
   await expect(page.locator('[data-testid="mcp-held-body"]')).toContainText(
@@ -92,7 +95,9 @@ test('contract: the notice says masking is gone; Keep off dismisses it', async (
   await expect(page.locator(notice)).toHaveCount(0);
 });
 
-test('a failed Keep off shows its error and keeps the notice open', async ({ relaunch }) => {
+test('a failed Keep off shows its error and keeps the notice open', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { conn, control } = setup({ kind: 'sqlite', queries: true });
   const failure = { code: 'E_CONFLICT', message: 'local.yaml cannot be written.' };
   const snapshots = control.map((s) =>
@@ -105,9 +110,9 @@ test('a failed Keep off shows its error and keeps the notice open', async ({ rel
   await expect(page.locator(notice)).toBeVisible();
 });
 
-test('a held query mode gets its own words; Open connection opens the MCP tab', async ({
-  relaunch,
-}) => {
+test('a held query mode gets its own words; Open connection opens the MCP tab', {
+  tag: '@desktop',
+}, async ({ relaunch }) => {
   const { page } = await showNotice(relaunch, { kind: 'sqlite', queries: true });
   await expect(page.locator('[data-testid="mcp-held-body"]')).toContainText(
     'apply to browsing only',
@@ -117,14 +122,16 @@ test('a held query mode gets its own words; Open connection opens the MCP tab', 
   await expect(page.locator('[data-testid="connection-mcp-queries-held"]')).toBeVisible();
 });
 
-test('the MCP tab says why MCP is off', async ({ relaunch }) => {
+test('the MCP tab says why MCP is off', { tag: '@desktop' }, async ({ relaunch }) => {
   const { page } = await openTab(relaunch, 'mcp');
   await expect(page.locator('[data-testid="connection-mcp-held"]')).toContainText(
     'has no masking now',
   );
 });
 
-test('the leftover rules are read only; Remove all leaves MCP off', async ({ relaunch }) => {
+test('the leftover rules are read only; Remove all leaves MCP off', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { page, control } = await openTab(relaunch, 'privacy');
   await expect(page.locator('[data-testid="connection-mcp-held"]')).toBeVisible();
   await expect(page.locator('[data-testid="mask-rule"]')).toHaveCount(1);
@@ -137,14 +144,18 @@ test('the leftover rules are read only; Remove all leaves MCP off', async ({ rel
   await expect.poll(() => lastEdits(control)).toContain('mcp.enabled=unset');
 });
 
-test('a connection held for queries says so on both tabs', async ({ relaunch }) => {
+test('a connection held for queries says so on both tabs', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { page } = await openTab(relaunch, 'privacy', { kind: 'sqlite', queries: true });
   await expect(page.locator('[data-testid="connection-mcp-queries-held"]')).toBeVisible();
   await page.locator('[data-testid="connection-tab-mcp"]').click();
   await expect(page.locator('[data-testid="connection-mcp-queries-held"]')).toBeVisible();
 });
 
-test('a held file that still shows its old modes gets the held note', async ({ relaunch }) => {
+test('a held file that still shows its old modes gets the held note', { tag: '@desktop' }, async ({
+  relaunch,
+}) => {
   const { conn, control } = setup({ kind: 'sqlite', queries: true });
   // The store says deny; a file Kira could not write still says allow.
   const value = {
@@ -166,7 +177,7 @@ test('a held file that still shows its old modes gets the held note', async ({ r
   await expect(page.locator('[data-testid="connection-mcp-unrestricted"]')).toHaveCount(0);
 });
 
-test('the settings list marks the held connection', async ({ relaunch }) => {
+test('the settings list marks the held connection', { tag: '@desktop' }, async ({ relaunch }) => {
   const { conn, control } = setup();
   const { window: page } = await relaunch({ control });
   await openSettings(page);
@@ -176,9 +187,9 @@ test('the settings list marks the held connection', async ({ relaunch }) => {
   );
 });
 
-test('a restricted connection with a query mode on says queries are not limited', async ({
-  relaunch,
-}) => {
+test('a restricted connection with a query mode on says queries are not limited', {
+  tag: '@desktop',
+}, async ({ relaunch }) => {
   const { conn, control } = setup({ kind: 'sqlite', queries: true });
   const open = { ...conn, mcpQueriesHeld: false };
   const value = {

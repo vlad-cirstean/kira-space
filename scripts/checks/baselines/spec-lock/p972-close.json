@@ -5,6 +5,25 @@
       "old": "d196a9e390a878b264b8f21b7157b8bfe2551a1e",
       "new": "12d3779e6be4e81808d178630c17bc8cb4509e53",
       "reason": "held note asserted while a file still shows its old query modes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-held.spec.ts",
+      "old": "12d3779e6be4e81808d178630c17bc8cb4509e53",
+      "new": "461a04a96a4c62f0c89e1c70a17a7bb25f8c012e",
+      "reason": "held tests run on the desktop app only: the web UI has no held notice"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "cb4fcfdf05332084227d856327b0864c939c5ea5",
+      "new": "ba9fb28ca40814d7bef7d94947072d50cd16f30e",
+      "reason": "two specs written for the desktop app: Meta chord, late password reveal is desktop only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/secret-reveal-late.spec.ts",
+      "old": "cfda1233b18484efeb224c1957a2d7fae1eef82d",
+      "new": "4d9fecad50791688d11f04f737bc8eb9a4545aa8",
+      "reason": "two specs written for the desktop app: Meta chord, late password reveal is desktop only"
     }
-  ]
+  ],
+  "desktopAdded": 10
 }
