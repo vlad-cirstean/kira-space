@@ -47,6 +47,7 @@ use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
+use kira_ui::panel::{Toolbar, ToolbarKind, toolbar};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
@@ -473,7 +474,7 @@ impl RepoList {
         .detach();
     }
 
-    fn header(&self, cx: &mut Context<Self>) -> gpui::Div {
+    fn header(&self, cx: &mut Context<Self>) -> Toolbar {
         let view = cx.weak_entity();
         let tabs = [
             (
@@ -517,12 +518,11 @@ impl RepoList {
                     }
                 });
             }));
-        let mut header = kira_ui::row(Space::S2)
-            .flex_none()
-            .pad_x(Space::S2)
+        // The web's `PanelHeader`: one bar high, the actions at the far end.
+        let mut header = toolbar()
+            .kind(ToolbarKind::Header)
             .children(tabs)
-            .child(div().flex_1());
-        header = header.child(search);
+            .end(search);
         if self.reviewing {
             return header;
         }
@@ -532,7 +532,7 @@ impl RepoList {
             } else {
                 space::REPO_PANEL_SHOW_HIDDEN_TOOLTIP
             };
-            header = header.child(
+            header = header.end(
                 tool_button(
                     "repos-show-hidden",
                     if self.show_hidden {

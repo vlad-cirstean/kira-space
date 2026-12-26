@@ -204,9 +204,9 @@ impl Render for SendBar {
         } else {
             space::ADE_REVIEW_COPY_TOOLTIP
         };
-        let buttons = row(Space::S2)
-            .pad_x(Space::S2)
-            .pad_y(Space::S2)
+        let buttons = row(Space::S4)
+            .pad_x(Space::S4)
+            .pad_y(Space::S3)
             .child(forward)
             .child(
                 action_button("ade-review-approve")
@@ -229,8 +229,8 @@ impl Render for SendBar {
             );
         let failure = (!self.error.is_empty()).then(|| {
             div()
-                .pad_x(Space::S2)
-                .pb(Space::S2.px())
+                .pad_x(Space::S4)
+                .pb(Space::S3.px())
                 .children(error_alert(
                     "ade-review-send-error",
                     Some(self.error.clone()),
