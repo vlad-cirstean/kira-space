@@ -9,8 +9,11 @@ export interface Rule {
   body?: RegExp;
   /** Paths where the family's owner lives; matches there are the sanctioned implementation. */
   notIn?: RegExp;
-  /** Matched against all units of a file together, so one rule may read two functions. */
-  wholeFile?: boolean;
+  /**
+   * Matched against several units together, so one rule may read two functions: `file` takes all of
+   * a file's, `type` the methods one Rust type has in a file (free functions make one group).
+   */
+  group?: 'file' | 'type';
 }
 
 export interface Family {
@@ -28,6 +31,8 @@ export interface Unit {
   end: number;
   lang: 'go' | 'ts' | 'rs';
   body: string;
+  /** Rust: the type whose `impl` block holds the function. */
+  owner?: string;
 }
 
 const n = (src: string): RegExp => new RegExp(src, 'i');
@@ -737,9 +742,9 @@ export const FAMILIES: readonly Family[] = [
     // also answers a deny chord, `chorded` over its box.
     id: 'gpui-form-submit',
     rs: {
-      body: /^(?=[\s\S]*(?<![\w.]|fn )(?:framed|dialog)\()(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*(?:\bsubmits\(|\bchorded\(\s*div\())/,
+      body: /^(?=[\s\S]*(?:(?<![\w.]|fn )(?:framed|dialog)\(|\bframe\s*\.dialog\())(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*(?:\bsubmits\(|\bchorded\(\s*div\())/,
       notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-      wholeFile: true,
+      group: 'type',
     },
   },
   {
@@ -794,6 +799,7 @@ const TS_CONST =
   /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
 const RS_FUNC =
   /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?fn\s+(\w+)/;
+const RS_IMPL = /^impl\b(?:<[^>]*>)?\s+(?:[\w:<>,' ]+\s+for\s+)?(?:\w+::)*(\w+)/;
 // Braced only: `mod tests;` keeps its code in another file.
 const RS_TEST_MOD = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/;
 const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
@@ -826,7 +832,11 @@ function rustTestsFrom(lines: readonly string[]): number {
 function rustUnits(file: string, lines: readonly string[]): Unit[] {
   const out: Unit[] = [];
   const stop = rustTestsFrom(lines);
+  let owner: string | undefined;
   for (let i = 0; i < stop; i++) {
+    const impl = RS_IMPL.exec(lines[i]);
+    if (impl) owner = impl[1];
+    else if (lines[i] === '}') owner = undefined;
     const m = RS_FUNC.exec(lines[i]);
     if (!m) continue;
     let end = i + 1;
@@ -842,6 +852,7 @@ function rustUnits(file: string, lines: readonly string[]): Unit[] {
       end,
       lang: 'rs',
       body: lines.slice(i, end).join('\n'),
+      owner: m[1] === '' ? undefined : owner,
     });
   }
   return out;
@@ -879,24 +890,29 @@ export interface FamilyMatch {
   handRolled: boolean;
 }
 
-/** One unit per file of `units`, for the rules that read a file as a whole. */
-function wholeFiles(units: readonly Unit[]): Unit[] {
-  const byFile = new Map<string, Unit>();
+/** `units` joined per file or per type of a file, for the rules that read several together. */
+function grouped(units: readonly Unit[], group: 'file' | 'type'): Unit[] {
+  const out = new Map<string, Unit>();
   for (const u of units) {
-    const file = byFile.get(u.file);
-    if (file) file.body += `\n${u.body}`;
-    else byFile.set(u.file, { ...u, name: u.file, start: 1 });
+    const name = group === 'type' && u.owner ? `${u.file}:${u.owner}` : u.file;
+    const joined = out.get(name);
+    if (joined) joined.body += `\n${u.body}`;
+    else out.set(name, { ...u, name, start: group === 'file' ? 1 : u.start });
   }
-  return [...byFile.values()];
+  return [...out.values()];
 }
 
 export function matchFamilies(units: readonly Unit[]): FamilyMatch[] {
   const out: FamilyMatch[] = [];
-  const files = wholeFiles(units).map((unit) => ({ unit, whole: true }));
-  for (const { unit, whole } of [...units.map((unit) => ({ unit, whole: false })), ...files]) {
+  const scopes = [
+    { group: undefined, of: units },
+    { group: 'file' as const, of: grouped(units, 'file') },
+    { group: 'type' as const, of: grouped(units, 'type') },
+  ];
+  for (const { group, unit } of scopes.flatMap((s) => s.of.map((unit) => ({ ...s, unit })))) {
     for (const f of FAMILIES) {
       const rule = f[unit.lang];
-      if (!rule || (rule.wholeFile ?? false) !== whole) continue;
+      if (!rule || rule.group !== group) continue;
       if (rule.notIn?.test(unit.file) ?? false) continue;
       if (!(rule.name?.test(unit.name) || rule.body?.test(unit.body))) continue;
       const lib = f.lib?.[unit.lang];

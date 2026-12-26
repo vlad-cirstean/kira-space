@@ -90,6 +90,11 @@ describe('Rust families', () => {
       'fn open() {\n    framed("d").on(submits);\n    submits();\n    field("name");\n}',
       [],
     ],
+    [
+      'a.rs',
+      'impl A {\n    fn render(&self) {\n        self.frame.dialog("a");\n        field("n");\n        submits(v);\n    }\n}\nimpl Render for B {\n    fn render(&self) {\n        self.frame.dialog("b");\n        field("n");\n    }\n}',
+      ['gpui-form-submit:a.rs:B'],
+    ],
     ['a.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', ['frame-prefix:prefix']],
     ['crates/kira-backend/src/frame.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', []],
     ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
