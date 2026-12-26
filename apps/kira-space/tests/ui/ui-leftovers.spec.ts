@@ -510,19 +510,25 @@ studioTest.describe('databases module', () => {
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
 
+  async function openBigHash(page: UiPage) {
+    await openRedisBrowse(page);
+    const browse = page.locator('[data-testid="browse-view"]');
+    for (const ns of [REDIS_USER_NS, REDIS_USER1_NS]) {
+      await browse.locator(`[data-testid="browse-row"][data-path="${ns}"]`).dblclick();
+    }
+    await openBrowseLeaf(page, REDIS_BIGHASH);
+    const view = page.locator(`[data-testid="keyvalue-view"][data-path="${REDIS_BIGHASH}"]`);
+    const rows = view.locator('[data-testid="keyvalue-row"]');
+    await expect(rows.nth(2)).toBeVisible({ timeout: 15_000 });
+    return { view, rows };
+  }
+
   studioTest(
     'right-click on a KeyValue row selects it before the menu shows',
     { tag: '@web' },
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
-      await openRedisBrowse(page);
-      const browse = page.locator('[data-testid="browse-view"]');
-      await browse.locator(`[data-testid="browse-row"][data-path="${REDIS_USER_NS}"]`).dblclick();
-      await browse.locator(`[data-testid="browse-row"][data-path="${REDIS_USER1_NS}"]`).dblclick();
-      await openBrowseLeaf(page, REDIS_BIGHASH);
-      const view = page.locator(`[data-testid="keyvalue-view"][data-path="${REDIS_BIGHASH}"]`);
-      const rows = view.locator('[data-testid="keyvalue-row"]');
-      await expect(rows.nth(2)).toBeVisible({ timeout: 15_000 });
+      const { rows } = await openBigHash(page);
 
       // Records the row's aria-selected at the instant the menu node is inserted.
       await webEval(
@@ -549,6 +555,21 @@ studioTest.describe('databases module', () => {
           () => (window as unknown as { __selectedAtMenu: string }).__selectedAtMenu,
         ),
       ).toBe('true');
+    },
+  );
+
+  studioTest(
+    'a right click on a KeyValue row selects it as the menu shows @desktop',
+    async ({ relaunch }) => {
+      const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
+      const { rows } = await openBigHash(page);
+      await expect(rows.nth(2)).not.toHaveAttribute('aria-selected', 'true');
+
+      // The screen is drawn once per press, so the row and the menu show in one frame.
+      await rows.nth(2).click({ button: 'right' });
+      await expect(page.locator(MENU)).toBeVisible();
+      await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
+      await expect(rows.nth(1)).not.toHaveAttribute('aria-selected', 'true');
     },
   );
 
@@ -710,7 +731,6 @@ studioTest.describe('databases module', () => {
 
   studioTest(
     'tree rows and toolbar buttons use the default cursor; a link button uses pointer',
-    { tag: '@web' },
     async ({ relaunch }) => {
       const { window: page } = await relaunch({
         control: [

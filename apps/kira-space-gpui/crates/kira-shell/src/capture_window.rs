@@ -15,8 +15,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::muted_of;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, InlineKind, action_button, alert, badge, error_alert,
     inline_state, kbd,
@@ -192,7 +192,7 @@ impl CaptureWindow {
     }
 
     fn hint(chord: impl Into<kira_ui::controls::Chord>, label: String) -> gpui::Div {
-        row(Space::S2).child(kbd(chord)).child(text(label))
+        row(Space::S2).child(kbd(chord)).child(muted_sm(label))
     }
 
     fn empty(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -235,19 +235,19 @@ impl CaptureWindow {
         if item.truncated {
             body = body.child(mark(
                 "capture-truncated",
-                muted(t(cx, space::CAPTURE_TRUNCATED_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_TRUNCATED_BODY, &[])),
             ));
         }
         body = body.child(form_input("capture-title", &self.title).disabled(pending));
         if change_request && pending {
             body = body.child(mark(
                 "capture-pending",
-                muted(t(cx, space::CAPTURE_FETCHING_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_FETCHING_BODY, &[])),
             ));
         } else if change_request && self.notice.is_empty() {
             body = body.child(mark(
                 "capture-review",
-                muted(t(cx, space::CAPTURE_REVIEW_BODY, &[])),
+                muted_sm(t(cx, space::CAPTURE_REVIEW_BODY, &[])),
             ));
         }
         body = body.children(error_alert(

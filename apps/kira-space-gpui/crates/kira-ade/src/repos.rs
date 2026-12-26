@@ -555,9 +555,9 @@ impl ReposPage {
     }
 
     fn kv(testid: &'static str, label: String, value: impl IntoElement) -> Div {
-        kira_ui::row(Space::S3)
+        kira_ui::row(Space::S4)
             .items_start()
-            .child(muted(label).wide(Width::W24).flex_none())
+            .child(muted(label).wide(Width::W16).flex_none())
             .child(mark(testid, value))
     }
 
@@ -609,7 +609,7 @@ impl ReposPage {
                         .child(swatches),
                 )
                 .child(
-                    column(Space::S3)
+                    column(Space::S2)
                         .child(Self::kv(
                             "repo-full",
                             t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),

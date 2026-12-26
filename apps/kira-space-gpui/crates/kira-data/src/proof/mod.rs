@@ -44,7 +44,7 @@ use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Ground, IconSize, Space, pane_root};
-use kira_ui::{mark, text};
+use kira_ui::{mark, selectable, text};
 use kira_wire::adewire::Board;
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_BOARD, PROOF_SERVICE_DELETE, PROOF_SERVICE_OPEN_FOLDER,
@@ -449,7 +449,7 @@ impl ProofWindow {
                 .overflow_y_scroll()
                 .pad_x(Space::S5)
                 .pad_y(Space::S4)
-                .child(text(detail.summary.clone()))
+                .child(selectable("proof-summary-text", detail.summary.clone()))
                 .thumbs();
             column = column.child(mark("proof-summary", summary));
         }

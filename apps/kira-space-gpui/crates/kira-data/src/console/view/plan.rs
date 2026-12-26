@@ -1,11 +1,12 @@
 //! The plan result: verdict, issues, the node tree and the raw `EXPLAIN` output.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::icon_button;
 use kira_ui::controls::{CardVariant, Tone, card, data_text, muted_sm, toned_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::row;
-use kira_ui::scale::RAW_PLAN_H;
+use kira_ui::scale::{IconSize, RAW_PLAN_H};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, column};
 use std::collections::HashSet;
@@ -147,10 +148,17 @@ impl ConsoleView {
                     });
                 })
         });
-        let mut row = row(Space::S4)
+        // A leaf keeps the twisty's room, so the labels line up.
+        let slot = div()
+            .flex()
+            .flex_none()
+            .justify_center()
+            .w(IconSize::Md.px())
+            .children(twisty);
+        let mut row = row(Space::S3)
             .flex_wrap()
-            .pl(Space::S6.px() * depth as f32)
-            .children(twisty)
+            .pl(Space::S3.px() + Space::S6.px() * depth as f32)
+            .child(slot)
             .child(data_text(node.label.clone()));
         if let Some(rows) = node.estimated_rows {
             let args = [("count", Arg::from(rows as i64))];
@@ -225,10 +233,8 @@ impl ConsoleView {
             .map(|(_, editor)| editor.clone());
         let view = cx.entity();
         let raw = plan.raw.clone();
-        let toggle = action_button("explain-raw-toggle")
-            .icon("code")
-            .name(say(studio::CONSOLE_PLAN_RAW_ARIA, cx))
-            .variant(ButtonVariant::Toolbar)
+        let name = say(studio::CONSOLE_PLAN_RAW_ARIA, cx);
+        let toggle = icon_button("explain-raw-toggle", "code", name)
             .pressed(shown.is_some())
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_raw(seq, &raw, window, cx));
@@ -247,6 +253,7 @@ impl ConsoleView {
             .child(card(CardVariant::List).testid("explain-tree").child(tree))
             .child(
                 row(Space::S2)
+                    .items_center()
                     .child(toggle)
                     .child(text(say(common::RAW_LABEL, cx))),
             )

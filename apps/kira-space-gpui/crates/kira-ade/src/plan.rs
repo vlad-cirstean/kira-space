@@ -928,15 +928,22 @@ impl PlanView {
             .focus_handle(&focus)
             .data("task-id", item.task_id.clone())
             .leading(
-                icon(glyph)
-                    .sized(IconSize::Sm)
-                    .ink(colours::FG_SUBTLE.hsla()),
+                div().mx(Space::S3.px()).child(
+                    icon(glyph)
+                        .sized(IconSize::Sm)
+                        .ink(colours::FG_SUBTLE.hsla()),
+                ),
             )
             .body(mark(
                 "ade-history-title",
                 inked(colours::FG, item.title.clone()).truncate(),
             ))
-            .meta(clipped(item.meta.clone()).max_wide(Width::W28))
+            .meta(
+                // The web keeps a control's width free after the words.
+                row(Space::S3)
+                    .child(clipped(item.meta.clone()).max_wide(Width::W28))
+                    .child(div().w(Height::Control.px()).flex_none()),
+            )
             .on_press(move |window, cx| select(window, cx))
     }
 

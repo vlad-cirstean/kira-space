@@ -7,7 +7,8 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::table::{Cell, table, table_column, table_row};
+use kira_ui::scale::Width;
+use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
 use std::collections::HashMap;
 
 use gpui::{
@@ -345,10 +346,10 @@ impl ConfigSyncPane {
         );
         mark(
             "config-sync-repo",
-            column(Space::S1)
+            column(Space::S2)
                 .child(mark("config-sync-repo-url", data_text(status.url.clone())))
                 .child(data_of(hint(status.branch.clone())))
-                .child(row(Space::S3).child(change).child(remove)),
+                .child(row(Space::S5).child(change).child(remove)),
         )
         .into_any_element()
     }
@@ -361,7 +362,7 @@ impl ConfigSyncPane {
             t(cx, space::SETTINGS_CONFIG_SYNC_UP_TO_DATE_STATUS, &[])
         };
         let mut line =
-            row(Space::S3).child(mark("config-sync-changes-status", div().child(text(words))));
+            row(Space::S5).child(mark("config-sync-changes-status", div().child(text(words))));
         if status.changes > 0 {
             line = line
                 .child(Self::button(
@@ -391,13 +392,20 @@ impl ConfigSyncPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        // The widths the web's automatic layout gives these words and the mode select.
         let columns = [
-            space::SETTINGS_CONFIG_SYNC_MODULE_LABEL,
-            common::MODE_LABEL,
-            space::SETTINGS_CONFIG_SYNC_UNITS_LABEL,
-            space::SETTINGS_CONFIG_SYNC_DEACTIVATED_LABEL,
+            (space::SETTINGS_CONFIG_SYNC_MODULE_LABEL, ColumnWidth::Grow),
+            (common::MODE_LABEL, ColumnWidth::Fixed(Width::W40.px())),
+            (
+                space::SETTINGS_CONFIG_SYNC_UNITS_LABEL,
+                ColumnWidth::Fixed(Width::W18.px()),
+            ),
+            (
+                space::SETTINGS_CONFIG_SYNC_DEACTIVATED_LABEL,
+                ColumnWidth::Fixed(Width::W30.px()),
+            ),
         ]
-        .map(|label| table_column(t(cx, label, &[])));
+        .map(|(label, width)| table_column(t(cx, label, &[])).width(width));
         let mut rows = Vec::new();
         for module in &status.modules {
             let name = module_label(&module.name, cx);
@@ -507,7 +515,7 @@ impl Render for ConfigSyncPane {
                     .child(form_input("config-sync-interval", &self.minutes)),
             )
             .child(
-                row(Space::S3)
+                row(Space::S5)
                     .child(fetch)
                     .child(mark("config-sync-fetched", div().child(hint(fetched)))),
             )

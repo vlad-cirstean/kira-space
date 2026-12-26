@@ -1,5 +1,7 @@
 //! Gallery page of the `panels` family.
 
+use std::rc::Rc;
+
 use gpui::{
     App, Axis, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
     Toggled, Window, div, px,
@@ -7,10 +9,11 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, clipped, clipped_tip, close_button, copy_button, cut, data_of, data_text,
-    field_help, focus_for, glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted,
-    muted_sm, note, reset_button, show_more, sized, spinner_line, text_with_data, tint, toned,
-    toned_icon, tool_button,
+    LinkLook, TINT, Tone, clipped, clipped_tip, close_button, copy_button, cut, data_of, data_text,
+    failure_words_of, field_help, filled_mark, focus_for, glyph_line, hint, hint_of, inked,
+    inked_medium, inked_semibold, link_words, muted, muted_sm, note, press_face, reset_button,
+    ring_mark, show_more, sized, spinner_line, text_with_data, tint, toned, toned_icon,
+    tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -24,9 +27,9 @@ use crate::mark::{mark, text};
 use crate::panel::{
     FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
     detail_header, find_bar, pane_frame, panel, resize_grip, settings_frame, split_panes,
-    status_bar, tab_strip, tabs, toolbar, workbench_frame,
+    status_bar, tab_chip, tab_strip, tabs, toolbar, workbench_frame,
 };
-use crate::scale::{Height, IconSize, Space, Width};
+use crate::scale::{Dot, Height, IconSize, Space, Width};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{Colour, colours};
 
@@ -112,6 +115,9 @@ fn buttons() -> impl IntoElement {
         .child(separator(Separator::Rule))
         .child(separator(Separator::Gap))
         .child(show_more("gallery-show-more", "Show more"))
+        .child(tab_chip("gallery-tab-chip", "Chip".into(), true, |_, _| {}))
+        .child(ring_mark(Dot::Lg.px(), colours::INFO, true).child(text("z")))
+        .child(filled_mark(Dot::Lg.px(), colours::WARN).child(text("!")))
 }
 
 fn quiet_text() -> impl IntoElement {
@@ -123,6 +129,10 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-note", note(Tone::Warn, "A warning")))
         .child(mark("gallery-toned", toned(Tone::Warn, "A failure")))
         .child(mark("gallery-data", data_text("A value")))
+        .child(mark(
+            "gallery-failure-words-of",
+            failure_words_of(text("A failed read")),
+        ))
         .child(mark("gallery-sized", sized(TextSize::Lg, "A figure")))
         .child(mark(
             "gallery-toned-icon",
@@ -313,6 +323,8 @@ impl RenderOnce for Panels {
         };
         let (activate, close, choose) = (state.clone(), state.clone(), state.clone());
         let grip = focus_for(&"gallery-grip".into(), window, cx);
+        let face = focus_for(&"gallery-press-face".into(), window, cx);
+        let link = focus_for(&"gallery-link".into(), window, cx);
         let crowded: Vec<TabItem> = (0..30)
             .map(|i| {
                 TabItem::new(format!("t{i}"), format!("document {i}"))
@@ -361,6 +373,20 @@ impl RenderOnce for Panels {
                             cx.notify();
                         });
                     }),
+            ))
+            .child(section(
+                "Press face and link words",
+                40.0,
+                row(Space::S2)
+                    .child(press_face("gallery-press-face", &face, "A chip", |_, _| {}))
+                    .child(link_words(
+                        "gallery-link",
+                        "gallery-link",
+                        "Open the page",
+                        LinkLook::Line,
+                        &link,
+                        Rc::new(|_, _| {}),
+                    )),
             ))
             .child(section(
                 "Tab strip, overflow",

@@ -17,8 +17,9 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TabularPage;
 use kira_studio::search::{Query, Scan};
-use kira_ui::controls::{ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonVariant, action_button, empty_state, subtle};
 use kira_ui::panel::{FindOption, FindOptions, find_bar};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 
@@ -397,7 +398,10 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         .on_next(press(|view, _, cx| step_match(view, 1, cx)))
         .on_close(press(close))
         .child(filter_rows)
-        .child(mark(id("scope"), div().child(text(scope_line(host, cx)))));
+        .child(mark(
+            id("scope"),
+            subtle(scope_line(host, cx)).text_scale(TextSize::Sm),
+        ));
     if scanning {
         let found = counted(studio::SEARCH_SCANNING_LOADING, total as i64, cx);
         bar = bar.child(text(found));

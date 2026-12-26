@@ -42,7 +42,7 @@ fi
 DIRS="$(go_dirs "$FILES" | while read -r d; do if [ -d "$d" ]; then echo "$d"; fi; done)"
 # Container packages need Docker and run in CI; test the rest.
 # shellcheck disable=SC2086
-TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep -Ev '/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow' | tr '\n' ' ' || true)"
+TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep . | grep -Ev '/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow' | tr '\n' ' ' || true)"
 # -p 1: flow packages bind dbmcp fixed port 8766; parallel packages collide. The command is part of
 # the digest, so a scoped run never stands for a wider one.
 # shellcheck disable=SC2086

@@ -245,6 +245,11 @@ pub trait KiraStyle: Styled + Sized {
     }
 
     /// The weight of a label or a title that leads its block.
+    /// Undoes a button's medium weight for the words a caller draws inside it.
+    fn regular(self) -> Self {
+        self.font_weight(FontWeight::NORMAL)
+    }
+
     fn medium(self) -> Self {
         self.font_weight(FontWeight::MEDIUM)
     }
