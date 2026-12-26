@@ -72,6 +72,41 @@ func (m *module) expr(t *rtype) string {
 // emptyAsNull lists the maps the web leaves out as `null` when empty.
 var emptyAsNull = map[string]bool{"AnswerArgs.options": true}
 
+// redacted lists the fields that hold a secret: the Debug of their struct hides them.
+var redacted = map[string]bool{
+	"ApiSecretArgs.value": true, "ConnectionSecretArgs.value": true,
+	"ConnectionsCredentialsArgs.password": true, "GitCredentialProvideArgs.secret": true,
+	"Input.password": true, "Input.uri": true, "KeptReveal.value": true,
+	"RevealResult.password": true, "RevealResult.uri": true, "RevealResult.value": true,
+	"SetSecretsArgs.values": true,
+}
+
+func holdsSecret(d *decl) bool {
+	return slices.ContainsFunc(d.fields, func(f field) bool { return redacted[d.name+"."+f.json] })
+}
+
+// redactedDebug stands in for the derived Debug.
+func (m *module) redactedDebug(d *decl) {
+	fmt.Fprintf(&m.body, "\nimpl std::fmt::Debug for %s {\n", d.name)
+	m.body.WriteString("    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n")
+	fmt.Fprintf(&m.body, "        f.debug_struct(%q)\n", d.name)
+	for _, f := range d.fields {
+		value := "&self." + f.ident
+		if redacted[d.name+"."+f.json] {
+			switch f.typ.kind {
+			case kindOption:
+				value += `.as_ref().map(|_| "..")`
+			case kindMap:
+				value += ".keys().collect::<Vec<_>>()"
+			default:
+				value = `&".."`
+			}
+		}
+		fmt.Fprintf(&m.body, "            .field(%q, %s)\n", strings.TrimPrefix(f.ident, "r#"), value)
+	}
+	m.body.WriteString("            .finish()\n    }\n}\n")
+}
+
 // attrs are the serde attributes of a field of owner, "" when it needs none.
 func (m *module) attrs(owner *decl, f field) string {
 	var out []string
@@ -148,7 +183,11 @@ func (m *module) decl(d *decl) {
 	m.body.WriteByte('\n')
 	switch d.kind {
 	case declStruct:
-		m.body.WriteString("#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\n")
+		debug := "Debug, "
+		if holdsSecret(d) {
+			debug = ""
+		}
+		fmt.Fprintf(&m.body, "#[derive(Clone, %sDefault, PartialEq, Serialize, Deserialize)]\n", debug)
 		// serde cannot both flatten and refuse unknown fields.
 		if !slices.ContainsFunc(d.fields, func(f field) bool { return f.flatten }) {
 			m.body.WriteString("#[cfg_attr(feature = \"strict\", serde(deny_unknown_fields))]\n")
@@ -173,6 +212,9 @@ func (m *module) decl(d *decl) {
 			fmt.Fprintf(&m.body, "%s    pub %s: %s,\n", m.attrs(d, f), f.ident, t)
 		}
 		m.body.WriteString("}\n")
+		if holdsSecret(d) {
+			m.redactedDebug(d)
+		}
 	case declString:
 		m.std["std::borrow::Cow"] = true
 		m.body.WriteString("#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]\n#[serde(transparent)]\n")

@@ -248,13 +248,22 @@ pub struct SaveFileArgs {
     pub base_hash: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct SetSecretsArgs {
     pub id: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub values: BTreeMap<String, Option<String>>,
+}
+
+impl std::fmt::Debug for SetSecretsArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SetSecretsArgs")
+            .field("id", &self.id)
+            .field("values", &self.values.keys().collect::<Vec<_>>())
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
