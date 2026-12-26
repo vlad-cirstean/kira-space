@@ -286,6 +286,7 @@ the four parser modules or wazero; `scripts/verify-packaging.sh` on a macOS runn
 Review: the P971 delta first pass (`review-p971-wire.md`, `09858c8f91..4a5d98e4df`) counts as this phase's review. No
 separate P972 round runs. Its range holds step 0, the Go work of streams A to C and the MongoDB step. Its findings are fixed. The fix commits
 and `b08e216f5c` (GPUI held prompt) are after its tip, so it did not read them.
+P972's own review is `review-p972.md` (`4a5d98e4df..d5cc1d02d1`, covers those commits) together with that first pass.
 
 ## 7. Size
 
