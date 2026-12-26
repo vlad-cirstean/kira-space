@@ -1,0 +1,23 @@
+{
+  "webOnlyDropped": 2,
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "9900c7258236e1746f17582913d2c300d4b1115e",
+      "new": "362d8821b81e64958de505f2b0eca46a57c327e7",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
+      "new": "2e421aa2447672c7652d46b76e4be0e954b75a70",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/png.ts",
+      "old": null,
+      "new": "93df14df7501516e02369e43c5eceaea718b3b4c",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    }
+  ]
+}

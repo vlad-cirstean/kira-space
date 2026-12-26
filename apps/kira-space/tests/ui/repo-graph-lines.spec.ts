@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, part, screenshot, scroll, test, type UiPage, webEval } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
+import { decodePng } from './support/png';
+import { pixelRatio, tokenRgb } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 const REPO = {
@@ -124,15 +128,41 @@ async function laneLineCoverage(p: UiPage): Promise<number> {
   );
 }
 
-async function expectLines(p: UiPage, minWidth: number): Promise<void> {
-  await expect.poll(() => graphWidth(p)).toBeGreaterThanOrEqual(minWidth);
-  await expect.poll(() => laneLineCoverage(p)).toBeGreaterThanOrEqual(0.9);
+/** The share of the drawn rows of the first 200px whose pixel on lane 0 has its colour. */
+async function drawnLaneCoverage(p: UiPage): Promise<number> {
+  const node = await svgs(p).first().locator(part('graph-node')).boundingBox();
+  const viewport = await p
+    .locator(`[data-testid="commit-grid"] ${part('grid-viewport-top')}`)
+    .first()
+    .boundingBox();
+  if (!node || !viewport) throw new Error('no graph node drawn');
+  const path = test.info().outputPath('graph.png');
+  await otherDriver(p)?.screenshot(path);
+  const { data, width, channels } = decodePng(readFileSync(path));
+  const scale = await pixelRatio(p);
+  const lane = tokenRgb('--kira-lane-0').match(/\d+/g)!.map(Number);
+  const x = Math.round((node.x + node.width / 2) * scale);
+  const from = Math.round(viewport.y * scale);
+  const rows = 200 * scale;
+  let hits = 0;
+  for (let y = from; y < from + rows; y++) {
+    const at = (y * width + x) * channels;
+    const far = lane.reduce((sum, value, i) => sum + Math.abs((data[at + i] ?? 0) - value), 0);
+    if (far < 90) hits++;
+  }
+  return hits / rows;
 }
 
-test('first-ever mount: lane lines paint, and survive a row click and a scroll', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: win } = await relaunch({ control: CONTROL });
+async function expectLines(p: UiPage, minWidth: number): Promise<void> {
+  await expect.poll(() => graphWidth(p)).toBeGreaterThanOrEqual(minWidth);
+  const coverage = otherDriver(p) ? drawnLaneCoverage : laneLineCoverage;
+  await expect.poll(() => coverage(p)).toBeGreaterThanOrEqual(0.9);
+}
+
+test('first-ever mount: lane lines paint, and survive a row click and a scroll', async ({
+  relaunch,
+}) => {
+  const { window: win } = await relaunch({ control: CONTROL, pixels: true });
   await installGitStreamMock(win, REPO.repoId, MOCK_RESULTS, STREAM_CHUNKS);
   await win.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
   await expect(svgs(win).first()).toBeVisible();
@@ -152,9 +182,9 @@ test('first-ever mount: lane lines paint, and survive a row click and a scroll',
   await expectLines(win, TWO_LANE_WIDTH);
 });
 
-test('restored tab with a persisted graph width below the column minimum still paints lanes', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('restored tab with a persisted graph width below the column minimum still paints lanes', async ({
+  relaunch,
+}) => {
   const viewState = {
     version: 8,
     repoId: REPO.repoId,
@@ -174,6 +204,7 @@ test('restored tab with a persisted graph width below the column minimum still p
     collapseBranches: false,
   };
   const { window: win } = await relaunch({
+    pixels: true,
     control: [
       ...CONTROL,
       {
