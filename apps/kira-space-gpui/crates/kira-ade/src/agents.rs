@@ -8,7 +8,7 @@ use kira_ui::controls::{code_block, data_of, error_alert, subtle};
 use kira_ui::forms::section_heading;
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use std::future::Future;
 use std::rc::Rc;
 
@@ -31,14 +31,13 @@ use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::panel::{TabSpec, panel, tabs};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::{mark, text};
 use kira_wire::agentport::PortProvider;
 use kira_wire::{agentcfg, agentctx, bridge};
 
 use crate::draft_editor::{DraftEditor, DraftPage, DraftPane, form_scope};
-use crate::plan::shell::tab_button;
 use crate::port::{PortDialog, PortHost, PortKind};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -661,6 +660,7 @@ impl Render for FilePane {
             .overflow_y_scroll()
             .pad(Space::S5)
             .items_start()
+            .text_scale(TextSize::Sm)
             .child(left)
             .children(aside)
             .thumbs();
@@ -726,37 +726,28 @@ impl Render for AgentsPage {
                 Err(error) => kira_core::log::warn("ade", "agent file read", Some(&error)),
             }
         }
-        let tab = |id, label: String, to: Sub, cx: &mut Context<Self>| {
-            tab_button(id, label, sub == to, cx, move |this, window, cx| {
-                this.open(to, window, cx);
-            })
+        let specs = vec![
+            TabSpec::new("context", t(cx, space::ADE_CONTEXT_TAB_LABEL, &[]))
+                .testid("ade-agents-tab-context"),
+            TabSpec::new("settings", t(cx, common::MODULE_SETTINGS_LABEL, &[]))
+                .testid("ade-agents-tab-settings"),
+        ];
+        let selected = match sub {
+            Sub::Context => "context",
+            Sub::Settings => "settings",
         };
-        let header = div()
-            .flex()
-            .flex_none()
-            .gap_by(Space::S2)
-            .pad(Space::S2)
-            .child(tab(
-                "ade-agents-tab-context",
-                t(cx, space::ADE_CONTEXT_TAB_LABEL, &[]),
-                Sub::Context,
-                cx,
-            ))
-            .child(tab(
-                "ade-agents-tab-settings",
-                t(cx, common::MODULE_SETTINGS_LABEL, &[]),
-                Sub::Settings,
-                cx,
-            ));
+        let this = cx.entity().downgrade();
+        let header = tabs("ade-agents-tabs", specs, selected).on_select(move |id, window, cx| {
+            let to = if id == "context" {
+                Sub::Context
+            } else {
+                Sub::Settings
+            };
+            this.update(cx, |this, cx| this.open(to, window, cx)).ok();
+        });
         let pane = self.pane.as_ref().map(|(_, pane)| pane.clone());
-        mark(
-            "ade-agents",
-            kira_ui::column(Space::S0)
-                .size_full()
-                .min_w_0()
-                .min_h_0()
-                .child(header)
-                .children(pane),
-        )
+        panel("ade-agents", "")
+            .start(header)
+            .body(kira_ui::column(Space::S0).size_full().children(pane))
     }
 }
