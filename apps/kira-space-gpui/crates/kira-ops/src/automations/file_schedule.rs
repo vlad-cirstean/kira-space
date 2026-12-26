@@ -1,8 +1,9 @@
 //! The Schedule tab: when, where and how a run starts.
 
+use kira_core::view::choice::view_checkbox;
 use kira_ui::Fit;
 use kira_ui::controls::{CardVariant, card, hint, muted, picker_trigger};
-use kira_ui::forms::{InputSize, field, form_checkbox};
+use kira_ui::forms::{InputSize, field};
 use kira_ui::layout::{column, row};
 use kira_ui::scale::{Space, Width};
 use std::time::Duration;
@@ -333,20 +334,19 @@ impl FileDialog {
         } else {
             msg::SCHEDULE_QUIET_WHY_HINT
         };
-        let quiet = cx.weak_entity();
         fields = fields.child(
-            form_checkbox("schedule-quiet", t(cx, msg::SCHEDULE_QUIET_LABEL, &[]))
-                .field_label()
-                .checked(!confirm)
-                .disabled(locked)
-                .description("schedule-quiet-why", t(cx, why, &[]))
-                .on_change(move |on, _, cx| {
-                    quiet
-                        .update(cx, |this, cx| {
-                            this.set(&["schedule", "confirm"], Some(Json::Bool(!on)), cx);
-                        })
-                        .ok();
-                }),
+            view_checkbox(
+                "schedule-quiet",
+                t(cx, msg::SCHEDULE_QUIET_LABEL, &[]),
+                !confirm,
+                cx,
+                |this: &mut Self, on, _, cx| {
+                    this.set(&["schedule", "confirm"], Some(Json::Bool(!on)), cx);
+                },
+            )
+            .field_label()
+            .disabled(locked)
+            .description("schedule-quiet-why", t(cx, why, &[])),
         );
         if !is_smart(&self.form.model) {
             let timeout = self

@@ -9,7 +9,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_core::view::choice::choice;
+use kira_core::view::choice::{choice, view_checkbox};
 use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{
     DialogHost, DialogView, discard_and_close, framed, submit_footer_without_chip, submits,
@@ -20,7 +20,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::hint as hint_line;
-use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input};
+use kira_ui::forms::{ToggleItem, field, form_input, tags_input};
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::ExecTool;
@@ -305,43 +305,33 @@ impl RuleDialog {
         pick: &Pick,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let check = |testid: String, label: String, checked: bool, disabled: bool| {
-            form_checkbox(testid, label)
-                .checked(checked)
-                .disabled(disabled)
-        };
         let mut row = div().flex().flex_wrap().gap_by(Space::S4);
         for value in values {
-            let dialog = cx.weak_entity();
             let held = value.clone();
             let checked = pick.chosen.contains(value);
             let testid = format!("exec-rule-{kind}-{value}");
-            row = row.child(check(testid, value.clone(), checked, pick.any).on_change(
-                move |on, _, cx| {
-                    dialog
-                        .update(cx, |this, cx| {
-                            of(&mut this.draft).toggle(&held, on);
-                            cx.notify();
-                        })
-                        .ok();
+            let check = view_checkbox(
+                testid,
+                value.clone(),
+                checked,
+                cx,
+                move |this: &mut Self, on, _, cx| {
+                    of(&mut this.draft).toggle(&held, on);
+                    cx.notify();
                 },
-            ));
+            );
+            row = row.child(check.disabled(pick.any));
         }
-        let dialog = cx.weak_entity();
-        let any = check(
+        let any = view_checkbox(
             format!("exec-rule-any-{kind}"),
             t(cx, any_label, &[]),
             pick.any,
-            false,
-        )
-        .on_change(move |on, _, cx| {
-            dialog
-                .update(cx, |this, cx| {
-                    of(&mut this.draft).any = on;
-                    cx.notify();
-                })
-                .ok();
-        });
+            cx,
+            move |this: &mut Self, on, _, cx| {
+                of(&mut this.draft).any = on;
+                cx.notify();
+            },
+        );
         div()
             .flex()
             .flex_col()
