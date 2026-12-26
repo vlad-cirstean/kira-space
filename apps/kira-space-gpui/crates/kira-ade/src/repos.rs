@@ -2,6 +2,7 @@
 //! folders.
 
 use kira_core::folder::choose_folder;
+use kira_core::text::base_name;
 use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
@@ -760,7 +761,7 @@ impl ReposPage {
         };
         let tabs = files.iter().map(|f| {
             let (page, file) = (cx.weak_entity(), f.file.clone());
-            let name = f.file.rsplit('/').next().unwrap_or(&f.file);
+            let name = base_name(&f.file);
             let name = name.strip_suffix(".yaml").unwrap_or(name).to_owned();
             action_button(format!("ade-repos-file-{}", f.file))
                 .label(name)
