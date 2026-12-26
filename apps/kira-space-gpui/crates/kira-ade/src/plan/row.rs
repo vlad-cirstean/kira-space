@@ -760,12 +760,12 @@ fn landed_chips(row: &BranchLine) -> impl Iterator<Item = gpui::AnyElement> + '_
         .map(|c| chip_line("ade-branch-deployed", c));
     // A rule splits where the work merged from where it runs.
     let divider = (!row.merged.is_empty() && !row.deployed.is_empty()).then(|| {
-        div()
+        let rule = kira_ui::column(Space::S0)
+            .w(px(HAIRLINE))
+            .h(px(CHIP_RULE_H));
+        kira_ui::layout::backed(colours::BORDER, rule)
             .flex_none()
             .self_center()
-            .w(px(HAIRLINE))
-            .h(px(CHIP_RULE_H))
-            .bg(colours::BORDER.hsla())
     });
     merged
         .map(IntoElement::into_any_element)

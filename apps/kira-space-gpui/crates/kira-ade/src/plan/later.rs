@@ -270,12 +270,11 @@ impl PlanView {
             .when(!facts.is_empty(), |row| {
                 row.child(mark(
                     "ade-shelf-facts",
-                    div()
+                    kira_ui::column(Space::S0)
                         .flex_none()
                         .max_w(relative(SHELF_FACTS_SHARE))
                         .truncate()
-                        .text_scale(TextSize::Sm)
-                        .child(subtle(facts)),
+                        .child(subtle(facts).text_scale(TextSize::Sm)),
                 ))
             })
             .child(mark(
