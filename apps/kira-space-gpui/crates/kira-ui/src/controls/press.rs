@@ -132,6 +132,24 @@ impl RowMenu for Stateful<Div> {
     }
 }
 
+/// Words that open something outside the app, in the accent, with the link role.
+pub fn link_words(
+    testid: &'static str,
+    key: impl Into<SharedString>,
+    words: impl Into<SharedString>,
+    focus: &FocusHandle,
+    press: Press,
+) -> impl IntoElement {
+    let words = words.into();
+    let link = pressable(key.into(), focus, false, Some(press))
+        .min_w_0()
+        .truncate()
+        .cursor_pointer()
+        .text_color(colours::ACCENT.hsla())
+        .child(text(words.clone()));
+    mark(testid, link).role(Role::Link, words).focus(focus)
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
@@ -201,22 +219,4 @@ mod tests {
         cx.update(|_, cx| assert_eq!(input.read(cx).value().as_ref(), "a b"));
         assert_eq!(count.get(), 0);
     }
-}
-
-/// Words that open something outside the app, in the accent, with the link role.
-pub fn link_words(
-    testid: &'static str,
-    key: impl Into<SharedString>,
-    words: impl Into<SharedString>,
-    focus: &FocusHandle,
-    press: Press,
-) -> impl IntoElement {
-    let words = words.into();
-    let link = pressable(key.into(), focus, false, Some(press))
-        .min_w_0()
-        .truncate()
-        .cursor_pointer()
-        .text_color(colours::ACCENT.hsla())
-        .child(text(words.clone()));
-    mark(testid, link).role(Role::Link, words).focus(focus)
 }
