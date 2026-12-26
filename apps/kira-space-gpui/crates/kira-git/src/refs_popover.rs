@@ -1122,7 +1122,15 @@ impl Render for RefsPopover {
         sync_placeholder(&self.filter, filter_label.clone().into(), window, cx);
         self.order.clear();
         let tabs = self.tab_bar(&lists, cx);
-        let body = self.body(&lists, cx);
+        let mut body = self.body(&lists, cx);
+        // A remembered row that is gone would leave no row as the tab stop. A row under rename is
+        // only replaced by its field.
+        let gone = |focused: &String| !self.order.contains(focused);
+        if self.renaming.is_none() && self.focused.as_ref().is_some_and(gone) {
+            self.focused = None;
+            self.order.clear();
+            body = self.body(&lists, cx);
+        }
         let keys = self.keys(cx);
         let params = [("tab", Arg::from(title.as_str()))];
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
