@@ -588,7 +588,7 @@ Low (all Open):
 - "Read masked data" label sits about 3 low.
 - Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high.
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
-  indented.
+  indented. Fixed.
 
 No difference found: new connection dialog, privacy tab and review, approvals dialogs, exec review,
 operations list and detail, Advanced settings. Start view centring is the recorded `workbench-shell`
