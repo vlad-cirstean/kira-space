@@ -6,15 +6,15 @@ use gpui::{
     ParentElement as _, RenderOnce, ScrollHandle, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use kira_ui::controls::skeleton;
+use kira_ui::controls::{medium_of, muted_of, muted_sm, skeleton};
 use kira_ui::icon::icon;
+use kira_ui::layout::{backed, window_band};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::TITLE_SHARE;
 use kira_ui::scale::TITLE_SKELETON_H;
 use kira_ui::scale::TITLE_SKELETON_W;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 
 use super::hue::band;
 use super::window_drag::window_drag;
@@ -90,29 +90,16 @@ impl RenderOnce for TaskBar {
             .min_w_0()
             .items_center()
             .gap(px(lengths::S_3))
+            .child(muted_of(icon(self.glyph).sized(IconSize::Md)).flex_none())
             .child(
-                div()
-                    .flex_none()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(icon(self.glyph).sized(IconSize::Md)),
-            )
-            .child(
-                mark(
-                    "window-kind",
-                    div()
-                        .flex_none()
-                        .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(self.kind)),
-                )
-                .data("slot", "window-kind"),
+                mark("window-kind", muted_sm(self.kind).flex_none()).data("slot", "window-kind"),
             );
         if self.loading {
             identity = identity.child(skeleton(px(TITLE_SKELETON_W), px(TITLE_SKELETON_H)));
         } else if !self.title.is_empty() {
             let title = mark(self.title_testid, div().min_w_0().child(text(self.title)));
-            let weighted = div().min_w_0().truncate().medium();
-            identity = identity.child(mark("window-title", weighted.child(title)));
+            let weighted = medium_of(title).min_w_0().truncate();
+            identity = identity.child(mark("window-title", weighted));
         }
         let identity = if has_meta {
             identity.max_w(gpui::relative(TITLE_SHARE))
@@ -156,19 +143,12 @@ impl RenderOnce for TaskBar {
             })
             .read(cx)
             .clone();
-        let mut bar: Stateful<gpui::Div> = div()
+        let bar: Stateful<gpui::Div> = window_band(self.hue.is_none())
             .id("task-bar")
-            .flex()
-            .items_center()
-            .h(px(lengths::TITLEBAR_H))
             .w_full()
-            .pl(px(lengths::TITLEBAR_INSET_LEFT))
             .pr(px(lengths::S_3))
             .overflow_x_hidden()
             .track_scroll(&scroll);
-        if self.hue.is_none() {
-            bar = bar.bg(colours::BG_CHROME.hsla());
-        }
         let bar = window_drag(bar, self.testid, window, cx)
             .child(mark(self.testid, row).data("slot", "task-window-title-bar"));
         let mut bar = mark("title-drag", bar).padded().scroll(&scroll);
@@ -177,11 +157,9 @@ impl RenderOnce for TaskBar {
             bar = bar.data("ground", "parent");
         }
         match self.hue.and_then(band) {
-            Some((rest, _)) => mark(
-                "ade-task-band",
-                div().flex_none().bg(rest.hsla()).child(bar),
-            )
-            .into_any_element(),
+            Some((rest, _)) => {
+                mark("ade-task-band", backed(rest, bar).flex_none()).into_any_element()
+            }
             None => div().flex_none().child(bar).into_any_element(),
         }
     }

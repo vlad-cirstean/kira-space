@@ -18,14 +18,15 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, muted, toned,
+};
 use kira_ui::overlay::DialogSize;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
 use kira_wire::bridge;
 
-use super::dialog_host::framed;
+use super::dialog_host::{framed, submits};
 use super::layers::{HostLayers, LayerSlot};
 use crate::actions::{Actions, RunAutomation};
 use crate::text::t;
@@ -244,12 +245,7 @@ fn service_row<N: ServiceNames>(
                 .truncate()
                 .child(text(service.script.clone())),
         )
-        .children(branch.map(|name| {
-            div()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(name))
-        }))
+        .children(branch.map(|name| muted(name).truncate()))
         .child(
             badge("ade-services-gate-state")
                 .variant(tone)
@@ -273,7 +269,7 @@ fn service_row<N: ServiceNames>(
             ("reason", Arg::Text(service.problem.clone())),
         ];
         let line = t(cx, space::ADE_SERVICES_GATE_STATE_INVALID_ERROR, &params);
-        row = row.child(div().text_color(colours::ERROR.hsla()).child(text(line)));
+        row = row.child(toned(Tone::Error, line));
     }
     mark("ade-services-gate-row", row)
         .data("run-state", service.state.clone())
@@ -310,19 +306,14 @@ pub fn services_dialog<N: ServiceNames>(
                 .enumerate()
                 .map(|(ix, service)| service_row(ix, service, gate, names, cx)),
         )
-        .child(mark(
-            "ade-services-gate-hint",
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(t(cx, hint, &[]))),
-        ));
+        .child(mark("ade-services-gate-hint", muted(t(cx, hint, &[]))));
     let (close, pass) = (gate.clone(), gate.clone());
     let button = action_button("ade-services-gate-continue")
         .variant(ButtonVariant::DialogPrimary)
         .size(ButtonSize::KiraLg)
         .label(t(cx, common::CONTINUE_LABEL, &[]))
         .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
-    let shell = framed(
+    let surface = framed(
         "ade-services-gate",
         t(cx, common::REQUIRED_SERVICES_TITLE, &[]),
         cx,
@@ -332,5 +323,11 @@ pub fn services_dialog<N: ServiceNames>(
     .on_close(move |_, cx| close.update(cx, |this, cx| this.close(cx)))
     .body(body)
     .footer(div().flex().w_full().justify_end().child(button));
+    let pass = gate.clone();
+    let shell = submits(
+        surface,
+        move |_: &mut N, _, cx| pass.update(cx, |this, cx| this.pass(cx)),
+        cx,
+    );
     Some(shell.into_any_element())
 }

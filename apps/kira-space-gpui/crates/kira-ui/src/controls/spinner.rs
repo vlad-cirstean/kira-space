@@ -2,11 +2,18 @@
 
 use std::time::Duration;
 
-use gpui::{App, Context, ElementId, IntoElement, Role, SharedString, Window};
+use gpui::{
+    App, Context, Div, ElementId, IntoElement, ParentElement as _, Role, SharedString, Styled as _,
+    Window,
+};
 
 use crate::icon::icon;
-use crate::mark::{Widget, mark};
+use crate::layout::row;
+use crate::mark::{Widget, mark, text};
+use crate::scale::{SPINNER, Space};
+use crate::style::KiraStyle as _;
 use crate::timer::Debounce;
+use crate::tokens::colours;
 
 /// How long a loading placeholder waits before it shows (`SPINNER_DELAY` of the web theme).
 pub const SPINNER_DELAY: Duration = Duration::from_millis(300);
@@ -43,6 +50,15 @@ pub fn spinner(size: f32, glyph: SpinnerIcon, label: Option<SharedString>) -> im
 /// A turning icon no spec addresses: a placeholder's own spinner carries no test id.
 pub(crate) fn spinner_unmarked(size: f32, glyph: SpinnerIcon) -> impl IntoElement {
     icon(glyph.name()).size(size).spinning(true)
+}
+
+/// A muted line of something still starting: a spinner and its name.
+pub fn spinner_line(words: impl Into<SharedString>) -> Div {
+    row(Space::S4)
+        .medium()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(spinner(SPINNER, SpinnerIcon::Loading, None))
+        .child(text(words.into()))
 }
 
 /// Whether a placeholder is due: true once `active` held for `SPINNER_DELAY`.

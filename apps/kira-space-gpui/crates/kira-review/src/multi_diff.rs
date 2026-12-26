@@ -4,6 +4,7 @@ use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{Tone, toned};
 use kira_ui::panel::toolbar;
+use kira_ui::scale::DIFF_EDITOR_SHARE;
 use std::rc::Rc;
 
 use gpui::{
@@ -123,7 +124,7 @@ impl MultiDiff {
 impl Render for MultiDiff {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Each open editor takes the web's share of the window, whatever the list scrolls.
-        let editor = window.viewport_size().height * 0.6;
+        let editor = window.viewport_size().height * DIFF_EDITOR_SHARE;
         let mut body = v_flex()
             .id("repo-multi-diff")
             .size_full()
