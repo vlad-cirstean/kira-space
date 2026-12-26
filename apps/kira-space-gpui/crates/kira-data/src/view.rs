@@ -2,10 +2,11 @@
 
 use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, row};
+use std::future::Future;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, EntityId, HighlightStyle,
     InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
     Window, div, px,
 };
@@ -49,12 +50,31 @@ pub(crate) fn connected(connection_id: &str, cx: &mut App) -> bool {
     Connections::shared(cx).read(cx).status(connection_id) == "connected"
 }
 
-/// Sends a mutation under `action`, refused while one is out. The write runs to its end whoever
-/// waits, and `done` gets the engine's answer.
+/// A mutation that runs to its end whoever waits. `gone` runs for one that landed after its view
+/// closed, so what other views hold still hears of it.
+pub(crate) fn outliving<V: 'static, G: FnOnce(EntityId, &mut App) + 'static>(
+    reply: Task<Result<i64, EngineError>>,
+    cx: &mut Context<V>,
+    gone: G,
+) -> impl Future<Output = Result<Result<i64, EngineError>, CallError>> + use<V, G> {
+    let view = cx.weak_entity();
+    held(
+        cx,
+        async move { Ok(reply.await) },
+        move |landed: &Result<Result<i64, EngineError>, CallError>, cx| {
+            if matches!(landed, Ok(Ok(_))) && view.upgrade().is_none() {
+                gone(view.entity_id(), cx);
+            }
+        },
+    )
+}
+
+/// Sends a mutation under `action`, refused while one is out; `done` gets the engine's answer.
 pub(crate) fn write_in<V: 'static>(
     action: &mut AsyncAction,
     select: fn(&mut V) -> &mut AsyncAction,
     reply: Task<Result<i64, EngineError>>,
+    gone: impl FnOnce(EntityId, &mut App) + 'static,
     window: &mut Window,
     cx: &mut Context<V>,
     done: impl FnOnce(&mut V, Result<i64, EngineError>, &mut Window, &mut Context<V>) + 'static,
@@ -63,7 +83,7 @@ pub(crate) fn write_in<V: 'static>(
         window,
         cx,
         select,
-        |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
+        |cx| outliving(reply, cx, gone),
         move |reply, view, window, cx| done(view, reply, window, cx),
     );
 }

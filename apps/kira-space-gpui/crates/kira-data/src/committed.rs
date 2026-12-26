@@ -1,6 +1,7 @@
 //! The last committed object: the other tabs on it read their rows again.
 
-use gpui::{Context, EntityId, Global, Subscription};
+use gpui::{App, Context, EntityId, Global, Subscription};
+use kira_studio::data::{self, Scope};
 
 struct Committed {
     connection_id: String,
@@ -29,10 +30,32 @@ pub(crate) fn observe<V: 'static>(
 }
 
 pub(crate) fn announce<V: 'static>(connection_id: &str, path: &str, cx: &mut Context<V>) {
-    let committed = Committed {
+    announce_by(cx.entity_id(), connection_id, path, cx);
+}
+
+/// [`announce`] from outside the view `by`.
+pub(crate) fn announce_by(by: EntityId, connection_id: &str, path: &str, cx: &mut App) {
+    cx.set_global(Committed {
         connection_id: connection_id.to_owned(),
         path: path.to_owned(),
-        by: cx.entity_id(),
-    };
-    cx.set_global(committed);
+        by,
+    });
+}
+
+/// For a write whose view closed before it landed: drops `path`'s cache, then announces `target`.
+pub(crate) fn announce_dropped(
+    by: EntityId,
+    connection_id: String,
+    path: &str,
+    scope: Option<Scope>,
+    target: String,
+    cx: &mut App,
+) {
+    let dropped = data::invalidate(&connection_id, path, scope, cx);
+    cx.spawn(async move |cx| {
+        // A failure leaves a cached page; the readers still have to read again.
+        dropped.await.ok();
+        cx.update(|cx| announce_by(by, &connection_id, &target, cx));
+    })
+    .detach();
 }
