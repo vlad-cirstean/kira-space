@@ -48,6 +48,16 @@ func typeClassFor(declaredType string) page.TypeClass {
 	}
 }
 
+// markNested adds declared types naming JSON, which affinity rules class as numbers ("JSONB").
+func markNested(columns []model.ColumnMeta) {
+	adapters.MarkNested(columns, typeClassFor)
+	for i := range columns {
+		if strings.Contains(strings.ToUpper(columns[i].DataType), "JSON") {
+			columns[i].Nested = true
+		}
+	}
+}
+
 // resolveKeysetColumnMeta makes a synthetic ColumnMeta for a rowid tiebreaker: fetched, never
 // shown.
 func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, error) {
@@ -84,7 +94,7 @@ func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Re
 		Columns: target.Columns, Projection: req.Projection,
 		PrimaryKey: target.KeysetPrimaryKey, UniqueKeys: target.UniqueKeys,
 		ExtraTiebreaker: extraTiebreaker,
-		Sort:            req.Sort, CursorMode: req.Cursor.Mode,
+		Sort:            req.Sort, CursorMode: req.Cursor.Mode, NoImplicitOrder: req.NoImplicitOrder,
 		ResolveHidden: func(name string) (model.ColumnMeta, error) {
 			return resolveKeysetColumnMeta(target, name)
 		},
