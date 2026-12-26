@@ -96,6 +96,9 @@ type fakeColumnReviewNone struct{}
 func (fakeColumnReviewNone) For(context.Context, model.ConnectionSummary) maskreview.Withheld {
 	return maskreview.Withheld{}
 }
+func (fakeColumnReviewNone) Recheck(context.Context, model.ConnectionSummary) maskreview.Withheld {
+	return maskreview.Withheld{}
+}
 func (fakeColumnReviewNone) Cached(string) (maskreview.Withheld, bool) {
 	return maskreview.Withheld{}, false
 }
