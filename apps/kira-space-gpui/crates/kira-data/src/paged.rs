@@ -23,7 +23,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
-use kira_studio::page::Page;
+use kira_studio::page::{Page, PagePosition};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
@@ -48,8 +48,10 @@ pub(crate) struct Chrome {
     pub find_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     pub loading: Option<Task<()>>,
-    counting: Option<Task<()>>,
+    pub counting: Option<Task<()>>,
     pub reconnecting: bool,
+    /// The session the shown page was read under.
+    pub read_in: Option<i64>,
     pub tr: Translator,
     pub tick: Option<Interval>,
     /// Takes the focus of a click on nothing focusable, so a filter box blurs.
@@ -64,6 +66,7 @@ impl Chrome {
             loading: None,
             counting: None,
             reconnecting: false,
+            read_in: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
             root_focus: cx.focus_handle(),
@@ -75,12 +78,18 @@ impl Chrome {
 pub(crate) fn keys<H: FindHost + PageHost>(
     view: &mut H,
     tab: bool,
-    refresh: fn(&mut H, &mut Window, &mut Context<H>),
     window: &mut Window,
     cx: &mut Context<H>,
 ) {
     let find = tab.then(|| view::command(ShortcutId::ViewFind, toggle_find, window, cx));
-    let refresh = tab.then(|| view::command(ShortcutId::ViewRefresh, refresh, window, cx));
+    let refresh = tab.then(|| {
+        view::command(
+            ShortcutId::ViewRefresh,
+            |view: &mut H, _, cx| view.refresh(cx),
+            window,
+            cx,
+        )
+    });
     let chrome = view.chrome();
     chrome.find_key = find;
     chrome.refresh_key = refresh;
@@ -118,15 +127,24 @@ macro_rules! page_fields {
         fn chrome(&mut self) -> &mut crate::paged::Chrome {
             &mut self.chrome
         }
+
+        fn read_in(&self) -> Option<i64> {
+            self.chrome.read_in
+        }
     };
 }
 pub(crate) use page_fields;
 
-/// [`PageHost`] over a view that steps from page to page.
+/// [`PageHost`] over a view that steps from page to page and keeps the shown one in `$page`.
 macro_rules! turned_host {
-    () => {
+    ($page:ident, $($path:ident).+) => {
+        fn reload(&mut self, cx: &mut Context<Self>) {
+            let path = self.$($path).+.clone();
+            self.invalidated(&path, cx, |view, cx| view.load_here(cx));
+        }
+
         fn has_page(&self) -> bool {
-            self.shown.is_some()
+            self.$page.is_some()
         }
 
         fn load_if_due(&mut self, cx: &mut Context<Self>) {
@@ -162,14 +180,37 @@ pub(crate) trait PageHost: Sized + 'static {
     fn connection(&self) -> &str;
     fn paged_state(&mut self) -> &mut PagedState;
     fn chrome(&mut self) -> &mut Chrome;
-    /// Lets go of the page shown, so a new session reads again.
-    fn forget_page(&mut self);
+    fn read_in(&self) -> Option<i64>;
+    /// Reads the shown position again.
+    fn load_here(&mut self, cx: &mut Context<Self>);
+    /// Drops the cached results of the view's object, then reads it again.
+    fn reload(&mut self, cx: &mut Context<Self>);
     fn has_page(&self) -> bool;
     fn load_if_due(&mut self, cx: &mut Context<Self>);
 
     /// The shown page no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        self.has_page() && !view::connected(self.connection(), cx)
+        self.has_page() && view::outdated(self.connection(), self.read_in(), cx)
+    }
+
+    /// Applies the position of a page that landed and stamps its session. `false`: a newer read
+    /// superseded it.
+    fn accept(&mut self, op_id: &str, position: &PagePosition, cx: &mut App) -> bool {
+        if !self.paged_state().apply(op_id, position) {
+            return false;
+        }
+        let session = view::session(self.connection(), cx);
+        self.chrome().read_in = session;
+        true
+    }
+
+    /// Refresh: reloads over a live connection, else connects again.
+    fn refresh(&mut self, cx: &mut Context<Self>) {
+        if view::connected(self.connection(), cx) {
+            self.reload(cx);
+        } else {
+            self.reconnect(cx);
+        }
     }
 
     /// A live connection and no page yet, read or being read.
@@ -191,8 +232,9 @@ pub(crate) trait PageHost: Sized + 'static {
         self.chrome().loading = Some(cx.spawn(async move |this, cx| {
             let reply = reply.await;
             this.update(cx, |view, cx| {
-                landed(view, reply, cx);
+                // Cleared first: `landed` may start the next read.
                 view.chrome().loading = None;
+                landed(view, reply, cx);
             })
             .ok();
         }));
@@ -256,8 +298,18 @@ pub(crate) trait PageHost: Sized + 'static {
     fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
         match result {
             Ok(()) => {
-                self.paged_state().status = Status::Idle;
-                self.forget_page();
+                // A connect can answer without a connection: the page and its strip stay.
+                if !view::connected(self.connection(), cx) {
+                    return;
+                }
+                if self.has_page() {
+                    self.load_here(cx);
+                    return;
+                }
+                // The connections observer may have started the read already.
+                if self.chrome().loading.is_none() {
+                    self.paged_state().status = Status::Idle;
+                }
                 self.load_if_due(cx);
             }
             Err(error) => {
@@ -284,6 +336,8 @@ pub(crate) trait TurnedPages: PageHost {
         cx: &mut Context<Self>,
     ) -> Result<(), Box<Page>>;
     fn save_view(&mut self, cx: &mut Context<Self>);
+    /// Runs last, with whether the page arrived. A read may start here.
+    fn turned(&mut self, _landed: bool, _cx: &mut Context<Self>) {}
 
     /// Sends `read`; `before` is the page index it leaves.
     fn turn_page(&mut self, read: &Read, before: i64, cx: &mut Context<Self>) {
@@ -294,11 +348,13 @@ pub(crate) trait TurnedPages: PageHost {
                 Ok(Err(other)) => Some(unexpected(&other)),
                 Err(error) => Some(error),
             };
+            let landed = error.is_none();
             if view.settle(&op_id, error) {
                 *view.page_index() = before;
             }
             view.save_view(cx);
             cx.notify();
+            view.turned(landed, cx);
         });
     }
 }

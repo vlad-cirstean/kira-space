@@ -9,9 +9,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    AnyElement, App, Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div,
 };
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::view::dialog_host::{
     DialogHost, DialogView, discard_and_close, framed, primary_button,
@@ -20,8 +21,7 @@ use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
-use kira_query::client;
-use kira_query::error::error_text;
+use kira_query::client::{self, CallError};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::connections::Connections;
@@ -71,8 +71,7 @@ pub(crate) struct SchemaDialog {
     stored: Held<ConnectionDdl>,
     summary: Option<SharedString>,
     parse: Debounce<Self>,
-    saving: bool,
-    save_error: Option<String>,
+    saving: AsyncAction,
     top: bool,
     host: WeakEntity<SchemaHost>,
     _subscriptions: [Subscription; 2],
@@ -128,8 +127,7 @@ impl SchemaDialog {
             stored: hold(Key::new(SCHEMA_SERVICE_GET, &(args,)), cx),
             summary: None,
             parse: Debounce::new(SUMMARY_DELAY),
-            saving: false,
-            save_error: None,
+            saving: AsyncAction::default(),
             top: true,
             host,
             _subscriptions: subscriptions,
@@ -173,46 +171,34 @@ impl SchemaDialog {
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.saving {
-            return;
-        }
-        self.saving = true;
-        self.save_error = None;
         let args = SchemaSetArgs {
             connection_id: self.connection_id.clone(),
             ddl: self.editor.read(cx).text(cx).to_string(),
         };
+        let connection_id = self.connection_id.clone();
         let call = client::call(SCHEMA_SERVICE_SET, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let reply = call.wait().await;
-            this.update_in(cx, |view, window, cx| {
-                view.saving = false;
-                match reply {
-                    Ok(saved) => {
-                        // The answer is the new document: every reader takes it at once.
-                        let args = SchemaGetArgs {
-                            connection_id: view.connection_id.clone(),
-                        };
-                        if let Ok(key) = Key::new(SCHEMA_SERVICE_GET, &(args,)) {
-                            client::set(&key, saved, cx);
-                        }
-                        view.close(window, cx);
-                    }
-                    Err(error) => view.save_error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        // The answer is the new document: every reader takes it at once.
+        let landed = move |saved: &Result<kira_wire::model::ConnectionDdl, CallError>,
+                           cx: &mut App| {
+            let args = SchemaGetArgs { connection_id };
+            if let (Ok(saved), Ok(key)) = (saved, Key::new(SCHEMA_SERVICE_GET, &(args,))) {
+                client::set(&key, saved.clone(), cx);
+            }
+        };
+        self.saving.run_in(
+            window,
+            cx,
+            |view: &mut Self| &mut view.saving,
+            |cx| held(cx, call.wait(), landed),
+            |_, view, window, cx| view.close(window, cx),
+        );
     }
 
     fn footer(&self, cx: &mut Context<Self>) -> [AnyElement; 1] {
-        let note = match &self.save_error {
+        let note = match self.saving.error() {
             Some(error) => mark(
                 "schema-save-error",
-                div().child(text(SharedString::from(error.clone()))),
+                div().child(text(SharedString::from(error.to_owned()))),
             )
             .into_any_element(),
             None => {
@@ -230,7 +216,7 @@ impl SchemaDialog {
             say(common::ACTION_SAVE_LABEL, cx),
             Tone::Primary,
         )
-        .disabled(self.saving)
+        .disabled(self.saving.pending())
         .on_press(move |window, cx| {
             view.update(cx, |view, cx| view.save(window, cx)).ok();
         });

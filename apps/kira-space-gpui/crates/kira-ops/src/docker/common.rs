@@ -427,14 +427,16 @@ pub(super) fn measured_section(
         ));
     } else {
         out = out.child(
-            row(Space::S3).child(muted_sm(section.not_measured)).child(
-                action_button(format!("{id}-measure"))
-                    .icon("dashboard")
-                    .label(t(cx, docker::MEASURE_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .tooltip(tooltip_card(tooltip_text))
-                    .on_press(move |window, cx| measure(window, cx)),
-            ),
+            row(Space::S5)
+                .child(inline_state(InlineKind::Empty).child(text(section.not_measured)))
+                .child(
+                    action_button(format!("{id}-measure"))
+                        .icon("dashboard")
+                        .label(t(cx, docker::MEASURE_LABEL, &[]))
+                        .variant(ButtonVariant::Toolbar)
+                        .tooltip(tooltip_card(tooltip_text))
+                        .on_press(move |window, cx| measure(window, cx)),
+                ),
         );
     }
     let card = titled(section.title, Some(actions.into_any_element()), out);

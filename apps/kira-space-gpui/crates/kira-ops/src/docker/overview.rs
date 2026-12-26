@@ -10,13 +10,12 @@ use kira_ui::controls::flush_detail_section;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{cut, muted_of, muted_sm_of};
 use kira_ui::forms::section_heading;
-use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::layout::{grow, row};
+use kira_ui::panel::detail_header;
 use kira_ui::scale::CONTAINER_ROW_H;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
@@ -50,7 +49,7 @@ use kira_ui::controls::{
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate, hover_actions};
+use kira_ui::style::{KiraStyle as _, Truncate, hover_actions};
 use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
@@ -158,22 +157,20 @@ impl OverviewView {
             .variant(ButtonVariant::Toolbar)
             .pending(self.store.read(cx).refreshing(cx))
             .on_press(|_, cx| Docker::reread(cx));
-        layout::row(Space::S3)
-            .flex_none()
-            .flex_wrap()
-            .pad(Space::S4)
-            .child(sized(TextSize::Lg, t(cx, docker::ENGINE_TITLE_TITLE, &[])))
-            .child(spacer())
-            .child(
-                badge("docker-engine-version")
-                    .variant(BadgeVariant::Info)
-                    .label(engine.version.clone()),
-            )
-            .child(endpoint_chip(&self.store, cx))
-            .child(start)
-            .child(stop)
-            .child(refresh)
-            .into_any_element()
+        detail_header(
+            "docker-detail-header",
+            t(cx, docker::ENGINE_TITLE_TITLE, &[]),
+        )
+        .meta(
+            badge("docker-engine-version")
+                .variant(BadgeVariant::Info)
+                .label(engine.version.clone()),
+        )
+        .meta(endpoint_chip(&self.store, cx))
+        .action(start)
+        .action(stop)
+        .action(refresh)
+        .into_any_element()
     }
 
     fn cards(&self, engine: &EngineInfo, cx: &mut Context<Self>) -> AnyElement {
@@ -324,7 +321,7 @@ impl OverviewView {
         // A grid cell stretches its card to the row's height.
         let holder = |card: AnyElement| grow().min_w(px(SECTION_MIN_W)).grid().child(card);
         let cell = |title: String, body: AnyElement| holder(section(title, body));
-        row(Space::S4)
+        row(Space::S5)
             .items_stretch()
             .flex_wrap()
             .child(cell(
@@ -633,10 +630,10 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
         ],
     )
     .rows(lines);
-    let mut out = column(Space::S1).child(categories);
+    let mut out = column(Space::S4).child(categories);
     let volumes = volume_sizes(usage);
     if !volumes.shown.is_empty() {
-        out = out.child(section_heading(t(
+        let mut by_size = v_flex().child(section_heading(t(
             cx,
             docker::DISK_VOLUMES_BY_SIZE_LABEL,
             &[],
@@ -650,7 +647,8 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                         .child(text(volume.name.clone())),
                 )
                 .child(data_text(disk_size_text(volume.size)));
-            out = out.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
+            by_size =
+                by_size.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
         }
         if volumes.more > 0 {
             let more = t(
@@ -658,8 +656,9 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
                 docker::DISK_MORE_LABEL,
                 &[("count", volumes.more.into())],
             );
-            out = out.child(mark("docker-disk-more", muted_sm(more)));
+            by_size = by_size.child(mark("docker-disk-more", muted_sm(more)));
         }
+        out = out.child(by_size);
     }
     out.into_any_element()
 }
@@ -708,7 +707,7 @@ impl Render for OverviewView {
         let cards = self.cards(&engine, cx);
         let disk = self.disk(window, cx);
         let containers = self.containers(cx);
-        let body = column(Space::S4)
+        let body = column(Space::S5)
             .child(cards)
             .child(disk)
             .child(flush_detail_section(

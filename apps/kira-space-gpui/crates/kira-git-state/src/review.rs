@@ -59,8 +59,6 @@ pub struct Review {
     expansions: HashMap<String, Entity<Detail>>,
     /// The base override of the last comparison asked for.
     asked_base: Option<String>,
-    /// Moves with every new target or base.
-    generation: u64,
     /// A newer resolution replaces the shown one without asking.
     auto_apply: bool,
     resolving: Option<Task<()>>,
@@ -89,7 +87,6 @@ impl Review {
             expanded: HashSet::new(),
             expansions: HashMap::new(),
             asked_base: None,
-            generation: 0,
             auto_apply,
             resolving: None,
             reading: None,
@@ -165,7 +162,6 @@ impl Review {
         pane: Pane,
         cx: &mut Context<Self>,
     ) {
-        self.generation += 1;
         self.drop_range();
         self.repo_id = Some(repo_id);
         self.branch = Some(branch);
@@ -176,7 +172,6 @@ impl Review {
     }
 
     pub fn clear_target(&mut self, cx: &mut Context<Self>) {
-        self.generation += 1;
         self.drop_range();
         self.branch = None;
         self.base = None;
@@ -190,7 +185,6 @@ impl Review {
         if self.repo_id.is_none() || self.branch.is_none() {
             return;
         }
-        self.generation += 1;
         self.drop_range();
         self.pane = Pane::Commits;
         self.resolve(Some(base), cx);
@@ -232,7 +226,6 @@ impl Review {
 
     /// Compares again, keeping the base the user picked.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        self.generation += 1;
         self.drop_range();
         self.resolve(self.asked_base.clone(), cx);
     }
@@ -399,7 +392,6 @@ impl Review {
         if matches!(self.phase, Phase::Idle | Phase::Resolving) || self.resolution.is_none() {
             return;
         }
-        let generation = self.generation;
         let Some(call) = self.resolve_call(self.base.clone(), cx) else {
             return;
         };
@@ -409,8 +401,7 @@ impl Review {
                 let Ok(fresh) = fresh else {
                     return;
                 };
-                let moved = this.generation == generation
-                    && this.resolution.as_ref().is_some_and(|r| differs(r, &fresh));
+                let moved = this.resolution.as_ref().is_some_and(|r| differs(r, &fresh));
                 if !moved {
                     return;
                 }

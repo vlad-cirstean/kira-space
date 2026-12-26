@@ -6,12 +6,13 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, WindowId};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::log::fire;
 use kira_core::mode::ModeStore;
 use kira_core::per_window::PerWindow;
 use kira_core::persisted::Persisted;
 use kira_core::view::toasts::toast_error;
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, CallError, Keep};
 use kira_query::error::{error_text, is_retryable};
 use kira_query::hub;
 use kira_query::key::{Key, Prefix};
@@ -202,7 +203,7 @@ pub(super) struct Docker {
     /// The lists still hold the previous engine's answers.
     switched: bool,
     /// A Retry is waiting for its answer.
-    pub(super) retrying: bool,
+    pub(super) retrying: AsyncAction,
     /// Counts the links that change the section, so the panel drops its search.
     pub(super) jumps: u64,
     stats_delay: Debounce<Self>,
@@ -284,7 +285,7 @@ impl Docker {
             subscribed: Vec::new(),
             resubscribe: false,
             switched: false,
-            retrying: false,
+            retrying: AsyncAction::default(),
             jumps: 0,
             stats_delay: Debounce::new(STATS_DELAY),
             sizes: HashMap::new(),
@@ -673,9 +674,13 @@ impl Docker {
             (StatusArgs { refresh: true },),
             cx,
         );
-        self.retrying = true;
-        cx.notify();
-        Self::take_status(call, false, None, cx);
+        let landed = Self::take_status(false, None);
+        self.retrying.run(
+            cx,
+            |this: &mut Self| &mut this.retrying,
+            |cx| held(cx, call.wait(), landed),
+            |_, _, _| {},
+        );
     }
 
     pub(super) fn use_context(&mut self, name: String, window: WindowId, cx: &mut Context<Self>) {
@@ -685,42 +690,36 @@ impl Docker {
             cx,
         );
         self.resubscribe = true;
-        Self::take_status(call, true, Some(window), cx);
-    }
-
-    /// Caches the status `call` answers with; re-reads the rest when asked, or when it failed.
-    /// A failure is said in `failed`'s window, when given one.
-    fn take_status(
-        call: client::Call<Status>,
-        reread: bool,
-        failed: Option<WindowId>,
-        cx: &mut Context<Self>,
-    ) {
-        cx.spawn(async move |this, cx| {
+        let landed = Self::take_status(true, Some(window));
+        cx.spawn(async move |_, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.retrying = false;
-                cx.notify();
-            })
-            .ok();
-            cx.update(|cx| {
-                if let (Some(window), Err(error)) = (failed, &result) {
-                    toast_error(window, error_text(error), cx);
-                }
-                let key = Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),));
-                let taken = match (result, key) {
-                    (Ok(status), Ok(key)) => {
-                        client::set(&key, status, cx);
-                        true
-                    }
-                    _ => false,
-                };
-                if reread || !taken {
-                    Self::reread(cx);
-                }
-            });
+            cx.update(|cx| landed(&result, cx));
         })
         .detach();
+    }
+
+    /// Caches the status a call answered with; re-reads the rest when asked, or when it failed.
+    /// A failure is said in `failed`'s window, when given one.
+    fn take_status(
+        reread: bool,
+        failed: Option<WindowId>,
+    ) -> impl FnOnce(&Result<Status, CallError>, &mut App) {
+        move |result, cx| {
+            if let (Some(window), Err(error)) = (failed, result) {
+                toast_error(window, error_text(error), cx);
+            }
+            let key = Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),));
+            let taken = match (result, key) {
+                (Ok(status), Ok(key)) => {
+                    client::set(&key, status.clone(), cx);
+                    true
+                }
+                _ => false,
+            };
+            if reread || !taken {
+                Self::reread(cx);
+            }
+        }
     }
 
     /// Runs `action` on each of `ids` not already busy.

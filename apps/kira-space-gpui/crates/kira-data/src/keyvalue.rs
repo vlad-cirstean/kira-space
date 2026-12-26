@@ -6,6 +6,7 @@ mod tools;
 
 pub(crate) use rows::{shown_text, value_column};
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
 use std::rc::Rc;
@@ -75,14 +76,12 @@ pub(crate) struct KeyValuePane {
     page_size: i64,
     state: PagedState,
     shown: Option<Rc<KeyValuePage>>,
-    /// The session the page was read under.
-    read_in: Option<i64>,
     list: ListHandle,
     action_error: Option<String>,
     draft: Option<edit::Draft>,
     draft_error: Option<String>,
     draft_subscriptions: Vec<Subscription>,
-    saving: bool,
+    saving: AsyncAction,
     /// The object body the cell editor holds, waiting for Save.
     object_draft: Option<String>,
     object_error: Option<String>,
@@ -143,13 +142,12 @@ impl KeyValuePane {
             page_size: SettingsStore::get(cx).data.default_page_size,
             state: PagedState::default(),
             shown: None,
-            read_in: None,
             list: ListHandle::new(),
             action_error: None,
             draft: None,
             draft_error: None,
             draft_subscriptions: Vec::new(),
-            saving: false,
+            saving: AsyncAction::default(),
             object_draft: None,
             object_error: None,
             find,
@@ -178,11 +176,6 @@ impl KeyValuePane {
 
     pub(crate) fn page_size(&self) -> i64 {
         self.page_size
-    }
-
-    /// The shown page no longer reflects a live connection.
-    fn stale(&self, cx: &mut App) -> bool {
-        self.shown.is_some() && view::outdated(&self.host.connection_id, self.read_in, cx)
     }
 
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
@@ -251,20 +244,6 @@ impl KeyValuePane {
     fn count(&mut self, cx: &mut Context<Self>) {
         let (tab_id, path) = (self.host.view_key.clone(), self.host.path.clone());
         self.send_count(&tab_id, &path, None, cx);
-    }
-
-    /// Drops the cached results of this key, then reads it again.
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        let path = self.host.path.clone();
-        self.invalidated(&path, cx, |view, cx| view.load(view.here(), cx));
-    }
-
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        if view::connected(&self.host.connection_id, cx) {
-            self.reload(cx);
-        } else {
-            self.reconnect(cx);
-        }
     }
 
     /// The cell the editor shows for the selected row, under the column the values live in.
@@ -441,11 +420,15 @@ impl PageHost for KeyValuePane {
         &mut self.chrome
     }
 
-    fn forget_page(&mut self) {
-        self.shown = None;
+    fn read_in(&self) -> Option<i64> {
+        self.chrome.read_in
     }
 
-    turned_host!();
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(self.here(), cx);
+    }
+
+    turned_host!(shown, host.path);
 }
 
 impl TurnedPages for KeyValuePane {
@@ -460,12 +443,11 @@ impl TurnedPages for KeyValuePane {
         let Page::KeyValue(page) = page else {
             return Err(Box::new(page));
         };
-        if self.state.apply(op_id, &page.position) {
+        if self.accept(op_id, &page.position, cx) {
             self.selected = None;
             // A draft belongs to the page it was typed over.
             self.object_draft = None;
             self.object_error = None;
-            self.read_in = view::session(&self.host.connection_id, cx);
             self.shown = Some(Rc::new(page));
             find::rescan(self, cx);
         }
@@ -501,13 +483,7 @@ impl FindHost for KeyValuePane {
 impl Render for KeyValuePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tab = !self.host.preview;
-        paged::keys(
-            self,
-            tab,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, tab, window, cx);
         let mut root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)

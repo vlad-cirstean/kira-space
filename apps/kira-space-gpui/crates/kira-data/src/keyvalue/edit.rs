@@ -3,9 +3,11 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::dialogs::confirm::Question;
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::primary_button;
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
@@ -16,17 +18,17 @@ use kira_studio::objects::Upload;
 use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
 use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonVariant, action_button, alert};
-use kira_ui::forms::{form_input, form_textarea};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::forms::{field_error, form_input, form_textarea};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{Space, column, row};
+use kira_ui::{Space, row};
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
-use crate::paged::save_button;
+use crate::paged::{PageHost as _, save_button};
 use crate::view::{self, row_values, say, say_with};
 use crate::{committed, objects};
 
@@ -208,8 +210,14 @@ impl KeyValuePane {
                 .update(cx, |uploads, cx| uploads.show(upload, cx));
             return;
         }
+        let name_hint = say(studio::KEY_VALUE_ADD_NAME_PLACEHOLDER_PLACEHOLDER, cx);
         let name = self.input(String::new(), Self::save_new_key, window, cx);
+        name.update(cx, |input, cx| input.set_placeholder(name_hint, window, cx));
+        let value_hint = say(studio::KEY_VALUE_ADD_VALUE_PLACEHOLDER_PLACEHOLDER, cx);
         let value = self.input(String::new(), Self::save_new_key, window, cx);
+        value.update(cx, |input, cx| {
+            input.set_placeholder(value_hint, window, cx)
+        });
         let at = window.mouse_position();
         self.open_draft(
             Draft::Add {
@@ -266,10 +274,9 @@ impl KeyValuePane {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        if self.saving {
+        if self.saving.pending() {
             return;
         }
-        self.saving = true;
         let reply = data::mutate(
             &self.host.view_key,
             &self.host.connection_id,
@@ -277,13 +284,17 @@ impl KeyValuePane {
             std::slice::from_ref(&op),
             cx,
         );
-        view::answered(reply, window, cx, move |view, reply, window, cx| {
-            view.saving = false;
+        let done = move |view: &mut Self,
+                         reply: Result<i64, EngineError>,
+                         window: &mut Window,
+                         cx: &mut Context<Self>| {
             if reply.is_ok() {
                 view.written(cx);
             }
             then(view, reply.map(drop), window, cx);
-        });
+        };
+        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
+        view::write_in(&mut self.saving, saving, reply, window, cx, done);
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {
@@ -515,8 +526,7 @@ impl KeyValuePane {
                 );
                 if *unnamed {
                     let message = say(studio::KEY_VALUE_ADD_NAME_REQUIRED_ERROR, cx);
-                    popover =
-                        popover.child(mark("keyvalue-add-name-error", div().child(text(message))));
+                    popover = popover.child(field_error("keyvalue-add-name-error", message));
                 }
                 popover = popover.child(
                     form_input("keyvalue-add-value", value)
@@ -533,6 +543,7 @@ impl KeyValuePane {
         for strip in error_alert(error_id, self.draft_error.clone()) {
             popover = popover.child(strip);
         }
+        let save_label = say(common::ACTION_SAVE_LABEL, cx);
         let buttons = div()
             .flex()
             .justify_end()
@@ -540,16 +551,19 @@ impl KeyValuePane {
             .child(
                 action_button(cancel_id)
                     .label(say(common::ACTION_CANCEL_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
                     .on_press(move |_, cx| cancel.update(cx, Self::close_draft)),
             )
             .child(
-                save_button(save_id, self.saving, cx).on_press(move |window, cx| {
-                    view.update(cx, |view, cx| save(view, window, cx));
-                }),
+                primary_button(save_id, save_label, Tone::Primary)
+                    .pending(self.saving.pending())
+                    .disabled(self.saving.pending())
+                    .on_press(move |window, cx| {
+                        view.update(cx, |view, cx| save(view, window, cx));
+                    }),
             );
-        let body = column(Space::S2).pad(Space::S4).child(buttons);
-        Some(popover.child(body).into_any_element())
+        Some(popover.child(buttons).into_any_element())
     }
 
     /// The staged object body waits for Save.
@@ -564,7 +578,7 @@ impl KeyValuePane {
             None => say(studio::KEY_VALUE_OBJECT_EDIT_PENDING_STATUS, cx).into(),
         };
         let view = cx.entity();
-        let save = save_button("keyvalue-object-edit-save", self.saving, cx).on_press(
+        let save = save_button("keyvalue-object-edit-save", self.saving.pending(), cx).on_press(
             move |window, cx| {
                 view.update(cx, |view, cx| view.save_object(false, window, cx));
             },

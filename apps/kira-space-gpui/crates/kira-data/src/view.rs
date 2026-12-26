@@ -5,12 +5,13 @@ use kira_ui::{Space, row};
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
-    HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, Task, Window, div, px,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
+    Window, div, px,
 };
 use gpui_component::input::InputState;
-use kira_core::announce::announce;
+use kira_core::announce;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -46,6 +47,25 @@ use serde_json::Value;
 
 pub(crate) fn connected(connection_id: &str, cx: &mut App) -> bool {
     Connections::shared(cx).read(cx).status(connection_id) == "connected"
+}
+
+/// Sends a mutation under `action`, refused while one is out. The write runs to its end whoever
+/// waits, and `done` gets the engine's answer.
+pub(crate) fn write_in<V: 'static>(
+    action: &mut AsyncAction,
+    select: fn(&mut V) -> &mut AsyncAction,
+    reply: Task<Result<i64, EngineError>>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+    done: impl FnOnce(&mut V, Result<i64, EngineError>, &mut Window, &mut Context<V>) + 'static,
+) {
+    action.run_in(
+        window,
+        cx,
+        select,
+        |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
+        move |reply, view, window, cx| done(view, reply, window, cx),
+    );
 }
 
 /// The session a read was made under.
@@ -171,7 +191,8 @@ macro_rules! node_tab_methods {
 }
 pub(crate) use node_tab_methods;
 
-/// Reconnects a view's connection with its `busy` flag up, then hands it the outcome.
+/// Reconnects a view's connection with its `busy` flag up, then hands it the outcome. A live
+/// connection is left alone: a second connect would start a new session over it.
 pub(crate) fn reconnect<V: 'static>(
     connection_id: &str,
     busy: fn(&mut V) -> &mut bool,
@@ -179,6 +200,11 @@ pub(crate) fn reconnect<V: 'static>(
     view: &mut V,
     cx: &mut Context<V>,
 ) {
+    if connected(connection_id, cx) {
+        then(view, Ok(()), cx);
+        cx.notify();
+        return;
+    }
     *busy(view) = true;
     connect(connection_id, cx, move |view, result, cx| {
         *busy(view) = false;
@@ -212,30 +238,6 @@ pub(crate) fn refresh_command<V: 'static>(
         window,
         cx,
     )
-}
-
-/// Hands `reply` to the view in the window that sent it, then redraws.
-pub(crate) fn answered<V: 'static, T: 'static>(
-    reply: Task<T>,
-    window: &Window,
-    cx: &mut Context<V>,
-    then: impl FnOnce(&mut V, T, &mut Window, &mut Context<V>) + 'static,
-) {
-    let handle = window.window_handle();
-    cx.spawn(async move |this, cx| {
-        let reply = reply.await;
-        handle
-            .update(cx, |_, window, cx| {
-                this.update(cx, |view, cx| {
-                    then(view, reply, window, cx);
-                    cx.notify();
-                })
-                .ok();
-            })
-            .ok();
-    })
-    .detach();
-    cx.notify();
 }
 
 /// An input that opens holding `value`.
@@ -567,8 +569,7 @@ pub(crate) fn copy_item(
 ) -> MenuItem {
     let said = say(said, cx);
     menu_item(id, say(label, cx), move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(value()));
-        announce(said.clone(), cx);
+        announce::copy(value(), said.clone(), cx);
     })
 }
 

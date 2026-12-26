@@ -34,6 +34,16 @@ describe('Rust families', () => {
   const rows: [string, string, string[]][] = [
     [
       'a.rs',
+      'fn go() {\n    cx.write_to_clipboard(item);\n    announce(said, cx);\n}',
+      ['gpui-copy-announce:go'],
+    ],
+    ['a.rs', 'fn go() {\n    announce::copy(text, said, cx);\n}', []],
+    ['a.rs', 'fn go() {\n    this.copied = true;\n}', ['gpui-copy-state:go']],
+    ['a.rs', 'fn go() {\n    copied.update(cx, Copied::show);\n}', []],
+    ['a.rs', 'fn go() {\n    open(Launch { cols: 80, rows: 24 });\n}', ['gpui-start-size:go']],
+    ['a.rs', 'fn go() {\n    store.adopt(entry, START_SIZE);\n}', []],
+    [
+      'a.rs',
       'fn save() {\n    cx.spawn(async move |this, _| this.saving = false);\n}',
       ['gpui-hand-pending:save'],
     ],

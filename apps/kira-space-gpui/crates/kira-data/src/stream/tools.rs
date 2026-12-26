@@ -6,16 +6,16 @@ use kira_i18n::format::count_float;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{toned, tool_button};
-use kira_ui::forms::form_input;
+use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
 use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{next_button, press, search_toggle, stop_button};
+use crate::paged::{PageHost as _, next_button, press, search_toggle, stop_button};
 use crate::pager;
 use crate::view::{counted, say, say_with};
 use kira_core::view::run_state::run_state;
@@ -56,8 +56,8 @@ impl StreamView {
             field.fit(Fit::Wide(Width::W18)).into_any_element(),
         ];
         if !valid {
-            let error = toned(Tone::Error, self.visibility_hint(cx));
-            items.push(mark("stream-poll-visibility-error", error).into_any_element());
+            let error = field_error("stream-poll-visibility-error", self.visibility_hint(cx));
+            items.push(error.into_any_element());
         }
         items
     }
@@ -103,7 +103,7 @@ impl StreamView {
             };
             let tip = lost.unwrap_or_else(|| say(label, cx));
             let delete = tool_button("stream-delete-message", "trash", tip)
-                .disabled(!selected || stale || self.writing)
+                .disabled(!selected || stale || self.busy_writing())
                 .on_press(press(cx, Self::delete_message));
             items.push(delete.into_any_element());
         }

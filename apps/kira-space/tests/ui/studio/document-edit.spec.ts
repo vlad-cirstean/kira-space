@@ -10,6 +10,7 @@ import { editorText } from './support/editorText';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
+  openWidgets,
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
@@ -89,14 +90,7 @@ const INVALIDATE: PortSnapshot = {
 };
 
 async function openEditor(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
-  await createConnection(page, 'mongodb', 'Mongo Edit');
-  await connectFirst(page);
-  await expandRow(page, '');
-  await expandRow(page, MONGO_DB_PATH);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await openWidgets(page, 'Mongo Edit');
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
 }

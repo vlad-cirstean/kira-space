@@ -1,17 +1,21 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
+import { connectFirst, createConnection } from './connect';
 import {
   connectAndExpandControl as sharedConnectAndExpandControl,
   connectionSummary as sharedConnectionSummary,
 } from './engineFixture';
+import { expandRow, findRow } from './tree';
 
 export const DB_PATH = 'database:kira_test';
 export const WIDGETS_PATH = `${DB_PATH}/collection:widgets`;
 
 const SERVER_VERSION = 'MongoDB 7.0.40';
 
-const CAPS = {
+export const CAPS = {
   tabular: false,
   documents: true,
   keyValue: false,
@@ -213,4 +217,16 @@ export function mongoConnectionSummary(
   color: ConnectionSummary['color'],
 ): ConnectionSummary {
   return sharedConnectionSummary('mongodb', 27017, 'kira_test', 'kira', id, name, color);
+}
+
+/** Creates the connection `name` and opens its widgets collection. */
+export async function openWidgets(page: UiPage, name: string): Promise<void> {
+  await createConnection(page, 'mongodb', name);
+  await connectFirst(page);
+  await expandRow(page, '');
+  await expandRow(page, DB_PATH);
+  await (await findRow(page, WIDGETS_PATH)).dblclick();
+  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
+    timeout: 15_000,
+  });
 }

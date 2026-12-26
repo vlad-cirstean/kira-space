@@ -272,6 +272,27 @@ test('a reload whose read fails never settles against the old page', async ({ re
   expect(await sentMutates(stream)).toHaveLength(1);
 });
 
+test('the commit error leaves on Refresh', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    stream: [
+      ...FIXTURE.port,
+      lostAck(EDIT_OPS),
+      invalidated,
+      reloaded(ORIGINAL),
+      { ...invalidated, payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH } },
+      reloaded(ORIGINAL),
+    ],
+  });
+  await openGrid(page);
+  await stageEdit(page);
+  await page.click(COMMIT);
+  await expectUnknownOutcomeShown(page);
+
+  await page.click('[data-testid="toolbar-refresh"]');
+  await expect(page.locator('[data-testid="data-action-error"]')).toHaveCount(0);
+});
+
 test('a lost acknowledgement on the resend after a confirmed overwrite is reconciled', async ({
   relaunch,
 }) => {

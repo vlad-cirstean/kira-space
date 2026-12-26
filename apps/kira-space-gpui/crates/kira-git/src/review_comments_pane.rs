@@ -5,7 +5,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
 };
 use gpui_component::v_flex;
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::text::{short_sha, t};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::work::review_pane::FileOrigin;
@@ -162,8 +162,8 @@ fn copy_all(view: &mut ReviewView, cx: &mut Context<ReviewView>) {
     cx.spawn(async move |_, cx| {
         let Ok(copied) = export.await else { return };
         cx.update(|cx| {
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied));
-            announce(t(cx, git::COPY_REVIEW_COMMENTS_ANNOUNCE, &[]), cx);
+            let said = t(cx, git::COPY_REVIEW_COMMENTS_ANNOUNCE, &[]);
+            announce::copy(copied, said, cx);
         });
     })
     .detach();

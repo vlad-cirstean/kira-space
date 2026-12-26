@@ -116,12 +116,21 @@ pub(crate) fn strategy_name(strategy: Strategy) -> &'static str {
 }
 
 /// Applies the typed page number. Leaving a changed field applies it; a tab switch does not.
+/// The field also follows a page the view moves to by itself: a failed or emptied page.
 pub(crate) fn watch_jump<V: Paged>(
     input: &Entity<InputState>,
     window: &mut Window,
     cx: &mut Context<V>,
 ) -> Subscription {
-    cx.subscribe_in(input, window, |view, input, event, window, cx| {
+    let view = cx.entity();
+    let mut shown = None;
+    let follow = cx.observe_in(&view, window, move |view, _, window, cx| {
+        let page = view.position().0;
+        if shown.replace(page) != Some(page) {
+            sync_jump(view, window, cx);
+        }
+    });
+    let typed = cx.subscribe_in(input, window, |view, input, event, window, cx| {
         let typed = input.read(cx).value().trim().parse::<i64>().ok();
         let apply = match event {
             InputEvent::PressEnter { .. } => true,
@@ -131,7 +140,8 @@ pub(crate) fn watch_jump<V: Paged>(
         if apply {
             jump_to(view, typed, window, cx);
         }
-    })
+    });
+    Subscription::join(follow, typed)
 }
 
 /// A rejected entry restores the current page number; a jump stops at the last known page.

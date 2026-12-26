@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use gpui::{Context, Subscription, Task};
 use kira_backend::CallError;
-use kira_core::log;
+use kira_core::behaviour::answer::answered;
 use kira_query::hub;
 use kira_wire::{Channel, channels};
 use serde::de::DeserializeOwned;
@@ -190,33 +190,14 @@ macro_rules! target_slots {
 }
 pub(crate) use target_slots;
 
-/// Runs a list read: `apply` takes the answer; a failure is only logged.
-pub(crate) fn listing<V: 'static, T: 'static>(
-    call: Task<Result<T, CallError>>,
-    cx: &mut Context<V>,
-    scope: &'static str,
-    failed: &'static str,
-    apply: impl FnOnce(&mut V, T) + 'static,
-) -> Task<()> {
-    reading(call, cx, move |this, read, _| match read {
-        Ok(listed) => apply(this, listed),
-        Err(error) => log::warn(scope, failed, Some(&error)),
-    })
-}
-
 /// Runs a detail read: `apply` takes the answer, or the error's text, and the view is told.
 pub(crate) fn reading<V: 'static, T: 'static>(
     call: Task<Result<T, CallError>>,
     cx: &mut Context<V>,
     apply: impl FnOnce(&mut V, Result<T, String>, &mut Context<V>) + 'static,
 ) -> Task<()> {
-    cx.spawn(async move |this, cx| {
-        let read = call.await;
-        this.update(cx, |this, cx| {
-            apply(this, read.map_err(|error| error.to_string()), cx);
-            cx.notify();
-        })
-        .ok();
+    answered(call, cx, move |this, read, cx| {
+        apply(this, read.map_err(|error| error.to_string()), cx);
     })
 }
 

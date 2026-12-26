@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, ClipboardItem, Context, Div, Pixels, Point, SharedString, Window, div, px};
-use kira_core::announce::announce;
+use gpui::{AnyElement, Context, Div, Pixels, Point, SharedString, Window, div, px};
+use kira_core::announce;
 use kira_core::behaviour::query::matches_query;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
@@ -156,13 +156,12 @@ impl DefinitionView {
                 tab_requests::request(&tab, request(name.clone()), cx);
             }
         };
-        let copy = name.clone();
+        let name_text = name.clone();
         let items = vec![
             MenuItem::item(
                 Entry::new("copy-name", say(common::ACTION_COPY_NAME_LABEL, cx), "copy"),
                 move |cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
-                    announce(copied.clone(), cx);
+                    announce::copy(name_text.clone(), copied.clone(), cx);
                 },
             ),
             MenuItem::item(

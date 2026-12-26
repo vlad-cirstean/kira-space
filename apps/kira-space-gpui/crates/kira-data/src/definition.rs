@@ -8,6 +8,7 @@ use gpui::{
     Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -99,7 +100,7 @@ pub(crate) struct DefinitionView {
     pane: &'static str,
     loaded: Option<Loaded>,
     error: Option<String>,
-    loading: bool,
+    loading: AsyncAction,
     reconnecting: bool,
     search_open: bool,
     filter: Entity<InputState>,
@@ -155,7 +156,7 @@ impl DefinitionView {
             pane: pane_of(&tab.state),
             loaded: None,
             error: None,
-            loading: false,
+            loading: AsyncAction::default(),
             reconnecting: false,
             search_open: false,
             filter,
@@ -176,7 +177,10 @@ impl DefinitionView {
     }
 
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        let idle = self.loaded.is_none() && self.error.is_none() && !self.loading;
+        let idle = self.loaded.is_none()
+            && self.error.is_none()
+            && self.loading.error().is_none()
+            && !self.loading.pending();
         if idle && view::connected(&self.connection_id, cx) {
             self.load(false, cx);
         }
@@ -193,7 +197,6 @@ impl DefinitionView {
     }
 
     fn load(&mut self, refresh: bool, cx: &mut Context<Self>) {
-        self.loading = true;
         self.error = None;
         let can_describe = Connections::shared(cx)
             .read(cx)
@@ -201,32 +204,25 @@ impl DefinitionView {
         let definition = client::call(TREE_SERVICE_DEFINITION, (self.args(refresh),), cx);
         let described =
             can_describe.then(|| client::call(TREE_SERVICE_DESCRIBE, (self.args(refresh),), cx));
-        cx.spawn(async move |this, cx| {
+        let read = async move {
             let definition = definition.wait().await;
             // A failed describe must not blank the tab.
             let meta = match described {
                 Some(call) => call.wait().await.ok().map(|d| d.meta),
                 None => None,
             };
-            this.update(cx, |view, cx| {
-                view.loading = false;
-                match definition {
-                    Ok(result) => view.show(
-                        Loaded {
-                            definition: result.definition,
-                            source: result.source,
-                            meta,
-                        },
-                        cx,
-                    ),
-                    Err(error) => view.error = Some(error.to_string()),
-                }
-                cx.notify();
+            definition.map(|result| Loaded {
+                definition: result.definition,
+                source: result.source,
+                meta,
             })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        };
+        self.loading.run_latest(
+            cx,
+            |view: &mut Self| &mut view.loading,
+            |_| read,
+            |loaded, view, cx| view.show(loaded, cx),
+        );
     }
 
     fn show(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
@@ -356,7 +352,7 @@ impl DefinitionView {
                 tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
                     .shortcut(chord(ShortcutId::ViewRefresh, cx)),
             )
-            .disabled(self.loading)
+            .disabled(self.loading.pending())
             .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
         };
         let panes = vec![
@@ -503,8 +499,8 @@ impl Render for DefinitionView {
             .min_h_0()
             .child(self.head(cx))
             .child(self.toolbar(cx));
-        if let Some(error) = &self.error {
-            let words = mark("definition-data", div().child(text(error.clone()))).font_data();
+        if let Some(error) = self.error.as_deref().or(self.loading.error()) {
+            let words = mark("definition-data", div().child(text(error.to_owned()))).font_data();
             root = root.child(error_alert_around("definition-error", words).strip(true));
         }
         let notes = self.loaded.as_ref().map(|l| l.definition.notes.clone());

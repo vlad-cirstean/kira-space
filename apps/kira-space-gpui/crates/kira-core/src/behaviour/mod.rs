@@ -1,6 +1,7 @@
 //! Behaviour views share, without widgets: what the web keeps in `workbench/behaviour`.
 
 pub mod action;
+pub mod answer;
 pub mod capped;
 pub mod config_draft;
 pub mod content_type;

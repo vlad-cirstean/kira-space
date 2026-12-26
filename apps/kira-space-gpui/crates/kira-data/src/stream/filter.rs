@@ -4,7 +4,6 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query
 use kira_query::client::CallError;
 use kira_ui::Fit;
 use kira_ui::Width;
-use kira_ui::controls::{Tone, toned};
 use kira_ui::panel::toolbar;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
@@ -18,7 +17,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
 use kira_ui::controls::{ButtonVariant, action_button, tool_button};
-use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::forms::{field_error, form_checkbox, form_input};
 use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use kira_wire::Json;
@@ -506,8 +505,7 @@ impl StreamView {
             .child(calendar);
         if row.invalid_since {
             let message = say(studio::STREAM_TIMESTAMP_INVALID_ERROR, cx);
-            let error = toned(Tone::Error, message);
-            bar = bar.child(mark("stream-filter-timestamp-error", error));
+            bar = bar.child(field_error("stream-filter-timestamp-error", message));
         }
         bar = bar
             .child(clear)

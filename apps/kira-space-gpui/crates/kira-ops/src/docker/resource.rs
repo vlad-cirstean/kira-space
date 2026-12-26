@@ -1,8 +1,8 @@
 //! The detail of an image, a volume or a network, and the raw JSON block.
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, Styled as _, Window, div,
+    AnyElement, App, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, Styled as _, Window, div,
 };
 use gpui_component::h_flex;
 use gpui_component::v_flex;
@@ -11,7 +11,6 @@ use kira_i18n::format::{bytes, display_value};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::sized;
-use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
     key_value_list, status_dot,
@@ -26,18 +25,15 @@ use super::common::{date_time, section};
 use super::detail::scroller;
 use super::store::{DetailTab, Docker, Kind, Selection};
 use super::{short_id, state_tone};
+use crate::copy::copy_value_button;
 
 /// The raw JSON of an object with a button that copies it.
 pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyElement {
-    let copied = raw.to_owned();
-    let copy = tool_button(
+    let copy = copy_value_button(
         "docker-inspect-copy",
-        "copy",
         t(cx, common::ACTION_COPY_AS_JSON_LABEL, &[]),
-    )
-    .on_press(move |_, cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-    });
+        raw.to_owned(),
+    );
     mark(
         "docker-inspect",
         column(Space::S2)

@@ -5,17 +5,18 @@ use gpui::{
     AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::dialogs::confirm::Question;
+use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::primary_button;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_ui::Space;
-use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{form_input, form_textarea, pair_wrapping};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::{field, field_error, form_input, form_textarea, pair_wrapping};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::text;
@@ -23,6 +24,7 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::StreamView;
+use crate::paged::PageHost as _;
 use crate::view::{row_values, say, say_with};
 
 const HEADERS_EXAMPLE: &str = r#"{"source": "manual"}"#;
@@ -86,7 +88,7 @@ impl StreamView {
             .compose
             .as_ref()
             .is_some_and(|c| !c.body.read(cx).value().trim().is_empty());
-        written && !self.writing && !self.stale(cx)
+        written && !self.busy_writing() && !self.stale(cx)
     }
 
     fn send(&mut self, cx: &mut Context<Self>) {
@@ -112,44 +114,47 @@ impl StreamView {
             values: Some(RowValues(values.into_iter().collect())),
             ..MutationRowOp::default()
         };
-        self.commit(op, cx, |view, sent, _| match sent {
-            Ok(()) => view.compose = None,
-            Err(error) => {
-                if let Some(compose) = &mut view.compose {
-                    compose.error = Some(error.message);
+        self.commit(
+            op,
+            |view| &mut view.writing,
+            cx,
+            |view, sent, _| match sent {
+                Ok(()) => view.compose = None,
+                Err(error) => {
+                    if let Some(compose) = &mut view.compose {
+                        compose.error = Some(error.message);
+                    }
                 }
-            }
-        });
+            },
+        );
     }
 
-    /// Commits `op`, then `then` gets the outcome. A write that landed reads the stream again.
+    /// Commits `op` under `select`'s action, then `then` gets the outcome. A write that landed
+    /// reads the stream again.
     fn commit(
         &mut self,
         op: MutationRowOp,
+        select: fn(&mut Self) -> &mut AsyncAction,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Context<Self>) + 'static,
     ) {
-        self.writing = true;
         let reply = data::mutate(&self.tab_id, &self.connection_id, &self.path, &[op], cx);
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await.map(|_| ());
-            this.update(cx, |view, cx| {
-                view.writing = false;
+        select(self).run(
+            cx,
+            select,
+            |cx| held(cx, async move { Ok(reply.await.map(drop)) }, |_, _| {}),
+            move |reply, view, cx| {
                 let landed = reply.is_ok();
                 then(view, reply, cx);
                 if landed {
-                    view.reload(cx);
+                    view.after_write(cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     /// Not the user polling: a queue drops the page it showed and waits for the next poll.
-    fn reload(&mut self, cx: &mut Context<Self>) {
+    fn after_write(&mut self, cx: &mut Context<Self>) {
         if !self.batch() {
             self.fetch(cx);
             return;
@@ -192,9 +197,14 @@ impl StreamView {
                 key: Some(row_values(&[("messageId", &id)])),
                 ..MutationRowOp::default()
             };
-            view.commit(op, cx, |view, deleted, _| {
-                view.action_error = deleted.err().map(|e| e.message);
-            });
+            view.commit(
+                op,
+                |view| &mut view.removing,
+                cx,
+                |view, deleted, _| {
+                    view.action_error = deleted.err().map(|e| e.message);
+                },
+            );
         });
     }
 
@@ -218,39 +228,43 @@ impl StreamView {
             .child(text(say(title, cx)));
         if let Some(key) = &compose.key {
             popover = popover.child(
-                form_input("stream-add-message-key", key)
-                    .label(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)),
+                field(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)).child(
+                    form_input("stream-add-message-key", key)
+                        .label(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)),
+                ),
             );
         }
         popover = popover
-            .child(pair_wrapping(
-                &compose.body,
-                form_textarea("stream-add-message-body", &compose.body)
-                    .label(say(common::BODY_LABEL, cx)),
-            ))
-            .child(pair_wrapping(
-                &compose.headers,
-                form_textarea("stream-add-message-headers", &compose.headers)
-                    .label(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)),
-            ));
-        for strip in error_alert("stream-add-message-error", compose.error.clone()) {
-            popover = popover.child(strip);
+            .child(
+                field(say(common::BODY_LABEL, cx)).child(pair_wrapping(
+                    &compose.body,
+                    form_textarea("stream-add-message-body", &compose.body)
+                        .label(say(common::BODY_LABEL, cx)),
+                )),
+            )
+            .child(
+                field(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)).child(pair_wrapping(
+                    &compose.headers,
+                    form_textarea("stream-add-message-headers", &compose.headers)
+                        .label(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)),
+                )),
+            );
+        if let Some(error) = &compose.error {
+            popover = popover.child(field_error("stream-add-message-error", error.clone()));
         }
         let buttons = div()
             .flex()
             .justify_end()
             .gap_by(Space::S2)
-            .pad(Space::S4)
             .child(
                 action_button("stream-add-message-cancel")
                     .label(say(common::ACTION_CANCEL_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
                     .on_press(move |_, cx| cancel.update(cx, Self::close_compose)),
             )
             .child(
-                action_button("stream-add-message-submit")
-                    .label(say(action, cx))
-                    .variant(ButtonVariant::DialogPrimary)
+                primary_button("stream-add-message-submit", say(action, cx), Tone::Primary)
                     .disabled(!self.can_send(cx))
                     .on_press(move |_, cx| view.update(cx, Self::send)),
             );

@@ -16,11 +16,12 @@ use gpui::{
 };
 use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::log;
-use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore, hand_over};
+use kira_core::terminals::{START_SIZE, Status, TerminalSession, TerminalStore, hand_over};
 use kira_core::text::t;
 use kira_core::view::agent_start::{
-    self, ServiceNames, ServicesGate, ensure_services, when_prepared,
+    self, ServiceNames, ServicesGate, ensure_services, open_agent_terminal, when_prepared,
 };
 use kira_core::windows::{FlushBarriers, FlushHandle};
 use kira_i18n::messages::catalog::{common, space};
@@ -74,10 +75,9 @@ pub(crate) struct AgentPane {
     /// Set once the first take answered: a claim before it would race the arrival.
     arrived: bool,
     claimed: String,
-    starting: bool,
+    starting: AsyncAction,
     repos: Option<Query<ReposResult>>,
     gate: Entity<ServicesGate>,
-    error: SharedString,
     _flush: FlushHandle,
     _subscriptions: Vec<Subscription>,
 }
@@ -117,10 +117,9 @@ impl AgentPane {
             take_again: false,
             arrived: false,
             claimed: String::new(),
-            starting: false,
+            starting: AsyncAction::default(),
             repos,
             gate,
-            error: SharedString::default(),
             _flush: flush,
             _subscriptions: subscriptions,
         };
@@ -191,7 +190,7 @@ impl AgentPane {
                 let window_key = self.window_key.clone();
                 cx.defer(move |cx| {
                     store.update(cx, |store, cx| {
-                        store.adopt(entry, (80, 24), "", &window_key, true, cx);
+                        store.adopt(entry, START_SIZE, "", &window_key, true, cx);
                     });
                 });
             }
@@ -204,52 +203,41 @@ impl AgentPane {
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
-        self.starting = true;
-        self.error = SharedString::default();
         let task_id = self.task_id.clone();
         let gate = self.gate.downgrade();
-        cx.spawn(async move |this, cx| {
-            let answer = if ensure_services(&gate, &task_id, cx).await {
-                Some(
-                    when_prepared(cx, |cx| {
+        self.starting.run(
+            cx,
+            |this: &mut Self| &mut this.starting,
+            |cx| {
+                let mut app = cx.to_async();
+                // Held until the answer: leaving the pane must not stop the start midway.
+                let work = async move {
+                    if !ensure_services(&gate, &task_id, &mut app).await {
+                        return Ok(None);
+                    }
+                    let launched = when_prepared(&mut app, |cx| {
                         let args = StartTaskArgs {
                             task_id: task_id.clone(),
                             provider: String::new(),
                         };
                         client::call(ADE_TASK_SERVICE_START_TASK, (args,), cx).wait()
                     })
-                    .await,
-                )
-            } else {
-                None
-            };
-            this.update(cx, |this, cx| {
-                this.starting = false;
-                match answer {
-                    Some(Ok(launch)) => this.open(&launch, cx),
-                    Some(Err(error)) => this.error = error.to_string().into(),
-                    None => {}
+                    .await;
+                    launched.map(Some)
+                };
+                held(cx, work, |_, _| {})
+            },
+            |launch, this, cx| {
+                if let Some(launch) = launch {
+                    this.open(&launch, cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+            },
+        );
     }
 
     fn open(&mut self, launch: &AgentLaunch, cx: &mut Context<Self>) {
         self.claimed.clone_from(&launch.terminal_id);
-        let terminal = Launch {
-            tab_id: launch.terminal_id.clone(),
-            cwd: launch.cwd.clone(),
-            cols: 80,
-            rows: 24,
-            window_key: self.window_key.clone(),
-            command: launch.command.clone(),
-            launch_kind: "agent".to_owned(),
-            ..Launch::default()
-        };
-        TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
+        open_agent_terminal(launch, &self.window_key, cx);
     }
 
     fn off(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -271,7 +259,7 @@ impl AgentPane {
                     space::ADE_ORCHESTRATOR_START_TOOLTIP,
                     &[],
                 )))
-                .pending(self.starting)
+                .pending(self.starting.pending())
                 .on_press(move |window, cx| press(&(), window, cx))
         });
         column(Space::S3)
@@ -284,7 +272,11 @@ impl AgentPane {
                 muted(t(cx, space::ADE_REVIEW_AGENT_OFF_LABEL, &[])),
             ))
             .children(start)
-            .children((!self.error.is_empty()).then(|| note(Tone::Error, self.error.clone())))
+            .children(
+                self.starting
+                    .error()
+                    .map(|error| note(Tone::Error, SharedString::from(error.to_owned()))),
+            )
     }
 }
 

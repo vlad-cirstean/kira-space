@@ -4,7 +4,9 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, ClipboardItem, Context, ElementId, IntoElement, RenderOnce, SharedString, Window};
+use gpui::{
+    App, ClipboardItem, Context, ElementId, Entity, IntoElement, RenderOnce, SharedString, Window,
+};
 
 use super::button::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use super::press::Press;
@@ -64,13 +66,27 @@ pub fn show_more(testid: impl Into<SharedString>, label: impl Into<SharedString>
 /// How long the button shows that it copied: the web's `copiedFeedback`.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
 
-struct Copied {
+/// Whether a control just copied, so it shows that for a moment. [`copy_button`] keeps its own; a
+/// button with words of its own, or one whose text comes late, holds one by [`Copied::keyed`].
+pub struct Copied {
     on: bool,
     clear: Debounce<Copied>,
 }
 
 impl Copied {
-    fn show(&mut self, cx: &mut Context<Self>) {
+    pub fn keyed(key: impl Into<SharedString>, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        let key = ElementId::Name(format!("copied:{}", key.into()).into());
+        window.use_keyed_state(key, cx, |_, _| Self {
+            on: false,
+            clear: Debounce::new(COPIED_FOR),
+        })
+    }
+
+    pub fn on(&self) -> bool {
+        self.on
+    }
+
+    pub fn show(&mut self, cx: &mut Context<Self>) {
         self.on = true;
         cx.notify();
         self.clear.call(cx, |this, cx| {
@@ -89,6 +105,7 @@ pub struct CopyButton {
     source: Source,
     disabled: bool,
     on_copied: Option<Press>,
+    focus_key: Option<SharedString>,
 }
 
 /// An icon button that copies what `text` returns and shows a check for a moment.
@@ -103,6 +120,7 @@ pub fn copy_button(
         source: Rc::new(text),
         disabled: false,
         on_copied: None,
+        focus_key: None,
     }
 }
 
@@ -110,6 +128,13 @@ impl CopyButton {
     #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Tells apart the buttons of rows that share one test id.
+    #[must_use]
+    pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
+        self.focus_key = Some(key.into());
         self
     }
 
@@ -123,23 +148,25 @@ impl CopyButton {
 
 impl RenderOnce for CopyButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let key = ElementId::Name(format!("copied:{}", self.testid).into());
-        let copied = window.use_keyed_state(key, cx, |_, _| Copied {
-            on: false,
-            clear: Debounce::new(COPIED_FOR),
-        });
+        let key = self
+            .focus_key
+            .clone()
+            .unwrap_or_else(|| self.testid.clone());
+        let copied = Copied::keyed(key, window, cx);
         let glyph = if copied.read(cx).on { "check" } else { "copy" };
         let (source, on_copied) = (self.source, self.on_copied);
-        tool_button(self.testid, glyph, self.label)
-            .disabled(self.disabled)
-            .on_press(move |window, cx| {
-                // The press must not reach a row under the button.
-                cx.stop_propagation();
-                cx.write_to_clipboard(ClipboardItem::new_string(source(cx)));
-                copied.update(cx, Copied::show);
-                if let Some(run) = &on_copied {
-                    run(window, cx);
-                }
-            })
+        let mut button = tool_button(self.testid, glyph, self.label);
+        if let Some(key) = self.focus_key {
+            button = button.focus_key(key);
+        }
+        button.disabled(self.disabled).on_press(move |window, cx| {
+            // The press must not reach a row under the button.
+            cx.stop_propagation();
+            cx.write_to_clipboard(ClipboardItem::new_string(source(cx)));
+            copied.update(cx, Copied::show);
+            if let Some(run) = &on_copied {
+                run(window, cx);
+            }
+        })
     }
 }

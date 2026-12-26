@@ -20,9 +20,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
+use gpui::{App, Context, Entity, SharedString, Subscription, Window, div};
 use gpui_component::input::InputState;
-use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
@@ -30,17 +29,14 @@ use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
-use kira_i18n::Translator;
 use kira_i18n::messages::catalog::studio;
 use kira_query::{client, hub};
-use kira_studio::data::{self, Read, Scope};
-use kira_studio::engine::EngineError;
+use kira_studio::data::Read;
 use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
-use kira_studio::view_op::{Failed, Move, PagedState, Status, text_sort_terms};
+use kira_studio::view_op::{Move, PagedState, text_sort_terms};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{AlertVariant, alert};
-use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
@@ -51,13 +47,14 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
 use crate::find::{self, Find};
-use crate::paged::{self, whole_read};
+use crate::paged::{
+    self, Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host, whole_read,
+};
 use crate::pager::{self, Paged, page_size_of, sync_jump, tab_page_size};
 use crate::view::say;
 use crate::view::{self, patch_tab};
 use crate::{committed, dirty};
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_core::view::run_state::observe_ops;
 use kira_studio::tab_requests::{TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
@@ -158,19 +155,11 @@ pub(crate) struct DataView {
     layout: Entity<LayoutStore>,
     jump: Entity<InputState>,
     filters: tools::Filters,
-    reconnecting: bool,
-    refresh_key: Option<Registration>,
-    find_key: Option<Registration>,
     columns_key: Option<Registration>,
     fk_preview: Option<fk::Preview>,
-    /// Dropping it stops waiting for the reply.
-    loading: Option<Task<()>>,
     /// Waiting for a page: a newer load takes these over from the one it supersedes.
     after_load: Vec<Then>,
-    tr: Translator,
-    /// Redraws the elapsed time while an op of this tab runs.
-    tick: Option<Interval>,
-    counting: Option<Task<()>>,
+    chrome: Chrome,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -207,13 +196,14 @@ impl DataView {
             .and_then(|s| serde_json::from_value(s.clone()).ok());
         let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
         let connections = Connections::shared(cx);
+        let find = Find::new(window, cx);
+        // Registered before `follow`, so it runs before the page it may read.
         let mut subscriptions = vec![
             cx.observe_in(&connections, window, |view, _, window, cx| {
                 // An edit still being typed is staged: the lost page takes no more input.
                 if view.stale(cx) {
                     view.end_edit(true, window, cx);
                 }
-                view.load_if_due(cx);
             }),
             cx.observe_self(|view, cx| {
                 dirty::set(&view.tab_id, !view.pending.is_empty(), cx);
@@ -228,6 +218,7 @@ impl DataView {
             }),
             pager::watch_jump(&jump, window, cx),
         ];
+        subscriptions.extend(paged::follow(&find, window, cx));
         let rules = cx.entity().downgrade();
         subscriptions.push(hub::subscribe(MASK_RULES_CHANGED, cx, move |push, cx| {
             if let Ok(event) = push.payload {
@@ -247,16 +238,12 @@ impl DataView {
             |view: &Self| (&view.connection_id, &view.path),
             |view, cx| {
                 // A tab that never loaded, or lost its connection, reads when it next can.
-                if view.rows.is_some() && view.connected(cx) {
+                if view.rows.is_some() && view::connected(&view.connection_id, cx) {
                     view.load(Move::to(view.page_index, view.page_size), cx);
                 }
             },
         ));
         subscriptions.extend(filters.subscribe(window, cx));
-        subscriptions.push(SettingsStore::observe(cx));
-        subscriptions.extend(observe_ops(cx));
-        let find = Find::new(window, cx);
-        subscriptions.push(find.subscribe(window, cx));
         let page_size = tab_page_size(&tab.state, cx);
         let mut view = Self {
             tab_id: tab.id.clone(),
@@ -284,16 +271,10 @@ impl DataView {
             layout,
             jump,
             filters,
-            reconnecting: false,
-            refresh_key: None,
-            find_key: None,
             columns_key: None,
             fk_preview: None,
-            loading: None,
             after_load: Vec::new(),
-            tr: Translator::new(Clock::locale(cx).clone()),
-            tick: None,
-            counting: None,
+            chrome: Chrome::new(cx),
             _subscriptions: subscriptions,
         };
         sync_jump(&view, window, cx);
@@ -302,29 +283,13 @@ impl DataView {
         view
     }
 
-    fn connected(&self, cx: &mut App) -> bool {
-        Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
-    }
-
-    /// The shown page no longer reflects a live connection.
-    fn stale(&self, cx: &mut App) -> bool {
-        self.rows.is_some() && !self.connected(cx)
-    }
-
-    /// The first load of a tab whose connection is up.
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        let idle = self.state.status == Status::Idle;
-        if idle && self.rows.is_none() && self.loading.is_none() && self.connected(cx) {
-            self.load(Move::to(self.page_index, self.page_size), cx);
-        }
-        cx.notify();
-    }
-
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
         self.load_then(to, None, cx);
     }
 
     fn load_then(&mut self, to: Move, then: Option<Then>, cx: &mut Context<Self>) {
+        self.after_load.extend(then);
+        self.edit.error = None;
         let before = self.page_index;
         self.page_index = to.page_index;
         let read = Read {
@@ -333,56 +298,7 @@ impl DataView {
             sort: self.sort.clone(),
             ..whole_read!(self, to.cursor)
         };
-        let op_id = read.op_id.clone();
-        let reply = data::read(&read, cx);
-        self.after_load.extend(then);
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                let landed = view.landed(&op_id, before, reply, cx);
-                view.loading = None;
-                for then in std::mem::take(&mut view.after_load) {
-                    then(view, landed, cx);
-                }
-            })
-            .ok();
-        }));
-        cx.notify();
-    }
-
-    /// Whether the page arrived and shows.
-    fn landed(
-        &mut self,
-        op_id: &str,
-        before: i64,
-        reply: Result<Page, EngineError>,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let mut shown = false;
-        let error = match reply {
-            Ok(Page::Tabular(page)) => {
-                if self.state.apply(op_id, &page.position) {
-                    self.show(page, cx);
-                    shown = true;
-                }
-                None
-            }
-            Ok(other) => Some(EngineError {
-                code: String::new(),
-                message: format!("unexpected {} page", other.kind()),
-                details: None,
-            }),
-            Err(error) => Some(error),
-        };
-        if let Some(error) = error
-            && self.state.fail(op_id, error) != Failed::Superseded
-        {
-            // The page still shown is the one before.
-            self.page_index = before;
-        }
-        self.save_position(cx);
-        cx.notify();
-        shown
+        self.turn_page(&read, before, cx);
     }
 
     fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
@@ -543,25 +459,9 @@ impl DataView {
     }
 
     fn count(&mut self, cx: &mut Context<Self>) {
-        let (stamp, refresh) = self.state.begin_count();
-        let reply = data::count(
-            &self.tab_id,
-            &self.connection_id,
-            &self.path,
-            self.filter.as_deref(),
-            refresh,
-            cx,
-        );
-        self.counting = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.state.apply_count(stamp, reply);
-                view.counting = None;
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
+        let (tab_id, path) = (self.tab_id.clone(), self.path.clone());
+        let filter = self.filter.clone();
+        self.send_count(&tab_id, &path, filter.as_deref(), cx);
     }
 
     fn save_position(&self, cx: &mut Context<Self>) {
@@ -609,53 +509,6 @@ impl DataView {
         self.restart(window, cx);
     }
 
-    /// Drops the cached results of this object, then reads the page again.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        let at = Move::to(self.page_index, self.page_size);
-        let dropped = data::invalidate(&self.connection_id, &self.path, None::<Scope>, cx);
-        cx.spawn(async move |this, cx| {
-            // A failed invalidation shows as the read's own error, or not at all.
-            dropped.await.ok();
-            this.update(cx, |view, cx| view.load(at, cx)).ok();
-        })
-        .detach();
-    }
-
-    fn stop(&mut self, cx: &mut Context<Self>) {
-        if let Some(op_id) = self.state.op_id.clone() {
-            data::cancel(&op_id, cx);
-        }
-    }
-
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        view::reconnect(
-            &id,
-            |view| &mut view.reconnecting,
-            Self::reconnected,
-            self,
-            cx,
-        );
-    }
-
-    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
-        match result {
-            Ok(()) => {
-                self.state.status = Status::Idle;
-                self.rows = None;
-                self.load_if_due(cx);
-            }
-            Err(error) => {
-                self.state.status = Status::Error;
-                self.state.error = Some(EngineError {
-                    code: String::new(),
-                    message: error,
-                    details: None,
-                });
-            }
-        }
-    }
-
     fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             GridEvent::Activate { row, column } => self.begin_edit(row, column, window, cx),
@@ -686,9 +539,52 @@ impl DataView {
     }
 
     fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let panel =
-            view::disconnected_panel("reconnect-load", self.reconnecting, Self::reconnect, cx);
+        let panel = view::disconnected_panel(
+            "reconnect-load",
+            self.chrome.reconnecting,
+            Self::reconnect,
+            cx,
+        );
         mark("reconnect-panel", div().size_full().child(panel))
+    }
+}
+
+impl PageHost for DataView {
+    page_fields!();
+
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(Move::to(self.page_index, self.page_size), cx);
+    }
+
+    turned_host!(rows, path);
+}
+
+impl TurnedPages for DataView {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::Tabular(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.accept(op_id, &page.position, cx) {
+            self.show(page, cx);
+        }
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        self.save_position(cx);
+    }
+
+    fn turned(&mut self, landed: bool, cx: &mut Context<Self>) {
+        for then in std::mem::take(&mut self.after_load) {
+            then(self, landed, cx);
+        }
     }
 }
 
@@ -706,7 +602,7 @@ impl Paged for DataView {
 impl Render for DataView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        self.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
+        paged::keys(self, true, window, cx);
         self.columns_key = Some(view::command(
             ShortcutId::DataFilterColumns,
             |view: &mut Self, window, cx| {
@@ -716,7 +612,6 @@ impl Render for DataView {
             window,
             cx,
         ));
-        self.refresh_key = Some(view::refresh_command(Self::refresh, window, cx));
         let mut root = column(Space::S0)
             .id("data-view")
             .key_context(KeyScope::View.key_context().unwrap_or_default())
@@ -727,7 +622,7 @@ impl Render for DataView {
             .child(self.toolbar(cx))
             .child(self.filter_bar(cx))
             .children(find::bar(self, cx));
-        if !self.connected(cx) && self.rows.is_none() {
+        if !view::connected(&self.connection_id, cx) && self.rows.is_none() {
             return root.child(self.disconnected(cx));
         }
         if self.stale(cx) {
@@ -735,7 +630,7 @@ impl Render for DataView {
                 "grid-stale",
                 "grid-stale-reconnect",
                 studio::COMMON_RECONNECT_AND_LOAD_LABEL,
-                self.reconnecting,
+                self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             ));

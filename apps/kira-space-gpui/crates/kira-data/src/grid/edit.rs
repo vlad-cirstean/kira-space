@@ -23,6 +23,7 @@ use super::DataView;
 use super::preview::Preview;
 use super::source::column_order;
 use crate::committed;
+use crate::paged::PageHost as _;
 use crate::view::{detail, say, say_with};
 
 #[derive(Clone, Copy)]
