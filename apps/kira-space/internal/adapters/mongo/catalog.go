@@ -7,11 +7,9 @@ import (
 	mongodriver "go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
-
-// systemDatabases are the databases mongod owns.
-var systemDatabases = map[string]bool{"admin": true, "local": true, "config": true}
 
 // listDatabases lists the user-visible databases.
 func listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.TreeNode, error) {
@@ -21,7 +19,7 @@ func listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.Tre
 	}
 	nodes := make([]model.TreeNode, 0, len(result.Databases))
 	for _, d := range result.Databases {
-		if systemDatabases[d.Name] {
+		if adapters.MongoSystemDatabase(d.Name) {
 			continue
 		}
 		nodes = append(nodes, model.TreeNode{

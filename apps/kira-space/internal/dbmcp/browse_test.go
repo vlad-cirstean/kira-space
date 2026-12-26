@@ -210,6 +210,25 @@ func TestPlanBrowseMongoSystemCollectionsUnderMasking(t *testing.T) {
 	}
 }
 
+// The oplog and the transaction tables copy other collections' documents under other paths.
+func TestPlanBrowseMongoSystemDatabasesUnderMasking(t *testing.T) {
+	summary := model.ConnectionSummary{Kind: "mongodb"}
+	masked := maskset{Set: mask.Set{Rules: map[string]mask.Rule{"profile.email": {Kind: mask.KindRedact}}}}
+	for _, ns := range [][2]string{{"local", "oplog.rs"}, {"config", "transactions"}, {"admin", "users"}} {
+		path := model.EncodePath([]model.PathSegment{{Kind: "database", Name: ns[0]}, {Kind: "collection", Name: ns[1]}})
+		sh, msg := checkBrowseShape(summary, browseTableArgs{Path: path})
+		if msg != "" {
+			t.Fatalf("%s: shape = %q", ns[0], msg)
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, masked); refusal == "" {
+			t.Fatalf("%s.%s browsed on a masked connection", ns[0], ns[1])
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, maskset{}); refusal != "" {
+			t.Fatalf("%s.%s without masking = %q", ns[0], ns[1], refusal)
+		}
+	}
+}
+
 func TestMongoPreviewLikeAsTyped(t *testing.T) {
 	p := browsePlan{collection: "people", limit: 5, conditions: []model.Condition{{Column: "name", Op: model.CondLike, Values: []any{"a<b&%"}}}}
 	if got := p.mongoPreview(); !strings.Contains(got, `{"name":{"like":"a<b&%"}}`) {

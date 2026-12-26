@@ -401,6 +401,66 @@ func TestDbMcpBrowseReview(t *testing.T) {
 	decodeBrowse(t, wait(t, done))
 }
 
+// A count returns no cell, so an approved one is released under masking too.
+func TestDbMcpBrowseReviewCount(t *testing.T) {
+	f := newFixture(t)
+	f.seedPeople(t)
+	f.maskColumn(t, "people", "email")
+	sess := f.session(t)
+	f.mcpSet(t, map[string]string{"review.masked": "review"})
+
+	done := browseAsync(sess, f.connID, map[string]any{"count": true})
+	f.answer(t, true, f.pending(t).RequestID)
+	if got := decodeCount(t, wait(t, done)); got.Count != 5 {
+		t.Fatalf("approved count = %+v, want 5", got)
+	}
+}
+
+// A held result is checked against the settings in force at release.
+func TestDbMcpBrowseReviewSettingsChanged(t *testing.T) {
+	for name, change := range map[string]func(*testing.T, *fixture){
+		"column review turned on": func(t *testing.T, f *fixture) { f.setReviewed(t, "people.id") },
+		"table taken off the list": func(t *testing.T, f *fixture) {
+			if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.seedPeople(t)
+			sess := f.session(t)
+			f.mcpSet(t, map[string]string{"review.masked": "review"})
+
+			done := browseAsync(sess, f.connID, nil)
+			req := f.pending(t)
+			change(t, f)
+			f.answer(t, true, req.RequestID)
+			res := wait(t, done)
+			wantRefusal(t, res, "withheld")
+			if strings.Contains(text(res), "ada@x.io") {
+				t.Fatalf("withheld result holds a value: %q", text(res))
+			}
+		})
+	}
+}
+
+// A table replaced by a view outside Kira is refused although the cached tree still says table.
+func TestDbMcpBrowseTableBecameView(t *testing.T) {
+	f := newFixture(t)
+	f.seedPeople(t)
+	f.maskColumn(t, "people", "email")
+	sess := f.session(t)
+	decodeBrowse(t, browse(t, sess, f.connID, nil))
+
+	f.execSQL(t, "alter table people rename to people_src", "create view people as select id, email as contact from people_src")
+	res := browse(t, sess, f.connID, nil)
+	wantRefusal(t, res, "base tables only")
+	if strings.Contains(text(res), "ada@x.io") {
+		t.Fatalf("view leaked: %q", text(res))
+	}
+}
+
 type browseListView struct {
 	ID  string   `json:"id"`
 	Can []string `json:"can"`

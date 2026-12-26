@@ -327,7 +327,10 @@ func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQu
 	if rv.mode != modeMasked {
 		return ""
 	}
-	now, refusal, merr := s.maskStateFor(ctx, rv.summary)
+	if set, err := allowListOf(summary); err != nil || allowedPath(summary, set, args.Path, true) != "" {
+		return fmt.Sprintf("query against %q ran, but its result was withheld: the connection's table list no longer allows that table.", name)
+	}
+	now, refusal, merr := s.heldMaskState(ctx, summary, args.Path)
 	if refusal != nil || merr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its masking rules could not be re-checked and its result was withheld.", name), rv)
 	}
@@ -339,6 +342,19 @@ func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQu
 		return ranSuffix(msg, rv)
 	}
 	return ""
+}
+
+// heldMaskState is a held browse's masking under the settings in force at release.
+func (s *Server) heldMaskState(ctx context.Context, summary model.ConnectionSummary, path string) (maskset, *mcp.CallToolResult, error) {
+	set, refusal, err := s.maskStateFor(ctx, summary)
+	if refusal != nil || err != nil || !set.review.On {
+		return set, refusal, err
+	}
+	meta, err := s.describeRelation(ctx, summary, path, true)
+	if err != nil {
+		return set, nil, err
+	}
+	return s.coverColumns(ctx, summary, meta, path, set)
 }
 
 // ranSuffix tells the agent a non-read statement's changes stay, so it does not rerun a committed
