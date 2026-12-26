@@ -19,7 +19,6 @@ use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{
@@ -27,8 +26,9 @@ use kira_ui::controls::{
     action_button, alert, badge, card, detail_section, error_alert, field_help, hint, inline_state,
     muted_label,
 };
+use kira_ui::controls::{data_of, data_text};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, toggle_group};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{break_anywhere, mark, text};
 use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
 use kira_wire::execrules::Rule;
@@ -398,7 +398,7 @@ impl ExecPane {
                     .variant(variant)
                     .label(t(cx, action_label(&rule.action.0), &[])),
             )
-            .child(data_text(rule.targets.join(", ")).min_w_0())
+            .child(data_of(break_anywhere(rule.targets.join(", "))))
             .child(
                 muted(listed(
                     &rule.verbs,
