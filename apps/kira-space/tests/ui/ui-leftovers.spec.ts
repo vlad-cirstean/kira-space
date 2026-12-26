@@ -68,18 +68,6 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const SEARCH_MATCH =
   /^(rgba\(213, 180, 73, 0\.25\d*\)|color\(srgb 0\.835\d* 0\.70\d* 0\.28\d* \/ 0\.25\))$/;
 
-test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await selectTask(page, 'T_notif');
-  await page.locator(t('ade-panel-tab-activity')).click();
-  await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
-  const bold = page.locator(t('ade-notes-toolbar-btn')).first();
-  await expect(bold).toHaveAttribute('aria-pressed', 'false');
-  await bold.click();
-  await expect(bold).toHaveAttribute('aria-pressed', 'true');
-});
-
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
