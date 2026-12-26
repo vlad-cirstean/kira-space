@@ -298,6 +298,9 @@ impl RowKeys {
             .collect();
         if let Some(to) = self.stops.buffer(cx).press(ch, &texts, active, cx) {
             self.stops.move_to(to, to, window, cx);
+            if let Some(f) = &self.calls.moved {
+                f(to, window, cx);
+            }
             cx.stop_propagation();
         }
     }
