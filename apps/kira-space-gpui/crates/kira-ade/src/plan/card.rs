@@ -132,6 +132,7 @@ impl PlanView {
                 )
             });
         let second = kira_ui::row(Space::S3)
+            .h(Leading::L18.px())
             .child(self.status_cell(card, CellPlace::Card, cx))
             .child(mark(
                 "ade-card-meta",
@@ -203,7 +204,9 @@ impl PlanView {
             .leading(mark(
                 "ade-row-lead",
                 div()
+                    .flex()
                     .flex_none()
+                    .justify_center()
                     .w(px(CARD_GRIP_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
@@ -231,7 +234,7 @@ impl PlanView {
         let task_id = card.task_id.clone();
         let body = div()
             .id(SharedString::from(format!("ade-card-title-{task_id}")))
-            .flex_1()
+            .min_w_0()
             .truncate()
             .text_scale(TextSize::Lg)
             .medium()
