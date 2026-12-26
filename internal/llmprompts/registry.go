@@ -808,48 +808,48 @@ var DbmcpInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`. `run_query` and `exec` take the same jq `select` and `keep`; SQL cells are text, use `tonumber`.",
+	Default:    "Kira Studio. Start with `list`. Table limits and masks cover browsing only. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`. `run_query` and `exec` take the same jq `select` and `keep`; SQL cells are text, use `tonumber`.",
 }, NoVars{})
 
 var DbmcpToolList = define(Entry{
 	ID: "dbmcp.tool.list", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "list",
-	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables.",
+	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables. Table limits: browsing only.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolList.id, "what", studioApp, NextCall, `Sections to return. Omit for all.`, NoVars{})
 
 var DbmcpToolDescribe = define(Entry{
 	ID: "dbmcp.tool.describe", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "describe",
-	Default: "Structure of a connection. No path: top level. A container path: its children, or with columns every table's columns in one call. A table path: columns, keys, indexes, row estimate.",
+	Default: "Structure of a connection. No path: top level. Container path: children, or with columns all tables' columns. Table path: columns, keys, indexes, row estimate. Listed tables only.",
 }, NoVars{})
 
 var (
 	_ = arg(DbmcpToolDescribe.id, "connectionId", studioApp, NextCall, `From list.`, NoVars{})
-	_ = arg(DbmcpToolDescribe.id, "path", studioApp, NextCall, `A path from an earlier describe. Omit for the top level.`, NoVars{})
-	_ = arg(DbmcpToolDescribe.id, "columns", studioApp, NextCall, `On a database or schema path: every table's columns instead of its children.`, NoVars{})
-	_ = arg(DbmcpToolDescribe.id, "refresh", studioApp, NextCall, `Re-read instead of the cache.`, NoVars{})
+	_ = arg(DbmcpToolDescribe.id, "path", studioApp, NextCall, `From an earlier describe. Omit for top level.`, NoVars{})
+	_ = arg(DbmcpToolDescribe.id, "columns", studioApp, NextCall, `Database or schema path: every table's columns, not children.`, NoVars{})
+	_ = arg(DbmcpToolDescribe.id, "refresh", studioApp, NextCall, `Skip the cache.`, NoVars{})
 )
 
 var DbmcpToolBrowseTable = define(Entry{
 	ID: "dbmcp.tool.browse_table", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "browse_table",
-	Default: "Read one table or view without SQL: rows, a row count, or pages. Use it for every plain read.",
+	Default: "Read a table, view or MongoDB collection without SQL: rows, count or pages. Use for every plain read. Limits and masks apply here.",
 }, NoVars{})
 
 var (
 	_ = arg(DbmcpToolBrowseTable.id, "connectionId", studioApp, NextCall, `From list.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "path", studioApp, NextCall, `Table path from describe.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "path", studioApp, NextCall, `From describe.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "columns", studioApp, NextCall, `Omit for all.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters", studioApp, NextCall, `All must hold. At most 20.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "filters.column", studioApp, NextCall, `Column name.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "filters.column", studioApp, NextCall, `MongoDB: dotted path.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.op", studioApp, NextCall, `like: % and _ are wildcards. in: values, up to 50.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.value", studioApp, NextCall, `Not for in, isNull, notNull.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.values", studioApp, NextCall, `For in.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "order", studioApp, NextCall, `At most 5. The key is appended so pages do not overlap.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "order", studioApp, NextCall, `At most 5. The key is appended for stable pages.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "order.column", studioApp, NextCall, `Column name.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "order.direction", studioApp, NextCall, `asc or desc.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "limit", studioApp, NextCall, `Page size, 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 50, Max: 100})
-	_ = arg(DbmcpToolBrowseTable.id, "offset", studioApp, NextCall, `The previous nextOffset.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "count", studioApp, NextCall, `Count the matching rows instead of returning them.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "offset", studioApp, NextCall, `Previous nextOffset.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "count", studioApp, NextCall, `Return the matching row count.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "exemption", studioApp, NextCall, `Only after a limit refusal; the refusal says how.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "exemption.id", studioApp, NextCall, `From the refusal.`, NoVars{})
@@ -870,8 +870,8 @@ var (
 	_ = arg(DbmcpToolRunQuery.id, "explain", studioApp, NextCall, `Plan only, mode read.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "includeRaw", studioApp, NextCall, `With explain: the raw plan text too.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "params", studioApp, NextCall, `Temporary variable names in placeholder order, never values. Syntax: the connection's paramSyntax in list.`, NoVars{})
-	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on the result JSON {columns, rows, rowCount, truncated}. Cells are text or null; use tonumber. Returns at most 64 KiB.`, NoVars{})
-	_ = arg(DbmcpToolRunQuery.id, "keep", studioApp, NextCall, `Names to jq filters on the same JSON. Each result is stored as a temporary plain variable for later params; you never see it. At most 8; only when the query succeeds.`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on result JSON {columns, rows, rowCount, truncated}. Cells are text or null; use tonumber. At most 64 KiB.`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "keep", studioApp, NextCall, `Names to jq filters on that JSON. Each result becomes a temporary plain variable for later params; you never see it. At most 8; only on success.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption", studioApp, NextCall, `Only after a limit refusal; the refusal says how.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption.id", studioApp, NextCall, `From the refusal.`, NoVars{})
