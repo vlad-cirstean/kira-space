@@ -7,13 +7,13 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Empty, Entity, InteractiveElement as _,
-    IntoElement as _, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point,
-    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
+    IntoElement as _, KeyDownEvent, ParentElement as _, Pixels, Point, SharedString, Styled as _,
+    Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
-    ActionButton, ROW_CONTROL, icon_button, is_menu_key, measured, tool_button,
+    ActionButton, ROW_CONTROL, icon_button, is_menu_key, measured, pointer_menu, tool_button,
 };
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
@@ -170,6 +170,7 @@ pub fn tree_scope<V: TreePanel>(
             });
     }
     let drawn = Rc::new(Cell::new(Bounds::default()));
+    let pointed = cx.weak_entity();
     div()
         .key_context(Scope::Tree.key_context().unwrap_or_default())
         .flex()
@@ -189,22 +190,22 @@ pub fn tree_scope<V: TreePanel>(
         }))
         .child(mark(
             "tree-background",
-            measured(drawn.clone(), list)
-                .flex_1()
-                .min_h_0()
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|view, event: &MouseDownEvent, window, cx| {
-                        view.background_menu(event.position, window, cx);
-                    }),
-                )
-                // A row takes the menu key for itself; with no row under it, the panel's menu.
-                .on_key_down(cx.listener(move |view, event: &KeyDownEvent, window, cx| {
+            pointer_menu(measured(drawn.clone(), list), move |at, window, cx| {
+                pointed
+                    .update(cx, |view, cx| view.background_menu(at, window, cx))
+                    .ok();
+            })
+            .flex_1()
+            .min_h_0()
+            // A row takes the menu key for itself; with no row under it, the panel's menu.
+            .on_key_down(cx.listener(
+                move |view, event: &KeyDownEvent, window, cx| {
                     if is_menu_key(&event.keystroke) && !text_input_focused(window) {
                         cx.stop_propagation();
                         view.background_menu(drawn.get().origin, window, cx);
                     }
-                })),
+                },
+            )),
         ))
 }
 

@@ -30,13 +30,13 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, Press, RowMenu as _, action_button,
-    badge, bounds_probe, clipped, inked, named_colour_chip, pressable,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
+    bounds_probe, clipped, inked, named_colour_chip, press_face,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
-use kira_ui::style::{FocusRing as _, KiraStyle as _, TextSize, hover_actions};
+use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -552,26 +552,22 @@ pub(super) fn pr_glyph(
         let dot = status_dot(tone, matches!(dot, CheckDot::Warn), None);
         div().absolute().right_0().bottom_0().child(dot)
     });
-    let press: Press = Rc::new(move |_, cx| {
-        cx.stop_propagation();
-        external::open_url(&url, cx);
-    });
     let id = SharedString::from(format!("{testid}-{row_id}"));
-    let body = pressable(id, focus, false, Some(press))
-        .flex()
-        .items_center()
-        .focus_ring()
-        .flex_none()
-        .relative()
-        .justify_center()
-        .size(px(PR_GLYPH))
-        .cursor_pointer()
-        .role(Role::Button)
-        .aria_label(SharedString::from(pr.title.clone()))
-        .text_color(tone_colour(look.tone).hsla())
-        .delayed_tooltip(pr_tip::builder(&pr.tip))
-        .child(icon(look.icon).sized(IconSize::Sm))
-        .children(checks_dot);
+    let body = press_face(id, focus, pr.title.clone(), move |_, cx| {
+        external::open_url(&url, cx);
+    })
+    .flex()
+    .items_center()
+    .flex_none()
+    .relative()
+    .justify_center()
+    .size(px(PR_GLYPH))
+    .delayed_tooltip(pr_tip::builder(&pr.tip))
+    .child(inked_of(
+        tone_colour(look.tone),
+        icon(look.icon).sized(IconSize::Sm),
+    ))
+    .children(checks_dot);
     let mut glyph = mark(testid, body)
         .focus(focus)
         .data("pr-state", look.state.clone())

@@ -7,7 +7,7 @@ use gpui::{App, FocusHandle, KeyDownEvent, Pixels, Point, SharedString, Window};
 
 use super::text_input_focused;
 use super::virtual_list::{ListHandle, ListRow};
-use crate::controls::is_menu_key;
+use crate::controls::{is_menu_key, reorder_step};
 
 /// What the key rules read of a row.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -221,12 +221,10 @@ impl RowKeys {
             return;
         }
         if mods.alt {
-            if let (Some(from), Some(f)) = (active, &self.calls.reorder) {
-                let to = match key {
-                    "up" => from.checked_sub(1),
-                    "down" => (from + 1 < rows.len()).then_some(from + 1),
-                    _ => None,
-                };
+            if let (Some(from), Some(f), Some(step)) =
+                (active, &self.calls.reorder, reorder_step(stroke))
+            {
+                let to = from.checked_add_signed(step).filter(|to| *to < rows.len());
                 if let Some(to) = to {
                     f(from, to, window, cx);
                     self.stops.move_to(from, to, window, cx);

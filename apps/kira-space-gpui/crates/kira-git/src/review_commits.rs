@@ -2,23 +2,20 @@
 
 use gpui_component::h_flex;
 use gpui_component::v_flex;
-use kira_ui::ThumbsOf as _;
 use kira_ui::controls::{clipped, muted};
 use kira_ui::scale::REVIEW_HEAD_H;
 use kira_ui::scale::REVIEW_NOTE_H;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
-use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels,
-    Point, Role, Size, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px, size,
+    AnyElement, App, AppContext as _, Context, ElementId, Empty, Entity, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Role,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
-use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -35,10 +32,10 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, action_button, tool_button,
+    ButtonSize, ButtonVariant, Press, action_button, is_menu_key, tool_button,
 };
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action, row_press};
+use kira_ui::list::{ListHandle, ListRow, Roving, row_action, row_press, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
@@ -57,9 +54,7 @@ struct Open {
 }
 
 pub(crate) struct Commits {
-    scroll: VirtualListScrollHandle,
     handle: ListHandle,
-    focus: FocusHandle,
     /// The row that holds the tab stop.
     active: Option<String>,
     open: HashMap<String, Open>,
@@ -70,11 +65,9 @@ pub(crate) struct Commits {
 }
 
 impl Commits {
-    pub(crate) fn new(cx: &mut Context<ReviewView>) -> Self {
+    pub(crate) fn new() -> Self {
         Self {
-            scroll: VirtualListScrollHandle::new(),
-            handle: ListHandle::new(),
-            focus: cx.focus_handle(),
+            handle: ListHandle::keeping_scroll(),
             active: None,
             open: HashMap::new(),
             translator: None,
@@ -87,7 +80,7 @@ impl Commits {
     pub(crate) fn forget(&mut self) {
         self.open.clear();
         self.active = None;
-        self.scroll = VirtualListScrollHandle::new();
+        self.handle = ListHandle::keeping_scroll();
     }
 }
 
@@ -283,64 +276,103 @@ impl ReviewView {
         } else {
             load_more_label(false, remaining, page, cx)
         };
-        let sizes: Rc<Vec<Size<Pixels>>> = Rc::new(
-            (0..count)
-                .map(|row| {
-                    size(
-                        px(0.0),
-                        px(REVIEW_HEAD_H + heights.get(&row).copied().unwrap_or(0.0)),
-                    )
-                })
-                .collect(),
+        let review = self.review.read(cx);
+        let rows: Vec<ListRow> = (0..count)
+            .map(|row| {
+                let sha = review.store().sha(row);
+                let expanded = review.expanded(&sha).is_some();
+                let mut item = ListRow::new(sha, "review-row-header");
+                item.has_children = true;
+                item.expanded = expanded;
+                item
+            })
+            .collect();
+        let tall = (0..count)
+            .map(|row| px(REVIEW_HEAD_H + heights.get(&row).copied().unwrap_or(0.0)))
+            .collect();
+        let view = cx.weak_entity();
+        let (drawn, opened, toggled, menued, moved, focused) = (
+            view.clone(),
+            view.clone(),
+            view.clone(),
+            view.clone(),
+            view.clone(),
+            view,
         );
-        let kept = self
-            .focused_offscreen(&sizes, window, cx)
-            .map(|(row, top)| {
-                let element = self.commit_row(row, count, &heights, window, cx);
-                let height = sizes[row as usize].height;
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .top(top)
-                    .h(height)
-                    .child(element)
-            });
-        let drawn = heights.clone();
-        let mut list = v_virtual_list(
-            cx.entity(),
-            "review-commit-list",
-            sizes,
-            move |view: &mut Self, range: Range<usize>, window, cx| {
-                range
-                    .map(|row| view.commit_row(row as u32, count, &drawn, window, cx))
-                    .collect()
+        let bodies = heights.clone();
+        let list = virtual_list(
+            "review-commit-rows",
+            Rc::new(rows),
+            px(REVIEW_HEAD_H),
+            move |at, window, cx| {
+                drawn
+                    .update(cx, |this, cx| {
+                        this.commit_row(at.index as u32, count, &bodies, window, cx)
+                    })
+                    .unwrap_or_else(|_| Empty.into_any_element())
             },
         )
-        .with_scroll_handle(&self.commits.scroll)
-        .track_scroll(&self.commits.scroll);
-        list.style().overflow.y = Some(Overflow::Scroll);
-        let view = cx.weak_entity();
+        .handle(&self.commits.handle)
+        .row_heights(tall)
+        .tree(true)
+        .own_press()
+        .label(t(cx, common::MODULE_COMMITS_LABEL, &[]))
+        .on_active_change(move |sha, _, cx| {
+            let sha = sha.to_owned();
+            moved
+                .update(cx, |this, cx| {
+                    this.commits.active = Some(sha);
+                    cx.notify();
+                })
+                .ok();
+        })
+        .on_row_focus(move |row, _, cx| {
+            focused
+                .update(cx, |this, cx| {
+                    let sha = this.review.read(cx).store().sha(row as u32);
+                    this.commits.active = Some(sha);
+                    cx.notify();
+                })
+                .ok();
+        })
+        // Enter alone toggles, as on web: Space does nothing on a commit row.
+        .on_open(move |row, _, cx| {
+            opened
+                .update(cx, |this, cx| this.toggle_commit(row, cx))
+                .ok();
+        })
+        .on_toggle(move |row, _, _, cx| {
+            toggled
+                .update(cx, |this, cx| this.toggle_commit(row, cx))
+                .ok();
+        })
+        .on_menu(move |row, at, window, cx| {
+            menued
+                .update(cx, |this, cx| {
+                    let store = this.review.read(cx).store();
+                    let (sha, subject) = (store.sha(row as u32), store.subject(row as u32));
+                    let subject = subject.to_owned();
+                    this.commit_menu(sha, subject, at, window, cx);
+                })
+                .ok();
+        });
         let viewport = div()
-            .id("review-commit-rows")
-            .role(Role::Tree)
-            .aria_label(t(cx, common::MODULE_COMMITS_LABEL, &[]))
-            .track_focus(&self.commits.focus)
-            .on_key_down(move |event, window, cx| {
-                let keys = view.update(cx, |this, cx| this.commit_key(event, window, cx));
-                // Run outside the update: the callbacks update this view.
-                if let Some(keys) = keys.ok().flatten() {
-                    keys.key_down(event, window, cx);
-                }
-            })
             .flex_1()
             .min_h_0()
-            .relative()
-            .overflow_hidden()
-            .child(list.thumbs_of(&*self.commits.scroll))
-            .children(kept);
-        let viewport =
-            mark("review-commit-rows", viewport).scroll(self.commits.scroll.base_handle());
+            // Escape closes the focused commit.
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key != "escape" {
+                    return;
+                }
+                let Some(sha) = this.commits.handle.focused_row(window) else {
+                    return;
+                };
+                if this.review.read(cx).expanded(&sha).is_some() {
+                    this.review.update(cx, |review, cx| review.toggle(&sha, cx));
+                    cx.stop_propagation();
+                }
+            }))
+            .child(list);
         let banner = stale.then(|| {
             let refresh = cx.listener(|this, (): &(), _, cx| {
                 this.commits.forget();
@@ -391,25 +423,10 @@ impl ReviewView {
             .into_any_element()
     }
 
-    /// The focused row and its top from the viewport's, once it scrolls out of view: the list
-    /// unmounts it, and the focus and its keys would go with it.
-    fn focused_offscreen(
-        &self,
-        sizes: &[Size<Pixels>],
-        window: &Window,
-        cx: &Context<Self>,
-    ) -> Option<(u32, Pixels)> {
-        let sha = self.commits.handle.focused_row(window)?;
-        let store = self.review.read(cx).store();
-        let row = (0..store.len()).find(|row| store.sha(*row) == sha.as_ref())?;
-        let scroll = self.commits.scroll.base_handle();
-        let top: Pixels = sizes[..row as usize].iter().map(|s| s.height).sum();
-        let top = top + scroll.offset().y;
-        // The list draws the rows crossing the viewport and one past it.
-        let next = sizes.get(row as usize).map_or(px(0.0), |s| s.height);
-        let above = top + next <= px(0.0);
-        let below = top - next >= scroll.bounds().size.height;
-        (above || below).then_some((row, top))
+    fn toggle_commit(&mut self, row: usize, cx: &mut Context<Self>) {
+        let sha = self.review.read(cx).store().sha(row as u32);
+        self.review.update(cx, |review, cx| review.toggle(&sha, cx));
+        cx.notify();
     }
 
     fn date(&self, seconds: i64, cx: &Context<Self>) -> String {
@@ -481,16 +498,6 @@ impl ReviewView {
                 {
                     announce(t(cx, git::REVIEW_COMMIT_NO_GRAPH_ERROR, &[]), cx);
                 }
-            })
-        };
-        let menu: MenuAt = {
-            let this = cx.weak_entity();
-            let (sha, subject) = (sha.clone(), subject.clone());
-            Rc::new(move |at, window: &mut Window, cx: &mut App| {
-                this.update(cx, |this, cx| {
-                    this.commit_menu(sha.clone(), subject.clone(), at, window, cx);
-                })
-                .ok();
             })
         };
         let lines = v_flex()
@@ -581,6 +588,13 @@ impl ReviewView {
                     .min_w_0()
                     .h(px(height))
                     .pl(Space::S4.px())
+                    // A key inside the open tree is the tree's, not the commits'.
+                    .on_key_down(|event, _, cx| {
+                        let stroke = &event.keystroke;
+                        if Roving::takes(&stroke.key) || is_menu_key(stroke) {
+                            cx.stop_propagation();
+                        }
+                    })
                     .children(content),
             )
         });
@@ -600,8 +614,7 @@ impl ReviewView {
                 el.bg(colours::BG_ELEVATED.hsla())
             })
             .child(mark("review-row-header", header))
-            .children(expanded)
-            .row_menu(&focus, menu);
+            .children(expanded);
         mark(testid, item)
             .focus(&focus)
             .flag("expanded", open)
@@ -609,66 +622,5 @@ impl ReviewView {
             .data("posinset", (row + 1).to_string())
             .data("setsize", count.to_string())
             .into_any_element()
-    }
-
-    /// Arrows, Home, End and the tree keys among the commits; Escape closes the focused one.
-    fn commit_key(
-        &mut self,
-        event: &KeyDownEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<Roving> {
-        // A key inside an open tree is the tree's.
-        let focused = self.commits.handle.focused_row(window)?;
-        let review = self.review.read(cx);
-        let store = review.store();
-        if event.keystroke.key == "escape" {
-            if review.expanded(&focused).is_some() {
-                self.review
-                    .update(cx, |review, cx| review.toggle(&focused, cx));
-                cx.stop_propagation();
-            }
-            return None;
-        }
-        // Only these reach the keys below: a row per commit is not built for any other.
-        if !Roving::takes(&event.keystroke.key) {
-            return None;
-        }
-        let rows: Vec<ListRow> = (0..store.len())
-            .map(|row| {
-                let sha = store.sha(row);
-                let mut item = ListRow::new(sha.clone(), "review-row-header");
-                item.has_children = true;
-                item.expanded = review.expanded(&sha).is_some();
-                item
-            })
-            .collect();
-        let (moved, view) = (cx.weak_entity(), cx.weak_entity());
-        let toggle_at = Rc::new(move |at: usize, cx: &mut App| {
-            view.update(cx, |this, cx| {
-                let sha = this.review.read(cx).store().sha(at as u32);
-                this.review.update(cx, |review, cx| review.toggle(&sha, cx));
-                cx.notify();
-            })
-            .ok();
-        });
-        let toggled = toggle_at.clone();
-        let keys = roving(rows, &self.commits.handle)
-            .on_move(move |to, _, cx| {
-                moved
-                    .update(cx, |this, cx| {
-                        let sha = this.review.read(cx).store().sha(to as u32);
-                        this.commits
-                            .scroll
-                            .scroll_to_item(to, gpui::ScrollStrategy::Nearest);
-                        this.commits.active = Some(sha);
-                        cx.notify();
-                    })
-                    .ok();
-            })
-            // Enter alone toggles, as on web: Space does nothing on a commit row.
-            .on_open(move |at, _, cx| toggle_at(at, cx))
-            .on_toggle(move |at, _, _, cx| toggled(at, cx));
-        Some(keys)
     }
 }

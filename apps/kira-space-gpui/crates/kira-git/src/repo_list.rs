@@ -55,7 +55,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::model::CodeRepo;
 
-use crate::repo_rows::{Item, View, repo_row, state_row, worktree_row};
+use crate::repo_rows::{Item, Read, View, repo_row, state_row, worktree_row};
 use crate::review::{Place, ReviewRequests, ReviewView};
 
 /// Which of the two tabs is shown, as the web stores it.
@@ -566,23 +566,17 @@ impl RepoList {
                 .failure
                 .clone()
                 .or_else(|| list.error().map(str::to_owned));
-            let state = match failure {
-                Some(error) => Some(("repo-worktree-error", error)),
+            let read = match failure {
+                Some(error) => Some(Read::Failed(error)),
                 None if !list.entries().is_empty() => None,
-                None if list.is_loading() => Some((
-                    "repo-worktree-loading",
-                    t(cx, common::STATE_LOADING_LOADING, &[]),
-                )),
-                None => Some((
-                    "repo-worktree-empty",
-                    t(cx, space::REPO_PANEL_NO_WORKTREES_EMPTY, &[]),
-                )),
+                None if list.is_loading() => Some(Read::Loading),
+                None => Some(Read::Empty),
             };
-            if let Some((testid, message)) = state {
+            if let Some(read) = read {
+                let testid = read.testid();
                 let item = Item::State {
                     repo: repo.id.clone(),
-                    testid,
-                    message,
+                    read,
                 };
                 let mut row = ListRow::new(item.key(), testid);
                 row.depth = 1;
@@ -637,9 +631,7 @@ impl RepoList {
                         });
                     worktree_row(&view, &repos[repo], entry, at.active, cx)
                 }
-                Item::State {
-                    testid, message, ..
-                } => state_row(testid, message).into_any_element(),
+                Item::State { read, .. } => state_row(read, cx).into_any_element(),
             },
             self,
             cx,
