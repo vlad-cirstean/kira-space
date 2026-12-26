@@ -29,8 +29,6 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Diffs the web wraps (`MonacoDiff`, `wordWrap: 'on'`: preview command, cell editor, port export, config sync,
-     prompt) do not wrap: `DiffView` never sets `soft_wrap`.
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
      RSS is inside the 850 MiB limit. The SQL overlay marks every token, so a large SQL diff now holds more marks
      (not measured).
