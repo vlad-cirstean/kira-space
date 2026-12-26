@@ -191,6 +191,12 @@
       "old": "d9a40bb1228e75b366bf0ba49b245bca7f4cc25d",
       "new": "ff3602fed16f024b3f44bd614915fa6e36c646de",
       "reason": "filter label runs on GPUI by its drawn colour; desktop test holds the grouped search total; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "7ddc4769bf7cce9b3bb727e18992a23f129f5e31",
+      "new": "c712b579a0807099a7ad0feb89183283a85bd387",
+      "reason": "share the 10 000 match setup between the web timing test and its desktop sibling; assertions unchanged"
     }
   ],
   "webOnlyDropped": 30,
