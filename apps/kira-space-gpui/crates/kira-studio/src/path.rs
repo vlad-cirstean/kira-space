@@ -19,6 +19,27 @@ pub fn parents(path: &str) -> Vec<String> {
     names
 }
 
+/// The kinds that make up an object's SQL or Mongo name; databases and groups do not.
+const NAMED: [&str; 7] = [
+    "schema",
+    "table",
+    "view",
+    "matview",
+    "sequence",
+    "function",
+    "collection",
+];
+
+/// `schema.table` of a path, built here, never asked of the engine.
+pub fn qualified_name(path: &str) -> String {
+    path.split('/')
+        .filter_map(tail)
+        .filter(|(kind, _)| NAMED.contains(kind))
+        .map(|(_, name)| name)
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
 /// `decodeURIComponent` of a segment's name.
 pub fn decode(name: &str) -> String {
     let bytes = name.as_bytes();

@@ -17,7 +17,7 @@ use kira_ui::Space;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{clipped, data_of};
+use kira_ui::controls::{clipped, clipped_inked, data_of};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::layout::focus_cell;
 use kira_ui::mark::{mark, text};
@@ -407,12 +407,11 @@ impl EnvironmentsView {
         match kind {
             "value" => {
                 let value = variable.map(|v| v.value.clone()).unwrap_or_default();
-                let cell = mono(value);
                 let overridden = !owner.is_environment() && matrix.overridden_everywhere(name);
                 content.child(if overridden {
-                    cell.text_color(colours::FG_SUBTLE.hsla())
+                    data_of(clipped_inked(colours::FG_SUBTLE, value))
                 } else {
-                    cell
+                    mono(value)
                 })
             }
             "secret" if variable.is_some_and(|v| v.secret_set) => {

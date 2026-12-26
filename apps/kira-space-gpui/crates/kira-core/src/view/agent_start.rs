@@ -1,6 +1,7 @@
 //! Starting a task agent, shared by the ADE views and the review window: the ask before a start
 //! whose repositories need services Kira does not run, and the repeat while a worktree prepares.
 
+use kira_query::error::has_code;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::cell::Cell;
@@ -36,9 +37,9 @@ use crate::windows::Done;
 /// Between asks of a launch a fresh worktree's prepare script holds.
 pub const PREPARE_RETRY: Duration = Duration::from_secs(2);
 
-/// The refusal that says the worktree still prepares; the code leads the shown form.
+/// The refusal that says the worktree still prepares.
 pub fn is_preparing(error: &CallError) -> bool {
-    error.to_string().starts_with("E_PREPARING:")
+    has_code(error, "E_PREPARING")
 }
 
 /// Repeats a launch while a fresh worktree's prepare script holds it.

@@ -6,11 +6,12 @@ use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Div, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
+use kira_query::error::error_text;
 use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as ButtonTone,
     action_button, alert, badge, data_text, error_alert, sized_of, subtle,
@@ -22,12 +23,13 @@ use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::style::TextSize;
 use kira_ui::tokens::lengths;
 
-use crate::behaviour::action::AsyncAction;
+use crate::behaviour::action::{AsyncAction, held};
 use crate::dialogs::confirm::{Question, Tone};
 use crate::text::t;
 use crate::view::confirm::ask_view;
 use crate::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use crate::view::layers::{HostLayers, LayerSlot};
+use crate::view::toasts::toast_lost;
 use crate::work::git_credential::Secret;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,9 +129,16 @@ impl ConfigSecrets {
         }
     }
 
+    /// Whether the value dialog is open.
+    pub fn typing(&self) -> bool {
+        self.target.is_some()
+    }
+
     fn open(&mut self, name: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.target = name;
         self.visible = false;
+        // Never under another secret: an older write is left to run and only logged.
+        self.action.abort();
         self.action.reset();
         self.value.update(cx, |state, cx| {
             state.set_value("", window, cx);
@@ -151,7 +160,10 @@ impl ConfigSecrets {
         self.action.run(
             cx,
             |this| &mut this.action,
-            move |cx| write(SecretChange::Set { name, value }, cx),
+            move |cx| {
+                let sent = write(SecretChange::Set { name, value }, cx);
+                held(cx, sent, |_, _| {})
+            },
             move |(), _, cx| {
                 let view = cx.weak_entity();
                 cx.defer(move |cx| {
@@ -180,7 +192,10 @@ impl ConfigSecrets {
             this.action.run(
                 cx,
                 |this| &mut this.action,
-                move |cx| write(SecretChange::Delete { name }, cx),
+                move |cx| {
+                    let sent = write(SecretChange::Delete { name }, cx);
+                    held(cx, sent, |_, _| {})
+                },
                 |(), _, _| {},
             );
         });
@@ -268,6 +283,24 @@ impl ConfigSecrets {
         };
         submits(view, Self::submit, cx)
     }
+}
+
+/// Sends typed secrets with a file's save: `work` runs to its end whoever still waits, `landed`
+/// runs on success, and a failure after `dialog` closed is a toast under `name`.
+pub fn send_typed<D: 'static, W: Future<Output = Result<(), CallError>> + 'static>(
+    work: W,
+    dialog: WeakEntity<D>,
+    name: String,
+    landed: fn(&mut App),
+    cx: &App,
+) -> impl Future<Output = Result<(), CallError>> + use<D, W> {
+    held(cx, work, move |result, cx| match result {
+        Ok(()) => landed(cx),
+        Err(error) if dialog.upgrade().is_none() => {
+            toast_lost(format!("{name}: {}", error_text(error)), cx);
+        }
+        Err(_) => {}
+    })
 }
 
 /// The row button that opens the value dialog.

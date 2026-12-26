@@ -2,6 +2,7 @@
 
 use super::form_parts::error_line;
 use super::strip::smart_badge;
+use kira_core::prompts::preview_text;
 use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -366,17 +367,7 @@ impl ScheduleConfirm {
         if script.kind == "smart"
             && let Some(preview) = preview
         {
-            let words: String = preview
-                .prompt
-                .iter()
-                .map(|p| {
-                    if p.var.is_empty() {
-                        p.text.as_str()
-                    } else {
-                        p.value.as_str()
-                    }
-                })
-                .collect();
+            let words = preview_text(&preview.prompt);
             out.push(
                 mark(
                     "schedule-confirm-prompt",

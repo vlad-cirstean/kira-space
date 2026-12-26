@@ -3,8 +3,8 @@
 use gpui::{AnyElement, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
-use kira_ui::controls::muted_sm;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{data_text, muted_sm};
 use kira_ui::layout::row;
 use kira_ui::mark::mark;
 use kira_ui::scale::NOTE_MAX_W;
@@ -91,7 +91,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
         .fill(true)
         .child(mark(
             "docker-unavailable-endpoint",
-            line(status.endpoint.host.clone()),
+            data_text(status.endpoint.host.clone()),
         ));
     if !status.message.is_empty() {
         state = state.child(line(status.message.clone()));

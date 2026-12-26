@@ -2,7 +2,7 @@
 //! Escape or losing focus closes it.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, Keystroke, ParentElement as _,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, Keystroke, ParentElement as _,
     Render, Role, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
@@ -47,11 +47,6 @@ pub(crate) struct CaptureWindow {
     focused: bool,
     _load: Task<()>,
     _subscriptions: Vec<Subscription>,
-}
-
-fn today(cx: &App) -> String {
-    let date = Clock::zone(cx).to_datetime(Clock::now(cx)).date();
-    format!("{}-{:02}-{:02}", date.year(), date.month(), date.day())
 }
 
 impl CaptureWindow {
@@ -165,7 +160,7 @@ impl CaptureWindow {
         if self.is_empty() || !self.notice.is_empty() {
             self.close(cx);
         } else if submit {
-            let day = today(cx);
+            let day = Clock::today(cx);
             self.add(Some(day), cx);
         } else if !held.shift && !held.alt {
             self.add(None, cx);
@@ -197,7 +192,7 @@ impl CaptureWindow {
     }
 
     fn hint(chord: impl Into<kira_ui::controls::Chord>, label: String) -> gpui::Div {
-        row(Space::S1).child(kbd(chord)).child(text(label))
+        row(Space::S2).child(kbd(chord)).child(text(label))
     }
 
     fn empty(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -223,7 +218,7 @@ impl CaptureWindow {
     fn form(&self, item: &CaptureItem, cx: &mut Context<Self>) -> AnyElement {
         let pending = self.confirm.pending();
         let change_request = item.kind == "changeRequest";
-        let mut body = column(Space::S2).size_full();
+        let mut body = column(Space::S4).size_full();
         if !item.label.is_empty() {
             body = body.child(div().flex().child(mark(
                 "capture-label",
@@ -267,7 +262,7 @@ impl CaptureWindow {
         }
         let enter = || t(cx, common::KEY_ENTER_LABEL, &[]);
         let close = t(cx, common::ACTION_CLOSE_LABEL, &[]);
-        let mut hints = div().flex().justify_end().gap_by(Space::S3);
+        let mut hints = div().flex().justify_end().gap_by(Space::S5);
         if self.notice.is_empty() {
             hints = hints
                 .child(mark(
@@ -318,7 +313,7 @@ impl Render for CaptureWindow {
             "capture-window",
             column(Space::S0)
                 .size_full()
-                .pad(Space::S3)
+                .pad(Space::S5)
                 .bg(colours::BG_CHROME.hsla())
                 .text_color(colours::FG.hsla())
                 .child(content),

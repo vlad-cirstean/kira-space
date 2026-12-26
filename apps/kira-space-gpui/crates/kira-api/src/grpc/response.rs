@@ -504,7 +504,7 @@ impl GrpcView {
                 ));
             }
         }
-        if self.run.cancelled {
+        if self.run.flight.cancelled {
             let args = [("count", Arg::from(self.run.messages.len() as i64))];
             let message = t(cx, studio::GRPC_RESPONSE_STOPPED_DESCRIPTION, &args);
             notes.push(note("grpc-stopped-strip", AlertVariant::Warn, message));
@@ -561,7 +561,7 @@ impl GrpcView {
             .children(self.find_toggle(Side::Response, "grpc-find-toggle", cx))
             .child(panes);
         let mut column = div().flex().flex_col().size_full().min_h_0();
-        if let Some(error) = self.run.error.clone() {
+        if let Some(error) = self.run.flight.error.clone() {
             column = column.child(note("grpc-call-error", AlertVariant::Error, error));
         }
         column = column.child(mark("response-status-row", bar));

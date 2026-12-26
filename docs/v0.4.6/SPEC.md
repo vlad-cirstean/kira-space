@@ -80,6 +80,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
+| P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restricted connections there use browse mode only; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Open |
 
 ## Results
 
@@ -265,13 +266,15 @@ Phase check from `bca85ca9` green on Linux (below).
 ### P962: Wave 2 (Open)
 
 All slices landed. Review findings O-1 (critical), O-3, O-4, O-6 and O-7 are fixed in code. O-1 has no UI spec case. The task
-title bar `padding-left` check is answered.
+title bar `padding-left` check is answered. Close pass: the important findings of the `review-P962-*` files are fixed in
+code (checked by reading), and `requests-P962.md` is checked entry by entry (its "Phase close check" section).
+
+H3 was red (`plans/P962-red.md`). The later full GPUI run on `b85b507cbb` passed 2,628 of 2,629; the failure is fixed in
+`67b761cdca`. H3's web driver, look compare and bench parts are not re-run.
 
 Open:
 
-- H3 recorded in `plans/P962-red.md`, red, not re-run since: GPUI 98 failed (96 listed pending, 2 unlisted), web driver
-  15 failed, 1 crate test failed, look compare 16,440 differences, 5 MB split diff over its limit. Two speed subjects not
-  run.
+- `bun run check:phase bca85ca9` not run on the current tree. It is the gate for marking this row Done.
 - Pending list: 2 cases (`scripts/checks/baselines/gpui-pending.json`): `graph-blank-rows` "a relayout that races a scroll
   and a click…", `ui-leftovers` "the notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner
   decision).
@@ -290,8 +293,8 @@ Phase check from `bca85ca9` green on Linux (below).
 Phase check from `bca85ca9` green on Linux on `ff56fc2fad`: rule checks, lint, duplication, Go tests, real-window specs (17),
 clippy, Rust tests and generated wire code. Commits after `ff56fc2fad` are not covered by it.
 
-Latest full GPUI run, on `8923bf4bb9`: 2,388 passed, 139 failed. 2 of the failures are not in `gpui-pending.json`; fix in
-progress.
+Latest full GPUI run, on `b85b507cbb` (2026-12-26): 2,628 of 2,629 passed; the 2 pending cases are left out. The one
+failure was real and is fixed (`67b761cdca`).
 
 ### P964: Windows and system integration (Done)
 

@@ -1,10 +1,13 @@
 //! The proof window: one closed proof, its steps as tabs, and whether it changed since.
 
 mod page;
+#[cfg(test)]
+pub(crate) use page::table;
 mod saved;
 mod shot;
 mod step;
 
+use kira_query::error::{error_text, has_code};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -203,9 +206,7 @@ impl ProofWindow {
             this.update(cx, |this, cx| {
                 let shown = this.detail().map(|d| d.version.clone());
                 this.stale = match latest {
-                    Err(CallError::Remote(wire)) if wire.code == "E_NOT_FOUND" => {
-                        Some(Stale::Removed)
-                    }
+                    Err(error) if has_code(&error, "E_NOT_FOUND") => Some(Stale::Removed),
                     Ok(latest) if shown.is_some_and(|v| v != latest.version) => {
                         Some(Stale::Changed)
                     }
@@ -258,7 +259,7 @@ impl ProofWindow {
         let run: Run = Box::new(move |cx| {
             let args = ProofSessionArgs { session_id: id };
             let call = client::call(PROOF_SERVICE_DELETE, (args,), cx);
-            cx.spawn(async move |_| call.wait().await.map_err(|e| e.to_string()))
+            cx.spawn(async move |_| call.wait().await.map_err(|e| error_text(&e)))
         });
         let question = Question {
             run: Some(run),

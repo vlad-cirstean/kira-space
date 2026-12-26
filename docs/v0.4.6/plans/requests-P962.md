@@ -842,3 +842,29 @@ Served: `repo-services` "adding a service" and `repo-script-picker` "an environm
 `modules` round trip mocks the git and agent calls (both apps make them; only the GPUI driver fails on a miss). Banded
 title bar `background-color`: no case fails on it now; `proof-task-band` passes it and stops later at the missing
 `proof-shot` button.
+
+## Phase close check
+
+Every "Open" and "needs the user" line above, checked on the current tree. Default for a choice: what the Vue app does.
+
+Fixed now (both fail without the fix, pass with it, on GPUI and web):
+
+- HEAD-vs-worktree and uncommitted diff tabs read again when their tab comes to the front, as the web's remount does
+  (`repo-workspace.spec.ts`).
+- The definition view is stale when read under an earlier connection session, not only while disconnected
+  (`studio/view-connection-drop.spec.ts`).
+
+Served, no change: stream filter calendar button; grid and document staleness by session; Operations rows for automation
+runs; files window blame status item; rem size; variables matrix header order; ADE scroller thumbs; every item the closure
+and Lane ADE sections list as served.
+
+Not P962 work:
+
+- Branch row `data-depth` and the other look differences: P965.
+- Wire gaps only the web app has, and shared-seam refactors (`lint:dup` green): no defect here; P971.
+- Masking review and table-list UI: no new polish, the owner may drop both features.
+
+`ConfirmDialog` teardown leak report: dropped, not reproduced (`e7c1f7cadf`).
+
+Nothing above needs the owner.
+

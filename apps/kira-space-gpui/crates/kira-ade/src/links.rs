@@ -3,7 +3,7 @@
 use kira_ui::controls::{
     Tone, clipped, icon_button, inked_of, note, sized_of, subtle, tint, toned_of,
 };
-use kira_ui::forms::section_heading;
+use kira_ui::forms::{field_error, section_heading};
 use kira_ui::mark::caps;
 use kira_ui::scale::{
     HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
@@ -1057,12 +1057,9 @@ impl PlanView {
             mark("ade-links-paste-known", subtle(words))
         });
         let writes = self.panel.link_writes.get(&links.task);
-        let error = writes.and_then(|w| w.adding.error()).map(|error| {
-            mark(
-                "ade-links-paste-error",
-                div().children(kira_ui::forms::error_text([error.to_string()])),
-            )
-        });
+        let error = writes
+            .and_then(|w| w.adding.error())
+            .map(|error| field_error("ade-links-paste-error", error.to_string()));
         let input = add.input.clone();
         let body = column(Space::S2)
             .capture_action(move |_: &PasteAction, window, cx| {

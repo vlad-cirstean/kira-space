@@ -1,6 +1,7 @@
 //! Mask preview: the connection's rules, the shown text and the header's "sensitive" submenu.
 
 use kira_core::view::dialog_host::run_later;
+use kira_query::error::error_text;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -118,7 +119,7 @@ impl DataView {
                         view.privacy.rules = rules;
                         then(view, cx);
                     }
-                    Err(error) => view.privacy_failed(error.to_string(), cx),
+                    Err(error) => view.privacy_failed(error_text(&error), cx),
                 }
                 cx.notify();
             })
@@ -176,7 +177,7 @@ impl DataView {
                             find::rescan(view, cx);
                             view.redraw(true, cx);
                         }
-                        view.privacy_failed(error.to_string(), cx);
+                        view.privacy_failed(error_text(&error), cx);
                     }
                 }
             })
@@ -232,7 +233,7 @@ impl DataView {
                         view.edit.error = Some(why.to_string());
                     }
                 }),
-                Err(error) => view.privacy_failed(error.to_string(), cx),
+                Err(error) => view.privacy_failed(error_text(&error), cx),
             })
             .ok();
         })
@@ -252,7 +253,7 @@ impl DataView {
                         view.show_masked(cx);
                     }
                 }),
-                Err(error) => view.privacy_failed(error.to_string(), cx),
+                Err(error) => view.privacy_failed(error_text(&error), cx),
             })
             .ok();
         })

@@ -2,6 +2,7 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_markdown as _;
+use kira_query::error::error_text;
 
 mod config_form;
 mod credentials_dialog;
@@ -55,7 +56,11 @@ impl Slice for ConnectSlice {
             run: Rc::new(|cx: &mut App| {
                 Tree::shared(cx);
                 let hydrate = Connections::shared(cx).update(cx, |c, cx| c.hydrate(cx));
-                cx.spawn(async move |_| hydrate.await.map_err(Into::into))
+                cx.spawn(async move |_| {
+                    hydrate
+                        .await
+                        .map_err(|e| std::io::Error::other(error_text(&e)).into())
+                })
             }),
         }]
     }

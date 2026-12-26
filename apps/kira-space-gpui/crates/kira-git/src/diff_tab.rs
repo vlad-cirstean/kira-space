@@ -19,6 +19,8 @@ use kira_review::multi_diff::{MultiDiff, OpenPane};
 use kira_review::review::{CommittedSource, WorkingSource, window_review};
 use kira_wire::model::TabRecord;
 
+use crate::file_tab::came_to_front;
+
 /// What every diff of one tab shares.
 #[derive(Clone)]
 struct Repo {
@@ -239,7 +241,19 @@ pub(crate) fn view(
         review,
         layer,
     };
-    Some(cx.new(|cx| DiffPane::new(spec, io, go, window, cx)).into())
+    // A side read from disk may have moved while another tab was shown.
+    let disk = state.left.is_none();
+    let (tabs, id) = (repo.tabs.clone(), tab.id.clone());
+    let pane = cx.new(|cx| {
+        let mut pane = DiffPane::new(spec, io, go, window, cx);
+        if disk {
+            let mut shown = true;
+            let returned = move |tabs: &TabsStore| came_to_front(tabs, &id, &mut shown);
+            pane.reread_when(&tabs, returned, window, cx);
+        }
+        pane
+    });
+    Some(pane.into())
 }
 
 fn multi(

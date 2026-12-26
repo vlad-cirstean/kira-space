@@ -13,6 +13,7 @@ use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
+use kira_studio::committed;
 use kira_studio::data::{self, Scope};
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
@@ -22,7 +23,6 @@ use kira_wire::model::MutationRowOp;
 use super::DataView;
 use super::preview::Preview;
 use super::source::column_order;
-use crate::committed;
 use crate::paged::PageHost as _;
 use crate::view::{detail, say, say_with};
 
@@ -517,10 +517,13 @@ impl DataView {
     }
 
     fn send(&mut self, ops: Vec<MutationRowOp>, window: &mut Window, cx: &mut Context<Self>) {
-        let reply = data::mutate(&self.tab_id, &self.connection_id, &self.path, &ops, cx);
+        let (by, scope) = (cx.entity_id(), Some(Scope::Pages));
+        let (tab_id, at, path) = (&self.tab_id, &self.connection_id, &self.path);
+        let reply = committed::mutate(by, tab_id, at, path, &ops, scope, cx);
         cx.notify();
         cx.spawn_in(window, async move |this, cx| {
-            let reply = reply.await;
+            // `Err` only when the app is on its way out.
+            let Ok(reply) = reply.await else { return };
             this.update_in(cx, |view, window, cx| match reply {
                 Ok(_) => view.committed(window, cx),
                 Err(error) if detail(&error, "outcomeUnknown") => {
@@ -579,11 +582,8 @@ impl DataView {
     fn committed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pending = Default::default();
         self.edit.error = None;
-        self.reload_after_mutation(window, cx, |view, landed, _, cx| {
+        self.reload_after_mutation(window, cx, |view, _, _, cx| {
             view.edit.committing = false;
-            if landed {
-                committed::announce(&view.connection_id, &view.path, cx);
-            }
             cx.notify();
         });
     }

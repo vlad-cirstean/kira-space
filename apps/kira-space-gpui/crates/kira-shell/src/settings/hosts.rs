@@ -408,8 +408,10 @@ impl Render for HostsPane {
                 space::HOSTS_FIELD_IMAGE_LABEL,
                 space::HOSTS_FIELD_RUNNER_LABEL,
             ]
-            .map(|label| table_column(t(cx, label, &[])));
-            let status = table_column(t(cx, common::FIELD_STATUS_LABEL, &[])).wrap();
+            .map(|label| table_column(t(cx, label, &[])).width(ColumnWidth::Spread));
+            let status = table_column(t(cx, common::FIELD_STATUS_LABEL, &[]))
+                .width(ColumnWidth::Spread)
+                .wrap();
             let menu = table_column("").width(ColumnWidth::Fixed(scale::Width::W6.px()));
             let rows: Vec<TableRow> = hosts.iter().map(|host| self.row(host, cx)).collect();
             view = view

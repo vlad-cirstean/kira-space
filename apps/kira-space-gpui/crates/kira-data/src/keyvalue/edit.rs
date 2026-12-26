@@ -1,9 +1,8 @@
 //! Writes of a key or an object: edit, add, delete, the object body save and its download.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, EntityId, Pixels, Point, SharedString, Window, div};
+use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, SelectAll, TextareaState};
-use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
@@ -12,6 +11,7 @@ use kira_i18n::Arg;
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::template::encode_component;
+use kira_studio::committed;
 use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::objects::Upload;
@@ -28,9 +28,9 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
+use crate::objects;
 use crate::paged::{PageHost as _, save_button};
 use crate::view::{self, row_values, say, say_with};
-use crate::{committed, objects};
 
 /// A larger object body is read-only in the editor.
 const OBJECT_BODY_EDIT_BYTES: f64 = 1024.0 * 1024.0;
@@ -283,29 +283,21 @@ impl KeyValuePane {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        let view_key = self.host.view_key.clone();
-        let (at, key) = (self.host.connection_id.clone(), self.host.path.clone());
-        let send = move |cx: &mut Context<Self>| {
-            data::mutate(&view_key, &at, &key, std::slice::from_ref(&op), cx)
-        };
-        let done = move |view: &mut Self,
-                         reply: Result<i64, EngineError>,
-                         window: &mut Window,
-                         cx: &mut Context<Self>| {
-            if reply.is_ok() {
-                view.written(cx);
-            }
-            then(view, reply.map(drop), window, cx);
-        };
-        let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
-        let (connection_id, path) = (self.host.connection_id.clone(), self.host.path.clone());
-        let gone = move |by: EntityId, cx: &mut App| {
-            if let Some((parent, _)) = path.rsplit_once('/') {
-                let parent = parent.to_owned();
-                committed::announce_dropped(by, connection_id, &path, None, parent, cx);
-            }
-        };
-        view::write_in(&mut self.saving, saving, send, gone, window, cx, done);
+        let (view_key, at) = (&self.host.view_key, &self.host.connection_id);
+        let (key, by) = (&self.host.path, cx.entity_id());
+        let ops = std::slice::from_ref(&op);
+        self.saving.run_in(
+            window,
+            cx,
+            |view: &mut Self| &mut view.saving,
+            |cx| committed::mutate(by, view_key, at, key, ops, None, cx),
+            move |reply, view, window, cx| {
+                if reply.is_ok() {
+                    view.written(cx);
+                }
+                then(view, reply.map(drop), window, cx);
+            },
+        );
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {
@@ -317,11 +309,6 @@ impl KeyValuePane {
             dropped.await.ok();
             this.update(cx, |view, cx| {
                 view.load(view.here(), cx);
-                // The listing above holds this key, so it re-reads too.
-                if let Some((parent, _)) = view.host.path.rsplit_once('/') {
-                    let parent = parent.to_owned();
-                    committed::announce(&view.host.connection_id, &parent, cx);
-                }
             })
             .ok();
         })

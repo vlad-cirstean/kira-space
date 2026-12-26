@@ -6,7 +6,7 @@ use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
 use kira_ui::controls::{error_alert, focus_for, reorder_step};
 use kira_ui::forms::section_heading;
-use kira_ui::list::list_row;
+use kira_ui::list::{RowLook, list_row, row_action};
 use kira_ui::panel::{pane_frame, panel};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_FACTS_SHARE, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -28,6 +28,7 @@ use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::ShelveTaskArgs;
 use kira_wire::bridge;
@@ -206,71 +207,86 @@ impl PlanView {
             task_id: task_id.clone(),
             title: card.title.clone(),
         };
-        let id = SharedString::from(format!("ade-shelf-row-{task_id}"));
         let select = Self::press_of(cx, move |this, cx| {
             this.selected = Some(select_task.clone());
             cx.notify();
         });
-        let facts = (!facts.is_empty()).then(|| {
-            mark(
-                "ade-shelf-facts",
-                column(Space::S0)
-                    .flex_none()
-                    .max_w(relative(SHELF_FACTS_SHARE))
-                    .truncate()
-                    .child(subtle(facts).text_scale(TextSize::Sm)),
-            )
-        });
-        // Direct children of the row: the facts' share is of its width.
-        let title = mark(
-            "ade-shelf-title",
-            div()
-                .flex()
-                .flex_1()
-                .min_w_0()
-                .pad_y(Space::S2)
-                .child(self.card_title(card, cx)),
-        );
-        let key = (!card.key.is_empty())
-            .then(|| mark("ade-task-key", kira_ui::controls::muted(card.key.clone())));
-        let mut pieces = vec![title.into_any_element()];
-        pieces.extend(key.map(IntoElement::into_any_element));
-        pieces.push(self.estimate_chip(card, cx).into_any_element());
-        pieces.push(
-            self.status_cell(card, CellPlace::Shelf, cx)
-                .into_any_element(),
-        );
-        pieces.extend(facts.map(IntoElement::into_any_element));
-        pieces.push(
-            mark(
-                "ade-shelf-ago",
-                div().flex_none().w(px(SHELF_AGO_W)).child(ago),
-            )
-            .into_any_element(),
-        );
-        let menu = card_menu(&menu_task, cx);
-        let row = list_row("ade-shelf-row", card.title.clone())
-            .button()
-            .band(Some(card.hue.bands()))
-            .selected(selected)
-            .focus_handle(&focus)
-            .focus_key(id)
-            .group(super::card::HEAD_GROUP)
-            .leading(mark(
+        // One body, so the facts' share is of the row's content box, as the web's.
+        let body = kira_ui::row(Space::S4)
+            .child(mark(
                 "ade-row-lead",
                 div()
                     .flex_none()
                     .w(px(SHELF_MARK_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
-            .pieces(Space::S4, pieces)
-            .action(more)
+            .child(mark(
+                "ade-shelf-title",
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(self.card_title(card, cx)),
+            ))
+            .when(!card.key.is_empty(), |row| {
+                row.child(mark(
+                    "ade-task-key",
+                    kira_ui::controls::muted(card.key.clone()),
+                ))
+            })
+            .child(self.estimate_chip(card, cx))
+            .child(self.status_cell(card, CellPlace::Shelf, cx))
+            .when(!facts.is_empty(), |row| {
+                row.child(mark(
+                    "ade-shelf-facts",
+                    kira_ui::column(Space::S0)
+                        .flex_none()
+                        .max_w(relative(SHELF_FACTS_SHARE))
+                        .truncate()
+                        .child(subtle(facts).text_scale(TextSize::Sm)),
+                ))
+            })
+            .child(mark(
+                "ade-shelf-ago",
+                div().flex_none().w(px(SHELF_AGO_W)).child(ago),
+            ))
+            .child(row_action(more));
+        let (rest, lifted) = card.hue.bands();
+        let ground = if selected { lifted } else { rest };
+        // The web's inset ring; clear at rest, so a pick or the focus ring moves nothing.
+        let edge = if selected {
+            colours::FG.hsla()
+        } else {
+            gpui::Hsla::default()
+        };
+        let menu = card_menu(&menu_task, cx);
+        let mut row = list_row("ade-shelf-row", card.title.clone())
+            .focus_key(format!("ade-shelf-row-{task_id}"))
+            .focus_handle(&focus)
+            .button()
+            .inset(Space::S3)
+            .look(RowLook {
+                ground: Some(ground.hsla()),
+                hover: Some(lifted.hsla()),
+                pad_y: Some(Space::S2),
+                edge: Some(edge),
+                ring: true,
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .group(super::card::HEAD_GROUP)
             .row_menu(move |at, window, cx| menu(at, window, cx))
             .on_press(move |window, cx| select(window, cx))
-            .data("task-id", task_id)
+            .body(body)
+            .data("task-id", task_id.clone())
             .data("hue", card.hue.name());
+        if selected {
+            row = row.data("selected", "true");
+        }
+        // The drag and the reorder keys are not a list row's. A column, so the row is measured at
+        // the list's width: a block wrapper shapes the facts cut to a passing one.
         div()
-            .id(SharedString::from(format!("ade-shelf-drag-{moved_task}")))
+            .id(SharedString::from(format!("ade-shelf-drag-{task_id}")))
             .flex()
             .flex_col()
             .cursor_grab()

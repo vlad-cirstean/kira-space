@@ -1,5 +1,7 @@
 //! Where a diff's review reads and writes: the commits of a branch, or its worktree.
 
+use kira_query::client::CallError;
+use kira_query::error::error_text;
 use std::rc::Rc;
 
 use gpui::{App, AsyncApp, Entity, Task};
@@ -205,12 +207,9 @@ pub struct CommittedSource {
     pub path: String,
 }
 
-pub(super) fn said<E: std::fmt::Display + Send + 'static>(
-    task: Task<Result<(), E>>,
-    cx: &mut App,
-) -> Write {
+pub(super) fn said(task: Task<Result<(), CallError>>, cx: &mut App) -> Write {
     cx.background_executor()
-        .spawn(async move { task.await.map_err(|error| error.to_string()) })
+        .spawn(async move { task.await.map_err(|error| error_text(&error)) })
 }
 
 impl ReviewSource for CommittedSource {
@@ -252,7 +251,7 @@ impl ReviewSource for CommittedSource {
                     )
                 })
             });
-            let Some(base) = resolved.await.map_err(|error| error.to_string())?.base else {
+            let Some(base) = resolved.await.map_err(|error| error_text(&error))?.base else {
                 return Ok(Loaded::NoBase);
             };
             let read = |mode: &str, cx: &mut AsyncApp| {
@@ -275,10 +274,12 @@ impl ReviewSource for CommittedSource {
             };
             let mut diff = read("sinceReview", cx)
                 .await
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| error_text(&error))?;
             // A review newer than the left side shown: compare the whole range instead.
             if diff.reviewed_at_sha.as_ref().is_some_and(|at| *at != left) {
-                diff = read("range", cx).await.map_err(|error| error.to_string())?;
+                diff = read("range", cx)
+                    .await
+                    .map_err(|error| error_text(&error))?;
             }
             Ok(Loaded::Diff(reviewed(
                 &diff.body,
@@ -299,7 +300,7 @@ impl ReviewSource for CommittedSource {
         let marked = review_files::mark_lines(&self.git, params, cx);
         cx.background_executor().spawn(async move {
             marked.await.map_err(|error| MarkError {
-                message: error.to_string(),
+                message: error_text(&error),
                 moved: false,
             })
         })
@@ -316,7 +317,7 @@ impl ReviewSource for CommittedSource {
         cx.spawn(async move |cx| {
             opened.await;
             let listed = cx.update(|cx| review_comments::list(&git, target, at, cx));
-            let mut comments = listed.await.map_err(|error| error.to_string())?;
+            let mut comments = listed.await.map_err(|error| error_text(&error))?;
             comments.retain(|c| c.path == path && c.origin != "working");
             Ok(comments)
         })

@@ -18,6 +18,7 @@ use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
 use kira_i18n::messages::catalog::studio;
+use kira_studio::committed;
 use kira_studio::data::{Cursor, Read};
 use kira_studio::objects::Uploads;
 use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
@@ -135,6 +136,15 @@ impl KeyValuePane {
         let cell_panel = cx.new(|cx| CellPanel::new(host.view_key.clone(), false, window, cx));
         let find = Find::new(window, cx);
         let mut subscriptions = paged::follow(&find, window, cx);
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.host.connection_id, &view.host.path),
+            |view, cx| {
+                if view.shown.is_some() && view::connected(&view.host.connection_id, cx) {
+                    view.load(view.here(), cx);
+                }
+            },
+        ));
         subscriptions.push(
             cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
                 view.cell_edited(event, cx);

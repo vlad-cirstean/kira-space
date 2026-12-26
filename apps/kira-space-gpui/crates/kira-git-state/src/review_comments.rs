@@ -5,6 +5,7 @@ use kira_backend::CallError;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
+use kira_query::error::error_text;
 use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
 
@@ -224,7 +225,7 @@ impl ReviewComments {
                 this.writing = None;
                 match done {
                     Ok(()) => this.comments.retain(|c| c.id != id),
-                    Err(error) => this.announce(error.to_string(), cx),
+                    Err(error) => this.announce(error_text(&error), cx),
                 }
                 cx.notify();
             })
@@ -272,7 +273,7 @@ impl ReviewComments {
                         this.announce(text, cx);
                         ReviewRepaint::emit(repaint, cx);
                     }
-                    Err(error) => this.announce(error.to_string(), cx),
+                    Err(error) => this.announce(error_text(&error), cx),
                 }
                 cx.notify();
             })

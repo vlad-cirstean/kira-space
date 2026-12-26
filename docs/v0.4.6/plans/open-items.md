@@ -15,12 +15,9 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
    quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
-3. N28: exempt `21ec0ca9c` and `3af7cf879` or name another way. `check-conventions` against `main` still gives 14 hits.
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
 6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
-7. Terminal: cell width 7.0 px against web 7.23; no cursor blink while focused (timer repaint at rest).
-8. Plan Later shelf selected-row outline (`kira-ade/src/plan/later.rs`): the `list_row` move waits on a decision.
 
 ## B. Ready for a writer
 
@@ -31,12 +28,7 @@ signature). This also is P967 packet D (the `package` command, `release.yml`, `i
 
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
-1. **ADE** (`kira-ade/src`):
-   - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
-   - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
-     `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
-   - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
-   - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
+1. **ADE**: none left.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
@@ -96,12 +88,17 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 4. P965 Part 1 close: full look compare and benches again, after B and C1. Last numbers predate many fixes;
    done-when (equal within 1 px or accepted) was far from met.
 5. P966: sampled packet review. Full GPUI run done on `b85b507cbb` (2026-12-26): 2,629 run, 2,628 passed, 1 failed
-   (20.1 min, 4 workers, nothing else building). The 2 pending cases are left out, so not run. Failure:
-   `console-large-result` "documents tab ... 10,000-document page", frame gap 536 ms of 500 ms; alone with 1 worker it
-   fails 3 of 8 (seen 516 ms). Under triage.
+   (20.1 min, 4 workers, nothing else building). The 2 pending cases are left out, so not run.
+   The failure was real, fixed in `67b761cdca`: `console-large-result` "documents tab ... 10,000-document page", frame
+   gap 536 ms of 500 ms (alone, 1 worker: 3 of 8 failed). The list built every document's tree on the UI thread to size
+   its rows. After the fix, alone: 10 of 10 pass, 324 to 441 ms. About 200 ms of that reading is the test host taking a
+   27 MB frame, so a loaded machine can still push it up.
+   On `67b761cdca` the console, document and mongo specs plus the spec files changed since `b85b507cbb`: 245 passed.
+   No second full run; later commits are covered by their own specs only.
 6. `check:phase` and GPUI suite for commits after `ff56fc2fad` and `27eba6f40e`: after C5's writers land.
-7. P962 row Done, with `console-large-result` load sensitivity and the `ConfirmDialog` leak report either
-   reproduced or dropped: after C6.
+7. P962 row Done: after C6. `console-large-result` documents failure settled by `67b761cdca` (C5); huge cells stays
+   load-sensitive. `ConfirmDialog` leak report dropped, not reproduced (`e7c1f7cadf`). Request entries checked
+   (`requests-P962.md` "Phase close check"). Only `check:phase` from `bca85ca9` is left.
 8. P967 packet D and row: after owner Mac check (A2).
 9. P968: after A1, P965 and P967.
 10. P969 Part 2 and P970 part (b) (docs, primitives, guards for the post-removal tree): after P968. P970 part (a) landed.

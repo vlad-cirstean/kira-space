@@ -1,5 +1,6 @@
 //! What the dialogs and rows know of each engine, and the grid that picks one.
 
+use kira_core::folder::choose_file;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -16,12 +17,12 @@ use gpui_component::input::InputState;
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::{self, CallError};
+use kira_query::client::CallError;
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
 use kira_ui::forms::{InputSize, search_field};
 use kira_ui::icon::engine_icon;
 use kira_ui::mark::{mark, text};
-use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
+use kira_wire::bridge::{FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
     pub(crate) kind: &'static str,
@@ -148,13 +149,11 @@ pub(crate) fn choose_sqlite<V: 'static>(
     cx: &mut Context<V>,
     done: impl FnOnce(&mut V, Result<String, CallError>, &mut Window, &mut Context<V>) + 'static,
 ) {
-    let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (sqlite_picker(cx),), cx);
+    let asked = choose_file(sqlite_picker(cx), cx);
     cx.spawn_in(window, async move |this, cx| {
-        let chosen = match call.wait().await {
-            Ok(chosen) => match chosen.file.filter(|_| !chosen.canceled) {
-                Some(file) => Ok(file.path),
-                None => return,
-            },
+        let chosen = match asked.await {
+            Ok(Some(file)) => Ok(file.path),
+            Ok(None) => return,
             Err(error) => Err(error),
         };
         this.update_in(cx, |this, window, cx| done(this, chosen, window, cx))

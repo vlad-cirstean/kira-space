@@ -6,6 +6,7 @@ import {
   gitStreamParams,
   gitStreamRequests,
   installGitStreamMock,
+  openedRepo,
   repoOpenOk,
 } from './support/gitStreamMock';
 import {
@@ -20,6 +21,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
+import { webStyle } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Proves what a unit test cannot reach: a repo workspace's pinned-plus-preview tab strip, and that
@@ -393,6 +395,33 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
     expect(params).toMatchObject({ repoId: REPO.repoId, path: 'c.ts' });
     expect(params).not.toHaveProperty('rev');
   }
+});
+
+test('a repo workspace: a HEAD-vs-worktree diff reads again when its tab returns', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      DIFF_SNAP,
+      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
+    ],
+    gitStream: blameDiffStream([]),
+  });
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
+  );
+  await expect(modified).toContainText('export const c = 2;');
+
+  const first = DIFF_SNAP.response as { worktree: object };
+  control.respond(IPC.codeWorkspaceReadDiff, {
+    ...first,
+    worktree: { ...first.worktree, text: 'export const c = 7;\n' },
+  });
+  await repoTab(page, 'repo-graph').click();
+  await repoTab(page, 'repo-diff').click();
+
+  await expect(modified).toContainText('export const c = 7;');
 });
 
 test('a repo workspace: a multi-diff section blames its own file at the diff revision', async ({
@@ -877,16 +906,17 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   await assertCentred(repoTab(page, 'repo-file'));
 });
 
-test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, gitStream: openedRepo(REPO) });
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
   const repos = page.locator('[data-testid="git-panel-tab-repos"]');
   expect(await style(repos, 'border-radius')).toBe('4px');
-  const reposSpacing = await style(repos, 'letter-spacing');
+  // GPUI text has no letter spacing to set.
+  const reposSpacing = await webStyle(repos, 'letter-spacing', 'normal');
 
   expect(reposSpacing).toBe('normal');
 });

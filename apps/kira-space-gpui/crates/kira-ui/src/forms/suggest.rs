@@ -257,6 +257,11 @@ pub fn rank(offers: Vec<Offer>, word: &str) -> Vec<Offer> {
     starts
 }
 
+/// [`rank`], or every offer when `keep_all`: the caller's case where no typed word narrows.
+pub fn narrow(offers: Vec<Offer>, word: &str, keep_all: bool) -> Vec<Offer> {
+    if keep_all { offers } else { rank(offers, word) }
+}
+
 struct Open {
     from: usize,
     offers: Vec<Offer>,

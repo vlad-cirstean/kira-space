@@ -1,6 +1,7 @@
 //! One branch under review: the base it is read against, its commits, and whether either moved
 //! since they were shown.
 
+use kira_query::error::error_text;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{AppContext as _, Context, Entity, Subscription, Task};
@@ -242,7 +243,7 @@ impl Review {
             this.update(cx, |this, cx| {
                 match resolved {
                     Ok(resolved) => this.show(resolved, cx),
-                    Err(error) => this.phase = Phase::Error(error.to_string()),
+                    Err(error) => this.phase = Phase::Error(error_text(&error)),
                 }
                 cx.notify();
             })
@@ -284,12 +285,12 @@ impl Review {
         let streams = self.streams.clone();
         Some(cx.spawn(async move |this, cx| {
             let outcome: Result<(), String> = async {
-                ready.await.map_err(|error| error.to_string())?;
+                ready.await.map_err(|error| error_text(&error))?;
                 let request = streams
                     .update(cx, |streams, cx| {
                         streams.request(|id| open_message(id, &window_key, &params), cx)
                     })
-                    .map_err(|error| error.to_string())?;
+                    .map_err(|error| error_text(&error))?;
                 while let Ok(Some(message)) = request.next().await {
                     match message {
                         GraphMessage::Page(page) => {

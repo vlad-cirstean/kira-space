@@ -5,7 +5,7 @@ mod rows;
 
 use std::collections::HashMap;
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
+use gpui::{App, Context, Entity, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::stores::Shared;
 use kira_query::error::error_text;
@@ -25,6 +25,7 @@ pub use rows::{Cache, Rows, TreeRow, group_parent, is_leaf, row_key};
 mod reveal;
 pub use reveal::reveal_menu;
 
+use crate::committed;
 use crate::connections::Connections;
 
 #[derive(Default)]
@@ -46,16 +47,11 @@ pub struct Tree {
 
 impl Tree {
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let entity = cx.new(|cx| {
+        Shared::get_or_new(cx, |cx| {
             let mut tree = Self::default();
             tree.follow(cx);
             tree
-        });
-        Shared::install(entity.clone(), cx);
-        entity
+        })
     }
 
     pub fn rows(&self, connections: &Connections) -> Rows {
@@ -369,9 +365,12 @@ impl Tree {
         });
     }
 
-    /// Drops one object's cached row: a leaf has no listing to read.
+    /// Drops one object's cached row and reads its open tabs again: a leaf has no listing to read.
     pub fn refresh_object(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
-        self.after_invalidate(connection_id, Some(path), cx, |_, _, _, _| {});
+        self.after_invalidate(connection_id, Some(path), cx, |_, id, path, cx| {
+            let target = vec![path.to_owned()];
+            committed::changed(cx.entity_id(), id.to_owned(), target, None, cx);
+        });
     }
 
     pub fn refresh_connection(&mut self, connection_id: &str, cx: &mut Context<Self>) {

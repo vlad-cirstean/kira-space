@@ -83,8 +83,12 @@ impl ApprovalsView {
         self.inputs.0.remove(id);
     }
 
-    pub fn mark_broken(&mut self, id: &str) {
-        self.broken.insert(id.to_owned());
+    /// A kind could not read `id`'s payload: the card says so and offers Deny only.
+    pub fn refuse_payload(id: &str, view: &Entity<Self>, cx: &mut App) {
+        view.update(cx, |view, cx| {
+            view.broken.insert(id.to_owned());
+            cx.notify();
+        });
     }
 
     pub fn is_broken(&self, id: &str) -> bool {
@@ -173,6 +177,15 @@ impl ApprovalsView {
             approve,
             options,
         }
+    }
+}
+
+/// A JSON value of a kind's payload as a grid cell; `None` draws as null.
+pub fn json_cell(value: &Json) -> Option<String> {
+    match value {
+        Json::Null => None,
+        Json::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
     }
 }
 

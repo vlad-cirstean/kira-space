@@ -65,6 +65,30 @@
       "old": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
       "new": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
       "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "570314b0c8754449aefb298c862fef5aa4f84fbb",
+      "new": "765fc8852128832ffacdf0baf510b4b4fd449b45",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-write-states.spec.ts",
+      "old": "aa5b1123806e48c0eb3634fdf7ab0fcb2bddc73c",
+      "new": "ee95d237d1f30a1b976d9022aaf4fa0f92fae775",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/committed-reload.spec.ts",
+      "old": null,
+      "new": "3f066ae3821f389308de3e0c4b7930d6422fab76",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/committed-reload.spec.ts",
+      "old": "3f066ae3821f389308de3e0c4b7930d6422fab76",
+      "new": "fbc6a09d2e8d34a09fa6d32e0e701997f22512ca",
+      "reason": "comment rewrap"
     }
   ],
   "desktopAdded": 1

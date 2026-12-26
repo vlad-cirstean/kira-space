@@ -1,7 +1,6 @@
 //! What the Plan draws, built once per change of its queries.
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, SystemTime};
 
 use super::status::TaskTag;
 use gpui::App;
@@ -196,18 +195,6 @@ pub(super) struct Inputs<'a> {
     pub(super) history_reach: Option<i64>,
     /// The `{agent}` and `{product}` of a message.
     pub(super) names: &'a [(&'static str, Arg)],
-}
-
-/// The local ISO date of an epoch time.
-pub(super) fn local_day(ms: i64, cx: &App) -> String {
-    let now = Clock::now(cx);
-    let at = SystemTime::UNIX_EPOCH + Duration::from_millis(u64::try_from(ms).unwrap_or_default());
-    let mut stamp = now;
-    if let Ok(converted) = at.try_into() {
-        stamp = converted;
-    }
-    let date = Clock::zone(cx).to_datetime(stamp).date();
-    format!("{}-{:02}-{:02}", date.year(), date.month(), date.day())
 }
 
 pub(super) fn repo_label(repos: &[Repo], code_repo_id: &str) -> String {
@@ -665,10 +652,10 @@ impl PlanModel {
         if let Some(reach) = inputs.history_reach {
             settings.history_days = reach;
         }
-        let today = local_day(Clock::now(cx).as_millisecond(), cx);
+        let today = Clock::today(cx);
         // A date that does not parse would put every task decades out.
         debug_assert!(iso_to_days(&today) > 0);
-        let local_day_of = |ms| local_day(ms, cx);
+        let local_day_of = |ms| Clock::iso_date(ms, cx);
         let label_of = |id: &str| repo_label(inputs.repos, id);
         let timeline = build(&TimelineInput {
             board: inputs.board,

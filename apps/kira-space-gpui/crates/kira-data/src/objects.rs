@@ -6,14 +6,16 @@ use gpui_component::input::InputState;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::content_type::content_type_for;
 use kira_core::dialogs::confirm::Tone;
+use kira_core::folder::{choose_file, choose_save};
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client::{self, CallError};
+use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_studio::api::template::encode_component;
+use kira_studio::committed;
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_studio::objects::{Upload, Uploads};
@@ -23,13 +25,9 @@ use kira_ui::controls::{ButtonVariant, action_button, muted_sm};
 use kira_ui::forms::{field, form_input};
 use kira_ui::mark;
 use kira_ui::{Space, column};
-use kira_wire::bridge::{
-    ChosenFile, FILES_SERVICE_CHOOSE_OPEN, FILES_SERVICE_CHOOSE_SAVE, FilesChooseOpenArgs,
-    FilesChooseSaveArgs,
-};
+use kira_wire::bridge::{ChosenFile, FilesChooseOpenArgs};
 use kira_wire::model::MutationRowOp;
 
-use crate::committed;
 use crate::view::{self, row_values, say};
 
 /// Asks where to save the object at `path`, then streams it there. `failed` gets the outcome.
@@ -40,18 +38,13 @@ pub(crate) fn download<V: 'static>(
     failed: fn(&mut V, Option<String>),
     cx: &mut Context<V>,
 ) {
-    let args = FilesChooseSaveArgs {
-        default_name: path::tail(&path).map_or_else(String::new, |(_, name)| name),
-    };
-    let chosen = client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx);
+    let default_name = path::tail(&path).map_or_else(String::new, |(_, name)| name);
+    let chosen = choose_save(default_name, cx);
     cx.spawn(async move |this, cx| {
-        let outcome = match chosen.wait().await {
+        let outcome = match chosen.await {
             Err(error) => Some(error_text(&error)),
-            Ok(chosen) => {
-                let dest = chosen.file_path.filter(|p| !p.is_empty());
-                let Some(dest) = dest.filter(|_| !chosen.canceled) else {
-                    return;
-                };
+            Ok(None) => return,
+            Ok(Some(dest)) => {
                 let written = this.update(cx, |_, cx| {
                     data::object_download(&tab_id, &connection_id, &path, &dest, cx)
                 });
@@ -165,19 +158,15 @@ impl UploadDialog {
     }
 
     fn choose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let call = client::call(
-            FILES_SERVICE_CHOOSE_OPEN,
-            (FilesChooseOpenArgs::default(),),
-            cx,
-        );
+        let asked = choose_file(FilesChooseOpenArgs::default(), cx);
         let handle = window.window_handle();
         self.choosing = Some(cx.spawn(async move |this, cx| {
-            let chosen = call.wait().await;
+            let chosen = asked.await;
             handle
                 .update(cx, |_, window, cx| {
                     this.update(cx, |view, cx| match chosen {
-                        Ok(c) if !c.canceled => view.picked(c.file, window, cx),
-                        Ok(_) => {}
+                        Ok(Some(file)) => view.picked(file, window, cx),
+                        Ok(None) => {}
                         Err(error) => {
                             view.error = Some(error_text(&error));
                             cx.notify();
@@ -190,8 +179,7 @@ impl UploadDialog {
     }
 
     /// The key defaults to the file's name under the container's prefixes.
-    fn picked(&mut self, file: Option<ChosenFile>, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(file) = file else { return };
+    fn picked(&mut self, file: ChosenFile, window: &mut Window, cx: &mut Context<Self>) {
         let mut key: String = self
             .upload
             .container
@@ -240,14 +228,9 @@ impl UploadDialog {
         };
         self.error = None;
         let container = self.upload.container.clone();
-        let reply = data::mutate(
-            "",
-            &connection_id,
-            &container,
-            std::slice::from_ref(&op),
-            cx,
-        );
         let by = cx.entity_id();
+        let ops = std::slice::from_ref(&op);
+        let reply = committed::mutate(by, "", &connection_id, &container, ops, None, cx);
         let tabs = self.tabs.clone();
         // The object is there whether or not the dialog still is.
         let landed = move |reply: &Result<Result<i64, EngineError>, CallError>, cx: &mut App| {
@@ -258,7 +241,7 @@ impl UploadDialog {
         self.saving.run(
             cx,
             |view: &mut Self| &mut view.saving,
-            |cx| held(cx, async move { Ok(reply.await) }, landed),
+            |cx| held(cx, reply, landed),
             |reply, view, cx| match reply {
                 Ok(_) => view.uploads.update(cx, Uploads::close),
                 Err(error) => view.error = Some(error.message),
@@ -276,9 +259,11 @@ fn uploaded(
     tabs: &Entity<TabsStore>,
     cx: &mut App,
 ) {
-    committed::announce_by(by, connection_id, container, cx);
     let bucket = container.split('/').next().unwrap_or(container);
     let path = format!("{bucket}/object:{}", encode_component(key));
+    // An upload may overwrite an object a tab already shows.
+    let (at, object) = (connection_id.to_owned(), vec![path.clone()]);
+    committed::changed(by, at, object, None, cx);
     crate::view::open_tab(
         tabs,
         crate::keyvalue::KIND.to_owned(),
