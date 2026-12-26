@@ -1,21 +1,81 @@
 //! One saved query of a list: apply it, pin it, rename or delete it.
 
-use gpui::{AnyElement, App, Context, IntoElement as _, Window};
+use gpui::{AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, Window};
+use gpui_component::input::InputState;
 use kira_core::behaviour::action::is_conflict;
 use kira_core::dialogs::confirm::Question;
 use kira_core::view::confirm::ask_either;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonVariant, Tone, action_button};
 use kira_ui::list::{list_row, row_action};
-use kira_wire::bridge::QUERIES_SERVICE_UPDATE;
+use kira_ui::overlay::TextPrompt;
+use kira_wire::bridge::{
+    QUERIES_SERVICE_DELETE, QUERIES_SERVICE_TOUCH, QUERIES_SERVICE_UPDATE, QueriesIdArgs,
+};
 use kira_wire::model::SavedQuery;
 use kira_wire::{Json, Method};
 use serde_json::json;
 
 use crate::paged::RowStop;
-use crate::view::say;
+use crate::view::{save_prompt, say};
+
+/// What the name prompt is for.
+pub(crate) enum Naming {
+    /// The applied query or typed text, not yet saved.
+    Current,
+    Saved(Box<SavedQuery>),
+}
+
+/// The open name prompt of a saved list.
+pub(crate) struct NamePrompt {
+    of: Naming,
+    input: Entity<InputState>,
+}
+
+impl NamePrompt {
+    /// Holds a saved entry's name, and takes the focus.
+    pub(crate) fn open(of: Naming, window: &mut Window, cx: &mut App) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx));
+        input.update(cx, |input, cx| {
+            if let Naming::Saved(entry) = &of {
+                input.set_value(entry.name.clone(), window, cx);
+            }
+            input.focus(window, cx);
+        });
+        Self { of, input }
+    }
+
+    /// The prompt, titled for a new name or for a rename.
+    pub(crate) fn draw(&self, current: Message, rename: Message, cx: &App) -> TextPrompt {
+        let title = match self.of {
+            Naming::Current => current,
+            Naming::Saved(_) => rename,
+        };
+        save_prompt(title, &self.input, cx)
+    }
+
+    /// What was named, trimmed; `None` for an empty name.
+    pub(crate) fn submitted(self, cx: &App) -> Option<(Naming, String)> {
+        let name = self.input.read(cx).value().trim().to_owned();
+        (!name.is_empty()).then_some((self.of, name))
+    }
+}
+
+/// Moves an applied entry up the list. Only the order rides on it, so a failure is dropped.
+pub(crate) fn touch_saved(id: String, cx: &mut App) {
+    let call = client::call(QUERIES_SERVICE_TOUCH, (QueriesIdArgs { id },), cx);
+    cx.spawn(async move |_| call.wait().await.ok()).detach();
+}
+
+pub(crate) fn delete_saved(
+    id: String,
+    cx: &App,
+) -> impl Future<Output = Result<(), CallError>> + 'static {
+    client::call(QUERIES_SERVICE_DELETE, (QueriesIdArgs { id },), cx).wait()
+}
 
 /// What a press of one row does, in the view that holds the list.
 pub(crate) type Act<V> = fn(&mut V, SavedQuery, &mut Window, &mut Context<V>);

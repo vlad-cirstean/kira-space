@@ -121,8 +121,9 @@ async fn a_bad_page_walks_again_once(cx: &mut TestAppContext) {
         to: 6,
         ..PackedChunk::default()
     };
-    let apply =
-        |cx: &mut TestAppContext| view.update(cx, |v, cx| v.apply(Walk::default(), Some(&bad), cx));
+    let apply = |cx: &mut TestAppContext| {
+        view.update(cx, |v, cx| v.walk_page(Walk::default(), Some(&bad), cx))
+    };
     assert!(!apply(cx));
     cx.run_until_parked();
     assert_eq!(
@@ -146,10 +147,10 @@ async fn a_large_store_shows_the_old_rows_until_its_plan_is_built(cx: &mut TestA
     let seen = |v: &GraphView| (v.store().len(), v.order().plan().len());
     view.update(cx, |v, cx| {
         v.off_thread_rows = 4;
-        v.apply(Walk::default(), Some(&testing::page(0, 3)), cx);
+        v.walk_page(Walk::default(), Some(&testing::page(0, 3)), cx);
         assert_eq!(seen(v), (3, 3), "a small store is laid out at once");
-        v.apply(Walk::default(), Some(&testing::page(3, 6)), cx);
-        v.apply(Walk::default(), Some(&testing::page(6, 8)), cx);
+        v.walk_page(Walk::default(), Some(&testing::page(3, 6)), cx);
+        v.walk_page(Walk::default(), Some(&testing::page(6, 8)), cx);
         v.set_idle(cx);
         assert_eq!(seen(v), (3, 3), "rows and plan stay a pair");
         assert!(v.idle_wanted);

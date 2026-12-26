@@ -26,7 +26,6 @@ use kira_core::commands::Registration;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_core::view::run_state::{observe_ops, run_state};
@@ -40,9 +39,7 @@ use kira_studio::glossary::node_icon;
 use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
 use kira_studio::tree::reveal_menu;
-use kira_ui::controls::{
-    AlertVariant, ButtonVariant, action_button, alert, empty_state, tool_button,
-};
+use kira_ui::controls::{AlertVariant, alert, empty_state, tool_button};
 use kira_ui::forms::search_field;
 use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
@@ -57,6 +54,7 @@ use kira_wire::model::{MutationRowOp, TabRecord, TreeNode};
 use serde_json::json;
 
 use crate::keyvalue::{Host, KeyValuePane};
+use crate::paged::refresh_button;
 use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "browse";
@@ -428,21 +426,18 @@ impl BrowseView {
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let refresh = view.clone();
-        let label = say(common::ACTION_REFRESH_LABEL, cx);
-        let refresh = tool_button("browse-refresh", "refresh", label)
-            .tooltip(
-                tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                    .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-            )
+        let refresh = refresh_button("browse-refresh", false, cx)
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
         let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
             let view = cx.entity();
-            action_button("browse-upload")
-                .icon("cloud-upload")
-                .variant(ButtonVariant::Toolbar)
-                .disabled(self.stale(cx))
-                .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
-                .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
+            tool_button(
+                "browse-upload",
+                "cloud-upload",
+                say(studio::BROWSE_UPLOAD_LABEL, cx),
+            )
+            .disabled(self.stale(cx))
+            .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
+            .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
         });
         let label = say(common::ACTION_FILTER_LABEL, cx);
         let filter = tool_button("browse-filter-toggle", "search", label)

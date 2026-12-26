@@ -210,6 +210,7 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
         let select = action_button("docker-exec-select")
             .label(title.clone())
             .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::KiraSnug)
             .focus_key(format!("docker-exec-select-{}", session.id))
             .on_press(move |_, cx| {
                 show_store.update(cx, |s, cx| s.exec_show(&container, &id, cx));

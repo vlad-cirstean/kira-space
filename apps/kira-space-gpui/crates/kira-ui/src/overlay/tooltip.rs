@@ -20,6 +20,7 @@ use crate::controls::Chord;
 use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
+use crate::scale::HAIRLINE;
 use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
 use crate::scale::Width;
 use crate::style::{KiraStyle as _, TextSize};
@@ -344,11 +345,14 @@ impl TooltipCard {
                 .child(title)
                 .children(self.shortcut.clone().map(shortcut_mark))
         });
+        let ruled = title.is_some() && !(self.rows.is_empty() && self.blocks.is_empty());
+        let rule = ruled.then(|| div().h(px(HAIRLINE)).bg(colours::BORDER.hsla()));
         let column = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_3))
             .children(title)
+            .children(rule)
             .children(self.rows.iter().map(line))
             .children(self.blocks.iter().map(block))
             .children(self.body.as_ref().map(|body| body()))
@@ -386,6 +390,8 @@ fn shortcut_mark(chord: Chord) -> impl IntoElement {
 
 impl RenderOnce for TooltipCard {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The web pads a card of details alike on all sides, a plain one tighter above and below.
+        let detailed = self.attribute.is_some() || self.detailed();
         let body = if let Some(attribute) = &self.attribute {
             div()
                 .text_scale(TextSize::Md)
@@ -420,8 +426,8 @@ impl RenderOnce for TooltipCard {
                 .children(self.shortcut.map(shortcut_mark))
         };
         let body = body
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .px(px(lengths::S_4))
+            .py(px(if detailed { lengths::S_4 } else { lengths::S_2 }))
             .floating_surface();
         let mut card = mark(self.testid, body);
         if let Some(owner) = self.owner {
@@ -514,6 +520,50 @@ pub(crate) fn focus_tipped(
             .into_any_element()
     });
     (control, tip)
+}
+
+/// The control beside its focus card. A column of one keeps the control's size in any row or
+/// column.
+pub(crate) fn tip_column(control: AnyElement, tip: Option<AnyElement>) -> Div {
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .child(control)
+        .children(tip)
+}
+
+/// A control with its card at hover and at keyboard focus, for a caller that draws with no window.
+#[derive(IntoElement)]
+pub struct FocusCarded {
+    control: Stateful<Div>,
+    card: TooltipCard,
+    focus: FocusHandle,
+    finish: Box<dyn FnOnce(Stateful<Div>) -> AnyElement>,
+}
+
+/// `control` under `card` as [`FocusCarded`]; `finish` marks the control once the card is on it.
+pub fn focus_carded(
+    control: Stateful<Div>,
+    card: TooltipCard,
+    focus: &FocusHandle,
+    finish: impl FnOnce(Stateful<Div>) -> AnyElement + 'static,
+) -> FocusCarded {
+    FocusCarded {
+        control,
+        card,
+        focus: focus.clone(),
+        finish: Box::new(finish),
+    }
+}
+
+impl RenderOnce for FocusCarded {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let control = self.control.delayed_tooltip(tooltip_of(self.card.clone()));
+        let (control, tip) = focus_tipped(control, self.card, &self.focus, window, cx);
+        tip_column((self.finish)(control), tip)
+    }
 }
 
 thread_local! {

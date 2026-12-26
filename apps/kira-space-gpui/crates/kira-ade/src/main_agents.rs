@@ -7,6 +7,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
 
@@ -73,6 +74,9 @@ impl PlanView {
         let content = column(Space::S1)
             .w_full()
             .min_w_0()
+            .regular()
+            .pad_x(Space::S3)
+            .pad_y(Space::S2)
             .child(
                 kira_ui::row(Space::S3)
                     .child(activity_icon(activity_kind(session)))
@@ -86,7 +90,7 @@ impl PlanView {
                         )
                         .font_data(),
                     )
-                    .child(kira_ui::controls::muted(ago).flex_none()),
+                    .child(kira_ui::controls::hint(ago).flex_none()),
             )
             .child(said_box(
                 "ade-main-last-said",

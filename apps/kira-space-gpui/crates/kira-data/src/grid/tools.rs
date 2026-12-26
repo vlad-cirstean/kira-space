@@ -17,7 +17,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::path;
 use kira_studio::view_op::Status;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
+use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, badge, status_dot};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -25,10 +25,10 @@ use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
 use super::{DataView, shown_sort};
-use crate::filter_history::{self, History, HistoryHost};
+use crate::filter_history::{self, History, HistoryHost, clear_filters_button, history_button};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::paged::{PageHost as _, halt_button, press, refresh_button};
+use crate::paged::{PageHost as _, count_button, press, refresh_button, stop_button};
 use crate::pager::{self, Paged as _};
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 use kira_core::view::run_state::run_state;
@@ -317,10 +317,7 @@ impl DataView {
                 refresh_button("toolbar-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DataView, _, cx| view.refresh(cx))),
             )
-            .child(
-                halt_button("toolbar-stop", loading, cx)
-                    .on_press(press(cx, |view: &mut DataView, _, cx| view.stop(cx))),
-            )
+            .child(stop_button("toolbar-stop", loading, cx))
             .child(separator(Separator::Gap))
             .child(pager::pager("", self, has_page, strategy, cx))
             .child(pager::page_sizes(
@@ -330,9 +327,14 @@ impl DataView {
                 cx,
             ))
             .child(
-                tool_button("toolbar-count", "symbol-number", self.count_tooltip(cx))
-                    .pending(self.chrome.counting.is_some())
-                    .on_press(press(cx, |view, _, cx| view.count(cx))),
+                count_button(
+                    "toolbar-count",
+                    self.count_tooltip(cx),
+                    self.state.count_error.is_some(),
+                    self.state.count.is_some_and(|count| count.stale),
+                )
+                .pending(self.chrome.counting.is_some())
+                .on_press(press(cx, |view, _, cx| view.count(cx))),
             )
             .child(
                 tool_button("toolbar-columns", "list-selection", columns_tip.clone())
@@ -415,6 +417,13 @@ impl DataView {
                     .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
             );
         }
+        // Its `ml_auto` carries what follows to the far end, as on the web.
+        bar = bar.child(run_state(
+            &self.tab_id,
+            &self.chrome.tr,
+            &mut self.chrome.tick,
+            cx,
+        ));
         if !self.pending.is_empty() {
             let count = self.pending.len() as i64;
             let label = counted(studio::GRID_PENDING_ROWS_STATUS, count, cx);
@@ -470,12 +479,6 @@ impl DataView {
                         .on_press(press(cx, |view, window, cx| view.commit(window, cx))),
                 );
         }
-        bar = bar.child(run_state(
-            &self.tab_id,
-            &self.chrome.tr,
-            &mut self.chrome.tick,
-            cx,
-        ));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {
@@ -547,17 +550,12 @@ impl DataView {
 
     pub(super) fn filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let label = say(common::ACTION_CLEAR_LABEL, cx);
-        let clear = action_button("filter-clear")
-            .icon("clear-all")
-            .label(label)
-            .variant(ButtonVariant::Toolbar)
-            .on_press(move |window, cx| {
-                view.update(cx, |view, cx| {
-                    view.set_query(None, None, window, cx);
-                    view.revert_query(window, cx);
-                });
+        let clear = clear_filters_button("filter-clear", cx).on_press(move |window, cx| {
+            view.update(cx, |view, cx| {
+                view.set_query(None, None, window, cx);
+                view.revert_query(window, cx);
             });
+        });
         let (filtered, sorted) = (self.filter.is_some(), self.sort.is_some());
         // A failed read marks the clause box, as the web's does.
         let failed = self.state.status == Status::Error;
@@ -568,14 +566,7 @@ impl DataView {
         self.filters
             .order_box
             .update(cx, |field, cx| field.set_prefix_active(sorted, cx));
-        let open = cx.entity();
-        let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
-        let history =
-            tool_button("filter-history-button", "history", label).on_press(move |window, cx| {
-                open.update(cx, |view, cx| {
-                    view.open_history(window.mouse_position(), cx)
-                });
-            });
+        let history = history_button("filter-history-button", cx).pressed(self.history.is_open());
         let bar = toolbar()
             .testid("filter-toolbar")
             .child(history)

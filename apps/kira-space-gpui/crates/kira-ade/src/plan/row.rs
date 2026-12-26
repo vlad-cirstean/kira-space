@@ -35,7 +35,7 @@ use kira_ui::controls::{
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
-use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
+use kira_ui::overlay::{TooltipCard, focus_carded, tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark};
@@ -562,34 +562,40 @@ pub(super) fn pr_glyph(
     .relative()
     .justify_center()
     .size(px(PR_GLYPH))
-    .delayed_tooltip(pr_tip::builder(&pr.tip))
     .child(inked_of(
         tone_colour(look.tone),
         icon(look.icon).sized(IconSize::Sm),
     ))
     .children(checks_dot);
-    let mut glyph = mark(testid, body)
-        .focus(focus)
-        .data("pr-state", look.state.clone())
-        .data("tone", look.tone.name());
+    let mut data: Vec<(&'static str, String)> = vec![
+        ("pr-state", look.state.clone()),
+        ("tone", look.tone.name().to_string()),
+    ];
     if let Some((checks, _)) = &look.checks {
-        glyph = glyph.data("checks", checks.clone());
+        data.push(("checks", checks.clone()));
     }
     if let Some(review) = look.review {
-        glyph = glyph.data("review", review);
+        data.push(("review", review.to_string()));
     }
     if let Some(mergeable) = look.mergeable {
-        glyph = glyph.data("mergeable", mergeable);
+        data.push(("mergeable", mergeable.to_string()));
     }
     if look.auto_merge {
-        glyph = glyph.data("auto-merge", "true");
+        data.push(("auto-merge", "true".to_string()));
     }
     for (name, total) in [("comments", look.comments), ("reviews", look.reviews)] {
         if let Some(total) = total {
-            glyph = glyph.data(name, total.to_string());
+            data.push((name, total.to_string()));
         }
     }
-    glyph
+    let marked = focus.clone();
+    focus_carded(body, pr_tip::card(&pr.tip), focus, move |body| {
+        let mut glyph = mark(testid, body).focus(&marked);
+        for (name, value) in data {
+            glyph = glyph.data(name, value);
+        }
+        glyph.into_any_element()
+    })
 }
 
 fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {

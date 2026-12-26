@@ -1,10 +1,14 @@
 # v0.4.6 open items
 
-Read at `09a5859c66`, 2026-12-26. Source, git log, greps, `codegraph_explore`, `check-conventions`,
-`lint:gpui-style`, dedup ratchet. No build, no spec run. `?` marks a line taken from a note and not re-checked.
-Paths under `kira-*` are in `apps/kira-space-gpui/crates/`.
+Read at `3a2e9d9cc2`, 2026-12-26. Source, git log, greps, `codegraph_explore`. No build, no spec run. `?` marks a
+line taken from a note and not re-checked. Paths under `kira-*` are in `apps/kira-space-gpui/crates/`.
 
 ## A. Needs owner
+
+Owner, 2026-12-26: "I don t care about these things. Only big behaviour changes like dropping an feature or whatever.
+Otherwise decide youreself". So: tests that cannot be ported, limits, small parity choices and leftovers are decided
+without asking, with the decision and its reason recorded where the item lives. Ask only for a dropped feature or
+another big behaviour change.
 
 Owner, 2026-12-26: "You have permission to commit the exceptions And when it s the time to remove the old app. And i ll
 handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
@@ -15,49 +19,42 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
    quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
-4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md`.
+4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md` §7 and
+   `P969-plan.md` §5.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
-6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
 
 ## B. Ready for a writer
 
 Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
-singing and custom dmg either way". Use `cargo-packager` for the bundle, its own signing and its default DMG; drop
-`mkdmg` and the custom signing script (`P967-packager.md`). The app must still start on Apple silicon (ad hoc
-signature). This also is P967 packet D (the `package` command, `release.yml`, `install.sh` checks).
+singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml`).
 
-Sets are file-disjoint unless said. B1 to B6 are crate sets.
-
-1. **ADE**: none left.
-2. **Review**: none left.
-3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
-     RSS is inside the 850 MiB limit. The SQL overlay marks every token, so a large SQL diff now holds more marks
-     (not measured).
-4. **Git**: none left.
-5. **Ops** (`kira-ops`):
-6. **UI kit**: none left.
-7. **Pending list** (specs, `gpui-pending.json`): 2 cases stay listed, neither is writer work.
+1. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
+   - 2: connect's `file_dialog.rs` does not use `ConfigPane` (`kira-editor/src/config_pane.rs`).
+   - 6: commit walk read twice; `kira-git-state/src/review.rs` `read_walk` still applies pages on the UI thread.
+   - 7: `HashMap<WindowId, _>` globals in `kira-data/src/lib.rs` (two) and `kira-ops/src/automations/flow.rs`
+     have no removal; `kira-git/src/lib.rs` has its own `on_window_closed`.
+   - 11: `kira-ade/src/setup.rs` still runs its own 1 s timer loop.
+   - 16: hand-built refresh buttons beside `paged::refresh_button`; `paged::halt_button` is a second Stop.
+   - 17: two `filter_bar` (grid, documents).
+   - 18: console saved queries and filter history keep own saved-list actions.
+   - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
+2. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
    - `graph-blank-rows` "relayout that races a scroll and a click": not a GPUI bug. The case drives the browser's
      layout `Worker` (`support/layoutWorkerProbe.ts`, spec-locked) and reads the DOM. GPUI lays out off thread from
      5,000 rows, draws rows and their sizes from the current plan each frame, and names a pressed row by commit, not
      index. `kira-git/tests/painted_row.rs` covers a click across a publish.
    - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
-8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Truncated result, Mongo and Redis consoles, set Redis key (list, sorted set and stream are pictured), file and
-     diff editor.
+     `P968.md` 5.3 drops it at removal.
+3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
+   - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
    - Git search and rebase dialogs.
-   - ADE approvals, review commits tab, board narrow, session header, launch dialog.
-   - Context menus, drag, hover, terminal selection, search and scrollback.
+   - ADE review commits tab, board narrow, session header, launch dialog.
+   - Context menus (git row menus are pictured), drag, hover, terminal selection, search and scrollback.
    - DataGrip import report (only the preview is pictured).
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
-     buttons show their Mod+Enter keys. The new states add unaccepted differences to item 9.
+     buttons show their Mod+Enter keys.
    - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
-     dialog, GPUI leaves it empty (selection logic, not look); ADE workflow rows are 2 px lower; key/value rows are
-     12 px narrower than the web's.
-9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
-   `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
-   spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
+     dialog, GPUI leaves it empty (selection logic, not look); key/value rows are 12 px narrower than the web's.
 
 Mid-chapter duplication review, left open:
 
@@ -74,6 +71,9 @@ Mid-chapter review nits left as they are:
   the window's repository list, not from a load of its own, and the graph view exists only for a listed record, so
   the state is unreachable. A failed pick does show its error.
 
+Proof screenshot errors are worded once (`kira-data/src/proof/shot/run.rs`): no test, as only a PNG encoder
+failure doubled the text and nothing can inject one.
+
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
@@ -84,31 +84,30 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 
-1. P971 main items M1, M3, M4, M6, M8, M10, gRPC schema spawn: in flight on `p971-main-items` (`wt-2`, not landed).
-2. Check holes R1 to R13 (`P965-check-holes.md`; no `gpuiBlocks.ts` yet) and their sites: after B1 and C1.
-   Lower the style and dedup baselines in the same pass.
-3. P965 Part 2 close (goal 3): after C2.
-4. P965 Part 1 close: full look compare and benches again, after B and C1. Last numbers predate many fixes;
-   done-when (equal within 1 px or accepted) was far from met.
-5. P966: sampled packet review. Full GPUI run done on `b85b507cbb` (2026-12-26): 2,629 run, 2,628 passed, 1 failed
-   (20.1 min, 4 workers, nothing else building). The 2 pending cases are left out, so not run.
-   The failure was real, fixed in `67b761cdca`: `console-large-result` "documents tab ... 10,000-document page", frame
-   gap 536 ms of 500 ms (alone, 1 worker: 3 of 8 failed). The list built every document's tree on the UI thread to size
-   its rows. After the fix, alone: 10 of 10 pass, 324 to 441 ms. About 200 ms of that reading is the test host taking a
-   27 MB frame, so a loaded machine can still push it up.
-   On `67b761cdca` the console, document and mongo specs plus the spec files changed since `b85b507cbb`: 245 passed.
-   No second full run; later commits are covered by their own specs only.
-6. `check:phase` and GPUI suite for commits after `ff56fc2fad` and `27eba6f40e`: after C5's writers land.
-7. P962 row Done: after C6. `console-large-result` documents failure settled by `67b761cdca` (C5); huge cells stays
-   load-sensitive. `ConfirmDialog` leak report dropped, not reproduced (`e7c1f7cadf`). Request entries checked
-   (`requests-P962.md` "Phase close check"). Only `check:phase` from `bca85ca9` is left.
-8. P967 packet D and row: after owner Mac check (A2).
-9. P968: after A1, P965 and P967.
-10. P969 Part 2 and P970 part (b) (docs, primitives, guards for the post-removal tree): after P968. P970 part (a) landed.
-11. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-12. P971 delta review, H6: last. The whole-app duplication review has no committed findings file for screen
-    crates; only the `P971-*.md` plans and C1's list.
-13. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches.
+1. P962 row Done: only `bun run check:phase bca85ca9` is left. Run it after B writers land, with nothing else
+   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's bench parts are not re-run.
+   `console-large-result` huge cells stays load-sensitive.
+2. P965 Part 2 close: final audit of the three share goals and a phase check.
+3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
+   count is a pointer, not a gate, and CI runs only `--self-check`.
+4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
+   `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
+5. P967 row: after the owner Mac check (A2). Packet D landed.
+6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
+   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
+   - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
+   - pending list empty (B2), H4 (C4), P965 and P966 closed;
+   - `parity.spec.ts`, `grid-copy.spec.ts`, `kira-testhost/src/legacy.rs` still read `examples/grid`;
+   - rollback commit id written in the P968 Result before the first removal commit.
+   Unit spec rows do not block. Two are marked "add a test": `autocomplete-tokenizers` header name,
+   `slick-data-source` row positions.
+7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
+   post-removal tree): after P968. P970 part (a) landed.
+8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
+9. P971 delta review, H6, after B1. The whole-app duplication review is committed (`review-duplication.md`).
+10. P972, agent restrictions without SQL parsers: end of chapter. Plan committed (`P972-plan.md`), no code. Its
+    own review and fixes follow.
+11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
 ## Checked and dropped
 
@@ -128,3 +127,10 @@ UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `Numb
 `gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
 visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
 literal colours).
+Duplication review, finding 17: the history button, clear button and count button are shared. The filter bar rows stay per
+view: the grid marks a failed read on its where box, the documents bar reverts on Escape, field widths differ. The count tooltip's
+exact, approximate and stale words stay grid only, as the web's document toolbar has none.
+
+Done since the last read: large-diff memory (`P971-editor-memory.md`; declined step F only), P971 main items, check
+holes R1 to R13, `review-mid-api.md` M1 to M3 and L1 to L8, `review-mid-data.md` F3, P966 review M1 to M6, L1, L2, L4,
+L5.

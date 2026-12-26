@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, BorrowAppContext as _, Context, Entity, Global, Task};
 use kira_backend::CallError;
+use kira_core::per_window;
 use kira_core::tabs::store::TabsStore;
 use kira_core::workspace::RepoRelease;
 use kira_wire::gitrpc::RepoOpenResult;
@@ -207,20 +208,22 @@ impl GitSessions {
             return session.clone();
         }
         let session = cx.new(|cx| GitSession::new(window_key, path, cx));
+        if !cx.has_global::<Self>() {
+            per_window::on_forget(forget_window, cx);
+        }
         cx.default_global::<Self>();
         cx.update_global(|all: &mut Self, _| all.0.insert(key, session.clone()));
         session
     }
 }
 
-/// Drops a window's git state when it closes.
-pub fn forget_window(window_key: &str, cx: &mut App) {
+/// Drops a closed window's sessions.
+fn forget_window(window_key: &str, cx: &mut App) {
     if cx.has_global::<GitSessions>() {
         cx.update_global(|all: &mut GitSessions, _| {
             all.0.retain(|(window, _), _| window != window_key);
         });
     }
-    GitWindow::forget(window_key, cx);
 }
 
 /// Drops a closed workspace's sessions, which releases their holds.

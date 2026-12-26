@@ -210,6 +210,7 @@ impl PlanView {
                     div()
                         .flex_1()
                         .min_w_0()
+                        .pl(Space::S3.px())
                         .child(mark("ade-panel-title", sized(TextSize::Lg, title))),
                 ),
             )
