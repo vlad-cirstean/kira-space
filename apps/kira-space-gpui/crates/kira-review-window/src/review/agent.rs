@@ -3,16 +3,15 @@
 
 use gpui_component::v_flex;
 use kira_ui::column;
-use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::controls::note;
 use kira_ui::scale::Space;
 use std::future::Future;
 use std::pin::Pin;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, WeakEntity, Window,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, WeakEntity, Window,
 };
 use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
@@ -272,11 +271,10 @@ impl AgentPane {
                 muted(t(cx, space::ADE_REVIEW_AGENT_OFF_LABEL, &[])),
             ))
             .children(start)
-            .children(
-                self.starting
-                    .error()
-                    .map(|error| note(Tone::Error, SharedString::from(error.to_owned()))),
-            )
+            .children(error_alert(
+                "ade-review-agent-error",
+                self.starting.error().map(str::to_owned),
+            ))
     }
 }
 

@@ -606,6 +606,7 @@ pub struct FormTextarea {
     fit: Option<Fit>,
     concealed: bool,
     example: Option<SharedString>,
+    rows: Option<usize>,
 }
 
 /// A multi-line text input of at least 64 px.
@@ -622,10 +623,19 @@ pub fn form_textarea(
         fit: None,
         concealed: false,
         example: None,
+        rows: None,
     }
 }
 
 impl FormTextarea {
+    /// The rows the state was given. GPUI draws whole-pixel lines, so the box gives back what
+    /// rounding added to stay as high as the web's.
+    #[must_use]
+    pub(super) fn rows(mut self, rows: Option<usize>) -> Self {
+        self.rows = rows;
+        self
+    }
+
     /// Covers the typed text with one dot a character. Its mark reads the dots, never the text.
     #[must_use]
     pub fn concealed(mut self, concealed: bool) -> Self {
@@ -684,7 +694,12 @@ impl RenderOnce for FormTextarea {
             .appearance(false)
             .disabled(self.look.disabled)
             .readonly(self.look.readonly)
-            .when(fill, |el| el.h_full());
+            .when(fill, |el| el.h_full())
+            // The last line runs into the padding, unclipped.
+            .when_some(self.rows, |el, rows| {
+                let added = f32::from(line.round() - line).max(0.0);
+                el.mb(px(-added * rows as f32))
+            });
         let editor = if cover.is_some() || example.is_some() {
             covered(editor, cover.clone(), example, line)
         } else {

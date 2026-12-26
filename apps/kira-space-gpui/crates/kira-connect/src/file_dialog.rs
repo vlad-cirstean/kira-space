@@ -1,7 +1,6 @@
 //! One connection file as a form and as YAML over one draft. Save sends the hash the text was read
 //! with; a file changed elsewhere is refused.
 
-use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -17,7 +16,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::reveal::{GRACE, Revealed};
-use kira_editor::{Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, Severity};
+use kira_editor::{Editor, EditorEvent, EditorLanguage, ProblemMark, ProblemMarks};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError, Keep};
@@ -938,7 +937,16 @@ impl FileDialog {
         }
         if self.marked != self.form.problem {
             self.marked.clone_from(&self.form.problem);
-            let marks = Rc::new(Marks(self.marked.clone()));
+            let marks = Rc::new(ProblemMarks(
+                self.marked
+                    .iter()
+                    .map(|problem| ProblemMark {
+                        line: problem.line,
+                        col: 1,
+                        message: problem.message.clone(),
+                    })
+                    .collect(),
+            ));
             self.editor
                 .update(cx, |editor, cx| editor.set_diagnostics(marks, cx));
         }
@@ -951,34 +959,6 @@ impl FileDialog {
                 .update(cx, |editor, cx| editor.set_text(text, window, cx));
         }
     }
-}
-
-/// The draft's problem as a mark on its line.
-struct Marks(Option<Problem>);
-
-impl Diagnostics for Marks {
-    fn diagnose(&self, text: &str) -> Vec<Diagnostic> {
-        self.0
-            .iter()
-            .map(|problem| Diagnostic {
-                range: line_span(text, problem.line),
-                message: problem.message.clone(),
-                severity: Severity::Error,
-            })
-            .collect()
-    }
-}
-
-/// The bytes of the 1-based `line`; the last line for one past the end.
-fn line_span(text: &str, line: i64) -> Range<usize> {
-    let lines = usize::try_from(line.max(1)).unwrap_or(1);
-    let mut end = 0;
-    let mut span = 0..0;
-    for each in text.split_inclusive('\n').take(lines) {
-        span = end..end + each.trim_end_matches('\n').len();
-        end += each.len();
-    }
-    span
 }
 
 impl Layered for FileDialog {

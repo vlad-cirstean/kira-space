@@ -1,0 +1,40 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition-load-states.spec.ts",
+      "old": null,
+      "new": "c7c04ca458a1c9492907c346b4bc54ce2f0f818b",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-write-states.spec.ts",
+      "old": null,
+      "new": "6073caabe1a3e854d75eab3ce7ae5b737e154d79",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/keyvalue-write-states.spec.ts",
+      "old": null,
+      "new": "469acac342ef29808319a5aff834d74f9fc79498",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/schema-dialog-save.spec.ts",
+      "old": null,
+      "new": "6ba4d3119678e060c133b16fc0a925422d1abeb3",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-write-states.spec.ts",
+      "old": null,
+      "new": "f62853b9a7074ff6bb6204dabeec4b3e966e8adc",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/upload-states.spec.ts",
+      "old": null,
+      "new": "4f86ff9997ffb7da39f2b823a608e95229860eb9",
+      "reason": "specs for the data writes: pending, refusal, success and closed view"
+    }
+  ]
+}

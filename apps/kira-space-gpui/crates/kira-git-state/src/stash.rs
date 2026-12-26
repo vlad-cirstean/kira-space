@@ -93,7 +93,7 @@ impl Stashes {
             cx,
             "gitStash",
             "stash.list failed",
-            |this: &mut Self, listed| {
+            |this: &mut Self, listed, _| {
                 this.entries = listed.entries;
             },
         ));

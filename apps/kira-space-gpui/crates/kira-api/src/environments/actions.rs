@@ -1,6 +1,7 @@
 //! Every write of the Variables tab: the edit builders and the calls that send them.
 
 use gpui::{App, Context};
+use kira_core::behaviour::answer::answered;
 use kira_core::dialogs::confirm::Question;
 use kira_core::view::confirm::ask;
 use kira_query::client::{self, Call, CallError};
@@ -35,14 +36,9 @@ pub(crate) fn run<V: 'static, R: serde::de::DeserializeOwned + 'static>(
     cx: &mut Context<V>,
     done: impl FnOnce(&mut V, Result<R, CallError>, &mut Context<V>) + 'static,
 ) {
-    cx.spawn(async move |this, cx| {
-        let result = call.wait().await;
-        this.update(cx, |view, cx| {
-            refresh(cx);
-            done(view, result, cx);
-            cx.notify();
-        })
-        .ok();
+    answered(call.wait(), cx, move |view, result, cx| {
+        refresh(cx);
+        done(view, result, cx);
     })
     .detach();
 }

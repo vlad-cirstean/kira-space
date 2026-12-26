@@ -104,6 +104,7 @@ pub struct CopyButton {
     label: SharedString,
     source: Source,
     disabled: bool,
+    size: ButtonSize,
     on_copied: Option<Press>,
     focus_key: Option<SharedString>,
 }
@@ -119,6 +120,7 @@ pub fn copy_button(
         label: label.into(),
         source: Rc::new(text),
         disabled: false,
+        size: ButtonSize::KiraIcon,
         on_copied: None,
         focus_key: None,
     }
@@ -135,6 +137,13 @@ impl CopyButton {
     #[must_use]
     pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
         self.focus_key = Some(key.into());
+        self
+    }
+
+    /// Where the web button is not the toolbar's size.
+    #[must_use]
+    pub fn size(mut self, size: ButtonSize) -> Self {
+        self.size = size;
         self
     }
 
@@ -155,7 +164,7 @@ impl RenderOnce for CopyButton {
         let copied = Copied::keyed(key, window, cx);
         let glyph = if copied.read(cx).on { "check" } else { "copy" };
         let (source, on_copied) = (self.source, self.on_copied);
-        let mut button = tool_button(self.testid, glyph, self.label);
+        let mut button = tool_button(self.testid, glyph, self.label).size(self.size);
         if let Some(key) = self.focus_key {
             button = button.focus_key(key);
         }
