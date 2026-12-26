@@ -201,9 +201,6 @@ export async function insideAt(
   );
 }
 
-export const parentElement = (locator: UiLocator): UiLocator =>
-  webLocator(locator).locator('xpath=..');
-
 /** The nearest ancestor carrying a class the app sets for layout only. */
 export const ancestorByClass = (locator: UiLocator, name: string): UiLocator =>
   webLocator(locator).locator(`xpath=ancestor::*[contains(@class,"${name}")][1]`);
